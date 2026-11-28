@@ -1049,6 +1049,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: true,
   },
   {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageFollowingApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-following.api.ts",
+    capability: "Collaboration.Watchers.GetPageFollowing",
+    operationId: "Collaboration.Watchers.GetPageFollowing",
+    mutation: false,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageFollowingApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-following.api.ts",
+    capability: "Collaboration.Watchers.FollowPage",
+    operationId: "Collaboration.Watchers.FollowPage",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageFollowingApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-following.api.ts",
+    capability: "Collaboration.Watchers.UnfollowPage",
+    operationId: "Collaboration.Watchers.UnfollowPage",
+    mutation: true,
+  },
+  {
     context: "Workspace",
     classification: "COMPATIBILITY_GAP_MOCKED",
     consumerSymbol: "useRemindOwner",

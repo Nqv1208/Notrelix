@@ -155,6 +155,7 @@ const KIND: Record<InboxEntryDto["type"], InboxKind> = {
   followed_status: "change",
   followed_comment: "change",
   followed_assignee: "change",
+  comment_reply: "mention",
   automation: "system",
   due_tomorrow: "overdue",
   due_reminder: "overdue",
@@ -380,6 +381,21 @@ export function toInboxEntries(
         context = { department, label: keyLabel };
         break;
       }
+      case "comment_reply":
+        // Someone answered a thread the member wrote in, on an Item or a Page.
+        segments = sentence(
+          copy,
+          entry.excerpt ? copy.feed.commentReply : copy.feed.commentReplyPlain,
+          {
+            actor: actorName,
+            title: target.title,
+            excerpt: entry.excerpt ?? "",
+          },
+          ["actor", "title"],
+        );
+        context =
+          target.kind === "doc" ? null : { department, label: keyLabel };
+        break;
       case "changes_bundle": {
         const bundle = entry.bundle;
         const names = (bundle?.actors ?? []).map((a) => a.name).join(", ");

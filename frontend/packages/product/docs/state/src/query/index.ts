@@ -54,6 +54,7 @@ export {
   createUseReactToComment,
   type ReactToCommentInput,
 } from "./hooks/use-react-to-comment";
+export { createUsePageFollowing } from "./hooks/use-page-following";
 export { createUseReopenComment } from "./hooks/use-reopen-comment";
 export { createUseToggleFavorite } from "./hooks/use-toggle-favorite";
 export { createUseDocEditor } from "./hooks/use-doc-editor";

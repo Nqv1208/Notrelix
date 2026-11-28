@@ -181,6 +181,8 @@ export const endpoints = {
     list: (workspaceId: string) => `/workspaces/${workspaceId}/pages`,
     tree: (workspaceId: string) => `/workspaces/${workspaceId}/pages/tree`,
     detail: (pageId: string) => `/pages/${pageId}`,
+    // Collaboration.Watchers.GetPageFollowing / FollowPage / UnfollowPage.
+    following: (pageId: string) => `/pages/${pageId}/following`,
     duplicate: (workspaceId: string, pageId: string) =>
       `/workspaces/${workspaceId}/pages/${pageId}/duplicate`,
     breadcrumb: (pageId: string) => `/pages/${pageId}/breadcrumb`,

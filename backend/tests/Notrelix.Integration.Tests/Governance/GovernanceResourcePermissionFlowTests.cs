@@ -20,6 +20,10 @@ using Notrelix.Application.Features.Collaboration.Attachments.Services;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.ReopenComment;
 using Notrelix.Application.Features.Collaboration.Reactions.Commands.AddPageCommentReaction;
 using Notrelix.Application.Features.Collaboration.Reactions.Commands.RemovePageCommentReaction;
+using Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowPage;
+using Notrelix.Application.Features.Collaboration.Watchers.Commands.UnfollowPage;
+using Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing;
+using Notrelix.Application.Features.Collaboration.Watchers.Queries.GetPageFollowing;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.ResolveComment;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.UpdateComment;
 using Notrelix.Application.Features.Collaboration.Comments.Services;
@@ -903,6 +907,27 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
 
         using var memberProvider = CreateProvider(accountId, memberId);
         (await SendAsync<Result>(memberProvider, new ResolveCommentCommand(commentId, 1))).Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task FollowPage_TwiceIsOneFollow_UnfollowEndsIt_AndADeniedPageIsRefused()
+    {
+        var (accountId, _, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        using var memberProvider = CreateProvider(accountId, memberId);
+
+        // UC-COL-B17: a page reader follows; a second follow changes nothing.
+        (await SendAsync<Result>(memberProvider, new FollowPageCommand(pageId))).Succeeded.Should().BeTrue();
+        (await SendAsync<Result>(memberProvider, new FollowPageCommand(pageId))).Succeeded.Should().BeTrue();
+        var following = (await SendAsync<Result<BoardItemFollowingDto>>(memberProvider, new GetPageFollowingQuery(pageId))).Data!;
+        following.Following.Should().BeTrue();
+        following.Followers.Select(f => f.UserId).Should().Equal(memberId);
+
+        (await SendAsync<Result>(memberProvider, new UnfollowPageCommand(pageId))).Succeeded.Should().BeTrue();
+        (await SendAsync<Result<BoardItemFollowingDto>>(memberProvider, new GetPageFollowingQuery(pageId))).Data!.Following.Should().BeFalse();
+
+        await SeedPermissionRuleAsync(accountId, workspaceId, memberId, PermissionAction.ViewPage, "documents.page", pageId, PermissionEffect.Deny);
+        var hidden = () => SendAsync<Result>(memberProvider, new FollowPageCommand(pageId));
+        await hidden.Should().ThrowAsync<AppForbidden>("an explicit ViewPage deny refuses the follow before the handler runs");
     }
 
     [Fact]
@@ -2129,6 +2154,15 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
         services.AddScoped<IRequestHandler<RemovePageCommentReactionCommand, Result>, RemovePageCommentReactionCommandHandler>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Abstractions.IReactionWriteLock,
             global::Notrelix.Infrastructure.Data.Collaboration.PostgresReactionWriteLock>();
+        services.AddScoped<IRequestHandler<FollowPageCommand, Result>, FollowPageCommandHandler>();
+        services.AddScoped<IRequestHandler<UnfollowPageCommand, Result>, UnfollowPageCommandHandler>();
+        services.AddScoped<IRequestHandler<GetPageFollowingQuery, Result<BoardItemFollowingDto>>, GetPageFollowingQueryHandler>();
+        services.AddScoped<global::Notrelix.Application.Features.Collaboration.Abstractions.IWatcherWriteLock,
+            global::Notrelix.Infrastructure.Data.Collaboration.PostgresWatcherWriteLock>();
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<global::Notrelix.Application.Features.Collaboration.Public.Watchers.IResourceFollowers,
+            global::Notrelix.Infrastructure.CrossContext.Collaboration.Watchers.PostgresResourceFollowers>(services);
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<global::Notrelix.Application.Common.Tenancy.IActorLookupService,
+            global::Notrelix.Infrastructure.Services.ActorLookupService>(services);
         services.AddScoped<
             IRequestHandler<DeletePageAttachmentCommand, Result>,
             DeletePageAttachmentCommandHandler>();

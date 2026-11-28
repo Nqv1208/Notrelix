@@ -40,6 +40,12 @@ public static class NotificationTypes
     /// <summary>An Item the person follows got a comment; maps to <see cref="Watching"/>.</summary>
     public const string ItemCommentedProducedType = "work.item.commented";
 
+    /// <summary>Someone answered a comment thread the person wrote in (UC-COL-D11, L8); maps to <see cref="Watching"/>.</summary>
+    public const string CommentRepliedProducedType = "collaboration.comment.replied";
+
+    /// <summary>A Page the person follows got a comment (UC-COL-D12); maps to <see cref="Watching"/>.</summary>
+    public const string PageCommentedProducedType = "documents.page.commented";
+
     /// <summary>A message an Automation rule sent to a member about an Item; maps to <see cref="Assigned"/>.</summary>
     public const string AutomationProducedType = "work.item.automation";
 
@@ -103,7 +109,8 @@ public static class NotificationTypes
             or FormSubmissionCreatedProducedType => Assigned,
         ItemDueTomorrowProducedType or ItemOverdueProducedType or ItemDueReminderProducedType => Overdue,
         ApprovalRequestedProducedType or ApprovalApprovedProducedType or ApprovalRejectedProducedType => Approval,
-        ItemAssigneeAddedProducedType or ItemStatusChangedProducedType or ItemCommentedProducedType => Watching,
+        ItemAssigneeAddedProducedType or ItemStatusChangedProducedType or ItemCommentedProducedType
+            or CommentRepliedProducedType or PageCommentedProducedType => Watching,
         _ => null,
     };
 }

@@ -4,7 +4,6 @@ using Notrelix.Application.Features.Collaboration.Public.Watchers;
 using Notrelix.Domain.Collaboration.Preferences;
 using Notrelix.Domain.Collaboration.Watchers;
 using Notrelix.Infrastructure.Data.Abstractions;
-using Notrelix.Infrastructure.Data.Notifications;
 
 namespace Notrelix.Infrastructure.Messaging.Consumers.Collaboration;
 
@@ -111,72 +110,10 @@ public class ItemFollowerNotifier
         IReadOnlyCollection<Guid> recipients,
         DateTimeOffset now,
         CancellationToken ct)
-    {
-        if (recipients.Count == 0) return;
-
-        var prefix = $"{producedType}:{deduplicationScope}:";
-        var keys = recipients.Select(id => prefix + id).ToList();
-        var existing = (await _notifications.NotificationItems
-                .AsNoTracking()
-                .Where(n => n.DeduplicationKey != null && keys.Contains(n.DeduplicationKey))
-                .Select(n => n.DeduplicationKey!)
-                .ToListAsync(ct))
-            .ToHashSet(StringComparer.Ordinal);
-
-        // A person who muted the thread hears nothing new from it.
-        var mutedBy = (await _notifications.NotificationThreadMutes
-                .AsNoTracking()
-                .Where(m => m.ResourceKind == BoardItemKind && m.ResourceId == itemId && recipients.Contains(m.UserId))
-                .Select(m => m.UserId)
-                .ToListAsync(ct))
-            .ToHashSet();
-
-        var preferenceType = NotificationTypes.FromProducedType(producedType)!;
-        var sets = await _notifications.NotificationPreferenceSets
-            .AsNoTracking()
-            .Include(s => s.Entries)
-            .Where(s => recipients.Contains(s.UserId))
-            .ToListAsync(ct);
-
-        var added = false;
-        foreach (var userId in recipients.Distinct())
-        {
-            var key = prefix + userId;
-            if (existing.Contains(key) || mutedBy.Contains(userId)) continue;
-
-            var set = sets.FirstOrDefault(s => s.UserId == userId);
-            var enabled = set?.IsEnabled(preferenceType, NotificationChannels.InApp)
-                ?? NotificationPreferenceDefaults.IsEnabled(preferenceType, NotificationChannels.InApp);
-            if (!enabled) continue;
-
-            var item = NotificationItemRecord.Create(
-                accountId: accountId,
-                workspaceId: workspaceId,
-                sourceContext: "collaboration",
-                notificationType: producedType,
-                severity: NotificationSeverity.Info,
-                title: title,
-                createdAt: now,
-                actorUserId: actorUserId,
-                sourceEventId: sourceEventId,
-                subjectType: "BoardItem",
-                subjectId: itemId,
-                resourceType: BoardItemKind,
-                resourceId: itemId,
-                body: body,
-                deduplicationKey: key);
-            _notifications.NotificationItems.Add(item);
-            _notifications.NotificationRecipients.Add(NotificationRecipientRecord.Create(
-                accountId: accountId,
-                notificationId: item.Id,
-                workspaceId: workspaceId,
-                recipientUserId: userId,
-                createdAt: now));
-            added = true;
-        }
-
-        if (added) await _notifications.SaveChangesAsync(ct);
-    }
+    =>
+        await NotificationFanOut.WriteAsync(
+            _notifications, accountId, workspaceId, BoardItemKind, "BoardItem", itemId, actorUserId, sourceEventId,
+            deduplicationScope, producedType, title, body, recipients, now, ct);
 
     /// <summary>
     /// A person who comments on a thread has replied to the mentions they hold there: those notifications no
