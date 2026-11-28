@@ -58,9 +58,9 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | D | COL-004 Comment activity/events | 14 | 3 | 1 | 2 | 8 | 0 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 3 | 2 | 1 | 0 | 0 | 1 |
-| G | COL-007 Collaboration query/state | 16 | 2 | 1 | 2 | 11 | 0 | 0 |
+| G | COL-007 Collaboration query/state | 16 | 2 | 0 | 3 | 11 | 0 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 8 | 4 | 11 | 50 | 7 | 5 |
+| | Total | 85 | 8 | 3 | 12 | 50 | 7 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -207,7 +207,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-G11 | Read my notification preferences | G | The person, only for themself; one matrix for every workspace | yes | yes | partial | no | HARDENING | Built per person (owner decision 2026-11-15, GET /profile/notification-preferences). Design: the Col-Prefs board shows switches, email delivery, pause and quiet hours; the page keeps the checkbox matrix, and the other three sections have no producer. |
 | UC-COL-G12 | Save my notification preferences | G | The person, only their own matrix | yes | yes | partial | no | HARDENING | Built per person: a switched-off approval, assigned, mention or follow in-app cell suppresses that kind in every workspace. Email cells are saved but not sent (D13). Design gap as G11. |
 | UC-COL-G13 | Quiet hours and pause (enterprise baseline) | G | The person | no | no | no | no | DEFINED | Meaningful only after UC-COL-D13. |
-| UC-COL-G14 | Unread comment markers (read state) | G | Any viewer | partial | no | no | no | IMPLEMENTING | No Application or API; decide before building (Lead decision L17). |
+| UC-COL-G14 | Unread comment markers (read state) | G | Any viewer | yes | partial | no | no | INTEGRATING | Built: GET/PUT `/board-items/{id}/read-state` and `/pages/{id}/read-state` (forward-only boundary, derived unread count, L17); docs API client and mock. Remains: the new-comments divider, the unread dot on cards, and the item API client. |
 | UC-COL-G15 | Switch workspace or account without leaking collaboration state | G | Any signed-in person | no | yes | no | no | HARDENING | Built: the collaboration comment keys carry the workspace, so a late response for the old one lands under its own key (unit test). The docs and Work Management comment keys already carried it. Owner tests by hand. |
 | UC-COL-G16 | Search comments (enterprise baseline) | G | Anyone, limited to targets they can view | no | no | partial | no | DEFINED | Owned together with Search; not built. |
 | UC-COL-H01 | Duplicate comment submit has one effect | H | Any commenter | yes | yes | no | no | HARDENING | Create routes take an Idempotency-Key; items and pages send one key per comment the person posts. No e2e run. |
@@ -1283,8 +1283,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: New comments divider, unread dot on cards.
 - Rules: Product COL-014, COL-015, Mark read (47); spec DCREQ171 to DCREQ174; Lead decision L17.
 - Acceptance: Given 3 comments after the boundary, then the marker says 3; given an older mark, then it stays 3.
-- Evidence: BE Domain only: ResourceReadState (monotonic); no use case or endpoint · FE none · Design none · Tests backend/tests/Notrelix.Domain.Tests/Collaboration/ReadStates/ReadStateMonotonicityTests.cs · Real e2e none
-- State: IMPLEMENTING — No Application or API; decide before building (Lead decision L17).
+- Evidence: BE ResourceReadState.AdvanceTo (boundary = the read comment's creation time, forward only); MarkCommentsReadCommand (the comment must be on the authorized target; serialized per person and target by IWatcherWriteLock) and GetCommentReadStateQuery (unread = live comments by someone else after the boundary), each under ViewPage or ViewBoard; MapCommentReadStateEndpoints; refused to API tokens like following · FE docs page-read-state.api.ts; mock page-read-state.handlers.ts · Design none · Tests ReadStateMonotonicityTests.AdvanceTo_MovesForwardOnly; GovernanceResourcePermissionFlowTests.ReadState_CountsOthersCommentsAfterTheBoundary_AnOlderMarkNeverMovesItBack_AndADeniedPageIsRefused (real Postgres, RLS: 3 after the boundary say 3, an older mark stays 3, own comments never count, a denied page is Forbidden); page-read-state.unit.test.ts · Real e2e none
+- State: INTEGRATING — Two comments created at the very same instant cannot be told apart by the boundary; marking one read also reads the other. Remains: the new-comments divider and the unread dot on cards, the work-management API client for items, owner check, real e2e.
 
 ### UC-COL-G15 Switch workspace or account without leaking collaboration state
 - Capability: G, COL-007 Collaboration query/state

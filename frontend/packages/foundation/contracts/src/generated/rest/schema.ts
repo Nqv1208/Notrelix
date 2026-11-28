@@ -2376,6 +2376,42 @@ export interface paths {
         patch: operations["Collaboration.Preferences.UpdateNotificationPreferences"];
         trace?: never;
     };
+    "/api/v1/board-items/{itemId}/read-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's read boundary on an item's comments and the unread count */
+        get: operations["Collaboration.ReadStates.GetBoardItemReadState"];
+        /** Mark an item's comments read up to one of them */
+        put: operations["Collaboration.ReadStates.MarkBoardItemCommentsRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{pageId}/read-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's read boundary on a page's comments and the unread count */
+        get: operations["Collaboration.ReadStates.GetPageReadState"];
+        /** Mark a page's comments read up to one of them */
+        put: operations["Collaboration.ReadStates.MarkPageCommentsRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/board-items/{boardItemId}/following": {
         parameters: {
             query?: never;
@@ -9096,6 +9132,10 @@ export interface components {
             expectedVersion?: number | null;
             rows?: components["schemas"]["Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationPreferenceRowRequest"][] | null;
         };
+        "Notrelix.API.Contracts.Collaboration.ReadStates.MarkCommentsReadRequest": {
+            /** Format: uuid */
+            upToCommentId?: string;
+        };
         "Notrelix.API.Contracts.Documents.Blocks.Requests.BatchUpdateBlockItemRequest": {
             /** Format: uuid */
             id?: string;
@@ -10964,6 +11004,14 @@ export interface components {
             /** Format: int64 */
             version?: number;
             rows?: components["schemas"]["Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationPreferenceRowDto"][] | null;
+        };
+        "Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto": {
+            /** Format: uuid */
+            lastReadCommentId?: string | null;
+            /** Format: date-time */
+            lastReadAt?: string | null;
+            /** Format: int32 */
+            unreadCount?: number;
         };
         "Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing.BoardItemFollowerDto": {
             /** Format: uuid */
@@ -20153,6 +20201,140 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
+            };
+        };
+    };
+    "Collaboration.ReadStates.GetBoardItemReadState": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto"];
+                };
+            };
+        };
+    };
+    "Collaboration.ReadStates.MarkBoardItemCommentsRead": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Collaboration.ReadStates.MarkCommentsReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Collaboration.ReadStates.GetPageReadState": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto"];
+                };
+            };
+        };
+    };
+    "Collaboration.ReadStates.MarkPageCommentsRead": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Collaboration.ReadStates.MarkCommentsReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

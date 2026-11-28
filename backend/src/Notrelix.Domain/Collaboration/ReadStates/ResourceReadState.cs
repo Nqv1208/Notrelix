@@ -47,6 +47,23 @@ public class ResourceReadState : Entity, IWorkspaceScoped
         UpdatedAt = readAt;
     }
 
+    /// <summary>
+    /// Moves the read boundary to a comment the person has seen (UC-COL-G14, Lead decision L17). The boundary is the
+    /// comment's creation time and only moves forward: marking an older comment read changes nothing.
+    /// </summary>
+    /// <returns>Whether the boundary moved.</returns>
+    public bool AdvanceTo(Guid commentId, DateTimeOffset commentCreatedAt, DateTimeOffset now)
+    {
+        Guard.NotEmpty(commentId);
+        if (LastReadAt is { } boundary && commentCreatedAt <= boundary) return false;
+
+        LastReadAt = commentCreatedAt;
+        LastReadCommentId = commentId;
+        UnreadCount = 0;
+        UpdatedAt = now;
+        return true;
+    }
+
     public void IncrementUnread(DateTimeOffset now)
     {
         UnreadCount++;

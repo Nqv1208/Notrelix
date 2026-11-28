@@ -91,6 +91,7 @@ export interface PageApiEndpoints {
     version: (pageId: string, versionId: string) => string;
     restoreVersion: (pageId: string, versionId: string) => string;
     following: (pageId: string) => string;
+    readState: (pageId: string) => string;
   };
   pageTemplates: {
     list: (workspaceId: string) => string;

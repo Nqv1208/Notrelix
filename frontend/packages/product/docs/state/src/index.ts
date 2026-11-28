@@ -76,6 +76,10 @@ export {
   createPageFollowingApi,
   type PageFollowing,
 } from "./api/page-following.api";
+export {
+  createPageReadStateApi,
+  type PageReadState,
+} from "./api/page-read-state.api";
 export { createAttachmentApi, mapPageAttachment } from "./api/attachment.api";
 export type { PageAttachmentDtoApi } from "./api/attachment.api";
 export { createBlockApi } from "./api/block.api";

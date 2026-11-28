@@ -1079,6 +1079,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: true,
   },
   {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageReadStateApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-read-state.api.ts",
+    capability: "Collaboration.ReadStates.GetPageReadState",
+    operationId: "Collaboration.ReadStates.GetPageReadState",
+    mutation: false,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageReadStateApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-read-state.api.ts",
+    capability: "Collaboration.ReadStates.MarkPageCommentsRead",
+    operationId: "Collaboration.ReadStates.MarkPageCommentsRead",
+    mutation: true,
+  },
+  {
     context: "Workspace",
     classification: "COMPATIBILITY_GAP_MOCKED",
     consumerSymbol: "useRemindOwner",
