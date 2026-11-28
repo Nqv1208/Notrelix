@@ -55,12 +55,12 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 6 | 5 | 0 |
 | B | COL-002 Comment target contract | 18 | 0 | 0 | 3 | 15 | 0 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 2 | 1 | 2 | 1 |
-| D | COL-004 Comment activity/events | 14 | 2 | 0 | 1 | 11 | 0 | 0 |
+| D | COL-004 Comment activity/events | 14 | 2 | 0 | 0 | 12 | 0 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 1 | 2 | 1 | 2 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 2 | 0 | 3 | 11 | 0 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 5 | 2 | 11 | 55 | 7 | 5 |
+| | Total | 85 | 5 | 2 | 10 | 56 | 7 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -169,7 +169,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-C05 | Identical NotFound across tenants and targets | C | Any caller | yes | yes | yes | yes | DONE | DONE — outsider with no membership gets the identical 404 as for a made-up id on item comment create, edit, resolve, delete and on page comment create. Real e2e frontend/e2e/real/comment-lifecycle.real.e2e.spec.ts (2 passed on the real stack, 2026-11-14). design-fidelity-card-popup-comments (1440, light and dark, with axe; 17 passed, the loading-skeleton case is timing-flaky under load and fails the same on the commit before). frontend/e2e/mock/comment-touch-targets.mock.e2e.spec.ts (390 px: each action hit in a 44 px band; the glyph and layout stay as drawn). Screenshot review 2026-11-14 at 1024 and 390, light and dark, Vietnamese: no overflow. |
 | UC-COL-C06 | Upload refused by file policy | C | A person allowed to upload (UC-COL-B06, B08) | yes | partial | yes | no | INTEGRATING | Owner question: no malware scan (L23 keeps it out of this cut); confirm C06 can close without it; no real e2e. |
 | UC-COL-D01 | Read an item's activity history | D | Anyone with ViewBoard on the item | yes | yes | yes | no | HARDENING | Built: the card popup's comment column lists the recorded changes among the comments, newest first, with loading, error and retry; no real e2e. |
-| UC-COL-D02 | Item facts become activity rows | D | System (consumers) | yes | no | no | no | INTEGRATING | No integration test through the real outbox for every fact kind; events before release have no rows (decision 56). |
+| UC-COL-D02 | Item facts become activity rows | D | System (consumers) | yes | no | no | no | HARDENING | Every item fact kind but a checklist rename proven once each through the real outbox, one line each even when delivered twice; unassigning now raises its fact. |
 | UC-COL-D03 | A comment becomes a workspace activity row | D | System | yes | partial | no | no | HARDENING | Built: the Activity title is the event key collab.comment-created; the label key and target type are structured parameters (tests cover both). Edit and delete add no rows (product section 88). Real e2e: owner tests by hand; the workspace feed still shows no entries (WX-HOME-001). |
 | UC-COL-D04 | A mention becomes an Inbox notification | D | System | yes | yes | yes | yes | DONE | Real stack 2026-11-15: collab-inbox-notifications.real.e2e.spec.ts 2 of 2 passed (a mention reaches the Inbox only while the in-app mention preference is on; the preference is saved with PATCH). Backend and design lines hold as above. |
 | UC-COL-D05 | Followers are told about changes | D | System | yes | yes | yes | yes | DONE | Real stack 2026-11-15: collab-inbox-notifications.real.e2e.spec.ts 2 of 2 passed (an assignee follower gets one entry per comment, none while the thread is muted, and the Following tab draws it). Backend and design lines hold as above. |
@@ -744,8 +744,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: none (read in D01).
 - Rules: Product COL-020; decision 56; spec DCREQ186, DCREQ190.
 - Acceptance: Given a redelivered event, then one row exists.
-- Evidence: BE backend/src/Notrelix.Infrastructure/Messaging/Consumers/Collaboration/ItemActivityConsumers.cs, ItemActivityRecorder.cs · FE none · Design none · Tests backend/tests/Notrelix.Infrastructure.Tests/Messaging/Consumers/ItemActivityConsumersTests.cs; the recorder's once-per-event rule on real Postgres in WorkChecklistIntegrationTests (checklist facts) and PageActivityChainIntegrationTests (page facts) · Real e2e none
-- State: INTEGRATING — No integration test through the real outbox for every fact kind; events before release have no rows (decision 56).
+- Evidence: BE backend/src/Notrelix.Infrastructure/Messaging/Consumers/Collaboration/ItemActivityConsumers.cs, ItemActivityRecorder.cs · FE none · Design none · Tests backend/tests/Notrelix.Infrastructure.Tests/Messaging/Consumers/ItemActivityConsumersTests.cs; the recorder's once-per-event rule on real Postgres in WorkChecklistIntegrationTests (checklist facts) and PageActivityChainIntegrationTests (page facts); backend/tests/Notrelix.Integration.Tests/Collaboration/ItemActivityChainIntegrationTests.cs (real Postgres outbox: created, renamed, moved to a group, dates, field changed, assigned, unassigned, label added and removed, archived, unarchived, deleted, restored, moved to a board; each staged once, one line each in order, group, field and board names read from Work Management, a second delivery adds nothing); BoardItemMemberUnassignmentTests · Real e2e none
+- State: HARDENING — Fixed 2026-11-29: unassigning raised no fact (the mapper and consumer existed, nothing raised `BoardItemMemberUnassignedDomainEvent`), so the history never said who was taken off; the unassign, field-values and bulk paths now record it. A checklist rename is not in a real-outbox chain. Events before release have no rows (decision 56).
 
 ### UC-COL-D03 A comment becomes a workspace activity row
 - Capability: D, COL-004 Comment activity/events
@@ -1284,7 +1284,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Rules: Product COL-014, COL-015, Mark read (47); spec DCREQ171 to DCREQ174; Lead decision L17.
 - Acceptance: Given 3 comments after the boundary, then the marker says 3; given an older mark, then it stays 3.
 - Evidence: BE ResourceReadState.AdvanceTo (boundary = the read comment's creation time, forward only); MarkCommentsReadCommand (the comment must be on the authorized target; serialized per person and target by IWatcherWriteLock) and GetCommentReadStateQuery (unread = live comments by someone else after the boundary), each under ViewPage or ViewBoard; MapCommentReadStateEndpoints; refused to API tokens like following · FE docs page-read-state.api.ts; mock page-read-state.handlers.ts · Design none · Tests ReadStateMonotonicityTests.AdvanceTo_MovesForwardOnly; GovernanceResourcePermissionFlowTests.ReadState_CountsOthersCommentsAfterTheBoundary_AnOlderMarkNeverMovesItBack_AndADeniedPageIsRefused (real Postgres, RLS: 3 after the boundary say 3, an older mark stays 3, own comments never count, a denied page is Forbidden); page-read-state.unit.test.ts · Real e2e none
-- State: INTEGRATING — Two comments created at the very same instant cannot be told apart by the boundary; marking one read also reads the other. Remains: the new-comments divider and the unread dot on cards, the work-management API client for items, owner check, real e2e.
+- State: INTEGRATING — Items: `createItemReadStateApi` (frontend/packages/product/work-management/state/src/api/item-read-state.api.ts, `item-read-state.unit.test.ts`) and its mock `cards.readState` / `cards.markRead` are built (2026-11-29). Two comments created at the very same instant cannot be told apart by the boundary; marking one read also reads the other. Remains: the new-comments divider and the unread dot on cards, owner check, real e2e.
 
 ### UC-COL-G15 Switch workspace or account without leaking collaboration state
 - Capability: G, COL-007 Collaboration query/state
