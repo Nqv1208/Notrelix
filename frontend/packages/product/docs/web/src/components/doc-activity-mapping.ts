@@ -20,6 +20,15 @@ function phraseOf(entry: PageActivityEntryDtoApi, copy: DocPageCopy): string {
       return a.trashed;
     case "docs.page-restored":
       return a.restored;
+    case "docs.page-created":
+      return a.created;
+    // A reply keeps the server's wording ("replied to a comment").
+    case "docs.page-commented":
+      return entry.action === "replied to a comment"
+        ? entry.action
+        : a.commented;
+    case "docs.page-comment-resolved":
+      return a.commentResolved;
     default:
       return entry.action;
   }

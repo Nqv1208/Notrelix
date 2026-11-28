@@ -14,4 +14,8 @@ public static class PageActivityTypes
     public const string Moved = "docs.page-moved";
     public const string Trashed = "docs.page-trashed";
     public const string Restored = "docs.page-restored";
+    public const string Created = "docs.page-created";
+    // UC-COL-D09: the page's comment facts, from the events UC-COL-D10 publishes.
+    public const string Commented = "docs.page-commented";
+    public const string CommentResolved = "docs.page-comment-resolved";
 }

@@ -48,6 +48,43 @@ describe("page activity mapping (UC-DCT-J08)", () => {
     expect(entries[2]).toMatchObject({ phrase: en.activity.moved, when: "" });
   });
 
+  it("words page creation and the page's comment facts (UC-COL-D09)", () => {
+    const at = "2026-11-20T09:00:00Z";
+    const [created, commented, resolved] = toActivityEntries(
+      [
+        {
+          id: "1",
+          actorId: "u",
+          actorName: "Lan",
+          action: "created the page",
+          type: "docs.page-created",
+          createdAt: at,
+        },
+        {
+          id: "2",
+          actorId: "u",
+          actorName: "Lan",
+          action: "commented on the page",
+          type: "docs.page-commented",
+          createdAt: at,
+        },
+        {
+          id: "3",
+          actorId: "u",
+          actorName: "Lan",
+          action: "resolved a comment",
+          type: "docs.page-comment-resolved",
+          createdAt: at,
+        },
+      ],
+      docPageCopy("vi"),
+    );
+    const vi = docPageCopy("vi").activity;
+    expect(created!.phrase).toBe(vi.created);
+    expect(commented!.phrase).toBe(vi.commented);
+    expect(resolved!.phrase).toBe(vi.commentResolved);
+  });
+
   it("keeps the lines it has when a refetch fails", () => {
     expect(
       activityStatusOf({ isLoading: false, isError: true, hasData: true }),

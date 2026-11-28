@@ -3255,6 +3255,11 @@
           "name": "CommentCreatedWebhookFanOutConsumer",
           "context": "Integrations",
           "maturity": "Implemented"
+        },
+        {
+          "name": "PageCommentedActivityConsumer",
+          "context": "Collaboration",
+          "maturity": "Implemented"
         }
       ]
     },
@@ -3508,7 +3513,13 @@
       ],
       "piiFields": [],
       "sensitiveFields": [],
-      "consumers": []
+      "consumers": [
+        {
+          "name": "PageCommentResolvedActivityConsumer",
+          "context": "Collaboration",
+          "maturity": "Implemented"
+        }
+      ]
     },
     {
       "name": "comment.updated",
@@ -5286,6 +5297,11 @@
           "name": "PageCreated",
           "context": "Documents",
           "maturity": "Stub"
+        },
+        {
+          "name": "PageCreatedActivityConsumer",
+          "context": "Collaboration",
+          "maturity": "Implemented"
         }
       ]
     },

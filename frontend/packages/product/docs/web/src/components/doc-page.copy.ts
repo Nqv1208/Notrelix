@@ -655,6 +655,9 @@ export const vi = {
     moved: "đã chuyển trang",
     trashed: "đã chuyển trang vào thùng rác",
     restored: "đã khôi phục trang",
+    created: "đã tạo trang",
+    commented: "đã bình luận trên trang",
+    commentResolved: "đã đánh dấu một bình luận là đã giải quyết",
     note: "Nội dung đã sửa xem ở Lịch sử phiên bản.",
   },
   files: {
@@ -1585,6 +1588,9 @@ export const en: DocPageCopy = {
     moved: "moved the page",
     trashed: "moved the page to trash",
     restored: "restored the page",
+    created: "created the page",
+    commented: "commented on the page",
+    commentResolved: "resolved a comment",
     note: "Content edits are in Version history.",
   },
   files: {

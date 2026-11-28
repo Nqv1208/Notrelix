@@ -206,6 +206,36 @@ public static class ConsumerRegistrySetup
 
             new ConsumerDefinition
             {
+                ConsumerName = "PageCreatedActivityConsumer",
+                EventName = "page.created",
+                EventVersion = 1,
+                EndpointName = "notrelix-activity-page-created-v1",
+                BoundedContext = "Collaboration",
+                Description = "Records the page activity row for a page being created",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
+                ConsumerName = "PageCommentedActivityConsumer",
+                EventName = "comment.created",
+                EventVersion = 1,
+                EndpointName = "notrelix-activity-page-commented-v1",
+                BoundedContext = "Collaboration",
+                Description = "Records the page activity row for a comment on a page",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
+                ConsumerName = "PageCommentResolvedActivityConsumer",
+                EventName = "comment.resolved",
+                EventVersion = 1,
+                EndpointName = "notrelix-activity-page-comment-resolved-v1",
+                BoundedContext = "Collaboration",
+                Description = "Records the page activity row for a page comment being resolved",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "PageRenamedActivityConsumer",
                 EventName = "page.renamed",
                 EventVersion = 1,
