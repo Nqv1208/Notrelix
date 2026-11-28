@@ -3736,6 +3736,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: false,
   },
   {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createUsePageActivity",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/query/hooks/use-page-activity.ts",
+    capability: "Documents.Pages.GetPageActivity",
+    operationId: "Documents.Pages.GetPageActivity",
+    mutation: false,
+  },
+  {
     context: "Automation",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "createWorkspaceAutomationsApi",

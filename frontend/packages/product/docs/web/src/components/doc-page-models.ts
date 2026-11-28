@@ -430,7 +430,24 @@ export interface DocImportView {
   readonly imagesDropped: number;
 }
 
-export type DocPanelTab = "links" | "files" | "toc" | "comments";
+export type DocPanelTab = "links" | "files" | "toc" | "comments" | "activity";
+
+/** One line of the page's activity feed (UC-DCT-J08): who did what, and when. */
+export interface DocActivityEntry {
+  readonly id: string;
+  readonly actor: string;
+  readonly phrase: string;
+  /** ISO time for `<time dateTime>`. */
+  readonly at: string;
+  readonly when: string;
+}
+
+/** The Activity tab: who renamed, moved, trashed or restored the page, newest first. */
+export interface DocActivityPanel {
+  readonly status: "loading" | "error" | "ready";
+  readonly entries: readonly DocActivityEntry[];
+  readonly onRetry: () => void;
+}
 
 /** One attachment of the page as the Files tab shows it. */
 export interface DocFileEntry {

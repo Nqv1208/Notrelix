@@ -34,6 +34,7 @@ import type {
   DocPickerBoardView,
   DocRecoveryView,
   DocPanelTab,
+  DocActivityPanel,
   DocFilesPanel,
   DocRelatedDoc,
   DocSaveState,
@@ -111,6 +112,8 @@ export interface DocPageScreenSurfaceProps {
   readonly panelTab: DocPanelTab;
   /** The page's attachments for the side panel's Files tab. */
   readonly files?: DocFilesPanel;
+  /** The page's activity feed for the side panel's Activity tab. */
+  readonly activity?: DocActivityPanel;
   /** Whether the side panel shows; the host owns and remembers it. */
   readonly panelOpen?: boolean;
   readonly overlay: DocOverlay;
@@ -257,6 +260,7 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
     pendingQuote,
     panelTab,
     files,
+    activity,
     panelOpen = true,
     overlay,
     mentionTasks,
@@ -483,6 +487,7 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
               pendingQuote={pendingQuote}
               canComment={canComment && !readOnly}
               files={files}
+              activity={activity}
               mentionPeople={commentMentionPeople}
               callbacks={callbacks}
             />

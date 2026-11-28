@@ -35,7 +35,15 @@ function show({
   updatesLoading = false,
   viewerUserId = "user-b",
   onCreateUpdate = vi.fn(),
+  activity = [],
+  activityError = false,
+  activityLoading = false,
+  onRefreshActivity = vi.fn(),
 }: {
+  activity?: unknown[];
+  activityError?: boolean;
+  activityLoading?: boolean;
+  onRefreshActivity?: () => void;
   canComment?: boolean;
   readOnly?: string | null;
   frozen?: boolean;
@@ -71,8 +79,9 @@ function show({
       updates,
       updatesLoading,
       updatesError,
-      activity: [],
-      activityLoading: false,
+      activity,
+      activityError,
+      activityLoading,
       activityFetching: false,
       files: [],
       filesLoading: false,
@@ -85,7 +94,7 @@ function show({
       onCreateUpdate,
       onUpdateUpdate: vi.fn(),
       onToggleReaction: vi.fn(),
-      onRefreshActivity: vi.fn(),
+      onRefreshActivity,
     },
   } as unknown as CardPopupModel;
   renderPureUi(
@@ -95,7 +104,7 @@ function show({
       </CardPopupProvider>
     </I18nProvider>,
   );
-  return { onRefreshUpdates, onDeleteUpdate };
+  return { onRefreshUpdates, onDeleteUpdate, onRefreshActivity };
 }
 
 describe("comments read failure", () => {
@@ -248,5 +257,55 @@ describe("reply, edit or delete a comment (R02)", () => {
     expect(JSON.stringify(onCreateUpdate.mock.calls[0])).toContain(
       '"parentCommentId":"c-1"',
     );
+  });
+});
+
+// UC-COL-D01: the item's history sits in the same feed as its comments, newest first.
+describe("item activity history", () => {
+  const renamed = {
+    id: "a-1",
+    cardId: "item-1",
+    actor: "Grace Hopper",
+    action: "renamed the card",
+    createdAt: "2026-11-02T09:00:00.000Z",
+  };
+  const older = {
+    id: "a-0",
+    cardId: "item-1",
+    actor: "Linus",
+    action: "created the card",
+    createdAt: "2026-10-30T09:00:00.000Z",
+  };
+
+  it("lists each recorded change with its actor, newest first among the comments", () => {
+    show({ activity: [older, renamed] });
+    const feed = document.querySelector("[data-comment-feed]")!;
+    const text = feed.textContent ?? "";
+    expect(text).toContain("Grace Hopper");
+    expect(text).toContain("renamed the card");
+    // The rename (Nov 2) comes before the comment (Nov 1), which comes before the creation (Oct 30).
+    expect(text.indexOf("renamed the card")).toBeLessThan(
+      text.indexOf("Ship it"),
+    );
+    expect(text.indexOf("Ship it")).toBeLessThan(
+      text.indexOf("created the card"),
+    );
+  });
+
+  it("shows the history failure with a retry that reads the activity again, and keeps the comments", () => {
+    const { onRefreshActivity } = show({ activityError: true });
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain(en.related.comments.errorTitle);
+    fireEvent.click(
+      within(alert).getByRole("button", { name: en.related.comments.retry }),
+    );
+    expect(onRefreshActivity).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Ship it")).toBeTruthy();
+  });
+
+  it("shows the loading state while neither comments nor history have arrived", () => {
+    show({ updates: [], activityLoading: true });
+    expect(screen.getByLabelText(en.related.comments.loading)).toBeTruthy();
+    expect(screen.queryByText(en.related.comments.emptyTitle)).toBeNull();
   });
 });

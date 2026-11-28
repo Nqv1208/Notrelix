@@ -49,6 +49,8 @@ export type {
   PageTemplateDtoApi,
   DuplicatedPageDtoApi,
   PageFromTemplateDtoApi,
+  PageActivityEntryDtoApi,
+  PageActivityPageDtoApi,
 } from "./dto";
 
 export { mapPage, mapBreadcrumb, mapHistory } from "./model/page.mapper";
