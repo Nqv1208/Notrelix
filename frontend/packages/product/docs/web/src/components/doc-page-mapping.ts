@@ -314,6 +314,16 @@ export function toCommentViews(
       ...(canEdit || (viewerId && comment.authorId === viewerId)
         ? { canResolve: true }
         : {}),
+      ...(comment.reactions && comment.reactions.length > 0
+        ? {
+            reactions: comment.reactions.map((reaction) => ({
+              emoji: reaction.emoji,
+              count: reaction.count,
+              mine: reaction.reactedByMe,
+              names: reaction.users.map((user) => user.name),
+            })),
+          }
+        : {}),
       body: text,
       when:
         day === "today"

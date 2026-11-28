@@ -29,7 +29,27 @@ export interface PageComment {
   version?: number;
   /** The top-level comment this one answers; absent for a thread starter. */
   parentId?: ID | null;
+  /** Emoji people chose on the comment (UC-COL-A11), palette order. */
+  reactions?: PageCommentReaction[];
 }
+
+/** One emoji on a comment: how many chose it, whether the viewer did, and who. */
+export interface PageCommentReaction {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
+  users: { userId: ID; name: string }[];
+}
+
+/** The six emoji a comment can get; the producer refuses any other. */
+export const COMMENT_REACTION_PALETTE = [
+  "👍",
+  "❤️",
+  "😄",
+  "🎉",
+  "👀",
+  "🚀",
+] as const;
 
 export interface CreateCommentPayload {
   pageId: ID;

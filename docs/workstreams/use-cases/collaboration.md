@@ -52,15 +52,15 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | COL-001 Comment lifecycle | 11 | 1 | 0 | 0 | 5 | 5 | 0 |
-| B | COL-002 Comment target contract | 18 | 1 | 0 | 2 | 15 | 0 | 0 |
+| A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 6 | 5 | 0 |
+| B | COL-002 Comment target contract | 18 | 0 | 0 | 3 | 15 | 0 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 2 | 1 | 2 | 1 |
 | D | COL-004 Comment activity/events | 14 | 3 | 1 | 2 | 8 | 0 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 3 | 2 | 1 | 0 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 2 | 1 | 2 | 11 | 0 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 10 | 4 | 10 | 49 | 7 | 5 |
+| | Total | 85 | 8 | 4 | 11 | 50 | 7 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -111,7 +111,7 @@ Products compared and what they show:
 |---|---|---|
 | Edit and delete own comment | Built; author-only rule enforced | UC-COL-A05, A06, C01 |
 | Resolve and reopen threads | Built (pages) | UC-COL-A07, A08 |
-| Reactions on comments | Items only | UC-COL-A09 to A11 |
+| Reactions on comments | Built on items and pages | UC-COL-A09 to A11 |
 | Mention notifies only people who can open the source | Items: yes; pages: no | UC-COL-B01, B02 |
 | Reply from the Inbox | Built | UC-COL-G10 |
 | Mark done, snooze, mute thread | Built | UC-COL-G07 to G09 |
@@ -143,11 +143,11 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-A08 | Reopen a thread | A | Same rule as UC-COL-A07 | yes | yes | yes | yes | DONE | DONE — Reopen in the item UI, outsider NotFound; component tests comment-resolve (6). Real e2e frontend/e2e/real/comment-lifecycle.real.e2e.spec.ts (2 passed on the real stack, 2026-11-14). design-fidelity-card-popup-comments (1440, light and dark, with axe; 17 passed, the loading-skeleton case is timing-flaky under load and fails the same on the commit before). frontend/e2e/mock/comment-touch-targets.mock.e2e.spec.ts (390 px: each action hit in a 44 px band; the glyph and layout stay as drawn). Screenshot review 2026-11-14 at 1024 and 390, light and dark, Vietnamese: no overflow. |
 | UC-COL-A09 | React to a comment on a board item | A | Anyone with CreateComment on the item | yes | yes | yes | yes | DONE | DONE — palette check 400, comment of another item NotFound, add and withdraw on the palette emoji, withdrawing an absent reaction is a no-op; Viewer 403. Real e2e frontend/e2e/real/comment-rejections.real.e2e.spec.ts (3 passed, 2026-11-15) plus comment-lifecycle (2 passed). |
 | UC-COL-A10 | Withdraw a reaction | A | The person who reacted (only their own reaction) | yes | yes | yes | yes | DONE | DONE — withdraw of the caller's own reaction drops the count, a repeat is a no-op, another item's comment NotFound. Real e2e comment-lifecycle (2 passed) and frontend/e2e/real/comment-rejections.real.e2e.spec.ts (2026-11-15). |
-| UC-COL-A11 | React to a comment on a page (enterprise baseline) | A | Anyone with CreateComment on the page | no | no | no | no | DEFINED | Add page routes and a target-generic reaction command; design the chips for the docs panel. |
+| UC-COL-A11 | React to a comment on a page (enterprise baseline) | A | Anyone with CreateComment on the page | yes | yes | no | no | HARDENING | Built: PUT/DELETE /pages/{id}/comments/{commentId}/reactions/{emoji} with the item's rules (shared ReactionCommentLookup), chips and palette in the docs comments panel. Remains: no artboard draws the chips, other readers see a reaction on the next read (no page realtime push), owner check, real e2e. |
 | UC-COL-B01 | Mention a person in an item comment | B | Any commenter | yes | yes | yes | yes | DONE | DONE — the composer and the reply box offer only people who can view the item; a mention of someone who cannot is kept as text and creates nothing; delivery re-checks the view. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
 | UC-COL-B02 | Mention a person in a page comment | B | Any page commenter | yes | yes | yes | partial | DONE | DONE — the page comment composer and reply field offer only people who can view the page and send the picked ids; a mention of someone who cannot view the page creates no Mention. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
 | UC-COL-B03 | Mention a person inside a page block | B | A page editor (Documents UC) | yes | yes | yes | yes | HARDENING | No recorded owner check or design diff. |
-| UC-COL-B04 | Mention a team | B | Any commenter | no | no | no | no | DEFINED | Add a team mention field, fan-out at delivery and the suggestion list. |
+| UC-COL-B04 | Mention a team | B | Any commenter | yes | partial | no | no | INTEGRATING | Built: `mentionedTeamIds` on comment create; each current member who can open the source gets one mention (never the author, once even if also named), a Team outside the Workspace refuses the comment; both FE comment APIs send it. Remains: the composers do not list Teams yet, so no UI sends one. |
 | UC-COL-B05 | Suggest people to mention without leaking others | B | Any commenter | yes | yes | yes | no | DONE | DONE — Collaboration-owned read returns only people who can view the target; app-role HTTP proof for page and item; refused to API tokens. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). Next: reply composer and page comment panels have no mention picker yet. |
 | UC-COL-B06 | Attach a file to a board item | B | Anyone with UpdateItem on the item | yes | yes | yes | no | DONE | DONE — app-role proof of every route and rejection; item sheet progress, Cancel and error states. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
 | UC-COL-B07 | Attach a link to a board item | B | Anyone with UpdateItem on the item | yes | yes | yes | no | DONE | DONE — idempotent link create, server-owned fields, distinct refusal messages, safe rendering. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
@@ -374,8 +374,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: As UC-COL-A09.
 - Rules: Product COL-009; Lead decision L6; spec DCREQ158 to DCREQ161.
 - Acceptance: Given a page comment, when a commenter picks an emoji, then the chip shows for all page readers.
-- Evidence: BE none: reaction routes exist only under board-items; AddReactionCommand carries BoardItemId · FE none · Design none (Final-Docs-2 shows no reaction chips) · Tests none · Real e2e none
-- State: DEFINED — Add page routes and a target-generic reaction command; design the chips for the docs panel.
+- Evidence: BE backend/src/Notrelix.Application/Features/Collaboration/Reactions/Commands/AddPageCommentReaction/AddPageCommentReaction.cs, RemovePageCommentReaction/RemovePageCommentReaction.cs, ReactionCommentLookup.cs (RequireOnPageAsync and the add/remove shared with items), ReactionEndpoints.MapPageCommentReactions · FE frontend/packages/product/docs/state/src/api/comment.api.ts (setReaction), use-react-to-comment.ts (shows at once, reads again), frontend/packages/product/docs/web/src/components/doc-reaction-bar.tsx · Design none (Final-Docs-2 shows no reaction chips) · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/PageCommentReactionTests.cs; GovernanceResourcePermissionFlowTests.APageCommentReaction_IsStoredOnce_WithdrawnByItsOwner_AndRefusedWhenThePageIsDenied (real Postgres, RLS); page-comment-reactions.unit.test.ts; docs-comment-reactions.unit.test.ts (mock); doc-page-surfaces.interaction.component.test.tsx · Real e2e none
+- State: HARDENING — Remains: an artboard for the chips, a live push to other page readers, owner check, real e2e.
 
 ### Capability B: COL-002 Comment target contract
 
@@ -432,8 +432,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: suggestion list with Teams, success.
 - Rules: Product Mention, COL-030 (Team mention); Lead decision L18; Teams live in [workspaces.md](workspaces.md).
 - Acceptance: Given a Team of three where one cannot view the item, when the Team is mentioned, then two notifications exist.
-- Evidence: BE none: MentionType.Team exists in Domain; the request has only MentionedUserIds · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Add a team mention field, fan-out at delivery and the suggestion list.
+- Evidence: BE CreateComment.cs (MentionedPeopleAsync: Team expanded at write into one User mention per current member, then the per-person view filter; delivery re-checks access as for any mention), CreateCommentCommandValidator (at most 10 Teams), ITeamMembershipFacts.ActiveTeamIdsAsync, CreateCommentRequest.MentionedTeamIds · FE docs comment.api.ts and work-management item-comments.api.ts send `mentionedTeamIds` · Design none · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/TeamMentionTests.cs; GovernanceResourcePermissionFlowTests.MentioningATeam_MentionsEachMemberWhoCanOpenThePage_NeverTheAuthor_AndAForeignTeamIsRefused (real Postgres, RLS); item-comment-team-mention.unit.test.ts; page-comment-team-mention.unit.test.ts · Real e2e none
+- State: INTEGRATING — The Team is expanded when the comment is written: a person who joins the Team after that is not told. Remains: list Teams in the item and page composers (suggestion list and token), owner check, real e2e.
 
 ### UC-COL-B05 Suggest people to mention without leaking others
 - Capability: B, COL-002 Comment target contract

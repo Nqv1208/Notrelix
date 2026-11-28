@@ -91,6 +91,26 @@ export function createCommentApi(
       );
     },
 
+    /**
+     * `Collaboration.Comments.AddPageCommentReaction` (`on`) or
+     * `RemovePageCommentReaction` (UC-COL-A11). Both are idempotent on the
+     * server: a held emoji is not added twice, a missing one removes nothing.
+     */
+    async setReaction(
+      pageId: string,
+      commentId: string,
+      emoji: string,
+      on: boolean,
+    ): Promise<void> {
+      const path = `${endpoints.pages.comments(pageId)}/${commentId}/reactions/${encodeURIComponent(emoji)}`;
+      if (!on) {
+        await api.delete<void>(path);
+        return;
+      }
+      if (!api.put) throw new Error("This client cannot react to a comment.");
+      await api.put<void>(path, undefined);
+    },
+
     /** `Collaboration.Comments.Delete`: the version the reader saw goes in the query. */
     async delete(commentId: string, expectedVersion: number): Promise<void> {
       await api.delete<void>(
