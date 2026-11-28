@@ -218,6 +218,11 @@ public sealed class DeletedWorkspaceIntegrationTests : IAsyncLifetime
         var second = await PurgeAsync(batchSize: 10);
 
         first.Should().Be(1, "only the workspace deleted more than 30 days ago");
+        foreach (var table in new[] { "collab.comments", "docs.pages", "notifications.notification_items", "notifications.notification_recipients" })
+        {
+            (await OwnerScalarAsync($"SELECT count(*) FROM {table} WHERE workspace_id = '{expired}'")).Should().Be("0", $"{table} follows the workspace purge");
+            (await OwnerScalarAsync($"SELECT count(*) FROM {table} WHERE workspace_id = '{active}'")).Should().Be("1", $"{table} of an active workspace stays");
+        }
         second.Should().Be(0, "a purged workspace is gone and a second pass has nothing to claim");
         (await ScopedRowCountAsync(expired)).Should().Be(0);
         (await WorkspaceRowAsync(expired)).Should().Be(0);
@@ -357,7 +362,18 @@ public sealed class DeletedWorkspaceIntegrationTests : IAsyncLifetime
         var group = BoardGroup.Create(accountId, workspaceId, board.Id, "Group", Color.Create("#0079BF"), FractionalIndex.Create("a0"), creator, SeedTime);
         context.Boards.Add(board);
         context.BoardGroups.Add(group);
-        context.BoardItems.Add(BoardItem.CreateRoot(accountId, workspaceId, board.Id, group.Id, "First", FractionalIndex.Create("a1"), creator, SeedTime));
+        var item = BoardItem.CreateRoot(accountId, workspaceId, board.Id, group.Id, "First", FractionalIndex.Create("a1"), creator, SeedTime);
+        context.BoardItems.Add(item);
+        // Collaboration and Documents data of the workspace (UC-COL-F05): it follows the workspace purge.
+        context.Pages.Add(Notrelix.Domain.Documents.Pages.Page.Create(accountId, workspaceId, "Notes", creator, SeedTime));
+        context.Comments.Add(Notrelix.Domain.Collaboration.Comments.Comment.Create(
+            accountId, workspaceId,
+            Notrelix.Domain.SharedKernel.ResourceRef.Create(Notrelix.Domain.SharedKernel.ResourceKind.Create("work-management.board-item"), item.Id, workspaceId),
+            "Looks good", creator, SeedTime));
+        var notification = Notrelix.Infrastructure.Data.Notifications.NotificationItemRecord.Create(
+            accountId, workspaceId, "collaboration", "mention.created", Notrelix.Infrastructure.Data.Notifications.NotificationSeverity.Info, "Mentioned", SeedTime);
+        context.NotificationItems.Add(notification);
+        context.NotificationRecipients.Add(Notrelix.Infrastructure.Data.Notifications.NotificationRecipientRecord.Create(accountId, notification.Id, workspaceId, creator, SeedTime));
         await context.SaveChangesAsync();
     }
 

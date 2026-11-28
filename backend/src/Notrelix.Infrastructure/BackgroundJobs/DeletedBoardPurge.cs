@@ -217,7 +217,18 @@ internal sealed class DeletedBoardPurger
               AND NOT a.attisdropped AND a.atttypid = 'uuid'::regtype
             """).ToListAsync(cancellationToken);
 
-        var foreignKeys = await _context.Database.SqlQuery<ForeignKey>($"""
+        var foreignKeys = await ReadForeignKeysAsync(_context, cancellationToken);
+
+        return BuildPlan(boardColumns, foreignKeys, root);
+    }
+
+    /// <summary>
+    /// The live foreign keys between two different tables outside the retained schemas (audit, billing, messaging,
+    /// events, ops, operators). Shared with <see cref="DeletedPagePurger"/>.
+    /// </summary>
+    internal static async Task<List<ForeignKey>> ReadForeignKeysAsync(ApplicationDbContext context, CancellationToken cancellationToken)
+    {
+        return await context.Database.SqlQuery<ForeignKey>($"""
             SELECT format('%I.%I', cn.nspname, cc.relname) AS child,
                    format('%I.%I', pn.nspname, pc.relname) AS parent,
                    (SELECT format('%I', attname) FROM pg_attribute WHERE attrelid = k.conrelid AND attnum = k.conkey[1]) AS child_column,
@@ -232,8 +243,6 @@ internal sealed class DeletedBoardPurger
             WHERE k.contype = 'f' AND k.conrelid <> k.confrelid
               AND cn.nspname NOT IN ('audit', 'billing', 'messaging', 'events', 'ops', 'operators')
             """).ToListAsync(cancellationToken);
-
-        return BuildPlan(boardColumns, foreignKeys, root);
     }
 
     /// <summary>
