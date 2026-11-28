@@ -18,6 +18,7 @@ public static class MessagingRegistration
         var runsWorker = (roles ?? RuntimeRoles.All).RunsWorker;
 
         services.AddScoped<Notrelix.Infrastructure.Messaging.Consumers.Collaboration.ItemFollowerNotifier>();
+        services.AddScoped<Notrelix.Infrastructure.Messaging.Consumers.Collaboration.CommentThreadNotifier>();
         services.AddScoped<Notrelix.Infrastructure.Messaging.Consumers.Collaboration.ItemAudience>();
         services.AddScoped<Notrelix.Infrastructure.Messaging.Consumers.Collaboration.ItemActivityRecorder>();
         services.AddScoped<Notrelix.Infrastructure.Messaging.Consumers.Integrations.WebhookEventFanOut>();

@@ -65,6 +65,8 @@ export interface DocsApiClient {
     options?: DocsRequestOptions,
   ): Promise<T>;
   delete<T>(url: string, options?: DocsRequestOptions): Promise<T>;
+  /** Following a page is a PUT; a client without it cannot follow. */
+  put?<T>(url: string, body: unknown, options?: DocsRequestOptions): Promise<T>;
 }
 
 export interface PageApiEndpoints {
@@ -88,6 +90,7 @@ export interface PageApiEndpoints {
     versions: (pageId: string) => string;
     version: (pageId: string, versionId: string) => string;
     restoreVersion: (pageId: string, versionId: string) => string;
+    following: (pageId: string) => string;
   };
   pageTemplates: {
     list: (workspaceId: string) => string;

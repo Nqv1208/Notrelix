@@ -72,6 +72,10 @@ export type {
 export { createBreadcrumbApi } from "./api/breadcrumb.api";
 export { createSearchApi } from "./api/search.api";
 export { createFavoriteApi } from "./api/favorite.api";
+export {
+  createPageFollowingApi,
+  type PageFollowing,
+} from "./api/page-following.api";
 export { createAttachmentApi, mapPageAttachment } from "./api/attachment.api";
 export type { PageAttachmentDtoApi } from "./api/attachment.api";
 export { createBlockApi } from "./api/block.api";

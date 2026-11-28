@@ -148,6 +148,7 @@ export type InboxTypeDto =
   | "followed_status"
   | "followed_comment"
   | "followed_assignee"
+  | "comment_reply"
   | "automation"
   | "due_tomorrow"
   | "due_reminder"
@@ -532,6 +533,9 @@ const INBOX_TYPES: Readonly<Record<string, InboxTypeDto>> = {
   "work.item.assignee-added": "followed_assignee",
   "work.item.status-changed": "followed_status",
   "work.item.commented": "followed_comment",
+  // A page the member follows got a comment: the same sentence names the page.
+  "documents.page.commented": "followed_comment",
+  "collaboration.comment.replied": "comment_reply",
   "work.item.automation": "automation",
   "work.item.due-tomorrow": "due_tomorrow",
   "work.item.overdue": "overdue",

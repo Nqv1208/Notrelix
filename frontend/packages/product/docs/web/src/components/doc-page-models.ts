@@ -574,6 +574,9 @@ export interface DocPageCallbacks {
   readonly onDownload?: (format: "pdf" | "markdown" | "html") => void;
   readonly onCloseOverlay?: () => void;
   readonly onOpenShare?: () => void;
+  /** Whether the viewer follows the page (UC-COL-B17); absent hides the toggle. */
+  readonly following?: boolean;
+  readonly onToggleFollow?: () => void;
   readonly onPanelTab?: (tab: DocPanelTab) => void;
   /** Opens or closes the side panel (the host remembers the choice). */
   readonly onPanelOpenChange?: (open: boolean) => void;

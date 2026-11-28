@@ -16,6 +16,7 @@ import {
   createUseDeleteComment,
   createUseReopenComment,
   createUseResolveComment,
+  createUsePageFollowing,
   createUseCreatePage,
   createUseDocEditor,
   createUseDocSaver,
@@ -280,6 +281,7 @@ export function createDocPageScreen({
   const useDeleteComment = createUseDeleteComment(api, endpoints);
   const useResolveComment = createUseResolveComment(api, endpoints);
   const useReopenComment = createUseReopenComment(api, endpoints);
+  const usePageFollowing = createUsePageFollowing(api, endpoints);
   const useCreatePage = createUseCreatePage(api, endpoints);
   const usePageBacklinks = createUsePageBacklinks(api, endpoints);
   const useConvertTodo = createUseConvertTodo(api, endpoints);
@@ -324,6 +326,7 @@ export function createDocPageScreen({
     const deleteComment = useDeleteComment(workspaceId, pageId);
     const resolveComment = useResolveComment(workspaceId, pageId);
     const reopenComment = useReopenComment(workspaceId, pageId);
+    const pageFollowing = usePageFollowing(workspaceId, pageId);
     const createPage = useCreatePage(workspaceId);
     const backlinksQuery = usePageBacklinks(workspaceId, pageId);
     const convertTodo = useConvertTodo(workspaceId, pageId);
@@ -1623,6 +1626,20 @@ export function createDocPageScreen({
         : undefined,
       subpagePending: createPage.isPending,
       onOpenShare: host.share ? () => setOverlay({ kind: "share" }) : undefined,
+      ...(pageFollowing.query.data
+        ? {
+            following: pageFollowing.query.data.following,
+            onToggleFollow: () => {
+              if (pageFollowing.toggle.isPending) return;
+              pageFollowing.toggle.mutate(
+                !pageFollowing.query.data?.following,
+                {
+                  onError: () => host.notify?.(copy.header.followFailed),
+                },
+              );
+            },
+          }
+        : {}),
       onShareInvite: host.onShareInvite,
       onPanelTab: setPanelTab,
       onPanelOpenChange: setPanelOpen,
