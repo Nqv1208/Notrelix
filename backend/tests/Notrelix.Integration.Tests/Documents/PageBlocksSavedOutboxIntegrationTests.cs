@@ -1,5 +1,9 @@
 using System.Text.Json;
+using MassTransit;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Notrelix.Application.Events.Documents;
+using Notrelix.Application.Features.Documents.Versions.Services;
 using Notrelix.Application.EventMappers.Documents;
 using Notrelix.Application.Features.Documents.Blocks.Commands.CreateBlock;
 using Notrelix.Application.Features.Documents.Blocks.Commands.ReorderBlocks;
@@ -12,6 +16,7 @@ using Notrelix.Infrastructure.Data.Messaging;
 using Notrelix.Infrastructure.Documents.Blocks;
 using Notrelix.Infrastructure.Events;
 using Notrelix.Infrastructure.Messaging;
+using Notrelix.Infrastructure.Messaging.Consumers.Documents;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
 
@@ -83,10 +88,17 @@ public sealed class PageBlocksSavedOutboxIntegrationTests : IAsyncLifetime
         await using var context = _db.CreateOwnerContext(SystemTenant(), Outbox());
         await using var transaction = await context.Database.BeginTransactionAsync();
         var result = await work(context, request);
+        _saved.AddRange(context.ChangeTracker.Entries<Page>()
+            .SelectMany(e => e.Entity.DomainEvents)
+            .SelectMany(e => ((IIntegrationEventMapper)new PageEventMapper()).Map(e))
+            .Select(m => m.IntegrationEvent)
+            .OfType<PageBlocksSavedIntegrationEvent>());
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
         return result;
     }
+
+    private readonly List<PageBlocksSavedIntegrationEvent> _saved = [];
 
     private async Task<int> StagedAsync()
     {
@@ -97,6 +109,53 @@ public sealed class PageBlocksSavedOutboxIntegrationTests : IAsyncLifetime
 
     private static JsonElement Text(string text) =>
         JsonDocument.Parse($"{{\"v\":1,\"runs\":[{{\"text\":\"{text}\",\"marks\":[]}}]}}").RootElement;
+
+    private async Task DeliverVersionAsync(PageBlocksSavedIntegrationEvent message)
+    {
+        await using var context = _db.CreateOwnerContext(SystemTenant());
+        var consume = new Mock<ConsumeContext<PageBlocksSavedIntegrationEvent>>();
+        consume.SetupGet(c => c.Message).Returns(message);
+        consume.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
+        await new PageBlocksSavedVersionConsumer(new PageVersionRecorder(context), context, NullLogger<PageBlocksSavedVersionConsumer>.Instance)
+            .Consume(consume.Object);
+    }
+
+    private async Task<List<string>> AutomaticEntriesAsync()
+    {
+        await using var probe = _db.CreateOwnerContext(SystemTenant());
+        return await probe.DocumentVersions.IgnoreQueryFilters()
+            .Where(v => v.PageId == _pageId)
+            .OrderBy(v => v.VersionNumber)
+            .Select(v => v.Kind.ToString())
+            .ToListAsync();
+    }
+
+    /// <summary>UC-DCT-J03 on the real stack: the ten-minute rule of the automatic version, through the real consumer.</summary>
+    [Fact]
+    public async Task ASave_CapturesOneAutomaticEntry_ThenNothingInsideTenMinutes_ThenOneMoreAfter()
+    {
+        var clock = new FixedClock(T0);
+        var created = await InRequestAsync((c, r) => new CreateBlockCommandHandler(c, new PostgresPageBlockWriteLock(c), r, clock)
+            .Handle(new CreateBlockCommand(_pageId, null, "paragraph", Text("draft"), null, null, null), default));
+        _saved.Should().ContainSingle();
+
+        await DeliverVersionAsync(_saved[0]);
+        (await AutomaticEntriesAsync()).Should().Equal("Automatic");
+        await DeliverVersionAsync(_saved[0]);
+        (await AutomaticEntriesAsync()).Should().HaveCount(1, "a repeated delivery finds the content equal to the newest entry");
+
+        await InRequestAsync((c, r) => new UpdateBlockCommandHandler(c, new FakeCurrentUser { UserId = _userId }, clock)
+            .Handle(new UpdateBlockCommand(_pageId, created.Data.Id, null, Text("draft, edited"), null, created.Data.Version), default));
+        _saved.Should().HaveCount(2);
+        await DeliverVersionAsync(_saved[1]);
+        (await AutomaticEntriesAsync()).Should().HaveCount(1, "the newest entry is younger than ten minutes");
+
+        await using (var owner = _db.CreateOwnerContext(SystemTenant()))
+            await owner.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE docs.document_versions SET created_at = created_at - interval '11 minutes' WHERE page_id = {_pageId}");
+        await DeliverVersionAsync(_saved[1]);
+        (await AutomaticEntriesAsync()).Should().Equal("Automatic", "Automatic");
+    }
 
     [Fact]
     public async Task EachChangingSave_StagesOnePageBlocksSaved_AndANoOpSave_StagesNone()
