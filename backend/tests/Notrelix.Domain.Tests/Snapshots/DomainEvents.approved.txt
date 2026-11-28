@@ -338,6 +338,7 @@ chat.retention-applied|1|Notrelix.Domain.Chat.Spaces.Events.ChannelRetentionAppl
 chat.slow-mode-changed|1|Notrelix.Domain.Chat.Spaces.Events.ChannelSlowModeChangedDomainEvent|Workspace|ActorId|System.Guid|False
 chat.slow-mode-changed|1|Notrelix.Domain.Chat.Spaces.Events.ChannelSlowModeChangedDomainEvent|Workspace|SpaceId|System.Guid|False
 collaboration.attachment-created|1|Notrelix.Domain.Collaboration.Attachments.Events.AttachmentCreatedDomainEvent|Workspace|AttachmentId|System.Guid|False
+collaboration.attachment-created|1|Notrelix.Domain.Collaboration.Attachments.Events.AttachmentCreatedDomainEvent|Workspace|CreatedBy|System.Guid|True
 collaboration.attachment-created|1|Notrelix.Domain.Collaboration.Attachments.Events.AttachmentCreatedDomainEvent|Workspace|Target|Notrelix.Domain.SharedKernel.ResourceRef|False
 collaboration.attachment-deleted|1|Notrelix.Domain.Collaboration.Attachments.Events.AttachmentDeletedDomainEvent|Workspace|AttachmentId|System.Guid|False
 collaboration.attachment-restored|1|Notrelix.Domain.Collaboration.Attachments.Events.AttachmentRestoredDomainEvent|Workspace|AttachmentId|System.Guid|False
@@ -348,8 +349,10 @@ collaboration.comment-created|1|Notrelix.Domain.Collaboration.Comments.Events.Co
 collaboration.comment-created|1|Notrelix.Domain.Collaboration.Comments.Events.CommentCreatedDomainEvent|Workspace|Target|Notrelix.Domain.SharedKernel.ResourceRef|False
 collaboration.comment-deleted|1|Notrelix.Domain.Collaboration.Comments.Events.CommentDeletedDomainEvent|Workspace|CommentId|System.Guid|False
 collaboration.comment-deleted|1|Notrelix.Domain.Collaboration.Comments.Events.CommentDeletedDomainEvent|Workspace|DeletedBy|System.Guid|False
+collaboration.comment-deleted|1|Notrelix.Domain.Collaboration.Comments.Events.CommentDeletedDomainEvent|Workspace|Target|Notrelix.Domain.SharedKernel.ResourceRef|True
 collaboration.comment-reopened|1|Notrelix.Domain.Collaboration.Comments.Events.CommentReopenedDomainEvent|Workspace|CommentId|System.Guid|False
 collaboration.comment-reopened|1|Notrelix.Domain.Collaboration.Comments.Events.CommentReopenedDomainEvent|Workspace|ReopenedBy|System.Guid|False
+collaboration.comment-reopened|1|Notrelix.Domain.Collaboration.Comments.Events.CommentReopenedDomainEvent|Workspace|Target|Notrelix.Domain.SharedKernel.ResourceRef|True
 collaboration.comment-reply-created|1|Notrelix.Domain.Collaboration.Comments.Events.CommentReplyCreatedDomainEvent|Workspace|CommentId|System.Guid|False
 collaboration.comment-reply-created|1|Notrelix.Domain.Collaboration.Comments.Events.CommentReplyCreatedDomainEvent|Workspace|Content|System.String|False
 collaboration.comment-reply-created|1|Notrelix.Domain.Collaboration.Comments.Events.CommentReplyCreatedDomainEvent|Workspace|CreatedBy|System.Guid|False
@@ -357,9 +360,11 @@ collaboration.comment-reply-created|1|Notrelix.Domain.Collaboration.Comments.Eve
 collaboration.comment-reply-created|1|Notrelix.Domain.Collaboration.Comments.Events.CommentReplyCreatedDomainEvent|Workspace|Target|Notrelix.Domain.SharedKernel.ResourceRef|False
 collaboration.comment-resolved|1|Notrelix.Domain.Collaboration.Comments.Events.CommentResolvedDomainEvent|Workspace|CommentId|System.Guid|False
 collaboration.comment-resolved|1|Notrelix.Domain.Collaboration.Comments.Events.CommentResolvedDomainEvent|Workspace|ResolvedBy|System.Guid|False
+collaboration.comment-resolved|1|Notrelix.Domain.Collaboration.Comments.Events.CommentResolvedDomainEvent|Workspace|Target|Notrelix.Domain.SharedKernel.ResourceRef|True
 collaboration.comment-restored|1|Notrelix.Domain.Collaboration.Comments.Events.CommentRestoredDomainEvent|Workspace|CommentId|System.Guid|False
 collaboration.comment-restored|1|Notrelix.Domain.Collaboration.Comments.Events.CommentRestoredDomainEvent|Workspace|RestoredBy|System.Guid|False
 collaboration.comment-updated|1|Notrelix.Domain.Collaboration.Comments.Events.CommentUpdatedDomainEvent|Workspace|CommentId|System.Guid|False
+collaboration.comment-updated|1|Notrelix.Domain.Collaboration.Comments.Events.CommentUpdatedDomainEvent|Workspace|Target|Notrelix.Domain.SharedKernel.ResourceRef|True
 collaboration.comment-updated|1|Notrelix.Domain.Collaboration.Comments.Events.CommentUpdatedDomainEvent|Workspace|UpdatedBy|System.Guid|False
 collaboration.mention-created|1|Notrelix.Domain.Collaboration.Mentions.Events.MentionCreatedDomainEvent|Workspace|Excerpt|System.String|True
 collaboration.mention-created|1|Notrelix.Domain.Collaboration.Mentions.Events.MentionCreatedDomainEvent|Workspace|MentionId|System.Guid|False

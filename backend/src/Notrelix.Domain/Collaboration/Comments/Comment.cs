@@ -117,7 +117,7 @@ public class Comment : SoftDeletableAggregateRoot, IWorkspaceScoped
         Content = newContent.Trim();
         ApplyAuditUpdate(pending);
         IncrementVersion();
-        RaiseDomainEvent(new CommentUpdatedDomainEvent(AccountId, WorkspaceId, Id, updatedBy, updatedAt));
+        RaiseDomainEvent(new CommentUpdatedDomainEvent(AccountId, WorkspaceId, Id, updatedBy, updatedAt, Target));
     }
 
     public void Resolve(Guid resolvedBy, DateTimeOffset resolvedAt)
@@ -130,7 +130,7 @@ public class Comment : SoftDeletableAggregateRoot, IWorkspaceScoped
         CommentStatus = CommentStatus.Resolved;
         ApplyAuditUpdate(pending);
         IncrementVersion();
-        RaiseDomainEvent(new CommentResolvedDomainEvent(AccountId, WorkspaceId, Id, resolvedBy, resolvedAt));
+        RaiseDomainEvent(new CommentResolvedDomainEvent(AccountId, WorkspaceId, Id, resolvedBy, resolvedAt, Target));
     }
 
     public void Reopen(Guid reopenedBy, DateTimeOffset reopenedAt)
@@ -143,7 +143,7 @@ public class Comment : SoftDeletableAggregateRoot, IWorkspaceScoped
         CommentStatus = CommentStatus.Active;
         ApplyAuditUpdate(pending);
         IncrementVersion();
-        RaiseDomainEvent(new CommentReopenedDomainEvent(AccountId, WorkspaceId, Id, reopenedBy, reopenedAt));
+        RaiseDomainEvent(new CommentReopenedDomainEvent(AccountId, WorkspaceId, Id, reopenedBy, reopenedAt, Target));
     }
 
     public void Delete(Guid deletedBy, DateTimeOffset deletedAt, string? reason = null)
@@ -153,7 +153,7 @@ public class Comment : SoftDeletableAggregateRoot, IWorkspaceScoped
         var pendingDeletion = PrepareDeletion(deletedBy, deletedAt, reason);
         ApplyDeletion(pendingDeletion);
         IncrementVersion();
-        RaiseDomainEvent(new CommentDeletedDomainEvent(AccountId, WorkspaceId, Id, deletedBy, deletedAt));
+        RaiseDomainEvent(new CommentDeletedDomainEvent(AccountId, WorkspaceId, Id, deletedBy, deletedAt, Target));
     }
 
     public void Restore(Guid restoredBy, DateTimeOffset restoredAt)

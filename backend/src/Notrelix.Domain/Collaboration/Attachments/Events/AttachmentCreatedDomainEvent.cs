@@ -6,5 +6,6 @@ public sealed record AttachmentCreatedDomainEvent(
     Guid WorkspaceId,
     Guid AttachmentId,
     ResourceRef Target,
-    DateTimeOffset OccurredAt
+    DateTimeOffset OccurredAt,
+    Guid? CreatedBy = null
 ) : WorkspaceScopedDomainEvent(AccountId, WorkspaceId, OccurredAt);
