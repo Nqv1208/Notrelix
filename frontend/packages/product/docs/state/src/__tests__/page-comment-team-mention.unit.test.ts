@@ -7,7 +7,7 @@ describe("page comment team mention (UC-COL-B04)", () => {
   it("sends the named teams and leaves the field out when there are none", async () => {
     const api = {
       get: vi.fn(),
-      post: vi.fn(async () => "c1"),
+      post: vi.fn(async (_url: string, _body: unknown) => "c1"),
       patch: vi.fn(),
       delete: vi.fn(),
     };

@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { endpoints, type NotrelixClient } from "@notrelix/contracts";
 import { createCommentApi } from "../api/item-comments.api";
 
-function clientWith(post = vi.fn(async () => "c-1")) {
+function clientWith(
+  post = vi.fn(
+    async (_url: string, _body: unknown, _options: unknown) => "c-1",
+  ),
+) {
   const client = {
     api: { post, get: vi.fn(), patch: vi.fn(), delete: vi.fn() },
     endpoints,
