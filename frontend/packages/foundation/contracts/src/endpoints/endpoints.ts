@@ -565,6 +565,8 @@ export const endpoints = {
     unlinkPage: (itemId: string, pageId: string) =>
       `/board-items/${itemId}/link-page/${pageId}`,
     linkedPages: (itemId: string) => `/board-items/${itemId}/linked-pages`,
+    // Collaboration.ReadStates.GetBoardItemReadState / MarkBoardItemCommentsRead (UC-COL-G14).
+    readState: (itemId: string) => `/board-items/${itemId}/read-state`,
     duplicate: (itemId: string) => `/board-items/${itemId}/duplicate`,
     archive: (itemId: string) => `/board-items/${itemId}/archive`,
     unarchive: (itemId: string) => `/board-items/${itemId}/unarchive`,

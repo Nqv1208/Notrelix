@@ -19,6 +19,7 @@ export * from "./api/field-option.api";
 export * from "./api/group.api";
 export * from "./api/item.api";
 export * from "./api/item-comments.api";
+export * from "./api/item-read-state.api";
 export * from "./api/item-extras.api";
 export * from "./api/item-capabilities.api";
 export * from "./api/label.api";

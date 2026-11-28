@@ -22,6 +22,7 @@ import { templatesOperations } from "./templates.handlers";
 import { itemCapabilitiesOperations } from "./item-capabilities.handlers";
 import { boardExportOperations } from "./board-export.handlers";
 import { boardImportOperations } from "./board-import.handlers";
+import { itemReadStateOperations } from "./item-read-state.handlers";
 
 export {
   workspaceAutomationsOperations,
@@ -54,4 +55,5 @@ export const workManagementOperations = [
   ...itemCapabilitiesOperations,
   ...boardExportOperations,
   ...boardImportOperations,
+  ...itemReadStateOperations,
 ];

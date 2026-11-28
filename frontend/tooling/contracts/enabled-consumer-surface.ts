@@ -1099,6 +1099,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: true,
   },
   {
+    context: "WorkManagement",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createItemReadStateApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/item-read-state.api.ts",
+    capability: "Collaboration.ReadStates.GetBoardItemReadState",
+    operationId: "Collaboration.ReadStates.GetBoardItemReadState",
+    mutation: false,
+  },
+  {
+    context: "WorkManagement",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createItemReadStateApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/item-read-state.api.ts",
+    capability: "Collaboration.ReadStates.MarkBoardItemCommentsRead",
+    operationId: "Collaboration.ReadStates.MarkBoardItemCommentsRead",
+    mutation: true,
+  },
+  {
     context: "Workspace",
     classification: "COMPATIBILITY_GAP_MOCKED",
     consumerSymbol: "useRemindOwner",
