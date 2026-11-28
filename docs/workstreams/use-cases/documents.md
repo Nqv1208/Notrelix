@@ -47,7 +47,7 @@ Letters follow the Documents list in the team spec (section 4): A Page lifecycle
 
 | Letter | Capability                       | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 | ------ | -------------------------------- | --------- | ------- | ------------ | ----------- | --------- | ---- | ------- |
-| A      | Page lifecycle                   | 17        | 1       | 2            | 5           | 7         | 0    | 2       |
+| A      | Page lifecycle                   | 17        | 0       | 2            | 6           | 7         | 0    | 2       |
 | B      | Page hierarchy                   | 5         | 0       | 0            | 2           | 3         | 0    | 0       |
 | C      | Page move / reparent             | 3         | 1       | 0            | 1           | 1         | 0    | 0       |
 | D      | Block lifecycle                  | 6         | 0       | 0            | 1           | 5         | 0    | 0       |
@@ -59,7 +59,7 @@ Letters follow the Documents list in the team spec (section 4): A Page lifecycle
 | J      | Document events and activity     | 8         | 2       | 1            | 2           | 3         | 0    | 0       |
 | K      | Document realtime                | 3         | 0       | 0            | 0           | 2         | 0    | 1       |
 | L      | Recovery and conflict hardening  | 5         | 1       | 0            | 1           | 3         | 0    | 0       |
-|        | Total                            | 82        | 11      | 4            | 22          | 42        | 0    | 3       |
+|        | Total                            | 82        | 10      | 4            | 23          | 42        | 0    | 3       |
 
 No use case is DONE: none has an owner check or a 1-px design diff. 20 use cases are HARDENING because a `frontend/e2e/real` spec drives them against the real backend: `documents.real.e2e.spec.ts` (create, write a block, rename, reload, share, guest sees it only after sharing), `documents-trash-links.real.e2e.spec.ts` (trash, restore, delete for good, page reference and backlink) and `documents-structure.real.e2e.spec.ts` (move a page under another with its version, a stale or circular move refused, trash with children and restore, reorder and delete a block against its version; this spec calls the routes, it does not click the screens). Everything else that has both backend and frontend code is INTEGRATING. On 2026-11-09 six more moved to HARDENING on code reading alone (E02, E03, F03, H06, H08, K02); no e2e was run for them, and their State lines say so. The same day nine more moved to HARDENING on tests (B03, B05, D03, D05, F01, I02, I04, L02, L03): the Application tests were run, the integration tests were written for CI, and no e2e was run.
 
@@ -135,7 +135,7 @@ Capability letters: see section 1.1. Columns BE and FE say whether code exists: 
 | UC-DCT-A14 | Export a page, a subtree or a workspace                    | A          | Viewer; Admin for workspace                     | none    | partial | none                    | none     | INTEGRATING | Subtree and workspace export not built; page export is client-side only                                                                                                                                                                                                                        |
 | UC-DCT-A15 | Set page visibility                                        | A          | Manager                                         | partial | none    | none                    | none     | BLOCKED     | Public needs the anonymous principal decision                                                                                                                                                                                                                                                  |
 | UC-DCT-A16 | Favorite a page                                            | A          | Any viewer                                      | none    | partial | none                    | none     | BLOCKED     | Owner context unknown; FE call is a no-op                                                                                                                                                                                                                                                      |
-| UC-DCT-A17 | Retain and purge deleted pages                             | A          | System                                          | none    | none    | none                    | none     | DEFINED     | decided 2026-11-01, not built (owner decision 3, §9 of the README): Pages: trash for 30 days, then purge (the one 30-day rule). Backup handling is not covered by this decision.                                                                                                               |
+| UC-DCT-A17 | Retain and purge deleted pages | A | System | yes | none | none | none | INTEGRATING | Purge job built and proven on the worker login (pages and their docs rows, leaves first, one audit fact each); off by default. Search projections, Collaboration rows and backups are not purged yet. |
 | UC-DCT-B01 | Show the page tree                                         | B          | Workspace member                                | yes     | yes     | Final-Docs-2            | none     | INTEGRATING | Owner question: above 2 000 visible pages the tree endpoint answers root pages only (LD15), and the sidebar has no lazy child loading; wire the whole tree now or build lazy loading first?                                                                                                    |
 | UC-DCT-B02 | Create a child page                                        | B          | Editor of the parent                            | yes     | yes     | Final-Docs-2            | none     | DONE        | none |
 | UC-DCT-B03 | Show the breadcrumb                                        | B          | Viewer                                          | yes     | yes     | Final-Docs-2            | none     | HARDENING   | Built: `PageBreadcrumbHandlerTests` (path, hidden crumb, collapsed run, missing parent); owner tests by hand                                                                                                                                                                                   |
@@ -493,13 +493,13 @@ Team capability 1 (team id DCT-001). Requirements `DCREQ001` to `DCREQ005`, `DCR
 - Preconditions: a page was deleted (UC-DCT-A06).
 - Input: retention window.
 - Output: rows, versions, search projections, exports and backups of the page are physically removed after the window.
-- Main flow: not defined.
-- No-op / rejection / concurrency / retry: none yet.
+- Main flow: DeletedPagePurgeService runs DeletedPagePurger each hour: a page trashed (status Archived, trash time `updated_at`) or deleted more than 30 days ago, with no page under it, is claimed with `FOR UPDATE SKIP LOCKED` and removed with every `docs` row naming it and the rows following those by foreign key, in one transaction, with one `PurgePage` audit fact.
+- No-op / rejection / concurrency / retry: a page inside the window or still holding a child stays; a failure rolls back that page and the next pass retries; a second pass finds nothing.
 - UI states: not applicable.
 - Rules: product doc sections 11, 96 (product rule DCT-003).
-- Acceptance: not writable until the window and backup policy are decided.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — decided 2026-11-01, not built (owner decision 3, §9 of the README): Pages: trash for 30 days, then purge (the one 30-day rule). Backup handling is not covered by this decision.
+- Acceptance: Given a subtree trashed 31 days ago, then the child goes before the parent with its versions; a page trashed yesterday and an active page stay.
+- Evidence: BE backend/src/Notrelix.Infrastructure/BackgroundJobs/DeletedPagePurge.cs (options `Documents:Pages:Purge`, off by default, documented in backend/docs/operations/configuration-and-runtime.md) · FE none · Design none · Tests backend/tests/Notrelix.Integration.Tests/Documents/DeletedPagePurgeIntegrationTests.cs (real Postgres, worker login, RLS on) · Real e2e none
+- State: INTEGRATING — Built and proven for Documents rows. Remaining: search projections, Collaboration rows of the page (UC-COL-F02, UC-DCT-L05) and backups (not covered by owner decision 3). Off by default until the owner turns it on.
 
 ## Capability B: Page hierarchy
 

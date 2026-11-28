@@ -97,6 +97,14 @@ public static class BackgroundJobsRegistration
         AddWorker<DeletedSpacePurgeService>();
 
         // Work Management: purge the boards deleted more than 30 days ago (restore is over by then). Off by default.
+        // Documents (UC-DCT-A17): pages trashed or deleted more than 30 days ago. Off by default.
+        services.AddOptions<DeletedPagePurgeOptions>()
+            .Bind(configuration.GetSection(DeletedPagePurgeOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<DeletedPagePurgeOptions>, DeletedPagePurgeOptionsValidator>();
+        services.AddScoped<DeletedPagePurger>();
+        AddWorker<DeletedPagePurgeService>();
+
         services.AddOptions<DeletedBoardPurgeOptions>()
             .Bind(configuration.GetSection(DeletedBoardPurgeOptions.SectionName))
             .ValidateOnStart();

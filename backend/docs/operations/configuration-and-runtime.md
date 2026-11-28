@@ -289,6 +289,19 @@ notifications nobody holds any more (`notification_items`); Activity and Audit a
 | `Interval` | `1.00:00:00` (1 day) | Time between sweeps. Range 10 seconds to 1 day. |
 | `BatchSize` | 1000 | Rows deleted per transaction. Range 1 to 10000. |
 
+`Documents:Pages:Purge` (Infrastructure, `DeletedPagePurgeOptions`, validated on start by
+`DeletedPagePurgeOptionsValidator`) configures the Documents trash purge (`DeletedPagePurgeService`, a hosted
+service, UC-DCT-A17, owner decision 3). A page trashed or deleted more than `Window` ago, with no page under it, is
+removed for good with every `docs` row naming it and one `PurgePage` audit fact. It is irreversible, so it is
+**off** by default, like the board purge:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `false` | When false nothing is purged. |
+| `Window` | `30.00:00:00` (30 days) | How long a trashed or deleted page stays recoverable. Minimum 1 day. |
+| `Interval` | `01:00:00` (1 hour) | Time between passes. Range 10 seconds to 1 day. |
+| `BatchSize` | 50 | Pages purged per pass, each in its own transaction. Range 1 to 1000. |
+
 `Governance:AccessChanges:Retention` (Infrastructure, `ResourceAccessChangeRetentionOptions`, validated on
 start by `ResourceAccessChangeRetentionOptionsValidator`) configures the sweep of the Board access-change log
 (`ResourceAccessChangeRetentionService`, a hosted service). Each row carries its own `retention_until` (90 days
