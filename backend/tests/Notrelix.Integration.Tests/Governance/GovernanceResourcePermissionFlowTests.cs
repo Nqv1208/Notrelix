@@ -910,6 +910,52 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ReadState_CountsOthersCommentsAfterTheBoundary_AnOlderMarkNeverMovesItBack_AndADeniedPageIsRefused()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        using var ownerProvider = CreateProvider(accountId, ownerId);
+        using var memberProvider = CreateProvider(accountId, memberId);
+        // The host's clock is fixed per provider: a fresh one per comment gives each its own creation time.
+        async Task<Guid> Comment(Guid authorId, string text)
+        {
+            using var author = CreateProvider(accountId, authorId);
+            return (await SendAsync<Result<Guid>>(author, CreateCommentCommand.ForPage(pageId, text, null))).Data;
+        }
+        async Task<int> Unread(ServiceProvider provider) =>
+            (await SendAsync<Result<global::Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto>>(provider,
+                global::Notrelix.Application.Features.Collaboration.ReadStates.Queries.GetCommentReadState.GetCommentReadStateQuery.ForPage(pageId))).Data!.UnreadCount;
+        Task<Result> MarkRead(ServiceProvider provider, Guid upTo) =>
+            SendAsync<Result>(provider,
+                global::Notrelix.Application.Features.Collaboration.ReadStates.Commands.MarkCommentsRead.MarkCommentsReadCommand.ForPage(pageId, upTo));
+
+        var first = await Comment(ownerId, "one");
+        (await Unread(memberProvider)).Should().Be(1, "with no boundary every comment by someone else is unread");
+        (await MarkRead(memberProvider, first)).Succeeded.Should().BeTrue();
+        (await Unread(memberProvider)).Should().Be(0);
+
+        // UC-COL-G14 acceptance: 3 comments after the boundary say 3; an older mark leaves it at 3.
+        await Comment(ownerId, "two");
+        await Comment(ownerId, "three");
+        var last = await Comment(ownerId, "four");
+        (await Unread(memberProvider)).Should().Be(3);
+        (await MarkRead(memberProvider, first)).Succeeded.Should().BeTrue();
+        (await Unread(memberProvider)).Should().Be(3, "the boundary never moves back");
+
+        await Comment(memberId, "mine");
+        (await Unread(memberProvider)).Should().Be(3, "the reader's own comments are never unread");
+        (await MarkRead(memberProvider, last)).Succeeded.Should().BeTrue();
+        (await Unread(memberProvider)).Should().Be(0);
+        (await Unread(ownerProvider)).Should().Be(1, "the boundary is per person: the owner has read nothing");
+
+        var foreign = () => MarkRead(memberProvider, Guid.NewGuid());
+        await foreign.Should().ThrowAsync<Notrelix.Application.Common.Exceptions.NotFoundException>();
+
+        await SeedPermissionRuleAsync(accountId, workspaceId, memberId, PermissionAction.ViewPage, "documents.page", pageId, PermissionEffect.Deny);
+        var denied = () => Unread(memberProvider);
+        await denied.Should().ThrowAsync<AppForbidden>();
+    }
+
+    [Fact]
     public async Task FollowPage_TwiceIsOneFollow_UnfollowEndsIt_AndADeniedPageIsRefused()
     {
         var (accountId, _, workspaceId, pageId, memberId) = await SeedPageStackAsync();
@@ -2196,6 +2242,11 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Abstractions.IReactionWriteLock,
             global::Notrelix.Infrastructure.Data.Collaboration.PostgresReactionWriteLock>();
         services.AddScoped<IRequestHandler<FollowPageCommand, Result>, FollowPageCommandHandler>();
+        services.AddScoped<IRequestHandler<global::Notrelix.Application.Features.Collaboration.ReadStates.Commands.MarkCommentsRead.MarkCommentsReadCommand, Result>,
+            global::Notrelix.Application.Features.Collaboration.ReadStates.Commands.MarkCommentsRead.MarkCommentsReadCommandHandler>();
+        services.AddScoped<IRequestHandler<global::Notrelix.Application.Features.Collaboration.ReadStates.Queries.GetCommentReadState.GetCommentReadStateQuery,
+                Result<global::Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto>>,
+            global::Notrelix.Application.Features.Collaboration.ReadStates.Queries.GetCommentReadState.GetCommentReadStateQueryHandler>();
         services.AddScoped<IRequestHandler<UnfollowPageCommand, Result>, UnfollowPageCommandHandler>();
         services.AddScoped<IRequestHandler<GetPageFollowingQuery, Result<BoardItemFollowingDto>>, GetPageFollowingQueryHandler>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Abstractions.IWatcherWriteLock,

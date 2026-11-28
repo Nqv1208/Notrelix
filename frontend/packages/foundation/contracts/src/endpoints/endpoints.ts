@@ -183,6 +183,8 @@ export const endpoints = {
     detail: (pageId: string) => `/pages/${pageId}`,
     // Collaboration.Watchers.GetPageFollowing / FollowPage / UnfollowPage.
     following: (pageId: string) => `/pages/${pageId}/following`,
+    // Collaboration.ReadStates.GetPageReadState / MarkPageCommentsRead (UC-COL-G14).
+    readState: (pageId: string) => `/pages/${pageId}/read-state`,
     duplicate: (workspaceId: string, pageId: string) =>
       `/workspaces/${workspaceId}/pages/${pageId}/duplicate`,
     breadcrumb: (pageId: string) => `/pages/${pageId}/breadcrumb`,
