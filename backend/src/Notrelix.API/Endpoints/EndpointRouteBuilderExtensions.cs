@@ -199,6 +199,7 @@ public static class EndpointRouteBuilderExtensions
         app.MapBlockRoutes();
         app.MapReadStateRoutes();
         app.MapWatchersEndpoints();
+        app.MapPageWatchersEndpoints();
         app.RegisterNotificationPreferenceEndpoints();
         app.RegisterInboxEndpoints();
 

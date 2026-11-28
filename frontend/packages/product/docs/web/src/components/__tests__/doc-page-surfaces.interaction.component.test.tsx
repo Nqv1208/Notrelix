@@ -238,6 +238,45 @@ describe("docs web pure surfaces", () => {
     ).toBeTruthy();
   });
 
+  it("shows Follow, then Following once the viewer follows the page, and routes the toggle (UC-COL-B17)", () => {
+    const onToggleFollow = vi.fn();
+    const { rerender } = renderPureUi(
+      <DocPageBarSurface
+        copy={docsCopy}
+        header={HEADER}
+        saveState="saved"
+        callbacks={{ following: false, onToggleFollow }}
+      />,
+    );
+    const follow = screen.getByRole("button", { name: docsCopy.header.follow });
+    expect(follow.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(follow);
+    expect(onToggleFollow).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <DocPageBarSurface
+        copy={docsCopy}
+        header={HEADER}
+        saveState="saved"
+        callbacks={{ following: true, onToggleFollow }}
+      />,
+    );
+    expect(
+      screen
+        .getByRole("button", { name: docsCopy.header.following })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("hides the follow toggle when the host cannot follow", () => {
+    renderPureUi(
+      <DocPageBarSurface copy={docsCopy} header={HEADER} saveState="saved" />,
+    );
+    expect(
+      screen.queryByRole("button", { name: docsCopy.header.follow }),
+    ).toBeNull();
+  });
+
   it("FUI[docs.page.bar:actions] routes retry and share through callbacks and states the unavailable actions", () => {
     const onSaveRetry = vi.fn();
     const onOpenShare = vi.fn();

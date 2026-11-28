@@ -183,6 +183,42 @@ describe("unknown and automation notifications", () => {
     );
   });
 
+  it("draws a reply to a thread and a comment on a followed page (UC-COL-D11, D12)", () => {
+    const dto = toInboxDto("w1", {
+      items: [
+        {
+          id: "n9",
+          type: "collaboration.comment.replied",
+          createdAt: "2026-10-12T03:28:00.000Z",
+          unread: true,
+          actor: { userId: "u1", name: "Trần Minh Quân" },
+          excerpt: "Đồng ý",
+          target: { kind: "doc", id: "p1", title: "Kế hoạch Q4" },
+        },
+        {
+          id: "n10",
+          type: "documents.page.commented",
+          createdAt: "2026-10-12T03:29:00.000Z",
+          unread: true,
+          actor: { userId: "u1", name: "Trần Minh Quân" },
+          excerpt: "Xem lại mục 2",
+          target: { kind: "doc", id: "p1", title: "Kế hoạch Q4" },
+        },
+      ],
+    } as never);
+    expect(dto.items.map((entry) => entry.type)).toEqual([
+      "comment_reply",
+      "followed_comment",
+    ]);
+    const [reply, pageComment] = toInboxEntries(dto.items, deps).map((row) =>
+      row.segments.map((part) => part.text).join(""),
+    );
+    expect(reply).toContain("trả lời trong thảo luận bạn tham gia ở");
+    expect(reply).toContain("Kế hoạch Q4");
+    expect(reply).toContain("Đồng ý");
+    expect(pageComment).toContain("bình luận trong Kế hoạch Q4");
+  });
+
   it("marks a mention that needs a reply, a muted thread and a done entry", () => {
     const dto = toInboxDto(
       "w1",

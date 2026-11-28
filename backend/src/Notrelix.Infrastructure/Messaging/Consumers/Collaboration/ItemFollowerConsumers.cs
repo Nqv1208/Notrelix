@@ -97,13 +97,18 @@ public sealed class BoardItemStatusChangedFollowConsumer : IConsumer<BoardItemFi
 [OrderingNotApplicable("Each comment notifies independently, keyed by the comment event and person; notifications never supersede each other.")]
 public sealed class CommentCreatedFollowConsumer : IConsumer<CommentCreatedIntegrationEvent>
 {
+    public const string ReplyTitle = "New reply to a thread you are in";
+    public const string PageCommentTitle = "New comment on a page you follow";
+
     private readonly ItemFollowerNotifier _notifier;
     private readonly IWorkItemNotificationFacts _work;
+    private readonly CommentThreadNotifier _threads;
 
-    public CommentCreatedFollowConsumer(ItemFollowerNotifier notifier, IWorkItemNotificationFacts work)
+    public CommentCreatedFollowConsumer(ItemFollowerNotifier notifier, IWorkItemNotificationFacts work, CommentThreadNotifier threads)
     {
         _notifier = notifier;
         _work = work;
+        _threads = threads;
     }
 
     public async Task Consume(ConsumeContext<CommentCreatedIntegrationEvent> context)
@@ -115,17 +120,53 @@ public sealed class CommentCreatedFollowConsumer : IConsumer<CommentCreatedInteg
                 commentWorkspaceId, msg.TargetType, msg.TargetId, msg.AuthorId, DateTimeOffset.UtcNow, context.CancellationToken);
         }
 
-        if (msg.TargetType != ItemFollowerNotifier.BoardItemKind
-            || msg.AccountId is not { } accountId || accountId == Guid.Empty || msg.WorkspaceId is not { } workspaceId)
+        if (msg.AccountId is not { } accountId || accountId == Guid.Empty || msg.WorkspaceId is not { } workspaceId)
             return;
 
-        var facts = await _work.FindAsync(workspaceId, msg.TargetId, null, context.CancellationToken);
-        if (facts is null) return;
+        var ct = context.CancellationToken;
+        var now = DateTimeOffset.UtcNow;
+        var excerpt = ItemFollowerNotifier.Excerpt(msg.Body);
 
-        await _notifier.NotifyFollowersAsync(
+        // A reply is told to the people of its thread (UC-COL-D11, L8); they then hear nothing more of the same comment.
+        IReadOnlyList<Guid> replyTo = msg.ParentCommentId is { } parentId
+            ? await _threads.ReplyRecipientsAsync(parentId, msg.CommentId, msg.AuthorId, ct)
+            : [];
+
+        if (msg.TargetType == ItemFollowerNotifier.BoardItemKind)
+        {
+            var facts = await _work.FindAsync(workspaceId, msg.TargetId, null, ct);
+            if (facts is null) return;
+
+            if (replyTo.Count > 0)
+            {
+                await _notifier.NotifyAsync(
+                    accountId, workspaceId, msg.TargetId, msg.AuthorId, msg.EventId,
+                    NotificationTypes.CommentRepliedProducedType, ReplyTitle, excerpt, replyTo, now, ct);
+            }
+
+            await _notifier.NotifyFollowersAsync(
+                accountId, workspaceId, msg.TargetId, msg.AuthorId, msg.EventId,
+                NotificationTypes.ItemCommentedProducedType, $"New comment on {facts.Title}",
+                excerpt, replyTo, now, ct);
+            return;
+        }
+
+        if (msg.TargetType != CommentThreadNotifier.PageKind) return;
+
+        // A page commenter follows the page (UC-COL-B17), so later comments reach them.
+        await _threads.EnsureFollowingPageAsync(accountId, workspaceId, msg.TargetId, msg.AuthorId, now, ct);
+
+        if (replyTo.Count > 0)
+        {
+            await _threads.NotifyOnPageAsync(
+                accountId, workspaceId, msg.TargetId, msg.AuthorId, msg.EventId,
+                NotificationTypes.CommentRepliedProducedType, ReplyTitle, excerpt, replyTo, now, ct);
+        }
+
+        var followers = await _threads.PageFollowersAsync(msg.TargetId, msg.AuthorId, replyTo, ct);
+        await _threads.NotifyOnPageAsync(
             accountId, workspaceId, msg.TargetId, msg.AuthorId, msg.EventId,
-            NotificationTypes.ItemCommentedProducedType, $"New comment on {facts.Title}",
-            ItemFollowerNotifier.Excerpt(msg.Body), [], DateTimeOffset.UtcNow, context.CancellationToken);
+            NotificationTypes.PageCommentedProducedType, PageCommentTitle, excerpt, followers, now, ct);
     }
 }
 

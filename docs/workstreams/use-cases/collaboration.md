@@ -53,14 +53,14 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | COL-001 Comment lifecycle | 11 | 1 | 0 | 0 | 5 | 5 | 0 |
-| B | COL-002 Comment target contract | 18 | 2 | 0 | 2 | 14 | 0 | 0 |
+| B | COL-002 Comment target contract | 18 | 1 | 0 | 2 | 15 | 0 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 2 | 1 | 2 | 1 |
-| D | COL-004 Comment activity/events | 14 | 5 | 1 | 2 | 6 | 0 | 0 |
+| D | COL-004 Comment activity/events | 14 | 3 | 1 | 2 | 8 | 0 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 3 | 2 | 1 | 0 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 2 | 1 | 2 | 11 | 0 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 13 | 4 | 10 | 46 | 7 | 5 |
+| | Total | 85 | 10 | 4 | 10 | 49 | 7 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -118,8 +118,8 @@ Products compared and what they show:
 | Archive all, clear batch | Read all only | UC-COL-G06 |
 | Pause or quiet hours | Missing | UC-COL-G13 |
 | Snooze cancelled by new activity | Not done (decision L12) | UC-COL-G08 |
-| Notify on reply to my comment | Missing | UC-COL-D11 |
-| Follow a page | Missing | UC-COL-B17 |
+| Notify on reply to my comment | Built: the thread's author and earlier repliers, once each | UC-COL-D11 |
+| Follow a page | Built: Follow toggle in the page bar; commenters follow automatically | UC-COL-B17 |
 | Email and digest for notifications | Missing | UC-COL-D13, D14 |
 | Live comment updates and presence | Partial: comments live on items and pages, presence on pages only | UC-COL-E01, E03 |
 | Per-type, per-channel preferences | Built (one producer reads it) | UC-COL-G11, G12 |
@@ -160,7 +160,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-B14 | Unfollow a board item | B | The follower | yes | yes | yes | yes | HARDENING | No recorded owner check or design diff. |
 | UC-COL-B15 | See whether I follow an item | B | Anyone who can view the item | yes | yes | yes | yes | HARDENING | No recorded owner check or design diff. |
 | UC-COL-B16 | Follow automatically after creating, being assigned or commenting | B | System, acting for the person | yes | partial | no | yes | HARDENING | No unit test of the follow consumers found; reason for following is not shown. |
-| UC-COL-B17 | Follow a page (enterprise baseline) | B | Anyone who can view the page | no | no | no | no | DEFINED | Add page watcher routes, auto-follow for page commenters and the docs UI. |
+| UC-COL-B17 | Follow a page (enterprise baseline) | B | Anyone who can view the page | yes | yes | no | no | HARDENING | Built: GET/PUT/DELETE /pages/{id}/following, a page commenter follows the page, Follow toggle in the doc bar. Remains: no artboard draws the toggle, owner check, real e2e. |
 | UC-COL-B18 | Add a new collaboration target kind | B | A team that owns a resource kind (system change, not an end-user flow) | yes | no | no | no | INTEGRATING | Built: a kind with no contract resolves to nothing (ResourceLocatorUnknownKindTests). Remains: no target-contract registry; a new kind still needs an owner contract. |
 | UC-COL-C01 | Author-only edit and delete of a comment | C | The comment's author (Lead decision L1) | yes | yes | yes | yes | DONE | DONE — non-author edit 403 and the UI offers Edit only to the author (comment-author-actions, 1 passed). Real e2e frontend/e2e/real/comment-lifecycle.real.e2e.spec.ts (2 passed on the real stack, 2026-11-14). design-fidelity-card-popup-comments (1440, light and dark, with axe; 17 passed, the loading-skeleton case is timing-flaky under load and fails the same on the commit before). frontend/e2e/mock/comment-touch-targets.mock.e2e.spec.ts (390 px: each action hit in a 44 px band; the glyph and layout stay as drawn). Screenshot review 2026-11-14 at 1024 and 390, light and dark, Vietnamese: no overflow. |
 | UC-COL-C02 | Moderator removes another person's comment | C | A person Governance names as moderator of the target (not yet decided) | no | no | no | no | BLOCKED | Decide in Governance which permission (for example a new Moderate action held by Board Manager, Page Manager and workspace Admin and Owner)  |
@@ -178,8 +178,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-D08 | Nudge an assignee | D | A person with view access, never to self (decision 35); Work Management owns the action | yes | yes | yes | no | HARDENING | Built: the reminder consumer sends to each assignee and never to the sender, even when listed. The 24-hour limit is tested in Work Management. Owner tests by hand. |
 | UC-COL-D09 | Read a page's activity (enterprise baseline) | D | Anyone with ViewPage | no | no | no | no | DEFINED | Needs Documents to publish page facts and an activity reader for kind documents.page; version history stays a Documents feature. |
 | UC-COL-D10 | Publish comment, reaction and attachment facts for other contexts | D | System | partial | no | no | no | IMPLEMENTING | Seven of nine fact kinds have no integration event; add them with schema versions. |
-| UC-COL-D11 | A reply notifies the thread's author (enterprise baseline) | D | System | no | no | no | no | DEFINED | Build the consumer and Inbox wording; add the `reply` kind to the Inbox DTO copy. |
-| UC-COL-D12 | A page comment notifies page followers (enterprise baseline) | D | System | no | partial | partial | no | DEFINED | Needs page watchers. |
+| UC-COL-D11 | A reply notifies the thread's author (enterprise baseline) | D | System | yes | yes | no | no | HARDENING | Built: the thread's author and earlier repliers get one `collaboration.comment.replied` entry each, never the replier; they are not told again as followers. Remains: owner check, real e2e. |
+| UC-COL-D12 | A page comment notifies page followers (enterprise baseline) | D | System | yes | yes | partial | no | HARDENING | Built: page followers who can open the page get one `documents.page.commented` entry, except the author and the reply recipients. Remains: owner check, real e2e. |
 | UC-COL-D13 | Email a notification (enterprise baseline) | D | System | no | partial | yes | no | DEFINED | Needs a Platform or Integrations provider decision; Lead decision L14 keeps it out of the current cut. |
 | UC-COL-D14 | Daily digest (enterprise baseline) | D | System | no | partial | yes | no | DEFINED | Depends on UC-COL-D13. |
 | UC-COL-E01 | See new comments live on an open item or page | E | Anyone with view access to the open target | yes | yes | partial | no | HARDENING | Items through the Board stream, pages through the page stream (`page:<id>`, ViewPage); no e2e run.  |
@@ -242,7 +242,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Actors and permission: Workspace Owner, Admin, Member with Commenter level on the page; Guest with explicit access. Permission CreateComment on the page.
 - Preconditions: The page exists in the caller's Workspace, is not in the trash and the caller can view it.
 - Input: As UC-COL-A01; optional Anchor (UC-COL-A04); MentionedUserIds.
-- Output: A Comment on the page; comment-created fact; activity row. No follower notification exists for pages (UC-COL-B17).
+- Output: A Comment on the page; comment-created fact; activity row. The page's followers are told (UC-COL-D12) and the commenter follows the page (UC-COL-B17).
 - Main flow: 1. Caller opens the comments panel of the page and sends. 2. POST /pages/{id}/comments. 3. Authorization on the page. 4. Comment saved. 5. Panel refetches.
 - No-op / rejection / concurrency / retry: As UC-COL-A01. A page in the trash is NotFound for comment writes. Mentions of people who cannot view the page are not filtered (defect, UC-COL-B02).
 - UI states: loading, empty, success, validation error, permission denied, read-only, pending, offline.
@@ -614,8 +614,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: success, optimistic toggle, permission denied.
 - Rules: Product COL-016; Lead decision L7; Notion and Asana let people follow pages and tasks.
 - Acceptance: Given a page reader, when they follow, then a later page comment notifies them.
-- Evidence: BE none: watcher routes exist only for board items · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Add page watcher routes, auto-follow for page commenters and the docs UI.
+- Evidence: BE backend/src/Notrelix.Application/Features/Collaboration/Watchers/Commands/FollowPage/FollowPage.cs, UnfollowPage/UnfollowPage.cs, Queries/GetPageFollowing/GetPageFollowing.cs, backend/src/Notrelix.API/Endpoints/Collaboration/Watchers/MapPageWatcherEndpoints.cs, CommentThreadNotifier.EnsureFollowingPageAsync (auto-follow) · FE frontend/packages/product/docs/state/src/api/page-following.api.ts, use-page-following.ts, doc-page-bar-surface.tsx (Follow toggle) · Design none · Tests GovernanceResourcePermissionFlowTests.FollowPage_TwiceIsOneFollow_UnfollowEndsIt_AndADeniedPageIsRefused; ItemFollowerNotificationRuntimeChainIntegrationTests.APageCommentTellsTheFollowersWhoCanOpenThePage_AndTheCommenterFollowsIt; page-following.unit.test.ts; doc-page-surfaces.interaction.component.test.tsx (toggle) · Real e2e none
+- State: HARDENING — An explicit ViewPage deny refuses with Forbidden (the engine's answer), not NotFound. Remains: no artboard draws the toggle, owner check, real e2e.
 
 ### UC-COL-B18 Add a new collaboration target kind
 - Capability: B, COL-002 Comment target contract
@@ -870,8 +870,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: Inbox entry "replied to your comment".
 - Rules: Product Audience fan-out; Asana, Notion and Linear notify participants of a thread.
 - Acceptance: Given Anna's comment and Ben's reply, then Anna has one entry.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Build the consumer and Inbox wording; add the `reply` kind to the Inbox DTO copy.
+- Evidence: BE backend/src/Notrelix.Infrastructure/Messaging/Consumers/Collaboration/CommentThreadNotifier.cs (ReplyRecipientsAsync), ItemFollowerConsumers.cs (CommentCreatedFollowConsumer), NotificationTypes.CommentRepliedProducedType (Watching) · FE apps/web/src/shell/workspace/work-feed-bridge.ts (`comment_reply`), inbox-view.ts, workspace-inbox.copy.ts (en, vi) · Design none · Tests ItemFollowerNotificationRuntimeChainIntegrationTests.AReplyTellsTheThreadsAuthorOnce_AndNotAgainAsAFollower (real Postgres, worker role, RLS); inbox-view.unit.test.ts · Real e2e none
+- State: HARDENING — Remains: owner check, real e2e.
 
 ### UC-COL-D12 A page comment notifies page followers (enterprise baseline)
 - Capability: D, COL-004 Comment activity/events
@@ -884,8 +884,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: Inbox entry naming the page.
 - Rules: Product Notification source (section 55); Lead decision L7.
 - Acceptance: Given a page follower, when another member comments, then they have one entry.
-- Evidence: BE none: CommentCreatedFollowConsumer exits when the target is not a board item · FE Inbox already names pages (GetWorkspaceInbox page titles) · Design Final-Inbox · Tests none · Real e2e none
-- State: DEFINED — Needs page watchers.
+- Evidence: BE CommentCreatedFollowConsumer handles page targets; CommentThreadNotifier.NotifyOnPageAsync checks IPageViewAccess per recipient; NotificationFanOut.cs (shared writer: dedup by event and person, mutes, preferences) · FE Inbox names pages (GetWorkspaceInbox page titles); `documents.page.commented` draws as a followed comment · Design Final-Inbox · Tests ItemFollowerNotificationRuntimeChainIntegrationTests.APageCommentTellsTheFollowersWhoCanOpenThePage_AndTheCommenterFollowsIt; inbox-view.unit.test.ts · Real e2e none
+- State: HARDENING — Remains: owner check, real e2e.
 
 ### UC-COL-D13 Email a notification (enterprise baseline)
 - Capability: D, COL-004 Comment activity/events
