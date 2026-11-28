@@ -241,6 +241,17 @@ export interface DocCommentView {
   readonly canResolve?: boolean;
   /** Answers to this comment, oldest first (one level deep). */
   readonly replies?: readonly DocCommentView[];
+  /** Emoji on the comment (UC-COL-A11), palette order. */
+  readonly reactions?: readonly DocCommentReactionView[];
+}
+
+export interface DocCommentReactionView {
+  readonly emoji: string;
+  readonly count: number;
+  /** The viewer chose this emoji. */
+  readonly mine: boolean;
+  /** Who chose it, for the chip's title. */
+  readonly names: readonly string[];
 }
 
 export interface DocVersionView {
@@ -630,6 +641,8 @@ export interface DocPageCallbacks {
   readonly onCommentResolve?: (id: string) => void;
   /** Makes a resolved comment thread active again. */
   readonly onCommentReopen?: (id: string) => void;
+  /** Adds (`on`) or withdraws the viewer's emoji on a comment (UC-COL-A11). */
+  readonly onCommentReact?: (id: string, emoji: string, on: boolean) => void;
   readonly onMentionInsert?: () => void;
   /** A page-level shortcut or menu item that opens something outside the text. */
   readonly onEditorCommand?: (

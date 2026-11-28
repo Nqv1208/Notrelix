@@ -65,6 +65,8 @@ export interface DocsApiClient {
     options?: DocsRequestOptions,
   ): Promise<T>;
   delete<T>(url: string, options?: DocsRequestOptions): Promise<T>;
+  /** Reacting to a comment is a PUT; a client without it cannot react. */
+  put?<T>(url: string, body: unknown, options?: DocsRequestOptions): Promise<T>;
 }
 
 export interface PageApiEndpoints {

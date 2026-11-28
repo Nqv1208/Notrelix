@@ -18,6 +18,8 @@ using Notrelix.Application.Features.Collaboration.Attachments.Commands.DeleteAtt
 using Notrelix.Application.Features.Collaboration.Attachments.Commands.DeletePageAttachment;
 using Notrelix.Application.Features.Collaboration.Attachments.Services;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.ReopenComment;
+using Notrelix.Application.Features.Collaboration.Reactions.Commands.AddPageCommentReaction;
+using Notrelix.Application.Features.Collaboration.Reactions.Commands.RemovePageCommentReaction;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.ResolveComment;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.UpdateComment;
 using Notrelix.Application.Features.Collaboration.Comments.Services;
@@ -901,6 +903,36 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
 
         using var memberProvider = CreateProvider(accountId, memberId);
         (await SendAsync<Result>(memberProvider, new ResolveCommentCommand(commentId, 1))).Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task APageCommentReaction_IsStoredOnce_WithdrawnByItsOwner_AndRefusedWhenThePageIsDenied()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        using var ownerProvider = CreateProvider(accountId, ownerId);
+        using var memberProvider = CreateProvider(accountId, memberId);
+        var commentId = (await SendAsync<Result<Guid>>(ownerProvider, CreateCommentCommand.ForPage(pageId, "Plan", null))).Data;
+
+        // UC-COL-A11: a page commenter reacts; a second click is the same reaction.
+        (await SendAsync<Result>(memberProvider, new AddPageCommentReactionCommand(pageId, commentId, "🎉"))).Succeeded.Should().BeTrue();
+        (await SendAsync<Result>(memberProvider, new AddPageCommentReactionCommand(pageId, commentId, "🎉"))).Succeeded.Should().BeTrue();
+        (await ReactionCountAsync(commentId, memberId)).Should().Be(1);
+
+        (await SendAsync<Result>(memberProvider, new RemovePageCommentReactionCommand(pageId, commentId, "🎉"))).Succeeded.Should().BeTrue();
+        (await ReactionCountAsync(commentId, memberId)).Should().Be(0);
+
+        await SeedPermissionRuleAsync(accountId, workspaceId, memberId, PermissionAction.CreateComment, "documents.page", pageId, PermissionEffect.Deny);
+        var comment = () => SendAsync<Result<Guid>>(memberProvider, CreateCommentCommand.ForPage(pageId, "Mine", null));
+        var denied = () => SendAsync<Result>(memberProvider, new AddPageCommentReactionCommand(pageId, commentId, "👍"));
+        await comment.Should().ThrowAsync<AppForbidden>();
+        await denied.Should().ThrowAsync<AppForbidden>("reacting needs what commenting on the page needs");
+        (await ReactionCountAsync(commentId, memberId)).Should().Be(0);
+    }
+
+    private async Task<int> ReactionCountAsync(Guid commentId, Guid userId)
+    {
+        await using var probe = _db.CreateOwnerContext(SystemTenant());
+        return await probe.Reactions.IgnoreQueryFilters().CountAsync(r => r.Target.ResourceId == commentId && r.UserId == userId);
     }
 
     [Fact]
@@ -2093,6 +2125,10 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
         services.AddScoped<
             IRequestHandler<ReopenCommentCommand, Result>,
             ReopenCommentCommandHandler>();
+        services.AddScoped<IRequestHandler<AddPageCommentReactionCommand, Result>, AddPageCommentReactionCommandHandler>();
+        services.AddScoped<IRequestHandler<RemovePageCommentReactionCommand, Result>, RemovePageCommentReactionCommandHandler>();
+        services.AddScoped<global::Notrelix.Application.Features.Collaboration.Abstractions.IReactionWriteLock,
+            global::Notrelix.Infrastructure.Data.Collaboration.PostgresReactionWriteLock>();
         services.AddScoped<
             IRequestHandler<DeletePageAttachmentCommand, Result>,
             DeletePageAttachmentCommandHandler>();

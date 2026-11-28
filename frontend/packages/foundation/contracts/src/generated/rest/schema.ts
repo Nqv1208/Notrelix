@@ -1961,6 +1961,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/{pageId}/comments/{commentId}/reactions/{emoji}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** React to a comment on a page */
+        put: operations["Collaboration.Comments.AddPageCommentReaction"];
+        post?: never;
+        /** Withdraw the caller's reaction to a comment on a page */
+        delete: operations["Collaboration.Comments.RemovePageCommentReaction"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/comments/{commentId}": {
         parameters: {
             query?: never;
@@ -19273,6 +19291,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Common.Models.CursorPageOfCommentDto"];
+                };
+            };
+        };
+    };
+    "Collaboration.Comments.AddPageCommentReaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+                commentId: string;
+                emoji: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+        };
+    };
+    "Collaboration.Comments.RemovePageCommentReaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+                commentId: string;
+                emoji: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
                 };
             };
         };

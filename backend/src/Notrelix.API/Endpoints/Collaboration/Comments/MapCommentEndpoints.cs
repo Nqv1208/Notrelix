@@ -25,6 +25,7 @@ public static class MapCommentEndpoints
         pageGroup.MapGetPageComments();
         pageGroup.MapGetPageCommentsPage();
         pageGroup.MapCreatePageComment();
+        pageGroup.MapPageCommentReactions();
 
         var group = app
             .MapGroup("/api/v1/comments")

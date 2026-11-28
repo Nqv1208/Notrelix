@@ -56,6 +56,15 @@ export type CommentDtoApi = {
   isDeleted?: boolean;
   /** When the thread was marked resolved; absent while it is open. */
   resolvedAt?: string | null;
+  /** Who chose which emoji (UC-COL-A11). */
+  reactions?:
+    | {
+        emoji?: string | null;
+        count?: number;
+        reactedByMe?: boolean;
+        users?: { userId?: string | null; name?: string | null }[] | null;
+      }[]
+    | null;
   /** `Collaboration.Comments.GetPageComments`: the quoted range of a block, when the comment has one. */
   anchor?: {
     blockId: string;

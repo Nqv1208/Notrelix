@@ -15,5 +15,20 @@ export function mapComment(dto: CommentDtoApi, pageId: string): PageComment {
     updatedAt: dto.createdAt,
     version: dto.version,
     parentId: dto.parentCommentId ?? null,
+    reactions: (dto.reactions ?? [])
+      .filter(
+        (reaction) => Boolean(reaction.emoji) && (reaction.count ?? 0) > 0,
+      )
+      .map((reaction) => ({
+        emoji: reaction.emoji ?? "",
+        count: reaction.count ?? 0,
+        reactedByMe: reaction.reactedByMe === true,
+        users: (reaction.users ?? [])
+          .filter((user) => Boolean(user.userId))
+          .map((user) => ({
+            userId: user.userId ?? "",
+            name: user.name ?? "",
+          })),
+      })),
   };
 }

@@ -16,6 +16,7 @@ import {
   createUseDeleteComment,
   createUseReopenComment,
   createUseResolveComment,
+  createUseReactToComment,
   createUseCreatePage,
   createUseDocEditor,
   createUseDocSaver,
@@ -280,6 +281,7 @@ export function createDocPageScreen({
   const useDeleteComment = createUseDeleteComment(api, endpoints);
   const useResolveComment = createUseResolveComment(api, endpoints);
   const useReopenComment = createUseReopenComment(api, endpoints);
+  const useReactToComment = createUseReactToComment(api, endpoints);
   const useCreatePage = createUseCreatePage(api, endpoints);
   const usePageBacklinks = createUsePageBacklinks(api, endpoints);
   const useConvertTodo = createUseConvertTodo(api, endpoints);
@@ -324,6 +326,7 @@ export function createDocPageScreen({
     const deleteComment = useDeleteComment(workspaceId, pageId);
     const resolveComment = useResolveComment(workspaceId, pageId);
     const reopenComment = useReopenComment(workspaceId, pageId);
+    const reactToComment = useReactToComment(workspaceId, pageId);
     const createPage = useCreatePage(workspaceId);
     const backlinksQuery = usePageBacklinks(workspaceId, pageId);
     const convertTodo = useConvertTodo(workspaceId, pageId);
@@ -1856,6 +1859,23 @@ export function createDocPageScreen({
         const version = commentsQuery.data?.find((c) => c.id === id)?.version;
         reopenComment.mutate({ commentId: id, expectedVersion: version ?? 0 });
       },
+      onCommentReact: host.viewerId
+        ? (id, emoji, on) => {
+            const viewerId = host.viewerId ?? "";
+            reactToComment.mutate(
+              {
+                commentId: id,
+                emoji,
+                on,
+                viewer: {
+                  userId: viewerId,
+                  name: host.personFor(viewerId).name,
+                },
+              },
+              { onError: () => host.notify?.(copy.comments.reactionFailed) },
+            );
+          }
+        : undefined,
       onCommentDelete: (id) => {
         const version = commentsQuery.data?.find((c) => c.id === id)?.version;
         deleteComment.mutate({ commentId: id, expectedVersion: version ?? 0 });

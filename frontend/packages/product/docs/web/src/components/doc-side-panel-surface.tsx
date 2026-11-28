@@ -24,6 +24,7 @@ import {
   type DocTocEntry,
 } from "./doc-page-models";
 import { DocAvatar, DocStatusDot } from "./doc-page-ui";
+import { DocReactionBar } from "./doc-reaction-bar";
 import { DocFilesPanelSurface } from "./doc-files-panel-surface";
 import {
   CommentMentionList,
@@ -315,6 +316,15 @@ function CommentRow({
         <p className="mt-0.5 text-nav leading-[1.55] font-normal text-doc-body">
           {comment.body}
         </p>
+        <DocReactionBar
+          copy={copy}
+          reactions={comment.reactions ?? []}
+          onToggle={
+            canComment && callbacks?.onCommentReact
+              ? (emoji, on) => callbacks.onCommentReact?.(comment.id, emoji, on)
+              : undefined
+          }
+        />
         {comment.resolved && onReply ? (
           <span className="mt-1 inline-flex items-center gap-1 text-micro leading-[1.45] font-semibold text-meta-foreground">
             <Check aria-hidden="true" className="size-3" />

@@ -42,6 +42,7 @@ export type {
   UpdatePagePayload,
   CommentAnchor,
   PageComment,
+  PageCommentReaction,
   CreateCommentPayload,
   PageTreeNode,
   SearchResult,
@@ -58,6 +59,7 @@ export type {
 
 export {
   COMMENT_ANCHOR_MAX_QUOTE,
+  COMMENT_REACTION_PALETTE,
   resolveCommentAnchor,
 } from "./types/comment";
 
