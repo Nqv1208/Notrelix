@@ -65,7 +65,10 @@ public sealed class NotificationRetentionWorkerTests : IAsyncLifetime
             await ctx.SaveChangesAsync();
         }
 
-        using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        // The hosted loop would sweep at host start; the test runs one pass itself.
+        using var factory = AppRoleHost.CreateFactory(
+            _fixture, _fixture.AppConnectionString,
+            new Dictionary<string, string?> { ["Collaboration:Notifications:Retention:Enabled"] = "false" });
         await using var scope = factory.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
         var type = typeof(Notrelix.Infrastructure.BackgroundJobs.NotificationRetentionOptions).Assembly
             .GetType("Notrelix.Infrastructure.BackgroundJobs.NotificationRetentionSweeper")!;
