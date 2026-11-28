@@ -36,4 +36,15 @@ public sealed class TeamMembershipFacts(IWorkspaceDbContext context) : ITeamMemb
             .Distinct()
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyCollection<Guid>> ActiveTeamIdsAsync(
+        Guid workspaceId, IReadOnlyCollection<Guid> teamIds, CancellationToken cancellationToken)
+    {
+        if (teamIds.Count == 0) return [];
+
+        return await context.Teams.AsNoTracking()
+            .Where(t => t.WorkspaceId == workspaceId && t.Status == TeamStatus.Active && teamIds.Contains(t.Id))
+            .Select(t => t.Id)
+            .ToListAsync(cancellationToken);
+    }
 }

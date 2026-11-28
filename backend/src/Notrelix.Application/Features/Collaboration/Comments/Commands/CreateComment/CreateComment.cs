@@ -6,17 +6,18 @@ using Notrelix.Application.Features.Documents.Public.PageBlocks;
 using Notrelix.Application.Features.Governance.Public.Visibility;
 using Notrelix.Application.Features.WorkManagement.Public.ItemNotifications;
 using Notrelix.Application.Features.Collaboration.RateLimits;
+using Notrelix.Application.Features.Workspaces.Public.Teams;
 
 namespace Notrelix.Application.Features.Collaboration.Comments.Commands.CreateComment;
 
 [IdempotencyOperation("collaboration.comments.create-comment.v1")]
-public record CreateCommentCommand(ResourceKind ResourceKind, Guid ResourceId, string ContentMd, Guid? ParentCommentId, IReadOnlyList<Guid>? MentionedUserIds = null, CommentAnchorInput? Anchor = null) : ICommand<Result<Guid>>, IWriteRequest, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission, IIdempotentRequest
+public record CreateCommentCommand(ResourceKind ResourceKind, Guid ResourceId, string ContentMd, Guid? ParentCommentId, IReadOnlyList<Guid>? MentionedUserIds = null, CommentAnchorInput? Anchor = null, IReadOnlyList<Guid>? MentionedTeamIds = null) : ICommand<Result<Guid>>, IWriteRequest, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission, IIdempotentRequest
 {
-    public static CreateCommentCommand ForBoardItem(Guid boardItemId, string contentMd, Guid? parentCommentId, IReadOnlyList<Guid>? mentionedUserIds = null, CommentAnchorInput? anchor = null)
-        => new(ResourceKind.Create(BoardItemKind), boardItemId, contentMd, parentCommentId, mentionedUserIds, anchor);
+    public static CreateCommentCommand ForBoardItem(Guid boardItemId, string contentMd, Guid? parentCommentId, IReadOnlyList<Guid>? mentionedUserIds = null, CommentAnchorInput? anchor = null, IReadOnlyList<Guid>? mentionedTeamIds = null)
+        => new(ResourceKind.Create(BoardItemKind), boardItemId, contentMd, parentCommentId, mentionedUserIds, anchor, mentionedTeamIds);
 
-    public static CreateCommentCommand ForPage(Guid pageId, string contentMd, Guid? parentCommentId, IReadOnlyList<Guid>? mentionedUserIds = null, CommentAnchorInput? anchor = null)
-        => new(ResourceKind.Create(PageKind), pageId, contentMd, parentCommentId, mentionedUserIds, anchor);
+    public static CreateCommentCommand ForPage(Guid pageId, string contentMd, Guid? parentCommentId, IReadOnlyList<Guid>? mentionedUserIds = null, CommentAnchorInput? anchor = null, IReadOnlyList<Guid>? mentionedTeamIds = null)
+        => new(ResourceKind.Create(PageKind), pageId, contentMd, parentCommentId, mentionedUserIds, anchor, mentionedTeamIds);
 
     private const string BoardItemKind = "work-management.board-item";
     private const string PageKind = "documents.page";
@@ -37,6 +38,7 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
     private readonly IResourceVisibility _visibility;
     private readonly IBoardRealtimeNotifier? _realtime;
     private readonly ICollaborationRateLimiter? _rateLimits;
+    private readonly ITeamMembershipFacts? _teams;
 
     public CreateCommentCommandHandler(
         ICollaborationDbContext context,
@@ -46,10 +48,12 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
         IWorkItemNotificationFacts itemFacts,
         IResourceVisibility visibility,
         IBoardRealtimeNotifier? realtime = null,
-        ICollaborationRateLimiter? rateLimits = null)
+        ICollaborationRateLimiter? rateLimits = null,
+        ITeamMembershipFacts? teams = null)
     {
         _realtime = realtime;
         _rateLimits = rateLimits;
+        _teams = teams;
         _itemFacts = itemFacts;
         _visibility = visibility;
         _context = context;
@@ -78,6 +82,7 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
         var userId = _requestContext.UserId;
 
         var anchor = await ResolveAnchorAsync(request, workspaceId, ct);
+        var mentioned = await MentionedPeopleAsync(request, workspaceId, userId, ct);
 
         Comment comment;
         if (request.ParentCommentId is null)
@@ -102,7 +107,7 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
 
         var excerpt = NotificationExcerpt.From(request.ContentMd);
         var boardId = await ResolveMentionBoardAsync(request, workspaceId, ct);
-        foreach (var mentionedUserId in DistinctMentionedUsers(request.MentionedUserIds))
+        foreach (var mentionedUserId in mentioned)
         {
             // A mention of someone who cannot view the target (the Item's Board, or the Page) stays in the comment
             // text but creates no Mention, so no Inbox notification reaches a person who could not open it.
@@ -145,13 +150,46 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
     /// </summary>
     private async Task<Guid?> ResolveMentionBoardAsync(CreateCommentCommand request, Guid workspaceId, CancellationToken ct)
     {
-        if (request.IsPageComment || request.MentionedUserIds is not { Count: > 0 })
+        if (request.IsPageComment || (request.MentionedUserIds is not { Count: > 0 } && request.MentionedTeamIds is not { Count: > 0 }))
         {
             return null;
         }
 
         var facts = await _itemFacts.FindAsync(workspaceId, request.ResourceId, null, ct);
         return facts?.BoardId ?? Guid.Empty;
+    }
+
+    /// <summary>
+    /// The people a comment mentions: the named people, then the current members of each named Team (UC-COL-B04),
+    /// once each. A Team is expanded here, into one mention per member, so the delivery check of COL-030 runs for
+    /// every person exactly as for a named one; the author is never among a Team's mentions. A Team that is not an
+    /// active Team of this Workspace refuses the comment.
+    /// </summary>
+    private async Task<IReadOnlyList<Guid>> MentionedPeopleAsync(CreateCommentCommand request, Guid workspaceId, Guid authorId, CancellationToken ct)
+    {
+        var people = DistinctMentionedUsers(request.MentionedUserIds).ToList();
+        var teamIds = (request.MentionedTeamIds ?? []).Where(id => id != Guid.Empty).Distinct().ToList();
+        if (teamIds.Count == 0) return people;
+
+        if (_teams is null) throw new InvalidOperationException("Team mentions need the Workspaces team facts.");
+        var active = await _teams.ActiveTeamIdsAsync(workspaceId, teamIds, ct);
+        var unknown = teamIds.Where(id => !active.Contains(id)).ToList();
+        if (unknown.Count > 0)
+        {
+            throw new Notrelix.Application.Common.Exceptions.ValidationException([new ValidationFailure(
+                nameof(CreateCommentCommand.MentionedTeamIds), "A mentioned team is not a team of this workspace.")]);
+        }
+
+        var seen = people.ToHashSet();
+        foreach (var teamId in teamIds)
+        {
+            foreach (var memberId in await _teams.CurrentMemberIdsAsync(workspaceId, teamId, ct))
+            {
+                if (memberId != authorId && seen.Add(memberId)) people.Add(memberId);
+            }
+        }
+
+        return people;
     }
 
     private async Task<bool> CanViewBoardAsync(Guid workspaceId, Guid userId, Guid boardId, CancellationToken ct)

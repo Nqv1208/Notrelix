@@ -46,6 +46,10 @@ export function createCommentApi(
         ...(payload.mentionIds?.length
           ? { mentionedUserIds: payload.mentionIds }
           : {}),
+        // A Team is told member by member, each one who can view the page (UC-COL-B04).
+        ...(payload.mentionTeamIds?.length
+          ? { mentionedTeamIds: payload.mentionTeamIds }
+          : {}),
       };
       const url = endpoints.pages.comments(pageId);
       const created = options.idempotencyKey

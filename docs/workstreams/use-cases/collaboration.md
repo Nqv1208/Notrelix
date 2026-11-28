@@ -53,14 +53,14 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 6 | 5 | 0 |
-| B | COL-002 Comment target contract | 18 | 1 | 0 | 2 | 15 | 0 | 0 |
+| B | COL-002 Comment target contract | 18 | 0 | 0 | 3 | 15 | 0 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 2 | 1 | 2 | 1 |
 | D | COL-004 Comment activity/events | 14 | 3 | 1 | 2 | 8 | 0 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 3 | 2 | 1 | 0 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 2 | 1 | 2 | 11 | 0 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 9 | 4 | 10 | 50 | 7 | 5 |
+| | Total | 85 | 8 | 4 | 11 | 50 | 7 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -147,7 +147,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-B01 | Mention a person in an item comment | B | Any commenter | yes | yes | yes | yes | DONE | DONE — the composer and the reply box offer only people who can view the item; a mention of someone who cannot is kept as text and creates nothing; delivery re-checks the view. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
 | UC-COL-B02 | Mention a person in a page comment | B | Any page commenter | yes | yes | yes | partial | DONE | DONE — the page comment composer and reply field offer only people who can view the page and send the picked ids; a mention of someone who cannot view the page creates no Mention. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
 | UC-COL-B03 | Mention a person inside a page block | B | A page editor (Documents UC) | yes | yes | yes | yes | HARDENING | No recorded owner check or design diff. |
-| UC-COL-B04 | Mention a team | B | Any commenter | no | no | no | no | DEFINED | Add a team mention field, fan-out at delivery and the suggestion list. |
+| UC-COL-B04 | Mention a team | B | Any commenter | yes | partial | no | no | INTEGRATING | Built: `mentionedTeamIds` on comment create; each current member who can open the source gets one mention (never the author, once even if also named), a Team outside the Workspace refuses the comment; both FE comment APIs send it. Remains: the composers do not list Teams yet, so no UI sends one. |
 | UC-COL-B05 | Suggest people to mention without leaking others | B | Any commenter | yes | yes | yes | no | DONE | DONE — Collaboration-owned read returns only people who can view the target; app-role HTTP proof for page and item; refused to API tokens. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). Next: reply composer and page comment panels have no mention picker yet. |
 | UC-COL-B06 | Attach a file to a board item | B | Anyone with UpdateItem on the item | yes | yes | yes | no | DONE | DONE — app-role proof of every route and rejection; item sheet progress, Cancel and error states. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
 | UC-COL-B07 | Attach a link to a board item | B | Anyone with UpdateItem on the item | yes | yes | yes | no | DONE | DONE — idempotent link create, server-owned fields, distinct refusal messages, safe rendering. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
@@ -432,8 +432,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: suggestion list with Teams, success.
 - Rules: Product Mention, COL-030 (Team mention); Lead decision L18; Teams live in [workspaces.md](workspaces.md).
 - Acceptance: Given a Team of three where one cannot view the item, when the Team is mentioned, then two notifications exist.
-- Evidence: BE none: MentionType.Team exists in Domain; the request has only MentionedUserIds · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Add a team mention field, fan-out at delivery and the suggestion list.
+- Evidence: BE CreateComment.cs (MentionedPeopleAsync: Team expanded at write into one User mention per current member, then the per-person view filter; delivery re-checks access as for any mention), CreateCommentCommandValidator (at most 10 Teams), ITeamMembershipFacts.ActiveTeamIdsAsync, CreateCommentRequest.MentionedTeamIds · FE docs comment.api.ts and work-management item-comments.api.ts send `mentionedTeamIds` · Design none · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/TeamMentionTests.cs; GovernanceResourcePermissionFlowTests.MentioningATeam_MentionsEachMemberWhoCanOpenThePage_NeverTheAuthor_AndAForeignTeamIsRefused (real Postgres, RLS); item-comment-team-mention.unit.test.ts; page-comment-team-mention.unit.test.ts · Real e2e none
+- State: INTEGRATING — The Team is expanded when the comment is written: a person who joins the Team after that is not told. Remains: list Teams in the item and page composers (suggestion list and token), owner check, real e2e.
 
 ### UC-COL-B05 Suggest people to mention without leaking others
 - Capability: B, COL-002 Comment target contract

@@ -20,4 +20,8 @@ public interface ITeamMembershipFacts
     /// </summary>
     Task<IReadOnlyCollection<Guid>> CurrentMemberIdsAsync(
         Guid workspaceId, Guid teamId, CancellationToken cancellationToken);
+
+    /// <summary>Which of the given ids are active Teams of this Workspace; any other id is left out.</summary>
+    Task<IReadOnlyCollection<Guid>> ActiveTeamIdsAsync(
+        Guid workspaceId, IReadOnlyCollection<Guid> teamIds, CancellationToken cancellationToken);
 }

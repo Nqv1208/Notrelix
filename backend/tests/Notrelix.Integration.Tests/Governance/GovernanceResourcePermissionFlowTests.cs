@@ -961,6 +961,44 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MentioningATeam_MentionsEachMemberWhoCanOpenThePage_NeverTheAuthor_AndAForeignTeamIsRefused()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        var blockedId = Guid.NewGuid();
+        await SeedWorkspaceMemberAsync(accountId, workspaceId, blockedId, WorkspaceRole.Member);
+        await SyncAccessGrantsAsync(accountId, workspaceId, (blockedId, WorkspaceRole.Member));
+        await SeedPermissionRuleAsync(accountId, workspaceId, blockedId, PermissionAction.ViewPage, "documents.page", pageId, PermissionEffect.Deny);
+
+        var team = global::Notrelix.Domain.Workspaces.Teams.Team.Create(accountId, workspaceId, "Design", ownerId, DateTimeOffset.UtcNow);
+        foreach (var userId in new[] { ownerId, memberId, blockedId })
+            team.AddMember(userId, global::Notrelix.Domain.Workspaces.Teams.TeamMemberRole.Member, ownerId, DateTimeOffset.UtcNow);
+        await using (var seed = _db.CreateOwnerContext(SystemTenant()))
+        {
+            seed.Teams.Add(team);
+            await seed.SaveChangesAsync();
+        }
+
+        using var ownerProvider = CreateProvider(accountId, ownerId);
+        // UC-COL-B04: a Team of three where one cannot open the page; the author is in the Team too.
+        var commentId = (await SendAsync<Result<Guid>>(ownerProvider,
+            CreateCommentCommand.ForPage(pageId, "@Design please review", null, mentionedTeamIds: [team.Id]))).Data;
+
+        await using (var probe = _db.CreateOwnerContext(SystemTenant()))
+        {
+            var mentioned = await probe.PageMentions.IgnoreQueryFilters()
+                .Where(m => m.Source.ResourceId == pageId)
+                .Select(m => m.MentionedId)
+                .ToListAsync();
+            mentioned.Should().Equal(memberId);
+        }
+
+        var foreign = () => SendAsync<Result<Guid>>(ownerProvider,
+            CreateCommentCommand.ForPage(pageId, "@Elsewhere", null, mentionedTeamIds: [Guid.NewGuid()]));
+        await foreign.Should().ThrowAsync<Notrelix.Application.Common.Exceptions.ValidationException>();
+        commentId.Should().NotBeEmpty();
+    }
+
+    [Fact]
     public async Task ResolveThenReopen_FromTheSameVersion_TheSecondIsRefusedAsStale_AndTheThreadStaysResolved()
     {
         var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
@@ -2141,6 +2179,9 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
         services.AddScoped<
             IRequestHandler<CreateCommentCommand, Result<Guid>>,
             CreateCommentCommandHandler>();
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<
+            global::Notrelix.Application.Features.Workspaces.Public.Teams.ITeamMembershipFacts,
+            global::Notrelix.Application.Features.Workspaces.Teams.Services.TeamMembershipFacts>(services);
         services.AddScoped<
             IRequestHandler<UpdateCommentCommand, Result>,
             UpdateCommentCommandHandler>();

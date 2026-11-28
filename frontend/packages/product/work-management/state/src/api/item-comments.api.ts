@@ -47,6 +47,9 @@ export function createCommentApi(client: NotrelixClient) {
         mentionedUserIds: input.mentionUserIds?.length
           ? [...input.mentionUserIds]
           : undefined,
+        mentionedTeamIds: input.mentionTeamIds?.length
+          ? [...input.mentionTeamIds]
+          : undefined,
         parentCommentId: input.parentCommentId,
       };
       const id = await api.post<any>(
