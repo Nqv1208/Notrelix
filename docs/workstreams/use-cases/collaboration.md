@@ -55,12 +55,12 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 6 | 5 | 0 |
 | B | COL-002 Comment target contract | 18 | 0 | 0 | 3 | 15 | 0 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 2 | 1 | 2 | 1 |
-| D | COL-004 Comment activity/events | 14 | 2 | 0 | 2 | 10 | 0 | 0 |
+| D | COL-004 Comment activity/events | 14 | 2 | 0 | 1 | 11 | 0 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 3 | 2 | 1 | 0 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 2 | 0 | 3 | 11 | 0 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 7 | 2 | 12 | 52 | 7 | 5 |
+| | Total | 85 | 7 | 2 | 11 | 53 | 7 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -176,7 +176,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-D06 | Approval requested and decided notify the right person | D | System | yes | yes | yes | yes | HARDENING | Built: the approval consumers go through ItemFollowerNotifier, which reads the approval in-app cell (the earlier text said they did not). Email is D13. |
 | UC-COL-D07 | Due-soon notification | D | System (daily job) | yes | yes | yes | no | HARDENING | Built (verified by reading code 2026-11-09, not run): ItemFollowerNotifier.cs, DueDateNotificationsIntegrationTests.cs, inbox-list.tsx. Remaining: owner tests by hand. |
 | UC-COL-D08 | Nudge an assignee | D | A person with view access, never to self (decision 35); Work Management owns the action | yes | yes | yes | no | HARDENING | Built: the reminder consumer sends to each assignee and never to the sender, even when listed. The 24-hour limit is tested in Work Management. Owner tests by hand. |
-| UC-COL-D09 | Read a page's activity (enterprise baseline) | D | Anyone with ViewPage | yes | yes | no | no | INTEGRATING | Built: rename, move, trash and restore in the page Activity tab (UC-DCT-J08). Remains: page created and the comment facts (added, resolved) in the page feed. |
+| UC-COL-D09 | Read a page's activity (enterprise baseline) | D | Anyone with ViewPage | yes | yes | no | no | HARDENING | Built: page created, renamed, moved, trashed, restored, commented and comment resolved in the page Activity tab, newest first; proven once each through the real outbox. |
 | UC-COL-D10 | Publish comment, reaction and attachment facts for other contexts | D | System | yes | n/a | n/a | no | HARDENING | Built: `comment.updated`, `comment.resolved`, `comment.reopened`, `comment.deleted`, `reaction.added`, `reaction.removed`, `attachment.added` (v1, Workspace scope, target and actor), pinned and proven once each through the real outbox. No consumer yet; attachment removal and comment restore stay local. |
 | UC-COL-D11 | A reply notifies the thread's author (enterprise baseline) | D | System | yes | yes | no | no | HARDENING | Built: the thread's author and earlier repliers get one `collaboration.comment.replied` entry each, never the replier; they are not told again as followers. Remains: owner check, real e2e. |
 | UC-COL-D12 | A page comment notifies page followers (enterprise baseline) | D | System | yes | yes | partial | no | HARDENING | Built: page followers who can open the page get one `documents.page.commented` entry, except the author and the reply recipients. Remains: owner check, real e2e. |
@@ -744,7 +744,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: none (read in D01).
 - Rules: Product COL-020; decision 56; spec DCREQ186, DCREQ190.
 - Acceptance: Given a redelivered event, then one row exists.
-- Evidence: BE backend/src/Notrelix.Infrastructure/Messaging/Consumers/Collaboration/ItemActivityConsumers.cs, ItemActivityRecorder.cs · FE none · Design none · Tests backend/tests/Notrelix.Infrastructure.Tests/Messaging/Consumers/ItemActivityConsumersTests.cs · Real e2e none
+- Evidence: BE backend/src/Notrelix.Infrastructure/Messaging/Consumers/Collaboration/ItemActivityConsumers.cs, ItemActivityRecorder.cs · FE none · Design none · Tests backend/tests/Notrelix.Infrastructure.Tests/Messaging/Consumers/ItemActivityConsumersTests.cs; the recorder's once-per-event rule on real Postgres in WorkChecklistIntegrationTests (checklist facts) and PageActivityChainIntegrationTests (page facts) · Real e2e none
 - State: INTEGRATING — No integration test through the real outbox for every fact kind; events before release have no rows (decision 56).
 
 ### UC-COL-D03 A comment becomes a workspace activity row
@@ -842,8 +842,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: loading, empty, success, permission denied.
 - Rules: Product Activity source (section 62); Notion and Confluence show page history of actions; spec DCREQ187 (query must be real or explicitly unsupported).
 - Acceptance: Given a page with edits, then the panel lists them newest first.
-- Evidence: BE GET /api/v1/pages/{pageId}/activity (GetPageActivityQueryHandler), PageActivityConsumers.cs (renamed, moved, trashed, restored) · FE docs doc-activity-panel-surface.tsx (see UC-DCT-J08) · Design none · Tests see UC-DCT-J08; doc-activity-panel.component.test.tsx · Real e2e none
-- State: INTEGRATING — Remaining: record page created and the comment facts (comment.created, comment.resolved, published since UC-COL-D10) as page activity rows.
+- Evidence: BE GET /api/v1/pages/{pageId}/activity (GetPageActivityQueryHandler), PageActivityConsumers.cs (created, renamed, moved, trashed, restored; PageCommentedActivityConsumer and PageCommentResolvedActivityConsumer read comment.created and comment.resolved for page targets only, never the comment text) · FE docs doc-activity-panel-surface.tsx, doc-activity-mapping.ts (vi and en for every type) · Design none · Tests backend/tests/Notrelix.Integration.Tests/Collaboration/PageActivityChainIntegrationTests.cs (real Postgres: each fact staged once, one row each in order, a second delivery adds nothing); doc-activity-panel.component.test.tsx; doc-activity-mapping.unit.test.ts · Real e2e none
+- State: HARDENING — Built. Rows start from this release: earlier page changes have no line (as decision 56 for items).
 
 ### UC-COL-D10 Publish comment, reaction and attachment facts for other contexts
 - Capability: D, COL-004 Comment activity/events
