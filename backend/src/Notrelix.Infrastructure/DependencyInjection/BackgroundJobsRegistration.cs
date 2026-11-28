@@ -56,6 +56,14 @@ public static class BackgroundJobsRegistration
         services.AddScoped<SecurityActivityRetentionSweeper>();
         AddWorker<SecurityActivityRetentionService>();
 
+        // Collaboration (UC-COL-F06): Inbox entries read or done 180 days ago, any entry after 365 days.
+        services.AddOptions<NotificationRetentionOptions>()
+            .Bind(configuration.GetSection(NotificationRetentionOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<NotificationRetentionOptions>, NotificationRetentionOptionsValidator>();
+        services.AddScoped<NotificationRetentionSweeper>();
+        AddWorker<NotificationRetentionService>();
+
         // Governance: delete Board access-change rows past their 90-day retention (reads already hide them).
         services.AddOptions<ResourceAccessChangeRetentionOptions>()
             .Bind(configuration.GetSection(ResourceAccessChangeRetentionOptions.SectionName))
