@@ -26,6 +26,14 @@ public class DocumentsCollaborationEventPinningArchitectureTests
     [
         "comment.created",
         "mention.created",
+        // UC-COL-D10: the lifecycle, reaction and attachment facts other contexts consume.
+        "comment.updated",
+        "comment.resolved",
+        "comment.reopened",
+        "comment.deleted",
+        "reaction.added",
+        "reaction.removed",
+        "attachment.added",
     ];
 
     [Fact]

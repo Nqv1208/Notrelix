@@ -6,5 +6,6 @@ public sealed record CommentDeletedDomainEvent(
     Guid WorkspaceId,
     Guid CommentId,
     Guid DeletedBy,
-    DateTimeOffset OccurredAt
+    DateTimeOffset OccurredAt,
+    ResourceRef? Target = null
 ) : WorkspaceScopedDomainEvent(AccountId, WorkspaceId, OccurredAt);

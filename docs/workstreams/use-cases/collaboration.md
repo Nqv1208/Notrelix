@@ -55,12 +55,12 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 6 | 5 | 0 |
 | B | COL-002 Comment target contract | 18 | 0 | 0 | 3 | 15 | 0 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 2 | 1 | 2 | 1 |
-| D | COL-004 Comment activity/events | 14 | 3 | 1 | 2 | 8 | 0 | 0 |
+| D | COL-004 Comment activity/events | 14 | 3 | 0 | 2 | 9 | 0 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 3 | 2 | 1 | 0 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 2 | 0 | 3 | 11 | 0 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 8 | 3 | 12 | 50 | 7 | 5 |
+| | Total | 85 | 8 | 2 | 12 | 51 | 7 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -95,7 +95,7 @@ Collaboration has no dedicated capability for inbox, preferences, attachments, w
 | Dead backend code: `PresenceSession`, `ResourceReadState`, `MentionType.Team/Page/Board`, `Comment.Restore`, `Comment.Delete(reason)`, stored `ArchivedAt` and `DismissedAt` on notification recipients have no use case. | `backend/src/Notrelix.Domain/Collaboration/`, `ICollaborationDbContext.cs` |
 | The Inbox list handler sits in the Work Management feature while Collaboration owns the Inbox. | `backend/src/Notrelix.Application/Features/WorkManagement/BoardItems/Queries/GetWorkspaceInbox/GetWorkspaceInbox.cs` |
 | No rate limit on any Collaboration route. | `backend/src/Notrelix.API/Endpoints/Collaboration/` |
-| Only two of nine fact kinds reach the outbox as integration events (comment-created, mention-created). | `backend/src/Notrelix.Application/EventMappers/Collaboration/CommentEventMapper.cs` |
+| Resolved (UC-COL-D10): all nine fact kinds reach the outbox as versioned integration events; attachment removal and comment restore stay local. | `backend/src/Notrelix.Application/EventMappers/Collaboration/CollaborationFactEventMapper.cs` |
 | Fixed: the workspace activity row for a comment carries an event key and structured parameters, not an English title (UC-COL-D03). | `.../Messaging/Consumers/Collaboration/ActivityProjectionConsumers.cs` |
 | Mock-only frontend paths with no real e2e: comment edit, delete, reactions, resolve, reopen, attachments, preferences, Inbox read-all, activity tab. | `frontend/e2e/mock/comment-replies-reactions.mock.e2e.spec.ts` is the only mock spec; `frontend/e2e/real/` has none for these |
 
@@ -177,7 +177,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-D07 | Due-soon notification | D | System (daily job) | yes | yes | yes | no | HARDENING | Built (verified by reading code 2026-11-09, not run): ItemFollowerNotifier.cs, DueDateNotificationsIntegrationTests.cs, inbox-list.tsx. Remaining: owner tests by hand. |
 | UC-COL-D08 | Nudge an assignee | D | A person with view access, never to self (decision 35); Work Management owns the action | yes | yes | yes | no | HARDENING | Built: the reminder consumer sends to each assignee and never to the sender, even when listed. The 24-hour limit is tested in Work Management. Owner tests by hand. |
 | UC-COL-D09 | Read a page's activity (enterprise baseline) | D | Anyone with ViewPage | no | no | no | no | DEFINED | Needs Documents to publish page facts and an activity reader for kind documents.page; version history stays a Documents feature. |
-| UC-COL-D10 | Publish comment, reaction and attachment facts for other contexts | D | System | partial | no | no | no | IMPLEMENTING | Seven of nine fact kinds have no integration event; add them with schema versions. |
+| UC-COL-D10 | Publish comment, reaction and attachment facts for other contexts | D | System | yes | n/a | n/a | no | HARDENING | Built: `comment.updated`, `comment.resolved`, `comment.reopened`, `comment.deleted`, `reaction.added`, `reaction.removed`, `attachment.added` (v1, Workspace scope, target and actor), pinned and proven once each through the real outbox. No consumer yet; attachment removal and comment restore stay local. |
 | UC-COL-D11 | A reply notifies the thread's author (enterprise baseline) | D | System | yes | yes | no | no | HARDENING | Built: the thread's author and earlier repliers get one `collaboration.comment.replied` entry each, never the replier; they are not told again as followers. Remains: owner check, real e2e. |
 | UC-COL-D12 | A page comment notifies page followers (enterprise baseline) | D | System | yes | yes | partial | no | HARDENING | Built: page followers who can open the page get one `documents.page.commented` entry, except the author and the reply recipients. Remains: owner check, real e2e. |
 | UC-COL-D13 | Email a notification (enterprise baseline) | D | System | no | partial | yes | no | DEFINED | Needs a Platform or Integrations provider decision; Lead decision L14 keeps it out of the current cut. |
@@ -856,8 +856,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: none.
 - Rules: Product Automation, Integrations (sections 102, 103); spec DCREQ055 to DCREQ058; team DCX-03 and DCX-04.
 - Acceptance: Given a resolved comment, then a comment-resolved integration event exists once.
-- Evidence: BE backend/src/Notrelix.Application/EventMappers/Collaboration/CommentEventMapper.cs · FE none · Design none · Tests backend/tests/Notrelix.Infrastructure.Tests/Messaging/CommentEventMapperTests.cs; backend/tests/Notrelix.Architecture.Tests/Events/DocumentsCollaborationEventPinningArchitectureTests.cs · Real e2e none
-- State: IMPLEMENTING — Seven of nine fact kinds have no integration event; add them with schema versions.
+- Evidence: BE CommentEventMapper.cs (created, mention) and CollaborationFactEventMapper.cs (the seven others; the comment lifecycle domain events now carry their target, an older targetless one maps to nothing); contracts in backend/contracts/events/notrelix.events.json · FE none · Design none · Tests CommentEventMapperTests.cs; CollaborationFactEventMapperTests.cs; backend/tests/Notrelix.Integration.Tests/Collaboration/CollaborationFactsOutboxEvidenceTests.cs (real Postgres: each fact staged once with its change, no-op resolve and same-text edit stage nothing, account envelope kept); DocumentsCollaborationEventPinningArchitectureTests.cs · Real e2e none
+- State: HARDENING — Built: the nine fact kinds are versioned outbox events. No consumer reads the seven new ones yet (Automation 0.4, Analytics 1.0); an attachment on a chat message is announced too, with its target type.
 
 ### UC-COL-D11 A reply notifies the thread's author (enterprise baseline)
 - Capability: D, COL-004 Comment activity/events
