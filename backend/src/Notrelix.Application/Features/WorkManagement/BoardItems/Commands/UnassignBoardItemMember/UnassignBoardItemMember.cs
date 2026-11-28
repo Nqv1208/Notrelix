@@ -41,8 +41,10 @@ public class UnassignBoardItemMemberCommandHandler : IRequestHandler<UnassignBoa
             .FirstOrDefaultAsync(m => m.ItemId == request.BoardItemId && m.UserId == request.UserId, ct);
         if (member is not null)
         {
+            var now = _timeProvider.UtcNow;
+            member.RecordUnassignment(_currentUser.UserId, now);
             _context.BoardItemMembers.Remove(member);
-            item.NoteAssigneesChanged(_currentUser.UserId, _timeProvider.UtcNow);
+            item.NoteAssigneesChanged(_currentUser.UserId, now);
         }
         return VersionedResult.Success(item.Version);
     }
