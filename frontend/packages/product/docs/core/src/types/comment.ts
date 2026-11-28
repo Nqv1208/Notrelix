@@ -36,6 +36,8 @@ export interface CreateCommentPayload {
   blockId?: ID | null;
   body: string;
   mentionIds?: ID[];
+  /** Teams of the Workspace the comment names (UC-COL-B04). */
+  mentionTeamIds?: ID[];
   /** Answers this comment (a reply joins its top-level thread). */
   parentId?: ID;
   /** Comment on a selection of one block; only for a top-level comment. */

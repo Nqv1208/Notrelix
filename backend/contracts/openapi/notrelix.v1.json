@@ -38413,6 +38413,14 @@
           },
           "anchor": {
             "$ref": "#/components/schemas/Notrelix.API.Contracts.Collaboration.Comments.Requests.CommentAnchorRequest"
+          },
+          "mentionedTeamIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false

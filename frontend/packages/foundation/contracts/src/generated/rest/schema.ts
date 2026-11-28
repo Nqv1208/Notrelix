@@ -9057,6 +9057,7 @@ export interface components {
             parentCommentId?: string | null;
             mentionedUserIds?: string[] | null;
             anchor?: components["schemas"]["Notrelix.API.Contracts.Collaboration.Comments.Requests.CommentAnchorRequest"];
+            mentionedTeamIds?: string[] | null;
         };
         "Notrelix.API.Contracts.Collaboration.Comments.Requests.UpdateCommentRequest": {
             contentMd?: string | null;
