@@ -26,9 +26,14 @@ export type {
 export type {
   CommentAnchor,
   PageComment,
+  PageCommentReaction,
   CreateCommentPayload,
 } from "./comment";
-export { COMMENT_ANCHOR_MAX_QUOTE, resolveCommentAnchor } from "./comment";
+export {
+  COMMENT_ANCHOR_MAX_QUOTE,
+  COMMENT_REACTION_PALETTE,
+  resolveCommentAnchor,
+} from "./comment";
 export type { PageTreeNode, SearchResult } from "./tree";
 export type {
   PageVersionKind,

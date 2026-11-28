@@ -63,19 +63,9 @@ public class AddReactionCommandHandler : IRequestHandler<AddReactionCommand, Res
         var userId = _requestContext.UserId;
 
         var comment = await ReactionCommentLookup.RequireOnItemAsync(_context, request.BoardItemId, request.CommentId, ct);
-        var target = ResourceRef.Create(ResourceKind.Create(ReactionCommentLookup.CommentKind), comment.Id, workspaceId);
-        var emoji = Emoji.Create(request.Emoji);
-
-        // Concurrent adds of the same reaction serialize on this lock; the check below then sees the committed row,
-        // so a racing duplicate is the same no-op as a repeat click (UC-COL-A09).
-        await _reactionLock.AcquireAsync(comment.Id, userId, emoji.Code, ct);
-
-        // Adding a reaction the person already holds is a semantic no-op.
-        var exists = await _context.Reactions.AsNoTracking()
-            .AnyAsync(r => r.Target.Kind == target.Kind && r.Target.ResourceId == comment.Id && r.UserId == userId && r.Emoji.Code == emoji.Code, ct);
-        if (exists) return Result.Success();
-
-        _context.Reactions.Add(Reaction.Create(accountId, workspaceId, target, userId, emoji, _dateTimeProvider.UtcNow));
+        // Concurrent adds serialize on the lock, so a racing duplicate is the same no-op as a repeat click (UC-COL-A09).
+        await ReactionCommentLookup.AddAsync(
+            _context, _reactionLock, accountId, workspaceId, userId, comment, request.Emoji, _dateTimeProvider.UtcNow, ct);
         return Result.Success();
     }
 }

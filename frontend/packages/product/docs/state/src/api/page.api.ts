@@ -65,7 +65,7 @@ export interface DocsApiClient {
     options?: DocsRequestOptions,
   ): Promise<T>;
   delete<T>(url: string, options?: DocsRequestOptions): Promise<T>;
-  /** Following a page is a PUT; a client without it cannot follow. */
+  /** Following a page and reacting to a comment are PUTs; a client without it can do neither. */
   put?<T>(url: string, body: unknown, options?: DocsRequestOptions): Promise<T>;
 }
 

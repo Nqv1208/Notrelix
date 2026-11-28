@@ -26,6 +26,7 @@ import {
   docsPageScreenTrashScenario,
   docsPageScreenVersionsScenario,
 } from "../../verification/docs-ui-fixtures";
+import { DocReactionBar } from "../doc-reaction-bar";
 import {
   DocArticleSurface,
   DocPageBarSurface,
@@ -274,6 +275,49 @@ describe("docs web pure surfaces", () => {
     );
     expect(
       screen.queryByRole("button", { name: docsCopy.header.follow }),
+    ).toBeNull();
+  });
+
+  it("shows a comment's reaction chips, toggles the viewer's own and picks from the palette (UC-COL-A11)", () => {
+    const onToggle = vi.fn();
+    renderPureUi(
+      <DocReactionBar
+        copy={docsCopy}
+        reactions={[
+          { emoji: "🎉", count: 2, mine: true, names: ["An", "Bình"] },
+          { emoji: "👀", count: 1, mine: false, names: ["Bình"] },
+        ]}
+        onToggle={onToggle}
+      />,
+    );
+    const mine = screen.getByRole("button", {
+      name: "🎉 2, " + docsCopy.comments.reactionMine.split(", ")[1],
+    });
+    expect(mine.getAttribute("aria-pressed")).toBe("true");
+    expect(mine.getAttribute("title")).toBe("An, Bình");
+    fireEvent.click(mine);
+    expect(onToggle).toHaveBeenLastCalledWith("🎉", false);
+    fireEvent.click(screen.getByRole("button", { name: "👀 1" }));
+    expect(onToggle).toHaveBeenLastCalledWith("👀", true);
+    expect(
+      screen.getByRole("button", { name: docsCopy.comments.addReaction }),
+    ).toBeTruthy();
+  });
+
+  it("keeps a reader's chips inert and offers no palette", () => {
+    renderPureUi(
+      <DocReactionBar
+        copy={docsCopy}
+        reactions={[{ emoji: "👍", count: 1, mine: false, names: ["An"] }]}
+      />,
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "👍 1" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    expect(
+      screen.queryByRole("button", { name: docsCopy.comments.addReaction }),
     ).toBeNull();
   });
 

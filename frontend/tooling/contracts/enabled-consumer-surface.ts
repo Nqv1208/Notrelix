@@ -1033,6 +1033,24 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
   {
     context: "Documents",
     classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createCommentApi",
+    consumerFile: "frontend/packages/product/docs/state/src/api/comment.api.ts",
+    capability: "Collaboration.Comments.AddPageCommentReaction",
+    operationId: "Collaboration.Comments.AddPageCommentReaction",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createCommentApi",
+    consumerFile: "frontend/packages/product/docs/state/src/api/comment.api.ts",
+    capability: "Collaboration.Comments.RemovePageCommentReaction",
+    operationId: "Collaboration.Comments.RemovePageCommentReaction",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
     consumerSymbol: "createPageFollowingApi",
     consumerFile:
       "frontend/packages/product/docs/state/src/api/page-following.api.ts",
