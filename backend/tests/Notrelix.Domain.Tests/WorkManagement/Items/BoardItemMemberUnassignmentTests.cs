@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Notrelix.Domain.WorkManagement.Items;
-using Notrelix.Domain.WorkManagement.Items.Events;
 
 namespace Notrelix.Domain.Tests.WorkManagement.Items;
 
