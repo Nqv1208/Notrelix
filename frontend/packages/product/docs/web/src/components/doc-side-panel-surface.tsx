@@ -13,6 +13,7 @@ import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import {
   isRestrictedTask,
   type DocCommentView,
+  type DocActivityPanel,
   type DocFilesPanel,
   type DocMentionPeople,
   type DocPageCallbacks,
@@ -26,6 +27,7 @@ import {
 import { DocAvatar, DocStatusDot } from "./doc-page-ui";
 import { DocReactionBar } from "./doc-reaction-bar";
 import { DocFilesPanelSurface } from "./doc-files-panel-surface";
+import { DocActivityPanelSurface } from "./doc-activity-panel-surface";
 import {
   CommentMentionList,
   commentMentionToken,
@@ -45,6 +47,8 @@ export interface DocSidePanelSurfaceProps {
   readonly canComment?: boolean;
   /** The page's attachments; without it the panel has no Files tab. */
   readonly files?: DocFilesPanel;
+  /** The page's activity feed (UC-DCT-J08); without it the panel has no Activity tab. */
+  readonly activity?: DocActivityPanel;
   /** The people "@" offers in a comment field (the host's server read; only people who can view the page); omitted offers none. */
   readonly mentionPeople?: DocMentionPeople;
   readonly callbacks?: DocPageCallbacks;
@@ -743,6 +747,7 @@ export function DocSidePanelSurface({
   pendingQuote,
   canComment = false,
   files,
+  activity,
   mentionPeople,
   callbacks,
 }: DocSidePanelSurfaceProps) {
@@ -768,6 +773,7 @@ export function DocSidePanelSurface({
       id: "comments",
       label: `${p.comments} ${comments.filter((comment) => !comment.resolved).length}`,
     },
+    ...(activity ? [{ id: "activity" as const, label: p.activity }] : []),
   ];
 
   return (
@@ -820,6 +826,9 @@ export function DocSidePanelSurface({
         ) : null}
         {tab === "files" && files ? (
           <DocFilesPanelSurface copy={copy} files={files} />
+        ) : null}
+        {tab === "activity" && activity ? (
+          <DocActivityPanelSurface copy={copy} activity={activity} />
         ) : null}
         {tab === "toc" ? (
           <TocPanel copy={copy} toc={toc} callbacks={callbacks} />

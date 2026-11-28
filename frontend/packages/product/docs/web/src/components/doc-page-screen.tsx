@@ -10,6 +10,7 @@ import {
   createUseDeletePageAttachment,
   classifyPageFilesFailure,
   createUsePageAttachments,
+  createUsePageActivity,
   useRememberPageAttachment,
   type DocsFileClient,
   createUseCreateComment,
@@ -62,6 +63,7 @@ import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import { useLocale } from "@notrelix/i18n";
 import { useDocPageCopy } from "./use-doc-page-copy";
 import { filesStatusOf, linkHost, toFileEntries } from "./doc-files-mapping";
+import { activityStatusOf, toActivityEntries } from "./doc-activity-mapping";
 import type { UseDocPageHost } from "./doc-page-host";
 import {
   blockText,
@@ -83,6 +85,7 @@ import type {
   DocImportView,
   DocOverlay,
   DocPageCallbacks,
+  DocActivityPanel,
   DocFilesPanel,
   DocPanelTab,
   DocRelatedDoc,
@@ -268,6 +271,7 @@ export function createDocPageScreen({
 }: CreateDocPageScreenDeps) {
   const attachmentApi = createAttachmentApi(api, endpoints);
   const usePageAttachments = createUsePageAttachments(api, endpoints);
+  const usePageActivity = createUsePageActivity(api, endpoints);
   const useDeletePageAttachment = createUseDeletePageAttachment(api, endpoints);
   const useCreatePageLink = createUseCreatePageLink(api, endpoints);
   const useAttachmentContent = createUseAttachmentContent(api, endpoints);
@@ -837,6 +841,32 @@ export function createDocPageScreen({
         refetchFiles,
         media,
         createLinkAsync,
+      ],
+    );
+    // The page's activity (UC-DCT-J08): read only while its tab is open.
+    const activityQuery = usePageActivity(
+      workspaceId,
+      pageId,
+      1,
+      panelTab === "activity",
+    );
+    const refetchActivity = activityQuery.refetch;
+    const activityPanel = useMemo<DocActivityPanel>(
+      () => ({
+        status: activityStatusOf({
+          isLoading: activityQuery.isLoading,
+          isError: activityQuery.isError,
+          hasData: activityQuery.data !== undefined,
+        }),
+        entries: toActivityEntries(activityQuery.data?.data ?? [], copy),
+        onRetry: () => void refetchActivity(),
+      }),
+      [
+        activityQuery.isLoading,
+        activityQuery.isError,
+        activityQuery.data,
+        copy,
+        refetchActivity,
       ],
     );
     const richEditor = useDocRichEditor({
@@ -1982,6 +2012,7 @@ export function createDocPageScreen({
         pendingQuote={pendingAnchor?.quote ?? null}
         panelTab={panelTab}
         files={filesPanel}
+        activity={activityPanel}
         panelOpen={panelOpen}
         overlay={overlay}
         mentionTasks={mentionTasks}

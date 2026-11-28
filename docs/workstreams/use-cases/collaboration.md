@@ -55,12 +55,12 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 6 | 5 | 0 |
 | B | COL-002 Comment target contract | 18 | 0 | 0 | 3 | 15 | 0 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 2 | 1 | 2 | 1 |
-| D | COL-004 Comment activity/events | 14 | 3 | 0 | 2 | 9 | 0 | 0 |
+| D | COL-004 Comment activity/events | 14 | 2 | 0 | 2 | 10 | 0 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 3 | 2 | 1 | 0 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 2 | 0 | 3 | 11 | 0 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 8 | 2 | 12 | 51 | 7 | 5 |
+| | Total | 85 | 7 | 2 | 12 | 52 | 7 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -168,7 +168,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-C04 | Guest collaborates only where explicitly shared | C | A Guest with explicit access to the item or page | yes | no | no | partial | INTEGRATING | Owner question: GOV-030 caps a Guest at Viewer and says a Guest never comments on a Board or Page; this use case says a Guest with access can comment up to Editor. The engine follows GOV-030 (Page_Guest test). Which rule stands? |
 | UC-COL-C05 | Identical NotFound across tenants and targets | C | Any caller | yes | yes | yes | yes | DONE | DONE — outsider with no membership gets the identical 404 as for a made-up id on item comment create, edit, resolve, delete and on page comment create. Real e2e frontend/e2e/real/comment-lifecycle.real.e2e.spec.ts (2 passed on the real stack, 2026-11-14). design-fidelity-card-popup-comments (1440, light and dark, with axe; 17 passed, the loading-skeleton case is timing-flaky under load and fails the same on the commit before). frontend/e2e/mock/comment-touch-targets.mock.e2e.spec.ts (390 px: each action hit in a 44 px band; the glyph and layout stay as drawn). Screenshot review 2026-11-14 at 1024 and 390, light and dark, Vietnamese: no overflow. |
 | UC-COL-C06 | Upload refused by file policy | C | A person allowed to upload (UC-COL-B06, B08) | yes | partial | yes | no | INTEGRATING | Owner question: no malware scan (L23 keeps it out of this cut); confirm C06 can close without it; no real e2e. |
-| UC-COL-D01 | Read an item's activity history | D | Anyone with ViewBoard on the item | yes | yes | yes | no | INTEGRATING | History UI not found: cited task-activity-tab.tsx and item-page-activity.tsx do not exist; no real e2e. |
+| UC-COL-D01 | Read an item's activity history | D | Anyone with ViewBoard on the item | yes | yes | yes | no | HARDENING | Built: the card popup's comment column lists the recorded changes among the comments, newest first, with loading, error and retry; no real e2e. |
 | UC-COL-D02 | Item facts become activity rows | D | System (consumers) | yes | no | no | no | INTEGRATING | No integration test through the real outbox for every fact kind; events before release have no rows (decision 56). |
 | UC-COL-D03 | A comment becomes a workspace activity row | D | System | yes | partial | no | no | HARDENING | Built: the Activity title is the event key collab.comment-created; the label key and target type are structured parameters (tests cover both). Edit and delete add no rows (product section 88). Real e2e: owner tests by hand; the workspace feed still shows no entries (WX-HOME-001). |
 | UC-COL-D04 | A mention becomes an Inbox notification | D | System | yes | yes | yes | yes | DONE | Real stack 2026-11-15: collab-inbox-notifications.real.e2e.spec.ts 2 of 2 passed (a mention reaches the Inbox only while the in-app mention preference is on; the preference is saved with PATCH). Backend and design lines hold as above. |
@@ -176,7 +176,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-D06 | Approval requested and decided notify the right person | D | System | yes | yes | yes | yes | HARDENING | Built: the approval consumers go through ItemFollowerNotifier, which reads the approval in-app cell (the earlier text said they did not). Email is D13. |
 | UC-COL-D07 | Due-soon notification | D | System (daily job) | yes | yes | yes | no | HARDENING | Built (verified by reading code 2026-11-09, not run): ItemFollowerNotifier.cs, DueDateNotificationsIntegrationTests.cs, inbox-list.tsx. Remaining: owner tests by hand. |
 | UC-COL-D08 | Nudge an assignee | D | A person with view access, never to self (decision 35); Work Management owns the action | yes | yes | yes | no | HARDENING | Built: the reminder consumer sends to each assignee and never to the sender, even when listed. The 24-hour limit is tested in Work Management. Owner tests by hand. |
-| UC-COL-D09 | Read a page's activity (enterprise baseline) | D | Anyone with ViewPage | no | no | no | no | DEFINED | Needs Documents to publish page facts and an activity reader for kind documents.page; version history stays a Documents feature. |
+| UC-COL-D09 | Read a page's activity (enterprise baseline) | D | Anyone with ViewPage | yes | yes | no | no | INTEGRATING | Built: rename, move, trash and restore in the page Activity tab (UC-DCT-J08). Remains: page created and the comment facts (added, resolved) in the page feed. |
 | UC-COL-D10 | Publish comment, reaction and attachment facts for other contexts | D | System | yes | n/a | n/a | no | HARDENING | Built: `comment.updated`, `comment.resolved`, `comment.reopened`, `comment.deleted`, `reaction.added`, `reaction.removed`, `attachment.added` (v1, Workspace scope, target and actor), pinned and proven once each through the real outbox. No consumer yet; attachment removal and comment restore stay local. |
 | UC-COL-D11 | A reply notifies the thread's author (enterprise baseline) | D | System | yes | yes | no | no | HARDENING | Built: the thread's author and earlier repliers get one `collaboration.comment.replied` entry each, never the replier; they are not told again as followers. Remains: owner check, real e2e. |
 | UC-COL-D12 | A page comment notifies page followers (enterprise baseline) | D | System | yes | yes | partial | no | HARDENING | Built: page followers who can open the page get one `documents.page.commented` entry, except the author and the reply recipients. Remains: owner check, real e2e. |
@@ -730,8 +730,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: loading, empty, success, permission denied, load more.
 - Rules: Product COL-019, COL-020 (Activity is not Audit); decision 56; spec DCREQ185 to DCREQ187.
 - Acceptance: Given an item with edits, then the tab lists them newest first with the actor; given no access, then NotFound.
-- Evidence: BE GET /api/v1/board-items/{boardItemId}/activity (Collaboration.Activity.GetResourceActivity), GetResourceActivityQueryHandler, ResourceActivityReader · FE frontend/packages/product/work-management/web/src/components/card-detail/task-activity-tab.tsx, item-page/item-page-activity.tsx · Design Final-Detail, Final-T-Detail · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/GetResourceActivityTests.cs, ItemChangeWordsTests.cs; backend/tests/Notrelix.API.Tests/Contracts/ItemActivityContractOpenApiTests.cs; backend/tests/Notrelix.Infrastructure.Tests/CrossContext/WorkItemActivityFactsAdapterTests.cs; frontend task-activity-tab.component.test.tsx · Real e2e none
-- State: INTEGRATING — History UI not found: cited task-activity-tab.tsx and item-page-activity.tsx do not exist; no real e2e.
+- Evidence: BE GET /api/v1/board-items/{boardItemId}/activity (Collaboration.Activity.GetResourceActivity), GetResourceActivityQueryHandler, ResourceActivityReader · FE frontend/packages/product/work-management/web/src/components/card-popup/comments/comments-column.tsx (EventEntry, the feed merged with comments; Show details for the diff), card-detail/activity-words.ts, state use-card-activity · Design Final-Detail, Final-T-Detail · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/GetResourceActivityTests.cs, ItemChangeWordsTests.cs; backend/tests/Notrelix.API.Tests/Contracts/ItemActivityContractOpenApiTests.cs; backend/tests/Notrelix.Infrastructure.Tests/CrossContext/WorkItemActivityFactsAdapterTests.cs; frontend comments-column.component.test.tsx ("item activity history": newest first among comments, failure with retry, loading), activity-words.unit.test.ts, activity-mapper.unit.test.ts, card-activity-page.unit.test.ts · Real e2e none
+- State: HARDENING — Built: the history UI, which is the card popup's comment column rather than a separate tab. No real e2e.
 
 ### UC-COL-D02 Item facts become activity rows
 - Capability: D, COL-004 Comment activity/events
@@ -842,8 +842,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: loading, empty, success, permission denied.
 - Rules: Product Activity source (section 62); Notion and Confluence show page history of actions; spec DCREQ187 (query must be real or explicitly unsupported).
 - Acceptance: Given a page with edits, then the panel lists them newest first.
-- Evidence: BE none: the activity route supports board items only · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Needs Documents to publish page facts and an activity reader for kind documents.page; version history stays a Documents feature.
+- Evidence: BE GET /api/v1/pages/{pageId}/activity (GetPageActivityQueryHandler), PageActivityConsumers.cs (renamed, moved, trashed, restored) · FE docs doc-activity-panel-surface.tsx (see UC-DCT-J08) · Design none · Tests see UC-DCT-J08; doc-activity-panel.component.test.tsx · Real e2e none
+- State: INTEGRATING — Remaining: record page created and the comment facts (comment.created, comment.resolved, published since UC-COL-D10) as page activity rows.
 
 ### UC-COL-D10 Publish comment, reaction and attachment facts for other contexts
 - Capability: D, COL-004 Comment activity/events
