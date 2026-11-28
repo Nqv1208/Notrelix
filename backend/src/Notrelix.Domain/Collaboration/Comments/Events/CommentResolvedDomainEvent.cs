@@ -6,5 +6,6 @@ public sealed record CommentResolvedDomainEvent(
     Guid WorkspaceId,
     Guid CommentId,
     Guid ResolvedBy,
-    DateTimeOffset OccurredAt
+    DateTimeOffset OccurredAt,
+    ResourceRef? Target = null
 ) : WorkspaceScopedDomainEvent(AccountId, WorkspaceId, OccurredAt);

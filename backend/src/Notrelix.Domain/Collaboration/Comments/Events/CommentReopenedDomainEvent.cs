@@ -6,5 +6,6 @@ public sealed record CommentReopenedDomainEvent(
     Guid WorkspaceId,
     Guid CommentId,
     Guid ReopenedBy,
-    DateTimeOffset OccurredAt
+    DateTimeOffset OccurredAt,
+    ResourceRef? Target = null
 ) : WorkspaceScopedDomainEvent(AccountId, WorkspaceId, OccurredAt);
