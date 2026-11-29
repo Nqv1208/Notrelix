@@ -8,7 +8,13 @@ function comment(id: string, at: string, userId: string): CardUpdate {
   return {
     id,
     cardId: "card-1",
-    author: { id: `m-${userId}`, userId, name: userId, initials: "XX" },
+    author: {
+      id: `m-${userId}`,
+      userId,
+      name: userId,
+      initials: "XX",
+      color: "#1E6FD0",
+    },
     body: id,
     mentionUserIds: [],
     attachmentIds: [],
