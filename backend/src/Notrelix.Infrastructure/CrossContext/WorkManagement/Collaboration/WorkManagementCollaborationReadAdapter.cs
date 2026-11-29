@@ -49,7 +49,7 @@ public sealed class WorkManagementCollaborationReadAdapter : IWorkManagementColl
             var summary = summaries.GetValueOrDefault((BoardItemKindValue, itemId));
             counts[itemId] = summary is null
                 ? new WorkItemCollaborationCounts(0, 0)
-                : new WorkItemCollaborationCounts(summary.CommentCount, summary.AttachmentCount);
+                : new WorkItemCollaborationCounts(summary.CommentCount, summary.AttachmentCount, summary.UnreadCommentCount);
         }
 
         return counts;

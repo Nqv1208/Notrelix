@@ -172,7 +172,8 @@ public sealed class BoardItemSummaryBuilder : IBoardItemSummaryBuilder
                 card.UpdatedBy,
                 card.UpdatedBy.HasValue && memberActorMap.TryGetValue(card.UpdatedBy.Value, out var editor) ? editor.Name : null,
                 openBlockerKeyByCardId.GetValueOrDefault(card.Id),
-                relationLinks.TryGetValue(card.Id, out var linksByField) ? linksByField.ToDictionary(pair => pair.Key, pair => pair.Value) : null
+                relationLinks.TryGetValue(card.Id, out var linksByField) ? linksByField.ToDictionary(pair => pair.Key, pair => pair.Value) : null,
+                collaborationStats?.UnreadCommentCount ?? 0
             );
         })
         .ToList();

@@ -34,6 +34,7 @@ import {
   useCard,
   useCardActivity,
   useCardComments,
+  useItemCommentReadState,
   cardFilesFailure,
   useCardFiles,
   useChecklistWrites,
@@ -1832,6 +1833,13 @@ function KanbanSelectedItemReady({
   const files = useCardFiles(card.id, card.workspaceId);
   const activity = useCardActivity(card.id, card.workspaceId);
   const updates = useCardComments(card.id, card.workspaceId);
+  const commentsReadBoundary = useItemCommentReadState({
+    workspaceId: card.workspaceId,
+    boardId: card.boardId,
+    cardId: card.id,
+    updates: updates.data,
+    updatesLoaded: updates.isSuccess,
+  });
   const checklistWrites = useChecklistWrites(
     card.id,
     card.boardId,
@@ -1889,6 +1897,7 @@ function KanbanSelectedItemReady({
           activityError: activity.isError && activity.data === undefined,
           updates: updates.data ?? card.updates,
           updatesLoading: updates.isLoading,
+          commentsReadBoundary,
           updatesError: updates.isError && updates.data === undefined,
           // One "show more" at the foot of the feed reads the next page of the comments and of the history.
           updatesMore:

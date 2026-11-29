@@ -58,6 +58,7 @@ import {
   preconditionFailed,
   targetSpaceDenied,
 } from "../workspace/space-target";
+import { unreadCommentCount } from "./item-read-state.handlers";
 
 /** The Board's Space id, masked when the caller cannot see it (GOV-029). */
 function visibleSpaceId(
@@ -259,6 +260,7 @@ function projectItemSummary(
     checklistProgress: checklistItems.filter((item) => item.isChecked).length,
     checklistTotal: checklistItems.length,
     commentCount: store.getCardComments(card.id).length,
+    unreadCommentCount: unreadCommentCount(store, card.id),
     attachmentCount: 0,
     position: positionKey(index),
     createdAt: card.createdAt,

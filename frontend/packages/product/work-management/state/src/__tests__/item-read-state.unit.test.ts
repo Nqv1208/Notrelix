@@ -18,11 +18,13 @@ describe("item comment read state (UC-COL-G14)", () => {
   it("reads the unread count and marks read up to a comment", async () => {
     const { api, get, put } = clientWith(async () => ({
       lastReadCommentId: "c1",
+      lastReadAt: "2026-10-12T10:35:00+00:00",
       unreadCount: 3,
     }));
 
     await expect(api.get("i1")).resolves.toEqual({
       lastReadCommentId: "c1",
+      lastReadAt: "2026-10-12T10:35:00+00:00",
       unreadCount: 3,
     });
     expect(get).toHaveBeenCalledWith("/board-items/i1/read-state");
@@ -39,6 +41,7 @@ describe("item comment read state (UC-COL-G14)", () => {
     const { api } = clientWith(async () => null);
     await expect(api.get("i1")).resolves.toEqual({
       lastReadCommentId: null,
+      lastReadAt: null,
       unreadCount: 0,
     });
   });

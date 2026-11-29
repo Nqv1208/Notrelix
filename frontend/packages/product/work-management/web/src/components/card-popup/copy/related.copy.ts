@@ -117,6 +117,8 @@ export const en = {
   comments: {
     showDetails: "Show details",
     showResolved: "Show resolved comments",
+    readUpToHere: "Read up to here",
+    readUpToHereLabel: "Read up to here. {{count}} new comments above",
     more: "Show more comments",
     composerPlaceholder: "Write a comment…",
     composerLabel: "Write a comment",
@@ -277,6 +279,8 @@ export const vi: RelatedCopy = {
   comments: {
     showDetails: "Hiện chi tiết",
     showResolved: "Hiện bình luận đã xử lý",
+    readUpToHere: "Đã đọc đến đây",
+    readUpToHereLabel: "Đã đọc đến đây. {{count}} bình luận mới ở trên",
     more: "Xem thêm bình luận",
     composerPlaceholder: "Viết bình luận…",
     composerLabel: "Viết bình luận",

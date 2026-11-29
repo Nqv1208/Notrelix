@@ -6,4 +6,5 @@ namespace Notrelix.Application.Features.WorkManagement.Ports.Collaboration;
 /// </summary>
 public sealed record WorkItemCollaborationCounts(
     int CommentCount,
-    int AttachmentCount);
+    int AttachmentCount,
+    int UnreadCommentCount = 0);

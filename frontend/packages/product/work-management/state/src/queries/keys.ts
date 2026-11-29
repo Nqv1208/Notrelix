@@ -167,6 +167,14 @@ export const wmQueryKeys = {
       "detail",
       cardId,
     ),
+  cardReadState: (workspaceId: string, cardId: string) =>
+    workspaceQueryKey(
+      workspaceId,
+      "work-management",
+      "cards",
+      "read-state",
+      cardId,
+    ),
   cardUpdates: (workspaceId: string, cardId: string) =>
     workspaceQueryKey(
       workspaceId,
