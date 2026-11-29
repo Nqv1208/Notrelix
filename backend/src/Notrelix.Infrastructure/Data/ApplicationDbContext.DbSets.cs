@@ -29,7 +29,6 @@ using Notrelix.Domain.Workspaces.Workspaces;
 // Documents
 using Notrelix.Domain.Documents.Blocks;
 using Notrelix.Domain.Documents.Pages;
-using Notrelix.Domain.Documents.ResourceLinks;
 using Notrelix.Domain.Documents.Templates;
 using Notrelix.Domain.Documents.Versions;
 
@@ -155,7 +154,6 @@ public partial class ApplicationDbContext
     public DbSet<Page> Pages => Set<Page>();
     public DbSet<Block> Blocks => Set<Block>();
     public DbSet<DocumentVersion> DocumentVersions => Set<DocumentVersion>();
-    public DbSet<ResourceLink> ResourceLinks => Set<ResourceLink>();
     public DbSet<PageTemplate> PageTemplates => Set<PageTemplate>();
 
     // Board / WorkManagement
