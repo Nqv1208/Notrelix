@@ -58,13 +58,14 @@ public sealed class CreateCommentTargetPolicyMatrixTests
     }
 
     [Fact]
-    public void BoardItem_Guest_WithExplicitResourcePermission_IsAllowed()
+    public void BoardItem_Guest_WithExplicitResourcePermission_IsForbidden_GOV030()
     {
+        // L26 keeps GOV-030: a Guest who can see the item still never comments, as on a page.
         var decision = EvaluateComment(
             CreateCommentCommand.ForBoardItem(Guid.NewGuid(), "Hello", null),
             Facts(workspaceRole: "Guest", hasExplicitResourcePermission: true));
 
-        decision.Kind.Should().Be(AccessDecisionKind.Allowed);
+        decision.Kind.Should().Be(AccessDecisionKind.Forbidden);
     }
 
     [Fact]
