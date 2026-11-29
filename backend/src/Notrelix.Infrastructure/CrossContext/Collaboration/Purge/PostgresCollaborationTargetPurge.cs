@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Collaboration.Public.Purge;
 using Notrelix.Infrastructure.Data;
 
