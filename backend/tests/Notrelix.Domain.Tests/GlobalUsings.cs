@@ -35,7 +35,6 @@ global using Notrelix.Domain.Collaboration.Reactions.Events;
 global using Notrelix.Domain.Collaboration.Watchers.Events;
 global using Notrelix.Domain.Documents.Blocks.Events;
 global using Notrelix.Domain.Documents.Pages.Events;
-global using Notrelix.Domain.Documents.ResourceLinks.Events;
 global using Notrelix.Domain.Documents.Templates.Events;
 global using Notrelix.Domain.Documents.Versions.Events;
 global using Notrelix.Domain.Governance.Permissions.Events;

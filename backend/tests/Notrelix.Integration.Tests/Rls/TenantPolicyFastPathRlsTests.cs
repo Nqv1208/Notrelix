@@ -27,7 +27,7 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
         "billing.subscriptions", "billing.usage_metrics", "billing.workspace_feature_usages",
         "collab.attachment_pending_uploads", "collab.attachments", "collab.comments", "collab.mentions",
         "collab.presence_sessions", "collab.reactions", "collab.resource_read_states", "collab.resource_watchers",
-        "docs.blocks", "docs.document_versions", "docs.resource_links",
+        "docs.blocks", "docs.document_versions",
         "governance.custom_role_changes", "governance.field_permissions", "governance.permission_rules",
         "governance.permission_templates", "governance.resource_access_changes", "governance.resource_permissions",
         "governance.share_links", "governance.workspace_policies",

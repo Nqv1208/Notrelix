@@ -442,12 +442,6 @@ documents.page-template-archived|1|Notrelix.Domain.Documents.Templates.Events.Pa
 documents.page-template-created|1|Notrelix.Domain.Documents.Templates.Events.PageTemplateCreatedDomainEvent|Global|Name|System.String|False
 documents.page-template-created|1|Notrelix.Domain.Documents.Templates.Events.PageTemplateCreatedDomainEvent|Global|TemplateId|System.Guid|False
 documents.page-template-published|1|Notrelix.Domain.Documents.Templates.Events.PageTemplatePublishedDomainEvent|Global|TemplateId|System.Guid|False
-documents.resource-link-created|1|Notrelix.Domain.Documents.ResourceLinks.Events.ResourceLinkCreatedDomainEvent|Workspace|SourceId|System.Guid|False
-documents.resource-link-created|1|Notrelix.Domain.Documents.ResourceLinks.Events.ResourceLinkCreatedDomainEvent|Workspace|TargetId|System.Guid|False
-documents.resource-link-created|1|Notrelix.Domain.Documents.ResourceLinks.Events.ResourceLinkCreatedDomainEvent|Workspace|Type|Notrelix.Domain.Documents.ResourceLinks.LinkType|False
-documents.resource-link-deleted|1|Notrelix.Domain.Documents.ResourceLinks.Events.ResourceLinkDeletedDomainEvent|Workspace|LinkId|System.Guid|False
-documents.resource-link-restored|1|Notrelix.Domain.Documents.ResourceLinks.Events.ResourceLinkRestoredDomainEvent|Workspace|LinkId|System.Guid|False
-documents.resource-link-restored|1|Notrelix.Domain.Documents.ResourceLinks.Events.ResourceLinkRestoredDomainEvent|Workspace|RestoredBy|System.Guid|False
 governance.custom-role-activated|1|Notrelix.Domain.Governance.Roles.Events.CustomRoleActivatedDomainEvent|Account|ActivatedBy|System.Guid|False
 governance.custom-role-activated|1|Notrelix.Domain.Governance.Roles.Events.CustomRoleActivatedDomainEvent|Account|RoleId|System.Guid|False
 governance.custom-role-archived|1|Notrelix.Domain.Governance.Roles.Events.CustomRoleArchivedDomainEvent|Account|ArchivedBy|System.Guid|False
