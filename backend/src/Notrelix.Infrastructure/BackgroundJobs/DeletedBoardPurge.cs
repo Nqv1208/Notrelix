@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Collaboration.Public.Purge;
 using System.Text.Json;
 using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.WorkManagement.BoardFields.Commands.RestoreBoardField;
@@ -69,14 +70,16 @@ public sealed class DeletedBoardPurgeOptionsValidator : IValidateOptions<Deleted
 /// back and the next pass retries it; a purged board is gone, so a retry or a second pass changes nothing.
 /// </summary>
 /// <remarks>
-/// Kept: rows of other contexts that name the board without a foreign key (comments and activity in
-/// Collaboration, reporting projections, automation rules, field permissions), which follow their own retention
+/// Collaboration's comments, attachments, watchers and read states of the purged items go through
+/// <see cref="ICollaborationTargetPurge"/> in the same transaction (L25). Kept: rows of other contexts that name the board
+/// without a foreign key (activity in Collaboration, reporting projections, automation rules, field permissions), which follow their own retention
 /// (D78.10), and the audit trail. shortcut: one transaction per board; upgrade to chunked deletes when a single
 /// board holds millions of rows.
 /// </remarks>
 internal sealed class DeletedBoardPurger
 {
     private const string BoardsTable = "work.boards";
+    private const string BoardItemKind = "work-management.board-item";
 
     /// <summary>What one purge removes: the table, its window, the audit fact it writes and the column naming its board.</summary>
     private sealed record PurgeKind(string Table, TimeSpan Window, string Action, string ResourceType, string BoardColumn);
@@ -92,6 +95,7 @@ internal sealed class DeletedBoardPurger
         new("WorkManagement", "Purge the boards deleted more than 30 days ago");
 
     private readonly ApplicationDbContext _context;
+    private readonly ICollaborationTargetPurge _collaboration;
     private readonly ICurrentTenantContext _tenant;
     private readonly IRlsSessionContext _rls;
     private readonly IDateTimeProvider _clock;
@@ -101,6 +105,7 @@ internal sealed class DeletedBoardPurger
 
     public DeletedBoardPurger(
         ApplicationDbContext context,
+        ICollaborationTargetPurge collaboration,
         ICurrentTenantContext tenant,
         IRlsSessionContext rls,
         IDateTimeProvider clock,
@@ -108,6 +113,7 @@ internal sealed class DeletedBoardPurger
         ILogger<DeletedBoardPurger> logger)
     {
         _context = context;
+        _collaboration = collaboration;
         _tenant = tenant;
         _rls = rls;
         _clock = clock;
@@ -162,6 +168,18 @@ internal sealed class DeletedBoardPurger
             return false;
         }
 
+        // L25: the item's (or every item of the board's) comments, attachments, watchers and read states go
+        // with it, in this transaction.
+        var items = kind.Table switch
+        {
+            BoardsTable => await _context.Database
+                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM work.board_items WHERE board_id = {claimed.Id}")
+                .ToListAsync(cancellationToken),
+            "work.board_items" => [claimed.Id],
+            _ => [],
+        };
+        var collaborationRows = await _collaboration.PurgeAsync(BoardItemKind, items, _clock.UtcNow, cancellationToken);
+
         if (!_plans.TryGetValue(kind.Table, out var plan))
             _plans[kind.Table] = plan = await ResolvePlanAsync(kind.Table, cancellationToken);
         long rows = 0;
@@ -188,6 +206,7 @@ internal sealed class DeletedBoardPurger
             deletedBy = claimed.DeletedBy,
             tablesEmptied = plan.Count,
             rowsRemoved = rows,
+            collaborationRowsRemoved = collaborationRows,
         });
         _context.EnterpriseAuditLogs.Add(new AuditLog(
             claimed.WorkspaceId, null, "System", kind.Action, kind.ResourceType, claimed.Id, null, null,

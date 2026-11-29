@@ -1,3 +1,7 @@
+using Notrelix.Domain.Collaboration.Comments;
+using Notrelix.Domain.Collaboration.Watchers;
+using Notrelix.Domain.SharedKernel;
+using Notrelix.Infrastructure.CrossContext.Collaboration.Purge;
 using JsonValue = Notrelix.Domain.SharedKernel.JsonValue;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -15,7 +19,8 @@ namespace Notrelix.Integration.Tests.Documents;
 /// <summary>
 /// UC-DCT-A17 on PostgreSQL as the worker login with the RLS policy applied (owner decision 3: trash 30 days, then
 /// purge): a subtree trashed 31 days ago goes leaves first with its versions and one audit fact per page; a page
-/// trashed yesterday, a page deleted 31 days ago and an active page are judged on their own times.
+/// trashed yesterday, a page deleted 31 days ago and an active page are judged on their own times; the purged
+/// pages' comments and followers go with them (L25).
 /// </summary>
 [Collection("Database")]
 [Trait("Category", "Integration")]
@@ -66,6 +71,12 @@ public sealed class DeletedPagePurgeIntegrationTests : IAsyncLifetime
             recent.Archive(author, Now.AddDays(-1));
             deleted.Archive(author, Now.AddDays(-32));
             deleted.Delete(author, old);
+            foreach (var page in new[] { parent, active })
+            {
+                var target = ResourceRef.Create(ResourceKind.Create("documents.page"), page.Id, workspace.Id);
+                seed.Comments.Add(Comment.Create(accountId, workspace.Id, target, "On " + page.Title, author, Now.AddDays(-40)));
+                seed.ResourceWatchers.Add(ResourceWatcher.Create(accountId, workspace.Id, target, author, author, Now.AddDays(-40)));
+            }
             await seed.SaveChangesAsync();
         }
 
@@ -75,6 +86,11 @@ public sealed class DeletedPagePurgeIntegrationTests : IAsyncLifetime
         (await read.Pages.IgnoreQueryFilters().Where(p => p.WorkspaceId == workspace.Id).Select(p => p.Title).OrderBy(t => t).ToListAsync())
             .Should().Equal("Still here", "Trashed yesterday");
         (await read.DocumentVersions.IgnoreQueryFilters().Where(v => v.WorkspaceId == workspace.Id).Select(v => v.PageId).ToListAsync())
+            .Should().Equal(active.Id);
+        // L25: the purged page's comments and followers go with it; the active page keeps its own.
+        (await read.Comments.IgnoreQueryFilters().Where(c => c.WorkspaceId == workspace.Id).Select(c => c.Target.ResourceId).ToListAsync())
+            .Should().Equal(active.Id);
+        (await read.ResourceWatchers.IgnoreQueryFilters().Where(w => w.WorkspaceId == workspace.Id).Select(w => w.Target.ResourceId).ToListAsync())
             .Should().Equal(active.Id);
         var audit = await read.EnterpriseAuditLogs.Where(a => a.Action == "PurgePage").Select(a => a.ResourceId).ToListAsync();
         audit.Should().BeEquivalentTo([parent.Id, child.Id, deleted.Id]);
@@ -91,7 +107,7 @@ public sealed class DeletedPagePurgeIntegrationTests : IAsyncLifetime
         var clock = new Mock<IDateTimeProvider>();
         clock.Setup(c => c.UtcNow).Returns(Now);
         var purger = new DeletedPagePurger(
-            context, tenant, rls, clock.Object,
+            context, new PostgresCollaborationTargetPurge(context), tenant, rls, clock.Object,
             Options.Create(new DeletedPagePurgeOptions { Enabled = true, BatchSize = 10 }),
             NullLogger<DeletedPagePurger>.Instance);
         return await purger.RunOnceAsync(default);

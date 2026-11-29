@@ -1,3 +1,6 @@
+using Notrelix.Domain.Collaboration.Watchers;
+using Notrelix.Domain.Collaboration.Comments;
+using Notrelix.Infrastructure.CrossContext.Collaboration.Purge;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Notrelix.Application.Features.WorkManagement.Boards.Commands.RestoreBoard;
@@ -132,6 +135,13 @@ public sealed class DeletedBoardsIntegrationTests : IAsyncLifetime
         foreach (var kept in new[] { exactly30, recent, active })
             (await TrashRowsAsync(kept)).Should().Be(new TrashRows(1, 1, 1, 1), "nothing inside the 30 days, or never deleted, is purged");
 
+        // L25: the purged item's comments and followers go with it; the kept items keep theirs.
+        foreach (var (trash, left) in new[] { (expired, 0), (exactly30, 1), (recent, 1), (active, 1) })
+        {
+            (await _host.ReadAsync(c => c.Comments.IgnoreQueryFilters().CountAsync(x => x.Target.ResourceId == trash.Item))).Should().Be(left);
+            (await _host.ReadAsync(c => c.ResourceWatchers.IgnoreQueryFilters().CountAsync(x => x.Target.ResourceId == trash.Item))).Should().Be(left);
+        }
+
         (await _host.ReadAsync(c => c.EnterpriseAuditLogs.CountAsync(a => a.Action == "PurgeItem" && a.ResourceId == expired.Item && a.WorkspaceId == stack.WorkspaceId)))
             .Should().Be(1);
         (await _host.ReadAsync(c => c.EnterpriseAuditLogs.CountAsync(a => a.Action == "PurgeField" && a.ResourceId == expired.Field && a.WorkspaceId == stack.WorkspaceId)))
@@ -231,6 +241,9 @@ public sealed class DeletedBoardsIntegrationTests : IAsyncLifetime
             c.Labels.Add(label);
             c.BoardItemValues.Add(BoardItemValue.Create(item.Id, field.Id, FieldValue.Create(JsonValue.Create("3")!)));
             c.BoardItemLabels.Add(BoardItemLabel.Create(stack.AccountId, stack.WorkspaceId, board, item.Id, label.Id, stack.OwnerId, time));
+            var target = ResourceRef.Create(ResourceKind.Create("work-management.board-item"), item.Id, stack.WorkspaceId);
+            c.Comments.Add(Comment.Create(stack.AccountId, stack.WorkspaceId, target, "A comment", stack.OwnerId, time));
+            c.ResourceWatchers.Add(ResourceWatcher.Create(stack.AccountId, stack.WorkspaceId, target, stack.OwnerId, stack.OwnerId, time));
             if (deletedAt is { } at)
             {
                 item.Delete(stack.OwnerId, at);
@@ -267,7 +280,7 @@ public sealed class DeletedBoardsIntegrationTests : IAsyncLifetime
         var clock = new Mock<IDateTimeProvider>();
         clock.Setup(c => c.UtcNow).Returns(PurgeTime);
         var purger = new DeletedBoardPurger(
-            context, tenant, rls, clock.Object,
+            context, new PostgresCollaborationTargetPurge(context), tenant, rls, clock.Object,
             Options.Create(new DeletedBoardPurgeOptions { Enabled = true, BatchSize = 10 }),
             NullLogger<DeletedBoardPurger>.Instance);
         return await purger.RunOnceAsync(default);

@@ -88,6 +88,9 @@ public class RawSqlArchitectureTests
         // Deleted chat space purge: DELETE ... WHERE for each chat table the catalog plan lists, identifiers quoted by
         // format('%I') and the space id a parameter, under the system context; the claim is FOR UPDATE SKIP LOCKED.
         "src/Notrelix.Infrastructure/BackgroundJobs/DeletedChatSpacePurge.cs",
+        // Collaboration target purge (L25): parameterised DELETEs of one target kind's comments, reactions,
+        // mentions, watchers, read states and pending uploads, called by the purge jobs in their own transaction.
+        "src/Notrelix.Infrastructure/CrossContext/Collaboration/Purge/PostgresCollaborationTargetPurge.cs",
         // Reserves a Board's Item keys with one row-locking UPDATE ... RETURNING
         // on work.boards inside the request transaction (EF cannot express it
         // without loading and versioning the Board aggregate).
