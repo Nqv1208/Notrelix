@@ -92,7 +92,13 @@ export interface Card {
   computedValues?: Record<string, ComputedValue>;
   /** The items each Relation field links to, by field id. A locked link carries no key and no title. */
   relationLinks?: Record<string, RelationLink[]>;
-  _count: { comments: number; attachments: number; checklistItems: number };
+  _count: {
+    comments: number;
+    /** Comments by someone else after the viewer's read boundary (UC-COL-G14); board reads only. */
+    unreadComments?: number;
+    attachments: number;
+    checklistItems: number;
+  };
   createdAt: string;
   updatedAt?: string;
   /**

@@ -192,6 +192,12 @@ export interface TaskDetailData {
     readonly loading: boolean;
     readonly onMore: () => void;
   };
+  /**
+   * Where the viewer had read the comments when the item opened (UC-COL-G14): newer comments by
+   * someone else sit above the "read up to here" line. Null when nothing was read before; absent
+   * while it is being read or where the surface keeps no read state.
+   */
+  readonly commentsReadBoundary?: string | null;
   readonly files: readonly CardFile[];
   readonly filesLoading: boolean;
   /** The files could not be read: a refusal, the item gone, or a failure that Retry can answer. */

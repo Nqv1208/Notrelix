@@ -673,6 +673,35 @@ function FeedNotice({
   );
 }
 
+/**
+ * Where the "read up to here" line goes in the newest-first feed (UC-COL-G14, artboard
+ * Col-Unread-Kanban-Popup): above the first entry the viewer had already read, when at least one
+ * comment by someone else above it is new. Nothing read before, or nothing new: no line.
+ */
+export function readUpToHere(
+  feed: readonly { at: string; update: CardUpdate | null; deleted: boolean }[],
+  boundary: string | null | undefined,
+  viewerUserId: string | null | undefined,
+): { index: number; unread: number } | null {
+  if (!boundary) return null;
+  const readAt = Date.parse(boundary);
+  let unread = 0;
+  for (let index = 0; index < feed.length; index += 1) {
+    const entry = feed[index]!;
+    if (Date.parse(entry.at) <= readAt) {
+      return unread > 0 ? { index, unread } : null;
+    }
+    if (
+      entry.update &&
+      !entry.deleted &&
+      entry.update.author.userId !== viewerUserId
+    ) {
+      unread += 1;
+    }
+  }
+  return null;
+}
+
 /** The right column: comment composer, the comments and the recorded activity, newest first. */
 export function CommentsColumn() {
   const { card, data, callbacks, capabilities, copy, mode, readOnly } =
@@ -713,6 +742,11 @@ export function CommentsColumn() {
   ).length;
   const visibleFeed = feed.filter((entry) => !isHidden(entry));
   const loading = data.updatesLoading || data.activityLoading;
+  const readLine = readUpToHere(
+    visibleFeed,
+    data.commentsReadBoundary,
+    data.viewerUserId,
+  );
 
   return (
     <>
@@ -815,7 +849,20 @@ export function CommentsColumn() {
               }
             />
           ) : null}
-          {visibleFeed.map((entry) =>
+          {visibleFeed.map((entry, index) => [
+            index === readLine?.index ? (
+              <div
+                key="read-up-to-here"
+                role="separator"
+                aria-label={fillSheetCopy(t.readUpToHereLabel, {
+                  count: readLine.unread,
+                })}
+                data-read-up-to-here=""
+                className="flex items-center gap-2.5 text-[12px] leading-[1.45] font-semibold text-primary before:h-px before:flex-1 before:bg-primary/45 after:h-px after:flex-1 after:bg-primary/45"
+              >
+                {t.readUpToHere}
+              </div>
+            ) : null,
             entry.update ? (
               <CommentEntry
                 key={entry.update.id}
@@ -831,7 +878,7 @@ export function CommentsColumn() {
                 details={details}
               />
             ),
-          )}
+          ])}
           {data.updatesMore ? (
             <SmallBtn
               className="self-center max-md:h-11"

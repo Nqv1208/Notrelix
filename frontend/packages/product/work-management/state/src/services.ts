@@ -21,6 +21,7 @@ import { createFormApi } from "./api/form.api";
 import { createTemplateApi } from "./api/template.api";
 import { createChecklistApi } from "./api/checklist.api";
 import { createCommentApi } from "./api/item-comments.api";
+import { createItemReadStateApi } from "./api/item-read-state.api";
 import { createItemExtrasApi } from "./api/item-extras.api";
 import { createItemCapabilitiesApi } from "./api/item-capabilities.api";
 
@@ -39,6 +40,7 @@ export interface WorkManagementServices {
   readonly templates: ReturnType<typeof createTemplateApi>;
   readonly checklists: ReturnType<typeof createChecklistApi>;
   readonly comments: ReturnType<typeof createCommentApi>;
+  readonly itemReadState: ReturnType<typeof createItemReadStateApi>;
   readonly itemExtras: ReturnType<typeof createItemExtrasApi>;
   readonly itemCapabilities: ReturnType<typeof createItemCapabilitiesApi>;
   readonly boardSettings: ReturnType<typeof createBoardSettingsApi>;
@@ -71,6 +73,7 @@ export function createWorkManagementServices(
     templates: createTemplateApi(client),
     checklists: createChecklistApi(client),
     comments: createCommentApi(client),
+    itemReadState: createItemReadStateApi(client),
     itemExtras: createItemExtrasApi(client, {
       planProduced: options.planProduced,
     }),

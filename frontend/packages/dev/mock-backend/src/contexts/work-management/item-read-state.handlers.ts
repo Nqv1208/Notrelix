@@ -32,6 +32,19 @@ function boundaries(store: MockStore): Map<string, Boundary> {
 const keyOf = (store: MockStore, cardId: string) =>
   `${store.getCurrentUser().id}:${cardId}`;
 
+/** Comments by someone else after the viewer's boundary: the card's unread dot. */
+export function unreadCommentCount(store: MockStore, cardId: string): number {
+  const me = store.getCurrentUser().id;
+  const boundary = boundaries(store).get(keyOf(store, cardId));
+  return store
+    .getCardComments(cardId)
+    .filter(
+      (c) =>
+        c.userId !== me &&
+        (!boundary || Date.parse(c.createdAt) > Date.parse(boundary.at)),
+    ).length;
+}
+
 export const itemReadStateOperations = [
   defineMockOperation<{ cardId: string }>({
     id: "cards.readState",
@@ -43,15 +56,8 @@ export const itemReadStateOperations = [
     route: "/board-items/:cardId/read-state",
     async handle({ params, store }) {
       if (!store.getCard(params.cardId)) return notFound("Card not found");
-      const me = store.getCurrentUser().id;
       const boundary = boundaries(store).get(keyOf(store, params.cardId));
-      const unreadCount = store
-        .getCardComments(params.cardId)
-        .filter(
-          (c) =>
-            c.userId !== me &&
-            (!boundary || Date.parse(c.createdAt) > Date.parse(boundary.at)),
-        ).length;
+      const unreadCount = unreadCommentCount(store, params.cardId);
       return ok({
         lastReadCommentId: boundary?.commentId ?? null,
         lastReadAt: boundary?.at ?? null,

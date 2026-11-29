@@ -8,11 +8,14 @@ import { endpoints } from "@notrelix/contracts";
  */
 export interface ItemReadState {
   readonly lastReadCommentId: string | null;
+  /** The boundary: the read comment's creation time; null when nothing was read yet. */
+  readonly lastReadAt: string | null;
   readonly unreadCount: number;
 }
 
 interface ReadStateWire {
   lastReadCommentId?: string | null;
+  lastReadAt?: string | null;
   unreadCount?: number;
 }
 
@@ -26,6 +29,7 @@ export function createItemReadStateApi(client: NotrelixClient) {
       );
       return {
         lastReadCommentId: dto?.lastReadCommentId ?? null,
+        lastReadAt: dto?.lastReadAt ?? null,
         unreadCount: Math.max(0, dto?.unreadCount ?? 0),
       };
     },

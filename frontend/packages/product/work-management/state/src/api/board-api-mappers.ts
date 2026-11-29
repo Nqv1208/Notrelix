@@ -718,6 +718,11 @@ function mapCardSummaryDto(
     ...relationLinksOf(dto as RelationLinksCarrier),
     _count: {
       comments: dto.commentCount ?? 0,
+      // UC-COL-G14: comments by someone else after the viewer's read boundary (the card's unread dot).
+      unreadComments: Math.max(
+        0,
+        ("unreadCommentCount" in dto ? dto.unreadCommentCount : 0) ?? 0,
+      ),
       attachments: dto.attachmentCount ?? 0,
       checklistItems: checklistTotal,
     },
