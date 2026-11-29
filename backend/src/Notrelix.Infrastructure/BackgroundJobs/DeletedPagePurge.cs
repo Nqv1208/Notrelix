@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Collaboration.Public.Purge;
 using System.Text.Json;
 using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Infrastructure.Data;
@@ -63,18 +64,20 @@ public sealed class DeletedPagePurgeOptionsValidator : IValidateOptions<DeletedP
 /// <remarks>
 /// A trashed page's trash time is its <c>updated_at</c>: the whole subtree gets the same time when it goes to the
 /// trash and a trashed page cannot be edited. A page is claimed only once no page names it as parent, so a subtree
-/// goes leaves first, one page per transaction. Kept: rows of other contexts that name the page without a foreign
-/// key (comments, attachments and activity in Collaboration, search projections), which follow their own rule
-/// (UC-COL-F02, UC-DCT-L05), and the audit trail.
+/// goes leaves first, one page per transaction. The page's comments, attachments, watchers and read states go through
+/// <see cref="ICollaborationTargetPurge"/> in the same transaction (L25, UC-COL-F02). Kept: rows of other contexts that
+/// name the page without a foreign key (activity in Collaboration, search projections, UC-DCT-L05), and the audit trail.
 /// </remarks>
 internal sealed class DeletedPagePurger
 {
     private const string PagesTable = "docs.pages";
+    private const string PageKind = "documents.page";
 
     private static readonly SystemOperationReason PurgeReason =
         new("Documents", "Purge the pages trashed or deleted more than 30 days ago");
 
     private readonly ApplicationDbContext _context;
+    private readonly ICollaborationTargetPurge _collaboration;
     private readonly ICurrentTenantContext _tenant;
     private readonly IRlsSessionContext _rls;
     private readonly IDateTimeProvider _clock;
@@ -84,6 +87,7 @@ internal sealed class DeletedPagePurger
 
     public DeletedPagePurger(
         ApplicationDbContext context,
+        ICollaborationTargetPurge collaboration,
         ICurrentTenantContext tenant,
         IRlsSessionContext rls,
         IDateTimeProvider clock,
@@ -91,6 +95,7 @@ internal sealed class DeletedPagePurger
         ILogger<DeletedPagePurger> logger)
     {
         _context = context;
+        _collaboration = collaboration;
         _tenant = tenant;
         _rls = rls;
         _clock = clock;
@@ -139,6 +144,9 @@ internal sealed class DeletedPagePurger
             return false;
         }
 
+        // L25: the page's comments, attachments, watchers and read states go with it, in this transaction.
+        var collaborationRows = await _collaboration.PurgeAsync(PageKind, [claimed.Id], _clock.UtcNow, cancellationToken);
+
         _plan ??= await ResolvePlanAsync(cancellationToken);
         long rows = 0;
         foreach (var step in _plan)
@@ -161,6 +169,7 @@ internal sealed class DeletedPagePurger
             deletedAt = claimed.DeletedAt,
             tablesEmptied = _plan.Count,
             rowsRemoved = rows,
+            collaborationRowsRemoved = collaborationRows,
         });
         _context.EnterpriseAuditLogs.Add(new AuditLog(
             claimed.WorkspaceId, null, "System", "PurgePage", "documents.page", claimed.Id, null, null,

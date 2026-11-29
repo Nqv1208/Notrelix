@@ -158,6 +158,8 @@ public static class PersistenceRegistration
             global::Notrelix.Infrastructure.CrossContext.Collaboration.ResourceSummary.PostgresCollaborationResourceSummary>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Public.Attachments.IBoardItemImageAttachments,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.Attachments.PostgresBoardItemImageAttachments>();
+        services.AddScoped<global::Notrelix.Application.Features.Collaboration.Public.Purge.ICollaborationTargetPurge,
+            global::Notrelix.Infrastructure.CrossContext.Collaboration.Purge.PostgresCollaborationTargetPurge>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Public.Watchers.IResourceFollowers,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.Watchers.PostgresResourceFollowers>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Public.Notifications.INotificationInbox,
