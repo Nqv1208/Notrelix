@@ -12249,6 +12249,8 @@ export interface components {
             relationLinks?: {
                 [key: string]: components["schemas"]["Notrelix.Application.Features.WorkManagement.Common.DTOs.RelationLinkDto"][];
             } | null;
+            /** Format: int32 */
+            unreadCommentCount?: number;
         };
         "Notrelix.Application.Features.WorkManagement.Common.DTOs.BoardItemVersionDto": {
             /** Format: int64 */
