@@ -87,7 +87,7 @@ document content events
 document deletion/restore behavior
 ```
 
-Current source has first-class `Pages`, `Blocks`, `ResourceLinks`, `Templates`, and `Versions`.
+Current source has first-class `Pages`, `Blocks`, `Templates`, and `Versions`. The `ResourceLinks` aggregate was removed (lead decision LD29, 2026-11-29): item-to-page links are owned by Work Management.
 
 # 3. Does not own
 
