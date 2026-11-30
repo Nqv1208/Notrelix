@@ -1,4 +1,7 @@
 using Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch;
+using Notrelix.Domain.Documents.Blocks;
+using Notrelix.Domain.SharedKernel;
+using Notrelix.Domain.SharedKernel.Ordering;
 using Notrelix.Domain.WorkManagement.Boards;
 using Notrelix.Domain.Workspaces.Members;
 using Notrelix.Integration.Tests.Containers;
@@ -103,6 +106,41 @@ public sealed class CommandSearchVisibilityIntegrationTests : IAsyncLifetime
         var search = () => OrgTreeTestHost.QueryAsync(provider, new CommandSearchQuery(s.Stack.WorkspaceId, "zeta"));
 
         await search.Should().ThrowAsync<AppNotFound>();
+    }
+
+    [Fact]
+    public async Task APageWhoseTextMatches_IsFoundAfterTitleMatches_WithAnExcerpt_AndADeletedBlockIsNot_UCDCTG07()
+    {
+        var s = await SeedAsync();
+        var titled = await _host.SeedPageAsync(s.Stack, "Payroll FAQ");
+        var handbook = await _host.SeedPageAsync(s.Stack, "Sổ tay nhân sự");
+        var stale = await _host.SeedPageAsync(s.Stack, "Old notes");
+        Block Text(Guid page, string position, string text) => Block.CreateRoot(s.Stack.AccountId, s.Stack.WorkspaceId, page, BlockType.Text,
+            BlockContent.Create(JsonValue.Create(System.Text.Json.JsonSerializer.Serialize(new { v = 1, runs = new[] { new { text, marks = Array.Empty<object>() } } }))),
+            FractionalIndex.Create(position), s.Stack.OwnerId, DateTimeOffset.UtcNow);
+        await _host.WithSystemContextAsync(seed =>
+        {
+            seed.Blocks.Add(Text(handbook, "a0", "Mục lục"));
+            seed.Blocks.Add(Text(handbook, "a1", "Bảng lương (PAYROLL) chốt ngày 25 hằng tháng."));
+            var gone = Text(stale, "a0", "payroll before the move");
+            gone.Delete(s.Stack.OwnerId, DateTimeOffset.UtcNow);
+            seed.Blocks.Add(gone);
+            return Task.CompletedTask;
+        });
+
+        var result = await SearchAsync(s.Stack, s.Stack.OwnerId, "payroll");
+
+        result.Docs.Select(d => d.Id).Should().Equal(titled, handbook);
+        result.Docs[0].Match.Kind.Should().Be("title");
+        result.Docs[1].Match.Should().Be(new CommandSearchMatchDto("content", "…PAYROLL) chốt ngày 25 hằng tháng."));
+
+        // The migration filled the column and built the trigram index the match uses.
+        await _host.WithSystemContextAsync(async db =>
+        {
+            var indexes = await db.Database.SqlQueryRaw<string>(
+                "SELECT indexname AS \"Value\" FROM pg_indexes WHERE schemaname = 'docs' AND indexname = 'ix_blocks_search_text_trgm'").ToListAsync();
+            indexes.Should().ContainSingle();
+        });
     }
 
     [Theory]

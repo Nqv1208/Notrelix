@@ -6,7 +6,10 @@ using Notrelix.Application.Features.WorkManagement.Public.CommandSearch;
 
 namespace Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch;
 
-/// <summary>How a result matched: <c>title</c> (its name or key) or <c>child</c> (a sub-item's name, in <c>Snippet</c>).</summary>
+/// <summary>
+/// How a result matched: <c>title</c> (its name or key), <c>child</c> (a sub-item's name, in <c>Snippet</c>) or
+/// <c>content</c> (a Page's text, an excerpt from the match in <c>Snippet</c>).
+/// </summary>
 public sealed record CommandSearchMatchDto(string Kind, string? Snippet);
 
 /// <param name="AssigneeName">The first person in charge when it is someone else; null otherwise.</param>
@@ -137,7 +140,7 @@ public class CommandSearchQueryHandler : IRequestHandler<CommandSearchQuery, Res
                 p.Ancestors.Count == 0 ? null : string.Join(Separator, p.Ancestors),
                 p.UpdatedAt,
                 p.EditorUserId is { } editor ? names.GetValueOrDefault(editor) : null,
-                new CommandSearchMatchDto("title", null))).ToList(),
+                p.BodySnippet is null ? new CommandSearchMatchDto("title", null) : new CommandSearchMatchDto("content", p.BodySnippet))).ToList(),
             work.Boards.Select(b => new CommandSearchBoardDto(b.Id, b.Name, Disclosed(b.SpaceId), b.MatchedItems)).ToList()));
     }
 
