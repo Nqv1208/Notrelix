@@ -48,3 +48,6 @@ export * from "./cache";
 
 // Isolated state scope for component tests and stories
 export * from "./testing/work-management-test-scope";
+
+// The member's work feed (My work, Home) and its per-item writes
+export * from "./feed";
