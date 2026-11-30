@@ -21,7 +21,7 @@ public sealed record NotificationEmailRunResult(int Looked, int Queued, int Sett
 /// in the Inbox whatever happens to the mail), or it finds that no email goes. No email goes when the notification is gone or cancelled, the
 /// person already read, finished, archived or dismissed it, its type has no email (chat has its own digest, UC-CHT-H09), the person's email
 /// cell for the type is off (the default is on for assigned, mention, approval and invitation), the person has no delivery address (a Guest),
-/// or it is older than <c>maxAge</c>. The outbox key <c>notification-email:{recipient row}</c> is unique, so a repeated pass or a second
+/// or it is older than <c>maxAge</c>. A person inside their quiet hours (UC-COL-G13) is skipped until the window ends. The outbox key <c>notification-email:{recipient row}</c> is unique, so a repeated pass or a second
 /// instance queues one email at most.
 /// </summary>
 public sealed class NotificationEmailComposer(
@@ -30,6 +30,7 @@ public sealed class NotificationEmailComposer(
     IIdentityUserFacts identity,
     IMemberDeliveryAddresses addresses,
     IOptions<FrontendOptions> frontend,
+    NotificationQuietHoursGate quietHours,
     ILogger<NotificationEmailComposer> logger)
 {
     public const string SourceContext = "collaboration";
@@ -45,8 +46,10 @@ public sealed class NotificationEmailComposer(
 
     public async Task<NotificationEmailRunResult> RunAsync(int batchSize, TimeSpan maxAge, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        // A person inside their quiet hours keeps their rows unsettled; the first pass after the window sends them (UC-COL-G13).
+        var quiet = (await quietHours.QuietNowAsync(now, cancellationToken)).ToList();
         var recipients = await context.NotificationRecipients
-            .Where(r => r.EmailHandledAt == null && r.CreatedAt <= now)
+            .Where(r => r.EmailHandledAt == null && r.CreatedAt <= now && !quiet.Contains(r.RecipientUserId))
             .OrderBy(r => r.CreatedAt)
             .ThenBy(r => r.Id)
             .Take(batchSize)

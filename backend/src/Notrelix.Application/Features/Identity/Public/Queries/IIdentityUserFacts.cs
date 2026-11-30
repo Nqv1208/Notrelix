@@ -32,4 +32,7 @@ public interface IIdentityUserFacts
 
     /// <summary>The user's stored profile language (e.g. "en", "vi"); null when the user has no profile yet.</summary>
     Task<string?> FindLocaleAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>The profile time zone (IANA id, "UTC" when unset) of each of <paramref name="userIds"/> that has a profile.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> FindTimezonesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 }

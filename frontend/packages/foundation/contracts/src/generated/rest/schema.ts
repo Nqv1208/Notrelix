@@ -2371,7 +2371,7 @@ export interface paths {
         head?: never;
         /**
          * Change the caller's notification preferences (every workspace)
-         * @description Partial and all-or-nothing: only the named channels of the named types change. Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.
+         * @description Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.
          */
         patch: operations["Collaboration.Preferences.UpdateNotificationPreferences"];
         trace?: never;
@@ -9127,10 +9127,17 @@ export interface components {
             inApp?: boolean | null;
             email?: boolean | null;
         };
+        "Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationQuietHoursRequest": {
+            enabled?: boolean | null;
+            from?: string | null;
+            to?: string | null;
+            days?: string | null;
+        };
         "Notrelix.API.Contracts.Collaboration.Preferences.Requests.UpdateNotificationPreferencesRequest": {
             /** Format: int64 */
             expectedVersion?: number | null;
             rows?: components["schemas"]["Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationPreferenceRowRequest"][] | null;
+            quietHours?: components["schemas"]["Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationQuietHoursRequest"];
         };
         "Notrelix.API.Contracts.Collaboration.ReadStates.MarkCommentsReadRequest": {
             /** Format: uuid */
@@ -11004,6 +11011,13 @@ export interface components {
             /** Format: int64 */
             version?: number;
             rows?: components["schemas"]["Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationPreferenceRowDto"][] | null;
+            quietHours?: components["schemas"]["Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationQuietHoursDto"];
+        };
+        "Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationQuietHoursDto": {
+            enabled?: boolean;
+            from?: string | null;
+            to?: string | null;
+            days?: string | null;
         };
         "Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto": {
             /** Format: uuid */

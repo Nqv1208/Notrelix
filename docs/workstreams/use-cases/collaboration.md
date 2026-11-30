@@ -58,9 +58,9 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | D | COL-004 Comment activity/events | 14 | 0 | 0 | 0 | 12 | 2 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 1 | 0 | 1 | 4 | 0 | 1 |
-| G | COL-007 Collaboration query/state | 16 | 1 | 0 | 2 | 8 | 5 | 0 |
+| G | COL-007 Collaboration query/state | 16 | 0 | 0 | 2 | 9 | 5 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 2 | 0 | 6 | 43 | 29 | 5 |
+| | Total | 85 | 1 | 0 | 6 | 44 | 29 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -116,7 +116,7 @@ Products compared and what they show:
 | Reply from the Inbox | Built | UC-COL-G10 |
 | Mark done, snooze, mute thread | Built | UC-COL-G07 to G09 |
 | Archive all, clear batch | Read all only | UC-COL-G06 |
-| Pause or quiet hours | Missing | UC-COL-G13 |
+| Pause or quiet hours | Partial: quiet hours built; pause not built | UC-COL-G13 |
 | Snooze cancelled by new activity | Not done (decision L12) | UC-COL-G08 |
 | Notify on reply to my comment | Built: the thread's author and earlier repliers, once each | UC-COL-D11 |
 | Follow a page | Built: Follow toggle in the page bar; commenters follow automatically | UC-COL-B17 |
@@ -206,7 +206,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-G10 | Reply to a mention from the Inbox | G | The recipient with CreateComment on the target | yes | yes | yes | yes | DONE | Design line holds 2026-11-15: frontend/e2e/mock/design-fidelity-inbox.mock.e2e.spec.ts (2 passed, 1440 light and dark, boxes within 1 px of Final-Inbox) and the Inbox copy follows Col-Inbox (Đã xử lý, Đưa về Hộp thư). Real line holds: collab-inbox-notifications.real.e2e.spec.ts third test 1 of 1 passed on the real stack 2026-11-15 (3 of 3 in the file), each step checked in the screen and after a reload (reply, comment on the item, entry stops needing a reply). |
 | UC-COL-G11 | Read my notification preferences | G | The person, only for themself; one matrix for every workspace | yes | yes | partial | no | HARDENING | Built per person (owner decision 2026-11-15, GET /profile/notification-preferences). Design: the Col-Prefs board shows switches, email delivery, pause and quiet hours; the page keeps the checkbox matrix, and the other three sections have no producer. |
 | UC-COL-G12 | Save my notification preferences | G | The person, only their own matrix | yes | yes | partial | no | HARDENING | Built per person: a switched-off approval, assigned, mention or follow in-app cell suppresses that kind in every workspace. Email cells are honoured by the notification email (D13). Design gap as G11. |
-| UC-COL-G13 | Quiet hours and pause (enterprise baseline) | G | The person | no | no | no | no | DEFINED | Meaningful only after UC-COL-D13. |
+| UC-COL-G13 | Quiet hours and pause (enterprise baseline) | G | The person | yes | yes | yes | yes | HARDENING | Built: daily quiet hours (on/off, from, to, weekdays or every day, profile time zone) saved with the preference set and edited on the notifications page (Final-Account "Giờ yên lặng"); the notification email (D13) and the digest (D14) hold mail inside the window and send it after. Pause has no design yet and is not built. Evidence: NotificationQuietHoursTests, NotificationEmailComposerTests, NotificationPreferencesIntegrationTests, NotificationPreferencesOpenApiShapeTests, account-notifications interaction test. |
 | UC-COL-G14 | Unread comment markers (read state) | G | Any viewer | yes | partial | no | no | INTEGRATING | Built: GET/PUT `/board-items/{id}/read-state` and `/pages/{id}/read-state` (forward-only boundary, derived unread count, L17); docs API client and mock. Items (2026-11-29): the board read carries each card's unread count (one grouped query), the Kanban card shows a dot and "4 bình luận, 2 chưa đọc", opening the item reads it once, marks it read and clears the dot in the board cache, and the popup's comment feed draws "Đã đọc đến đây" (artboards Col-Unread-Kanban-Board, Col-Unread-Kanban-Popup). Pages (2026-11-30): the Comments tab gets a dot while new comments wait, showing the tab marks them read, and the panel draws "Đã đọc đến đây" above the first thread with something new (artboard Col-Unread-Page-Comments). Remains: owner check. |
 | UC-COL-G15 | Switch workspace or account without leaking collaboration state | G | Any signed-in person | no | yes | no | no | HARDENING | Built: the collaboration comment keys carry the workspace, so a late response for the old one lands under its own key (unit test). The docs and Work Management comment keys already carried it. Owner tests by hand. |
 | UC-COL-G16 | Search comments (enterprise baseline) | G | Anyone, limited to targets they can view | yes | yes | yes | no | HARDENING | Built 2026-11-30: ⌘K search answers `comments` (five newest, on readable Items of readable Boards and readable Docs, matched without diacritics through the trigram expression index `ix_comments_content_trgm`); the palette lists them after Boards (three on Tất cả, all on the Bình luận tab) and opens the Item on its Board or the Doc (artboards Col-Search-Comments, Col-Search-Comments-Tab). Remains: owner check, real e2e. |
@@ -1269,8 +1269,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: pause toggle and hours editor.
 - Rules: Product Preferences (later decision), COL-018 last line; Asana pauses notifications by hours and days.
 - Acceptance: Given quiet hours, then no email is sent in the window.
-- Evidence: BE none · FE none (the page says mobile and quiet hours are not offered) · Design none · Tests none · Real e2e none
-- State: DEFINED — Meaningful only after UC-COL-D13.
+- Evidence: BE NotificationQuietHours, NotificationQuietHoursGate · FE account notifications page · Design Final-Account "Giờ yên lặng" · Tests domain, composer, PostgreSQL integration, OpenAPI shape, interaction · Real e2e none
+- State: HARDENING — Quiet hours built (domain, API `quietHours` on the preferences, D13/D14 hold mail, notifications page); pause is not built (no design).
 
 ### UC-COL-G14 Unread comment markers (read state)
 - Capability: G, COL-007 Collaboration query/state

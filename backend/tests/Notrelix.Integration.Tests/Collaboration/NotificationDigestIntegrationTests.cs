@@ -35,6 +35,7 @@ public sealed class NotificationDigestIntegrationTests
             services.AddSingleton<IOptions<NotificationDigestOptions>>(Options.Create(new NotificationDigestOptions { MaxItems = 2, BatchSize = 1 }));
             services.AddSingleton<IOptions<FrontendOptions>>(Options.Create(new FrontendOptions { AppBaseUrl = new Uri("https://app.test/") }));
             services.AddScoped<IMemberDeliveryAddresses, MemberDeliveryAddresses>();
+            services.AddScoped<NotificationQuietHoursGate>();
             services.AddScoped<NotificationDigestComposer>();
             services.AddScoped<NotificationDigestRunner>();
         });

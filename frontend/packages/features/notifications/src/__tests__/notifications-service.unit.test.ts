@@ -50,3 +50,71 @@ describe("notifications service markAllAsRead", () => {
     );
   });
 });
+
+describe("notifications service quiet hours (UC-COL-G13)", () => {
+  it("reads quiet hours from the preferences and falls back to off, 21:00 to 07:00 on weekdays", async () => {
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce({
+        version: 2,
+        rows: [],
+        quietHours: {
+          enabled: true,
+          from: "22:00",
+          to: "06:30",
+          days: "every-day",
+        },
+      })
+      .mockResolvedValueOnce({ version: 0, rows: [] });
+    const api = {
+      get,
+      post: vi.fn(),
+      put: vi.fn(),
+      patch: vi.fn(),
+      delete: vi.fn(),
+    } as unknown as NotificationsApiClient;
+    const service = createNotificationsService(api, endpoints);
+
+    expect((await service.getPreferences()).quietHours).toEqual({
+      enabled: true,
+      from: "22:00",
+      to: "06:30",
+      days: "every-day",
+    });
+    expect((await service.getPreferences()).quietHours).toEqual({
+      enabled: false,
+      from: "21:00",
+      to: "07:00",
+      days: "weekdays",
+    });
+  });
+
+  it("sends quiet hours with the version on the preferences route", async () => {
+    const patch = vi.fn(async () => ({ version: 1, rows: [] }));
+    const api = {
+      get: vi.fn(),
+      post: vi.fn(),
+      put: vi.fn(),
+      patch,
+      delete: vi.fn(),
+    } as unknown as NotificationsApiClient;
+    const quietHours = {
+      enabled: true,
+      from: "21:00",
+      to: "07:00",
+      days: "weekdays",
+    } as const;
+
+    await createNotificationsService(api, endpoints).updatePreferences({
+      expectedVersion: 0,
+      rows: [],
+      quietHours,
+    });
+
+    expect(patch).toHaveBeenCalledWith("/profile/notification-preferences", {
+      expectedVersion: 0,
+      rows: [],
+      quietHours,
+    });
+  });
+});

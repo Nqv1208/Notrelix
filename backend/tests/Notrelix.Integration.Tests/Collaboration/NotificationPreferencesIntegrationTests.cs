@@ -1,3 +1,4 @@
+using Notrelix.Domain.Collaboration.Preferences;
 using Notrelix.Application.Features.Collaboration.Preferences.Commands.UpdateNotificationPreferences;
 using Notrelix.Application.Features.Collaboration.Preferences.DTOs;
 using Notrelix.Application.Features.Collaboration.Preferences.Queries.GetNotificationPreferences;
@@ -149,6 +150,26 @@ public sealed class NotificationPreferencesIntegrationTests : IAsyncLifetime
 
         saved.Version.Should().Be(1);
         (await ReadAsync(stack, stack.OwnerId)).Version.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task QuietHours_AreSavedAlone_ReadBack_AndOffByDefault_UCCOLG13()
+    {
+        var stack = await _host.SeedWorkspaceAsync();
+        var member = await _host.AddMemberAsync(stack, WorkspaceRole.Member, "Member");
+        (await ReadAsync(stack, member)).QuietHours.Should().Be(new NotificationQuietHoursDto(false, "21:00", "07:00", "weekdays"));
+
+        using (var provider = _host.CreateProvider(stack.AccountId, member))
+        {
+            var quiet = new NotificationQuietHoursChange(true, new TimeOnly(22, 0), new TimeOnly(6, 30), NotificationQuietHours.EveryDay);
+            var saved = (Application.Common.Models.Result<NotificationPreferencesDto>)(await OrgTreeTestHost.SendAsync(
+                provider, new UpdateNotificationPreferencesCommand(0, [], quiet)))!;
+            saved.Data!.Version.Should().Be(1);
+        }
+
+        var read = await ReadAsync(stack, member);
+        read.QuietHours.Should().Be(new NotificationQuietHoursDto(true, "22:00", "06:30", "every-day"));
+        read.Rows.Single(r => r.Type == "mention").Should().Be(new NotificationPreferenceRowDto("mention", true, true), "the matrix is untouched");
     }
 
     private async Task<NotificationPreferencesDto> ReadAsync(OrgStack stack, Guid userId)

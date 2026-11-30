@@ -171,6 +171,7 @@ public static class BackgroundJobsRegistration
             .Bind(configuration.GetSection(NotificationEmailOptions.SectionName))
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<NotificationEmailOptions>, NotificationEmailOptionsValidator>();
+        services.AddScoped<Notrelix.Infrastructure.Notifications.NotificationEmail.NotificationQuietHoursGate>();
         services.AddScoped<Notrelix.Infrastructure.Notifications.NotificationEmail.NotificationEmailComposer>();
         services.AddScoped<NotificationEmailRunner>();
         AddWorker<NotificationEmailService>();

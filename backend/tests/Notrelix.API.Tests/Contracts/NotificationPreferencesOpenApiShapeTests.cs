@@ -50,6 +50,19 @@ public class NotificationPreferencesOpenApiShapeTests
         operation.GetProperty("responses").EnumerateObject().Select(r => r.Name).Should().Contain("412");
     }
 
+    [Fact]
+    public void QuietHours_AreReadAndSetWithEnabledFromToAndDays_UCCOLG13()
+    {
+        Schema(".NotificationPreferencesDto").GetProperty("properties").TryGetProperty("quietHours", out _).Should().BeTrue();
+        Schema(".UpdateNotificationPreferencesRequest").GetProperty("properties").TryGetProperty("quietHours", out _).Should().BeTrue();
+        foreach (var suffix in new[] { ".NotificationQuietHoursDto", ".NotificationQuietHoursRequest" })
+        {
+            var quiet = Schema(suffix).GetProperty("properties");
+            foreach (var field in new[] { "enabled", "from", "to", "days" })
+                quiet.TryGetProperty(field, out _).Should().BeTrue($"{suffix} carries {field}");
+        }
+    }
+
     private static JsonElement Schema(string suffix) =>
         Document.GetProperty("components").GetProperty("schemas").EnumerateObject()
             .Single(s => s.Name.EndsWith(suffix, StringComparison.Ordinal) && s.Name.Contains("Preferences", StringComparison.Ordinal)).Value;

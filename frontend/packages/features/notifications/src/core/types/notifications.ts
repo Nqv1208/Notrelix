@@ -48,4 +48,27 @@ export interface NotificationPreferences {
   readonly rows: Readonly<
     Record<NotificationPreferenceType, NotificationChannelChoice>
   >;
+  readonly quietHours: NotificationQuietHours;
 }
+
+export const QUIET_HOURS_DAYS = ["weekdays", "every-day"] as const;
+export type NotificationQuietHoursDays = (typeof QUIET_HOURS_DAYS)[number];
+
+/**
+ * Daily quiet hours (UC-COL-G13): while on, no email is sent from `from` to
+ * `to` ("HH:mm", the person's profile time zone) on the days the window
+ * starts; in-app notifications still arrive.
+ */
+export interface NotificationQuietHours {
+  readonly enabled: boolean;
+  readonly from: string;
+  readonly to: string;
+  readonly days: NotificationQuietHoursDays;
+}
+
+export const DEFAULT_QUIET_HOURS: NotificationQuietHours = {
+  enabled: false,
+  from: "21:00",
+  to: "07:00",
+  days: "weekdays",
+};
