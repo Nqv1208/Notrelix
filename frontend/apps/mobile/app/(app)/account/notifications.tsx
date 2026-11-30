@@ -1,1 +1,1 @@
-export { NotificationsSettingsRoute as default } from "../../../src/shell/screens/account-routes";
+export { NotificationsRoute as default } from "../../../src/account/account-routes";

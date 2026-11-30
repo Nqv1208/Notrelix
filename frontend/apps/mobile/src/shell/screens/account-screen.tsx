@@ -24,6 +24,8 @@ export interface AccountViewProps {
   readonly onSwitchWorkspace: () => void;
   readonly onAppearance: () => void;
   readonly onNotifications: () => void;
+  readonly onSecurity: () => void;
+  readonly onSessions: () => void;
   readonly onSignOut: () => void;
 }
 
@@ -122,6 +124,16 @@ export function AccountView(props: AccountViewProps): React.ReactNode {
           title="Thông báo"
           leading={<Icon name="Bell" size={20} tone="muted" />}
           onPress={props.onNotifications}
+        />
+        <SettingsRow
+          title="Bảo mật và đăng nhập"
+          leading={<Icon name="Shield" size={20} tone="muted" />}
+          onPress={props.onSecurity}
+        />
+        <SettingsRow
+          title="Thiết bị đã đăng nhập"
+          leading={<ShellIcon name="Smartphone" />}
+          onPress={props.onSessions}
         />
       </SettingsGroup>
 

@@ -241,9 +241,15 @@ importers:
       '@notrelix/docs-mobile':
         specifier: workspace:*
         version: link:../../packages/product/docs/mobile
+      '@notrelix/features-account':
+        specifier: workspace:*
+        version: link:../../packages/features/account
       '@notrelix/features-auth':
         specifier: workspace:*
         version: link:../../packages/features/auth
+      '@notrelix/features-notifications':
+        specifier: workspace:*
+        version: link:../../packages/features/notifications
       '@notrelix/query':
         specifier: workspace:*
         version: link:../../packages/foundation/query
