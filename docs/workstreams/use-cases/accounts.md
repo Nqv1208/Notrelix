@@ -48,8 +48,8 @@ Letters follow the Accounts list in the team spec (section 4).
 | E | Account-context resolution | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
 | F | Account switch / transition behavior | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
-| H | Account-level administration integration | 20 | 5 | 12 | 1 | 0 | 2 | 0 |
-| | Total | 42 | 13 | 22 | 1 | 0 | 6 | 0 |
+| H | Account-level administration integration | 20 | 4 | 13 | 1 | 0 | 2 | 0 |
+| | Total | 42 | 12 | 23 | 1 | 0 | 6 | 0 |
 
 Six use cases are DONE: A01 and E01 (personal Account provisioning and current-Account resolution), D01 and D02 (suspend and lift a suspension), and H10 and H14, built with the company sign-in (UC-IDN-B08): their acceptance lines are proven by tests, by the application-login HTTP stack and by a fake DNS resolver and provider, with no owner check and no Playwright run on the real stack. HARDENING is given only to D01 and D02, which `frontend/e2e/real/operator-suspension.real.e2e.spec.ts` runs on the real stack through the operator console (suspend, a refused tenant write with `account.suspended`, reads still open, lift, a write accepted again). No other `frontend/e2e/real` spec exercises an Account use case (`email-confirmation.real.e2e.spec.ts` covers registration, which creates the personal Account as a side effect).
 
@@ -154,7 +154,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | IMPLEMENTING | Worker, per-owner calls, status |
 | UC-ACC-H17 | Set the default data region | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Region list, command, screen |
 | UC-ACC-H18 | Manage Account-to-Workspace routes | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, screen, Workspaces link |
-| UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | no | no | none | none | DEFINED | Audit writes, query, screen |
+| UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | IMPLEMENTING | First slice: custom role changes, newest first (`Governance.Roles.Activity`). Remaining: rename, SSO and MFA policy writes, filters, screen |
 | UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | no | no | none | none | DEFINED | Billing fact, UI states |
 
 Endpoints of this context: `PUT /api/v1/accounts/rename` (C01). Endpoints with no use case: none. Account-scoped endpoints owned by Workspaces (`/api/v1/accounts/{accountId}/workspaces`, `/slug-check`, `/resolve`) are cited as evidence in E01 and are catalogued in `workspaces.md`.
@@ -752,8 +752,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, empty, success, permission denied, error.
 - Rules: accounts sections 84, 85; R-ACC-AUDIT; reference product GitHub Enterprise audit log (Part 1).
 - Acceptance: Given a rename and a role change, When the trail loads, Then both appear with actor and time. Given a Member, When opening it, Then permission denied.
-- Evidence: BE none for Accounts (platform audit store exists in `backend/src/Notrelix.Infrastructure/Data/Audit/`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — which facts write audit records, query, screen.
+- Evidence: BE `GET /api/v1/accounts/roles/activity` (`Governance.Roles.Activity`, `ListCustomRoleActivityQuery`) reads `governance.custom_role_changes` (created, updated, archived, assigned, removed) with actor, role and subject names, pages of at most 50 by `before` · FE none · Design `Acc-Admin-Overview` "Nhật ký kiểm toán" card and "Hoạt động gần đây" · Tests `ListCustomRoleActivityHandlerTests` · Real e2e none
+- State: IMPLEMENTING — first slice (custom roles, readers are Account Owner or Admin through `ManageAccount`). Remaining: rename, SSO and MFA policy entries, filters by actor and date, the Audit screen.
 
 ### UC-ACC-H20 Show "not entitled" apart from "not authorized"
 - Capability: H Account-level administration integration

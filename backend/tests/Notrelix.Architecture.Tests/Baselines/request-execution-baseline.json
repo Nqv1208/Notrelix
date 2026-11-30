@@ -5050,6 +5050,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.ListCustomRoleActivityQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.ListCustomRoleActivityQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoles.ListCustomRolesQuery",
     "kind": "Query",
     "principalMarkers": [
