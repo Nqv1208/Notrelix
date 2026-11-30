@@ -14,12 +14,16 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@notrelix/contracts": "workspace:*",
     "@notrelix/docs-collaboration": "workspace:*",
     "@notrelix/docs-core": "workspace:*",
+    "@notrelix/docs-state": "workspace:*",
     "@notrelix/platform": "workspace:*",
     "@notrelix/ui-mobile": "workspace:*",
+    "@tanstack/react-query": "^5.95.2",
     "react": "catalog:",
-    "react-native": "0.88.1"
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.10.1"
   },
   "devDependencies": {
     "@notrelix/eslint-config": "workspace:*",

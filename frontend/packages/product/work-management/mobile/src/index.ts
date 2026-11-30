@@ -12,6 +12,7 @@ export {
   type WorkHostProviderProps,
   type WorkViewer,
 } from "./host/work-host";
+export { useSpaceTree } from "./data/use-spaces";
 export { HomeScreen, type HomeScreenProps } from "./screens/home-screen";
 export { MyWorkScreen, type MyWorkScreenProps } from "./screens/my-work-screen";
 export { SpacesScreen, type SpacesScreenProps } from "./screens/spaces-screen";

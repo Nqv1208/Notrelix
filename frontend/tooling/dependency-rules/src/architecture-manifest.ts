@@ -325,7 +325,9 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
     freezeScope: "core-production",
     allowedInternalImports: [
       "@notrelix/docs-core",
+      "@notrelix/docs-state",
       "@notrelix/docs-collaboration",
+      "@notrelix/contracts",
       "@notrelix/ui-mobile",
       "@notrelix/platform",
     ],

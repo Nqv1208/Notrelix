@@ -64,7 +64,7 @@ Package count: 46
 | `packages/product/automation/web` | `@notrelix/automation-web` | `product-adapter` | `core-production` | `@notrelix/automation-core`, `@notrelix/ui-web`, `@notrelix/platform` | `@notrelix/automation-testing`, `@notrelix/testing` |
 | `packages/product/docs/collaboration` | `@notrelix/docs-collaboration` | `product-collaboration` | `core-production` | `@notrelix/docs-core`, `@notrelix/realtime` | _(none)_ |
 | `packages/product/docs/core` | `@notrelix/docs-core` | `product-core` | `core-production` | `@notrelix/contracts`, `@notrelix/kernel` | _(none)_ |
-| `packages/product/docs/mobile` | `@notrelix/docs-mobile` | `product-adapter` | `core-production` | `@notrelix/docs-core`, `@notrelix/docs-collaboration`, `@notrelix/ui-mobile`, `@notrelix/platform` | _(none)_ |
+| `packages/product/docs/mobile` | `@notrelix/docs-mobile` | `product-adapter` | `core-production` | `@notrelix/docs-core`, `@notrelix/docs-state`, `@notrelix/docs-collaboration`, `@notrelix/contracts`, `@notrelix/ui-mobile`, `@notrelix/platform` | _(none)_ |
 | `packages/product/docs/state` | `@notrelix/docs-state` | `product-state` | `core-production` | `@notrelix/docs-core`, `@notrelix/contracts`, `@notrelix/query`, `@notrelix/kernel` | _(none)_ |
 | `packages/product/docs/web` | `@notrelix/docs-web` | `product-adapter` | `core-production` | `@notrelix/docs-core`, `@notrelix/docs-state`, `@notrelix/docs-collaboration`, `@notrelix/ui-web`, `@notrelix/platform`, `@notrelix/i18n` | `@notrelix/testing` |
 | `packages/product/work-management/core` | `@notrelix/work-management-core` | `product-core` | `core-production` | `@notrelix/kernel` | _(none)_ |

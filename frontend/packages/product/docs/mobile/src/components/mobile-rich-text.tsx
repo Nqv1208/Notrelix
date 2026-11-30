@@ -7,6 +7,7 @@ import {
   scriptCharacters,
   type BlockLayout,
 } from "../render/doc-layout";
+import { fontFamilyFor } from "@notrelix/ui-mobile";
 import { useDocColors } from "../render/doc-theme";
 
 export interface MobileRichTextProps {
@@ -108,9 +109,13 @@ export function MobileRichText({
 }
 
 const styles = StyleSheet.create({
-  base: { fontSize: 16, lineHeight: 24 },
-  bold: { fontWeight: "700" },
+  base: {
+    fontSize: 17,
+    lineHeight: 27,
+    fontFamily: fontFamilyFor("sans", "400"),
+  },
+  bold: { fontWeight: "700", fontFamily: fontFamilyFor("sans", "600") },
   italic: { fontStyle: "italic" },
   smallScript: { fontSize: 12 },
-  code: { fontFamily: "Courier" },
+  code: { fontFamily: fontFamilyFor("mono", "400") },
 });

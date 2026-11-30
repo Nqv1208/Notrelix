@@ -1419,24 +1419,36 @@ importers:
 
   packages/product/docs/mobile:
     dependencies:
+      '@notrelix/contracts':
+        specifier: workspace:*
+        version: link:../../../foundation/contracts
       '@notrelix/docs-collaboration':
         specifier: workspace:*
         version: link:../collaboration
       '@notrelix/docs-core':
         specifier: workspace:*
         version: link:../core
+      '@notrelix/docs-state':
+        specifier: workspace:*
+        version: link:../state
       '@notrelix/platform':
         specifier: workspace:*
         version: link:../../../foundation/platform
       '@notrelix/ui-mobile':
         specifier: workspace:*
         version: link:../../../ui/mobile
+      '@tanstack/react-query':
+        specifier: ^5.95.2
+        version: 5.101.2(react@19.3.0)
       react:
         specifier: 19.3.0
         version: 19.3.0
       react-native:
         specifier: 0.88.1
         version: 0.88.1(@types/react@19.3.0)(react@19.3.0)
+      react-native-safe-area-context:
+        specifier: ~5.10.1
+        version: 5.10.1(react-native@0.88.1(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
     devDependencies:
       '@notrelix/eslint-config':
         specifier: workspace:*
