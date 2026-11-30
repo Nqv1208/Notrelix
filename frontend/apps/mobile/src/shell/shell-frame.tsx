@@ -13,6 +13,7 @@ import {
   useShellSession,
 } from "./ports";
 import type { PreferencesStore } from "./preferences-storage";
+import { useInboxRealtime } from "../inbox";
 import { LoadingScreen } from "../session/loading-screen";
 import { routeForSession } from "../session/session-gate";
 import { isTabRoot, tabForPath } from "./tabs-model";
@@ -46,6 +47,12 @@ function Loading({ label }: { label: string }) {
       </Text>
     </Centered>
   );
+}
+
+/** Keeps the Inbox reads fresh while a workspace is open. */
+function InboxLive(): null {
+  useInboxRealtime();
+  return null;
 }
 
 /** Inside the signed-in app: the workspace list decides what the person sees, and the drawer and edge swipe sit over the stack. */
@@ -90,6 +97,7 @@ function ShellContent(): React.ReactNode {
       <OfflineBanner since={offlineSince} />
       <WorkHostProvider client={client} workspaceId={active.id} viewer={viewer}>
         <View style={{ flex: 1 }}>
+          <InboxLive />
           <Stack screenOptions={{ headerShown: false }} />
           {isTabRoot(pathname) ? <EdgeSwipe /> : null}
         </View>

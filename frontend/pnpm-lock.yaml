@@ -256,6 +256,9 @@ importers:
       '@notrelix/features-notifications':
         specifier: workspace:*
         version: link:../../packages/features/notifications
+      '@notrelix/features-workspace':
+        specifier: workspace:*
+        version: link:../../packages/features/workspace
       '@notrelix/query':
         specifier: workspace:*
         version: link:../../packages/foundation/query

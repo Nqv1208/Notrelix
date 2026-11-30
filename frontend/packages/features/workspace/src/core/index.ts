@@ -115,3 +115,21 @@ export * from "./model/library";
 export * from "./model/spaces";
 export * from "./model/teams";
 export * from "./model/command-palette";
+
+export {
+  INBOX_CHANGED_EVENT,
+  INBOX_PAGE_LIMIT,
+  inboxListUrl,
+  inboxPath,
+  toInboxDto,
+  toInboxSummary,
+  type InboxBundleChildDto,
+  type InboxDto,
+  type InboxEntryDto,
+  type InboxListView,
+  type InboxPersonDto,
+  type InboxSummaryDto,
+  type InboxTargetDto,
+  type InboxTypeDto,
+  type WorkspaceInboxResponse,
+} from "./inbox/inbox-feed";
