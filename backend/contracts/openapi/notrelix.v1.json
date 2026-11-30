@@ -6,6 +6,35 @@
     "version": "v1"
   },
   "paths": {
+    "/api/v1/accounts/current": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Read the current account, the caller's account role and its workspace and people counts",
+        "operationId": "Accounts.GetCurrentAccount",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.CurrentAccountDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/accounts/rename": {
       "put": {
         "tags": [
@@ -42662,6 +42691,52 @@
           },
           "emailConfirmed": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.CurrentAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true
+          },
+          "legalName": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "defaultRegionCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "myRole": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

@@ -7,6 +7,7 @@ using Notrelix.Application.Common.Diagnostics;
 using Notrelix.Application.Common.Requests.Execution;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Accounts.Commands.RenameAccount;
+using Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount;
 using Notrelix.Application.Features.Governance.Abstractions;
 using Notrelix.Domain.Accounts.Accounts;
 using Notrelix.Domain.Accounts.Members;
@@ -110,6 +111,27 @@ public class RenameAccountPipelineAuthorizationTests : IAsyncLifetime
             "a denied request must leave no durable side effects");
     }
 
+    [Theory]
+    [InlineData(AccountRole.Owner)]
+    [InlineData(AccountRole.Member)]
+    public async Task GetCurrentAccount_AnyMemberReadsTheAccount_TheirRoleAndTheVersionARenameQuotes_UCACCB01(AccountRole role)
+    {
+        var graph = await SeedAccountAsync(role);
+
+        using var provider = CreatePipelineProvider(graph.AccountId, graph.ActorId);
+        var result = await provider.GetRequiredService<ISender>().Send(new GetCurrentAccountQuery());
+
+        result.Succeeded.Should().BeTrue();
+        var account = result.Data!;
+        account.Id.Should().Be(graph.AccountId);
+        account.Name.Should().Be("Rename Account");
+        account.Type.Should().Be(nameof(AccountType.Team));
+        account.Status.Should().Be(nameof(AccountStatus.Active));
+        account.MyRole.Should().Be(role.ToString());
+        account.Version.Should().Be(1);
+        account.People.Should().Be(1);
+    }
+
     /// <summary>
     /// Composes the production MediatR pipeline slice: the REAL DataSessionBehavior
     /// and REAL AccessControlBehavior registered exactly as production does, over the
@@ -184,6 +206,9 @@ public class RenameAccountPipelineAuthorizationTests : IAsyncLifetime
         services.AddTransient<
             IRequestHandler<RenameAccountCommand, Notrelix.Application.Common.Models.Result>,
             RenameAccountCommandHandler>();
+        services.AddTransient<
+            IRequestHandler<GetCurrentAccountQuery, Notrelix.Application.Common.Models.Result<CurrentAccountDto>>,
+            GetCurrentAccountQueryHandler>();
 
         return services.BuildServiceProvider();
     }
