@@ -8,13 +8,17 @@ using Notrelix.Application.Common.Requests.Execution;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Accounts.Commands.RenameAccount;
 using Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount;
+using Notrelix.Application.Features.Accounts.Audit;
+using Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit;
 using Notrelix.Application.Features.Governance.Abstractions;
 using Notrelix.Domain.Accounts.Accounts;
+using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Accounts.Members;
 using Notrelix.Domain.Identity.Users;
 using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Data.Authz;
 using Notrelix.Infrastructure.Data.Rls;
+using Notrelix.Infrastructure.Services;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
 using AppForbidden = Notrelix.Application.Common.Exceptions.ForbiddenException;
@@ -132,6 +136,71 @@ public class RenameAccountPipelineAuthorizationTests : IAsyncLifetime
         account.People.Should().Be(1);
     }
 
+    [Fact]
+    public async Task RenameAccount_RecordsOneAuditLine_TheAdminReadsItWithTheirName()
+    {
+        var graph = await SeedAccountAsync(AccountRole.Admin);
+
+        using (var provider = CreatePipelineProvider(graph.AccountId, graph.ActorId))
+        {
+            var sender = provider.GetRequiredService<ISender>();
+            (await sender.Send(new RenameAccountCommand(graph.AccountId, "Renamed By Admin", 1))).Succeeded.Should().BeTrue();
+        }
+
+        using var reader = CreatePipelineProvider(graph.AccountId, graph.ActorId);
+        var page = await reader.GetRequiredService<ISender>().Send(new ListAccountAuditQuery());
+
+        page.Succeeded.Should().BeTrue();
+        var entry = page.Data!.Items.Should().ContainSingle().Subject;
+        entry.Kind.Should().Be(AccountAdminChangeKinds.AccountRenamed);
+        entry.Summary.Should().Be("Rename Account → Renamed By Admin");
+        entry.ActorUserId.Should().Be(graph.ActorId);
+        entry.ActorName.Should().Be("Rename User");
+        page.Data.HasMore.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ListAccountAudit_MemberThroughPipeline_IsDenied()
+    {
+        var graph = await SeedAccountAsync(AccountRole.Member);
+
+        using var provider = CreatePipelineProvider(graph.AccountId, graph.ActorId);
+        var act = () => provider.GetRequiredService<ISender>().Send(new ListAccountAuditQuery());
+
+        await act.Should().ThrowAsync<AppForbidden>();
+    }
+
+    [Fact]
+    public async Task ListAccountAudit_ShowsOnlyTheCallersAccount_AndFiltersByKind()
+    {
+        var mine = await SeedAccountAsync(AccountRole.Owner);
+        var theirs = await SeedAccountAsync(AccountRole.Owner);
+        var now = DateTimeOffset.UtcNow;
+        await using (var seed = _db.CreateOwnerContext(SystemTenant()))
+        {
+            seed.AccountAdminChanges.AddRange(
+                AccountAdminChange.Record(mine.AccountId, AccountAdminChangeKinds.SsoDomainAdded, mine.ActorId, "acme.vn", now.AddMinutes(-2)),
+                AccountAdminChange.Record(mine.AccountId, AccountAdminChangeKinds.MfaRequirementChanged, mine.ActorId, "On", now.AddMinutes(-1)),
+                AccountAdminChange.Record(theirs.AccountId, AccountAdminChangeKinds.SsoDomainAdded, theirs.ActorId, "other.vn", now));
+            await seed.SaveChangesAsync();
+        }
+
+        using var provider = CreatePipelineProvider(mine.AccountId, mine.ActorId);
+        var sender = provider.GetRequiredService<ISender>();
+
+        var all = (await sender.Send(new ListAccountAuditQuery())).Data!;
+        all.Items.Select(i => i.Summary).Should().Equal("On", "acme.vn");
+
+        var domains = (await sender.Send(new ListAccountAuditQuery(Kinds: [AccountAdminChangeKinds.SsoDomainAdded]))).Data!;
+        domains.Items.Select(i => i.Summary).Should().Equal("acme.vn");
+
+        var firstPage = (await sender.Send(new ListAccountAuditQuery(Limit: 1))).Data!;
+        firstPage.HasMore.Should().BeTrue();
+        var nextPage = (await sender.Send(new ListAccountAuditQuery(Before: firstPage.Items[0].OccurredAt, Limit: 1))).Data!;
+        nextPage.Items.Select(i => i.Summary).Should().Equal("acme.vn");
+        nextPage.HasMore.Should().BeFalse();
+    }
+
     /// <summary>
     /// Composes the production MediatR pipeline slice: the REAL DataSessionBehavior
     /// and REAL AccessControlBehavior registered exactly as production does, over the
@@ -206,6 +275,11 @@ public class RenameAccountPipelineAuthorizationTests : IAsyncLifetime
         services.AddTransient<
             IRequestHandler<RenameAccountCommand, Notrelix.Application.Common.Models.Result>,
             RenameAccountCommandHandler>();
+        services.AddScoped<AccountAdminChangeLog>();
+        services.AddScoped<IActorLookupService, ActorLookupService>();
+        services.AddTransient<
+            IRequestHandler<ListAccountAuditQuery, Notrelix.Application.Common.Models.Result<AccountAuditPageDto>>,
+            ListAccountAuditQueryHandler>();
         services.AddTransient<
             IRequestHandler<GetCurrentAccountQuery, Notrelix.Application.Common.Models.Result<CurrentAccountDto>>,
             GetCurrentAccountQueryHandler>();

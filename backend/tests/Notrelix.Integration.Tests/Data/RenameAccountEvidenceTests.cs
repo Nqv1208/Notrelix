@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Accounts.Audit;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Notrelix.Application.Common.Data;
@@ -91,10 +92,8 @@ public class RenameAccountEvidenceTests : IAsyncLifetime
         var request = new FakeCurrentRequestContext();
         request.AsUser(userId);
         request.Tenant.SetAccount(accountId, userId);
-        return new RenameAccountCommandHandler(
-            context,
-            request,
-            FakeDateTimeProvider.WithFixedTime(FixedTime));
+        var clock = FakeDateTimeProvider.WithFixedTime(FixedTime);
+        return new RenameAccountCommandHandler(context, request, clock, new AccountAdminChangeLog(context, request, clock));
     }
 
     [Fact]

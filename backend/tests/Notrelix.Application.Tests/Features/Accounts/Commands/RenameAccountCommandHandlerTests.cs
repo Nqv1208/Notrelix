@@ -1,6 +1,8 @@
 using Notrelix.Application.Features.Accounts.Accounts.Commands.RenameAccount;
+using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Tests.Features.Identity;
 using Notrelix.Domain.Accounts.Accounts;
+using Notrelix.Domain.Accounts.Audit;
 
 namespace Notrelix.Application.Tests.Features.Accounts.Commands;
 
@@ -11,7 +13,8 @@ public class RenameAccountCommandHandlerTests : IdentityHandlerTestBase
     private RenameAccountCommandHandler CreateSut() => new(
         AccountContextMock.Object,
         RequestContextMock.Object,
-        DateTimeProviderMock.Object);
+        DateTimeProviderMock.Object,
+        new AccountAdminChangeLog(AccountContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object));
 
     private Account CreateTestAccount(string name = "Acme Inc")
     {
@@ -37,6 +40,10 @@ public class RenameAccountCommandHandlerTests : IdentityHandlerTestBase
 
         result.Succeeded.Should().BeTrue();
         account.Name.Should().Be("Acme Renamed");
+        var change = AccountAdminChanges.Should().ContainSingle().Subject;
+        change.Kind.Should().Be(AccountAdminChangeKinds.AccountRenamed);
+        change.AccountId.Should().Be(_testAccountId);
+        change.Summary.Should().Be("Acme Inc → Acme Renamed");
     }
 
     [Fact]
@@ -53,6 +60,7 @@ public class RenameAccountCommandHandlerTests : IdentityHandlerTestBase
         result.Succeeded.Should().BeTrue();
         account.Name.Should().Be("Acme Inc");
         account.Version.Should().Be(originalVersion);
+        AccountAdminChanges.Should().BeEmpty();
     }
 
     [Fact]

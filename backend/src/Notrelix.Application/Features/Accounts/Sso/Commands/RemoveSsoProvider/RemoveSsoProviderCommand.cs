@@ -1,3 +1,5 @@
+using Notrelix.Domain.Accounts.Audit;
+using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Security;
@@ -15,11 +17,13 @@ public sealed record RemoveSsoProviderCommand
 public sealed class RemoveSsoProviderCommandHandler : IRequestHandler<RemoveSsoProviderCommand, Result>
 {
     private readonly IAccountDbContext _context;
+    private readonly AccountAdminChangeLog _changes;
     private readonly ICurrentRequestContext _currentUser;
 
-    public RemoveSsoProviderCommandHandler(IAccountDbContext context, ICurrentRequestContext currentUser)
+    public RemoveSsoProviderCommandHandler(IAccountDbContext context, ICurrentRequestContext currentUser, AccountAdminChangeLog changes)
     {
         _context = context;
+        _changes = changes;
         _currentUser = currentUser;
     }
 
@@ -35,6 +39,7 @@ public sealed class RemoveSsoProviderCommandHandler : IRequestHandler<RemoveSsoP
             throw new ConflictException("Single sign-on is required: turn it off before removing the provider.", AccountSsoErrorCodes.RequiredInUse);
 
         _context.AccountIdentityProviders.Remove(provider);
+        _changes.Record(accountId, AccountAdminChangeKinds.SsoProviderRemoved, provider.Name);
         return Result.Success();
     }
 }

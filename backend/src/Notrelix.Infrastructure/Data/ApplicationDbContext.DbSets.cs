@@ -1,5 +1,6 @@
 // Account
 using Notrelix.Domain.Accounts.Accounts;
+using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Accounts.Domains;
 using Notrelix.Domain.Accounts.IdentityProviders;
 using Notrelix.Domain.Accounts.Invitations;
@@ -114,6 +115,7 @@ public partial class ApplicationDbContext
     public DbSet<AccountMember> AccountMembers => Set<AccountMember>();
     public DbSet<AccountInvitation> AccountInvitations => Set<AccountInvitation>();
     public DbSet<AccountDomain> AccountDomains => Set<AccountDomain>();
+    public DbSet<AccountAdminChange> AccountAdminChanges => Set<AccountAdminChange>();
     public DbSet<AccountSettingRecord> AccountSettingsEntities => Set<AccountSettingRecord>();
     public DbSet<AccountRegion> AccountRegions => Set<AccountRegion>();
     public DbSet<AccountIdentityProvider> AccountIdentityProviders => Set<AccountIdentityProvider>();

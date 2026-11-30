@@ -75,6 +75,24 @@ public class ListCustomRoleActivityHandlerTests
         second.HasMore.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task FromAndTo_KeepOnlyTheChangesInsideTheWindow()
+    {
+        var role = Role("Kiểm toán nội bộ");
+        foreach (var days in new[] { 0, 3, 10 })
+            _changes.Add(CustomRoleChange.Record(_accountId, null, role.Id, "Updated", _ownerId, null, "", Now.AddDays(-days)));
+
+        var page = (await CreateSut().Handle(
+            new ListCustomRoleActivityQuery(From: Now.AddDays(-7), To: Now.AddDays(-1)), CancellationToken.None)).Data!;
+
+        page.Items.Should().ContainSingle().Which.OccurredAt.Should().Be(Now.AddDays(-3));
+    }
+
+    [Fact]
+    public void AWindowThatEndsBeforeItStarts_IsRefused() =>
+        new ListCustomRoleActivityQueryValidator()
+            .Validate(new ListCustomRoleActivityQuery(From: Now, To: Now.AddDays(-1))).IsValid.Should().BeFalse();
+
     [Theory]
     [InlineData(0)]
     [InlineData(51)]

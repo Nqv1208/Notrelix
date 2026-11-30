@@ -1,3 +1,5 @@
+using Notrelix.Domain.Accounts.Audit;
+using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Domain.Accounts.Domains;
@@ -18,6 +20,7 @@ public sealed record VerifySsoDomainCommand(Guid DomainId)
 public sealed class VerifySsoDomainCommandHandler : IRequestHandler<VerifySsoDomainCommand, Result<SsoDomainDto>>
 {
     private readonly IAccountDbContext _context;
+    private readonly AccountAdminChangeLog _changes;
     private readonly ICurrentRequestContext _currentUser;
     private readonly IDateTimeProvider _clock;
     private readonly ISecretEncryptor _encryptor;
@@ -30,9 +33,11 @@ public sealed class VerifySsoDomainCommandHandler : IRequestHandler<VerifySsoDom
         IDateTimeProvider clock,
         ISecretEncryptor encryptor,
         IDomainTxtResolver resolver,
-        SsoDomainClaims claims)
+        SsoDomainClaims claims,
+        AccountAdminChangeLog changes)
     {
         _context = context;
+        _changes = changes;
         _currentUser = currentUser;
         _clock = clock;
         _encryptor = encryptor;
@@ -59,6 +64,7 @@ public sealed class VerifySsoDomainCommandHandler : IRequestHandler<VerifySsoDom
             if (AccountSsoSupport.HasTxtValue(records, token))
             {
                 domain.Verify(_clock.UtcNow, _currentUser.UserId);
+                _changes.Record(accountId, AccountAdminChangeKinds.SsoDomainVerified, domain.Domain);
                 await _claims.SaveVerifiedAsync(cancellationToken);
             }
         }

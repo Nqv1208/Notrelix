@@ -7,6 +7,7 @@ using Notrelix.Application.Common.Diagnostics;
 using Notrelix.Application.Common.Requests.Execution;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Accounts.Commands.RenameAccount;
+using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Features.Governance.Abstractions;
 using Notrelix.Domain.Accounts.Accounts;
 using Notrelix.Domain.Accounts.Members;
@@ -197,6 +198,7 @@ public class AuthorizationFailClosedFaultInjectionTests : IAsyncLifetime
         services.AddSingleton(executionContext.Object);
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<PipelineMetrics>();
+        services.AddScoped<AccountAdminChangeLog>();
 
         var faultHost = new FaultHost();
         services.AddSingleton(faultHost);
