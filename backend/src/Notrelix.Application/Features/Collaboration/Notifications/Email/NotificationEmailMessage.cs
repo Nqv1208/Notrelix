@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
-using Notrelix.Application.Features.Collaboration.Public.Notifications;
 using Notrelix.Domain.Collaboration.Preferences;
 
 namespace Notrelix.Application.Features.Collaboration.Notifications.Email;
@@ -47,7 +46,7 @@ public static class NotificationEmailMessage
         var targetText = content.Target is null
             ? null
             : string.Join(' ', new[] { content.Target.Key, content.Target.Title }.Where(p => !string.IsNullOrWhiteSpace(p)));
-        var subject = string.IsNullOrEmpty(targetText) ? headline : $"{headline} · {targetText}";
+        var subject = Shorten(string.IsNullOrEmpty(targetText) ? headline : $"{headline} · {targetText}", MaxSubjectLength);
         var excerpt = NotificationExcerpt.From(content.Excerpt);
         var because = string.Format(CultureInfo.InvariantCulture, words.Because, typeLabel);
 
@@ -185,4 +184,17 @@ public static class NotificationEmailMessage
             [NotificationTypes.ApprovalApprovedProducedType] = "{actor} đã duyệt yêu cầu của bạn",
             [NotificationTypes.ApprovalRejectedProducedType] = "{actor} đã từ chối yêu cầu của bạn",
         });
+
+    /// <summary>The outbox subject column holds 320 characters; an item name may hold 500, so the subject is cut with an ellipsis.</summary>
+    public const int MaxSubjectLength = 300;
+
+    private static string Shorten(string text, int max)
+    {
+        if (text.Length <= max)
+            return text;
+        var cut = max - 1;
+        if (char.IsHighSurrogate(text[cut - 1]))
+            cut--;
+        return text[..cut].TrimEnd() + "…";
+    }
 }

@@ -1,4 +1,3 @@
-using Notrelix.Application.Common.Tenancy;
 using Notrelix.Application.Features.Collaboration.Notifications.Email;
 using Notrelix.Application.Features.Identity.Public.DeliveryAddresses;
 using Notrelix.Application.Features.Identity.Public.Queries;
@@ -236,47 +235,63 @@ public sealed class NotificationEmailComposer(
         if (rendered is null)
             return await SettleAsync(recipient, now, cancellationToken);
 
-        context.EmailOutboxMessages.Add(EmailOutboxMessage.CreateRendered(
-            new QueueRenderedEmailRequest(
-                DeduplicationKey: DeduplicationKey(recipient.Id),
-                RecipientEmail: email,
-                RecipientName: null,
-                Subject: rendered.Subject,
-                BodyHtml: rendered.BodyHtml,
-                BodyText: rendered.BodyText,
-                WorkspaceId: workspaceId,
-                RecipientUserId: recipient.RecipientUserId,
-                SourceContext: SourceContext,
-                TemplateKey: TemplateKey,
-                SourceEventId: item.SourceEventId),
-            now));
-        recipient.MarkEmailHandled(now);
-
         // A unique violation aborts a PostgreSQL transaction, so each email is saved behind a savepoint the pass can return to.
         var transaction = context.Database.CurrentTransaction;
         if (transaction is not null)
             await transaction.CreateSavepointAsync("notification_email", cancellationToken);
         try
         {
+            context.EmailOutboxMessages.Add(EmailOutboxMessage.CreateRendered(
+                new QueueRenderedEmailRequest(
+                    DeduplicationKey: DeduplicationKey(recipient.Id),
+                    RecipientEmail: email,
+                    RecipientName: null,
+                    Subject: rendered.Subject,
+                    BodyHtml: rendered.BodyHtml,
+                    BodyText: rendered.BodyText,
+                    WorkspaceId: workspaceId,
+                    RecipientUserId: recipient.RecipientUserId,
+                    SourceContext: SourceContext,
+                    TemplateKey: TemplateKey,
+                    SourceEventId: item.SourceEventId),
+                now));
+            recipient.MarkEmailHandled(now);
             await context.SaveChangesAsync(cancellationToken);
             return Outcome.Queued;
         }
         catch (DbUpdateException ex) when (IsDuplicate(ex))
         {
             // Another instance queued this email first; the unique key is the guarantee, and that instance settles the row.
-            if (transaction is not null)
-                await transaction.RollbackToSavepointAsync("notification_email", cancellationToken);
+            await ReturnToSavepointAsync(transaction, recipient, cancellationToken);
             logger.LogDebug("Notification email of recipient row {RecipientId} was queued by another instance", recipient.Id);
-            foreach (var entry in context.ChangeTracker.Entries<EmailOutboxMessage>().Where(e => e.State == EntityState.Added).ToList())
-                entry.State = EntityState.Detached;
-            context.Entry(recipient).State = EntityState.Unchanged;
             return Outcome.Duplicate;
         }
+        catch (Exception ex) when (ex is DbUpdateException or ArgumentException or InvalidOperationException)
+        {
+            // One email that cannot be queued must not stop the queue: the row is settled without mail (it stays in the Inbox) and the pass goes on.
+            await ReturnToSavepointAsync(transaction, recipient, cancellationToken);
+            logger.LogWarning(ex, "Notification email of recipient row {RecipientId} could not be queued; settled without email", recipient.Id);
+            return await SettleAsync(recipient, now, cancellationToken);
+        }
+    }
+
+    private async Task ReturnToSavepointAsync(
+        Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction,
+        NotificationRecipientRecord recipient,
+        CancellationToken cancellationToken)
+    {
+        if (transaction is not null)
+            await transaction.RollbackToSavepointAsync("notification_email", cancellationToken);
+        foreach (var entry in context.ChangeTracker.Entries<EmailOutboxMessage>().Where(e => e.State == EntityState.Added).ToList())
+            entry.State = EntityState.Detached;
+        context.Entry(recipient).State = EntityState.Unchanged;
     }
 
     private async Task<Outcome> SettleAsync(NotificationRecipientRecord recipient, DateTimeOffset now, CancellationToken cancellationToken)
     {
         recipient.MarkEmailHandled(now);
+        // After a return to the savepoint the row is tracked as unchanged with the stamp already in memory, so the column is marked to write.
+        context.Entry(recipient).Property(r => r.EmailHandledAt).IsModified = true;
         await context.SaveChangesAsync(cancellationToken);
         return Outcome.Settled;
     }

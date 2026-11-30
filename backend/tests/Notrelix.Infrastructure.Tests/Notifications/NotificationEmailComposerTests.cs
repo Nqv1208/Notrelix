@@ -152,6 +152,26 @@ public sealed class NotificationEmailComposerTests
             Assert.True(await Settled(row.Id));
     }
 
+    [Fact]
+    public async Task AnEmailThatCannotBeQueued_IsSettled_AndThePassGoesOn_UCCOLD13()
+    {
+        var broken = Guid.NewGuid();
+        _addresses.Setup(a => a.FindAsync(Workspace, It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid _, IReadOnlyCollection<Guid> ids, CancellationToken _) => ids
+                .Where(id => id == Ha || id == broken)
+                .ToDictionary(id => id, id => id == Ha ? "ha@example.test" : " "));
+        var bad = await Notify(broken, at: Now.AddMinutes(-2));
+        var good = await Notify(Ha);
+
+        var result = await Run();
+
+        Assert.Equal("ha@example.test", Assert.Single(await Mails()).RecipientEmail);
+        Assert.Equal(1, result.Queued);
+        Assert.Equal(1, result.Settled);
+        Assert.True(await Settled(bad.Id));
+        Assert.True(await Settled(good.Id));
+    }
+
     private static ApplicationDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()

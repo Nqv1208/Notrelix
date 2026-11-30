@@ -43,6 +43,16 @@ public sealed class NotificationEmailMessageTests
         NotificationEmailMessage.Render("fr", Mention(actor: " "))!.Subject.Should().StartWith("Someone mentioned you");
     }
 
+    [Fact]
+    public void ALongItemName_IsCutSoTheSubjectFitsTheOutbox_UCCOLD13()
+    {
+        var email = NotificationEmailMessage.Render("vi", Mention(target: new NotificationEmailTarget("ERP-1", new string('Đ', 500))))!;
+
+        email.Subject.Length.Should().BeLessThanOrEqualTo(NotificationEmailMessage.MaxSubjectLength);
+        email.Subject.Should().EndWith("…");
+        email.BodyText.Should().Contain(new string('Đ', 500), "only the subject is cut");
+    }
+
     [Theory]
     [InlineData(NotificationTypes.ChatMentionProducedType)]
     [InlineData("work.item.unknown")]

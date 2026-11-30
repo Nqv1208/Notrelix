@@ -55,12 +55,12 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 1 | 10 | 0 |
 | B | COL-002 Comment target contract | 18 | 0 | 0 | 2 | 7 | 9 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 0 | 2 | 3 | 1 |
-| D | COL-004 Comment activity/events | 14 | 2 | 0 | 0 | 10 | 2 | 0 |
+| D | COL-004 Comment activity/events | 14 | 1 | 0 | 0 | 11 | 2 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 1 | 0 | 1 | 4 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 1 | 0 | 2 | 8 | 5 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 4 | 0 | 6 | 41 | 29 | 5 |
+| | Total | 85 | 3 | 0 | 6 | 42 | 29 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
