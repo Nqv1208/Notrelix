@@ -34,9 +34,9 @@ export function ChangePasswordScreen({
   readonly onOpenWeb: () => void;
 }): React.ReactNode {
   const theme = useTheme();
-  const { account } = useAccountServices();
+  const { account, key } = useAccountServices();
   const summary = useQuery({
-    queryKey: ["account", "security-summary"],
+    queryKey: key("security-summary"),
     queryFn: () => account.getSecuritySummary(),
   });
   const [form, setForm] = useState({ current: "", next: "", confirm: "" });

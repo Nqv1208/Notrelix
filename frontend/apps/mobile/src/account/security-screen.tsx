@@ -22,9 +22,9 @@ export function SecurityScreen({
   readonly now?: () => number;
 }): React.ReactNode {
   const theme = useTheme();
-  const { account } = useAccountServices();
+  const { account, key } = useAccountServices();
   const summary = useQuery({
-    queryKey: ["account", "security-summary"],
+    queryKey: key("security-summary"),
     queryFn: () => account.getSecuritySummary(),
   });
   const data = summary.data;

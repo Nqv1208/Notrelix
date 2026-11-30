@@ -16,8 +16,6 @@ import { useAccountServices } from "./account-services";
 import { activeSessions, sessionSubtitle } from "./sessions-model";
 import { StepUpSheet } from "./step-up-sheet";
 
-export const sessionsKey = ["account", "sessions"] as const;
-
 /** Thiết bị đã đăng nhập: this device and the others, sign one out, or all the others after a proof. */
 export function SessionsScreen({
   onBack,
@@ -30,9 +28,9 @@ export function SessionsScreen({
 }): React.ReactNode {
   const theme = useTheme();
   const toast = useToast();
-  const { account } = useAccountServices();
+  const { account, key } = useAccountServices();
   const query = useQuery({
-    queryKey: sessionsKey,
+    queryKey: key("sessions"),
     queryFn: () => account.listSessions(),
   });
   const [picked, setPicked] = useState<AccountSession | null>(null);

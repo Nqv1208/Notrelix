@@ -1,6 +1,7 @@
 import React from "react";
 import { useRouter } from "expo-router";
 import { useMobileRuntime } from "@notrelix/runtime-mobile";
+import { useSession } from "../session/use-session";
 import { AccountServicesProvider } from "./account-services";
 import { NotificationsSettingsScreen } from "./notifications-screen";
 import { ChangePasswordScreen } from "./password-screen";
@@ -23,8 +24,9 @@ function useAccountRoute() {
 
 function Provided({ children }: { children: React.ReactNode }) {
   const { client } = useMobileRuntime();
+  const scope = useSession().user?.id ?? "";
   return (
-    <AccountServicesProvider client={client}>
+    <AccountServicesProvider client={client} scope={scope}>
       {children}
     </AccountServicesProvider>
   );

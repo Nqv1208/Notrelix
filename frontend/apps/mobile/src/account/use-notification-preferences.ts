@@ -5,14 +5,13 @@ import type { NotificationPreferences } from "@notrelix/features-notifications/c
 import { useAccountServices } from "./account-services";
 import { diffPreferences, isVersionConflict } from "./notifications-model";
 
-export const preferencesKey = ["account", "notification-preferences"] as const;
-
 /**
  * One person's notification choices. A toggle shows at once; the changed cells are saved in order,
  * each quoting the version the last save answered. A refused save puts the confirmed choices back.
  */
 export function useNotificationPreferences() {
-  const { notifications } = useAccountServices();
+  const { notifications, key } = useAccountServices();
+  const preferencesKey = key("notification-preferences");
   const queryClient = useQueryClient();
   const toast = useToast();
   const query = useQuery({
@@ -63,7 +62,7 @@ export function useNotificationPreferences() {
         }
       });
     },
-    [notifications, queryClient, toast],
+    [notifications, queryClient, toast, preferencesKey],
   );
 
   return {

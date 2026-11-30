@@ -83,7 +83,7 @@ export async function mount(
       <ThemeProvider initialPreference="lam">
         <ToastProvider>
           <QueryClientProvider client={queryClient}>
-            <AccountServicesProvider client={client}>
+            <AccountServicesProvider client={client} scope="u1">
               {ui}
             </AccountServicesProvider>
           </QueryClientProvider>
