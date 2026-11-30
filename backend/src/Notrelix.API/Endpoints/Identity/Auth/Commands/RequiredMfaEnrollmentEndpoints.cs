@@ -81,9 +81,9 @@ public static class RequiredMfaEnrollmentEndpoints
 
         if (result.Succeeded && result.Data is { AccessToken: not null } auth)
         {
-            httpContext.SetSessionCookies(cookieService, auth.AccessToken, auth.RefreshToken!);
             if (!mobile)
             {
+                cookieService.SetTokenCookie(auth.AccessToken, auth.RefreshToken!);
                 cookieService.DeleteMfaChallengeCookie();
             }
         }

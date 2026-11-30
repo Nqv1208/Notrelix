@@ -33,18 +33,6 @@ public static class IdentityResultExtensions
     }
 
     /// <summary>
-    /// Writes the session cookies for a browser. A native client reads its tokens from the body, so
-    /// no Set-Cookie is sent for it.
-    /// </summary>
-    public static void SetSessionCookies(this HttpContext httpContext, ICookieService cookieService, string accessToken, string refreshToken)
-    {
-        if (!NativeClientRequest.IsMobile(httpContext.Request))
-        {
-            cookieService.SetTokenCookie(accessToken, refreshToken);
-        }
-    }
-
-    /// <summary>
     /// Declares the problem responses of an Identity operation as
     /// <c>application/problem+json</c> so generated clients get typed errors.
     /// </summary>

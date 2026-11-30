@@ -40,7 +40,10 @@ public static class RefreshTokenEndpoint
         var result = await sender.Send(command);
         if (result.Succeeded && result.Data is not null)
         {
-            httpContext.SetSessionCookies(cookieService, result.Data.AccessToken, result.Data.RefreshToken);
+            if (!NativeClientRequest.IsMobile(httpContext.Request))
+            {
+                cookieService.SetTokenCookie(result.Data.AccessToken, result.Data.RefreshToken);
+            }
         }
 
         return result.ToSessionApiResult(httpContext);

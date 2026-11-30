@@ -49,9 +49,9 @@ public static class CompleteMfaChallengeEndpoint
 
         if (result.Succeeded && result.Data is not null)
         {
-            httpContext.SetSessionCookies(cookieService, result.Data.AccessToken!, result.Data.RefreshToken!);
             if (!mobile)
             {
+                cookieService.SetTokenCookie(result.Data.AccessToken!, result.Data.RefreshToken!);
                 cookieService.DeleteMfaChallengeCookie();
             }
         }

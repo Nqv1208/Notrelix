@@ -2,6 +2,7 @@ using Notrelix.API.Contracts.Identity;
 using Notrelix.API.Extensions;
 using Notrelix.API.RateLimiting;
 using Notrelix.Application.Features.Identity.Auth.Commands.Login;
+using Notrelix.Infrastructure.Auth;
 
 namespace Notrelix.API.Endpoints.Identity.Auth.Commands;
 
@@ -35,7 +36,10 @@ public static class LoginEndpoint
 
         if (result.Succeeded && result.Data is { MfaRequired: false, AccessToken: not null } auth)
         {
-            httpContext.SetSessionCookies(cookieService, auth.AccessToken, auth.RefreshToken!);
+            if (!NativeClientRequest.IsMobile(httpContext.Request))
+            {
+                cookieService.SetTokenCookie(auth.AccessToken, auth.RefreshToken!);
+            }
         }
 
         return result.ToSessionApiResult(httpContext);
