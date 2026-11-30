@@ -12373,6 +12373,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("done_at");
 
+                    b.Property<DateTimeOffset?>("EmailHandledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("email_handled_at");
+
                     b.Property<Guid>("NotificationId")
                         .HasColumnType("uuid")
                         .HasColumnName("notification_id");
@@ -12424,6 +12428,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_notification_recipients");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_notifications_recipients_email_pending")
+                        .HasFilter("email_handled_at IS NULL");
 
                     b.HasIndex("NotificationId")
                         .HasDatabaseName("ix_notifications_recipients_notification");
