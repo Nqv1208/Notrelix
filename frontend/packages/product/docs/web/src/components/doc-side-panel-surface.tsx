@@ -23,7 +23,6 @@ import {
   type DocFilesPanel,
   type DocMentionPeople,
   type DocPageCallbacks,
-  type DocPerson,
   type DocPanelTab,
   type DocRelatedDoc,
   type DocTaskRef,
@@ -36,8 +35,10 @@ import { DocFilesPanelSurface } from "./doc-files-panel-surface";
 import { DocActivityPanelSurface } from "./doc-activity-panel-surface";
 import {
   CommentMentionList,
+  commentMentionOptions,
   commentMentionToken,
   mentionIdsIn,
+  type CommentMentionOption,
 } from "./doc-comment-mention";
 
 export interface DocSidePanelSurfaceProps {
@@ -546,8 +547,15 @@ function CommentsPanel({
                   autoFocus
                   people={mentionPeople}
                   onMentionQuery={callbacks?.onCommentMentionQuery}
-                  onSend={(body, mentionIds) => {
-                    if (mentionIds.length > 0)
+                  onSend={(body, mentionIds, mentionTeamIds) => {
+                    if (mentionTeamIds.length > 0)
+                      callbacks?.onCommentCreate?.(
+                        body,
+                        comment.id,
+                        mentionIds,
+                        mentionTeamIds,
+                      );
+                    else if (mentionIds.length > 0)
                       callbacks?.onCommentCreate?.(
                         body,
                         comment.id,
@@ -588,7 +596,11 @@ function CommentField({
   people?: DocMentionPeople;
   /** The text after "@" while the list is open, else `null` (the host reads the people for it). */
   onMentionQuery?: (query: string | null) => void;
-  onSend: (body: string, mentionIds: readonly string[]) => void;
+  onSend: (
+    body: string,
+    mentionIds: readonly string[],
+    mentionTeamIds: readonly string[],
+  ) => void;
   onCancel?: () => void;
 }) {
   const c = copy.comments;
@@ -602,6 +614,9 @@ function CommentField({
   > | null>(null);
   const [active, setActive] = useState(0);
   const [mentions, setMentions] = useState<{ id: string; name: string }[]>([]);
+  const [teamMentions, setTeamMentions] = useState<
+    { id: string; name: string }[]
+  >([]);
   const query = people && token ? token.query : null;
   // The host's callback may change every render: only a change of the query reports.
   const report = useRef(onMentionQuery);
@@ -611,20 +626,21 @@ function CommentField({
   }, [query]);
   useEffect(() => () => report.current?.(null), []);
   const listOpen = people !== undefined && token !== null;
-  const candidates = people?.people ?? [];
+  const candidates = commentMentionOptions(people);
   const activeIndex = Math.min(active, candidates.length - 1);
-  const pick = (person: DocPerson) => {
+  const pick = (option: CommentMentionOption) => {
     if (!token) return;
+    const picked = option.kind === "team" ? option.team : option.person;
     setDraft(
       (current) =>
-        `${current.slice(0, token.from)}@${person.name} ${current.slice(token.to)}`,
+        `${current.slice(0, token.from)}@${picked.name} ${current.slice(token.to)}`,
     );
-    setMentions((current) => [
+    (option.kind === "team" ? setTeamMentions : setMentions)((current) => [
       ...current,
-      { id: person.id, name: person.name },
+      { id: picked.id, name: picked.name },
     ]);
     setToken(null);
-    const caret = token.from + person.name.length + 2;
+    const caret = token.from + picked.name.length + 2;
     requestAnimationFrame(() => {
       field.current?.focus();
       field.current?.setSelectionRange(caret, caret);
@@ -634,9 +650,14 @@ function CommentField({
   const send = () => {
     const body = draft.trim();
     if (!body || over > 0) return;
-    onSend(body, mentionIdsIn(body, mentions));
+    onSend(
+      body,
+      mentionIdsIn(body, mentions),
+      mentionIdsIn(body, teamMentions),
+    );
     setDraft("");
     setMentions([]);
+    setTeamMentions([]);
     setToken(null);
   };
   return (
@@ -786,10 +807,17 @@ function CommentComposer({
             focusKey={pendingQuote}
             people={mentionPeople}
             onMentionQuery={callbacks?.onCommentMentionQuery}
-            onSend={(body, mentionIds) =>
-              mentionIds.length > 0
-                ? callbacks?.onCommentCreate?.(body, undefined, mentionIds)
-                : callbacks?.onCommentCreate?.(body)
+            onSend={(body, mentionIds, mentionTeamIds) =>
+              mentionTeamIds.length > 0
+                ? callbacks?.onCommentCreate?.(
+                    body,
+                    undefined,
+                    mentionIds,
+                    mentionTeamIds,
+                  )
+                : mentionIds.length > 0
+                  ? callbacks?.onCommentCreate?.(body, undefined, mentionIds)
+                  : callbacks?.onCommentCreate?.(body)
             }
           />
         </>

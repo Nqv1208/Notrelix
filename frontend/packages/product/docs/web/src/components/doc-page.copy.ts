@@ -736,6 +736,9 @@ export const vi = {
     readUpToHere: "Đã đọc đến đây",
     readUpToHereLabel: "Đã đọc đến đây. {{count}} bình luận mới ở dưới",
     unreadTab: "{{label}}, có bình luận mới",
+    mentionPeopleGroup: "Người",
+    mentionTeamsGroup: "Nhóm",
+    mentionTeamMembers: "{{count}} thành viên",
   },
   versions: {
     title: "Lịch sử phiên bản",
@@ -1672,6 +1675,9 @@ export const en: DocPageCopy = {
     readUpToHere: "Read up to here",
     readUpToHereLabel: "Read up to here. {{count}} new comments below",
     unreadTab: "{{label}}, new comments",
+    mentionPeopleGroup: "People",
+    mentionTeamsGroup: "Teams",
+    mentionTeamMembers: "{{count}} members",
   },
   versions: {
     title: "Version history",

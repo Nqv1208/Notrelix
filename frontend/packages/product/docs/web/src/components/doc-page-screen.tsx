@@ -1938,11 +1938,14 @@ export function createDocPageScreen({
         if (id === activeCommentId) setActiveCommentId(null);
       },
       onCommentMentionQuery: setCommentMentionQuery,
-      onCommentCreate: (body, parentId, mentionIds) => {
+      onCommentCreate: (body, parentId, mentionIds, mentionTeamIds) => {
         const anchor = parentId ? null : pendingAnchor;
-        const mentions = mentionIds?.length
-          ? { mentionIds: [...mentionIds] }
-          : {};
+        const mentions = {
+          ...(mentionIds?.length ? { mentionIds: [...mentionIds] } : {}),
+          ...(mentionTeamIds?.length
+            ? { mentionTeamIds: [...mentionTeamIds] }
+            : {}),
+        };
         if (!anchor) {
           createComment.mutate({
             pageId,
