@@ -4,7 +4,10 @@ export const ImpactFeedbackStyle = {
   Light: "light",
   Medium: "medium",
 } as const;
-export const NotificationFeedbackType = { Success: "success" } as const;
+export const NotificationFeedbackType = {
+  Success: "success",
+  Error: "error",
+} as const;
 export const impactAsync = async (style: string) => {
   __haptics.push(`impact:${style}`);
 };

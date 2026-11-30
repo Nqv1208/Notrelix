@@ -77,7 +77,6 @@ function ActionPanel({
     (past, was) => {
       if (past && !was) scheduleOnRN(hapticThreshold);
     },
-    [],
   );
   const fill = (tone: SwipeTone) =>
     ({

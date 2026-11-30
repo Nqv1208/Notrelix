@@ -18,3 +18,8 @@ export const hapticSuccess = () =>
 /** A long-press opened a menu. */
 export const hapticMenu = () =>
   quiet(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
+/** A form step was rejected (wrong password or code). */
+export const hapticError = () =>
+  quiet(() =>
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+  );

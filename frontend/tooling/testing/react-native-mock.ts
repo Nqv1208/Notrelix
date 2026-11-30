@@ -36,6 +36,27 @@ export const Pressable = ({ style, children, ...props }: Props) =>
   );
 
 /** Renders its children only while `visible`, like a presented modal. */
+export const KeyboardAvoidingView = host("keyboard-avoiding-view");
+
+/** Test control: fire keyboard events with `__emitKeyboard("show")`. */
+const keyboardListeners: Record<string, Array<() => void>> = {};
+export const __emitKeyboard = (kind: "show" | "hide") =>
+  (keyboardListeners[kind] ?? []).forEach((listener) => listener());
+export const Keyboard = {
+  addListener: (event: string, listener: () => void) => {
+    const kind = event.endsWith("Show") ? "show" : "hide";
+    (keyboardListeners[kind] ??= []).push(listener);
+    return {
+      remove: () => {
+        keyboardListeners[kind] = (keyboardListeners[kind] ?? []).filter(
+          (l) => l !== listener,
+        );
+      },
+    };
+  },
+  dismiss: () => {},
+};
+
 export const Modal = ({ visible, children, ...props }: Props) =>
   visible ? React.createElement("modal", props, children) : null;
 
@@ -93,4 +114,6 @@ export default {
   ScrollView,
   Modal,
   Platform,
+  Keyboard,
+  KeyboardAvoidingView,
 };

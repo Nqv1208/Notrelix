@@ -18,7 +18,7 @@ function ThemedStack() {
       <StatusBar barStyle={theme.dark ? "light-content" : "dark-content"} />
       <Stack screenOptions={screenOptions}>
         <Stack.Screen name="index" options={{ title: "Notrelix" }} />
-        <Stack.Screen name="sign-in" options={{ title: "Sign In" }} />
+        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
         <Stack.Screen name="sign-up" options={{ title: "Sign Up" }} />
         <Stack.Screen
           name="workspaces/[workspaceId]"

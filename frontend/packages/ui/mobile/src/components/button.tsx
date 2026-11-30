@@ -1,4 +1,4 @@
-import React from "react";
+import React, { type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import type { Theme } from "../theme/theme";
 import { useTheme } from "../theme/theme-provider";
@@ -15,6 +15,10 @@ export interface ButtonProps {
   readonly loading?: boolean;
   readonly disabled?: boolean;
   readonly icon?: IconName;
+  /** Custom leading mark (a brand glyph); wins over `icon`. */
+  readonly leading?: ReactNode;
+  /** `lg` is the 52pt primary action of a form. */
+  readonly size?: "md" | "lg";
   /** Stretch to the container width (the default for forms and sheets). */
   readonly fullWidth?: boolean;
   readonly accessibilityLabel?: string;
@@ -73,6 +77,8 @@ export function Button({
   loading = false,
   disabled = false,
   icon,
+  leading,
+  size = "md",
   fullWidth = true,
   accessibilityLabel,
   accessibilityHint,
@@ -93,13 +99,13 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         {
-          minHeight: theme.sizes.touchTarget,
+          minHeight: size === "lg" ? 52 : theme.sizes.touchTarget,
           borderRadius: theme.radius.md,
           paddingHorizontal: theme.spacing[4],
           borderWidth: theme.borderWidth.control,
           backgroundColor: pressed && !inactive ? v.pressed : v.background,
           borderColor: v.border,
-          alignSelf: fullWidth ? "stretch" : "flex-start",
+          alignSelf: fullWidth ? "stretch" : "auto",
           opacity: disabled ? 0.5 : 1,
         },
       ]}
@@ -107,6 +113,8 @@ export function Button({
       <View style={[styles.content, { gap: theme.spacing[2] }]}>
         {loading ? (
           <ActivityIndicator color={theme.colors.onAccent} />
+        ) : leading ? (
+          leading
         ) : icon ? (
           <Icon name={icon} size={18} tone={v.tone} />
         ) : null}

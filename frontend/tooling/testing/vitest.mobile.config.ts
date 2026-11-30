@@ -49,6 +49,7 @@ export default defineConfig({
       ),
       "react-native-reanimated": path.resolve(__dirname, "reanimated-mock.ts"),
       "react-native-worklets": path.resolve(__dirname, "worklets-mock.ts"),
+      "react-native-svg": path.resolve(__dirname, "svg-mock.ts"),
       "react-native-safe-area-context": path.resolve(
         __dirname,
         "safe-area-mock.ts",

@@ -20,11 +20,28 @@ const builder = {
   },
 };
 export const FadeInDown = builder;
+export const FadeIn = builder;
+export const FadeOut = builder;
+export const LinearTransition = builder;
 export const FadeOutDown = builder;
 export const useSharedValue = <T>(value: T) => ({ value });
 export const useAnimatedStyle = (factory: () => unknown) => factory();
 export const useAnimatedReaction = () => {};
-export const useReducedMotion = () => false;
+let reducedMotion = false;
+/** Test control: the Reduce Motion setting `useReducedMotion` reports. */
+export const __setReducedMotion = (value: boolean) => {
+  reducedMotion = value;
+};
+export const useReducedMotion = () => reducedMotion;
+export const interpolate = (
+  value: number,
+  input: number[],
+  output: number[],
+) => {
+  const t = (value - input[0]!) / (input[input.length - 1]! - input[0]!);
+  return output[0]! + t * (output[output.length - 1]! - output[0]!);
+};
+export const Easing = { out: (f: unknown) => f, cubic: 0 };
 export const withTiming = <T>(value: T) => value;
 export const withRepeat = <T>(value: T) => value;
 export type SharedValue<T> = { value: T };
