@@ -39,6 +39,7 @@ export default defineConfig({
   resolve: {
     // Longer specifiers first: the first matching alias wins.
     alias: {
+      "@shopify/flash-list": path.resolve(__dirname, "flash-list-mock.ts"),
       "react-native-gesture-handler/ReanimatedSwipeable": path.resolve(
         __dirname,
         "gesture-handler-swipeable-mock.ts",
