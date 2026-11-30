@@ -174,6 +174,14 @@ public static class BackgroundJobsRegistration
         services.AddScoped<Notrelix.Infrastructure.Notifications.NotificationEmail.NotificationEmailComposer>();
         services.AddScoped<NotificationEmailRunner>();
         AddWorker<NotificationEmailService>();
+        // Collaboration: the daily notification digest for people who turned it on (UC-COL-D14).
+        services.AddOptions<NotificationDigestOptions>()
+            .Bind(configuration.GetSection(NotificationDigestOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<NotificationDigestOptions>, NotificationDigestOptionsValidator>();
+        services.AddScoped<Notrelix.Infrastructure.Notifications.NotificationEmail.NotificationDigestComposer>();
+        services.AddScoped<NotificationDigestRunner>();
+        AddWorker<NotificationDigestService>();
 
         return services;
     }

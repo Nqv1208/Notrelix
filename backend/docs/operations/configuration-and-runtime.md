@@ -456,6 +456,22 @@ notification settings. It runs under the system context with the RLS worker scop
 | `MaxAge` | `1.00:00:00` | A notification older than this is settled without an email. Range 5 minutes to 7 days. |
 | `BatchSize` | `200` | Recipient rows per pass. Range 1 to 5000. |
 
+`Collaboration:NotificationDigest` (Infrastructure, `NotificationDigestOptions`, validated on start by `NotificationDigestOptionsValidator`)
+configures the daily notification digest `Collaboration.Notifications.Digest` (`NotificationDigestService`, a hosted service; UC-COL-D14). Each
+pass takes the latest completed 24-hour UTC window (the same window as the chat digest, so both arrive together) and the `CatchUpWindows`
+before it, finds each person and Workspace with non-chat notifications created in the window and still unread (not read, done, archived,
+dismissed or snoozed), and for each person who turned the `digest` email on (off by default) queues ONE email on the shared email outbox: the
+count, the newest `MaxItems` lines and "and N more", with a button to the Inbox. The key `notification-digest:{workspace}:{user}:{window}` makes
+a repeated pass add nothing; a Guest (no address) gets none. It runs under the system context with the RLS worker scope.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `true` | When false nothing is queued. |
+| `Interval` | `00:15:00` | Time between passes. Range 10 seconds to 6 hours. |
+| `CatchUpWindows` | `1` | Windows before the latest still sent when the job missed one. Range 0 to 7. |
+| `MaxItems` | `10` | Lines listed before "and N more". Range 1 to 50. |
+| `BatchSize` | `200` | People looked at per query. Range 1 to 5000. |
+
 The chat search (UC-CHT-H07) reads `Search` (`RateLimiting:Chat:Search`, default 30 per minute per person and 300 per minute per Workspace). It has no other options: it reads the live message table, with no index and no worker.
 
 `Workspaces:Spaces:Purge` (Infrastructure, `DeletedSpacePurgeOptions`, validated on start by
