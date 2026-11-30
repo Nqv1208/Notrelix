@@ -1,6 +1,5 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { act } from "react-test-renderer";
 import { ThreadScreen } from "../screens/thread-screen";
 import { createFakeChat, type FakeChat } from "../fixtures/fake-chat";
 import {
