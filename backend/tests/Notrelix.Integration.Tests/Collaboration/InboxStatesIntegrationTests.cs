@@ -79,6 +79,27 @@ public sealed class InboxStatesIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UnreadSummary_FlagsAMentionPerWorkspace_AndOnlyWhileItIsUnread()
+    {
+        var (account, mentioned, plain, user, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var mention = await SeedAsync(account, mentioned, user, Guid.NewGuid());
+        await SeedAsync(account, plain, user, Guid.NewGuid(), type: "item.assigned");
+        await SeedAsync(account, plain, other, Guid.NewGuid());
+        var inbox = InboxAt(T0.AddMinutes(1));
+
+        var summary = await inbox.UnreadByWorkspaceAsync(user, CancellationToken.None);
+
+        summary.Should().BeEquivalentTo(new[]
+        {
+            new InboxUnreadByWorkspace(mentioned, 1, true),
+            new InboxUnreadByWorkspace(plain, 1, false),
+        }, "a mention addressed to someone else does not flag this person's workspace");
+
+        await inbox.MarkReadAsync(mentioned, user, mention, T0.AddMinutes(1), CancellationToken.None);
+        (await inbox.UnreadByWorkspaceAsync(user, CancellationToken.None)).Should().NotContain(c => c.WorkspaceId == mentioned);
+    }
+
+    [Fact]
     public async Task MarkUnread_KeepsTheEntryInTheListUnread_AndTouchesOnlyTheCallersOwnRows()
     {
         var (account, ws, user, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

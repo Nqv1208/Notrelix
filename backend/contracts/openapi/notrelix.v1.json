@@ -44770,6 +44770,9 @@
           "unread": {
             "type": "integer",
             "format": "int32"
+          },
+          "hasMention": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
