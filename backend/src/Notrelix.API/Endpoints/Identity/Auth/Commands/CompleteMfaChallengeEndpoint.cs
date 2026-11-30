@@ -3,6 +3,7 @@ using Notrelix.API.Extensions;
 using Notrelix.API.RateLimiting;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.Mfa.Commands.CompleteMfaChallenge;
+using Notrelix.Infrastructure.Auth;
 
 namespace Notrelix.API.Endpoints.Identity.Auth.Commands;
 
@@ -23,16 +24,19 @@ public static class CompleteMfaChallengeEndpoint
 
     private static async Task<IResult> HandleAsync(
         CompleteMfaChallengeRequest request,
+        HttpContext httpContext,
         ISender sender,
         ICookieService cookieService)
     {
-        var useCookie = string.IsNullOrWhiteSpace(request.ChallengeToken);
+        // A native client has no challenge cookie (only the OAuth redirect sets one), so it never reads or clears it.
+        var mobile = NativeClientRequest.IsMobile(httpContext.Request);
+        var useCookie = !mobile && string.IsNullOrWhiteSpace(request.ChallengeToken);
         var challengeToken = useCookie ? cookieService.GetMfaChallengeCookie() : request.ChallengeToken;
 
         if (string.IsNullOrWhiteSpace(challengeToken))
         {
             // No challenge in the body and no (or an expired) cookie: nothing can be verified.
-            return Result<AuthResult>.Failure(CompleteMfaChallengeErrors.ChallengeInvalid).ToSessionApiResult();
+            return Result<AuthResult>.Failure(CompleteMfaChallengeErrors.ChallengeInvalid).ToSessionApiResult(httpContext);
         }
 
         var command = new CompleteMfaChallengeCommand
@@ -45,8 +49,11 @@ public static class CompleteMfaChallengeEndpoint
 
         if (result.Succeeded && result.Data is not null)
         {
-            cookieService.SetTokenCookie(result.Data.AccessToken!, result.Data.RefreshToken!);
-            cookieService.DeleteMfaChallengeCookie();
+            if (!mobile)
+            {
+                cookieService.SetTokenCookie(result.Data.AccessToken!, result.Data.RefreshToken!);
+                cookieService.DeleteMfaChallengeCookie();
+            }
         }
         else if (useCookie && result.TypedErrors.Any(error => error.Code == CompleteMfaChallengeErrors.ChallengeInvalidCode))
         {
@@ -54,6 +61,6 @@ public static class CompleteMfaChallengeEndpoint
             cookieService.DeleteMfaChallengeCookie();
         }
 
-        return result.ToSessionApiResult();
+        return result.ToSessionApiResult(httpContext);
     }
 }

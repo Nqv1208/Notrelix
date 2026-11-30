@@ -3386,7 +3386,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refresh the access token */
+        /**
+         * Refresh the access token
+         * @description A browser sends no body: the refresh token is the httpOnly cookie and the new tokens are cookies. A native client sends X-Notrelix-Client: mobile and the refresh token in the body, and gets the rotated tokens in the body with no cookie. A refresh token that was already rotated is refused and, outside the grace window, ends the session.
+         */
         post: operations["Identity.Auth.RefreshToken"];
         delete?: never;
         options?: never;
@@ -3534,7 +3537,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Logout and revoke refresh token */
+        /**
+         * Logout and revoke refresh token
+         * @description A browser sends no body. A native client sends X-Notrelix-Client: mobile with its bearer access token and, optionally, its refresh token in the body; the session either names is ended and no cookie is touched.
+         */
         post: operations["Identity.Auth.Logout"];
         delete?: never;
         options?: never;
@@ -9360,6 +9366,12 @@ export interface components {
         "Notrelix.API.Contracts.Identity.AuthSessionResponse": {
             /** Format: date-time */
             expiresAt?: string | null;
+            accessToken?: string | null;
+            /** Format: date-time */
+            accessTokenExpiresAt?: string | null;
+            refreshToken?: string | null;
+            /** Format: date-time */
+            refreshTokenExpiresAt?: string | null;
             user?: components["schemas"]["Notrelix.Application.Common.Security.Auth.UserDto"];
             workspaceProvisioning?: string | null;
             mfaRequired?: boolean;
@@ -10241,6 +10253,9 @@ export interface components {
         "Notrelix.API.Endpoints.Identity.Auth.Commands.LoginRequest": {
             email?: string | null;
             password?: string | null;
+        };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest": {
+            refreshToken?: string | null;
         };
         "Notrelix.API.Endpoints.Identity.Auth.Commands.RegenerateRecoveryCodesRequest": {
             stepUpToken?: string | null;
@@ -22914,7 +22929,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -23254,7 +23273,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
