@@ -10,6 +10,7 @@ export const PALETTE_KINDS = [
   "work",
   "doc",
   "board",
+  "comment",
   "person",
   "command",
 ] as const;

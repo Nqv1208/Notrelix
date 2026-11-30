@@ -9,6 +9,7 @@ import {
 import {
   createUseWorkspaceRecents,
   type PaletteBoardEntry,
+  type PaletteCommentEntry,
   type PaletteDepartment,
   type PaletteDocEntry,
   type PaletteRecentEntry,
@@ -24,6 +25,7 @@ import {
   toPaletteRecents,
   toPaletteWork,
   toSearchBoards,
+  toSearchComments,
   toSearchDocs,
   toSearchWork,
 } from "./command-palette-view";
@@ -37,6 +39,8 @@ export interface CommandPaletteData {
   readonly work: readonly PaletteWorkEntry[];
   readonly docs: readonly PaletteDocEntry[];
   readonly boards: readonly PaletteBoardEntry[];
+  /** Comments the server search matched; only the search finds them. */
+  readonly comments: readonly PaletteCommentEntry[];
   readonly recents: readonly PaletteRecentEntry[];
 }
 
@@ -137,6 +141,9 @@ export function useCommandPaletteData(input: {
             localBoards,
           )
         : localBoards,
+      comments: found
+        ? toSearchComments(found.comments, departmentOfSpace, relativeTime, now)
+        : [],
       recents: toPaletteRecents(recentEntries, departments, relativeTime, now),
     };
   }, [

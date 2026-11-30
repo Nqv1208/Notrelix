@@ -817,6 +817,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         work={paletteData.work}
         docs={paletteData.docs}
         boards={paletteData.boards}
+        comments={paletteData.comments}
         people={paletteMembers}
         recents={paletteData.recents}
         appearance={appearance}
