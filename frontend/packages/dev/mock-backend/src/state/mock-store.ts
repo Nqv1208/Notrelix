@@ -805,6 +805,7 @@ export class MockStore {
     seedErpForms(this);
     this.seedDepartmentBoards(primaryWsId);
     this.seedInvoiceDoc(primaryWsId);
+    this.seedCommentSearchExamples();
     this.feed.seed(this);
     seedChatWorld(this.chat, this);
 
@@ -2259,6 +2260,33 @@ export class MockStore {
       item.checklistId,
       item.id,
     );
+  }
+
+  /**
+   * The two comments the ⌘K comment search shows for "đối chiếu" (artboards
+   * Col-Search-Comments and -Tab, UC-COL-G16): one on KT-91, one on the
+   * invoice Doc.
+   */
+  private seedCommentSearchExamples(): void {
+    const kt91 = departmentItemId("KT-91");
+    if (this.cardsById.has(kt91)) {
+      this.insertComment({
+        id: this.nextId("cmt"),
+        cardId: kt91,
+        userId: "mock-user-erp-trang",
+        contentMd:
+          "Đã đối chiếu xong 38/42 nhà cung cấp, còn 4 chờ xác nhận số dư từ phía họ.",
+        createdAt: "2026-10-12T01:30:00.000Z",
+      });
+    }
+    if (this.pagesById.has(INVOICE_DOC_ID)) {
+      this.createPageComment(
+        INVOICE_DOC_ID,
+        mockIds.users.commenter,
+        "Mục 3 cần đối chiếu lại với mẫu phiếu nhập kho mới trước khi áp dụng.",
+        "2026-10-11T02:15:00.000Z",
+      );
+    }
   }
 
   private insertComment(cmt: MockCommentRecord): void {
@@ -3844,6 +3872,7 @@ export class MockStore {
     userId: string,
     contentMd: string,
     parentCommentId?: string,
+    mentionedUserIds?: string[],
   ): MockCommentRecord {
     const card = this.cardsById.get(cardId);
     if (!card) {
@@ -3867,6 +3896,7 @@ export class MockStore {
       contentMd,
       createdAt: this.clock.isoNow(),
       ...(parent ? { parentId: parent.parentId ?? parent.id } : {}),
+      ...(mentionedUserIds?.length ? { mentionedUserIds } : {}),
     };
     this.insertComment(cmt);
     this.feed.noteReplyOn({ itemId: cardId });
@@ -4989,6 +5019,8 @@ export class MockStore {
       contentType: string;
       bytes: Uint8Array;
       idempotencyKey: string;
+      /** A registered link (the producer keeps the address, never bytes). */
+      url?: string;
     },
   ): MockPageAttachmentRecord | undefined {
     if (!this.pagesById.has(pageId)) return undefined;
@@ -5001,6 +5033,7 @@ export class MockStore {
       uploadedBy: this.getCurrentUser().id,
       createdAt: this.clock.isoNow(),
       bytes: file.bytes,
+      ...(file.url ? { url: file.url } : {}),
     };
     const list = this.attachmentsByPageId.get(pageId) ?? [];
     list.push(record);
@@ -5416,6 +5449,7 @@ export class MockStore {
     contentMd: string,
     createdAt?: string,
     anchor?: MockPageCommentRecord["anchor"],
+    mentionedUserIds?: string[],
   ): MockPageCommentRecord {
     const id = this.nextId("pcomment");
     const comment: MockPageCommentRecord = {
@@ -5425,6 +5459,7 @@ export class MockStore {
       contentMd,
       createdAt: createdAt ?? this.clock.isoNow(),
       ...(anchor ? { anchor } : {}),
+      ...(mentionedUserIds?.length ? { mentionedUserIds } : {}),
     };
     this.pageCommentsById.set(id, comment);
     this.feed.noteReplyOn({ docId: pageId });

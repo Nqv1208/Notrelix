@@ -8,6 +8,8 @@ using Notrelix.Application.Events.WorkManagement;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.CreateComment;
 using Notrelix.Domain.Collaboration.Watchers;
 using Notrelix.Domain.Collaboration.Preferences;
+using Notrelix.Domain.Documents.Pages;
+using Notrelix.Domain.Governance.Permissions;
 using Notrelix.Domain.SharedKernel;
 using Notrelix.Domain.SharedKernel.Ordering;
 using Notrelix.Domain.WorkManagement.Boards;
@@ -43,7 +45,7 @@ public sealed class ItemFollowerNotificationRuntimeChainIntegrationTests : IAsyn
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private sealed record FollowGraph(Guid AccountId, Guid WorkspaceId, Guid AuthorId, Guid FollowerId, Guid AssigneeId, Guid ItemId);
+    private sealed record FollowGraph(Guid AccountId, Guid WorkspaceId, Guid AuthorId, Guid FollowerId, Guid AssigneeId, Guid ItemId, Guid PageId);
 
     private async Task<FollowGraph> SeedAsync()
     {
@@ -56,6 +58,7 @@ public sealed class ItemFollowerNotificationRuntimeChainIntegrationTests : IAsyn
         var board = Board.Create(accountId, workspace.Id, ownerId, "Follow Board", null, now);
         var group = BoardGroup.Create(accountId, workspace.Id, board.Id, "Todo", Color.Create("#808080"), FractionalIndex.Create("a0"), ownerId, now);
         var item = BoardItem.CreateRoot(accountId, workspace.Id, board.Id, group.Id, "Follow me", FractionalIndex.Create("a0"), ownerId, now);
+        var page = Page.Create(accountId, workspace.Id, "Follow page", ownerId, now);
 
         await using var seed = _db.CreateOwnerContext(SystemTenant());
         seed.Users.Add(follower);
@@ -74,6 +77,17 @@ public sealed class ItemFollowerNotificationRuntimeChainIntegrationTests : IAsyn
         seed.Boards.Add(board);
         seed.BoardGroups.Add(group);
         seed.BoardItems.Add(item);
+        seed.Pages.Add(page);
+        // The assignee follows the page but may not open it: a page comment must not reach them (COL-030).
+        seed.PermissionRules.Add(PermissionRule.Create(
+            accountId, workspace.Id, PermissionScopeType.Board, ResourceKind.Create("documents.page"), page.Id,
+            PermissionSubjectType.User, assignee.Id, null, PermissionAction.ViewPage, PermissionEffect.Deny, ownerId, now));
+        var pageKind = ResourceKind.Create("documents.page");
+        foreach (var userId in new[] { follower.Id, assignee.Id })
+        {
+            seed.ResourceWatchers.Add(ResourceWatcher.Create(
+                accountId, workspace.Id, ResourceRef.Create(pageKind, page.Id, workspace.Id), userId, userId, now));
+        }
         var kind = ResourceKind.Create("work-management.board-item");
         foreach (var userId in new[] { ownerId, follower.Id })
         {
@@ -85,7 +99,7 @@ public sealed class ItemFollowerNotificationRuntimeChainIntegrationTests : IAsyn
         await AccessGrantSeed.WorkspaceMemberAsync(_db, accountId, workspace.Id, ownerId, Domain.Workspaces.Members.WorkspaceRole.Owner);
         await AccessGrantSeed.WorkspaceMemberAsync(_db, accountId, workspace.Id, follower.Id, Domain.Workspaces.Members.WorkspaceRole.Member);
         await AccessGrantSeed.WorkspaceMemberAsync(_db, accountId, workspace.Id, assignee.Id, Domain.Workspaces.Members.WorkspaceRole.Member);
-        return new FollowGraph(accountId, workspace.Id, ownerId, follower.Id, assignee.Id, item.Id);
+        return new FollowGraph(accountId, workspace.Id, ownerId, follower.Id, assignee.Id, item.Id, page.Id);
     }
 
     [Fact]
@@ -165,6 +179,79 @@ public sealed class ItemFollowerNotificationRuntimeChainIntegrationTests : IAsyn
             .Should().Be(0, "the person who assigned is the actor");
     }
 
+    [Fact]
+    public async Task AReplyTellsTheThreadsAuthorOnce_AndNotAgainAsAFollower()
+    {
+        var graph = await SeedAsync();
+        await using var provider = BuildProvider(graph);
+        var hosted = provider.GetServices<IHostedService>().ToArray();
+        foreach (var service in hosted) await service.StartAsync(CancellationToken.None);
+
+        try
+        {
+            var parentId = await CommentAsAsync(provider, graph.AuthorId, CreateCommentCommand.ForBoardItem(graph.ItemId, "Anna asks", null));
+            (await WaitForAsync(() => CountAsync(graph, NotificationTypes.ItemCommentedProducedType, graph.FollowerId), 1)).Should().BeTrue();
+
+            // The reply is written by the follower; the outbox carries it to the consumers running above.
+            await using (var asFollower = BuildProvider(graph, graph.FollowerId))
+                await CommentAsAsync(asFollower, graph.FollowerId, CreateCommentCommand.ForBoardItem(graph.ItemId, "Ben answers", parentId));
+            (await WaitForAsync(() => CountAsync(graph, NotificationTypes.CommentRepliedProducedType, graph.AuthorId), 1))
+                .Should().BeTrue("UC-COL-D11: the author of the thread is told of the reply");
+            await Task.Delay(1000);
+        }
+        finally
+        {
+            foreach (var service in hosted.Reverse()) await service.StopAsync(CancellationToken.None);
+        }
+
+        (await CountAsync(graph, NotificationTypes.CommentRepliedProducedType, graph.AuthorId)).Should().Be(1);
+        (await CountAsync(graph, NotificationTypes.ItemCommentedProducedType, graph.AuthorId))
+            .Should().Be(0, "the author follows the item but already heard of this comment as a reply");
+        (await CountAsync(graph, NotificationTypes.CommentRepliedProducedType, graph.FollowerId)).Should().Be(0, "never the replier");
+    }
+
+    [Fact]
+    public async Task APageCommentTellsTheFollowersWhoCanOpenThePage_AndTheCommenterFollowsIt()
+    {
+        var graph = await SeedAsync();
+        await using var provider = BuildProvider(graph);
+        var hosted = provider.GetServices<IHostedService>().ToArray();
+        foreach (var service in hosted) await service.StartAsync(CancellationToken.None);
+
+        try
+        {
+            await CommentAsAsync(provider, graph.AuthorId, CreateCommentCommand.ForPage(graph.PageId, "On the page", null));
+            (await WaitForAsync(() => CountAsync(graph, NotificationTypes.PageCommentedProducedType, graph.FollowerId), 1))
+                .Should().BeTrue("UC-COL-D12: a page follower is told of the comment");
+            (await WaitForDedupAsync(CommentEndpoint)).Should().BeTrue();
+        }
+        finally
+        {
+            foreach (var service in hosted.Reverse()) await service.StopAsync(CancellationToken.None);
+        }
+
+        (await CountAsync(graph, NotificationTypes.PageCommentedProducedType, graph.AssigneeId))
+            .Should().Be(0, "a follower who can no longer open the page hears nothing");
+        (await CountAsync(graph, NotificationTypes.PageCommentedProducedType, graph.AuthorId)).Should().Be(0);
+        await using var probe = _db.CreateOwnerContext(SystemTenant());
+        var kind = ResourceKind.Create("documents.page");
+        (await probe.ResourceWatchers.IgnoreQueryFilters()
+            .CountAsync(w => w.Target.Kind == kind && w.Target.ResourceId == graph.PageId && w.UserId == graph.AuthorId))
+            .Should().Be(1, "UC-COL-B17: a page commenter follows the page");
+    }
+
+    private static async Task<Guid> CommentAsAsync(ServiceProvider provider, Guid userId, CreateCommentCommand command)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<Notrelix.Application.Common.Context.IExecutionContextAccessor>()
+            .SetUser(userId, $"{userId:N}@example.com", "Chain user");
+        scope.ServiceProvider.GetRequiredService<Notrelix.Application.Common.Idempotency.IIdempotencyExecutionContextWriter>()
+            .Set($"chain-{Guid.NewGuid():N}", Notrelix.Application.Common.Idempotency.IdempotencyExecutionSource.Internal);
+        var result = (Result<Guid>)(await scope.ServiceProvider.GetRequiredService<ISender>().Send(command, CancellationToken.None))!;
+        result.Succeeded.Should().BeTrue();
+        return result.Data;
+    }
+
     private async Task<int> CountAsync(FollowGraph graph, string type, Guid recipient)
     {
         await using var probe = _db.CreateOwnerContext(SystemTenant());
@@ -208,7 +295,7 @@ public sealed class ItemFollowerNotificationRuntimeChainIntegrationTests : IAsyn
         return tenant;
     }
 
-    private ServiceProvider BuildProvider(FollowGraph graph)
+    private ServiceProvider BuildProvider(FollowGraph graph, Guid? actor = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -257,7 +344,7 @@ public sealed class ItemFollowerNotificationRuntimeChainIntegrationTests : IAsyn
         builder.Services.AddScoped<ICurrentTenantContext>(_ => new CurrentTenantContext());
         builder.Services.AddScoped<ICurrentUser>(_ => new FakeCurrentUser
         {
-            UserId = graph.AuthorId,
+            UserId = actor ?? graph.AuthorId,
             Email = "chain-author@example.com",
             Name = "Chain Author",
         });

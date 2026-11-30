@@ -138,6 +138,9 @@ export const en = {
     followedStatusPlain: "{{actor}} changed the status of {{title}}",
     followedComment: "{{actor}} commented on {{title}}: “{{excerpt}}”",
     followedCommentPlain: "{{actor}} commented on {{title}}",
+    commentReply:
+      "{{actor}} replied in a thread you are in on {{title}}: “{{excerpt}}”",
+    commentReplyPlain: "{{actor}} replied in a thread you are in on {{title}}",
     followedAssignee: "{{actor}} changed who is assigned to {{title}}",
     automation:
       "An automation sent you a message about {{title}}: “{{excerpt}}”",
@@ -359,6 +362,10 @@ export const vi: WorkspaceInboxCopy = {
     followedStatusPlain: "{{actor}} đổi trạng thái {{title}}",
     followedComment: "{{actor}} bình luận trong {{title}}: “{{excerpt}}”",
     followedCommentPlain: "{{actor}} bình luận trong {{title}}",
+    commentReply:
+      "{{actor}} trả lời trong thảo luận bạn tham gia ở {{title}}: “{{excerpt}}”",
+    commentReplyPlain:
+      "{{actor}} trả lời trong thảo luận bạn tham gia ở {{title}}",
     followedAssignee: "{{actor}} đổi người phụ trách {{title}}",
     automation: "Một tự động hoá gửi bạn lời nhắn về {{title}}: “{{excerpt}}”",
     automationPlain: "Một tự động hoá gửi bạn lời nhắn về {{title}}",

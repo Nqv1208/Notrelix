@@ -69,6 +69,7 @@ import { useWorkspaceBoards } from "@notrelix/work-management-state";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useBoardPlacements } from "./board-placement-bridge";
 import { buildSidebarDocs } from "./docs-sidebar-tree";
+import { useAddChildPage } from "./use-add-child-page";
 import { CreateWorkspaceDialog } from "./create-workspace-dialog";
 import { useSystemRailPreference } from "./use-system-rail-preference";
 import { useTabletSidebarPreference } from "./use-tablet-sidebar-preference";
@@ -77,6 +78,7 @@ import { flattenMyWork, useMyWorkItems } from "./work-management-bridge";
 import { useCommandPaletteData } from "./use-command-palette-data";
 import { AccountReadOnlyBannerHost } from "./account-read-only-banner-host";
 import { ArchivedWorkspaceBannerHost } from "./archived-workspace-banner-host";
+import { EmailNotConfirmedBannerHost } from "./email-not-confirmed-banner-host";
 import { useCommandSearch } from "./use-command-search";
 import { useWorkFeedWrites } from "./work-feed-bridge";
 import { useCreateResource } from "./use-create-resource";
@@ -288,6 +290,18 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     });
     // `docsRevealKey` covers the reveal list.
   }, [docsRevealKey]);
+  const expandDoc = useCallback(
+    (id: string) =>
+      setDocsExpanded((current) =>
+        current.has(id) ? current : new Set(current).add(id),
+      ),
+    [],
+  );
+  const addChild = useAddChildPage({
+    workspaceId,
+    copy: copy.sidebar,
+    expand: expandDoc,
+  });
   const docsTree = useMemo<SidebarDocsTree | null>(
     () =>
       docsTreeModel
@@ -302,9 +316,19 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                 else next.delete(id);
                 return next;
               }),
+            onAddChild: addChild.onAddChild,
+            addingChildOf: addChild.addingChildOf,
+            isPending: addChild.isPending,
           }
         : null,
-    [activeDocId, docsExpanded, docsTreeModel],
+    [
+      activeDocId,
+      addChild.addingChildOf,
+      addChild.isPending,
+      addChild.onAddChild,
+      docsExpanded,
+      docsTreeModel,
+    ],
   );
 
   // Archived Spaces leave the sidebar; their pages stay reachable by link.
@@ -770,6 +794,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             }
           />
         ) : null}
+        <EmailNotConfirmedBannerHost />
         <AccountReadOnlyBannerHost navigation={navigation} />
         <ArchivedWorkspaceBannerHost />
         {/* The one scroll container of the workspace shell (WX-SHELL-004). */}
@@ -792,6 +817,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         work={paletteData.work}
         docs={paletteData.docs}
         boards={paletteData.boards}
+        comments={paletteData.comments}
         people={paletteMembers}
         recents={paletteData.recents}
         appearance={appearance}

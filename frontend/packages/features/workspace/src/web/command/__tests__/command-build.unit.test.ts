@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   commandBoardsFixture,
+  commandCommentsFixture,
   commandCopyFixture,
   commandDocsFixture,
   commandPeopleFixture,
@@ -30,12 +31,18 @@ const capabilities: PaletteCapabilities = {
   otherWorkspaces: ["Minh An Đà Nẵng", "Tân Lộc Logistics"],
 };
 
-function build(query: string, filter: "all" | "work" | "doc" = "all") {
+function build(
+  query: string,
+  filter: "all" | "work" | "doc" | "comment" = "all",
+  withComments = false,
+) {
   return buildPalette({
     copy,
     query,
     filter,
-    sources,
+    sources: withComments
+      ? { ...sources, comments: commandCommentsFixture }
+      : sources,
     capabilities,
     workspaceName: "Minh An Group",
   });
@@ -201,5 +208,65 @@ describe("buildPalette", () => {
     if (view.state !== "results") throw new Error("expected results");
     expect(view.groups[0]!.rows).toHaveLength(6);
     expect(view.groups[0]!.count).toBe(10);
+  });
+
+  it("lists comments after Boards with the author, the target and when, and a tab of their own (UC-COL-G16)", () => {
+    const view = build("đối chiếu", "all", true);
+    if (view.state !== "results") throw new Error(view.state);
+    expect(view.groups.map((group) => group.id)).toEqual([
+      "work",
+      "doc",
+      "board",
+      "comment",
+      "command",
+    ]);
+    expect(view.counts.comment).toBe(2);
+    const [first, second] = view.groups[3]!.rows;
+    expect(first!.title).toBe(
+      "Lý Thu Trang: “…đối chiếu xong 38/42 nhà cung cấp, còn 4 chờ xác nhận số dư…”",
+    );
+    expect(first!.ctx.slice(1)).toEqual([
+      { type: "text", text: "trên" },
+      { type: "mono", text: "KT-91" },
+      { type: "text", text: "Công nợ nhà cung cấp" },
+    ]);
+    expect(first!.endLabel).toBe("2 giờ trước");
+    expect(first!.openHintLabel).toBe("↵ Mở bình luận");
+    expect(first!.selection).toEqual({
+      type: "navigate",
+      destination: {
+        section: "board",
+        boardId: "board-cong-no",
+        item: "item-kt91",
+      },
+    });
+    expect(second!.ctx.at(-1)).toEqual({
+      type: "text",
+      text: "trên trang Quy trình nhập hoá đơn đầu vào",
+    });
+
+    const only = build("đối chiếu", "comment", true);
+    expect(only.groups.map((group) => group.id)).toEqual(["comment"]);
+  });
+
+  it("lists the newest three comments on Tất cả and every one on their tab", () => {
+    const many = Array.from({ length: 5 }, (_, i) => ({
+      ...commandCommentsFixture[0]!,
+      id: `comment-${i}`,
+    }));
+    const run = (filter: "all" | "comment") =>
+      buildPalette({
+        copy,
+        query: "đối chiếu",
+        filter,
+        sources: { ...sources, comments: many },
+        capabilities,
+        workspaceName: "Minh An Group",
+      });
+    const all = run("all");
+    const group = all.groups.find((g) => g.id === "comment")!;
+    expect(group.rows).toHaveLength(3);
+    expect(group.count).toBe(5);
+    expect(run("comment").groups[0]!.rows).toHaveLength(5);
   });
 });

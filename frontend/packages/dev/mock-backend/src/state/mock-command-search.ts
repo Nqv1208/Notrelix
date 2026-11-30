@@ -76,6 +76,33 @@ export interface CommandSearchResult {
     readonly spaceId: string | null;
     readonly matchedItems: number;
   }[];
+  /** Comments on Items and Docs the member can read (UC-COL-G16), newest first. */
+  readonly comments: readonly {
+    readonly id: string;
+    readonly authorName: string | null;
+    readonly snippet: string;
+    readonly createdAt: string;
+    readonly targetKind: "item" | "page";
+    readonly targetId: string;
+    readonly targetKey: string | null;
+    readonly targetTitle: string;
+    readonly boardId: string | null;
+    readonly spaceId: string | null;
+  }[];
+}
+
+/** Comments shown at most, as the producer answers. */
+const COMMENT_LIMIT = 5;
+
+/** A comment's Markdown as one line of plain text (links keep their label). */
+function plainComment(markdown: string): string {
+  return markdown
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^[ \t]*[#>]+[ \t]*/gm, "")
+    .replace(/[*`]+|~~|__/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Items shown at most; the rest is for the Items view. */
@@ -88,11 +115,40 @@ export function commandSearch(
   canReadBoard: (boardId: string) => boolean,
 ): CommandSearchResult {
   const needle = foldText(query.trim());
-  if (needle.length < 2) return { work: [], docs: [], boards: [] };
+  if (needle.length < 2)
+    return { work: [], docs: [], boards: [], comments: [] };
   const me = store.getCurrentUser().id;
 
   const work: CommandSearchResult["work"][number][] = [];
   const boards: CommandSearchResult["boards"][number][] = [];
+  const comments: CommandSearchResult["comments"][number][] = [];
+  const addComment = (
+    comment: {
+      id: string;
+      userId: string;
+      contentMd: string;
+      createdAt: string;
+    },
+    target: Pick<
+      CommandSearchResult["comments"][number],
+      | "targetKind"
+      | "targetId"
+      | "targetKey"
+      | "targetTitle"
+      | "boardId"
+      | "spaceId"
+    >,
+  ) => {
+    const text = plainComment(comment.contentMd);
+    if (!contains(text, needle)) return;
+    comments.push({
+      id: comment.id,
+      authorName: store.getUser(comment.userId)?.name ?? null,
+      snippet: snippet(text, needle, 44, true),
+      createdAt: comment.createdAt,
+      ...target,
+    });
+  };
   for (const board of store.getBoards(workspaceId)) {
     if (board.isArchived || !canReadBoard(board.id)) continue;
     const cards = store
@@ -100,6 +156,18 @@ export function commandSearch(
       .flatMap((list) => store.getCards(list.id))
       .filter((card) => !card.isArchived);
     const tops = cards.filter((card) => !card.parentItemId);
+    for (const card of cards) {
+      for (const comment of store.getCardComments(card.id)) {
+        addComment(comment, {
+          targetKind: "item",
+          targetId: card.id,
+          targetKey: card.itemKey ?? null,
+          targetTitle: card.title,
+          boardId: board.id,
+          spaceId: board.spaceId ?? null,
+        });
+      }
+    }
     const statusColumn = store
       .getColumns(board.id)
       .find((column) => column.fieldType === "status");
@@ -162,6 +230,16 @@ export function commandSearch(
   for (const page of store.getPages(workspaceId)) {
     if (page.spaceId && store.spaces.accessFor(page.spaceId, viewer) === null)
       continue;
+    for (const comment of store.getPageComments(page.id)) {
+      addComment(comment, {
+        targetKind: "page",
+        targetId: page.id,
+        targetKey: null,
+        targetTitle: page.title,
+        boardId: null,
+        spaceId: page.spaceId ?? null,
+      });
+    }
     const titles = [page.title, page.navTitle];
     const titleHit = titles.some((t) => contains(t, needle));
     let match: CommandSearchResult["docs"][number]["match"] | null = titleHit
@@ -207,7 +285,14 @@ export function commandSearch(
       (a.match.kind === "title" ? 0 : 1) - (b.match.kind === "title" ? 0 : 1),
   );
 
-  return { work: work.slice(0, WORK_LIMIT), docs, boards };
+  comments.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  return {
+    work: work.slice(0, WORK_LIMIT),
+    docs,
+    boards,
+    comments: comments.slice(0, COMMENT_LIMIT),
+  };
 }
 
 export type { MockCardRecord };

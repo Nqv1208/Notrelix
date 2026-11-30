@@ -128,6 +128,11 @@ function cardParts(
   const rawKey = card.itemKey?.trim() || null;
   const itemKey = rawKey && /^\d+$/.test(rawKey) ? `#${rawKey}` : rawKey;
   const commentCount = Math.max(card._count?.comments ?? 0, 0);
+  // UC-COL-G14 (artboard Col-Unread-Kanban-Board): comments by someone else the viewer has not read.
+  const unreadCount = Math.min(
+    Math.max(card._count?.unreadComments ?? 0, 0),
+    commentCount,
+  );
   const fileCount = Math.max(card._count?.attachments ?? 0, 0);
   const blockerCount = Math.max(card.openBlockerCount ?? 0, 0);
   const checklist =
@@ -205,6 +210,7 @@ function cardParts(
     hiddenAssignees,
     assigneeLabel,
     commentCount,
+    unreadCount,
     fileCount,
     blockerCount,
     checklist,
@@ -275,6 +281,7 @@ function KanbanCardContent({
     hiddenAssignees,
     assigneeLabel,
     commentCount,
+    unreadCount,
     fileCount,
     blockerCount,
     checklist,
@@ -589,12 +596,30 @@ function KanbanCardContent({
           {commentCount > 0 ? (
             <span
               data-comment-count={commentCount}
-              className="inline-flex shrink-0 items-center gap-0.75 tabular-nums"
+              data-unread-comments={unreadCount > 0 ? unreadCount : undefined}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-0.75 tabular-nums",
+                unreadCount > 0 && "font-semibold text-primary",
+              )}
             >
-              <MessageCircle aria-hidden="true" className="size-3.25" />
+              <span className="relative inline-flex">
+                <MessageCircle aria-hidden="true" className="size-3.25" />
+                {unreadCount > 0 ? (
+                  <span
+                    aria-hidden="true"
+                    data-unread-dot=""
+                    className="absolute -top-0.5 -right-0.75 size-1.75 rounded-full bg-primary ring-[1.5px] ring-card"
+                  />
+                ) : null}
+              </span>
               <span aria-hidden="true">{countText(commentCount, copy)}</span>
               <span className="sr-only">
-                {fillCopy(copy.commentCount, { count: commentCount })}
+                {unreadCount > 0
+                  ? fillCopy(copy.commentCountUnread, {
+                      count: commentCount,
+                      unread: unreadCount,
+                    })
+                  : fillCopy(copy.commentCount, { count: commentCount })}
               </span>
             </span>
           ) : null}

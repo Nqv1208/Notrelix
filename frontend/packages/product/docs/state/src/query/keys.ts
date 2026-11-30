@@ -30,6 +30,8 @@ export const docsQueryKeys = {
     ),
   comments: (workspaceId: string, pageId: string) =>
     workspaceQueryKey(workspaceId, "documents", "comments", pageId),
+  commentReadState: (workspaceId: string, pageId: string) =>
+    workspaceQueryKey(workspaceId, "documents", "comment-read-state", pageId),
   history: (workspaceId: string, pageId: string) =>
     workspaceQueryKey(workspaceId, "documents", "history", pageId),
   activity: (workspaceId: string, pageId: string, page: number) =>
@@ -54,4 +56,6 @@ export const docsQueryKeys = {
     workspaceQueryKey(workspaceId, "documents", "search", query),
   favorites: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "documents", "favorites"),
+  following: (workspaceId: string, pageId: string) =>
+    workspaceQueryKey(workspaceId, "documents", "following", pageId),
 } as const;

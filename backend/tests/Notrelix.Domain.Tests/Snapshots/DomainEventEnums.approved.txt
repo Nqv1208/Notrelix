@@ -69,9 +69,6 @@ Notrelix.Domain.Documents.Blocks.BlockType|System.Int32|Table|15
 Notrelix.Domain.Documents.Blocks.BlockType|System.Int32|Callout|16
 Notrelix.Domain.Documents.Blocks.BlockType|System.Int32|PageReference|17
 Notrelix.Domain.Documents.Blocks.BlockType|System.Int32|TableOfContents|18
-Notrelix.Domain.Documents.ResourceLinks.LinkType|System.Int32|Internal|0
-Notrelix.Domain.Documents.ResourceLinks.LinkType|System.Int32|External|1
-Notrelix.Domain.Documents.ResourceLinks.LinkType|System.Int32|Backlink|2
 Notrelix.Domain.Governance.Permissions.PermissionLevel|System.Int32|None|0
 Notrelix.Domain.Governance.Permissions.PermissionLevel|System.Int32|Viewer|1
 Notrelix.Domain.Governance.Permissions.PermissionLevel|System.Int32|Commenter|2

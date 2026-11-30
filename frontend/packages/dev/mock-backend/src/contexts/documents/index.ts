@@ -10,6 +10,9 @@ import { historyOperations } from "./history.handlers";
 import { pageExtrasOperations } from "./page-extras.handlers";
 import { pageAttachmentsOperations } from "./page-attachments.handlers";
 import { versionsOperations } from "./versions.handlers";
+import { pageFollowingOperations } from "./page-following.handlers";
+import { pageActivityOperations } from "./page-activity.handlers";
+import { pageReadStateOperations } from "./page-read-state.handlers";
 
 export {
   pagesOperations,
@@ -19,6 +22,9 @@ export {
   pageExtrasOperations,
   pageAttachmentsOperations,
   versionsOperations,
+  pageFollowingOperations,
+  pageActivityOperations,
+  pageReadStateOperations,
 };
 
 export const documentsOperations = [
@@ -29,4 +35,7 @@ export const documentsOperations = [
   ...pageExtrasOperations,
   ...pageAttachmentsOperations,
   ...versionsOperations,
+  ...pageFollowingOperations,
+  ...pageActivityOperations,
+  ...pageReadStateOperations,
 ];

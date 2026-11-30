@@ -42,6 +42,7 @@ export type {
   UpdatePagePayload,
   CommentAnchor,
   PageComment,
+  PageCommentReaction,
   CreateCommentPayload,
   PageTreeNode,
   SearchResult,
@@ -58,6 +59,7 @@ export type {
 
 export {
   COMMENT_ANCHOR_MAX_QUOTE,
+  COMMENT_REACTION_PALETTE,
   resolveCommentAnchor,
 } from "./types/comment";
 
@@ -71,6 +73,7 @@ export {
   clampImageWidth,
   fileExtension,
   formatFileSize,
+  isWebUrl,
   isPageImage,
   refusePageFile,
   sanitizeCaptionRuns,
@@ -122,6 +125,19 @@ export type {
   BlockDraft,
   BlockDraftPatch,
 } from "./types/block-content";
+export {
+  comparableText,
+  compareVersions,
+  diffWords,
+} from "./types/version-compare";
+export type {
+  CompareRow,
+  ComparedSide,
+  ComparedVersion,
+  VersionComparison,
+  WordChange,
+  WordPart,
+} from "./types/version-compare";
 
 export {
   MAX_IMPORT_BLOCKS,

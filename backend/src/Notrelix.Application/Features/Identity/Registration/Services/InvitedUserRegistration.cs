@@ -62,7 +62,7 @@ public sealed class InvitedUserRegistrationActions : IInvitedUserRegistrationAct
             await _registrationScope.EnterAsync(user.Id, cancellationToken);
         _identityContext.Users.Add(user);
 
-        var accountName = $"{name.Trim()}'s Account";
+        var accountName = PersonalAccountName.For(name);
         var provisioning = await _provisioningActions.ProvisionPersonalAccountAsync(
             user.Id,
             name,
@@ -91,5 +91,15 @@ public sealed class InvitedUserRegistrationActions : IInvitedUserRegistrationAct
             session.AccessToken!,
             session.RefreshToken!,
             session.ExpiresAt!.Value);
+    }
+
+    public async Task<bool> ConfirmEmailAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var user = await _identityContext.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null)
+            return false;
+
+        user.ConfirmEmail(userId, now);
+        return true;
     }
 }

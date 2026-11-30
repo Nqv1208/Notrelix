@@ -181,12 +181,18 @@ export const endpoints = {
     list: (workspaceId: string) => `/workspaces/${workspaceId}/pages`,
     tree: (workspaceId: string) => `/workspaces/${workspaceId}/pages/tree`,
     detail: (pageId: string) => `/pages/${pageId}`,
+    // Collaboration.Watchers.GetPageFollowing / FollowPage / UnfollowPage.
+    following: (pageId: string) => `/pages/${pageId}/following`,
+    // Collaboration.ReadStates.GetPageReadState / MarkPageCommentsRead (UC-COL-G14).
+    readState: (pageId: string) => `/pages/${pageId}/read-state`,
     duplicate: (workspaceId: string, pageId: string) =>
       `/workspaces/${workspaceId}/pages/${pageId}/duplicate`,
     breadcrumb: (pageId: string) => `/pages/${pageId}/breadcrumb`,
     blocks: (pageId: string) => `/pages/${pageId}/blocks`,
     comments: (pageId: string) => `/pages/${pageId}/comments`,
     commentsPage: (pageId: string) => `/pages/${pageId}/comments/page`,
+    mentionSuggestions: (pageId: string) =>
+      `/pages/${pageId}/mention-suggestions`,
     history: (pageId: string) => `/pages/${pageId}/history`,
     activity: (pageId: string) => `/pages/${pageId}/activity`,
     search: (workspaceId: string) => `/workspaces/${workspaceId}/pages/search`,
@@ -559,6 +565,8 @@ export const endpoints = {
     unlinkPage: (itemId: string, pageId: string) =>
       `/board-items/${itemId}/link-page/${pageId}`,
     linkedPages: (itemId: string) => `/board-items/${itemId}/linked-pages`,
+    // Collaboration.ReadStates.GetBoardItemReadState / MarkBoardItemCommentsRead (UC-COL-G14).
+    readState: (itemId: string) => `/board-items/${itemId}/read-state`,
     duplicate: (itemId: string) => `/board-items/${itemId}/duplicate`,
     archive: (itemId: string) => `/board-items/${itemId}/archive`,
     unarchive: (itemId: string) => `/board-items/${itemId}/unarchive`,
@@ -585,7 +593,11 @@ export const endpoints = {
       `/board-items/${itemId}/values/${fieldId}`,
     comments: (itemId: string) => `/board-items/${itemId}/comments`,
     commentsPage: (itemId: string) => `/board-items/${itemId}/comments/page`,
+    mentionSuggestions: (itemId: string) =>
+      `/board-items/${itemId}/mention-suggestions`,
     attachments: (itemId: string) => `/board-items/${itemId}/attachments`,
+    attachment: (itemId: string, attachmentId: string) =>
+      `/board-items/${itemId}/attachments/${attachmentId}`,
     attachmentFiles: (itemId: string) =>
       `/board-items/${itemId}/attachments/files`,
     attachmentContent: (itemId: string, attachmentId: string) =>

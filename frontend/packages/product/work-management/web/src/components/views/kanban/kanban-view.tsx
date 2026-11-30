@@ -34,6 +34,8 @@ import {
   useCard,
   useCardActivity,
   useCardComments,
+  useItemCommentReadState,
+  cardFilesFailure,
   useCardFiles,
   useChecklistWrites,
   useItemApprovals,
@@ -1831,6 +1833,13 @@ function KanbanSelectedItemReady({
   const files = useCardFiles(card.id, card.workspaceId);
   const activity = useCardActivity(card.id, card.workspaceId);
   const updates = useCardComments(card.id, card.workspaceId);
+  const commentsReadBoundary = useItemCommentReadState({
+    workspaceId: card.workspaceId,
+    boardId: card.boardId,
+    cardId: card.id,
+    updates: updates.data,
+    updatesLoaded: updates.isSuccess,
+  });
   const checklistWrites = useChecklistWrites(
     card.id,
     card.boardId,
@@ -1881,12 +1890,14 @@ function KanbanSelectedItemReady({
         detailData={{
           files: files.data ?? card.files,
           filesLoading: files.isLoading,
+          filesError: files.isError ? cardFilesFailure(files.error) : null,
           activity: activity.data ?? card.activity,
           activityLoading: activity.isLoading,
           activityFetching: activity.isFetching,
           activityError: activity.isError && activity.data === undefined,
           updates: updates.data ?? card.updates,
           updatesLoading: updates.isLoading,
+          commentsReadBoundary,
           updatesError: updates.isError && updates.data === undefined,
           // One "show more" at the foot of the feed reads the next page of the comments and of the history.
           updatesMore:
@@ -1996,6 +2007,9 @@ function KanbanSelectedItemReady({
           onRefreshUpdates: () => {
             void updates.refetch();
           },
+          onRefreshFiles: () => {
+            void files.refetch();
+          },
           // The promise settles even when the sheet closed meanwhile; per-call mutate callbacks would be dropped.
           onCreateUpdate: (input, options) =>
             void createUpdate.mutateAsync(input).then(
@@ -2011,10 +2025,10 @@ function KanbanSelectedItemReady({
             updateUpdate.mutate({ updateId, body, expectedVersion }),
           onDeleteUpdate: (updateId, expectedVersion) =>
             deleteUpdate.mutate({ updateId, expectedVersion }),
-          onSetUpdateResolved: (updateId, resolved) =>
+          onSetUpdateResolved: (updateId, resolved, expectedVersion) =>
             // mutateAsync: a per-call onError is dropped when another resolve on the same hook starts first.
             setUpdateResolved
-              .mutateAsync({ updateId, resolved })
+              .mutateAsync({ updateId, resolved, expectedVersion })
               .catch((error) =>
                 toast.error(threadRefusalMessage(error, linksCopy.thread)),
               ),

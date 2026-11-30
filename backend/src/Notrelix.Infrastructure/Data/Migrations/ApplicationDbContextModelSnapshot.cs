@@ -213,6 +213,7 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasName("pk_accounts");
 
                     b.HasIndex("Slug")
+                        .IsUnique()
                         .HasDatabaseName("idx_account_slug");
 
                     b.ToTable("accounts", "account");
@@ -4337,6 +4338,13 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("position");
 
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("")
+                        .HasColumnName("search_text");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -4368,6 +4376,13 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasIndex("ParentId")
                         .HasDatabaseName("idx_blocks_parent_id")
                         .HasFilter("parent_id IS NOT NULL");
+
+                    b.HasIndex("SearchText")
+                        .HasDatabaseName("ix_blocks_search_text_trgm")
+                        .HasFilter("deleted_at IS NULL");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("PageId", "Position")
                         .HasDatabaseName("idx_blocks_page_position")
@@ -4482,70 +4497,6 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("pages", "docs");
-                });
-
-            modelBuilder.Entity("Notrelix.Domain.Documents.ResourceLinks.ResourceLink", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("AccountId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("account_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<string>("DeleteReason")
-                        .HasColumnType("text")
-                        .HasColumnName("delete_reason");
-
-                    b.Property<DateTimeOffset?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at");
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("deleted_by");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("link_type");
-
-                    b.Property<DateTimeOffset?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("updated_by");
-
-                    b.Property<long>("Version")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasDefaultValue(1L)
-                        .HasColumnName("version");
-
-                    b.Property<Guid>("WorkspaceId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("workspace_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_resource_links");
-
-                    b.HasIndex("WorkspaceId")
-                        .HasDatabaseName("idx_resource_links_workspace_id");
-
-                    b.ToTable("resource_links", "docs");
                 });
 
             modelBuilder.Entity("Notrelix.Domain.Documents.Templates.PageTemplate", b =>
@@ -12422,6 +12373,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("done_at");
 
+                    b.Property<DateTimeOffset?>("EmailHandledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("email_handled_at");
+
                     b.Property<Guid>("NotificationId")
                         .HasColumnType("uuid")
                         .HasColumnName("notification_id");
@@ -12473,6 +12428,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_notification_recipients");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_notifications_recipients_email_pending")
+                        .HasFilter("email_handled_at IS NULL");
 
                     b.HasIndex("NotificationId")
                         .HasDatabaseName("ix_notifications_recipients_notification");
@@ -14104,6 +14063,53 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasConstraintName("fk_notification_preferences_notification_preference_sets_set_id");
                 });
 
+            modelBuilder.Entity("Notrelix.Domain.Collaboration.Preferences.NotificationPreferenceSet", b =>
+                {
+                    b.OwnsOne("Notrelix.Domain.Collaboration.Preferences.NotificationQuietHours", "QuietHours", b1 =>
+                        {
+                            b1.Property<Guid>("NotificationPreferenceSetId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("Days")
+                                .IsRequired()
+                                .ValueGeneratedOnAdd()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasDefaultValue("weekdays")
+                                .HasColumnName("quiet_hours_days");
+
+                            b1.Property<bool>("Enabled")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("quiet_hours_enabled");
+
+                            b1.Property<TimeOnly>("From")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("time")
+                                .HasColumnName("quiet_hours_from")
+                                .HasDefaultValueSql("'21:00'");
+
+                            b1.Property<TimeOnly>("To")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("time")
+                                .HasColumnName("quiet_hours_to")
+                                .HasDefaultValueSql("'07:00'");
+
+                            b1.HasKey("NotificationPreferenceSetId");
+
+                            b1.ToTable("notification_preference_sets", "notifications");
+
+                            b1.WithOwner()
+                                .HasForeignKey("NotificationPreferenceSetId")
+                                .HasConstraintName("fk_notification_preference_sets_notification_preference_sets_id");
+                        });
+
+                    b.Navigation("QuietHours")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Notrelix.Domain.Collaboration.Reactions.Reaction", b =>
                 {
                     b.OwnsOne("Notrelix.Domain.Collaboration.Reactions.Emoji", "Emoji", b1 =>
@@ -14272,71 +14278,6 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_pages_pages_parent_id");
-                });
-
-            modelBuilder.Entity("Notrelix.Domain.Documents.ResourceLinks.ResourceLink", b =>
-                {
-                    b.OwnsOne("Notrelix.Domain.SharedKernel.ResourceRef", "Source", b1 =>
-                        {
-                            b1.Property<Guid>("ResourceLinkId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("id");
-
-                            b1.Property<string>("Kind")
-                                .IsRequired()
-                                .HasMaxLength(128)
-                                .HasColumnType("character varying(128)")
-                                .HasColumnName("source_type");
-
-                            b1.Property<Guid>("ResourceId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("source_id");
-
-                            b1.HasKey("ResourceLinkId");
-
-                            b1.HasIndex("Kind", "ResourceId")
-                                .HasDatabaseName("idx_resource_links_source");
-
-                            b1.ToTable("resource_links", "docs");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ResourceLinkId")
-                                .HasConstraintName("fk_resource_links_resource_links_id");
-                        });
-
-                    b.OwnsOne("Notrelix.Domain.SharedKernel.ResourceRef", "Target", b1 =>
-                        {
-                            b1.Property<Guid>("ResourceLinkId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("id");
-
-                            b1.Property<string>("Kind")
-                                .IsRequired()
-                                .HasMaxLength(128)
-                                .HasColumnType("character varying(128)")
-                                .HasColumnName("target_type");
-
-                            b1.Property<Guid>("ResourceId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("target_id");
-
-                            b1.HasKey("ResourceLinkId");
-
-                            b1.HasIndex("Kind", "ResourceId")
-                                .HasDatabaseName("idx_resource_links_target");
-
-                            b1.ToTable("resource_links", "docs");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ResourceLinkId")
-                                .HasConstraintName("fk_resource_links_resource_links_id");
-                        });
-
-                    b.Navigation("Source")
-                        .IsRequired();
-
-                    b.Navigation("Target")
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("Notrelix.Domain.Governance.Policies.WorkspacePolicy", b =>

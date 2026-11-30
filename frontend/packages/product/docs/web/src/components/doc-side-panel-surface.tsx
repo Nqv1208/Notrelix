@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import {
   Check,
   CheckSquare,
@@ -13,6 +19,9 @@ import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import {
   isRestrictedTask,
   type DocCommentView,
+  type DocActivityPanel,
+  type DocFilesPanel,
+  type DocMentionPeople,
   type DocPageCallbacks,
   type DocPanelTab,
   type DocRelatedDoc,
@@ -21,6 +30,16 @@ import {
   type DocTocEntry,
 } from "./doc-page-models";
 import { DocAvatar, DocStatusDot } from "./doc-page-ui";
+import { DocReactionBar } from "./doc-reaction-bar";
+import { DocFilesPanelSurface } from "./doc-files-panel-surface";
+import { DocActivityPanelSurface } from "./doc-activity-panel-surface";
+import {
+  CommentMentionList,
+  commentMentionOptions,
+  commentMentionToken,
+  mentionIdsIn,
+  type CommentMentionOption,
+} from "./doc-comment-mention";
 
 export interface DocSidePanelSurfaceProps {
   readonly copy: DocPageCopy;
@@ -33,7 +52,47 @@ export interface DocSidePanelSurfaceProps {
   /** The selected text a comment is being written on, when there is one. */
   readonly pendingQuote?: string | null;
   readonly canComment?: boolean;
+  /** The page's attachments; without it the panel has no Files tab. */
+  readonly files?: DocFilesPanel;
+  /** The page's activity feed (UC-DCT-J08); without it the panel has no Activity tab. */
+  readonly activity?: DocActivityPanel;
+  /** The people "@" offers in a comment field (the host's server read; only people who can view the page); omitted offers none. */
+  readonly mentionPeople?: DocMentionPeople;
+  /**
+   * Where the viewer had read the comments when the page opened (UC-COL-G14):
+   * the "read up to here" line goes above the first thread with something new
+   * from someone else. `null` or absent draws no line.
+   */
+  readonly commentsReadBoundary?: string | null;
+  /** New comments from someone else wait in the Comments tab: its label gets a dot. */
+  readonly commentsUnread?: boolean;
   readonly callbacks?: DocPageCallbacks;
+}
+
+/**
+ * Where the "read up to here" line goes in the oldest-first threads
+ * (UC-COL-G14, artboard Col-Unread-Page-Comments): above the first thread
+ * whose starter or a reply by someone else came after the boundary, with the
+ * number of such comments from there on. Nothing read before, or nothing new:
+ * no line.
+ */
+export function pageReadUpToHere(
+  threads: readonly DocCommentView[],
+  boundary: string | null | undefined,
+): { index: number; unread: number } | null {
+  if (!boundary) return null;
+  const readAt = Date.parse(boundary);
+  const isNew = (comment: DocCommentView) =>
+    !comment.mine && !!comment.at && Date.parse(comment.at) > readAt;
+  let index = -1;
+  let unread = 0;
+  threads.forEach((thread, at) => {
+    const fresh = [thread, ...(thread.replies ?? [])].filter(isNew).length;
+    if (fresh === 0) return;
+    if (index < 0) index = at;
+    unread += fresh;
+  });
+  return index < 0 ? null : { index, unread };
 }
 
 const TAB =
@@ -302,6 +361,15 @@ function CommentRow({
         <p className="mt-0.5 text-nav leading-[1.55] font-normal text-doc-body">
           {comment.body}
         </p>
+        <DocReactionBar
+          copy={copy}
+          reactions={comment.reactions ?? []}
+          onToggle={
+            canComment && callbacks?.onCommentReact
+              ? (emoji, on) => callbacks.onCommentReact?.(comment.id, emoji, on)
+              : undefined
+          }
+        />
         {comment.resolved && onReply ? (
           <span className="mt-1 inline-flex items-center gap-1 text-micro leading-[1.45] font-semibold text-meta-foreground">
             <Check aria-hidden="true" className="size-3" />
@@ -385,10 +453,17 @@ function CommentsPanel({
   copy,
   comments,
   canComment,
+  mentionPeople,
+  commentsReadBoundary,
   callbacks,
 }: Pick<
   DocSidePanelSurfaceProps,
-  "copy" | "comments" | "canComment" | "callbacks"
+  | "copy"
+  | "comments"
+  | "canComment"
+  | "mentionPeople"
+  | "commentsReadBoundary"
+  | "callbacks"
 >) {
   const c = copy.comments;
   const [showResolved, setShowResolved] = useState(false);
@@ -398,6 +473,7 @@ function CommentsPanel({
   const shown = showResolved
     ? comments
     : comments.filter((comment) => !comment.resolved);
+  const readLine = pageReadUpToHere(shown, commentsReadBoundary);
 
   return (
     <div className="flex flex-col gap-3">
@@ -425,46 +501,75 @@ function CommentsPanel({
           </p>
         </div>
       ) : null}
-      {shown.map((comment) => (
-        <div key={comment.id}>
-          <Quote comment={comment} copy={copy} callbacks={callbacks} />
-          <CommentRow
-            comment={comment}
-            copy={copy}
-            canComment={canComment}
-            callbacks={callbacks}
-            confirmingId={confirmingId}
-            setConfirmingId={setConfirmingId}
-            onReply={() => setReplyingId(comment.id)}
-          />
-          {comment.replies?.map((reply) => (
-            <div key={reply.id} className="mt-2 pl-[38px]">
-              <CommentRow
-                comment={reply}
-                copy={copy}
-                canComment={canComment}
-                callbacks={callbacks}
-                confirmingId={confirmingId}
-                setConfirmingId={setConfirmingId}
-              />
-            </div>
-          ))}
-          {replyingId === comment.id && canComment ? (
-            <div className="mt-2 pl-[38px]">
-              <CommentField
-                copy={copy}
-                label={c.reply}
-                placeholder={c.replyPlaceholder}
-                autoFocus
-                onSend={(body) => {
-                  callbacks?.onCommentCreate?.(body, comment.id);
-                  setReplyingId(null);
-                }}
-                onCancel={() => setReplyingId(null)}
-              />
+      {shown.map((comment, index) => (
+        <Fragment key={comment.id}>
+          {index === readLine?.index ? (
+            <div
+              role="separator"
+              aria-label={fillDocCopy(c.readUpToHereLabel, {
+                count: readLine.unread,
+              })}
+              data-read-up-to-here=""
+              className="flex items-center gap-2.5 text-metadata leading-[1.45] font-semibold text-primary before:h-px before:flex-1 before:bg-primary/45 after:h-px after:flex-1 after:bg-primary/45"
+            >
+              {c.readUpToHere}
             </div>
           ) : null}
-        </div>
+          <div>
+            <Quote comment={comment} copy={copy} callbacks={callbacks} />
+            <CommentRow
+              comment={comment}
+              copy={copy}
+              canComment={canComment}
+              callbacks={callbacks}
+              confirmingId={confirmingId}
+              setConfirmingId={setConfirmingId}
+              onReply={() => setReplyingId(comment.id)}
+            />
+            {comment.replies?.map((reply) => (
+              <div key={reply.id} className="mt-2 pl-[38px]">
+                <CommentRow
+                  comment={reply}
+                  copy={copy}
+                  canComment={canComment}
+                  callbacks={callbacks}
+                  confirmingId={confirmingId}
+                  setConfirmingId={setConfirmingId}
+                />
+              </div>
+            ))}
+            {replyingId === comment.id && canComment ? (
+              <div className="mt-2 pl-[38px]">
+                <CommentField
+                  copy={copy}
+                  label={c.reply}
+                  placeholder={c.replyPlaceholder}
+                  autoFocus
+                  people={mentionPeople}
+                  onMentionQuery={callbacks?.onCommentMentionQuery}
+                  onSend={(body, mentionIds, mentionTeamIds) => {
+                    if (mentionTeamIds.length > 0)
+                      callbacks?.onCommentCreate?.(
+                        body,
+                        comment.id,
+                        mentionIds,
+                        mentionTeamIds,
+                      );
+                    else if (mentionIds.length > 0)
+                      callbacks?.onCommentCreate?.(
+                        body,
+                        comment.id,
+                        mentionIds,
+                      );
+                    else callbacks?.onCommentCreate?.(body, comment.id);
+                    setReplyingId(null);
+                  }}
+                  onCancel={() => setReplyingId(null)}
+                />
+              </div>
+            ) : null}
+          </div>
+        </Fragment>
       ))}
     </div>
   );
@@ -477,6 +582,8 @@ function CommentField({
   placeholder,
   autoFocus,
   focusKey,
+  people,
+  onMentionQuery,
   onSend,
   onCancel,
 }: Pick<DocSidePanelSurfaceProps, "copy"> & {
@@ -485,7 +592,15 @@ function CommentField({
   autoFocus?: boolean;
   /** A change moves the focus into the field. */
   focusKey?: unknown;
-  onSend: (body: string) => void;
+  /** Who "@" offers; omitted keeps the field plain. */
+  people?: DocMentionPeople;
+  /** The text after "@" while the list is open, else `null` (the host reads the people for it). */
+  onMentionQuery?: (query: string | null) => void;
+  onSend: (
+    body: string,
+    mentionIds: readonly string[],
+    mentionTeamIds: readonly string[],
+  ) => void;
   onCancel?: () => void;
 }) {
   const c = copy.comments;
@@ -494,15 +609,68 @@ function CommentField({
   useEffect(() => {
     if (autoFocus || focusKey) field.current?.focus();
   }, [autoFocus, focusKey]);
+  const [token, setToken] = useState<ReturnType<
+    typeof commentMentionToken
+  > | null>(null);
+  const [active, setActive] = useState(0);
+  const [mentions, setMentions] = useState<{ id: string; name: string }[]>([]);
+  const [teamMentions, setTeamMentions] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const query = people && token ? token.query : null;
+  // The host's callback may change every render: only a change of the query reports.
+  const report = useRef(onMentionQuery);
+  report.current = onMentionQuery;
+  useEffect(() => {
+    report.current?.(query);
+  }, [query]);
+  useEffect(() => () => report.current?.(null), []);
+  const listOpen = people !== undefined && token !== null;
+  const candidates = commentMentionOptions(people);
+  const activeIndex = Math.min(active, candidates.length - 1);
+  const pick = (option: CommentMentionOption) => {
+    if (!token) return;
+    const picked = option.kind === "team" ? option.team : option.person;
+    setDraft(
+      (current) =>
+        `${current.slice(0, token.from)}@${picked.name} ${current.slice(token.to)}`,
+    );
+    (option.kind === "team" ? setTeamMentions : setMentions)((current) => [
+      ...current,
+      { id: picked.id, name: picked.name },
+    ]);
+    setToken(null);
+    const caret = token.from + picked.name.length + 2;
+    requestAnimationFrame(() => {
+      field.current?.focus();
+      field.current?.setSelectionRange(caret, caret);
+    });
+  };
   const over = draft.length - COMMENT_MAX_LENGTH;
   const send = () => {
     const body = draft.trim();
     if (!body || over > 0) return;
-    onSend(body);
+    onSend(
+      body,
+      mentionIdsIn(body, mentions),
+      mentionIdsIn(body, teamMentions),
+    );
     setDraft("");
+    setMentions([]);
+    setTeamMentions([]);
+    setToken(null);
   };
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="relative flex flex-col gap-1.5">
+      {listOpen && people ? (
+        <CommentMentionList
+          copy={copy}
+          people={people}
+          activeIndex={activeIndex}
+          onPick={pick}
+          onHover={setActive}
+        />
+      ) : null}
       <textarea
         ref={field}
         rows={2}
@@ -510,8 +678,48 @@ function CommentField({
         aria-label={label}
         aria-invalid={over > 0 ? true : undefined}
         placeholder={placeholder}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setToken(
+            commentMentionToken(
+              event.target.value,
+              event.target.selectionStart ?? event.target.value.length,
+            ),
+          );
+          setActive(0);
+        }}
+        onBlur={() => setToken(null)}
         onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+          if (listOpen) {
+            if (
+              candidates.length > 0 &&
+              (event.key === "ArrowDown" || event.key === "ArrowUp")
+            ) {
+              event.preventDefault();
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              setActive(
+                (current) =>
+                  (current + step + candidates.length) % candidates.length,
+              );
+              return;
+            }
+            if (
+              candidates.length > 0 &&
+              ((event.key === "Enter" && !event.shiftKey) ||
+                event.key === "Tab")
+            ) {
+              event.preventDefault();
+              const chosen = candidates[activeIndex];
+              if (chosen) pick(chosen);
+              return;
+            }
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              setToken(null);
+              return;
+            }
+          }
           if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
             send();
@@ -552,10 +760,11 @@ function CommentComposer({
   copy,
   pendingQuote,
   canComment,
+  mentionPeople,
   callbacks,
 }: Pick<
   DocSidePanelSurfaceProps,
-  "copy" | "pendingQuote" | "canComment" | "callbacks"
+  "copy" | "pendingQuote" | "canComment" | "mentionPeople" | "callbacks"
 >) {
   const c = copy.comments;
   return (
@@ -596,7 +805,20 @@ function CommentComposer({
             label={c.compose}
             placeholder={c.composePlaceholder}
             focusKey={pendingQuote}
-            onSend={(body) => callbacks?.onCommentCreate?.(body)}
+            people={mentionPeople}
+            onMentionQuery={callbacks?.onCommentMentionQuery}
+            onSend={(body, mentionIds, mentionTeamIds) =>
+              mentionTeamIds.length > 0
+                ? callbacks?.onCommentCreate?.(
+                    body,
+                    undefined,
+                    mentionIds,
+                    mentionTeamIds,
+                  )
+                : mentionIds.length > 0
+                  ? callbacks?.onCommentCreate?.(body, undefined, mentionIds)
+                  : callbacks?.onCommentCreate?.(body)
+            }
           />
         </>
       )}
@@ -617,19 +839,41 @@ export function DocSidePanelSurface({
   comments,
   pendingQuote,
   canComment = false,
+  files,
+  activity,
+  mentionPeople,
+  commentsReadBoundary,
+  commentsUnread = false,
   callbacks,
 }: DocSidePanelSurfaceProps) {
   const p = copy.panel;
-  const tabs: ReadonlyArray<{ id: DocPanelTab; label: string }> = [
+  const tabs: ReadonlyArray<{
+    id: DocPanelTab;
+    label: string;
+    unread?: boolean;
+  }> = [
     {
       id: "links",
       label: `${p.links} ${tasks.length}`,
     },
+    ...(files
+      ? [
+          {
+            id: "files" as const,
+            label:
+              files.status === "ready"
+                ? `${p.files} ${files.entries.length}`
+                : p.files,
+          },
+        ]
+      : []),
     { id: "toc", label: p.toc },
     {
       id: "comments",
       label: `${p.comments} ${comments.filter((comment) => !comment.resolved).length}`,
+      unread: commentsUnread,
     },
+    ...(activity ? [{ id: "activity" as const, label: p.activity }] : []),
   ];
 
   return (
@@ -649,14 +893,27 @@ export function DocSidePanelSurface({
               type="button"
               role="tab"
               aria-selected={tab === entry.id}
+              aria-label={
+                entry.unread
+                  ? fillDocCopy(copy.comments.unreadTab, { label: entry.label })
+                  : undefined
+              }
               onClick={() => callbacks?.onPanelTab?.(entry.id)}
               className={cn(
                 TAB,
+                "whitespace-nowrap",
                 tab === entry.id &&
                   "border-b-primary font-semibold text-foreground",
               )}
             >
               {entry.label}
+              {entry.unread ? (
+                <span
+                  aria-hidden="true"
+                  data-unread-dot=""
+                  className="ml-[5px] inline-block size-[7px] rounded-full bg-primary align-[1px]"
+                />
+              ) : null}
             </button>
           ))}
         </div>
@@ -680,6 +937,12 @@ export function DocSidePanelSurface({
         {tab === "links" ? (
           <LinksPanel copy={copy} tasks={tasks} relatedDocs={relatedDocs} />
         ) : null}
+        {tab === "files" && files ? (
+          <DocFilesPanelSurface copy={copy} files={files} />
+        ) : null}
+        {tab === "activity" && activity ? (
+          <DocActivityPanelSurface copy={copy} activity={activity} />
+        ) : null}
         {tab === "toc" ? (
           <TocPanel copy={copy} toc={toc} callbacks={callbacks} />
         ) : null}
@@ -688,6 +951,8 @@ export function DocSidePanelSurface({
             copy={copy}
             comments={comments}
             canComment={canComment}
+            mentionPeople={mentionPeople}
+            commentsReadBoundary={commentsReadBoundary}
             callbacks={callbacks}
           />
         ) : null}
@@ -697,6 +962,7 @@ export function DocSidePanelSurface({
           copy={copy}
           pendingQuote={pendingQuote}
           canComment={canComment}
+          mentionPeople={mentionPeople}
           callbacks={callbacks}
         />
       ) : null}

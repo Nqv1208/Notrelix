@@ -40,7 +40,8 @@
       "subscribe": {
         "message": {
           "oneOf": [
-            { "$ref": "#/components/messages/ChatUnreadChanged" }
+            { "$ref": "#/components/messages/ChatUnreadChanged" },
+            { "$ref": "#/components/messages/InboxChanged" }
           ]
         }
       }
@@ -226,6 +227,19 @@
           "required": ["messageId", "change", "attachmentId", "detailsOmitted"]
         }
       },
+      "InboxChanged": {
+        "name": "inbox.changed",
+        "title": "This person's Inbox changed in one Workspace",
+        "description": "Sent on the person's own stream when one of their Inbox entries is created or changes (UC-COL-E02). Notify-only in meaning: the client reads the badge and the Inbox list again over REST.",
+        "x-payloadContract": "inbox.changed.v1",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "workspaceId": { "type": "string", "format": "uuid", "description": "The Workspace whose Inbox changed." }
+          },
+          "required": ["workspaceId"]
+        }
+      },
       "ChatUnreadChanged": {
         "name": "chat.unread.changed",
         "title": "The unread counts of one space changed for this person",
@@ -259,7 +273,7 @@
         "type": "object",
         "description": "A subscribe scope. The kind is the wire value; the stream key is {namespace}:{ResourceKind}:{id N}. channel is ChatChannel (stream chat:Channel:<spaceId>), user is the caller's own per-user stream (stream user:notifications:<userId>).",
         "properties": {
-          "kind": { "type": "string", "enum": ["workspace", "board", "channel", "user"] },
+          "kind": { "type": "string", "enum": ["workspace", "board", "channel", "user", "page"] },
           "id": { "type": "string", "format": "uuid" }
         },
         "required": ["kind", "id"]

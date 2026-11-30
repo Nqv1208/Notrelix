@@ -148,6 +148,7 @@ export type InboxTypeDto =
   | "followed_status"
   | "followed_comment"
   | "followed_assignee"
+  | "comment_reply"
   | "automation"
   | "due_tomorrow"
   | "due_reminder"
@@ -463,6 +464,9 @@ export const homeFeedQueryKey = (workspaceId: string) =>
   workspaceQueryKey(workspaceId, "workspace-feed", "home");
 export const inboxQueryKey = (workspaceId: string) =>
   workspaceQueryKey(workspaceId, "workspace-feed", "inbox");
+/** Unread Inbox entries of the signed-in person per workspace and in total. */
+export const inboxSummaryQueryKey = (accountId: string) =>
+  accountQueryKey(accountId, "workspace-feed", "inbox-summary");
 
 /** Which list of the inbox the page shows: the default one or the done entries. */
 export type InboxListView = "inbox" | "done" | "snoozed";
@@ -506,7 +510,7 @@ export function useInboxSummary() {
   const { api: client } = useAppRuntime();
   const accountId = useAccountId();
   return useQuery({
-    queryKey: accountQueryKey(accountId, "workspace-feed", "inbox-summary"),
+    queryKey: inboxSummaryQueryKey(accountId),
     enabled: Boolean(accountId),
     staleTime: 15_000,
     queryFn: async () =>
@@ -529,6 +533,9 @@ const INBOX_TYPES: Readonly<Record<string, InboxTypeDto>> = {
   "work.item.assignee-added": "followed_assignee",
   "work.item.status-changed": "followed_status",
   "work.item.commented": "followed_comment",
+  // A page the member follows got a comment: the same sentence names the page.
+  "documents.page.commented": "followed_comment",
+  "collaboration.comment.replied": "comment_reply",
   "work.item.automation": "automation",
   "work.item.due-tomorrow": "due_tomorrow",
   "work.item.overdue": "overdue",

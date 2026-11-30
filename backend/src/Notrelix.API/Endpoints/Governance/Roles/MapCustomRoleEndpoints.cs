@@ -7,6 +7,7 @@ using Notrelix.Application.Features.Governance.Roles.Commands.ArchiveCustomRole;
 using Notrelix.Application.Features.Governance.Roles.Commands.AssignCustomRole;
 using Notrelix.Application.Features.Governance.Roles.Commands.RemoveCustomRoleAssignment;
 using Notrelix.Application.Features.Governance.Roles.Queries.GetPermissionCatalog;
+using Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity;
 using Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoles;
 using Notrelix.Application.Features.Governance.Roles.Queries.ListWorkspaceRoles;
 using Notrelix.Application.Features.Governance.Roles.Queries.GetMyEffectiveAccess;
@@ -36,6 +37,13 @@ public static class MapCustomRoleEndpoints
             .WithName("Governance.Roles.List")
             .WithSummary("List the account's custom roles")
             .Produces<CustomRoleListDto>();
+
+        roles.MapAccountGet("/activity", async (DateTimeOffset? before, int? limit, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new ListCustomRoleActivityQuery(before, limit ?? 20), ct)).ToApiResult())
+            .WithName("Governance.Roles.Activity")
+            .WithSummary("The account's custom role changes, newest first (UC-ACC-H19)")
+            .WithDescription("Who created, changed, archived, assigned or removed a custom role, and when. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.")
+            .Produces<CustomRoleActivityPageDto>();
 
         roles.MapAccountPost("/", async (CreateCustomRoleRequest body, ISender sender, CancellationToken ct) =>
                 (await sender.Send(new CreateCustomRoleCommand(

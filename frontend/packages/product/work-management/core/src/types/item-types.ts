@@ -92,7 +92,13 @@ export interface Card {
   computedValues?: Record<string, ComputedValue>;
   /** The items each Relation field links to, by field id. A locked link carries no key and no title. */
   relationLinks?: Record<string, RelationLink[]>;
-  _count: { comments: number; attachments: number; checklistItems: number };
+  _count: {
+    comments: number;
+    /** Comments by someone else after the viewer's read boundary (UC-COL-G14); board reads only. */
+    unreadComments?: number;
+    attachments: number;
+    checklistItems: number;
+  };
   createdAt: string;
   updatedAt?: string;
   /**
@@ -386,21 +392,6 @@ export interface ActivityLogResponseApi {
   total: number;
   page: number;
   pageSize: number;
-}
-
-export interface AttachmentDtoApi {
-  id: string;
-  resourceId: string;
-  filename: string;
-  url: string;
-  sizeBytes: number;
-  contentType: string;
-  source: string;
-  /** "File" or "Link". */
-  kind?: string | null;
-  uploadedBy: string;
-  uploadedByName?: string | null;
-  createdAt: string;
 }
 
 /** The schema change a stale write ran into and who made it: a field the board no longer has, an option it no longer lists, or a field whose type changed. */

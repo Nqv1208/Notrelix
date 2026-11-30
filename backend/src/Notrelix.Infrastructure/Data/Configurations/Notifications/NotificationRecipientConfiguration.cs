@@ -33,6 +33,7 @@ public sealed class NotificationRecipientConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.DoneAt).HasColumnName("done_at");
         builder.Property(x => x.SnoozedUntil).HasColumnName("snoozed_until");
         builder.Property(x => x.RepliedAt).HasColumnName("replied_at");
+        builder.Property(x => x.EmailHandledAt).HasColumnName("email_handled_at");
 
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
@@ -42,5 +43,7 @@ public sealed class NotificationRecipientConfiguration : IEntityTypeConfiguratio
         builder.HasIndex(x => new { x.WorkspaceId, x.RecipientUserId, x.Status, x.CreatedAt }).HasDatabaseName("ix_notifications_recipients_workspace_user_status")
             .IsDescending(false, false, false, true).HasFilter("\"workspace_id\" IS NOT NULL");
         builder.HasIndex(x => x.NotificationId).HasDatabaseName("ix_notifications_recipients_notification");
+        // The rows the notification email job (UC-COL-D13) still has to settle; the job's own migration creates it CONCURRENTLY.
+        builder.HasIndex(x => x.CreatedAt).HasDatabaseName("ix_notifications_recipients_email_pending").HasFilter("email_handled_at IS NULL");
     }
 }

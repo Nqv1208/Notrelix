@@ -45,19 +45,8 @@ public class RemoveReactionCommandHandler : IRequestHandler<RemoveReactionComman
     private async Task<Result> HandleCore(RemoveReactionCommand request, CancellationToken ct)
     {
         var comment = await ReactionCommentLookup.RequireOnItemAsync(_context, request.BoardItemId, request.CommentId, ct);
-        var commentKind = ResourceKind.Create(ReactionCommentLookup.CommentKind);
-        var userId = _currentUser.UserId;
-
         // Removing a reaction the person does not hold removes nothing.
-        var held = await _context.Reactions
-            .Where(r => r.Target.Kind == commentKind && r.Target.ResourceId == comment.Id && r.UserId == userId && r.Emoji.Code == request.Emoji)
-            .ToListAsync(ct);
-        foreach (var reaction in held)
-        {
-            reaction.Remove(_dateTimeProvider.UtcNow);
-            _context.Reactions.Remove(reaction);
-        }
-
+        await ReactionCommentLookup.RemoveAsync(_context, _currentUser.UserId, comment, request.Emoji, _dateTimeProvider.UtcNow, ct);
         return Result.Success();
     }
 }

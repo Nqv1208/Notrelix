@@ -2,6 +2,9 @@ import {
   NOTIFICATION_PREFERENCE_TYPES,
   type Notification,
   type NotificationPreferences,
+  type NotificationQuietHours,
+  DEFAULT_QUIET_HOURS,
+  QUIET_HOURS_DAYS,
 } from "../types/notifications";
 
 export interface NotificationsApiClient {
@@ -122,6 +125,7 @@ export function createNotificationsService(
         readonly inApp?: boolean;
         readonly email?: boolean;
       }[];
+      readonly quietHours?: NotificationQuietHours;
     }): Promise<NotificationPreferences> {
       return toPreferences(
         await api.patch<PreferencesWire>(
@@ -133,7 +137,7 @@ export function createNotificationsService(
   };
 }
 
-/** `NotificationPreferencesDto`: `{ version, rows: [{ type, inApp, email }] }`. */
+/** `NotificationPreferencesDto`: `{ version, rows: [{ type, inApp, email }], quietHours: { enabled, from, to, days } }`. */
 interface PreferencesWire {
   readonly version?: number;
   readonly rows?:
@@ -143,6 +147,12 @@ interface PreferencesWire {
         readonly email?: boolean;
       }[]
     | null;
+  readonly quietHours?: {
+    readonly enabled?: boolean;
+    readonly from?: string | null;
+    readonly to?: string | null;
+    readonly days?: string | null;
+  } | null;
 }
 
 /** The one place the producer's rows are read into the page's model. */
@@ -153,5 +163,16 @@ export function toPreferences(wire: PreferencesWire): NotificationPreferences {
       return [type, { inApp: row?.inApp ?? true, email: row?.email ?? false }];
     }),
   ) as unknown as NotificationPreferences["rows"];
-  return { version: wire.version ?? 0, rows };
+  const quiet = wire.quietHours;
+  const days = QUIET_HOURS_DAYS.find((value) => value === quiet?.days);
+  return {
+    version: wire.version ?? 0,
+    rows,
+    quietHours: {
+      enabled: quiet?.enabled ?? DEFAULT_QUIET_HOURS.enabled,
+      from: quiet?.from ?? DEFAULT_QUIET_HOURS.from,
+      to: quiet?.to ?? DEFAULT_QUIET_HOURS.to,
+      days: days ?? DEFAULT_QUIET_HOURS.days,
+    },
+  };
 }

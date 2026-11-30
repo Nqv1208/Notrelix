@@ -1,8 +1,11 @@
 import {
+  Bell,
+  BellOff,
   Check,
   CircleAlert,
   LoaderCircle,
   MoreHorizontal,
+  Plus,
   PanelRight,
   WifiOff,
 } from "lucide-react";
@@ -180,6 +183,51 @@ export function DocPageBarSurface({
         </button>
       ) : null}
       {headerAction}
+      {callbacks?.onNewSubpage ? (
+        <button
+          type="button"
+          aria-disabled={callbacks.subpagePending || undefined}
+          onClick={
+            callbacks.subpagePending ? undefined : callbacks.onNewSubpage
+          }
+          className={BUTTON}
+        >
+          {callbacks.subpagePending ? (
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-[13px] shrink-0 stroke-[1.8] motion-safe:animate-spin"
+            />
+          ) : (
+            <Plus
+              aria-hidden="true"
+              className="size-[13px] shrink-0 stroke-[1.8]"
+            />
+          )}
+          {callbacks.subpagePending ? h.addingSubpage : h.addSubpage}
+        </button>
+      ) : null}
+      {callbacks?.onToggleFollow ? (
+        <button
+          type="button"
+          aria-pressed={callbacks.following === true}
+          title={callbacks.following ? h.unfollowHint : h.followHint}
+          onClick={callbacks.onToggleFollow}
+          className={BUTTON}
+        >
+          {callbacks.following ? (
+            <BellOff
+              aria-hidden="true"
+              className="size-[13px] shrink-0 stroke-[1.8]"
+            />
+          ) : (
+            <Bell
+              aria-hidden="true"
+              className="size-[13px] shrink-0 stroke-[1.8]"
+            />
+          )}
+          {callbacks.following ? h.following : h.follow}
+        </button>
+      ) : null}
       <button
         type="button"
         aria-haspopup="dialog"

@@ -208,6 +208,8 @@ public class BulkUpdateBoardItemsCommandHandler : IRequestHandler<BulkUpdateBoar
         var others = await _context.BoardItemMembers
             .Where(m => m.ItemId == itemId && (keep == null || m.UserId != keep))
             .ToListAsync(ct);
+        var removedAt = _timeProvider.UtcNow;
+        foreach (var other in others) other.RecordUnassignment(_currentUser.UserId, removedAt);
         _context.BoardItemMembers.RemoveRange(others);
         if (others.Count > 0)
         {

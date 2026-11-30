@@ -405,10 +405,14 @@ public sealed class AccessPolicyEngine : IAccessPolicyEvaluator
                 return AccessDecision.Deny(AccessDecisionKind.NotFound, "Resource not found.");
             }
 
+            // GOV-030 (Lead decision L26): a Guest reads what was shared with them and never comments. Without
+            // explicit access the item does not exist for them; with it they see the item, so the refusal is Forbidden.
             var guest = string.Equals(role, "Guest", StringComparison.Ordinal);
-            if (guest && !facts.HasExplicitResourcePermission)
+            if (guest)
             {
-                return AccessDecision.Deny(AccessDecisionKind.NotFound, "Resource not found.");
+                return facts.HasExplicitResourcePermission
+                    ? AccessDecision.Deny(AccessDecisionKind.Forbidden, "You do not have permission to perform this action.")
+                    : AccessDecision.Deny(AccessDecisionKind.NotFound, "Resource not found.");
             }
 
             if (removedByRole && !facts.HasExplicitResourcePermission)

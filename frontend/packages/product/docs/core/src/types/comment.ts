@@ -29,13 +29,35 @@ export interface PageComment {
   version?: number;
   /** The top-level comment this one answers; absent for a thread starter. */
   parentId?: ID | null;
+  /** Emoji people chose on the comment (UC-COL-A11), palette order. */
+  reactions?: PageCommentReaction[];
 }
+
+/** One emoji on a comment: how many chose it, whether the viewer did, and who. */
+export interface PageCommentReaction {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
+  users: { userId: ID; name: string }[];
+}
+
+/** The six emoji a comment can get; the producer refuses any other. */
+export const COMMENT_REACTION_PALETTE = [
+  "👍",
+  "❤️",
+  "😄",
+  "🎉",
+  "👀",
+  "🚀",
+] as const;
 
 export interface CreateCommentPayload {
   pageId: ID;
   blockId?: ID | null;
   body: string;
   mentionIds?: ID[];
+  /** Teams of the Workspace the comment names (UC-COL-B04). */
+  mentionTeamIds?: ID[];
   /** Answers this comment (a reply joins its top-level thread). */
   parentId?: ID;
   /** Comment on a selection of one block; only for a top-level comment. */

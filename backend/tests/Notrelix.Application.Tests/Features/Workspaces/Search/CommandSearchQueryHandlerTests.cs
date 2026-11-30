@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Collaboration.Public.CommentSearch;
 using Notrelix.Application.Features.Documents.Public.PageSearch;
 using Notrelix.Application.Features.WorkManagement.Public.CommandSearch;
 using Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch;
@@ -12,6 +13,7 @@ public class CommandSearchQueryHandlerTests
     private readonly FakeResourceVisibility _visibility = new();
     private readonly Mock<IWorkSearchFacts> _work = new();
     private readonly Mock<IPageSearchFacts> _pages = new();
+    private readonly Mock<ICommentSearchFacts> _comments = new();
     private readonly Mock<IActorLookupService> _actors = new();
     private readonly Mock<ICurrentRequestContext> _context = new();
     private readonly CommandSearchQueryHandler _handler;
@@ -23,9 +25,11 @@ public class CommandSearchQueryHandlerTests
             .ReturnsAsync(WorkSearchResult.Empty);
         _pages.Setup(p => p.SearchAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
+        _comments.Setup(c => c.SearchAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
         _actors.Setup(a => a.FindManyAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<Guid> ids, CancellationToken _) => ids.Select(id => new ActorSnapshot(id, "Person " + id.ToString("N")[..4], null)).ToList());
-        _handler = new CommandSearchQueryHandler(_visibility, _work.Object, _pages.Object, _actors.Object, _context.Object);
+        _handler = new CommandSearchQueryHandler(_visibility, _work.Object, _pages.Object, _comments.Object, _actors.Object, _context.Object);
     }
 
     private Task<Notrelix.Application.Common.Models.Result<CommandSearchDto>> Run(string? text) =>
@@ -48,6 +52,7 @@ public class CommandSearchQueryHandlerTests
         result.Data.Boards.Should().BeEmpty();
         _work.VerifyNoOtherCalls();
         _pages.VerifyNoOtherCalls();
+        _comments.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -64,6 +69,27 @@ public class CommandSearchQueryHandlerTests
             CommandSearchQueryHandler.WorkLimit, CommandSearchQueryHandler.BoardLimit, It.IsAny<CancellationToken>()), Times.Once);
         _pages.Verify(p => p.SearchAsync(_workspace, It.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == page), "hoa don",
             CommandSearchQueryHandler.DocLimit, It.IsAny<CancellationToken>()), Times.Once);
+        _comments.Verify(c => c.SearchAsync(_workspace, It.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == page),
+            It.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == board), "hoa don", CommandSearchQueryHandler.CommentLimit,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CommentsAreMapped_WithTheAuthorsName_AndOnlyADisclosedSpace_UCCOLG16()
+    {
+        var board = Guid.CreateVersion7();
+        var hiddenSpace = Guid.CreateVersion7();
+        var author = Guid.CreateVersion7();
+        var item = Guid.CreateVersion7();
+        _visibility.Boards.Add(board);
+        _comments.Setup(c => c.SearchAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new CommentSearchHit(Guid.CreateVersion7(), author, "…đối chiếu xong", DateTimeOffset.UtcNow, "item", item, "KT-91", "Công nợ", board, hiddenSpace)]);
+
+        var data = (await Run("doi chieu")).Data!;
+
+        data.Comments.Should().ContainSingle().Which.Should().Match<CommandSearchCommentDto>(c =>
+            c.AuthorName == "Person " + author.ToString("N").Substring(0, 4) && c.Snippet == "…đối chiếu xong" && c.TargetKind == "item"
+            && c.TargetId == item && c.TargetKey == "KT-91" && c.BoardId == board && c.SpaceId == null);
     }
 
     [Fact]
@@ -74,6 +100,7 @@ public class CommandSearchQueryHandlerTests
         result.Data!.Work.Should().BeEmpty();
         _work.VerifyNoOtherCalls();
         _pages.VerifyNoOtherCalls();
+        _comments.VerifyNoOtherCalls();
     }
 
     [Fact]

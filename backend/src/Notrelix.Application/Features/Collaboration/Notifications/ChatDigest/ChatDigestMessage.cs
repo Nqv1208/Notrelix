@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.Net;
 using System.Text;
 using Notrelix.Application.Features.Collaboration.Public.Notifications;
+using static Notrelix.Application.Common.Email.EmailBlocks;
 
 namespace Notrelix.Application.Features.Collaboration.Notifications.ChatDigest;
 
@@ -28,29 +28,25 @@ public static class ChatDigestMessage
         var text = new StringBuilder();
         var html = new StringBuilder();
         text.AppendLine(words.Intro).AppendLine();
-        html.Append("<p>").Append(WebUtility.HtmlEncode(words.Intro)).Append("</p><ul>");
+        html.Append(Preheader(words.Intro)).Append(Heading(subject)).Append(Paragraph(words.Intro));
         foreach (var line in lines)
         {
             var where = line.SpaceName is { Length: > 0 } name ? "#" + name : words.Conversation;
             var excerpt = NotificationExcerpt.From(line.Excerpt) ?? words.NoExcerpt;
             var reason = words.Reason(line.Reason);
             text.Append("- ").Append(where).Append(" (").Append(reason).Append("): ").AppendLine(excerpt).Append("  ").AppendLine(line.Url);
-            html.Append("<li><strong>").Append(WebUtility.HtmlEncode(where)).Append("</strong> (").Append(WebUtility.HtmlEncode(reason)).Append(") ")
-                .Append(WebUtility.HtmlEncode(excerpt)).Append(" <a href=\"").Append(WebUtility.HtmlEncode(line.Url)).Append("\">")
-                .Append(WebUtility.HtmlEncode(words.Open)).Append("</a></li>");
+            html.Append(Item(where, reason, excerpt, words.Open, line.Url));
         }
 
-        html.Append("</ul>");
         if (more > 0)
         {
             var moreText = string.Format(CultureInfo.InvariantCulture, words.More, more);
             text.AppendLine().AppendLine(moreText);
-            html.Append("<p>").Append(WebUtility.HtmlEncode(moreText)).Append("</p>");
+            html.Append(Paragraph(moreText));
         }
 
         text.AppendLine().Append(words.Settings).Append(' ').AppendLine(settingsUrl);
-        html.Append("<p>").Append(WebUtility.HtmlEncode(words.Settings)).Append(" <a href=\"").Append(WebUtility.HtmlEncode(settingsUrl)).Append("\">")
-            .Append(WebUtility.HtmlEncode(settingsUrl)).Append("</a></p>");
+        html.Append(Divider()).Append(SmallPrintHtml($"{Encode(words.Settings)} {Link(settingsUrl, settingsUrl)}"));
 
         return new ChatDigestEmail(subject, html.ToString(), text.ToString());
     }

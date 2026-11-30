@@ -26,6 +26,7 @@ import {
   docsPageScreenTrashScenario,
   docsPageScreenVersionsScenario,
 } from "../../verification/docs-ui-fixtures";
+import { DocReactionBar } from "../doc-reaction-bar";
 import {
   DocArticleSurface,
   DocPageBarSurface,
@@ -238,6 +239,88 @@ describe("docs web pure surfaces", () => {
     ).toBeTruthy();
   });
 
+  it("shows Follow, then Following once the viewer follows the page, and routes the toggle (UC-COL-B17)", () => {
+    const onToggleFollow = vi.fn();
+    const { rerender } = renderPureUi(
+      <DocPageBarSurface
+        copy={docsCopy}
+        header={HEADER}
+        saveState="saved"
+        callbacks={{ following: false, onToggleFollow }}
+      />,
+    );
+    const follow = screen.getByRole("button", { name: docsCopy.header.follow });
+    expect(follow.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(follow);
+    expect(onToggleFollow).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <DocPageBarSurface
+        copy={docsCopy}
+        header={HEADER}
+        saveState="saved"
+        callbacks={{ following: true, onToggleFollow }}
+      />,
+    );
+    expect(
+      screen
+        .getByRole("button", { name: docsCopy.header.following })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("hides the follow toggle when the host cannot follow", () => {
+    renderPureUi(
+      <DocPageBarSurface copy={docsCopy} header={HEADER} saveState="saved" />,
+    );
+    expect(
+      screen.queryByRole("button", { name: docsCopy.header.follow }),
+    ).toBeNull();
+  });
+
+  it("shows a comment's reaction chips, toggles the viewer's own and picks from the palette (UC-COL-A11)", () => {
+    const onToggle = vi.fn();
+    renderPureUi(
+      <DocReactionBar
+        copy={docsCopy}
+        reactions={[
+          { emoji: "🎉", count: 2, mine: true, names: ["An", "Bình"] },
+          { emoji: "👀", count: 1, mine: false, names: ["Bình"] },
+        ]}
+        onToggle={onToggle}
+      />,
+    );
+    const mine = screen.getByRole("button", {
+      name: "🎉 2, " + docsCopy.comments.reactionMine.split(", ")[1],
+    });
+    expect(mine.getAttribute("aria-pressed")).toBe("true");
+    expect(mine.getAttribute("title")).toBe("An, Bình");
+    fireEvent.click(mine);
+    expect(onToggle).toHaveBeenLastCalledWith("🎉", false);
+    fireEvent.click(screen.getByRole("button", { name: "👀 1" }));
+    expect(onToggle).toHaveBeenLastCalledWith("👀", true);
+    expect(
+      screen.getByRole("button", { name: docsCopy.comments.addReaction }),
+    ).toBeTruthy();
+  });
+
+  it("keeps a reader's chips inert and offers no palette", () => {
+    renderPureUi(
+      <DocReactionBar
+        copy={docsCopy}
+        reactions={[{ emoji: "👍", count: 1, mine: false, names: ["An"] }]}
+      />,
+    );
+    expect(
+      screen
+        .getByRole("button", { name: "👍 1" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    expect(
+      screen.queryByRole("button", { name: docsCopy.comments.addReaction }),
+    ).toBeNull();
+  });
+
   it("FUI[docs.page.bar:actions] routes retry and share through callbacks and states the unavailable actions", () => {
     const onSaveRetry = vi.fn();
     const onOpenShare = vi.fn();
@@ -351,6 +434,46 @@ describe("docs web pure surfaces", () => {
       />,
     );
     expect(screen.queryByRole("button", { name: "Discuss" })).toBeNull();
+  });
+
+  it("FUI[docs.page.bar:add-subpage] adds a subpage from the header, waits while it is added, and is absent when the viewer cannot edit", () => {
+    const onNewSubpage = vi.fn();
+    const ready = renderPureUi(
+      <DocPageBarSurface
+        copy={docsCopy}
+        header={HEADER}
+        saveState="saved"
+        callbacks={{ onNewSubpage }}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: docsCopy.header.addSubpage }),
+    );
+    expect(onNewSubpage).toHaveBeenCalledTimes(1);
+    ready.unmount();
+
+    const busy = renderPureUi(
+      <DocPageBarSurface
+        copy={docsCopy}
+        header={HEADER}
+        saveState="saved"
+        callbacks={{ onNewSubpage, subpagePending: true }}
+      />,
+    );
+    const waiting = screen.getByRole("button", {
+      name: docsCopy.header.addingSubpage,
+    });
+    expect(waiting.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(waiting);
+    expect(onNewSubpage).toHaveBeenCalledTimes(1);
+    busy.unmount();
+
+    renderPureUi(
+      <DocPageBarSurface copy={docsCopy} header={HEADER} saveState="saved" />,
+    );
+    expect(
+      screen.queryByRole("button", { name: docsCopy.header.addSubpage }),
+    ).toBeNull();
   });
 
   it("FUI[docs.page.bar:saving] shows a spinner while saving and a check only once saved", () => {

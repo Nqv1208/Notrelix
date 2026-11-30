@@ -1031,6 +1031,94 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: true,
   },
   {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createCommentApi",
+    consumerFile: "frontend/packages/product/docs/state/src/api/comment.api.ts",
+    capability: "Collaboration.Comments.AddPageCommentReaction",
+    operationId: "Collaboration.Comments.AddPageCommentReaction",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createCommentApi",
+    consumerFile: "frontend/packages/product/docs/state/src/api/comment.api.ts",
+    capability: "Collaboration.Comments.RemovePageCommentReaction",
+    operationId: "Collaboration.Comments.RemovePageCommentReaction",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageFollowingApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-following.api.ts",
+    capability: "Collaboration.Watchers.GetPageFollowing",
+    operationId: "Collaboration.Watchers.GetPageFollowing",
+    mutation: false,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageFollowingApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-following.api.ts",
+    capability: "Collaboration.Watchers.FollowPage",
+    operationId: "Collaboration.Watchers.FollowPage",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageFollowingApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-following.api.ts",
+    capability: "Collaboration.Watchers.UnfollowPage",
+    operationId: "Collaboration.Watchers.UnfollowPage",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageReadStateApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-read-state.api.ts",
+    capability: "Collaboration.ReadStates.GetPageReadState",
+    operationId: "Collaboration.ReadStates.GetPageReadState",
+    mutation: false,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageReadStateApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-read-state.api.ts",
+    capability: "Collaboration.ReadStates.MarkPageCommentsRead",
+    operationId: "Collaboration.ReadStates.MarkPageCommentsRead",
+    mutation: true,
+  },
+  {
+    context: "WorkManagement",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createItemReadStateApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/item-read-state.api.ts",
+    capability: "Collaboration.ReadStates.GetBoardItemReadState",
+    operationId: "Collaboration.ReadStates.GetBoardItemReadState",
+    mutation: false,
+  },
+  {
+    context: "WorkManagement",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createItemReadStateApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/item-read-state.api.ts",
+    capability: "Collaboration.ReadStates.MarkBoardItemCommentsRead",
+    operationId: "Collaboration.ReadStates.MarkBoardItemCommentsRead",
+    mutation: true,
+  },
+  {
     context: "Workspace",
     classification: "COMPATIBILITY_GAP_MOCKED",
     consumerSymbol: "useRemindOwner",
@@ -2113,6 +2201,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/packages/product/docs/state/src/api/attachment.api.ts",
     capability: "Collaboration.PageAttachments.UploadFile",
     operationId: "Collaboration.PageAttachments.UploadFile",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAttachmentApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/attachment.api.ts",
+    capability: "Collaboration.PageAttachments.Create",
+    operationId: "Collaboration.PageAttachments.Create",
     mutation: true,
   },
   {
@@ -3655,6 +3753,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerFile: "frontend/packages/product/docs/state/src/api/history.api.ts",
     capability: "Documents.Pages.GetPageHistory",
     operationId: "Documents.Pages.GetPageHistory",
+    mutation: false,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createUsePageActivity",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/query/hooks/use-page-activity.ts",
+    capability: "Documents.Pages.GetPageActivity",
+    operationId: "Documents.Pages.GetPageActivity",
     mutation: false,
   },
   {
@@ -5433,6 +5541,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     capability:
       "The company provider's way back (a redirect the browser follows; the mock plays it)",
     operationId: "Identity.Auth.Sso.Callback",
+    mutation: false,
+  },
+  {
+    context: "Collaboration",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createMentionService",
+    consumerFile:
+      "frontend/packages/features/collaboration/src/core/api/mention.service.ts",
+    capability: "Suggest people to mention on a page",
+    operationId: "Collaboration.Mentions.GetPageMentionSuggestions",
+    mutation: false,
+  },
+  {
+    context: "Collaboration",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createMentionService",
+    consumerFile:
+      "frontend/packages/features/collaboration/src/core/api/mention.service.ts",
+    capability: "Suggest people to mention on a board item",
+    operationId: "Collaboration.Mentions.GetBoardItemMentionSuggestions",
     mutation: false,
   },
 ];

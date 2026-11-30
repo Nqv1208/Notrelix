@@ -11,4 +11,6 @@ public sealed record CollaborationResourceSummaryFact(
     Guid ResourceId,
     string ResourceKind,
     int CommentCount,
-    int AttachmentCount);
+    int AttachmentCount,
+    // Live comments by someone else after the calling person's read boundary (UC-COL-G14); 0 without a person.
+    int UnreadCommentCount = 0);

@@ -84,7 +84,7 @@ public class Attachment : SoftDeletableAggregateRoot, IWorkspaceScoped
         };
 
         attachment.SetAuditOnCreate(createdBy, createdAt);
-        attachment.RaiseDomainEvent(new AttachmentCreatedDomainEvent(accountId, workspaceId, attachment.Id, target, createdAt));
+        attachment.RaiseDomainEvent(new AttachmentCreatedDomainEvent(accountId, workspaceId, attachment.Id, target, createdAt, createdBy));
         return attachment;
     }
 

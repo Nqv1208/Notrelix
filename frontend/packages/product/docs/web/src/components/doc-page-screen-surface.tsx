@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
-import type { BlockType } from "@notrelix/docs-core";
-import { Button, NotFoundState, Skeleton } from "@notrelix/ui-web";
+import type { BlockType, VersionComparison } from "@notrelix/docs-core";
+import { Button, NotFoundState, Skeleton, cn } from "@notrelix/ui-web";
 import type { DocPageCopy } from "./doc-page.copy";
 import {
   DocArticleSurface,
@@ -23,7 +23,7 @@ import type {
   DocCommentView,
   DocConvertView,
   DocMarkTargets,
-  DocPerson,
+  DocMentionPeople,
   DocPickerPageView,
   DocMovePageView,
   DocTrashConfirmView,
@@ -34,6 +34,8 @@ import type {
   DocPickerBoardView,
   DocRecoveryView,
   DocPanelTab,
+  DocActivityPanel,
+  DocFilesPanel,
   DocRelatedDoc,
   DocSaveState,
   DocShareView,
@@ -71,7 +73,9 @@ import {
 import {
   DocVersionBarSurface,
   DocVersionPanelSurface,
+  type DocVersionPanelCompare,
 } from "./doc-versions-surface";
+import { DocVersionCompareSurface } from "./doc-version-compare-surface";
 
 export interface DocVersionsState {
   readonly list: readonly DocVersionView[];
@@ -87,6 +91,24 @@ export interface DocVersionsState {
   /** The list read: `loading` and `error` replace the entries. */
   readonly status?: "ready" | "loading" | "error";
   readonly onRetry?: () => void;
+  /** Compare two entries (UC-DCT-J07): the panel's picking, then the comparison in the page area. */
+  readonly compare?: DocVersionsCompareState;
+}
+
+export interface DocVersionsCompareState extends DocVersionPanelCompare {
+  /** Whether the comparison replaces the page area. */
+  readonly showing: boolean;
+  readonly older?: DocVersionView;
+  readonly newer?: DocVersionView;
+  readonly status: "loading" | "error" | "ready";
+  /** The entry that could not be read. */
+  readonly failedNumber?: number;
+  readonly comparison: VersionComparison | null;
+  readonly changesOnly: boolean;
+  readonly onChangesOnlyChange: (value: boolean) => void;
+  readonly onClose: () => void;
+  readonly onRetry: () => void;
+  readonly taskLabel?: (taskId: string) => string;
 }
 
 export interface DocPageScreenSurfaceProps {
@@ -108,12 +130,22 @@ export interface DocPageScreenSurfaceProps {
   /** The selected text a comment is being written on. */
   readonly pendingQuote?: string | null;
   readonly panelTab: DocPanelTab;
+  /** The page's attachments for the side panel's Files tab. */
+  readonly files?: DocFilesPanel;
+  /** The page's activity feed for the side panel's Activity tab. */
+  readonly activity?: DocActivityPanel;
   /** Whether the side panel shows; the host owns and remembers it. */
   readonly panelOpen?: boolean;
   readonly overlay: DocOverlay;
   readonly mentionTasks: readonly DocTaskRef[];
   /** Members the typed "@" may mention. */
-  readonly mentionPeople?: readonly DocPerson[];
+  readonly mentionPeople?: DocMentionPeople;
+  /** Members "@" may mention in a comment field of the side panel. */
+  readonly commentMentionPeople?: DocMentionPeople;
+  /** Where the viewer had read the comments when the page opened (UC-COL-G14). */
+  readonly commentsReadBoundary?: string | null;
+  /** New comments from someone else wait in the Comments tab. */
+  readonly commentsUnread?: boolean;
   /** Where mention chips and page references in the text lead. */
   readonly markTargets?: DocMarkTargets;
   readonly blockTypes?: readonly BlockType[];
@@ -251,10 +283,15 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
     comments,
     pendingQuote,
     panelTab,
+    files,
+    activity,
     panelOpen = true,
     overlay,
     mentionTasks,
     mentionPeople,
+    commentMentionPeople,
+    commentsReadBoundary,
+    commentsUnread,
     markTargets,
     blockTypes,
     toolbar = DEFAULT_TOOLBAR_CURRENT,
@@ -309,9 +346,19 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
   }, [tocIds]);
 
   const viewing =
-    versions && versions.selectedId
+    !versions?.compare?.showing && versions && versions.selectedId
       ? (versions.list.find((entry) => entry.id === versions.selectedId) ??
         null)
+      : null;
+  // The comparison takes the page area once both entries are known.
+  const compareState = versions?.compare;
+  const comparing =
+    compareState?.showing && compareState.older && compareState.newer
+      ? {
+          ...compareState,
+          older: compareState.older,
+          newer: compareState.newer,
+        }
       : null;
   const shareOpen = overlay.kind === "share" && share !== undefined;
   const dialogOpen =
@@ -383,17 +430,20 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
             {copy.menubar.view.exitFocus}
           </button>
         ) : (
-          <DocPageBarSurface
-            copy={copy}
-            header={header}
-            saveState={saveState}
-            stats={stats}
-            headerAction={headerAction}
-            shareOpen={shareOpen}
-            canShare={share !== undefined}
-            panelOpen={versions ? undefined : panelOpen}
-            callbacks={callbacks}
-          />
+          // On a phone the comparison has its own bar with a way back (artboard Doc-Version-Compare-M).
+          <div className={cn("contents", comparing && "max-sm:hidden")}>
+            <DocPageBarSurface
+              copy={copy}
+              header={header}
+              saveState={saveState}
+              stats={stats}
+              headerAction={headerAction}
+              shareOpen={shareOpen}
+              canShare={share !== undefined}
+              panelOpen={versions ? undefined : panelOpen}
+              callbacks={callbacks}
+            />
+          </div>
         )}
         {focusMode || versions ? null : (
           <DocToolbarSurface
@@ -421,9 +471,27 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
           />
         )}
         <div className="relative flex min-h-0 flex-1">
+          {comparing ? (
+            <DocVersionCompareSurface
+              copy={copy}
+              older={comparing.older}
+              newer={comparing.newer}
+              status={comparing.status}
+              failedNumber={comparing.failedNumber}
+              comparison={comparing.comparison}
+              changesOnly={comparing.changesOnly}
+              onChangesOnlyChange={comparing.onChangesOnlyChange}
+              onClose={comparing.onClose}
+              onRetry={comparing.onRetry}
+              taskLabel={comparing.taskLabel}
+            />
+          ) : null}
           <div
             ref={scroller}
-            className="flex min-w-0 flex-1 justify-center overflow-auto px-8 pt-9 pb-16"
+            className={cn(
+              "flex min-w-0 flex-1 justify-center overflow-auto px-8 pt-9 pb-16",
+              comparing && "hidden",
+            )}
           >
             {viewing && versions?.snapshotStatus === "loading" ? (
               <p
@@ -460,6 +528,8 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
               onNamedOnlyChange={versions.onNamedOnlyChange}
               status={versions.status}
               onRetry={versions.onRetry}
+              compare={versions.compare}
+              besideComparison={comparing !== null}
               callbacks={callbacks}
             />
           ) : panelOpen && !focusMode ? (
@@ -475,6 +545,11 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
               comments={comments}
               pendingQuote={pendingQuote}
               canComment={canComment && !readOnly}
+              files={files}
+              activity={activity}
+              mentionPeople={commentMentionPeople}
+              commentsReadBoundary={commentsReadBoundary}
+              commentsUnread={commentsUnread}
               callbacks={callbacks}
             />
           ) : null}

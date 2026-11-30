@@ -5,6 +5,11 @@ import {
   notFound,
   type MockHttpResult,
 } from "../../transport/create-response";
+import {
+  PAGE_REACTION_PALETTE,
+  pageCommentReactions,
+  setPageCommentReaction,
+} from "./page-comment-reactions";
 type CommentDtoApi = any;
 
 export const commentsOperations = [
@@ -32,6 +37,7 @@ export const commentsOperations = [
           isEdited: !!c.updatedAt,
           resolvedAt: c.resolvedAt ?? null,
           anchor: c.anchor ?? null,
+          reactions: pageCommentReactions(store, c.id),
         })),
       );
     },
@@ -66,6 +72,7 @@ export const commentsOperations = [
           isEdited: !!c.updatedAt,
           resolvedAt: c.resolvedAt ?? null,
           anchor: c.anchor ?? null,
+          reactions: pageCommentReactions(store, c.id),
         })),
         nextCursor: null,
       });
@@ -79,6 +86,7 @@ export const commentsOperations = [
     {
       contentMd?: string | null;
       parentCommentId?: string | null;
+      mentionedUserIds?: string[] | null;
       anchor?: {
         blockId: string;
         quote: string;
@@ -131,6 +139,7 @@ export const commentsOperations = [
         data.contentMd ?? "",
         undefined,
         anchor,
+        data.mentionedUserIds ?? undefined,
       );
       return created<string>(comment.id);
     },
@@ -171,4 +180,53 @@ export const commentsOperations = [
       return ok<void>(undefined);
     },
   }),
+  // ─── PUT / DELETE /pages/:pageId/comments/:commentId/reactions/:emoji ───
+
+  ...(["PUT", "DELETE"] as const).map((method) =>
+    defineMockOperation<
+      { pageId: string; commentId: string; emoji: string },
+      never,
+      void
+    >({
+      id:
+        method === "PUT"
+          ? "docs.comments.reaction.add"
+          : "docs.comments.reaction.remove",
+      contract: {
+        kind: "openapi",
+        operationId:
+          method === "PUT"
+            ? "Collaboration.Comments.AddPageCommentReaction"
+            : "Collaboration.Comments.RemovePageCommentReaction",
+      } as any,
+      method,
+      route: "/pages/:pageId/comments/:commentId/reactions/:emoji",
+      async handle({ params, store }) {
+        const page = store.getPage(params.pageId);
+        if (!page || page.trashedAt) return notFound("Page not found");
+        // The comment must sit on this page: an id cannot borrow another page.
+        const onPage = store
+          .getPageComments(params.pageId)
+          .some((comment) => comment.id === params.commentId);
+        if (!onPage) return notFound("Comment not found");
+        const emoji = decodeURIComponent(params.emoji);
+        if (!PAGE_REACTION_PALETTE.includes(emoji))
+          return {
+            status: 400,
+            body: {
+              message: "Validation failed",
+              errors: { emoji: ["Emoji is not in the palette."] },
+            },
+          } as never;
+        setPageCommentReaction(
+          store,
+          params.commentId,
+          store.getCurrentUser().id,
+          emoji,
+          method === "PUT",
+        );
+        return ok<void>(undefined);
+      },
+    }),
+  ),
 ];

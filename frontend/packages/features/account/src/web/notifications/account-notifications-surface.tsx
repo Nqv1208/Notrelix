@@ -7,7 +7,9 @@ import {
   LoadError,
   Note,
   PageHead,
+  SELECT_SM,
   Toast,
+  Toggle,
 } from "../shared/account-parts";
 import {
   fillCopy,
@@ -26,22 +28,40 @@ export const NOTIFICATION_EVENTS = [
 ] as const;
 export type AccountNotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
 
-/** The channels the producer delivers on; mobile and quiet hours are later decisions. */
+/** The channels the producer delivers on; mobile is a later decision. */
 export const NOTIFICATION_CHANNELS = ["inApp", "email"] as const;
 export type AccountNotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 
 export type AccountChannelChoice = Record<AccountNotificationChannel, boolean>;
 
+export type AccountQuietHoursDays = "weekdays" | "every-day";
+
+/** Daily quiet hours (UC-COL-G13): "HH:mm" in the person's profile time zone. */
+export interface AccountQuietHours {
+  readonly enabled: boolean;
+  readonly from: string;
+  readonly to: string;
+  readonly days: AccountQuietHoursDays;
+}
+
 /**
  * The values the notifications page edits and saves: the person's choices
- * (one matrix for every workspace), with the version the save must quote (`expectedVersion`).
+ * (one matrix for every workspace) and quiet hours, with the version the save must quote (`expectedVersion`).
  */
 export interface AccountNotificationValues {
   readonly version: number;
   readonly rows: Readonly<
     Record<AccountNotificationEvent, Readonly<AccountChannelChoice>>
   >;
+  readonly quietHours: AccountQuietHours;
 }
+
+/** Every half hour of the day; a saved time off that grid is kept as its own option. */
+export const QUIET_HOUR_TIMES: readonly string[] = Array.from(
+  { length: 48 },
+  (_, index) =>
+    `${String(Math.floor(index / 2)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`,
+);
 
 export type AccountNotificationsState =
   | { readonly status: "loading" }
@@ -51,6 +71,8 @@ export type AccountNotificationsState =
       readonly values: AccountNotificationValues;
       /** The member's name for the mention note. */
       readonly personName: string;
+      /** The profile time zone as an offset ("GMT+7") for the quiet hours hint. */
+      readonly timezoneLabel: string;
     };
 
 export interface AccountNotificationsSurfaceProps {
@@ -187,16 +209,153 @@ function Matrix({
   );
 }
 
+function TimeSelect({
+  id,
+  value,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  disabled: boolean;
+  onChange: (next: string) => void;
+}) {
+  const times = QUIET_HOUR_TIMES.includes(value)
+    ? QUIET_HOUR_TIMES
+    : [...QUIET_HOUR_TIMES, value].sort();
+  return (
+    <select
+      id={id}
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value)}
+      className={cn(SELECT_SM, "min-w-[110px]")}
+    >
+      {times.map((time) => (
+        <option key={time} value={time}>
+          {time}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Final-Account `.set > .sr-row` "Giờ yên lặng": the switch, the window and the days. */
+function QuietHours({
+  copy,
+  value,
+  timezoneLabel,
+  saving,
+  onChange,
+}: {
+  copy: AccountNotificationsCopy;
+  value: AccountQuietHours;
+  timezoneLabel: string;
+  saving: boolean;
+  onChange: (next: AccountQuietHours) => void;
+}) {
+  const id = React.useId();
+  const field = "flex flex-col gap-1";
+  const label = "text-xs leading-[1.45] font-semibold text-muted-foreground";
+  return (
+    <div
+      data-f="quiet"
+      className="rounded-[12px] border border-line bg-popover dark:bg-card"
+    >
+      <div className="flex items-start gap-[18px] px-[18px] py-4 max-sm:gap-3 max-sm:px-3.5">
+        <div className="min-w-0 flex-1">
+          <b
+            id={`${id}-t`}
+            className="block text-body leading-[1.45] font-semibold text-foreground"
+          >
+            {copy.quietHours.title}
+          </b>
+          <p
+            id={`${id}-d`}
+            className="mt-1 mb-0 max-w-[64ch] text-crumb leading-[1.55] text-muted-foreground"
+          >
+            {copy.quietHours.description}
+          </p>
+          <div className="mt-2.5 flex flex-wrap items-end gap-2.5">
+            <div className={field}>
+              <label htmlFor={`${id}-from`} className={label}>
+                {copy.quietHours.from}
+              </label>
+              <TimeSelect
+                id={`${id}-from`}
+                value={value.from}
+                disabled={saving}
+                onChange={(from) => onChange({ ...value, from })}
+              />
+            </div>
+            <div className={field}>
+              <label htmlFor={`${id}-to`} className={label}>
+                {copy.quietHours.to}
+              </label>
+              <TimeSelect
+                id={`${id}-to`}
+                value={value.to}
+                disabled={saving}
+                onChange={(to) => onChange({ ...value, to })}
+              />
+            </div>
+            <div className={field}>
+              <label htmlFor={`${id}-days`} className={label}>
+                {copy.quietHours.days}
+              </label>
+              <select
+                id={`${id}-days`}
+                value={value.days}
+                disabled={saving}
+                onChange={(event) =>
+                  onChange({
+                    ...value,
+                    days: event.target.value as AccountQuietHoursDays,
+                  })
+                }
+                className={cn(SELECT_SM, "min-w-[180px]")}
+              >
+                <option value="weekdays">{copy.quietHours.weekdays}</option>
+                <option value="every-day">{copy.quietHours.everyDay}</option>
+              </select>
+            </div>
+            <span className="pb-[7px] text-xs leading-[1.5] text-meta-foreground">
+              {fillCopy(copy.quietHours.zone, { zone: timezoneLabel })}
+            </span>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 pt-0.5">
+          <span
+            aria-hidden="true"
+            className="text-crumb font-medium text-meta-foreground"
+          >
+            {value.enabled ? copy.quietHours.on : copy.quietHours.off}
+          </span>
+          <Toggle
+            checked={value.enabled}
+            disabled={saving}
+            aria-labelledby={`${id}-t`}
+            aria-describedby={`${id}-d`}
+            onChange={(enabled) => onChange({ ...value, enabled })}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Ready({
   copy,
   initial,
   personName,
+  timezoneLabel,
   save,
   onSave,
 }: {
   copy: AccountNotificationsCopy;
   initial: AccountNotificationValues;
   personName: string;
+  timezoneLabel: string;
   save: AccountSaveStatus;
   onSave: (values: AccountNotificationValues) => void;
 }) {
@@ -221,6 +380,15 @@ function Ready({
               [event]: { ...current.rows[event], [channel]: next },
             },
           }))
+        }
+      />
+      <QuietHours
+        copy={copy}
+        value={values.quietHours}
+        timezoneLabel={timezoneLabel}
+        saving={saving}
+        onChange={(quietHours) =>
+          setValues((current) => ({ ...current, quietHours }))
         }
       />
       {save.state === "error" ? (
@@ -249,7 +417,8 @@ function Ready({
 
 /**
  * Account notifications (Final-Account `thong-bao`): the matrix of events by
- * channel (in the app, email), the same in every workspace, and the save. The
+ * channel (in the app, email), the same in every workspace, the daily quiet
+ * hours (UC-COL-G13), and the save. The
  * container owns the write and reports it through `save`.
  */
 export function AccountNotificationsSurface({
@@ -286,6 +455,7 @@ export function AccountNotificationsSurface({
           copy={copy}
           initial={preferences.values}
           personName={preferences.personName}
+          timezoneLabel={preferences.timezoneLabel}
           save={save}
           onSave={onSave}
         />

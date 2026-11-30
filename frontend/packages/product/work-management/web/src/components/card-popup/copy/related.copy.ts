@@ -70,6 +70,11 @@ export const en = {
     uploadingPlain: "Uploading",
     uploadFailed: "Could not upload",
     cancelUpload: "Cancel the upload of {{name}}",
+    unknownAuthor: "someone",
+    pagesLabel: "Linked documents",
+    filesError: "Could not load the attachments.",
+    filesForbidden: "You no longer have access to this card's attachments.",
+    filesGone: "This card is gone or you can no longer see it.",
   },
   links: {
     title: "Links and dependencies",
@@ -112,6 +117,8 @@ export const en = {
   comments: {
     showDetails: "Show details",
     showResolved: "Show resolved comments",
+    readUpToHere: "Read up to here",
+    readUpToHereLabel: "Read up to here. {{count}} new comments above",
     more: "Show more comments",
     composerPlaceholder: "Write a comment…",
     composerLabel: "Write a comment",
@@ -225,6 +232,11 @@ export const vi: RelatedCopy = {
     uploadingPlain: "Đang tải lên",
     uploadFailed: "Chưa tải lên được",
     cancelUpload: "Huỷ tải lên {{name}}",
+    unknownAuthor: "một người",
+    pagesLabel: "Tài liệu liên kết",
+    filesError: "Chưa tải được tệp đính kèm.",
+    filesForbidden: "Bạn không còn quyền xem tệp đính kèm của thẻ này.",
+    filesGone: "Thẻ này đã mất hoặc bạn không còn xem được.",
   },
   links: {
     title: "Liên kết và phụ thuộc",
@@ -267,6 +279,8 @@ export const vi: RelatedCopy = {
   comments: {
     showDetails: "Hiện chi tiết",
     showResolved: "Hiện bình luận đã xử lý",
+    readUpToHere: "Đã đọc đến đây",
+    readUpToHereLabel: "Đã đọc đến đây. {{count}} bình luận mới ở trên",
     more: "Xem thêm bình luận",
     composerPlaceholder: "Viết bình luận…",
     composerLabel: "Viết bình luận",

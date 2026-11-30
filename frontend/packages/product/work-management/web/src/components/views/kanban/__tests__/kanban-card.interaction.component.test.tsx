@@ -159,6 +159,66 @@ describe("KanbanCard counts", () => {
     expect(files.textContent).toContain("99");
     expect(files.textContent).not.toContain("99+");
   });
+
+  it("FUI[wm.kanban.card:unread] marks unread comments with a dot and says how many (Col-Unread-Kanban-Board)", () => {
+    const { article } = renderCard({
+      _count: {
+        comments: 4,
+        unreadComments: 2,
+        attachments: 0,
+        checklistItems: 0,
+      },
+    });
+    const chip = article.querySelector("[data-comment-count='4']")!;
+    expect(chip.getAttribute("data-unread-comments")).toBe("2");
+    expect(chip.querySelector("[data-unread-dot]")).not.toBeNull();
+    expect(chip.textContent).toContain("4 bình luận, 2 chưa đọc");
+  });
+
+  it("says how many comments are unread in en", () => {
+    const { article } = renderCard(
+      {
+        _count: {
+          comments: 4,
+          unreadComments: 2,
+          attachments: 0,
+          checklistItems: 0,
+        },
+      },
+      { copy: EN },
+    );
+    expect(article.textContent).toContain("4 comments, 2 unread");
+  });
+
+  it("shows no dot once every comment is read", () => {
+    const { article } = renderCard({
+      _count: {
+        comments: 4,
+        unreadComments: 0,
+        attachments: 0,
+        checklistItems: 0,
+      },
+    });
+    const chip = article.querySelector("[data-comment-count='4']")!;
+    expect(chip.querySelector("[data-unread-dot]")).toBeNull();
+    expect(chip.hasAttribute("data-unread-comments")).toBe(false);
+  });
+
+  it("never says more unread than comments", () => {
+    const { article } = renderCard({
+      _count: {
+        comments: 1,
+        unreadComments: 5,
+        attachments: 0,
+        checklistItems: 0,
+      },
+    });
+    expect(
+      article
+        .querySelector("[data-comment-count='1']")!
+        .getAttribute("data-unread-comments"),
+    ).toBe("1");
+  });
 });
 
 describe("KanbanCard top row", () => {

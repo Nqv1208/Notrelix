@@ -49,6 +49,8 @@ export type {
   PageTemplateDtoApi,
   DuplicatedPageDtoApi,
   PageFromTemplateDtoApi,
+  PageActivityEntryDtoApi,
+  PageActivityPageDtoApi,
 } from "./dto";
 
 export { mapPage, mapBreadcrumb, mapHistory } from "./model/page.mapper";
@@ -72,6 +74,14 @@ export type {
 export { createBreadcrumbApi } from "./api/breadcrumb.api";
 export { createSearchApi } from "./api/search.api";
 export { createFavoriteApi } from "./api/favorite.api";
+export {
+  createPageFollowingApi,
+  type PageFollowing,
+} from "./api/page-following.api";
+export {
+  createPageReadStateApi,
+  type PageReadState,
+} from "./api/page-read-state.api";
 export { createAttachmentApi, mapPageAttachment } from "./api/attachment.api";
 export type { PageAttachmentDtoApi } from "./api/attachment.api";
 export { createBlockApi } from "./api/block.api";
@@ -127,6 +137,8 @@ export {
   canRetryUpload,
   classifyUploadFailure,
 } from "./editor/attachment-uploads";
+export { classifyPageFilesFailure } from "./editor/page-attachment-failure";
+export type { PageFilesFailure } from "./editor/page-attachment-failure";
 export type {
   AddUploadResult,
   AttachmentUploadsOptions,

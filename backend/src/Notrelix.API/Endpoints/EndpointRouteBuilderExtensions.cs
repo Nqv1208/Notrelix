@@ -28,7 +28,9 @@ using Notrelix.API.Endpoints.Billing;
 using Notrelix.API.Endpoints.Collaboration.Activity;
 using Notrelix.API.Endpoints.Collaboration.Attachments;
 using Notrelix.API.Endpoints.Collaboration.Comments;
+using Notrelix.API.Endpoints.Collaboration.Mentions;
 using Notrelix.API.Endpoints.Collaboration.Watchers;
+using Notrelix.API.Endpoints.Collaboration.ReadStates;
 using Notrelix.API.Endpoints.Collaboration.Notifications;
 using Notrelix.API.Endpoints.Collaboration.Preferences;
 using Notrelix.API.Endpoints.Accounts;
@@ -177,6 +179,7 @@ public static class EndpointRouteBuilderExtensions
         app.MapAttachmentsEndpoints();
         app.MapPageAttachmentsEndpoints();
         app.MapCommentsEndpoints();
+        app.MapMentionSuggestionsEndpoints();
         app.MapChannelRoutes();
         app.MapChannelMemberRoutes();
         app.MapChannelGroupRoutes();
@@ -197,6 +200,8 @@ public static class EndpointRouteBuilderExtensions
         app.MapBlockRoutes();
         app.MapReadStateRoutes();
         app.MapWatchersEndpoints();
+        app.MapPageWatchersEndpoints();
+        app.MapCommentReadStatesEndpoints();
         app.RegisterNotificationPreferenceEndpoints();
         app.RegisterInboxEndpoints();
 

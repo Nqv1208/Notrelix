@@ -95,7 +95,7 @@ public class SendInvitationEmailConsumerTests
         var email = ResourceInvitationEmailMaterializer.RenderContent(payload, "guest@example.com", "https://x/invite?t=1&u=2", "October 30, 2026");
 
         email.Subject.Should().Be("Mai Linh invited you to the board \"Q4 <ERP>\"");
-        email.BodyHtml.Should().Contain("<strong>Mai Linh</strong>").And.Contain("board <strong>Q4 &lt;ERP&gt;</strong>");
+        email.BodyHtml.Should().Contain(">Mai Linh</strong>").And.Contain(">Q4 &lt;ERP&gt;</strong>");
         email.BodyHtml.Should().Contain("href=\"https://x/invite?t=1&amp;u=2\"").And.NotContain("workspace");
         email.BodyText.Should().Contain("Mai Linh invited you to the board").And.NotContain("workspace");
     }

@@ -192,8 +192,16 @@ export interface TaskDetailData {
     readonly loading: boolean;
     readonly onMore: () => void;
   };
+  /**
+   * Where the viewer had read the comments when the item opened (UC-COL-G14): newer comments by
+   * someone else sit above the "read up to here" line. Null when nothing was read before; absent
+   * while it is being read or where the surface keeps no read state.
+   */
+  readonly commentsReadBoundary?: string | null;
   readonly files: readonly CardFile[];
   readonly filesLoading: boolean;
+  /** The files could not be read: a refusal, the item gone, or a failure that Retry can answer. */
+  readonly filesError?: "forbidden" | "notFound" | "failed" | null;
   readonly activity: readonly CardActivity[];
   readonly activityLoading: boolean;
   readonly activityFetching: boolean;
@@ -338,6 +346,10 @@ export interface TaskDetailCallbacks {
   readonly onRefreshActivity: () => void;
   /** Reads the comments again after their read failed. */
   readonly onRefreshUpdates?: () => void;
+  /** Clears the download failure notice. */
+  readonly onDismissFileNotice?: () => void;
+  /** Reads the files again after their read failed. */
+  readonly onRefreshFiles?: () => void;
   /**
    * Posts a comment. `onSuccess` clears the composer; `onSettled` runs after
    * success or failure so the composer can be used again (a failed post keeps
@@ -363,7 +375,11 @@ export interface TaskDetailCallbacks {
   ) => void;
   readonly onDeleteUpdate: (updateId: string, expectedVersion: number) => void;
   /** Resolves (`resolved`) or reopens a top-level thread; absent: threads cannot be resolved here. */
-  readonly onSetUpdateResolved?: (updateId: string, resolved: boolean) => void;
+  readonly onSetUpdateResolved?: (
+    updateId: string,
+    resolved: boolean,
+    expectedVersion: number,
+  ) => void;
   readonly onSelectTab: (tab: CardDetailTab) => void;
   /** Copies the item link; the button is disabled without it. */
   readonly onCopyLink?: (cardId: string) => void;

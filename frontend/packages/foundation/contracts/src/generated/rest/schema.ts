@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/accounts/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the current account, the caller's account role and its workspace and people counts */
+        get: operations["Accounts.GetCurrentAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/rename": {
         parameters: {
             query?: never;
@@ -1961,6 +1978,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/{pageId}/comments/{commentId}/reactions/{emoji}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** React to a comment on a page */
+        put: operations["Collaboration.Comments.AddPageCommentReaction"];
+        post?: never;
+        /** Withdraw the caller's reaction to a comment on a page */
+        delete: operations["Collaboration.Comments.RemovePageCommentReaction"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/comments/{commentId}": {
         parameters: {
             query?: never;
@@ -1994,7 +2029,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Resolve a comment thread */
+        /**
+         * Resolve a comment thread
+         * @description Pass expectedVersion as a query parameter; 412 when it is stale.
+         */
         post: operations["Collaboration.Comments.Resolve"];
         delete?: never;
         options?: never;
@@ -2011,8 +2049,51 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reopen a resolved comment thread */
+        /**
+         * Reopen a resolved comment thread
+         * @description Pass expectedVersion as a query parameter; 412 when it is stale.
+         */
         post: operations["Collaboration.Comments.Reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/board-items/{boardItemId}/mention-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest people to mention on a board item
+         * @description Active, non-Guest workspace members who can see the item's board, never the caller. query matches the start of any word of the name (case and accents ignored, at most 64 characters); limit defaults to 8, at most 20.
+         */
+        get: operations["Collaboration.Mentions.GetBoardItemMentionSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{pageId}/mention-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest people to mention on a page
+         * @description Active, non-Guest workspace members who can view the page, never the caller. query matches the start of any word of the name (case and accents ignored, at most 64 characters); limit defaults to 8, at most 20.
+         */
+        get: operations["Collaboration.Mentions.GetPageMentionSuggestions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2307,9 +2388,45 @@ export interface paths {
         head?: never;
         /**
          * Change the caller's notification preferences (every workspace)
-         * @description Partial and all-or-nothing: only the named channels of the named types change. Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.
+         * @description Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.
          */
         patch: operations["Collaboration.Preferences.UpdateNotificationPreferences"];
+        trace?: never;
+    };
+    "/api/v1/board-items/{itemId}/read-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's read boundary on an item's comments and the unread count */
+        get: operations["Collaboration.ReadStates.GetBoardItemReadState"];
+        /** Mark an item's comments read up to one of them */
+        put: operations["Collaboration.ReadStates.MarkBoardItemCommentsRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{pageId}/read-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's read boundary on a page's comments and the unread count */
+        get: operations["Collaboration.ReadStates.GetPageReadState"];
+        /** Mark a page's comments read up to one of them */
+        put: operations["Collaboration.ReadStates.MarkPageCommentsRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/board-items/{boardItemId}/following": {
@@ -2326,6 +2443,25 @@ export interface paths {
         post?: never;
         /** Stop following a board item */
         delete: operations["Collaboration.Watchers.UnfollowBoardItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{pageId}/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the caller follows a page, and who does */
+        get: operations["Collaboration.Watchers.GetPageFollowing"];
+        /** Follow a page */
+        put: operations["Collaboration.Watchers.FollowPage"];
+        post?: never;
+        /** Stop following a page */
+        delete: operations["Collaboration.Watchers.UnfollowPage"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2849,6 +2985,26 @@ export interface paths {
         put?: never;
         /** Create a custom role */
         post: operations["Governance.Roles.Create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/roles/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's custom role changes, newest first (UC-ACC-H19)
+         * @description Who created, changed, archived, assigned or removed a custom role, and when. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.
+         */
+        get: operations["Governance.Roles.Activity"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8992,6 +9148,7 @@ export interface components {
             parentCommentId?: string | null;
             mentionedUserIds?: string[] | null;
             anchor?: components["schemas"]["Notrelix.API.Contracts.Collaboration.Comments.Requests.CommentAnchorRequest"];
+            mentionedTeamIds?: string[] | null;
         };
         "Notrelix.API.Contracts.Collaboration.Comments.Requests.UpdateCommentRequest": {
             contentMd?: string | null;
@@ -9007,10 +9164,21 @@ export interface components {
             inApp?: boolean | null;
             email?: boolean | null;
         };
+        "Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationQuietHoursRequest": {
+            enabled?: boolean | null;
+            from?: string | null;
+            to?: string | null;
+            days?: string | null;
+        };
         "Notrelix.API.Contracts.Collaboration.Preferences.Requests.UpdateNotificationPreferencesRequest": {
             /** Format: int64 */
             expectedVersion?: number | null;
             rows?: components["schemas"]["Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationPreferenceRowRequest"][] | null;
+            quietHours?: components["schemas"]["Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationQuietHoursRequest"];
+        };
+        "Notrelix.API.Contracts.Collaboration.ReadStates.MarkCommentsReadRequest": {
+            /** Format: uuid */
+            upToCommentId?: string;
         };
         "Notrelix.API.Contracts.Documents.Blocks.Requests.BatchUpdateBlockItemRequest": {
             /** Format: uuid */
@@ -10253,6 +10421,21 @@ export interface components {
             avatarUrl?: string | null;
             emailConfirmed?: boolean;
         };
+        "Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.CurrentAccountDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            slug?: string | null;
+            legalName?: string | null;
+            type?: string | null;
+            status?: string | null;
+            defaultRegionCode?: string | null;
+            myRole?: string | null;
+            /** Format: int64 */
+            version?: number;
+            /** Format: int32 */
+            people?: number;
+        };
         "Notrelix.Application.Features.Accounts.Operator.OperatorAccountDetailDto": {
             account?: components["schemas"]["Notrelix.Application.Features.Accounts.Operator.OperatorAccountDto"];
             /** Format: int32 */
@@ -10850,6 +11033,12 @@ export interface components {
             userId?: string;
             name?: string | null;
         };
+        "Notrelix.Application.Features.Collaboration.Mentions.DTOs.MentionSuggestionDto": {
+            /** Format: uuid */
+            userId?: string;
+            name?: string | null;
+            avatarUrl?: string | null;
+        };
         "Notrelix.Application.Features.Collaboration.Notifications.Commands.MarkWorkspaceInboxRead.MarkedReadDto": {
             /** Format: int32 */
             marked?: number;
@@ -10874,6 +11063,21 @@ export interface components {
             /** Format: int64 */
             version?: number;
             rows?: components["schemas"]["Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationPreferenceRowDto"][] | null;
+            quietHours?: components["schemas"]["Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationQuietHoursDto"];
+        };
+        "Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationQuietHoursDto": {
+            enabled?: boolean;
+            from?: string | null;
+            to?: string | null;
+            days?: string | null;
+        };
+        "Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto": {
+            /** Format: uuid */
+            lastReadCommentId?: string | null;
+            /** Format: date-time */
+            lastReadAt?: string | null;
+            /** Format: int32 */
+            unreadCount?: number;
         };
         "Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing.BoardItemFollowerDto": {
             /** Format: uuid */
@@ -11106,6 +11310,28 @@ export interface components {
             code?: string | null;
             outcome?: string | null;
             detail?: string | null;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityEntryDto": {
+            /** Format: uuid */
+            id?: string;
+            kind?: string | null;
+            /** Format: uuid */
+            actorUserId?: string | null;
+            actorName?: string | null;
+            /** Format: uuid */
+            roleId?: string;
+            roleName?: string | null;
+            /** Format: uuid */
+            workspaceId?: string | null;
+            /** Format: uuid */
+            subjectUserId?: string | null;
+            subjectName?: string | null;
+            /** Format: date-time */
+            occurredAt?: string;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityEntryDto"][] | null;
+            hasMore?: boolean;
         };
         "Notrelix.Application.Features.Governance.Roles.WorkspaceRoleDto": {
             kind?: string | null;
@@ -12111,6 +12337,8 @@ export interface components {
             relationLinks?: {
                 [key: string]: components["schemas"]["Notrelix.Application.Features.WorkManagement.Common.DTOs.RelationLinkDto"][];
             } | null;
+            /** Format: int32 */
+            unreadCommentCount?: number;
         };
         "Notrelix.Application.Features.WorkManagement.Common.DTOs.BoardItemVersionDto": {
             /** Format: int64 */
@@ -12736,6 +12964,23 @@ export interface components {
             /** Format: int32 */
             matchedItems?: number;
         };
+        "Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchCommentDto": {
+            /** Format: uuid */
+            id?: string;
+            authorName?: string | null;
+            snippet?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            targetKind?: string | null;
+            /** Format: uuid */
+            targetId?: string;
+            targetKey?: string | null;
+            targetTitle?: string | null;
+            /** Format: uuid */
+            boardId?: string | null;
+            /** Format: uuid */
+            spaceId?: string | null;
+        };
         "Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchDocDto": {
             /** Format: uuid */
             id?: string;
@@ -12752,6 +12997,7 @@ export interface components {
             work?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchWorkDto"][] | null;
             docs?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchDocDto"][] | null;
             boards?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchBoardDto"][] | null;
+            comments?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchCommentDto"][] | null;
         };
         "Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchMatchDto": {
             kind?: string | null;
@@ -13192,6 +13438,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "Accounts.GetCurrentAccount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.CurrentAccountDto"];
+                };
+            };
+        };
+    };
     "Accounts.RenameAccount": {
         parameters: {
             query?: never;
@@ -18813,7 +19079,10 @@ export interface operations {
     "Collaboration.Attachments.Create": {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
             path: {
                 boardItemId: string;
             };
@@ -18828,11 +19097,27 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["System.Void"];
                 };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -19206,6 +19491,54 @@ export interface operations {
             };
         };
     };
+    "Collaboration.Comments.AddPageCommentReaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+                commentId: string;
+                emoji: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+        };
+    };
+    "Collaboration.Comments.RemovePageCommentReaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+                commentId: string;
+                emoji: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+        };
+    };
     "Collaboration.Comments.Delete": {
         parameters: {
             query: {
@@ -19330,7 +19663,9 @@ export interface operations {
     };
     "Collaboration.Comments.Resolve": {
         parameters: {
-            query?: never;
+            query: {
+                expectedVersion: number;
+            };
             header?: never;
             path: {
                 commentId: string;
@@ -19345,14 +19680,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["System.Void"];
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
         };
     };
     "Collaboration.Comments.Reopen": {
         parameters: {
-            query?: never;
+            query: {
+                expectedVersion: number;
+            };
             header?: never;
             path: {
                 commentId: string;
@@ -19367,7 +19740,93 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["System.Void"];
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Collaboration.Mentions.GetBoardItemMentionSuggestions": {
+        parameters: {
+            query?: {
+                query?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                boardItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Collaboration.Mentions.DTOs.MentionSuggestionDto"][];
+                };
+            };
+        };
+    };
+    "Collaboration.Mentions.GetPageMentionSuggestions": {
+        parameters: {
+            query?: {
+                query?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Collaboration.Mentions.DTOs.MentionSuggestionDto"][];
                 };
             };
         };
@@ -19631,7 +20090,10 @@ export interface operations {
     "Collaboration.PageAttachments.Create": {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
             path: {
                 pageId: string;
             };
@@ -19646,11 +20108,27 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["System.Void"];
                 };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -19854,6 +20332,140 @@ export interface operations {
             };
         };
     };
+    "Collaboration.ReadStates.GetBoardItemReadState": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto"];
+                };
+            };
+        };
+    };
+    "Collaboration.ReadStates.MarkBoardItemCommentsRead": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Collaboration.ReadStates.MarkCommentsReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Collaboration.ReadStates.GetPageReadState": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto"];
+                };
+            };
+        };
+    };
+    "Collaboration.ReadStates.MarkPageCommentsRead": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Collaboration.ReadStates.MarkCommentsReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     "Collaboration.Watchers.GetBoardItemFollowing": {
         parameters: {
             query?: never;
@@ -19926,6 +20538,110 @@ export interface operations {
             };
             path: {
                 boardItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Collaboration.Watchers.GetPageFollowing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing.BoardItemFollowingDto"];
+                };
+            };
+        };
+    };
+    "Collaboration.Watchers.FollowPage": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Collaboration.Watchers.UnfollowPage": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pageId: string;
             };
             cookie?: never;
         };
@@ -21321,6 +22037,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "Governance.Roles.Activity": {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityPageDto"];
+                };
             };
         };
     };

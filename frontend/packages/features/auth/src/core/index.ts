@@ -17,7 +17,11 @@ export type {
 
 // API
 export { createAuthService } from "./api/auth.service";
-export type { AuthApiClient, AuthEndpoints } from "./api/auth.service";
+export type {
+  AuthApiClient,
+  AuthEndpoints,
+  BootstrapAccount,
+} from "./api/auth.service";
 
 // Schemas
 export {
@@ -51,6 +55,7 @@ export type {
   SessionResult,
 } from "./api/auth-flow.service";
 export {
+  EMAIL_NOT_CONFIRMED_ERROR,
   IDENTITY_ERROR,
   RATE_LIMIT_ERROR_CODE,
   isThrottled,

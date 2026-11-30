@@ -490,7 +490,7 @@ public class NotrelixApiFactory : WebApplicationFactory<Program>
                 Result<SpaceOverviewDto>.Success(new SpaceOverviewDto(0, [], 0, [], 0, [], [], [], [],
                     new SpaceOverviewAccessDto([], new SpaceOverviewRoleDto(0, []), new SpaceOverviewRoleDto(0, []), []))));
             MockWorkspaceHandler<CommandSearchQuery, Result<CommandSearchDto>>(services,
-                Result<CommandSearchDto>.Success(new CommandSearchDto([], [], [])));
+                Result<CommandSearchDto>.Success(new CommandSearchDto([], [], [], [])));
             MockWorkspaceHandler<CheckWorkspaceSlugQuery, Result<WorkspaceSlugCheckDto>>(services,
                 Result<WorkspaceSlugCheckDto>.Success(new WorkspaceSlugCheckDto("free", null)));
             MockWorkspaceHandler<GetOnboardingDraftQuery, Result<OnboardingDraftResponseDto>>(services,
