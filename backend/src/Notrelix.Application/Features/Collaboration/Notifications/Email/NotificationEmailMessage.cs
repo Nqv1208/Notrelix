@@ -97,7 +97,22 @@ public static class NotificationEmailMessage
         return new NotificationEmail(subject, html.ToString(), text.ToString());
     }
 
-    private static bool IsVietnamese(string? locale) =>
+    /// <summary>The one sentence of a notification ("Trần Minh Quân nhắc đến bạn"), or null for a type without email; the daily digest reuses it (UC-COL-D14).</summary>
+    public static string? Headline(string? locale, string producedType, string? actorName)
+    {
+        if (NotificationTypes.FromProducedType(producedType) is null)
+            return null;
+        var words = IsVietnamese(locale) ? Vi : En;
+        if (!words.Sentences.TryGetValue(producedType, out var sentence))
+            return null;
+        var actor = string.IsNullOrWhiteSpace(actorName) ? words.Someone : actorName.Trim();
+        return sentence.Replace("{actor}", actor, StringComparison.Ordinal);
+    }
+
+    /// <summary>"trên" / "on", the word before the Item, Doc or Board a notification is about.</summary>
+    public static string OnWord(string? locale) => IsVietnamese(locale) ? Vi.On : En.On;
+
+    internal static bool IsVietnamese(string? locale) =>
         locale is not null && locale.StartsWith("vi", StringComparison.OrdinalIgnoreCase);
 
     private sealed record Words(
@@ -188,7 +203,7 @@ public static class NotificationEmailMessage
     /// <summary>The outbox subject column holds 320 characters; an item name may hold 500, so the subject is cut with an ellipsis.</summary>
     public const int MaxSubjectLength = 300;
 
-    private static string Shorten(string text, int max)
+    internal static string Shorten(string text, int max)
     {
         if (text.Length <= max)
             return text;

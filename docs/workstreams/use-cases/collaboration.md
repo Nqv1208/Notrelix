@@ -55,12 +55,12 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 1 | 10 | 0 |
 | B | COL-002 Comment target contract | 18 | 0 | 0 | 2 | 7 | 9 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 0 | 2 | 3 | 1 |
-| D | COL-004 Comment activity/events | 14 | 1 | 0 | 0 | 11 | 2 | 0 |
+| D | COL-004 Comment activity/events | 14 | 0 | 0 | 0 | 12 | 2 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 1 | 0 | 1 | 4 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 1 | 0 | 2 | 8 | 5 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 3 | 0 | 6 | 42 | 29 | 5 |
+| | Total | 85 | 2 | 0 | 6 | 43 | 29 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -120,7 +120,7 @@ Products compared and what they show:
 | Snooze cancelled by new activity | Not done (decision L12) | UC-COL-G08 |
 | Notify on reply to my comment | Built: the thread's author and earlier repliers, once each | UC-COL-D11 |
 | Follow a page | Built: Follow toggle in the page bar; commenters follow automatically | UC-COL-B17 |
-| Email and digest for notifications | Partial: per-notification email built (D13); digest missing (D14) | UC-COL-D13, D14 |
+| Email and digest for notifications | Built | UC-COL-D13, D14 |
 | Live comment updates and presence | Partial: comments live on items and pages, presence on pages only | UC-COL-E01, E03 |
 | Per-type, per-channel preferences | Built (one producer reads it) | UC-COL-G11, G12 |
 | Search comments | Built | UC-COL-G16 |
@@ -181,7 +181,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-D11 | A reply notifies the thread's author (enterprise baseline) | D | System | yes | yes | no | no | HARDENING | Built: the thread's author and earlier repliers get one `collaboration.comment.replied` entry each, never the replier; they are not told again as followers. Remains: owner check, real e2e. |
 | UC-COL-D12 | A page comment notifies page followers (enterprise baseline) | D | System | yes | yes | partial | no | HARDENING | Built: page followers who can open the page get one `documents.page.commented` entry, except the author and the reply recipients. Remains: owner check, real e2e. |
 | UC-COL-D13 | Email a notification (enterprise baseline) | D | System | yes | yes | yes | yes | HARDENING | Built: the `NotificationEmail` worker queues one email per notification on the shared email outbox (the existing Smtp/Resend provider, which settles L14) when the person's email cell is on; read-first, chat, Guest and stale rows are settled without mail; the outbox key makes it exactly once. Artboard Col-Email-Notification. Evidence: NotificationEmailMessageTests, NotificationEmailComposerTests, NotificationEmailIntegrationTests. |
-| UC-COL-D14 | Daily digest (enterprise baseline) | D | System | no | partial | yes | no | DEFINED | Depends on UC-COL-D13. |
+| UC-COL-D14 | Daily digest (enterprise baseline) | D | System | yes | yes | yes | yes | HARDENING | Built: the `NotificationDigest` worker queues one email per person and Workspace per 24-hour UTC window (same window as the chat digest) listing the non-chat notifications still unread, for people who turned the digest email on (off by default); the key per window makes it once. Artboard Col-Email-Digest. Evidence: NotificationDigestMessageTests, NotificationDigestIntegrationTests. |
 | UC-COL-E01 | See new comments live on an open item or page | E | Anyone with view access to the open target | yes | yes | partial | no | HARDENING | Items through the Board stream, pages through the page stream (`page:<id>`, ViewPage); no e2e run.  |
 | UC-COL-E02 | Inbox unread count updates live | E | The recipient | yes | yes | yes | no | HARDENING | inbox.changed on the per-user stream; badge and list refetch. No real e2e. |
 | UC-COL-E03 | See who else is viewing a page or item (presence) | E | Anyone with view access | partial | partial | no | no | INTEGRATING | Pages: presence on the page stream, in gateway memory (L16); items: not built. No e2e run.  |
