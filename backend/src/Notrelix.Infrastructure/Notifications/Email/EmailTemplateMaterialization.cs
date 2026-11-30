@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.Json;
 using Notrelix.Application.Common.Requests;
 using Notrelix.Application.Common.Tokens;
@@ -8,6 +7,7 @@ using Notrelix.Domain.Identity.Tokens;
 using Notrelix.Domain.Workspaces.Invitations;
 using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Data.Notifications;
+using static Notrelix.Application.Common.Email.EmailBlocks;
 
 namespace Notrelix.Infrastructure.Notifications.Email;
 
@@ -148,7 +148,7 @@ public abstract class InvitationEmailMaterializerBase : IEmailTemplateMaterializ
         }
 
         var link = _linkBuilder.Build(rawToken);
-        var expires = WebUtility.HtmlEncode(invitation.ExpiresAt.ToString("MMMM dd, yyyy"));
+        var expires = invitation.ExpiresAt.ToString("MMMM dd, yyyy");
         return Render(message.TemplateDataJson, invitation, link, expires);
     }
 
@@ -195,18 +195,20 @@ public sealed class WorkspaceInvitationEmailMaterializer : InvitationEmailMateri
         string link,
         string expires)
     {
-        var safeEmail = WebUtility.HtmlEncode(invitation.Email);
-        var safeLink = WebUtility.HtmlEncode(link);
+        return RenderContent(invitation.Email, link, expires);
+    }
 
+    /// <summary>Renders the workspace-invitation email; every inserted value is HTML-encoded.</summary>
+    public static RenderedEmail RenderContent(string recipientEmail, string link, string expires)
+    {
         return new RenderedEmail(
             "You've been invited to join a workspace",
-            $"""
-            <p>Hi {safeEmail},</p>
-            <p>You've been invited to join a workspace on Notrelix.</p>
-            <p>Click the link below to accept the invitation. This link expires on <strong>{expires}</strong>.</p>
-            <p><a href="{safeLink}">Accept Invitation</a></p>
-            <p>If you didn't request this invitation, you can safely ignore this email.</p>
-            """,
+            Preheader("You've been invited to join a workspace on Notrelix.")
+            + Heading("You've been invited to join a workspace")
+            + Paragraph($"Hi {recipientEmail},")
+            + Paragraph("You've been invited to join a workspace on Notrelix. Accept the invitation to get started.")
+            + Button("Accept invitation", link)
+            + SmallPrintHtml($"This invitation expires on {Strong(expires)}. If you didn't request it, you can safely ignore this email."),
             $"You've been invited to join a workspace. Accept it here: {link}");
     }
 }
@@ -260,20 +262,14 @@ public sealed class ResourceInvitationEmailMaterializer : InvitationEmailMateria
         var inviter = string.IsNullOrWhiteSpace(payload.InviterName) ? "Someone" : payload.InviterName.Trim();
         var resource = payload.ResourceName.Trim();
 
-        var safeEmail = WebUtility.HtmlEncode(recipientEmail);
-        var safeLink = WebUtility.HtmlEncode(link);
-        var safeInviter = WebUtility.HtmlEncode(inviter);
-        var safeResource = WebUtility.HtmlEncode(resource);
-
         return new RenderedEmail(
             $"{inviter} invited you to the {noun} \"{resource}\"",
-            $"""
-            <p>Hi {safeEmail},</p>
-            <p><strong>{safeInviter}</strong> invited you to the {noun} <strong>{safeResource}</strong> on Notrelix.</p>
-            <p>You will only see that {noun}. Click the link below to accept the invitation. This link expires on <strong>{expires}</strong>.</p>
-            <p><a href="{safeLink}">Accept Invitation</a></p>
-            <p>If you didn't expect this invitation, you can safely ignore this email.</p>
-            """,
+            Preheader($"{inviter} invited you to the {noun} \"{resource}\" on Notrelix.")
+            + Heading($"You've been invited to a {noun}")
+            + Paragraph($"Hi {recipientEmail},")
+            + ParagraphHtml($"{Strong(inviter)} invited you to the {noun} {Strong(resource)} on Notrelix. You will only see that {noun}.")
+            + Button("Accept invitation", link)
+            + SmallPrintHtml($"This invitation expires on {Strong(expires)}. If you didn't expect it, you can safely ignore this email."),
             $"{inviter} invited you to the {noun} \"{resource}\". Accept it here: {link}");
     }
 }
@@ -356,17 +352,20 @@ public sealed class EmailVerificationEmailMaterializer : IEmailTemplateMateriali
         }
 
         var link = _linkBuilder.Build(rawToken);
-        var safeLink = WebUtility.HtmlEncode(link);
-        var safeEmail = WebUtility.HtmlEncode(message.RecipientEmail);
+        return RenderContent(message.RecipientEmail, link);
+    }
 
+    /// <summary>Renders the email-verification email; every inserted value is HTML-encoded.</summary>
+    public static RenderedEmail RenderContent(string recipientEmail, string link)
+    {
         return new RenderedEmail(
             "Confirm your Notrelix email address",
-            $"""
-            <p>Hi {safeEmail},</p>
-            <p>Confirm your email address to finish setting up your Notrelix account.</p>
-            <p><a href="{safeLink}">Confirm email address</a></p>
-            <p>This link expires in one hour. If you did not create this account, you can ignore this message.</p>
-            """,
+            Preheader("Confirm your email address to finish setting up your Notrelix account.")
+            + Heading("Confirm your email address")
+            + Paragraph($"Hi {recipientEmail},")
+            + Paragraph("Confirm your email address to finish setting up your Notrelix account.")
+            + Button("Confirm email address", link)
+            + SmallPrint("This link expires in one hour. If you did not create this account, you can ignore this message."),
             $"Confirm your Notrelix email address here: {link}");
     }
 

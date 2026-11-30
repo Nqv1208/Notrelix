@@ -30,7 +30,7 @@ public sealed class EmailRegistrationTests
         using var provider = services.BuildServiceProvider(
             new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = false });
         using var scope = provider.CreateScope();
-        var sender = scope.ServiceProvider.GetRequiredService<IEmailService>();
+        var sender = Assert.IsType<BrandedEmailService>(scope.ServiceProvider.GetRequiredService<IEmailService>()).Inner;
         resendToken = sender is ResendEmailService
             ? scope.ServiceProvider.GetRequiredService<IOptions<ResendClientOptions>>().Value.ApiToken
             : null;
