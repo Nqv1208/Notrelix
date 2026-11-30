@@ -28,14 +28,12 @@ const screen = (
 
 describe("doc reader: the page", () => {
   it("shows a skeleton while the page loads", async () => {
-    const { client } = fakeClient(
-      happyRoutes({ "/pages/p1": new Promise(() => {}) as never }),
-    );
-    // A never-settling read: the first frame is the loading state.
+    const { client } = fakeClient(happyRoutes());
+    // A read that never settles: the first frame is the loading state.
     const hang = {
       ...client,
       api: { get: () => new Promise(() => {}) },
-    } as typeof client;
+    } as unknown as typeof client;
     const { root } = await mount(screen(), hang);
     expect(byRole(root, "progressbar")).toHaveLength(1);
   });
