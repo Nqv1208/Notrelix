@@ -51,3 +51,4 @@ export * from "./testing/work-management-test-scope";
 
 // The member's work feed (My work, Home) and its per-item writes
 export * from "./feed";
+export * from "./sharing/board-share-models";

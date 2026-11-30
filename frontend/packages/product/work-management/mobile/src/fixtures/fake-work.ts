@@ -7,6 +7,7 @@
 import { endpoints, type NotrelixClient } from "@notrelix/contracts";
 import type {
   Board,
+  Card,
   CardActivity,
   CardDetail,
   CardFile,
@@ -25,7 +26,7 @@ export const FAKE_VIEWER = { id: "u-ha", name: "Nguyễn Thu Hà" } as const;
 export const FAKE_NOW = new Date(2026, 9, 12, 9, 30).getTime();
 
 export type FailureKind =
-  "complete" | "due" | "status" | "assignee" | "comment";
+  "complete" | "due" | "status" | "assignee" | "comment" | "follow";
 export type Failure = "conflict" | "network" | "forbidden" | "server";
 
 interface FeedItem {
@@ -55,6 +56,26 @@ const PEOPLE = [
   { userId: "u-phuc", name: "Lê Hoàng Phúc" },
   { userId: "u-hang", name: "Phạm Thu Hằng" },
 ] as const;
+
+/** Who holds which item on the board, and the small facts a Kanban card draws. */
+const BOARD_FACTS: Record<
+  string,
+  {
+    who: readonly (typeof PEOPLE)[number]["userId"][];
+    checklist?: { done: number; total: number };
+    comments?: number;
+  }
+> = {
+  "it-142": { who: ["u-quan"], checklist: { done: 2, total: 5 }, comments: 3 },
+  "it-144": { who: ["u-ha"] },
+  "it-138": { who: ["u-quan"] },
+  "it-149": { who: ["u-phuc"], checklist: { done: 1, total: 4 }, comments: 1 },
+  "it-146": { who: ["u-hang"], comments: 2 },
+  "it-150": { who: ["u-ha"] },
+  "it-147": { who: ["u-phuc"] },
+  "it-130": { who: ["u-quan"] },
+  "it-131": { who: ["u-hang"] },
+};
 
 const STATUS_OPTIONS = [
   { id: "st-todo", label: "Cần làm", color: "gray", category: "todo" },
@@ -205,6 +226,72 @@ function initialFeed(): FeedItem[] {
   ];
 }
 
+/** Items that are on the ERP board but not on the member's My work (someone else's, or done). */
+function initialBoardOnly(): FeedItem[] {
+  const item = (
+    id: string,
+    key: string,
+    name: string,
+    bucket: FeedItem["bucket"],
+    dueAt: string | null,
+    priority: string | null = null,
+  ): FeedItem => ({
+    id,
+    boardId: "b-erp",
+    key,
+    name,
+    dueAt,
+    priority,
+    bucket,
+    version: 1,
+  });
+  return [
+    item(
+      "it-149",
+      "ERP-149",
+      "Tối ưu truy vấn báo cáo công nợ",
+      "doing",
+      local(2026, 9, 15),
+      "Cao",
+    ),
+    item(
+      "it-146",
+      "ERP-146",
+      "Đồng bộ danh mục sản phẩm sang kho",
+      "doing",
+      local(2026, 9, 16),
+    ),
+    item(
+      "it-150",
+      "ERP-150",
+      "Cấu hình máy in hoá đơn cho chi nhánh Đà Nẵng",
+      "todo",
+      local(2026, 9, 20),
+    ),
+    item(
+      "it-147",
+      "ERP-147",
+      "Cấu hình phân quyền theo vai trò cho Kế toán",
+      "todo",
+      null,
+    ),
+    item(
+      "it-130",
+      "ERP-130",
+      "Khảo sát quy trình mua hàng",
+      "done",
+      local(2026, 9, 2),
+    ),
+    item(
+      "it-131",
+      "ERP-131",
+      "Chốt phạm vi giai đoạn 1",
+      "done",
+      local(2026, 9, 5),
+    ),
+  ];
+}
+
 const STATUS_OF: Record<
   FeedItem["bucket"],
   { optionId: string; label: string }
@@ -231,12 +318,27 @@ const FAILURES: Record<Failure, () => Error> = {
   server: () => new FakeApiError("server", 500),
 };
 
+export type SharingMode = "workspace" | "private" | "forbidden" | "error";
+
 export interface FakeWork {
   readonly client: NotrelixClient;
   readonly services: WorkManagementServices;
   /** Every write received, in order ("complete it-144", "due it-144 …"). */
   readonly calls: string[];
   readonly feed: FeedItem[];
+  /** Items on the ERP board that My work does not list. */
+  readonly boardOnly: FeedItem[];
+  /** Who follows which item (`follow it-142 true` is logged in `calls`). */
+  readonly following: Set<string>;
+  /** The caller's level on every board (viewer reads only). */
+  setLevel(level: "viewer" | "commenter" | "editor" | "manager"): void;
+  /** What the sharing read answers. */
+  setSharing(mode: SharingMode): void;
+  /**
+   * The server pages the "Đang làm" lane: the board read brings 3 of its 5 items, "Hiện thêm 2 việc" reads the
+   * rest; `failPage` makes that read fail once.
+   */
+  pageDoingLane(options?: { failPage?: boolean }): void;
   readonly detail: Map<string, CardDetail>;
   readonly comments: CardUpdate[];
   /** The next write of this kind fails once. */
@@ -256,6 +358,11 @@ export interface FakeWork {
 
 export function createFakeWork(): FakeWork {
   const feed = initialFeed();
+  const boardOnly = initialBoardOnly();
+  const following = new Set<string>();
+  let level: "viewer" | "commenter" | "editor" | "manager" = "manager";
+  let sharing: SharingMode = "workspace";
+  let paged: { failPage: boolean; loaded: boolean } | null = null;
   const calls: string[] = [];
   const failures = new Map<FailureKind, Failure>();
   let readFailure: Failure | null = null;
@@ -359,8 +466,9 @@ export function createFakeWork(): FakeWork {
       throw FAILURES[failure]();
     }
   };
+  const everyItem = () => [...feed, ...boardOnly];
   const bump = (id: string) => {
-    const item = feed.find((i) => i.id === id);
+    const item = everyItem().find((i) => i.id === id);
     if (item) item.version += 1;
     const card = detail.get(id);
     if (card && item) detail.set(id, { ...card, version: item.version });
@@ -423,6 +531,54 @@ export function createFakeWork(): FakeWork {
     summary: { approvalsPending: 1, mentionsUnread: 1 },
   });
 
+  const rawSharing = (isPrivate: boolean) => ({
+    version: 3,
+    visibility: isPrivate ? "Private" : "Workspace",
+    spaceName: isPrivate ? null : "Công nghệ",
+    spacePeople: 12,
+    canManage: true,
+    canAssignOwner: true,
+    entriesDisclosed: true,
+    peopleCount: 4,
+    guestCount: 1,
+    entries: [
+      {
+        id: "u-quan",
+        kind: "person",
+        name: "Trần Minh Quân",
+        level: "manager",
+        source: "member",
+        memberRole: "Owner",
+        owner: true,
+      },
+      {
+        id: "u-ha",
+        kind: "person",
+        name: "Nguyễn Thu Hà",
+        you: true,
+        level: "editor",
+        source: "member",
+        memberRole: "Member",
+      },
+      {
+        id: "u-phuc",
+        kind: "person",
+        name: "Lê Hoàng Phúc",
+        level: "commenter",
+        source: "grant",
+      },
+      {
+        id: "g-1",
+        kind: "guest",
+        name: "khach@abc.vn",
+        level: "viewer",
+        source: "grant",
+      },
+    ],
+    log: [],
+    privateImpact: null,
+  });
+
   const get = async (url: string): Promise<unknown> => {
     if (readGate) await readGate;
     if (readFailure) throw FAILURES[readFailure]();
@@ -461,6 +617,11 @@ export function createFakeWork(): FakeWork {
         ],
         nextCursor: null,
       };
+    if (url === endpoints.boards.sharing("b-erp")) {
+      if (sharing === "forbidden") throw FAILURES.forbidden();
+      if (sharing === "error") throw FAILURES.server();
+      return rawSharing(sharing === "private");
+    }
     if (/\/boards\/[^/]+\/full/.test(url))
       return {
         id: "b-erp",
@@ -480,7 +641,7 @@ export function createFakeWork(): FakeWork {
       after?.();
       return { version: undefined };
     };
-  const byId = (id: string) => feed.find((i) => i.id === id);
+  const byId = (id: string) => everyItem().find((i) => i.id === id);
   const post = async (url: string, body?: unknown) => {
     const complete = /\/board-items\/([^/]+)\/complete$/.exec(url);
     if (complete) {
@@ -495,7 +656,7 @@ export function createFakeWork(): FakeWork {
       const { title } = body as { title: string };
       feed.push({
         id,
-        boardId: "b-erp",
+        boardId: /\/boards\/([^/]+)\/items$/.exec(url)![1]!,
         key: "ERP-200",
         name: title,
         dueAt: null,
@@ -519,6 +680,11 @@ export function createFakeWork(): FakeWork {
         bump(due[1]!);
       })();
     }
+    const status = /\/board-items\/([^/]+)\/status$/.exec(url);
+    if (status) {
+      calls.push(`status ${status[1]} ${(body as { status: string }).status}`);
+      return { version: 2 };
+    }
     return { version: 2 };
   };
 
@@ -535,6 +701,132 @@ export function createFakeWork(): FakeWork {
     if (!item) throw new FakeApiError("not_found", 404);
     return item;
   };
+
+  const cardOf = (item: FeedItem): Card => {
+    const facts = BOARD_FACTS[item.id];
+    const option = STATUS_OF[item.bucket];
+    return {
+      id: item.id,
+      listId: "g-1",
+      boardId: item.boardId,
+      workspaceId: FAKE_WORKSPACE,
+      title: item.name,
+      position: 0,
+      status: option.optionId,
+      statusOptionId: option.optionId,
+      statusCategory: item.bucket === "doing" ? "in_progress" : item.bucket,
+      priority:
+        item.priority === "Khẩn"
+          ? "urgent"
+          : item.priority === "Cao"
+            ? "high"
+            : item.priority === "Trung bình"
+              ? "medium"
+              : item.priority === "Thấp"
+                ? "low"
+                : undefined,
+      dueAt: item.dueAt,
+      dueDate: item.dueAt ?? undefined,
+      isArchived: false,
+      isDeleted: false,
+      members: PEOPLE.filter((p) => facts?.who.includes(p.userId)).map(member),
+      labels: [],
+      checklists: [],
+      fieldValues: {},
+      checklistProgress: facts?.checklist ?? null,
+      _count: {
+        comments: facts?.comments ?? 0,
+        attachments: 0,
+        checklistItems: facts?.checklist?.total ?? 0,
+      },
+      createdAt: local(2026, 9, 1),
+      version: item.version,
+      itemKey: item.key,
+    };
+  };
+
+  const PAGED_EXTRA: FeedItem[] = [
+    {
+      id: "it-160",
+      boardId: "b-erp",
+      key: "ERP-160",
+      name: "Rà soát hợp đồng nhà cung cấp",
+      dueAt: null,
+      priority: null,
+      bucket: "doing",
+      version: 1,
+    },
+    {
+      id: "it-161",
+      boardId: "b-erp",
+      key: "ERP-161",
+      name: "Lập kế hoạch đào tạo người dùng",
+      dueAt: null,
+      priority: null,
+      bucket: "doing",
+      version: 1,
+    },
+  ];
+
+  /** Paging of the Status lanes while `pageDoingLane` is on. */
+  const pagingOf = (items: readonly FeedItem[]) => {
+    const total = (bucket: FeedItem["bucket"]) =>
+      items.filter((i) => i.bucket === bucket).length +
+      (bucket === "doing" ? PAGED_EXTRA.length : 0);
+    const lane = (bucket: FeedItem["bucket"]) => ({
+      total: total(bucket),
+      filteredTotal: total(bucket),
+      nextCursor: bucket === "doing" && !paged?.loaded ? "c-1" : null,
+      baseLoaded: items.filter((i) => i.bucket === bucket).length,
+    });
+    return {
+      lanes: {
+        "st-todo": lane("todo"),
+        "st-doing": lane("doing"),
+        "st-review": lane("review"),
+        "st-done": lane("done"),
+      },
+      totalItems: items.length + PAGED_EXTRA.length,
+      filteredTotal: items.length + PAGED_EXTRA.length,
+      criteria: { filter: "", sort: "" },
+    };
+  };
+
+  const fullBoard = (boardId: string) => {
+    const items = everyItem().filter((item) => item.boardId === boardId);
+    return fullBoardOf(boardId, items);
+  };
+
+  const fullBoardOf = (boardId: string, items: readonly FeedItem[]) => ({
+    ...(paged ? { paging: pagingOf(items) } : {}),
+    board: {
+      id: boardId,
+      workspaceId: FAKE_WORKSPACE,
+      title: BOARDS.find((b) => b.id === boardId)?.title ?? "",
+      background: { type: "color", value: "blue" },
+      visibility: "workspace",
+      isArchived: false,
+      fieldDefinitions: FIELDS,
+      members: PEOPLE.map((p) => ({
+        id: `bm-${p.userId}`,
+        userId: p.userId,
+        name: p.name,
+        initials: "",
+        role: p.userId === "u-quan" ? "owner" : "editor",
+        color: "blue",
+      })),
+      createdAt: local(2026, 9, 1),
+    } satisfies Board,
+    groups: [
+      {
+        id: "g-1",
+        name: "Việc cần làm",
+        position: 0,
+        cards: items.map(cardOf),
+      },
+    ],
+    fieldDefinitions: FIELDS,
+  });
 
   const services = {
     cards: {
@@ -605,30 +897,56 @@ export function createFakeWork(): FakeWork {
         });
       },
     },
-    itemExtras: { getLinks: async () => linkList },
-    boards: {
-      getFullBoard: async (boardId: string) => ({
-        board: {
-          id: boardId,
-          workspaceId: FAKE_WORKSPACE,
-          title: BOARDS.find((b) => b.id === boardId)?.title ?? "",
-          background: { type: "color", value: "blue" },
-          visibility: "workspace",
-          isArchived: false,
-          fieldDefinitions: FIELDS,
-          members: PEOPLE.map((p) => ({
-            id: `bm-${p.userId}`,
-            userId: p.userId,
-            name: p.name,
-            initials: "",
-            role: "editor",
-            color: "blue",
-          })),
-          createdAt: local(2026, 9, 1),
-        } satisfies Board,
-        groups: [],
-        fieldDefinitions: FIELDS,
+    itemExtras: {
+      getLinks: async () => linkList,
+      getFollowing: async (id: string) => ({
+        following: following.has(id),
+        followers: [],
       }),
+      setFollowing: async (id: string, next: boolean) => {
+        await take("follow");
+        calls.push(`follow ${id} ${next}`);
+        if (next) following.add(id);
+        else following.delete(id);
+      },
+    },
+    access: {
+      getBoardAccess: async (boardId: string) => ({
+        boardId,
+        version: 1,
+        myLevel: level,
+        mySource: { kind: "member", grantedBy: null },
+        peopleCount: PEOPLE.length,
+        guestCount: 0,
+        peopleCountComplete: true,
+        sources: [],
+      }),
+    },
+    boards: {
+      getFullBoard: async (boardId: string) => {
+        if (readGate) await readGate;
+        if (readFailure) throw FAILURES[readFailure]();
+        const boardKnown = BOARDS.some((b) => b.id === boardId);
+        if (!boardKnown) throw new FakeApiError("not_found", 404);
+        return fullBoard(boardId);
+      },
+      getLanePage: async () => {
+        if (readGate) await readGate;
+        if (paged?.failPage) {
+          paged.failPage = false;
+          throw FAILURES.server();
+        }
+        if (paged) paged.loaded = true;
+        return {
+          cards: PAGED_EXTRA.map((item) => ({
+            groupId: "g-1",
+            card: cardOf(item),
+          })),
+          total: 5,
+          filteredTotal: 5,
+          nextCursor: null,
+        };
+      },
     },
   } as unknown as WorkManagementServices;
 
@@ -637,6 +955,17 @@ export function createFakeWork(): FakeWork {
     services,
     calls,
     feed,
+    boardOnly,
+    following,
+    setLevel: (next) => {
+      level = next;
+    },
+    setSharing: (mode) => {
+      sharing = mode;
+    },
+    pageDoingLane: (options) => {
+      paged = { failPage: options?.failPage === true, loaded: false };
+    },
     detail,
     comments,
     fileList,

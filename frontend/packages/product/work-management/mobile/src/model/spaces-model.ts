@@ -95,3 +95,16 @@ export function buildSpaceRows(
 export function countSpaces(rows: readonly SpaceRow[]): number {
   return rows.reduce((n, row) => n + 1 + countSpaces(row.children), 0);
 }
+
+/** The name of the Space whose Board this is, looked up in the tree rows; null when the tree does not hold it. */
+export function spaceNameOfBoard(
+  rows: readonly SpaceRow[],
+  boardId: string,
+): string | null {
+  for (const row of rows) {
+    if (row.boards.some((board) => board.id === boardId)) return row.name;
+    const deeper = spaceNameOfBoard(row.children, boardId);
+    if (deeper) return deeper;
+  }
+  return null;
+}

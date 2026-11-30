@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { completeItem, setItemDue } from "./work-feed-item-writes";
+import {
+  completeItem,
+  createAssignedItem,
+  setItemDue,
+} from "./work-feed-item-writes";
 import { newIdempotencyKey } from "./idempotency-key";
 import { toHomeFeed, toMyWorkExtended } from "./work-feed";
 
@@ -120,5 +124,61 @@ describe("item writes", () => {
       { dueDate: null, startDate: null, expectedVersion: 3 },
     ]);
     expect(calls[0]!.url).toBe("/board-items/i1/due-date");
+  });
+});
+
+describe("createAssignedItem", () => {
+  const board = {
+    lists: [{ id: "g-1" }],
+    columns: [
+      {
+        fieldType: "status",
+        options: [
+          { id: "st-todo", category: "todo" },
+          { id: "st-doing", category: "in_progress" },
+        ],
+      },
+    ],
+  };
+  const fakeApi = () => {
+    const calls: { method: string; url: string; body?: unknown }[] = [];
+    const api = {
+      get: async () => board,
+      post: async (url: string, body?: unknown) => {
+        calls.push({ method: "post", url, body });
+        return url.endsWith("/items")
+          ? { id: "n1", version: 1 }
+          : { version: 2 };
+      },
+      patch: async (url: string, body?: unknown) => {
+        calls.push({ method: "patch", url, body });
+        return { version: 3 };
+      },
+    };
+    return { api: api as never, calls };
+  };
+
+  it("starts in the board's To do option unless told otherwise", async () => {
+    const { api, calls } = fakeApi();
+    await createAssignedItem(api, { boardId: "b", name: "x", userId: "u" });
+    expect(calls.at(-1)).toMatchObject({
+      method: "patch",
+      url: "/board-items/n1/status",
+      body: { status: "st-todo", expectedVersion: 2 },
+    });
+  });
+
+  it("starts in the chosen status option, with the version the assign answered", async () => {
+    const { api, calls } = fakeApi();
+    await createAssignedItem(api, {
+      boardId: "b",
+      name: "x",
+      userId: "u",
+      statusOptionId: "st-doing",
+    });
+    expect(calls.at(-1)).toMatchObject({
+      url: "/board-items/n1/status",
+      body: { status: "st-doing", expectedVersion: 2 },
+    });
   });
 });

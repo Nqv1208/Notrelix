@@ -156,6 +156,8 @@ export async function createAssignedItem(
     descriptionMd?: string;
     /** `YYYY-MM-DD`: the due day, written with the create. */
     dueDay?: string;
+    /** The Status option to start in (a Kanban lane); absent: the Board's To do option. */
+    statusOptionId?: string;
   },
 ): Promise<{ id: string; key: string | null }> {
   const board = await readBoard(api, input.boardId);
@@ -184,7 +186,20 @@ export async function createAssignedItem(
     { userId: input.userId, expectedVersion: nextVersion(created) },
     { idempotencyKey: newKey(), ...QUIET },
   );
-  await setStatusOnBoard(api, created.id, board, "todo", nextVersion(assigned));
+  if (input.statusOptionId) {
+    await api.patch<VersionAnswer | null>(
+      `/board-items/${created.id}/status`,
+      { status: input.statusOptionId, expectedVersion: nextVersion(assigned) },
+      { idempotencyKey: newKey(), ...QUIET },
+    );
+  } else
+    await setStatusOnBoard(
+      api,
+      created.id,
+      board,
+      "todo",
+      nextVersion(assigned),
+    );
   return { id: created.id, key: null };
 }
 
