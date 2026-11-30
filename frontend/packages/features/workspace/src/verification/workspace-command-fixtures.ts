@@ -107,7 +107,7 @@ export const commandBoardsFixture: readonly PaletteBoardEntry[] = [
   },
 ];
 
-/** The two comments of artboards Col-Search-Comments and -Tab (UC-COL-G16). */
+/** The two comments the comment search shows. */
 export const commandCommentsFixture: readonly PaletteCommentEntry[] = [
   {
     id: "comment-kt91",

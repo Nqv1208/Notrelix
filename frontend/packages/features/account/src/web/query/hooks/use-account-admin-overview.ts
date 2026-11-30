@@ -12,7 +12,6 @@ interface UseAccountAdminOverviewDeps {
   endpoints: AccountEndpoints;
 }
 
-/** The Account administration overview (UC-ACC-H01) for the open workspace. */
 export function createUseAccountAdminOverview({
   api,
   endpoints,

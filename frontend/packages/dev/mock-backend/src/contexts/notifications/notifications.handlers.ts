@@ -9,7 +9,7 @@
  * Operations with canonical contracts:
  *   notifications.preferences.get/update — GET/PATCH /profile/notification-preferences
  *                                           (Collaboration.Preferences.*, workspace-scoped, expected version,
- *                                           daily quiet hours UC-COL-G13)
+ * daily quiet hours)
  *
  * Operations with CONTRACT-BLOCKED gaps:
  *   [CTR-GAP-NTF-UNREAD]    — no dedicated unread-count endpoint

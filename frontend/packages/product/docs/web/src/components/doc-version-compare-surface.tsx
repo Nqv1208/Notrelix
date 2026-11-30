@@ -18,8 +18,7 @@ import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import type { DocVersionView } from "./doc-page-models";
 
 /**
- * UC-DCT-J07: two history entries side by side, read only (artboards
- * Doc-Version-Compare, -Changes, -Same, -Error and -M). The older entry is
+ * two history entries side by side, read only. The older entry is
  * on the left; added, removed and changed blocks carry a word as well as a
  * colour, and the words that changed inside a block are struck or marked.
  * On a phone the two columns become one list.

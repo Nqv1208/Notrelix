@@ -28,7 +28,7 @@ public sealed class NotificationRecipientRecord
     public DateTimeOffset? RepliedAt { get; private set; }
 
     /// <summary>
-    /// When the notification email job (UC-COL-D13) settled this row: queued its email, or found that none goes (email off for the type,
+    /// When the notification email job settled this row: queued its email, or found that none goes (email off for the type,
     /// no address, already read, a type with no email). Null while it waits. Rows written before the job existed are stamped by the migration.
     /// </summary>
     public DateTimeOffset? EmailHandledAt { get; private set; }
@@ -62,7 +62,7 @@ public sealed class NotificationRecipientRecord
         };
     }
 
-    /// <summary>The notification email job settled this row (UC-COL-D13); once set it stays.</summary>
+    /// <summary>The notification email job settled this row; once set it stays.</summary>
     public void MarkEmailHandled(DateTimeOffset handledAt) => EmailHandledAt ??= handledAt;
 
     public void MarkAsSeen(DateTimeOffset seenAt)

@@ -1414,7 +1414,7 @@ describe("AccountNotificationsPage container", () => {
     await mount(<AccountNotificationsPage />, "vi");
     await until(() => expect(text()).toContain("mọi workspace của bạn"));
     expect(text()).toContain("@Ada Lovelace");
-    // Mobile is not offered; quiet hours are, off until saved (UC-COL-G13).
+    // Mobile is not offered; quiet hours are, off until saved.
     expect(text()).not.toContain("Di động");
     expect(text()).toContain("Giờ yên lặng");
     expect(

@@ -24,7 +24,7 @@ public sealed record CustomRoleActivityEntryDto(
 public sealed record CustomRoleActivityPageDto(IReadOnlyList<CustomRoleActivityEntryDto> Items, bool HasMore);
 
 /// <summary>
-/// The Account administration trail of custom role changes (UC-ACC-H19, first slice), newest first, at most
+/// The Account administration trail of custom role changes (first slice), newest first, at most
 /// <see cref="MaxLimit"/> rows a page. <see cref="Before"/> is the <c>occurredAt</c> of the last row of the
 /// previous page. Readers are the people who manage the Account's roles (Account Owner or Admin).
 /// </summary>

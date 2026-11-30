@@ -16,7 +16,7 @@ public sealed record NotificationDigestContent(
     string SettingsUrl);
 
 /// <summary>
-/// Renders the daily digest email (UC-COL-D14, artboard Col-Email-Digest): the Workspace, how many notifications the person has not read in
+/// Renders the daily digest email: the Workspace, how many notifications the person has not read in
 /// the last 24 hours, the first lines (the sentence and the Item, Doc or Board), "and N more", one button that opens the Inbox, and a footer
 /// that names the preference and links to the notification settings. Plain text and HTML (everything encoded), vi or en.
 /// </summary>

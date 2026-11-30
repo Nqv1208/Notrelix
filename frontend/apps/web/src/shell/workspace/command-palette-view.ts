@@ -215,7 +215,7 @@ export function toSearchDocs(
   }));
 }
 
-/** Comments the search matched (UC-COL-G16): each opens its Item on its Board, or its Doc. */
+/** Comments the search matched: each opens its Item on its Board, or its Doc. */
 export function toSearchComments(
   comments: CommandSearchDto["comments"],
   departmentOfSpace: (spaceId: string | null) => PaletteDepartment | null,

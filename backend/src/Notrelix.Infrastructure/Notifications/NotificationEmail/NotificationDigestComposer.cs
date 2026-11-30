@@ -20,7 +20,7 @@ public sealed record NotificationDigestRunResult(int People, int Queued, int Alr
 }
 
 /// <summary>
-/// The daily digest of notifications (UC-COL-D14). For one completed 24-hour window (the same UTC window as the chat digest, UC-CHT-H09) it
+/// The daily digest of notifications. For one completed 24-hour window (the same UTC window as the chat digest) it
 /// finds each person and Workspace with notifications still unread (not read, done, archived, dismissed or snoozed) created in the window,
 /// and for each person who turned the <c>digest</c> email on (off by default) queues ONE email on the shared email outbox listing the first
 /// lines and the count. Chat notifications are left to the chat digest. The key <c>notification-digest:{workspace}:{user}:{window}</c> is
@@ -129,7 +129,7 @@ public sealed class NotificationDigestComposer(
         foreach (var person in people)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            // Inside quiet hours the digest waits; a later pass of the same window sends it (UC-COL-G13).
+            // Inside quiet hours the digest waits; a later pass of the same window sends it.
             if (quiet.Contains(person.UserId))
             {
                 result = result with { Held = result.Held + 1 };

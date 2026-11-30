@@ -186,7 +186,7 @@ export const endpoints = {
     detail: (pageId: string) => `/pages/${pageId}`,
     // Collaboration.Watchers.GetPageFollowing / FollowPage / UnfollowPage.
     following: (pageId: string) => `/pages/${pageId}/following`,
-    // Collaboration.ReadStates.GetPageReadState / MarkPageCommentsRead (UC-COL-G14).
+    // Collaboration.ReadStates.GetPageReadState / MarkPageCommentsRead.
     readState: (pageId: string) => `/pages/${pageId}/read-state`,
     duplicate: (workspaceId: string, pageId: string) =>
       `/workspaces/${workspaceId}/pages/${pageId}/duplicate`,
@@ -259,7 +259,7 @@ export const endpoints = {
     deletedByWorkspaceId: (workspaceId: string, spaceId?: string | null) =>
       `/workspaces/${workspaceId}/boards/deleted${spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : ""}`,
     detail: (boardId: string) => `/boards/${boardId}`,
-    // WorkManagement.Boards.GetPeople: the people who can see the board (the pickers a Guest reads, UC-WM-A23).
+    // WorkManagement.Boards.GetPeople: the people who can see the board (the pickers a Guest reads).
     people: (boardId: string) => `/boards/${boardId}/people`,
     // WorkManagement.Boards.Archive / Unarchive / Restore carry the board version the person saw.
     archive: (boardId: string) => `/boards/${boardId}/archive`,
@@ -317,9 +317,9 @@ export const endpoints = {
     // Workspaces.Workspaces.GetDeletedWorkspaces: the "Recently deleted" list of the Owner.
     deletedWorkspaces: (accountId: string) =>
       `/accounts/${accountId}/workspaces/deleted`,
-    // Accounts.GetCurrentAccount (UC-ACC-B01): the current Account, the caller's Account role and its people.
+    // Accounts.GetCurrentAccount: the current Account, the caller's Account role and its people.
     current: "/accounts/current",
-    // Governance.Roles.List and Governance.Roles.Activity (UC-ACC-H19): custom roles and their changes.
+    // Governance.Roles.List and Governance.Roles.Activity: custom roles and their changes.
     roles: "/accounts/roles",
     roleActivity: "/accounts/roles/activity",
     // Accounts.GetSecurityPolicy / Accounts.SetMfaPolicy: the Account's MFA requirement (the X-Account-Id header names it).
@@ -349,7 +349,7 @@ export const endpoints = {
     detail: (resourceType: string, resourceId: string, permissionId: string) =>
       `/resources/${resourceType}/${resourceId}/permissions/${permissionId}`,
   },
-  // Resource invitations by email (Workspaces.Invitations.*): a guest of one Board or Page (UC-WM-A19, A20).
+  // Resource invitations by email (Workspaces.Invitations.*): a guest of one Board or Page.
   resourceInvitations: {
     list: (resourceType: string, resourceId: string) =>
       `/resources/${resourceType}/${resourceId}/invitations`,
@@ -573,7 +573,7 @@ export const endpoints = {
     unlinkPage: (itemId: string, pageId: string) =>
       `/board-items/${itemId}/link-page/${pageId}`,
     linkedPages: (itemId: string) => `/board-items/${itemId}/linked-pages`,
-    // Collaboration.ReadStates.GetBoardItemReadState / MarkBoardItemCommentsRead (UC-COL-G14).
+    // Collaboration.ReadStates.GetBoardItemReadState / MarkBoardItemCommentsRead.
     readState: (itemId: string) => `/board-items/${itemId}/read-state`,
     duplicate: (itemId: string) => `/board-items/${itemId}/duplicate`,
     archive: (itemId: string) => `/board-items/${itemId}/archive`,

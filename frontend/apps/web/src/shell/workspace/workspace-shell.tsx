@@ -458,7 +458,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const isMobile = useIsMobile();
   const railOpener = useRef<HTMLElement | null>(null);
   const inboxSummary = useInboxSummary();
-  // The Chat total unread for the sidebar badge (UC-CHT-D01); the Chat page reads the same query.
+  // The Chat total unread for the sidebar badge; the Chat page reads the same query.
   const chatHooks = useMemo(
     () =>
       createChatHooks({

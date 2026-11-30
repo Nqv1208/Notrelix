@@ -62,7 +62,7 @@ export interface PaletteBoardEntry {
   readonly matchNote?: string | null;
 }
 
-/** A comment whose text matched (UC-COL-G16), on an Item or a Doc the member can read. */
+/** A comment whose text matched, on an Item or a Doc the member can read. */
 export interface PaletteCommentEntry {
   readonly id: string;
   /** Who wrote it; null when the account is gone. */

@@ -3,7 +3,7 @@ import { blockPlainText } from "./block-content";
 import { orderedBlocks } from "../transfer/ordered-blocks";
 
 /**
- * UC-DCT-J07 (lead decision LD21): a read-only comparison of two history
+ * (lead decision LD21): a read-only comparison of two history
  * entries. Blocks are paired by id (a block keeps its id across versions),
  * the pairs kept in reading order; what is left over is removed from the
  * older entry or added in the newer one, and a pair whose text, type or

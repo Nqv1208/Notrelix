@@ -72,10 +72,7 @@ export interface NotrelixSystemRailSurfaceProps {
    */
   readonly onOpenGlobalSearch?: () => void;
   readonly onOpenAccount: () => void;
-  /**
-   * Account administration (UC-ACC-H01) for an Account Owner or Admin: the Settings menu then lists it
-   * under "Administration". Omitted for everyone else, who sees only their own account and appearance.
-   */
+  /** Given only to an Account Owner or Admin. */
   readonly adminEntry?: {
     readonly accountName: string;
     readonly onOpen: () => void;
@@ -119,7 +116,6 @@ export function UnreadBadge({ count }: { readonly count: number | null }) {
  */
 const RAIL_ITEM_CLASS =
   "relative flex w-16 flex-col items-center gap-0.75 rounded-[10px] pt-1.75 pb-1.5 text-rail-label text-rail-foreground outline-none focus-visible:focus-ring [&_svg]:size-5 [&_svg]:stroke-[1.8]";
-/** Final `.menu2 .mi2`: a two-line item, 13.5 px, the icon aligned to the first line. */
 const SETTINGS_ITEM_CLASS =
   "flex items-start gap-2.5 rounded-[8px] px-2.5 py-2 text-nav text-foreground focus:bg-state-hover data-[highlighted]:bg-state-hover [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-muted-foreground";
 const SETTINGS_NOTE_CLASS =
@@ -354,8 +350,6 @@ export function NotrelixSystemRailSurface({
             </button>
           </div>
 
-          {/* Settings opens a menu (Acc-Admin-Entry-Owner / -Member): the person's own account and
-              appearance, and Account administration for its Owners and Admins. */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button

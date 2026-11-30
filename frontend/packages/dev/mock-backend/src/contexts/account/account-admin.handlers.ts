@@ -1,14 +1,5 @@
-/**
- * Account administration (UC-ACC-H01, B01, H19) in the mock world: one Account per member, owned by the
- * member while `auth.accountOwner` holds.
- *
- *   Accounts.GetCurrentAccount                 — GET /accounts/current
- *   Workspaces.Workspaces.GetAccountWorkspaces — GET /accounts/:accountId/workspaces
- *   Governance.Roles.List                      — GET /accounts/roles
- *   Governance.Roles.Activity                  — GET /accounts/roles/activity
- *
- * Custom roles and their changes are a fixed seed: the mock has no role editor yet.
- */
+// One Account per member, owned while `auth.accountOwner` holds. Custom roles and their changes are a
+// fixed seed: the mock has no role editor yet.
 import { defineMockOperation } from "../../operations/types";
 import { ok } from "../../transport/create-response";
 import type { MockStore } from "../../state/mock-store";

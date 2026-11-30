@@ -12,10 +12,6 @@ interface UseCurrentAccountDeps {
   endpoints: AccountEndpoints;
 }
 
-/**
- * The current Account and the caller's Account role (UC-ACC-B01). The shell reads it to offer Account
- * administration to its Owners and Admins; `null` until it loads or when it cannot be read.
- */
 export function createUseCurrentAccount({
   api,
   endpoints,

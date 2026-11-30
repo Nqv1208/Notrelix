@@ -10,10 +10,7 @@ import { useLocale } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { useRouteWorkspaceId } from "./account/use-account-pages";
 
-/**
- * Account administration, Overview (UC-ACC-H01): for the Account Owner and Account Admin, opened from
- * Settings › Administration. Roles and the audit trail have no page yet, so their entries are not links.
- */
+// Roles and the audit trail have no page yet, so their entries stay unlinked.
 export function AccountAdminPage() {
   const { api: runtimeClient } = useAppRuntime();
   const copy = useAccountAdminCopy();
@@ -39,7 +36,7 @@ export function AccountAdminPage() {
     return { status: "ready", overview };
   }, [overview, isError]);
 
-  // "28/10" and "28/10 · 09:14" in the viewer's zone, as the artboards write them in both languages.
+  // Built from parts: vi-VN alone formats the day as "28-10".
   const parts = useMemo(
     () =>
       new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", {

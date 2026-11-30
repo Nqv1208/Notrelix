@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace Notrelix.Domain.Documents.Blocks;
 
 /// <summary>
-/// The plain words of a block, which body search matches (UC-DCT-G07): every <c>text</c> of its content in
+/// The plain words of a block, which body search matches: every <c>text</c> of its content in
 /// reading order, the runs of one group (a paragraph, a table cell, a caption) joined as written and groups
 /// parted by a space. Task tokens (<c>[[task:id]]</c>) are left out because they are ids, not words.
 /// </summary>

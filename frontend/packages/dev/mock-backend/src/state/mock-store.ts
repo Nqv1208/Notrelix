@@ -285,7 +285,7 @@ export class MockStore {
   private membershipsById = new Map<string, MockMembershipRecord>();
   private viewsById = new Map<string, MockWorkspaceViewRecord>();
   private boardsById = new Map<string, MockBoardRecord>();
-  /** Deleted boards inside their 30-day window (UC-WM-A07), with when and by whom. */
+  /** Deleted boards inside their 30-day window, with when and by whom. */
   private deletedBoardsById = new Map<
     string,
     { board: MockBoardRecord; deletedAt: string; deletedBy: string }
@@ -294,7 +294,7 @@ export class MockStore {
   readonly settings = new MockBoardSettingsState(this);
   private listsById = new Map<string, MockListRecord>();
   private cardsById = new Map<string, MockCardRecord>();
-  /** Old item keys kept after a move to another board: `${boardId}\n${key}` to the item id (UC-WM-A10). */
+  /** Old item keys kept after a move to another board: `${boardId}\n${key}` to the item id. */
   private itemKeyAliases = new Map<string, string>();
   /** Soft-deleted cards (the 30 day trash); the mock keeps the card row only. */
   private trashedCardsById = new Map<
@@ -2263,8 +2263,7 @@ export class MockStore {
   }
 
   /**
-   * The two comments the ⌘K comment search shows for "đối chiếu" (artboards
-   * Col-Search-Comments and -Tab, UC-COL-G16): one on KT-91, one on the
+   * The two comments the ⌘K comment search shows for "đối chiếu": one on KT-91, one on the
    * invoice Doc.
    */
   private seedCommentSearchExamples(): void {

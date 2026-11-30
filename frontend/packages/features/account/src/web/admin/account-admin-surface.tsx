@@ -26,14 +26,13 @@ import {
 import { fillCopy, pluralCopy } from "../shared/account-surface-model";
 import type { AccountAdminCopy } from "./account-admin.copy";
 
-/** The overview's state: what the page can show. */
 export type AccountAdminState =
   | { readonly status: "loading"; readonly accountName?: string | null }
   | { readonly status: "error"; readonly accountName?: string | null }
   | { readonly status: "forbidden" }
   | { readonly status: "ready"; readonly overview: AccountAdminOverview };
 
-/** Where the cards and the section navigation lead; a section without a page yet is not linked. */
+/** A section without a page yet is left out and shown unlinked. */
 export interface AccountAdminLinks {
   readonly workspaces: string;
   readonly billing: string;
@@ -45,12 +44,11 @@ export interface AccountAdminSurfaceProps {
   readonly copy: AccountAdminCopy;
   readonly state: AccountAdminState;
   readonly links: AccountAdminLinks;
-  /** Formats an ISO instant as a day ("28/10") and as a time ("28/10 · 09:14") in the viewer's zone. */
   readonly formatDay: (iso: string) => string;
   readonly formatTime: (iso: string) => string;
   readonly onRetry: () => void;
   readonly onHome: () => void;
-  /** Client-side navigation for plain clicks; other clicks keep the browser's behaviour. */
+  /** Plain clicks only; modified clicks keep the browser's behaviour. */
   readonly onNavigate: (href: string) => void;
 }
 
@@ -235,7 +233,6 @@ function Skeleton({ className }: { className: string }) {
   );
 }
 
-/** The parts of an activity sentence, with the actor and the role in bold. */
 function sentenceOf(
   copy: AccountAdminCopy,
   entry: AccountRoleActivity,
@@ -260,11 +257,6 @@ function sentenceOf(
     });
 }
 
-/**
- * Account administration, Overview (UC-ACC-H01; Acc-Admin-Overview, -Overview-Admin, -Loading, -Error,
- * -Forbidden): the Account's name and size, the section navigation, the workspaces, roles, plan and audit
- * cards and the newest role changes. An Account Admin sees the plan card locked; anyone else is turned away.
- */
 export function AccountAdminSurface({
   copy,
   state,

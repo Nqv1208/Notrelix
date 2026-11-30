@@ -86,7 +86,7 @@ export interface WorkspaceCommandPaletteSurfaceProps {
   /** Authorized Docs and Boards, already loaded by the host. */
   readonly docs: readonly PaletteDocEntry[];
   readonly boards: readonly PaletteBoardEntry[];
-  /** Comments the server search matched (UC-COL-G16); absent = none. */
+  /** Comments the server search matched; absent = none. */
   readonly comments?: readonly PaletteCommentEntry[];
   readonly people: readonly PalettePerson[];
   /** The member's recently opened Boards and Docs, newest first. */

@@ -14,7 +14,7 @@ using Notrelix.Integration.Tests.Workspaces.OrgTree;
 namespace Notrelix.Integration.Tests.Collaboration;
 
 /// <summary>
-/// UC-COL-D13 against PostgreSQL: a mention on a Doc becomes ONE queued email to the member's address, naming the Doc and linking to it, and a
+/// against PostgreSQL: a mention on a Doc becomes ONE queued email to the member's address, naming the Doc and linking to it, and a
 /// repeated pass adds nothing; a Guest (no address) and a member who turned mention email off get none; every row ends settled. The pass runs
 /// under the worker scope through the real runner. Needs Docker locally.
 /// </summary>

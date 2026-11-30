@@ -1,8 +1,3 @@
-/**
- * Account administration copy, vi and en (UC-ACC-H01, Acc-Admin-* artboards), registered as the
- * `account-admin` catalog. Placeholders: {{account}}, {{count}}, {{actor}}, {{role}}, {{person}},
- * {{workspace}}, {{plan}}.
- */
 export const en = {
   title: "Account administration",
   scope: "{{account}} · {{workspaces}} · {{people}}",
@@ -63,7 +58,6 @@ export const en = {
     Archived: "{{actor}} archived the role {{role}}",
     Assigned: "{{actor}} assigned {{role}} to {{person}} in {{workspace}}",
     Removed: "{{actor}} removed {{role}} from {{person}} in {{workspace}}",
-    // The audit card's short form, without the actor.
     short: {
       Created: "created the role {{role}}",
       Updated: "changed the role {{role}}",

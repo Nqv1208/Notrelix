@@ -943,14 +943,10 @@ export function createAccountService(
       );
     },
 
-    /**
-     * The Account administration overview (UC-ACC-H01) in one call for the page: the Account and the
-     * caller's role first; a caller who is not an Account Owner or Admin gets the Account alone (the page
-     * then says it is not for them). The plan is read for the Owner only, from the open workspace.
-     */
-    /** The current Account (UC-ACC-B01): its name, the caller's Account role (`null` without one) and its people. */
+    /** `myRole` is null for a person who reaches the Account only through a workspace. */
     getCurrentAccount: currentAccount,
 
+    // Anyone but an Owner or Admin gets the Account alone; only the Owner reads the plan.
     async getAdminOverview(workspaceId: string): Promise<AccountAdminOverview> {
       const options = { ...PAGE_QUIET, headers: await accountHeader() };
       const summary = await currentAccount();

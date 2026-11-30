@@ -8,7 +8,7 @@ public sealed record NotificationPreferenceRowChange(string Type, bool? InApp, b
 /// <summary>One notification type with its value on each channel.</summary>
 public sealed record NotificationPreferenceRowDto(string Type, bool InApp, bool Email);
 
-/// <summary>Daily quiet hours (UC-COL-G13): times are "HH:mm" in the person's profile time zone; days is "weekdays" or "every-day".</summary>
+/// <summary>Daily quiet hours: times are "HH:mm" in the person's profile time zone; days is "weekdays" or "every-day".</summary>
 public sealed record NotificationQuietHoursDto(bool Enabled, string From, string To, string Days)
 {
     public static NotificationQuietHoursDto Of(NotificationQuietHours quiet) => new(

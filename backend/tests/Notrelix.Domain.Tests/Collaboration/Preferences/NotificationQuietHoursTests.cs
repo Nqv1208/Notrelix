@@ -4,7 +4,7 @@ using Notrelix.Domain.Collaboration.Preferences;
 
 namespace Notrelix.Domain.Tests.Collaboration.Preferences;
 
-/// <summary>UC-COL-G13: when a person's daily quiet hours hold their email, read in their own time zone.</summary>
+/// <summary>When a person's daily quiet hours hold their email, read in their own time zone.</summary>
 public sealed class NotificationQuietHoursTests
 {
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");

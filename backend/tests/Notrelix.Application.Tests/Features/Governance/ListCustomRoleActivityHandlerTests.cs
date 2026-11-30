@@ -5,7 +5,7 @@ using Notrelix.Domain.Governance.Roles;
 
 namespace Notrelix.Application.Tests.Features.Governance;
 
-/// <summary>UC-ACC-H19 first slice: the Account's custom role changes, newest first, with names and paging.</summary>
+/// <summary>The Account's custom role changes, newest first, with names and paging.</summary>
 public class ListCustomRoleActivityHandlerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
