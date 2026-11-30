@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useShellPorts } from "./ports";
 import {
-  fetchChatUnreadConversations,
   fetchInboxSummary,
+  fetchMembers,
   fetchMyRole,
   fetchMyWork,
   fetchSpaces,
@@ -17,7 +17,7 @@ export const shellKeys = {
   workspaces: ["shell", "workspaces"] as const,
   inboxSummary: ["shell", "inbox-summary"] as const,
   myWork: (workspaceId: string) => ["shell", workspaceId, "my-work"] as const,
-  chat: (workspaceId: string) => ["shell", workspaceId, "chat-unread"] as const,
+  members: (workspaceId: string) => ["shell", workspaceId, "members"] as const,
   spaces: (workspaceId: string) => ["shell", workspaceId, "spaces"] as const,
   role: (workspaceId: string) => ["shell", workspaceId, "my-role"] as const,
   attention: (workspaceId: string) =>
@@ -55,13 +55,14 @@ export function useMyWorkQuery(workspaceId: string | null) {
   });
 }
 
-export function useChatUnreadQuery(workspaceId: string | null) {
-  const { api } = useShellPorts();
+/** The workspace roster: names for the chat screens and the mention list. */
+export function useMembersQuery(workspaceId: string | null) {
+  const { client } = useShellPorts();
   return useQuery({
-    queryKey: shellKeys.chat(workspaceId ?? ""),
-    queryFn: () => fetchChatUnreadConversations(api, workspaceId!),
+    queryKey: shellKeys.members(workspaceId ?? ""),
+    queryFn: () => fetchMembers(client.api, workspaceId!),
     enabled: workspaceId !== null,
-    refetchInterval: BADGE_REFRESH_MS,
+    staleTime: 5 * 60_000,
   });
 }
 

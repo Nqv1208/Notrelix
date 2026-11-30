@@ -1,6 +1,11 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { hrefForBoard, hrefForItem, TAB_BAR_HEIGHT } from "../work-navigation";
+import {
+  hrefForBoard,
+  hrefForChat,
+  hrefForItem,
+  TAB_BAR_HEIGHT,
+} from "../work-navigation";
 import { render } from "./render";
 
 const mocks = vi.hoisted(() => ({
@@ -15,6 +20,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("expo-router", () => ({
   useRouter: () => ({ push: mocks.push, navigate: mocks.navigate }),
 }));
+vi.mock("../../chat", () => ({
+  ChatListScreen: (props: never) => {
+    mocks.props.chat = props;
+    return null;
+  },
+}));
 vi.mock("@notrelix/work-management-mobile", () => {
   const stub = (name: string) => (props: never) => {
     mocks.props[name] = props;
@@ -27,6 +38,7 @@ vi.mock("@notrelix/work-management-mobile", () => {
   };
 });
 
+import { ChatRoot } from "../roots/chat-root";
 import { HomeRoot } from "../roots/home-root";
 import { MyWorkRoot } from "../roots/my-work-root";
 import { SpaceRoot } from "../roots/space-root";
@@ -64,5 +76,20 @@ describe("tab roots render the work screens and route their callbacks", () => {
     render(<SpaceRoot />);
     mocks.props.space!.onOpenBoard!("b-3");
     expect(mocks.push).toHaveBeenLastCalledWith(hrefForBoard("b-3"));
+  });
+
+  it("Chat opens a channel or a conversation over the tabs", () => {
+    render(<ChatRoot />);
+    const p = mocks.props.chat!;
+    p.onOpen!({ id: "c-1", kind: "channel" } as never);
+    expect(mocks.push).toHaveBeenLastCalledWith(hrefForChat("c-1", "channel"));
+    p.onOpen!({ id: "d-1", kind: "direct" } as never);
+    expect(mocks.push).toHaveBeenLastCalledWith(
+      hrefForChat("d-1", "conversation"),
+    );
+    expect(hrefForChat("c-1")).toEqual({
+      pathname: "/chat/[spaceId]",
+      params: { spaceId: "c-1" },
+    });
   });
 });

@@ -40,6 +40,17 @@ vi.mock("../../inbox", () => ({
     inboxRealtime.mounted += 1;
   },
 }));
+const chatMount = vi.hoisted(() => ({
+  props: undefined as Record<string, unknown> | undefined,
+}));
+vi.mock("../chat-mount", () => ({
+  ChatMount: (
+    props: Record<string, unknown> & { children: React.ReactNode },
+  ) => {
+    chatMount.props = props;
+    return props.children;
+  },
+}));
 vi.mock("../workspace-drawer", () => ({ WorkspaceDrawer: () => null }));
 vi.mock("../edge-swipe", () => ({
   EdgeSwipe: () => React.createElement("edge-swipe"),
@@ -128,6 +139,10 @@ describe("route guard", () => {
     expect(hasTag(ui.root, "stack")).toHaveLength(1);
     expect(hasTag(ui.root, "edge-swipe")).toHaveLength(1);
     expect(workHost.props).toMatchObject({
+      workspaceId: "a",
+      viewer: { id: "u", name: "Hà" },
+    });
+    expect(chatMount.props).toMatchObject({
       workspaceId: "a",
       viewer: { id: "u", name: "Hà" },
     });

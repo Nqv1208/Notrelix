@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from "react-native";
 import { Redirect, Stack, usePathname } from "expo-router";
 import { WorkHostProvider } from "@notrelix/work-management-mobile";
 import { EmptyState, ErrorState, Text, useTheme } from "@notrelix/ui-mobile";
+import { ChatMount } from "./chat-mount";
 import { DrawerProvider } from "./drawer-context";
 import { EdgeSwipe } from "./edge-swipe";
 import { OfflineBanner, useOfflineSince } from "./offline-banner";
@@ -96,11 +97,13 @@ function ShellContent(): React.ReactNode {
     <View style={{ flex: 1 }}>
       <OfflineBanner since={offlineSince} />
       <WorkHostProvider client={client} workspaceId={active.id} viewer={viewer}>
-        <View style={{ flex: 1 }}>
-          <InboxLive />
-          <Stack screenOptions={{ headerShown: false }} />
-          {isTabRoot(pathname) ? <EdgeSwipe /> : null}
-        </View>
+        <ChatMount workspaceId={active.id} viewer={viewer}>
+          <View style={{ flex: 1 }}>
+            <InboxLive />
+            <Stack screenOptions={{ headerShown: false }} />
+            {isTabRoot(pathname) ? <EdgeSwipe /> : null}
+          </View>
+        </ChatMount>
       </WorkHostProvider>
       <WorkspaceDrawer />
     </View>

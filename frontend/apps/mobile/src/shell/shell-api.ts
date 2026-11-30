@@ -5,7 +5,8 @@ import type {
   WorkspaceAttention,
 } from "./workspace-model";
 import { dueCounts } from "./workspace-model";
-import type { ShellApi } from "./ports";
+import { createMembersService } from "@notrelix/features-workspace/core";
+import type { ShellApi, ShellClient } from "./ports";
 
 /** The shell's reads. Each one maps a response into the small shape the shell draws from. */
 
@@ -83,24 +84,6 @@ export async function fetchMyWork(
   );
   const items = page?.items ?? [];
   return { count: items.length + (page?.hasNextPage ? 1 : 0), items };
-}
-
-interface ChatUnreadRow {
-  spaces?: { unreadCount?: number; muted?: boolean }[] | null;
-}
-
-/** `GET /workspaces/{id}/chat/me/unread`: how many conversations hold unread messages (muted ones do not count). */
-export async function fetchChatUnreadConversations(
-  api: ShellApi,
-  workspaceId: string,
-): Promise<number> {
-  const data = await api.get<ChatUnreadRow | null>(
-    `/workspaces/${workspaceId}/chat/me/unread`,
-    { skipGlobalErrorToast: true },
-  );
-  return (data?.spaces ?? []).filter(
-    (s) => !s.muted && (s.unreadCount ?? 0) > 0,
-  ).length;
 }
 
 export interface ShellSpace {
@@ -252,4 +235,17 @@ export async function searchWorkspace(
         : [],
     ),
   };
+}
+
+/** The workspace roster (every page), for the chat screens to name people. A Guest may not read it; the query then errors and the screens fall back to "unknown person". */
+export async function fetchMembers(
+  api: ShellClient["api"],
+  workspaceId: string,
+): Promise<readonly { userId: string; name: string; jobTitle?: string }[]> {
+  const members = await createMembersService(api).getList(workspaceId);
+  return members.map(({ userId, name, jobTitle }) => ({
+    userId,
+    name,
+    ...(jobTitle ? { jobTitle } : {}),
+  }));
 }
