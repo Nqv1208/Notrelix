@@ -12,7 +12,7 @@ import {
   type MobileDocRendererProps,
 } from "./mobile-doc-renderer";
 import { DEFAULT_DOC_LABELS, type MobileDocLabels } from "../render/doc-labels";
-import { DOC_COLORS } from "../render/doc-theme";
+import { useDocColors } from "../render/doc-theme";
 
 /**
  * Where the host's read of the page stands. `forbidden` covers both a page the
@@ -47,13 +47,19 @@ export function MobileDocumentScreen({
   reader,
   status,
 }: MobileDocumentScreenProps): React.ReactNode {
+  const colors = useDocColors();
   const labels: MobileDocLabels = { ...DEFAULT_DOC_LABELS, ...reader?.labels };
   if (status)
     return <MobileDocumentStatusView status={status} labels={labels} />;
   if (blocks) {
     return (
-      <ScrollView style={styles.container}>
-        <Text style={styles.title} accessibilityRole="header">
+      <ScrollView
+        style={[styles.container, { backgroundColor: colors.surface }]}
+      >
+        <Text
+          style={[styles.title, { color: colors.text }]}
+          accessibilityRole="header"
+        >
           {title || labels.untitled}
         </Text>
         <MobileDocRenderer blocks={blocks} {...reader} />
@@ -61,10 +67,14 @@ export function MobileDocumentScreen({
     );
   }
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Document View</Text>
-      <Text style={styles.detail}>Workspace: {workspaceId}</Text>
-      <Text style={styles.detail}>Document: {documentId}</Text>
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
+      <Text style={[styles.title, { color: colors.text }]}>Document View</Text>
+      <Text style={[styles.detail, { color: colors.muted }]}>
+        Workspace: {workspaceId}
+      </Text>
+      <Text style={[styles.detail, { color: colors.muted }]}>
+        Document: {documentId}
+      </Text>
     </View>
   );
 }
@@ -76,38 +86,43 @@ function MobileDocumentStatusView({
   status: MobileDocumentStatus;
   labels: MobileDocLabels;
 }): React.ReactNode {
+  const colors = useDocColors();
+  const centered = [styles.centered, { backgroundColor: colors.surface }];
+  const detail = [styles.detail, { color: colors.muted }];
   if (status.kind === "loading") {
     return (
       <View
-        style={styles.centered}
+        style={centered}
         accessibilityRole="progressbar"
         accessibilityLabel={labels.loading}
       >
-        <Text style={styles.detail}>{labels.loading}</Text>
+        <Text style={detail}>{labels.loading}</Text>
       </View>
     );
   }
   if (status.kind === "forbidden") {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.detail} accessibilityRole="alert">
+      <View style={centered}>
+        <Text style={detail} accessibilityRole="alert">
           {labels.noAccess}
         </Text>
       </View>
     );
   }
   return (
-    <View style={styles.centered}>
-      <Text style={styles.detail} accessibilityRole="alert">
+    <View style={centered}>
+      <Text style={detail} accessibilityRole="alert">
         {labels.loadError}
       </Text>
       {status.onRetry ? (
         <TouchableOpacity
-          style={styles.retry}
+          style={[styles.retry, { borderColor: colors.line }]}
           onPress={status.onRetry}
           accessibilityRole="button"
         >
-          <Text style={styles.retryText}>{labels.retry}</Text>
+          <Text style={[styles.retryText, { color: colors.link }]}>
+            {labels.retry}
+          </Text>
         </TouchableOpacity>
       ) : null}
     </View>
@@ -118,14 +133,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 16,
-    backgroundColor: "#ffffff",
   },
   centered: {
     flex: 1,
     padding: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#ffffff",
   },
   title: {
     fontSize: 20,
@@ -134,7 +147,6 @@ const styles = StyleSheet.create({
   },
   detail: {
     fontSize: 14,
-    color: DOC_COLORS.muted,
     marginTop: 4,
     textAlign: "center",
   },
@@ -144,10 +156,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: DOC_COLORS.line,
   },
   retryText: {
     fontSize: 14,
-    color: DOC_COLORS.link,
   },
 });

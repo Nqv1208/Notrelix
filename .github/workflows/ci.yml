@@ -113,9 +113,9 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      # typecheck alone is ~2 min, so it gets its own runner.
+      # typecheck alone is ~2 min, so it gets its own runner; the mobile suite and its two Metro bundles get another.
       matrix:
-        check: [typecheck, rest]
+        check: [typecheck, mobile, rest]
     defaults:
       run:
         working-directory: frontend
@@ -124,6 +124,15 @@ jobs:
       - uses: ./.github/actions/setup-frontend
       - if: matrix.check == 'typecheck'
         run: pnpm typecheck
+      # Mobile: tests, native typecheck (app/** and src/**), then a Metro bundle per platform; each reports even when another fails.
+      - if: ${{ !cancelled() && matrix.check == 'mobile' }}
+        run: pnpm test:mobile:guarded
+      - if: ${{ !cancelled() && matrix.check == 'mobile' }}
+        run: pnpm --filter @notrelix/app-mobile typecheck
+      - if: ${{ !cancelled() && matrix.check == 'mobile' }}
+        run: pnpm --filter @notrelix/app-mobile exec expo export --platform ios --output-dir "$RUNNER_TEMP/export-ios"
+      - if: ${{ !cancelled() && matrix.check == 'mobile' }}
+        run: pnpm --filter @notrelix/app-mobile exec expo export --platform android --output-dir "$RUNNER_TEMP/export-android"
       # Every light check runs and reports even when an earlier one fails.
       - if: ${{ !cancelled() && matrix.check == 'rest' }}
         run: pnpm format:check

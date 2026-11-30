@@ -1,4 +1,4 @@
-import React, { type ReactNode } from "react";
+import React, { useMemo, type ReactNode } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import {
   plainTextOfRuns,
@@ -13,11 +13,7 @@ import {
   type BlockLayout,
 } from "../render/doc-layout";
 import { DEFAULT_DOC_LABELS, type MobileDocLabels } from "../render/doc-labels";
-import {
-  CALLOUT_COLORS,
-  DOC_COLORS,
-  HIGHLIGHT_COLORS,
-} from "../render/doc-theme";
+import { useDocColors, type DocColors } from "../render/doc-theme";
 import { MobileRichText } from "./mobile-rich-text";
 
 export interface MobileDocRendererProps {
@@ -43,6 +39,8 @@ interface Env {
   readonly renderAttachment: MobileDocRendererProps["renderAttachment"];
   /** Alignment and line spacing of the block being drawn. */
   readonly layout?: BlockLayout | null;
+  readonly colors: DocColors;
+  readonly styles: Styles;
 }
 
 /** A page's blocks drawn read-only with native views only. */
@@ -54,10 +52,14 @@ export function MobileDocRenderer({
   onOpenMember,
   renderAttachment,
 }: MobileDocRendererProps): React.ReactNode {
+  const colors = useDocColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const env: Env = {
     labels: { ...DEFAULT_DOC_LABELS, ...labels },
     links: { onOpenLink, onOpenPage, onOpenMember },
     renderAttachment,
+    colors,
+    styles,
   };
   return (
     <View style={styles.page}>{renderNodes(buildDocTree(blocks), env)}</View>
@@ -90,6 +92,7 @@ function Runs({
 }
 
 function Nested({ node, env }: { node: DocNode; env: Env }): React.ReactNode {
+  const { styles } = env;
   return node.children.length ? (
     <View style={styles.nested}>
       {renderNodes(node.children, { ...env, layout: null })}
@@ -122,6 +125,7 @@ function BlockBody({
   env: Env;
 }): React.ReactNode {
   const { block, runs } = node;
+  const { styles } = env;
   switch (block.type) {
     case "heading_1":
     case "heading_2":
@@ -188,7 +192,7 @@ function BlockBody({
           style={[
             styles.block,
             styles.callout,
-            { backgroundColor: CALLOUT_COLORS[tone] },
+            { backgroundColor: env.colors.callouts[tone] },
           ]}
         >
           {block.properties.icon ? (
@@ -273,6 +277,7 @@ function TableView({
   table: TableData;
   env: Env;
 }): React.ReactNode {
+  const { styles, colors } = env;
   return (
     <View style={[styles.block, styles.table]}>
       {layoutTable(table).map((row, rowIndex) => (
@@ -288,7 +293,7 @@ function TableView({
                   styles.tableCell,
                   { flex: slot.colSpan },
                   slot.cell.bg && slot.cell.bg !== "none"
-                    ? { backgroundColor: HIGHLIGHT_COLORS[slot.cell.bg] }
+                    ? { backgroundColor: colors.highlights[slot.cell.bg] }
                     : null,
                 ]}
               >
@@ -318,6 +323,7 @@ function AttachmentView({
   env: Env;
 }): React.ReactNode {
   const { block } = node;
+  const { styles } = env;
   const custom = env.renderAttachment?.(block);
   if (custom) return <View style={styles.block}>{custom}</View>;
   const isImage = block.type === "image";
@@ -349,71 +355,74 @@ const HEADINGS: Record<number, object> = {
   3: { fontSize: 18, lineHeight: 26, fontWeight: "600" },
 };
 
-const styles = StyleSheet.create({
-  page: { paddingVertical: 8 },
-  block: { marginVertical: 4 },
-  spacer: { height: 12 },
-  row: { flexDirection: "row", alignItems: "flex-start" },
-  fill: { flex: 1 },
-  nested: { marginLeft: 20 },
-  marker: { width: 24, fontSize: 16, lineHeight: 24, color: DOC_COLORS.muted },
-  done: { color: DOC_COLORS.muted, textDecorationLine: "line-through" },
-  quote: {
-    borderLeftWidth: 3,
-    borderLeftColor: DOC_COLORS.line,
-    paddingLeft: 12,
-  },
-  quoteText: { color: DOC_COLORS.muted, fontStyle: "italic" },
-  callout: { flexDirection: "row", padding: 12, borderRadius: 8 },
-  codeBlock: {
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: DOC_COLORS.codeBackground,
-  },
-  codeText: {
-    fontFamily: "Courier",
-    fontSize: 14,
-    lineHeight: 20,
-    color: DOC_COLORS.text,
-  },
-  divider: {
-    height: 1,
-    marginVertical: 12,
-    backgroundColor: DOC_COLORS.line,
-  },
-  table: { borderWidth: 1, borderColor: DOC_COLORS.line },
-  tableRow: { flexDirection: "row" },
-  tableCell: {
-    flex: 1,
-    padding: 8,
-    borderWidth: 0.5,
-    borderColor: DOC_COLORS.line,
-  },
-  tableCovered: {
-    flex: 1,
-    borderWidth: 0.5,
-    borderColor: DOC_COLORS.line,
-  },
-  tableHead: { fontSize: 14, lineHeight: 20, fontWeight: "700" },
-  tableText: { fontSize: 14, lineHeight: 20 },
-  reference: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: DOC_COLORS.line,
-  },
-  referenceText: { fontSize: 14, color: DOC_COLORS.link },
-  attachment: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: DOC_COLORS.line,
-    backgroundColor: DOC_COLORS.codeBackground,
-  },
-  caption: {
-    marginTop: 4,
-    fontSize: 13,
-    lineHeight: 18,
-    color: DOC_COLORS.muted,
-  },
-});
+const makeStyles = (colors: DocColors) =>
+  StyleSheet.create({
+    page: { paddingVertical: 8 },
+    block: { marginVertical: 4 },
+    spacer: { height: 12 },
+    row: { flexDirection: "row", alignItems: "flex-start" },
+    fill: { flex: 1 },
+    nested: { marginLeft: 20 },
+    marker: { width: 24, fontSize: 16, lineHeight: 24, color: colors.muted },
+    done: { color: colors.muted, textDecorationLine: "line-through" },
+    quote: {
+      borderLeftWidth: 3,
+      borderLeftColor: colors.line,
+      paddingLeft: 12,
+    },
+    quoteText: { color: colors.muted, fontStyle: "italic" },
+    callout: { flexDirection: "row", padding: 12, borderRadius: 8 },
+    codeBlock: {
+      padding: 12,
+      borderRadius: 8,
+      backgroundColor: colors.codeBackground,
+    },
+    codeText: {
+      fontFamily: "Courier",
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.text,
+    },
+    divider: {
+      height: 1,
+      marginVertical: 12,
+      backgroundColor: colors.line,
+    },
+    table: { borderWidth: 1, borderColor: colors.line },
+    tableRow: { flexDirection: "row" },
+    tableCell: {
+      flex: 1,
+      padding: 8,
+      borderWidth: 0.5,
+      borderColor: colors.line,
+    },
+    tableCovered: {
+      flex: 1,
+      borderWidth: 0.5,
+      borderColor: colors.line,
+    },
+    tableHead: { fontSize: 14, lineHeight: 20, fontWeight: "700" },
+    tableText: { fontSize: 14, lineHeight: 20 },
+    reference: {
+      padding: 12,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.line,
+    },
+    referenceText: { fontSize: 14, color: colors.link },
+    attachment: {
+      padding: 12,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.codeBackground,
+    },
+    caption: {
+      marginTop: 4,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.muted,
+    },
+  });
+
+type Styles = ReturnType<typeof makeStyles>;

@@ -1,38 +1,61 @@
+import { useMemo } from "react";
 import type { ColorToken, HighlightToken } from "@notrelix/docs-core";
+import { useTheme, type Theme } from "@notrelix/ui-mobile";
 
-/** Reading colours of a document on a light surface (rich text colour tokens). */
-export const TEXT_COLORS: Readonly<Record<ColorToken, string>> = {
-  default: "#111827",
-  muted: "#6b7280",
-  primary: "#4338ca",
-  accent: "#7c3aed",
-  success: "#15803d",
-  warning: "#b45309",
-  danger: "#b91c1c",
-};
+/** Reading colours of a document, taken from the active native theme. */
+export interface DocColors {
+  readonly text: string;
+  readonly muted: string;
+  readonly line: string;
+  readonly codeBackground: string;
+  readonly link: string;
+  /** Page and sheet background. */
+  readonly surface: string;
+  readonly textColors: Readonly<Record<ColorToken, string>>;
+  readonly highlights: Readonly<Record<HighlightToken, string>>;
+  readonly callouts: Readonly<
+    Record<"info" | "success" | "warning" | "danger" | "neutral", string>
+  >;
+}
 
-export const HIGHLIGHT_COLORS: Readonly<Record<HighlightToken, string>> = {
-  none: "transparent",
-  muted: "#f3f4f6",
-  accent: "#ede9fe",
-  primary: "#e0e7ff",
-  success: "#dcfce7",
-  warning: "#fef3c7",
-  danger: "#fee2e2",
-};
+export function docColors(theme: Theme): DocColors {
+  const c = theme.colors;
+  return {
+    text: c.text,
+    muted: c.textMuted,
+    line: c.line,
+    codeBackground: c.subtle,
+    link: c.accentInk,
+    surface: c.panel,
+    textColors: {
+      default: c.text,
+      muted: c.textMuted,
+      primary: c.accentInk,
+      accent: c.infoText,
+      success: c.successText,
+      warning: c.warningText,
+      danger: c.dangerText,
+    },
+    highlights: {
+      none: "transparent",
+      muted: c.subtle,
+      accent: c.infoSoft,
+      primary: c.accentSoft,
+      success: c.successSoft,
+      warning: c.warningSoft,
+      danger: c.dangerSoft,
+    },
+    callouts: {
+      info: c.infoSoft,
+      success: c.successSoft,
+      warning: c.warningSoft,
+      danger: c.dangerSoft,
+      neutral: c.subtle,
+    },
+  };
+}
 
-export const CALLOUT_COLORS = {
-  info: "#e0e7ff",
-  success: "#dcfce7",
-  warning: "#fef3c7",
-  danger: "#fee2e2",
-  neutral: "#f3f4f6",
-} as const;
-
-export const DOC_COLORS = {
-  text: TEXT_COLORS.default,
-  muted: TEXT_COLORS.muted,
-  line: "#e5e7eb",
-  codeBackground: "#f3f4f6",
-  link: "#4338ca",
-} as const;
+export function useDocColors(): DocColors {
+  const theme = useTheme();
+  return useMemo(() => docColors(theme), [theme]);
+}
