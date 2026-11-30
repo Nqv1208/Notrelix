@@ -17,25 +17,36 @@ interface WorkspaceRow {
   isArchived?: boolean;
 }
 
-/** `GET /workspaces`: the workspaces the person belongs to (archived ones stay out of the rail). */
+/** `GET /workspaces`: the workspaces the person belongs to (archived ones stay out of the rail), in natural name order ("2" before "10"). */
 export async function fetchWorkspaces(
   api: ShellApi,
 ): Promise<ShellWorkspace[]> {
   const rows = await api.get<readonly WorkspaceRow[] | null>("/workspaces", {
     skipGlobalErrorToast: true,
   });
-  return (Array.isArray(rows) ? rows : []).flatMap((row) =>
-    row.id && !row.isArchived
-      ? [
-          {
-            id: row.id,
-            name: row.name ?? "",
-            memberCount:
-              typeof row.memberCount === "number" ? row.memberCount : null,
-          },
-        ]
-      : [],
+  return (Array.isArray(rows) ? rows : [])
+    .flatMap((row) =>
+      row.id && !row.isArchived
+        ? [
+            {
+              id: row.id,
+              name: row.name ?? "",
+              memberCount:
+                typeof row.memberCount === "number" ? row.memberCount : null,
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
+}
+
+/** `GET /auth/bootstrap`: the person's own Account id (null when they belong to none); the account scope of the cache. */
+export async function fetchAccountId(api: ShellApi): Promise<string | null> {
+  const data = await api.get<{ accountId?: string | null } | null>(
+    "/auth/bootstrap",
+    { skipGlobalErrorToast: true },
   );
+  return data?.accountId || null;
 }
 
 interface InboxSummaryRow {

@@ -40,6 +40,19 @@ describe("shell reads", () => {
     ]);
   });
 
+  it("orders workspaces by name with numbers in natural order", async () => {
+    const api = fakeApi({
+      "/workspaces": ["Workspace 10", "Workspace 2", "Workspace 1"].map(
+        (name) => ({ id: name, name }),
+      ),
+    });
+    expect((await fetchWorkspaces(api)).map((w) => w.name)).toEqual([
+      "Workspace 1",
+      "Workspace 2",
+      "Workspace 10",
+    ]);
+  });
+
   it("reads unread and the mention flag for every workspace in one call", async () => {
     const api = fakeApi({
       "/inbox/summary": {

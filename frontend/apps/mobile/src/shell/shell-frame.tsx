@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Redirect, Stack, usePathname } from "expo-router";
+import { AccountScopeProvider } from "@notrelix/query";
 import { WorkHostProvider } from "@notrelix/work-management-mobile";
 import { EmptyState, ErrorState, Text, useTheme } from "@notrelix/ui-mobile";
 import { ChatMount } from "./chat-mount";
@@ -19,6 +20,7 @@ import { LoadingScreen } from "../session/loading-screen";
 import { routeForSession } from "../session/session-gate";
 import { isTabRoot, tabForPath } from "./tabs-model";
 import { WorkspaceDrawer } from "./workspace-drawer";
+import { useAccountIdQuery } from "./shell-queries";
 import { WorkspaceProvider, useWorkspaces } from "./workspace-store";
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -54,6 +56,42 @@ function Loading({ label }: { label: string }) {
 function InboxLive(): null {
   useInboxRealtime();
   return null;
+}
+
+/** Feeds the cache's Account scope from the person's own Account; the app renders once it is known, because account-scoped hooks throw without one. */
+function AccountScope({
+  userId,
+  children,
+}: {
+  userId: string;
+  children: React.ReactNode;
+}): React.ReactNode {
+  const query = useAccountIdQuery(userId);
+  const { session } = useShellPorts();
+  if (query.isPending) return <Loading label="Đang mở tài khoản" />;
+  if (query.isError) {
+    return (
+      <ErrorState
+        title="Không mở được tài khoản"
+        description="Kiểm tra kết nối rồi thử lại."
+        onRetry={() => void query.refetch()}
+      />
+    );
+  }
+  if (!query.data) {
+    return (
+      <EmptyState
+        title="Tài khoản của bạn chưa sẵn sàng"
+        description="Thử đăng nhập lại, hoặc nhờ quản trị viên kiểm tra."
+        action={{ label: "Đăng xuất", onPress: () => void session.signOut() }}
+      />
+    );
+  }
+  return (
+    <AccountScopeProvider accountId={query.data}>
+      {children}
+    </AccountScopeProvider>
+  );
 }
 
 /** Inside the signed-in app: the workspace list decides what the person sees, and the drawer and edge swipe sit over the stack. */
@@ -131,14 +169,17 @@ export function Gate({
 }: {
   preferences: PreferencesStore;
 }): React.ReactNode {
-  const route = routeForSession(useShellSession());
+  const snapshot = useShellSession();
+  const route = routeForSession(snapshot);
   if (route === "bootstrap") return <LoadingScreen label="Đang mở Notrelix" />;
   if (route === "auth") return <Redirect href="/sign-in" />;
   return (
-    <WorkspaceProvider preferences={preferences}>
-      <DrawerProvider>
-        <ShellContent />
-      </DrawerProvider>
-    </WorkspaceProvider>
+    <AccountScope userId={snapshot.user?.id ?? ""}>
+      <WorkspaceProvider preferences={preferences}>
+        <DrawerProvider>
+          <ShellContent />
+        </DrawerProvider>
+      </WorkspaceProvider>
+    </AccountScope>
   );
 }

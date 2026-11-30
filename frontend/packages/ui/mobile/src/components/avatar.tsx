@@ -16,6 +16,8 @@ export function initialsOf(name: string): string {
   if (words.length === 0) return "?";
   const first = words[0]!;
   const last = words.length > 1 ? words[words.length - 1]! : "";
+  // "Workspace 10" reads "W10", not "W1": a trailing number stays whole.
+  if (/^\d{1,2}$/.test(last)) return `${first.charAt(0)}${last}`.toUpperCase();
   return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
 }
 
