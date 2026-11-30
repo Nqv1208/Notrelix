@@ -18,7 +18,11 @@ const screen = (props: Record<string, unknown> = {}) =>
 describe("docs mobile screen states", () => {
   it("names a page that is loading", () => {
     const out = screen({ status: { kind: "loading" } });
-    expect(textOf(out)).toContain("Đang tải");
+    const [bar] = findAll(
+      out,
+      (n) => n.props.accessibilityRole === "progressbar",
+    );
+    expect(bar?.props.accessibilityLabel).toContain("Đang tải");
   });
 
   it("shows one message for a page that cannot be read", () => {

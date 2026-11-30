@@ -1425,24 +1425,36 @@ importers:
 
   packages/product/docs/mobile:
     dependencies:
+      '@notrelix/contracts':
+        specifier: workspace:*
+        version: link:../../../foundation/contracts
       '@notrelix/docs-collaboration':
         specifier: workspace:*
         version: link:../collaboration
       '@notrelix/docs-core':
         specifier: workspace:*
         version: link:../core
+      '@notrelix/docs-state':
+        specifier: workspace:*
+        version: link:../state
       '@notrelix/platform':
         specifier: workspace:*
         version: link:../../../foundation/platform
       '@notrelix/ui-mobile':
         specifier: workspace:*
         version: link:../../../ui/mobile
+      '@tanstack/react-query':
+        specifier: ^5.95.2
+        version: 5.101.2(react@19.3.0)
       react:
         specifier: 19.3.0
         version: 19.3.0
       react-native:
         specifier: 0.88.1
         version: 0.88.1(@types/react@19.3.0)(react@19.3.0)
+      react-native-safe-area-context:
+        specifier: ~5.10.1
+        version: 5.10.1(react-native@0.88.1(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
     devDependencies:
       '@notrelix/eslint-config':
         specifier: workspace:*
@@ -3815,6 +3827,7 @@ packages:
     engines: {node: '>=18'}
     peerDependencies:
       '@cfworker/json-schema': ^4.1.1
+      zod: ^4.6.6
     peerDependenciesMeta:
       '@cfworker/json-schema':
         optional: true
@@ -12784,7 +12797,7 @@ snapshots:
     dependencies:
       '@bufbuild/protobuf': 1.10.1
 
-  '@modelcontextprotocol/sdk@1.32.1':
+  '@modelcontextprotocol/sdk@1.32.1(zod@3.25.76)':
     dependencies:
       '@hono/node-server': 1.19.14(hono@4.12.30)
       ajv: 8.20.0
@@ -12801,8 +12814,8 @@ snapshots:
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
       raw-body: 3.0.2
-      zod: 4.6.7
-      zod-to-json-schema: 3.25.2(zod@4.6.7)
+      zod: 3.25.76
+      zod-to-json-schema: 3.25.2(zod@3.25.76)
     transitivePeerDependencies:
       - supports-color
 
@@ -19599,7 +19612,7 @@ snapshots:
       '@babel/plugin-transform-typescript': 7.29.7(@babel/core@7.29.7)
       '@babel/preset-typescript': 7.29.7(@babel/core@7.29.7)
       '@dotenvx/dotenvx': 1.75.1
-      '@modelcontextprotocol/sdk': 1.32.1
+      '@modelcontextprotocol/sdk': 1.32.1(zod@3.25.76)
       '@types/validate-npm-package-name': 4.0.2
       browserslist: 4.28.7
       commander: 14.0.3
@@ -20608,10 +20621,6 @@ snapshots:
   zod-to-json-schema@3.25.2(zod@3.25.76):
     dependencies:
       zod: 3.25.76
-
-  zod-to-json-schema@3.25.2(zod@4.6.7):
-    dependencies:
-      zod: 4.6.7
 
   zod@3.25.76: {}
 

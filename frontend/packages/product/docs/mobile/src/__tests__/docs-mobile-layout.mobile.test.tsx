@@ -56,7 +56,7 @@ describe("docs mobile reader: indent, spacing, scripts and merged cells", () => 
       (t) => styleOf(t).textAlign === "center",
     )!;
     expect(inset).toBeDefined();
-    expect(styleOf(inset).lineHeight).toBe(Math.round(24 * 1.35));
+    expect(styleOf(inset).lineHeight).toBe(Math.round(27 * 1.35));
     const normal = findAll(out, (n) => textOf(n.children) === "plain")[0]!;
     expect(styleOf(normal).textAlign).toBeUndefined();
   });

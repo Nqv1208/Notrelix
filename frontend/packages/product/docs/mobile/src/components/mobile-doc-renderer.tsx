@@ -13,6 +13,7 @@ import {
   type BlockLayout,
 } from "../render/doc-layout";
 import { DEFAULT_DOC_LABELS, type MobileDocLabels } from "../render/doc-labels";
+import { fontFamilyFor } from "@notrelix/ui-mobile";
 import { useDocColors, type DocColors } from "../render/doc-theme";
 import { MobileRichText } from "./mobile-rich-text";
 
@@ -28,6 +29,8 @@ export interface MobileDocRendererProps {
    * placeholder with its alt text and caption.
    */
   readonly renderAttachment?: (block: Block) => ReactNode;
+  /** A heading was laid out at `y` inside the page (the table of contents scrolls to it). */
+  readonly onHeadingLayout?: (blockId: string, y: number) => void;
 }
 
 interface Env {
@@ -37,6 +40,7 @@ interface Env {
     "onOpenLink" | "onOpenPage" | "onOpenMember"
   >;
   readonly renderAttachment: MobileDocRendererProps["renderAttachment"];
+  readonly onHeadingLayout: MobileDocRendererProps["onHeadingLayout"];
   /** Alignment and line spacing of the block being drawn. */
   readonly layout?: BlockLayout | null;
   readonly colors: DocColors;
@@ -51,6 +55,7 @@ export function MobileDocRenderer({
   onOpenPage,
   onOpenMember,
   renderAttachment,
+  onHeadingLayout,
 }: MobileDocRendererProps): React.ReactNode {
   const colors = useDocColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -58,6 +63,7 @@ export function MobileDocRenderer({
     labels: { ...DEFAULT_DOC_LABELS, ...labels },
     links: { onOpenLink, onOpenPage, onOpenMember },
     renderAttachment,
+    onHeadingLayout,
     colors,
     styles,
   };
@@ -133,7 +139,13 @@ function BlockBody({
       const level =
         block.type === "heading_1" ? 1 : block.type === "heading_2" ? 2 : 3;
       return (
-        <View style={styles.block} accessibilityRole="header">
+        <View
+          style={[styles.block, styles.heading]}
+          accessibilityRole="header"
+          onLayout={(event) =>
+            env.onHeadingLayout?.(block.id, event.nativeEvent.layout.y)
+          }
+        >
           <Runs runs={runs} env={env} style={HEADINGS[level]} />
           <Nested node={node} env={env} />
         </View>
@@ -199,7 +211,7 @@ function BlockBody({
             <Text style={styles.marker}>{block.properties.icon}</Text>
           ) : null}
           <View style={styles.fill}>
-            <Runs runs={runs} env={env} />
+            <Runs runs={runs} env={env} style={styles.calloutText} />
             <Nested node={node} env={env} />
           </View>
         </View>
@@ -350,20 +362,36 @@ function AttachmentView({
 }
 
 const HEADINGS: Record<number, object> = {
-  1: { fontSize: 28, lineHeight: 36, fontWeight: "700" },
-  2: { fontSize: 22, lineHeight: 30, fontWeight: "700" },
-  3: { fontSize: 18, lineHeight: 26, fontWeight: "600" },
+  1: {
+    fontSize: 24,
+    lineHeight: 32,
+    fontWeight: "700",
+    fontFamily: fontFamilyFor("sans", "700"),
+  },
+  2: {
+    fontSize: 22,
+    lineHeight: 30,
+    fontWeight: "700",
+    fontFamily: fontFamilyFor("sans", "700"),
+  },
+  3: {
+    fontSize: 19,
+    lineHeight: 26,
+    fontWeight: "600",
+    fontFamily: fontFamilyFor("sans", "600"),
+  },
 };
 
 const makeStyles = (colors: DocColors) =>
   StyleSheet.create({
     page: { paddingVertical: 8 },
     block: { marginVertical: 4 },
+    heading: { marginTop: 24, marginBottom: 6 },
     spacer: { height: 12 },
     row: { flexDirection: "row", alignItems: "flex-start" },
     fill: { flex: 1 },
     nested: { marginLeft: 20 },
-    marker: { width: 24, fontSize: 16, lineHeight: 24, color: colors.muted },
+    marker: { width: 24, fontSize: 17, lineHeight: 27, color: colors.muted },
     done: { color: colors.muted, textDecorationLine: "line-through" },
     quote: {
       borderLeftWidth: 3,
@@ -371,14 +399,20 @@ const makeStyles = (colors: DocColors) =>
       paddingLeft: 12,
     },
     quoteText: { color: colors.muted, fontStyle: "italic" },
-    callout: { flexDirection: "row", padding: 12, borderRadius: 8 },
+    callout: {
+      flexDirection: "row",
+      padding: 14,
+      borderRadius: 12,
+      marginTop: 14,
+    },
+    calloutText: { fontSize: 15, lineHeight: 22 },
     codeBlock: {
       padding: 12,
       borderRadius: 8,
       backgroundColor: colors.codeBackground,
     },
     codeText: {
-      fontFamily: "Courier",
+      fontFamily: fontFamilyFor("mono", "400"),
       fontSize: 14,
       lineHeight: 20,
       color: colors.text,
