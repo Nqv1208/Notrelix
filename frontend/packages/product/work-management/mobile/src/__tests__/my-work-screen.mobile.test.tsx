@@ -48,6 +48,15 @@ describe("MyWorkScreen states", () => {
     expect(byLabel(root, "Khẩn 1")).toHaveLength(1);
   });
 
+  it("keeps the filter chip row at its own height so the list starts right under it", async () => {
+    const { root } = await screen();
+    const chips = hosts(
+      root,
+      (p) => p.accessibilityLabel === "Lọc việc" && p.horizontal === true,
+    )[0]!;
+    expect(chips.props.style).toMatchObject({ flexGrow: 0 });
+  });
+
   it("filters by chip and offers to clear a filter that matches nothing", async () => {
     const fake = createFakeWork();
     const { root } = await screen(fake);

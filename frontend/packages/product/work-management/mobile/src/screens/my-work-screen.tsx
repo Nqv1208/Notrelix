@@ -120,6 +120,7 @@ export function MyWorkScreen({
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityLabel={copy.myWork.filtersLabel}
+      style={{ flexGrow: 0 }}
       contentContainerStyle={{
         gap: theme.spacing[2],
         paddingHorizontal: theme.spacing[4],
