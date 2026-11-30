@@ -15,7 +15,6 @@ import {
   reduceAppearance,
   type AppearanceChange,
 } from "./appearance-screen";
-import { NotificationsSettingsView } from "./notifications-screen";
 
 export function AccountRoute({
   preferences,
@@ -40,6 +39,8 @@ export function AccountRoute({
       onSwitchWorkspace={() => openDrawer()}
       onAppearance={() => router.push("/account/appearance")}
       onNotifications={() => router.push("/account/notifications")}
+      onSecurity={() => router.push("/account/security")}
+      onSessions={() => router.push("/account/sessions")}
       onSignOut={() => void session.signOut()}
     />
   );
@@ -69,9 +70,4 @@ export function AppearanceRoute({
       onBack={() => router.back()}
     />
   );
-}
-
-export function NotificationsSettingsRoute(): React.ReactNode {
-  const router = useRouter();
-  return <NotificationsSettingsView onBack={() => router.back()} />;
 }
