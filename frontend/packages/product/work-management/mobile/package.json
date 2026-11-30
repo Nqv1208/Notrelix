@@ -6,7 +6,8 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./fixtures": "./src/fixtures/index.ts"
   },
   "scripts": {
     "clean": "rm -rf node_modules dist",
@@ -14,18 +15,25 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@notrelix/work-management-core": "workspace:*",
-    "@notrelix/work-management-state": "workspace:*",
-    "@notrelix/work-management-plugins": "workspace:*",
-    "@notrelix/ui-mobile": "workspace:*",
+    "@notrelix/contracts": "workspace:*",
+    "@notrelix/features-workspace": "workspace:*",
+    "@notrelix/kernel": "workspace:*",
     "@notrelix/platform": "workspace:*",
+    "@notrelix/ui-mobile": "workspace:*",
+    "@notrelix/work-management-core": "workspace:*",
+    "@notrelix/work-management-plugins": "workspace:*",
+    "@notrelix/work-management-state": "workspace:*",
+    "@tanstack/react-query": "^5.95.2",
     "react": "catalog:",
-    "react-native": "0.88.1"
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.10.1"
   },
   "devDependencies": {
     "typescript": "^5.0.0",
     "@types/react": "~19.3.0",
     "@types/react-native": "^0.73.0",
-    "@notrelix/eslint-config": "workspace:*"
+    "@notrelix/eslint-config": "workspace:*",
+    "react-test-renderer": "19.3.0",
+    "@types/react-test-renderer": "^19.1.0"
   }
 }

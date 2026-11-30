@@ -11,6 +11,43 @@ export const View = host("div");
 export const Text = host("span");
 export const ScrollView = host("scroll-view");
 export const Image = host("img");
+export const RefreshControl = host("refresh-control");
+
+/** Renders every item (no windowing) with its header, footer and empty parts. */
+export const FlatList = ({
+  data,
+  renderItem,
+  keyExtractor,
+  ListHeaderComponent,
+  ListFooterComponent,
+  ListEmptyComponent,
+  refreshControl,
+  ...props
+}: Props & {
+  data?: readonly unknown[];
+  renderItem: (info: { item: unknown; index: number }) => React.ReactNode;
+  keyExtractor?: (item: unknown, index: number) => string;
+  ListHeaderComponent?: React.ReactNode;
+  ListFooterComponent?: React.ReactNode;
+  ListEmptyComponent?: React.ReactNode;
+  refreshControl?: React.ReactNode;
+}) =>
+  React.createElement(
+    "scroll-view",
+    props,
+    refreshControl,
+    ListHeaderComponent,
+    (data ?? []).length === 0
+      ? ListEmptyComponent
+      : (data ?? []).map((item, index) =>
+          React.createElement(
+            React.Fragment,
+            { key: keyExtractor ? keyExtractor(item, index) : index },
+            renderItem({ item, index }),
+          ),
+        ),
+    ListFooterComponent,
+  );
 export const ActivityIndicator = host("activity-indicator");
 export const TouchableOpacity = (props: Record<string, unknown>) =>
   React.createElement("button", props);
@@ -112,6 +149,8 @@ export default {
   StyleSheet,
   Pressable,
   ScrollView,
+  FlatList,
+  RefreshControl,
   Modal,
   Platform,
   Keyboard,

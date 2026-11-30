@@ -253,6 +253,9 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
     layer: "product-adapter",
     freezeScope: "core-production",
     allowedInternalImports: [
+      "@notrelix/contracts",
+      "@notrelix/features-workspace",
+      "@notrelix/kernel",
       "@notrelix/work-management-core",
       "@notrelix/work-management-state",
       "@notrelix/work-management-plugins",
