@@ -1,3 +1,5 @@
+using Notrelix.Domain.Accounts.Audit;
+using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Security;
@@ -16,11 +18,13 @@ public sealed record RemoveSsoDomainCommand(Guid DomainId)
 public sealed class RemoveSsoDomainCommandHandler : IRequestHandler<RemoveSsoDomainCommand, Result>
 {
     private readonly IAccountDbContext _context;
+    private readonly AccountAdminChangeLog _changes;
     private readonly ICurrentRequestContext _currentUser;
 
-    public RemoveSsoDomainCommandHandler(IAccountDbContext context, ICurrentRequestContext currentUser)
+    public RemoveSsoDomainCommandHandler(IAccountDbContext context, ICurrentRequestContext currentUser, AccountAdminChangeLog changes)
     {
         _context = context;
+        _changes = changes;
         _currentUser = currentUser;
     }
 
@@ -39,6 +43,7 @@ public sealed class RemoveSsoDomainCommandHandler : IRequestHandler<RemoveSsoDom
             throw new ConflictException("Single sign-on is required: turn it off before removing the last verified domain.", AccountSsoErrorCodes.RequiredInUse);
 
         _context.AccountDomains.Remove(domain);
+        _changes.Record(accountId, AccountAdminChangeKinds.SsoDomainRemoved, domain.Domain);
         return Result.Success();
     }
 }

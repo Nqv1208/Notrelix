@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's administration changes, newest first
+         * @description Renames, MFA and single sign-on requirement switches, sign-in providers and organization domains. Filters: kind, actorUserId, from, to. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.
+         */
+        get: operations["Accounts.Audit.List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/rename": {
         parameters: {
             query?: never;
@@ -10436,6 +10456,21 @@ export interface components {
             /** Format: int32 */
             people?: number;
         };
+        "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditEntryDto": {
+            /** Format: uuid */
+            id?: string;
+            kind?: string | null;
+            /** Format: uuid */
+            actorUserId?: string | null;
+            actorName?: string | null;
+            summary?: string | null;
+            /** Format: date-time */
+            occurredAt?: string;
+        };
+        "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditEntryDto"][] | null;
+            hasMore?: boolean;
+        };
         "Notrelix.Application.Features.Accounts.Operator.OperatorAccountDetailDto": {
             account?: components["schemas"]["Notrelix.Application.Features.Accounts.Operator.OperatorAccountDto"];
             /** Format: int32 */
@@ -13454,6 +13489,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.CurrentAccountDto"];
+                };
+            };
+        };
+    };
+    "Accounts.Audit.List": {
+        parameters: {
+            query?: {
+                kind?: string;
+                actorUserId?: string;
+                from?: string;
+                to?: string;
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditPageDto"];
                 };
             };
         };

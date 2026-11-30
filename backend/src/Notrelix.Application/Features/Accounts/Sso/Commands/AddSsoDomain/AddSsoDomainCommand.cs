@@ -1,3 +1,5 @@
+using Notrelix.Domain.Accounts.Audit;
+using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Domain.Accounts.Domains;
@@ -26,15 +28,18 @@ public sealed class AddSsoDomainCommandValidator : AbstractValidator<AddSsoDomai
 public sealed class AddSsoDomainCommandHandler : IRequestHandler<AddSsoDomainCommand, Result<SsoDomainDto>>
 {
     private readonly IAccountDbContext _context;
+    private readonly AccountAdminChangeLog _changes;
     private readonly ICurrentRequestContext _currentUser;
     private readonly IDateTimeProvider _clock;
     private readonly ISecretEncryptor _encryptor;
     private readonly SsoDomainClaims _claims;
 
     public AddSsoDomainCommandHandler(
-        IAccountDbContext context, ICurrentRequestContext currentUser, IDateTimeProvider clock, ISecretEncryptor encryptor, SsoDomainClaims claims)
+        IAccountDbContext context, ICurrentRequestContext currentUser, IDateTimeProvider clock, ISecretEncryptor encryptor, SsoDomainClaims claims,
+        AccountAdminChangeLog changes)
     {
         _context = context;
+        _changes = changes;
         _currentUser = currentUser;
         _clock = clock;
         _encryptor = encryptor;
@@ -63,6 +68,7 @@ public sealed class AddSsoDomainCommandHandler : IRequestHandler<AddSsoDomainCom
             accountId, domain, _currentUser.UserId, _clock.UtcNow,
             AccountSsoSupport.HashToken(token), _encryptor.Protect(token, AccountSsoSupport.DomainTokenPurpose));
         _context.AccountDomains.Add(created);
+        _changes.Record(accountId, AccountAdminChangeKinds.SsoDomainAdded, domain);
         return Result<SsoDomainDto>.Success(SsoDomainDto.From(created, _encryptor, claimed: false));
     }
 }
