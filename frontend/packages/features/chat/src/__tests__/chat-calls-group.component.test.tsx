@@ -116,7 +116,9 @@ async function openChannel(
     />,
     { wrapper },
   );
-  await screen.findByRole("heading", { level: 1 });
+  // A role query walks the whole accessibility tree (about 50 ms on this workspace) and `waitFor` runs it again
+  // on every DOM change while the history loads, so on a busy runner it starves the very render it waits for.
+  await waitFor(() => expect(document.querySelector("h1")).not.toBeNull());
 }
 
 describe("ChatWorkspace: a call in a channel", () => {
