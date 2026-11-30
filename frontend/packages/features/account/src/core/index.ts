@@ -30,6 +30,13 @@ export type {
   TwoFactorActivation,
   TwoFactorEnrollment,
   UserProfile,
+  AccountAdminChange,
+  AccountAdminChangeKind,
+  AccountAuditArea,
+  AccountAuditCursor,
+  AccountAuditEntry,
+  AccountAuditPage,
+  AccountAuditWindow,
 } from "./types/account";
 
 export {

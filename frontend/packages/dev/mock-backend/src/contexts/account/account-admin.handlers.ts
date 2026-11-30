@@ -53,6 +53,65 @@ function canAdminister(store: MockStore): boolean {
   return store.auth.accountOwner;
 }
 
+const ACCOUNT_CHANGES = [
+  {
+    id: "chg-6",
+    kind: "SsoRequirementChanged",
+    summary: "On",
+    at: "2026-11-28T02:14:00Z",
+  },
+  {
+    id: "chg-5",
+    kind: "SsoDomainVerified",
+    summary: "minhan.vn",
+    at: "2026-11-28T01:52:00Z",
+  },
+  {
+    id: "chg-4",
+    kind: "SsoProviderSaved",
+    summary: "Microsoft Entra · https://login.microsoftonline.com/minhan/v2.0",
+    at: "2026-11-27T03:05:00Z",
+  },
+  {
+    id: "chg-3",
+    kind: "AccountRenamed",
+    summary: "Minh An Group → Tập đoàn Minh An",
+    at: "2026-11-26T08:31:00Z",
+  },
+  {
+    id: "chg-2",
+    kind: "MfaRequirementChanged",
+    summary: "On",
+    at: "2026-11-22T01:55:00Z",
+  },
+  {
+    id: "chg-1",
+    kind: "SsoDomainAdded",
+    summary: "minhan.com.vn",
+    at: "2026-11-20T07:18:00Z",
+    left: true,
+  },
+] as const;
+
+/** `from`, `before` and `limit` as the server reads them, over rows newest first. */
+function pageOf<T extends { at: string }>(
+  rows: readonly T[],
+  query: URLSearchParams,
+) {
+  const from = query.get("from");
+  const before = query.get("before");
+  const limit = Math.min(
+    Math.max(Number(query.get("limit") ?? 20) || 20, 1),
+    50,
+  );
+  const kept = rows.filter(
+    (row) =>
+      (!from || Date.parse(row.at) >= Date.parse(from)) &&
+      (!before || Date.parse(row.at) < Date.parse(before)),
+  );
+  return { items: kept.slice(0, limit), hasMore: kept.length > limit };
+}
+
 export const accountAdminOperations = [
   defineMockOperation<Record<string, never>, never, unknown>({
     id: "account.current.get",
@@ -125,7 +184,7 @@ export const accountAdminOperations = [
     contract: { kind: "openapi", operationId: "Governance.Roles.Activity" },
     method: "GET",
     route: "/accounts/roles/activity",
-    async handle({ store }) {
+    async handle({ store, request }) {
       if (!canAdminister(store)) return FORBIDDEN;
       const user = store.getCurrentUser();
       const workspace = accountWorkspaces(store)[0];
@@ -155,14 +214,43 @@ export const accountAdminOperations = [
             : null,
         occurredAt,
       });
+      const rows = [
+        entry("act-4", "Created", 3, "2026-11-28T02:14:00Z"),
+        entry("act-3", "Assigned", 0, "2026-11-27T08:30:00Z", true),
+        entry("act-2", "Archived", 4, "2026-11-25T03:05:00Z"),
+        entry("act-1", "Updated", 1, "2026-11-24T09:40:00Z"),
+      ].map((row) => ({ ...row, at: row.occurredAt }));
+      const page = pageOf(rows, request.searchParams);
       return ok({
-        items: [
-          entry("act-4", "Created", 3, "2026-11-28T02:14:00Z"),
-          entry("act-3", "Assigned", 0, "2026-11-27T08:30:00Z", true),
-          entry("act-2", "Archived", 4, "2026-11-25T03:05:00Z"),
-          entry("act-1", "Updated", 1, "2026-11-24T09:40:00Z"),
-        ],
-        hasMore: false,
+        items: page.items.map(({ at: _at, ...row }) => row),
+        hasMore: page.hasMore,
+      });
+    },
+  }),
+
+  defineMockOperation<Record<string, never>, never, unknown>({
+    id: "account.audit.list",
+    contract: { kind: "openapi", operationId: "Accounts.Audit.List" },
+    method: "GET",
+    route: "/accounts/audit",
+    async handle({ store, request }) {
+      if (!canAdminister(store)) return FORBIDDEN;
+      const user = store.getCurrentUser();
+      const kinds = request.searchParams.getAll("kind");
+      const rows = ACCOUNT_CHANGES.filter(
+        (row) => kinds.length === 0 || kinds.includes(row.kind),
+      );
+      const page = pageOf(rows, request.searchParams);
+      return ok({
+        items: page.items.map((row) => ({
+          id: row.id,
+          kind: row.kind,
+          actorUserId: "left" in row ? null : user.id,
+          actorName: "left" in row ? null : user.name,
+          summary: row.summary,
+          occurredAt: row.at,
+        })),
+        hasMore: page.hasMore,
       });
     },
   }),

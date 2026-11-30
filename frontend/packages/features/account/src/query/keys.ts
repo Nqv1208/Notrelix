@@ -32,4 +32,7 @@ export const accountQueryKeys = {
   /** The Account administration overview, read from the open workspace. */
   adminOverview: (accountId: string, workspaceId: string) =>
     accountQueryKey(accountId, "account", "admin-overview", workspaceId),
+  /** The Account administration audit trail, one key per filter. */
+  audit: (accountId: string, area: string, window: string) =>
+    accountQueryKey(accountId, "account", "audit", area, window),
 } as const;

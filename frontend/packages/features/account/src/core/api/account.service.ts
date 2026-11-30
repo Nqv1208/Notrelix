@@ -33,7 +33,12 @@ import type {
   UserProfile,
   AccountApiTokenPage,
   AccountTokenScope,
+  AccountAdminChangeKind,
   AccountAdminOverview,
+  AccountAuditArea,
+  AccountAuditCursor,
+  AccountAuditEntry,
+  AccountAuditPage,
   AccountRoleActivity,
   AccountRoleName,
 } from "../types/account";
@@ -126,6 +131,7 @@ export interface AccountEndpoints {
     current: string;
     roles: string;
     roleActivity: string;
+    audit: string;
     securityPolicy: string;
     mfaPolicy: string;
     sso: string;
@@ -161,6 +167,104 @@ const ROLE_ACTIVITY_KINDS: readonly AccountRoleActivity["kind"][] = [
   "Assigned",
   "Removed",
 ];
+const SECURITY_CHANGES: readonly AccountAdminChangeKind[] = [
+  "MfaRequirementChanged",
+  "SsoRequirementChanged",
+  "SsoProviderSaved",
+  "SsoProviderRemoved",
+  "SsoDomainAdded",
+  "SsoDomainVerified",
+  "SsoDomainRemoved",
+];
+const ACCOUNT_CHANGES: readonly AccountAdminChangeKind[] = [
+  "AccountRenamed",
+  ...SECURITY_CHANGES,
+];
+/** Which kinds of the Account trail an area asks for; `null` skips that trail. */
+const AREA_KINDS: Record<
+  AccountAuditArea,
+  readonly AccountAdminChangeKind[] | null
+> = {
+  all: [],
+  account: ["AccountRenamed"],
+  security: SECURITY_CHANGES,
+  roles: null,
+};
+const AUDIT_PAGE = 20;
+
+interface RoleActivityRow {
+  id?: string;
+  kind?: string;
+  actorName?: string | null;
+  roleName?: string;
+  workspaceId?: string | null;
+  subjectName?: string | null;
+  occurredAt?: string;
+}
+
+function roleActivityOf(rows: readonly RoleActivityRow[] | undefined) {
+  return (rows ?? []).flatMap((a): AccountRoleActivity[] => {
+    const kind = ROLE_ACTIVITY_KINDS.find((k) => k === a.kind);
+    return kind && a.id && a.occurredAt
+      ? [
+          {
+            id: a.id,
+            kind,
+            actorName: a.actorName ?? null,
+            roleName: a.roleName ?? "",
+            workspaceId: a.workspaceId ?? null,
+            subjectName: a.subjectName ?? null,
+            occurredAt: a.occurredAt,
+          },
+        ]
+      : [];
+  });
+}
+
+function query(params: Record<string, string | readonly string[] | null>) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === null) continue;
+    for (const one of typeof value === "string" ? [value] : value)
+      search.append(key, one);
+  }
+  return search.toString();
+}
+
+/**
+ * The page shows the newest `limit` of both trails together. A trail continues from its last row
+ * on this page; one with fetched rows left over is read again from there, so nothing is skipped.
+ */
+export function mergeAuditPage(
+  cursor: AccountAuditCursor,
+  account: { items: readonly AccountAuditEntry[]; hasMore: boolean } | null,
+  role: { items: readonly AccountAuditEntry[]; hasMore: boolean } | null,
+  limit: number,
+): AccountAuditPage {
+  const entries = [...(account?.items ?? []), ...(role?.items ?? [])]
+    .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt))
+    .slice(0, limit);
+  const nextOf = (
+    from: AccountAuditCursor["account"],
+    read: { items: readonly AccountAuditEntry[]; hasMore: boolean } | null,
+  ): AccountAuditCursor["account"] => {
+    if (!from || !read) return null;
+    const shown = read.items.filter((item) => entries.includes(item));
+    const last = shown[shown.length - 1];
+    if (shown.length < read.items.length)
+      return { before: last?.occurredAt ?? from.before };
+    return read.hasMore && last ? { before: last.occurredAt } : null;
+  };
+  const next = {
+    account: nextOf(cursor.account, account),
+    role: nextOf(cursor.role, role),
+  };
+  return {
+    entries,
+    next: next.account || next.role ? next : null,
+  };
+}
+
 /** The workspace roles every Account has: Owner, Admin, Member, Guest. */
 const BUILT_IN_ROLES = 4;
 /** The overview lists this many recent changes; the trail has the rest. */
@@ -973,17 +1077,7 @@ export function createAccountService(
           endpoints.accounts.roles,
           options,
         ),
-        api.get<{
-          items?: {
-            id?: string;
-            kind?: string;
-            actorName?: string | null;
-            roleName?: string;
-            workspaceId?: string | null;
-            subjectName?: string | null;
-            occurredAt?: string;
-          }[];
-        }>(
+        api.get<{ items?: RoleActivityRow[] }>(
           `${endpoints.accounts.roleActivity}?limit=${ACTIVITY_SHOWN}`,
           options,
         ),
@@ -1032,25 +1126,81 @@ export function createAccountService(
                   (customRoles.limit ?? 0) > 0),
             }
           : null,
-        activity: (activity?.items ?? []).flatMap(
-          (a): AccountRoleActivity[] => {
-            const kind = ROLE_ACTIVITY_KINDS.find((k) => k === a.kind);
-            return kind && a.id && a.occurredAt
-              ? [
-                  {
-                    id: a.id,
-                    kind,
-                    actorName: a.actorName ?? null,
-                    roleName: a.roleName ?? "",
-                    workspaceId: a.workspaceId ?? null,
-                    subjectName: a.subjectName ?? null,
-                    occurredAt: a.occurredAt,
-                  },
-                ]
-              : [];
-          },
-        ),
+        activity: roleActivityOf(activity?.items),
       };
+    },
+
+    /** One page of the Account trail and the custom role trail together, newest first. */
+    async getAuditPage(
+      area: AccountAuditArea,
+      from: string | null,
+      cursor: AccountAuditCursor | null,
+    ): Promise<AccountAuditPage> {
+      const kinds = AREA_KINDS[area];
+      const at = cursor ?? {
+        account: kinds === null ? null : { before: null },
+        role: area === "all" || area === "roles" ? { before: null } : null,
+      };
+      const options = { ...PAGE_QUIET, headers: await accountHeader() };
+      const [account, role] = await Promise.all([
+        at.account
+          ? api
+              .get<{
+                items?: {
+                  id?: string;
+                  kind?: string;
+                  actorName?: string | null;
+                  summary?: string;
+                  occurredAt?: string;
+                }[];
+                hasMore?: boolean;
+              }>(
+                `${endpoints.accounts.audit}?${query({
+                  kind: kinds ?? [],
+                  from,
+                  before: at.account.before,
+                  limit: String(AUDIT_PAGE),
+                })}`,
+                options,
+              )
+              .then((page) => ({
+                hasMore: page?.hasMore === true,
+                items: (page?.items ?? []).flatMap((c): AccountAuditEntry[] => {
+                  const kind = ACCOUNT_CHANGES.find((k) => k === c.kind);
+                  return kind && c.id && c.occurredAt
+                    ? [
+                        {
+                          source: "account",
+                          id: c.id,
+                          kind,
+                          actorName: c.actorName ?? null,
+                          summary: c.summary ?? "",
+                          occurredAt: c.occurredAt,
+                        },
+                      ]
+                    : [];
+                }),
+              }))
+          : Promise.resolve(null),
+        at.role
+          ? api
+              .get<{ items?: RoleActivityRow[]; hasMore?: boolean }>(
+                `${endpoints.accounts.roleActivity}?${query({
+                  from,
+                  before: at.role.before,
+                  limit: String(AUDIT_PAGE),
+                })}`,
+                options,
+              )
+              .then((page) => ({
+                hasMore: page?.hasMore === true,
+                items: roleActivityOf(page?.items).map(
+                  (entry): AccountAuditEntry => ({ source: "role", ...entry }),
+                ),
+              }))
+          : Promise.resolve(null),
+      ]);
+      return mergeAuditPage(at, account, role, AUDIT_PAGE);
     },
 
     /** The Account's single sign-on setup. Owner only: anyone else answers 403. The secret is never in the answer. */
