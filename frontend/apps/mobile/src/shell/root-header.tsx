@@ -4,8 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Icon, IconButton, Text, useTheme } from "@notrelix/ui-mobile";
 import { useDrawer } from "./drawer-context";
-import { useInboxSummaryQuery } from "./shell-queries";
-import { otherWorkspacesUnread } from "./workspace-model";
+import { useInboxUnread } from "../inbox";
 import { WorkspaceTile } from "./workspace-tile";
 import { useWorkspaces } from "./workspace-store";
 
@@ -83,13 +82,13 @@ export function RootHeader(): React.ReactNode {
   const { openDrawer } = useDrawer();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const summary = useInboxSummaryQuery();
+  const inbox = useInboxUnread();
   if (!active) return <View style={{ height: insets.top }} />;
   return (
     <RootHeaderView
       workspaceId={active.id}
       workspaceName={active.name}
-      otherHasNew={otherWorkspacesUnread(summary.data, active.id) > 0}
+      otherHasNew={inbox.others > 0}
       onOpenDrawer={() => openDrawer()}
       onSearch={() => router.push("/search")}
       topInset={insets.top}

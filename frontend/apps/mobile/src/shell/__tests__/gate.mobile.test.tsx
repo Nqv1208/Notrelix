@@ -34,6 +34,12 @@ vi.mock("@notrelix/work-management-mobile", () => ({
     return props.children;
   },
 }));
+const inboxRealtime = vi.hoisted(() => ({ mounted: 0 }));
+vi.mock("../../inbox", () => ({
+  useInboxRealtime: () => {
+    inboxRealtime.mounted += 1;
+  },
+}));
 vi.mock("../workspace-drawer", () => ({ WorkspaceDrawer: () => null }));
 vi.mock("../edge-swipe", () => ({
   EdgeSwipe: () => React.createElement("edge-swipe"),
@@ -126,6 +132,7 @@ describe("route guard", () => {
       viewer: { id: "u", name: "Hà" },
     });
     expect(get).toHaveBeenCalledWith("/workspaces", expect.anything());
+    expect(inboxRealtime.mounted).toBeGreaterThan(0);
   });
 
   it("says so and retries when the workspaces cannot be loaded", async () => {

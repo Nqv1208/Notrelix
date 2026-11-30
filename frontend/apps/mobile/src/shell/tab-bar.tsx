@@ -2,13 +2,9 @@ import React from "react";
 import { NativeTabs } from "expo-router/native-tabs";
 import type { AndroidSymbol } from "expo-symbols";
 import { useTheme } from "@notrelix/ui-mobile";
-import {
-  useChatUnreadQuery,
-  useInboxSummaryQuery,
-  useMyWorkQuery,
-} from "./shell-queries";
+import { useInboxUnread } from "../inbox";
+import { useChatUnreadQuery, useMyWorkQuery } from "./shell-queries";
 import { TABS, tabBadges, type TabName } from "./tabs-model";
-import { unreadOf } from "./workspace-model";
 import { useWorkspaces } from "./workspace-store";
 
 const TAB_ICONS = {
@@ -35,11 +31,11 @@ export function ShellTabs(): React.ReactNode {
   const activeId = active?.id ?? null;
   const myWork = useMyWorkQuery(activeId);
   const chat = useChatUnreadQuery(activeId);
-  const summary = useInboxSummaryQuery();
+  const inbox = useInboxUnread();
   const badges = tabBadges({
     openWork: myWork.data?.count,
     chatConversations: chat.data,
-    inboxUnread: unreadOf(summary.data, activeId).unread,
+    inboxUnread: inbox.current,
   });
   const c = theme.colors;
   return (
