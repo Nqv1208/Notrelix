@@ -1,44 +1,79 @@
 import type { SignInFailure } from "./sign-in-gateway";
 import type { SignInStep } from "./sign-in-flow";
 
-/** Vietnamese copy of the sign-in flow (Final-M-Auth). */
+/** Vietnamese copy of the sign-in flow (Login-Pro and the Auth-* boards). */
 export const SIGN_IN_COPY = {
-  tagline: "Công việc, tài liệu và trò chuyện — trong một nơi.",
   wordmark: "Notrelix",
   titles: {
-    email: "Đăng nhập",
-    password: "Đăng nhập",
-    code: "Xác minh hai bước",
+    email: "Đăng nhập vào Notrelix",
+    password: "Nhập mật khẩu",
+    code: "Nhập mã xác minh",
+    forgot: "Quên mật khẩu?",
     workspaces: "Chọn workspace",
   } satisfies Record<SignInStep, string>,
-  email: "Email",
-  emailPlaceholder: "ban@congty.vn",
+  /** The line under the title; the password step names the email, the workspace step is built from the count. */
+  subtitles: {
+    email: "Dùng email công việc để vào workspace của bạn.",
+    code: "Mở ứng dụng xác thực và nhập mã 6 chữ số của Notrelix.",
+    forgot:
+      "Nhập email công việc, chúng tôi sẽ gửi liên kết để bạn đặt lại mật khẩu.",
+  },
+  recoverySubtitle: "Nhập một trong các mã khôi phục bạn đã lưu.",
+  workspacesOf: (email: string, count: number) =>
+    `${email} thuộc ${count} workspace.`,
+  members: (count: number) => `${count} thành viên`,
+  /** Back link of each step: the name of the step it returns to. */
+  back: {
+    password: "Email",
+    code: "Mật khẩu",
+    forgot: "Đăng nhập",
+  },
+  email: "Email công việc",
+  emailPlaceholder: "ten@congty.vn",
+  forgotEmail: "Email",
   password: "Mật khẩu",
-  change: "Đổi",
-  changeEmail: "Đổi email",
+  showPassword: "Hiện mật khẩu",
+  hidePassword: "Ẩn mật khẩu",
   forgot: "Quên mật khẩu?",
   codeLabel: "Mã xác minh",
-  codeHelp: "Nhập mã 6 số từ ứng dụng xác thực của bạn.",
+  codeAuto: "Mã tự động gửi khi nhập đủ 6 chữ số.",
   recoveryLabel: "Mã khôi phục",
-  recoveryHelp: "Nhập một trong các mã khôi phục bạn đã lưu.",
   useRecovery: "Dùng mã khôi phục",
   useCode: "Dùng mã xác thực",
   continue: "Tiếp tục",
   signIn: "Đăng nhập",
-  verify: "Xác nhận",
+  signingIn: "Đang đăng nhập",
+  verify: "Tiếp tục",
+  sendReset: "Gửi liên kết đặt lại",
+  forgotNote:
+    "Nếu email có trong hệ thống, bạn sẽ nhận được thư trong vài phút.",
+  forgotSent:
+    "Đã gửi. Nếu email có trong hệ thống, bạn sẽ nhận được thư trong vài phút.",
+  backToSignIn: "Quay lại đăng nhập",
+  anotherAccount: "Đăng nhập bằng tài khoản khác",
   or: "hoặc",
-  google: "Tiếp tục với Google",
-  microsoft: "Tiếp tục với Microsoft",
+  apple: "Apple",
+  google: "Google",
+  microsoft: "Microsoft",
   sso: "SSO công ty",
   noAccount: "Chưa có tài khoản?",
   signUp: "Đăng ký",
+  agree: "Khi tiếp tục, bạn đồng ý với",
+  and: "và",
   terms: "Điều khoản",
   privacy: "Quyền riêng tư",
-  workspaceHelp: "Bạn thuộc nhiều workspace. Chọn nơi muốn làm việc.",
+  sessionExpired: "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
   errors: {
     invalid_email: "Nhập một địa chỉ email hợp lệ.",
     invalid_credentials: "Email hoặc mật khẩu chưa đúng.",
     invalid_code: "Mã chưa đúng hoặc đã hết hạn.",
+    locked: "Quá nhiều lần thử. Thử lại sau ít phút.",
+    email_unconfirmed: "Hãy xác nhận email trước, rồi đăng nhập lại.",
+    sso_required: "Email này đăng nhập bằng SSO công ty. Chọn “SSO công ty”.",
+    enroll_required:
+      "Tài khoản yêu cầu xác minh hai bước. Hãy thiết lập trên web, rồi quay lại.",
+    challenge_expired: "Phiên xác minh đã hết hạn. Nhập lại mật khẩu.",
     network: "Không kết nối được. Kiểm tra mạng rồi thử lại.",
+    server: "Có lỗi ở máy chủ. Thử lại sau ít phút.",
   } satisfies Record<SignInFailure, string>,
 } as const;

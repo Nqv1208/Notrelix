@@ -586,6 +586,7 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
     allowedInternalImports: [
       "@notrelix/runtime-mobile",
       "@notrelix/query",
+      "@notrelix/features-auth",
       "@notrelix/ui-mobile",
       "@notrelix/ui-tokens",
       "@notrelix/work-management-mobile",

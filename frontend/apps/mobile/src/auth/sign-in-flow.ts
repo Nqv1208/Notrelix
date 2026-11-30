@@ -7,7 +7,8 @@ import {
   type Workspace,
 } from "./sign-in-gateway";
 
-export type SignInStep = "email" | "password" | "code" | "workspaces";
+export type SignInStep =
+  "email" | "password" | "code" | "forgot" | "workspaces";
 
 export interface SignInState {
   readonly step: SignInStep;
@@ -18,6 +19,8 @@ export interface SignInState {
   readonly recovery: boolean;
   readonly error: SignInFailure | null;
   readonly loading: boolean;
+  /** The reset link was requested: the forgot step shows its confirmation. */
+  readonly forgotSent: boolean;
   readonly workspaces: readonly Workspace[];
 }
 
@@ -29,6 +32,7 @@ export const initialSignInState: SignInState = {
   recovery: false,
   error: null,
   loading: false,
+  forgotSent: false,
   workspaces: [],
 };
 
@@ -46,6 +50,10 @@ export type SignInAction =
     }
   | { type: "verified"; workspaces: readonly Workspace[] }
   | { type: "changeEmail" }
+  | { type: "back" }
+  | { type: "forgot" }
+  | { type: "forgotSent" }
+  | { type: "reset" }
   | { type: "toggleRecovery" };
 
 export function signInReducer(
@@ -83,6 +91,19 @@ export function signInReducer(
       };
     case "changeEmail":
       return { ...initialSignInState, email: state.email };
+    case "back":
+      // From the second step back to the password, from the password back to the email.
+      return state.step === "code"
+        ? { ...state, step: "password", code: "", recovery: false, error: null }
+        : state.step === "forgot"
+          ? { ...state, step: "password", forgotSent: false, error: null }
+          : { ...state, step: "email", password: "", error: null };
+    case "forgot":
+      return { ...state, step: "forgot", forgotSent: false, error: null };
+    case "forgotSent":
+      return { ...state, loading: false, forgotSent: true };
+    case "reset":
+      return initialSignInState;
     case "toggleRecovery":
       return { ...state, recovery: !state.recovery, code: "", error: null };
   }
@@ -100,11 +121,21 @@ export interface SignInFlow {
   /** Runs the current step. `code` lets the code field submit what it just completed. */
   readonly submit: (code?: string) => void;
   readonly changeEmail: () => void;
+  readonly back: () => void;
+  readonly forgot: () => void;
+  /** Ends the session this sign-in opened and starts over at the email. */
+  readonly useAnotherAccount: () => void;
   readonly toggleRecovery: () => void;
 }
 
-export function useSignInFlow(gateway: SignInGateway): SignInFlow {
-  const [state, dispatch] = useReducer(signInReducer, initialSignInState);
+export function useSignInFlow(
+  gateway: SignInGateway,
+  initial: Partial<SignInState> = {},
+): SignInFlow {
+  const [state, dispatch] = useReducer(signInReducer, {
+    ...initialSignInState,
+    ...initial,
+  });
   const latest = useRef(state);
   latest.current = state;
 
@@ -118,10 +149,11 @@ export function useSignInFlow(gateway: SignInGateway): SignInFlow {
     try {
       await step();
     } catch (error) {
-      dispatch({
-        type: "fail",
-        failure: error instanceof SignInError ? error.failure : "network",
-      });
+      const failure =
+        error instanceof SignInError ? error.failure : ("network" as const);
+      // The challenge is gone: the password has to go first again.
+      if (failure === "challenge_expired") dispatch({ type: "back" });
+      dispatch({ type: "fail", failure });
     }
   }, []);
 
@@ -146,6 +178,19 @@ export function useSignInFlow(gateway: SignInGateway): SignInFlow {
         void run(async () => {
           const result = await gateway.signIn(s.email.trim(), s.password);
           dispatch({ type: "signedIn", ...result });
+        });
+      } else if (s.step === "forgot") {
+        if (s.forgotSent) {
+          dispatch({ type: "back" });
+          return;
+        }
+        if (!isPlausibleEmail(s.email)) {
+          dispatch({ type: "fail", failure: "invalid_email" });
+          return;
+        }
+        void run(async () => {
+          await gateway.forgotPassword(s.email.trim());
+          dispatch({ type: "forgotSent" });
         });
       } else if (s.step === "code") {
         const code = codeOverride ?? s.code;
@@ -175,6 +220,12 @@ export function useSignInFlow(gateway: SignInGateway): SignInFlow {
     setCode: useCallback((value) => dispatch({ type: "code", value }), []),
     submit,
     changeEmail: useCallback(() => dispatch({ type: "changeEmail" }), []),
+    back: useCallback(() => dispatch({ type: "back" }), []),
+    forgot: useCallback(() => dispatch({ type: "forgot" }), []),
+    useAnotherAccount: useCallback(() => {
+      void gateway.signOut().catch(() => {});
+      dispatch({ type: "reset" });
+    }, [gateway]),
     toggleRecovery: useCallback(() => dispatch({ type: "toggleRecovery" }), []),
   };
 }

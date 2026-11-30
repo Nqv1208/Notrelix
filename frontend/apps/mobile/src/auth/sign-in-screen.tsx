@@ -1,10 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   View,
+  useWindowDimensions,
 } from "react-native";
 import Animated, {
   FadeIn,
@@ -14,71 +14,125 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  Avatar,
-  BrandGlow,
+  Banner,
   Button,
   CodeField,
   Icon,
-  ListRow,
+  IconButton,
+  NotrelixLogo,
+  PressableScale,
   Text,
   TextField,
+  fontFamilyFor,
   useTheme,
 } from "@notrelix/ui-mobile";
-import { AuthHero } from "./auth-hero";
 import { SIGN_IN_COPY as copy } from "./sign-in-copy";
-import { useSignInFlow } from "./sign-in-flow";
 import {
-  createFakeSignInGateway,
-  type SignInGateway,
-  type Workspace,
-} from "./sign-in-gateway";
-import { GoogleMark, MicrosoftMark } from "./provider-marks";
+  useSignInFlow,
+  type SignInState,
+  type SignInStep,
+} from "./sign-in-flow";
+import type { SignInGateway, Workspace } from "./sign-in-gateway";
+import { AppleMark, GoogleMark, MicrosoftMark } from "./provider-marks";
 import { useKeyboardVisible } from "./use-keyboard-visible";
+import { WorkspaceList } from "./workspace-list";
 
-export type WebFlow = "google" | "microsoft" | "sso" | "terms" | "privacy";
+export type WebFlow =
+  "apple" | "google" | "microsoft" | "sso" | "sign-up" | "terms" | "privacy";
 
 export interface SignInScreenProps {
-  /** Backend seam. Defaults to the local fake. */
-  readonly gateway?: SignInGateway;
-  readonly onDone: (workspace: Workspace) => void;
-  readonly onSignUp: () => void;
-  readonly onForgotPassword: () => void;
+  readonly gateway: SignInGateway;
+  /** The person is in: the workspace they chose, or the only one (null when they belong to none). */
+  readonly onDone: (workspace: Workspace | null) => void;
   /** Flows that open on the web in an in-app browser. */
   readonly onOpenWeb: (flow: WebFlow) => void;
+  /** The last session ended on the server: say so above the form. */
+  readonly expired?: boolean;
+  /** Opens the screen mid-flow (the dev scenarios that screenshot each state). */
+  readonly initialState?: Partial<SignInState>;
 }
 
-const defaultGateway = createFakeSignInGateway();
+/** Board metrics: iPhone 15 Pro, iPhone SE, and either one with the keyboard up. */
+function useMetrics(keyboard: boolean) {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const short = height < 700;
+  return {
+    short,
+    side: keyboard ? 20 : 24,
+    top: insets.top + (keyboard ? 16 : short ? 20 : 32),
+    bottom: insets.bottom + (short ? 16 : 0),
+    logo: short ? 40 : 52,
+    titleTop: keyboard ? 16 : short ? 18 : 24,
+    title: keyboard
+      ? { fontSize: 24, lineHeight: 30 }
+      : short
+        ? { fontSize: 26, lineHeight: 34 }
+        : { fontSize: 30, lineHeight: 38 },
+    fieldTop: keyboard || short ? 20 : 28,
+    actionTop: keyboard ? 12 : 16,
+    dividerGap: short
+      ? ({ marginTop: 18, marginBottom: 14 } as const)
+      : ({ marginTop: 24, marginBottom: 20 } as const),
+  };
+}
+
 const enter = FadeInDown.duration(220);
 
 export function SignInScreen({
-  gateway = defaultGateway,
+  gateway,
   onDone,
-  onSignUp,
-  onForgotPassword,
   onOpenWeb,
+  expired = false,
+  initialState,
 }: SignInScreenProps): React.ReactNode {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const keyboard = useKeyboardVisible();
-  const flow = useSignInFlow(gateway);
+  const m = useMetrics(keyboard);
+  const flow = useSignInFlow(gateway, initialState);
   const { state } = flow;
+  const [showPassword, setShowPassword] = useState(false);
   const error = state.error ? copy.errors[state.error] : undefined;
-  const emailError = state.step === "email" ? error : undefined;
-  const passwordError = state.step === "password" ? error : undefined;
-  const codeError = state.step === "code" ? error : undefined;
+  const step = state.step;
 
-  const primary = {
+  const bold = fontFamilyFor("sans", "700");
+  const semibold = fontFamilyFor("sans", "600");
+
+  // One workspace (or none) needs no picker.
+  React.useEffect(() => {
+    if (step === "workspaces" && state.workspaces.length <= 1)
+      onDone(state.workspaces[0] ?? null);
+  }, [step, state.workspaces, onDone]);
+
+  const primary: Record<SignInStep, string> = {
     email: copy.continue,
     password: copy.signIn,
     code: copy.verify,
+    forgot: state.forgotSent ? copy.backToSignIn : copy.sendReset,
     workspaces: copy.continue,
-  }[state.step];
+  };
 
-  const choose = (workspace: Workspace) => onDone(workspace);
+  const subtitle =
+    step === "password"
+      ? state.email
+      : step === "code"
+        ? state.recovery
+          ? copy.recoverySubtitle
+          : copy.subtitles.code
+        : step === "workspaces"
+          ? copy.workspacesOf(state.email, state.workspaces.length)
+          : step === "forgot"
+            ? copy.subtitles.forgot
+            : copy.subtitles.email;
+
+  const backLabel =
+    step === "password" || step === "code" || step === "forgot"
+      ? copy.back[step]
+      : null;
+  const inlineBrand = keyboard && step === "email";
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.canvas }}>
-      <BrandGlow />
+    <View style={{ flex: 1, backgroundColor: theme.colors.panel }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -87,77 +141,116 @@ export function SignInScreen({
           bounces={false}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ flexGrow: 1 }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingTop: m.top,
+            paddingBottom: m.bottom,
+            paddingHorizontal: m.side,
+          }}
         >
-          <View
-            style={{
-              flex: 1,
-              justifyContent: "center",
-              paddingTop: insets.top + theme.spacing[4],
-            }}
-          >
-            <AuthHero compact={keyboard} />
-          </View>
+          {expired && step === "email" ? (
+            <View style={{ marginBottom: theme.spacing[4] }}>
+              <Banner tone="warning" message={copy.sessionExpired} />
+            </View>
+          ) : null}
 
-          <View
-            style={{
-              gap: theme.spacing[4],
-              paddingHorizontal: theme.spacing[6],
-              paddingTop: theme.spacing[6],
-              paddingBottom: insets.bottom + theme.spacing[4],
-              borderTopLeftRadius: theme.radius.xl + 10,
-              borderTopRightRadius: theme.radius.xl + 10,
-              backgroundColor: theme.colors.panel,
-              borderWidth: theme.borderWidth.control,
-              borderBottomWidth: 0,
-              borderColor: theme.colors.line,
-              shadowColor: theme.colors.text,
-              shadowOpacity: theme.dark ? 0 : 0.08,
-              shadowRadius: 16,
-              shadowOffset: { width: 0, height: -4 },
-              elevation: 8,
-            }}
-          >
-            <Text variant="page-title" accessibilityRole="header">
-              {copy.titles[state.step]}
-            </Text>
-
-            {state.step === "workspaces" ? (
-              <Animated.View entering={enter} style={{ gap: theme.spacing[2] }}>
-                <Text variant="body" tone="muted">
-                  {copy.workspaceHelp}
-                </Text>
-                <View
-                  style={{
-                    borderRadius: theme.radius.lg,
-                    borderWidth: theme.borderWidth.control,
-                    borderColor: theme.colors.line,
-                    overflow: "hidden",
-                  }}
-                >
-                  {state.workspaces.map((workspace) => (
-                    <ListRow
-                      key={workspace.id}
-                      title={workspace.name}
-                      leading={<Avatar name={workspace.name} size={32} />}
-                      chevron
-                      onPress={() => choose(workspace)}
-                    />
-                  ))}
-                </View>
-              </Animated.View>
-            ) : (
-              <Animated.View
-                layout={LinearTransition}
-                style={{ gap: theme.spacing[4] }}
+          {/* Header: the mark on the first step, a back link on the others. */}
+          {backLabel ? (
+            <Animated.View entering={FadeIn.duration(180)}>
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={backLabel}
+                scaleTo={0.96}
+                onPress={flow.back}
+                disabled={state.loading}
+                style={{
+                  alignSelf: "flex-start",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  height: theme.sizes.touchTarget,
+                  marginLeft: -10,
+                  paddingRight: theme.spacing[3],
+                }}
               >
-                {state.step === "email" ? (
+                <Icon name="ChevronLeft" size={26} tone="accent" />
+                <Text
+                  variant="subheading"
+                  tone="accent"
+                  style={{ fontSize: 17 }}
+                >
+                  {backLabel}
+                </Text>
+              </PressableScale>
+            </Animated.View>
+          ) : inlineBrand ? (
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+            >
+              <NotrelixLogo width={28} />
+              <Text
+                variant="subheading"
+                style={{ fontSize: 17, fontFamily: bold }}
+              >
+                {copy.wordmark}
+              </Text>
+            </View>
+          ) : step !== "workspaces" ? (
+            <NotrelixLogo width={m.logo} accessibilityLabel={copy.wordmark} />
+          ) : null}
+
+          <Animated.View
+            key={`head-${step}-${state.forgotSent}`}
+            entering={enter}
+            layout={LinearTransition}
+          >
+            <Text
+              variant="display"
+              accessibilityRole="header"
+              style={{
+                marginTop: backLabel ? 20 : m.titleTop,
+                ...m.title,
+                fontFamily: bold,
+                letterSpacing: -0.02 * m.title.fontSize,
+              }}
+            >
+              {copy.titles[step]}
+            </Text>
+            {inlineBrand ? null : (
+              <Text
+                variant="subheading"
+                tone="muted"
+                style={{
+                  marginTop: 6,
+                  fontSize:
+                    step === "password" || step === "workspaces" ? 16 : 16,
+                  lineHeight: 24,
+                  fontFamily: fontFamilyFor("sans", "400"),
+                }}
+              >
+                {subtitle}
+              </Text>
+            )}
+          </Animated.View>
+
+          {step === "workspaces" ? (
+            <Animated.View entering={enter} style={{ marginTop: 24 }}>
+              <WorkspaceList workspaces={state.workspaces} onPick={onDone} />
+            </Animated.View>
+          ) : (
+            <Animated.View layout={LinearTransition}>
+              {step === "email" || step === "forgot" ? (
+                <Animated.View
+                  key={step}
+                  entering={enter}
+                  style={{ marginTop: m.fieldTop }}
+                >
                   <TextField
-                    label={copy.email}
+                    size="lg"
+                    label={step === "forgot" ? copy.forgotEmail : copy.email}
                     placeholder={copy.emailPlaceholder}
                     value={state.email}
                     onChangeText={flow.setEmail}
-                    error={emailError}
+                    error={error}
                     disabled={state.loading}
                     autoCapitalize="none"
                     autoComplete="email"
@@ -167,249 +260,325 @@ export function SignInScreen({
                     returnKeyType="go"
                     onSubmitEditing={() => flow.submit()}
                   />
-                ) : (
-                  <Animated.View
-                    entering={FadeIn.duration(180)}
-                    layout={LinearTransition}
+                  {step === "forgot" ? (
+                    <Text
+                      variant="body"
+                      tone={state.forgotSent ? "success" : "muted"}
+                      accessibilityLiveRegion="polite"
+                      style={{ marginTop: 12, fontSize: 14, lineHeight: 20 }}
+                    >
+                      {state.forgotSent ? copy.forgotSent : copy.forgotNote}
+                    </Text>
+                  ) : null}
+                </Animated.View>
+              ) : null}
+
+              {step === "password" ? (
+                <Animated.View
+                  entering={enter}
+                  style={{ marginTop: m.fieldTop }}
+                >
+                  <TextField
+                    size="lg"
+                    label={copy.password}
+                    value={state.password}
+                    onChangeText={flow.setPassword}
+                    error={error}
+                    disabled={state.loading}
+                    autoFocus
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="current-password"
+                    textContentType="password"
+                    returnKeyType="go"
+                    onSubmitEditing={() => flow.submit()}
+                    trailing={
+                      <IconButton
+                        icon={showPassword ? "EyeOff" : "Eye"}
+                        accessibilityLabel={
+                          showPassword ? copy.hidePassword : copy.showPassword
+                        }
+                        tone="muted"
+                        disabled={state.loading}
+                        onPress={() => setShowPassword((shown) => !shown)}
+                      />
+                    }
+                  />
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={copy.forgot}
+                    scaleTo={0.96}
+                    onPress={flow.forgot}
+                    disabled={state.loading}
                     style={{
-                      minHeight: theme.sizes.touchTarget + 4,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: theme.spacing[2],
-                      paddingLeft: theme.spacing[3],
-                      borderRadius: theme.radius.md,
-                      borderWidth: theme.borderWidth.control,
-                      borderColor: theme.colors.line,
-                      backgroundColor: theme.colors.subtle,
+                      alignSelf: "flex-start",
+                      minHeight: theme.sizes.touchTarget,
+                      justifyContent: "center",
                     }}
                   >
-                    <Icon name="Mail" size={18} tone="muted" />
-                    <View style={{ flex: 1 }}>
-                      <Text variant="subheading" numberOfLines={1}>
-                        {state.email}
-                      </Text>
-                    </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={copy.changeEmail}
-                      onPress={flow.changeEmail}
-                      disabled={state.loading}
-                      style={{
-                        minHeight: theme.sizes.touchTarget,
-                        minWidth: theme.sizes.touchTarget,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        paddingHorizontal: theme.spacing[3],
-                      }}
+                    <Text
+                      variant="label"
+                      tone="accent"
+                      style={{ fontSize: 15, fontFamily: semibold }}
                     >
-                      <Text variant="label" tone="accent">
-                        {copy.change}
-                      </Text>
-                    </Pressable>
-                  </Animated.View>
-                )}
+                      {copy.forgot}
+                    </Text>
+                  </PressableScale>
+                </Animated.View>
+              ) : null}
 
-                {state.step === "password" ? (
-                  <Animated.View
-                    entering={enter}
-                    style={{ gap: theme.spacing[1] }}
-                  >
+              {step === "code" ? (
+                <Animated.View
+                  entering={enter}
+                  style={{ marginTop: m.fieldTop + 4 }}
+                >
+                  {state.recovery ? (
                     <TextField
-                      label={copy.password}
-                      value={state.password}
-                      onChangeText={flow.setPassword}
-                      error={passwordError}
+                      size="lg"
+                      label={copy.recoveryLabel}
+                      value={state.code}
+                      onChangeText={flow.setCode}
+                      error={error}
                       disabled={state.loading}
                       autoFocus
-                      secureTextEntry
-                      autoComplete="current-password"
-                      textContentType="password"
+                      autoCapitalize="characters"
+                      autoCorrect={false}
                       returnKeyType="go"
                       onSubmitEditing={() => flow.submit()}
                     />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={copy.forgot}
-                      onPress={onForgotPassword}
-                      style={{
-                        alignSelf: "flex-end",
-                        minHeight: theme.sizes.touchTarget,
-                        justifyContent: "center",
-                      }}
-                    >
-                      <Text variant="label" tone="accent">
-                        {copy.forgot}
-                      </Text>
-                    </Pressable>
-                  </Animated.View>
-                ) : null}
-
-                {state.step === "code" ? (
-                  <Animated.View
-                    entering={enter}
-                    style={{ gap: theme.spacing[2] }}
-                  >
-                    <Text variant="body" tone="muted">
-                      {state.recovery ? copy.recoveryHelp : copy.codeHelp}
-                    </Text>
-                    {state.recovery ? (
-                      <TextField
-                        label={copy.recoveryLabel}
-                        value={state.code}
-                        onChangeText={flow.setCode}
-                        error={codeError}
-                        disabled={state.loading}
-                        autoFocus
-                        autoCapitalize="characters"
-                        autoCorrect={false}
-                        returnKeyType="go"
-                        onSubmitEditing={() => flow.submit()}
-                      />
-                    ) : (
+                  ) : (
+                    <>
                       <CodeField
                         label={copy.codeLabel}
+                        showLabel={false}
                         value={state.code}
                         onChange={flow.setCode}
                         onComplete={(code) => flow.submit(code)}
-                        error={codeError}
+                        error={error}
                         disabled={state.loading}
                         autoFocus
                       />
-                    )}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        state.recovery ? copy.useCode : copy.useRecovery
-                      }
-                      onPress={flow.toggleRecovery}
-                      style={{
-                        alignSelf: "flex-start",
-                        minHeight: theme.sizes.touchTarget,
-                        justifyContent: "center",
-                      }}
-                    >
-                      <Text variant="label" tone="accent">
-                        {state.recovery ? copy.useCode : copy.useRecovery}
+                      <Text
+                        variant="body"
+                        tone="muted"
+                        style={{ marginTop: 12, fontSize: 14, lineHeight: 20 }}
+                      >
+                        {copy.codeAuto}
                       </Text>
-                    </Pressable>
-                  </Animated.View>
-                ) : null}
+                    </>
+                  )}
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      state.recovery ? copy.useCode : copy.useRecovery
+                    }
+                    scaleTo={0.96}
+                    onPress={flow.toggleRecovery}
+                    disabled={state.loading}
+                    style={{
+                      alignSelf: "flex-start",
+                      minHeight: theme.sizes.touchTarget,
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Text
+                      variant="label"
+                      tone="accent"
+                      style={{ fontSize: 15, fontFamily: semibold }}
+                    >
+                      {state.recovery ? copy.useCode : copy.useRecovery}
+                    </Text>
+                  </PressableScale>
+                </Animated.View>
+              ) : null}
 
+              <View style={{ marginTop: m.actionTop }}>
                 <Button
-                  title={primary}
+                  title={primary[step]}
+                  loadingTitle={
+                    step === "password" ? copy.signingIn : undefined
+                  }
                   size="lg"
                   loading={state.loading}
                   onPress={() => flow.submit()}
                 />
-              </Animated.View>
-            )}
+              </View>
+            </Animated.View>
+          )}
 
-            {state.step === "email" ? (
-              <Animated.View
-                entering={FadeIn.duration(180)}
-                exiting={FadeOut.duration(120)}
-                style={{ gap: theme.spacing[3] }}
+          <View style={{ flex: 1 }} />
+
+          {step === "email" && !keyboard ? (
+            <Animated.View
+              entering={FadeIn.duration(180)}
+              exiting={FadeOut.duration(120)}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  ...m.dividerGap,
+                }}
               >
                 <View
                   style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: theme.spacing[3],
+                    flex: 1,
+                    height: 1,
+                    backgroundColor: theme.colors.line,
                   }}
-                >
-                  <View
-                    style={{
-                      flex: 1,
-                      height: 1,
-                      backgroundColor: theme.colors.line,
-                    }}
-                  />
-                  <Text variant="metadata" tone="meta">
-                    {copy.or}
-                  </Text>
-                  <View
-                    style={{
-                      flex: 1,
-                      height: 1,
-                      backgroundColor: theme.colors.line,
-                    }}
-                  />
-                </View>
-                <Button
-                  title={copy.google}
-                  variant="secondary"
-                  size="lg"
-                  leading={<GoogleMark />}
-                  onPress={() => onOpenWeb("google")}
                 />
-                <Button
-                  title={copy.microsoft}
-                  variant="secondary"
-                  size="lg"
-                  leading={<MicrosoftMark />}
-                  onPress={() => onOpenWeb("microsoft")}
+                <Text variant="metadata" tone="muted" style={{ fontSize: 13 }}>
+                  {copy.or}
+                </Text>
+                <View
+                  style={{
+                    flex: 1,
+                    height: 1,
+                    backgroundColor: theme.colors.line,
+                  }}
                 />
-                <Button
-                  title={copy.sso}
-                  variant="secondary"
-                  size="lg"
-                  icon="Key"
-                  onPress={() => onOpenWeb("sso")}
-                />
-                <View style={{ alignItems: "center" }}>
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Text variant="body" tone="muted">
-                      {copy.noAccount}
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={copy.signUp}
-                      onPress={onSignUp}
-                      style={{
-                        minHeight: theme.sizes.touchTarget,
-                        justifyContent: "center",
-                        paddingHorizontal: theme.spacing[2],
-                      }}
-                    >
-                      <Text variant="label" tone="accent">
-                        {copy.signUp}
-                      </Text>
-                    </Pressable>
-                  </View>
-                  <View style={{ flexDirection: "row" }}>
-                    {(["terms", "privacy"] as const).map((flowName) => (
-                      <Pressable
-                        key={flowName}
-                        accessibilityRole="link"
-                        accessibilityLabel={copy[flowName]}
-                        onPress={() => onOpenWeb(flowName)}
-                        style={{
-                          minHeight: theme.sizes.touchTarget,
-                          justifyContent: "center",
-                          paddingHorizontal: theme.spacing[3],
-                        }}
-                      >
-                        <Text
-                          variant="metadata"
-                          tone="meta"
-                          style={{ textDecorationLine: "underline" }}
-                        >
-                          {copy[flowName]}
-                        </Text>
-                      </Pressable>
+              </View>
+              <View style={{ gap: 10 }}>
+                {(
+                  [
+                    [
+                      {
+                        flow: "apple",
+                        title: copy.apple,
+                        variant: "inverse",
+                        leading: <AppleMark />,
+                      },
+                      {
+                        flow: "google",
+                        title: copy.google,
+                        variant: "secondary",
+                        leading: <GoogleMark />,
+                      },
+                    ],
+                    [
+                      {
+                        flow: "microsoft",
+                        title: copy.microsoft,
+                        variant: "secondary",
+                        leading: <MicrosoftMark />,
+                      },
+                      {
+                        flow: "sso",
+                        title: copy.sso,
+                        variant: "secondary",
+                        icon: "Building2",
+                      },
+                    ],
+                  ] as const
+                ).map((row, index) => (
+                  <View key={index} style={{ flexDirection: "row", gap: 10 }}>
+                    {row.map((item) => (
+                      <View key={item.flow} style={{ flex: 1 }}>
+                        <Button
+                          title={item.title}
+                          variant={item.variant}
+                          size="social"
+                          {...("icon" in item
+                            ? { icon: item.icon }
+                            : { leading: item.leading })}
+                          onPress={() => onOpenWeb(item.flow)}
+                        />
+                      </View>
                     ))}
                   </View>
-                </View>
-              </Animated.View>
-            ) : null}
-          </View>
+                ))}
+              </View>
+            </Animated.View>
+          ) : null}
+
+          {step === "email" && !keyboard ? (
+            <View style={{ marginTop: theme.spacing[4], alignItems: "center" }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text
+                  variant="body"
+                  tone="muted"
+                  style={{ fontSize: 15, lineHeight: 22 }}
+                >
+                  {copy.noAccount}
+                </Text>
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={copy.signUp}
+                  scaleTo={0.96}
+                  onPress={() => onOpenWeb("sign-up")}
+                  style={{
+                    minHeight: theme.sizes.touchTarget,
+                    justifyContent: "center",
+                    paddingHorizontal: 6,
+                  }}
+                >
+                  <Text
+                    variant="label"
+                    tone="accent"
+                    style={{ fontSize: 15, fontFamily: semibold }}
+                  >
+                    {copy.signUp}
+                  </Text>
+                </PressableScale>
+              </View>
+              <Text
+                variant="metadata"
+                tone="muted"
+                style={{ fontSize: 13, lineHeight: 18, textAlign: "center" }}
+              >
+                {copy.agree}{" "}
+                {(["terms", "privacy"] as const).map((name, index) => (
+                  <React.Fragment key={name}>
+                    {index === 1 ? ` ${copy.and} ` : null}
+                    <Text
+                      accessibilityRole="link"
+                      accessibilityLabel={copy[name]}
+                      onPress={() => onOpenWeb(name)}
+                      style={{
+                        color: theme.colors.accentInk,
+                        fontFamily: fontFamilyFor("sans", "500"),
+                      }}
+                    >
+                      {copy[name]}
+                    </Text>
+                  </React.Fragment>
+                ))}
+                .
+              </Text>
+            </View>
+          ) : null}
+
+          {step === "workspaces" ? (
+            <View style={{ alignItems: "center" }}>
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={copy.anotherAccount}
+                scaleTo={0.96}
+                onPress={flow.useAnotherAccount}
+                style={{
+                  minHeight: theme.sizes.touchTarget,
+                  justifyContent: "center",
+                  paddingHorizontal: theme.spacing[3],
+                }}
+              >
+                <Text
+                  variant="label"
+                  tone="accent"
+                  style={{ fontSize: 15, fontFamily: semibold }}
+                >
+                  {copy.anotherAccount}
+                </Text>
+              </PressableScale>
+            </View>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

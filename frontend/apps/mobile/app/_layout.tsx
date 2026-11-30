@@ -16,15 +16,11 @@ function ThemedStack() {
   return (
     <>
       <StatusBar barStyle={theme.dark ? "light-content" : "dark-content"} />
-      <Stack screenOptions={screenOptions}>
-        <Stack.Screen name="index" options={{ title: "Notrelix" }} />
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-        <Stack.Screen name="sign-up" options={{ title: "Sign Up" }} />
+      <Stack screenOptions={{ ...screenOptions, headerShown: false }}>
         <Stack.Screen
-          name="workspaces/[workspaceId]"
-          options={{ headerShown: false }}
+          name="dev/gallery"
+          options={{ headerShown: true, title: "Gallery" }}
         />
-        <Stack.Screen name="dev/gallery" options={{ title: "Gallery" }} />
       </Stack>
     </>
   );

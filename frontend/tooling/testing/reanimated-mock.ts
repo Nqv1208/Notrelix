@@ -41,7 +41,18 @@ export const interpolate = (
   const t = (value - input[0]!) / (input[input.length - 1]! - input[0]!);
   return output[0]! + t * (output[output.length - 1]! - output[0]!);
 };
-export const Easing = { out: (f: unknown) => f, cubic: 0 };
+export const Easing = {
+  out: (f: unknown) => f,
+  cubic: 0,
+  bezier: () => 0,
+};
 export const withTiming = <T>(value: T) => value;
+export const withDelay = <T>(_ms: number, value: T) => value;
 export const withRepeat = <T>(value: T) => value;
 export type SharedValue<T> = { value: T };
+/** Test control: every target a spring was started towards, in order. */
+export const __springs: unknown[] = [];
+export const withSpring = <T>(value: T) => {
+  __springs.push(value);
+  return value;
+};

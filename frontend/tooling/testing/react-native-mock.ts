@@ -57,6 +57,12 @@ export const Keyboard = {
   dismiss: () => {},
 };
 
+export const AppState = {
+  addEventListener: (_type: string, _listener: (state: string) => void) => ({
+    remove: () => {},
+  }),
+};
+
 export const Modal = ({ visible, children, ...props }: Props) =>
   visible ? React.createElement("modal", props, children) : null;
 

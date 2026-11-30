@@ -1,9 +1,19 @@
-import type { WebSocketFactory } from "@notrelix/realtime";
+import type { WebSocketFactory, WebSocketLike } from "@notrelix/realtime";
 
-export function createNativeWebSocketFactory(): WebSocketFactory {
+/**
+ * The native socket. React Native's `WebSocket` takes headers as a third argument, so the bearer token travels in
+ * `Authorization`, read at each connect so a rotated token is what the next socket sends.
+ */
+export function createNativeWebSocketFactory(
+  headers: () => Record<string, string> = () => ({}),
+): WebSocketFactory {
+  const NativeSocket = WebSocket as unknown as new (
+    url: string,
+    protocols?: string[],
+    options?: { headers: Record<string, string> },
+  ) => WebSocketLike;
   return (descriptor) =>
-    new WebSocket(
-      descriptor.url,
-      descriptor.protocols as string[],
-    ) as unknown as import("@notrelix/realtime").WebSocketLike;
+    new NativeSocket(descriptor.url, descriptor.protocols as string[], {
+      headers: headers(),
+    });
 }
