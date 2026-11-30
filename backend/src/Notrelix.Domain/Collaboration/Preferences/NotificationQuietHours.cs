@@ -13,7 +13,8 @@ public sealed record NotificationQuietHours(bool Enabled, TimeOnly From, TimeOnl
     public static readonly IReadOnlyList<string> AllDays = [Weekdays, EveryDay];
 
     /// <summary>Off, 21:00 to 07:00 on weekdays: what a person sees before choosing (artboard Final-Account).</summary>
-    public static readonly NotificationQuietHours Default = new(false, new TimeOnly(21, 0), new TimeOnly(7, 0), Weekdays);
+    /// <remarks>A new instance on every read: EF Core owns one instance per preference set and refuses a shared one.</remarks>
+    public static NotificationQuietHours Default => new(false, new TimeOnly(21, 0), new TimeOnly(7, 0), Weekdays);
 
     /// <summary>Whether <paramref name="utc"/> falls inside the window in <paramref name="zone"/>.</summary>
     public bool IsQuietAt(DateTimeOffset utc, TimeZoneInfo zone)

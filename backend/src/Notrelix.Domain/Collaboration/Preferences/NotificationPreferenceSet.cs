@@ -39,7 +39,7 @@ public sealed class NotificationPreferenceSet : AggregateRoot
         set.SetAuditOnCreate(userId, now);
         set.Commit(effective, now);
         if (quietChanged)
-            set.QuietHours = quietHours!;
+            set.QuietHours = quietHours! with { };
         return set;
     }
 
@@ -65,7 +65,7 @@ public sealed class NotificationPreferenceSet : AggregateRoot
         var audit = PrepareAuditUpdate(UserId, now);
         Commit(effective, now);
         if (quietChanged)
-            QuietHours = quietHours!;
+            QuietHours = quietHours! with { };
         ApplyAuditUpdate(audit);
         IncrementVersion();
         return true;
