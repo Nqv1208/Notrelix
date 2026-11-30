@@ -42,7 +42,7 @@ import { InboxRoot } from "../roots/inbox-root";
 const APP = "https://app.notrelix.test";
 
 describe("where a notification opens", () => {
-  it("opens an item and a board in the app, a doc and a chat on the web, and nothing for none", () => {
+  it("opens an item, a board and a doc in the app, a chat on the web, and nothing for none", () => {
     expect(
       destinationForInboxTarget(
         { kind: "item", itemId: "i-1", boardId: "b-1" },
@@ -61,7 +61,10 @@ describe("where a notification opens", () => {
     });
     expect(
       destinationForInboxTarget({ kind: "doc", docId: "d-1" }, APP, "ws 1"),
-    ).toEqual({ kind: "web", url: `${APP}/workspaces/ws%201/docs/d-1` });
+    ).toEqual({
+      kind: "route",
+      href: { pathname: "/doc/[id]", params: { id: "d-1" } },
+    });
     expect(
       destinationForInboxTarget(
         { kind: "chat", channelId: "c-1" },
@@ -86,11 +89,16 @@ describe("Inbox tab root", () => {
       params: { id: "i-1" },
     });
     p.onOpenTarget({ kind: "doc", docId: "d-1" });
+    expect(mocks.push).toHaveBeenLastCalledWith({
+      pathname: "/doc/[id]",
+      params: { id: "d-1" },
+    });
+    p.onOpenTarget({ kind: "chat", channelId: "c-1" });
     expect(mocks.openURL).toHaveBeenLastCalledWith(
-      `${APP}/workspaces/ws%201/docs/d-1`,
+      `${APP}/workspaces/ws%201/chat/c-1`,
     );
     p.onOpenTarget({ kind: "none" });
-    expect(mocks.push).toHaveBeenCalledTimes(1);
+    expect(mocks.push).toHaveBeenCalledTimes(2);
     p.onOpenOtherWorkspaces();
     expect(mocks.openDrawer).toHaveBeenCalledTimes(1);
   });

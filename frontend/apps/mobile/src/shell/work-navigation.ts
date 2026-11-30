@@ -4,6 +4,9 @@ import type { InboxOpenTarget } from "../inbox";
 export const hrefForItem = (itemId: string) =>
   ({ pathname: "/item/[id]", params: { id: itemId } }) as const;
 
+export const hrefForDoc = (docId: string) =>
+  ({ pathname: "/doc/[id]", params: { id: docId } }) as const;
+
 export const hrefForBoard = (boardId: string) =>
   ({ pathname: "/board/[id]", params: { id: boardId } }) as const;
 
@@ -15,7 +18,9 @@ export type InboxDestination =
   | {
       readonly kind: "route";
       readonly href:
-        ReturnType<typeof hrefForItem> | ReturnType<typeof hrefForBoard>;
+        | ReturnType<typeof hrefForItem>
+        | ReturnType<typeof hrefForBoard>
+        | ReturnType<typeof hrefForDoc>;
     }
   | { readonly kind: "web"; readonly url: string };
 
@@ -33,10 +38,7 @@ export function destinationForInboxTarget(
     case "board":
       return { kind: "route", href: hrefForBoard(target.boardId) };
     case "doc":
-      return {
-        kind: "web",
-        url: `${webBase(appUrl, workspaceId)}/docs/${encodeURIComponent(target.docId)}`,
-      };
+      return { kind: "route", href: hrefForDoc(target.docId) };
     case "chat":
       return {
         kind: "web",
