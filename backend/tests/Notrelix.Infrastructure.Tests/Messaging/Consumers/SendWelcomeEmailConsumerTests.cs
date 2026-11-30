@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using MassTransit;
 using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Common.Email;
@@ -82,5 +83,29 @@ public class SendWelcomeEmailConsumerTests
         emailOutboxWriter.Verify(
             w => w.QueueRenderedEmailAsync(It.IsAny<QueueRenderedEmailRequest>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task WithoutAnAppAddress_TheWelcomeIsStillQueuedWithoutAButton()
+    {
+        var options = new Mock<IOptions<FrontendOptions>>();
+        options.SetupGet(o => o.Value).Throws(new OptionsValidationException("Frontend", typeof(FrontendOptions), ["Frontend:AppBaseUrl is missing"]));
+        var writer = new Mock<IEmailOutboxWriter>();
+        QueueRenderedEmailRequest? request = null;
+        writer.Setup(w => w.QueueRenderedEmailAsync(It.IsAny<QueueRenderedEmailRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<QueueRenderedEmailRequest, CancellationToken>((r, _) => request = r)
+            .Returns(Task.CompletedTask);
+        var consumer = new SendWelcomeEmailConsumer(writer.Object, options.Object, NullLogger<SendWelcomeEmailConsumer>.Instance);
+        var userId = Guid.CreateVersion7();
+        var context = new Mock<ConsumeContext<IdentityRegistrationCompletedIntegrationEventV1>>();
+        context.SetupGet(c => c.Message).Returns(new IdentityRegistrationCompletedIntegrationEventV1(
+            Guid.CreateVersion7(), userId, Guid.CreateVersion7(), "welcome@example.com", "Welcome User", "Account",
+            Guid.CreateVersion7(), userId, null, null, Now));
+        context.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
+
+        await consumer.Consume(context.Object);
+
+        request.Should().NotBeNull();
+        request!.BodyHtml.Should().Contain("Hi Welcome User,").And.NotContain("href=");
     }
 }

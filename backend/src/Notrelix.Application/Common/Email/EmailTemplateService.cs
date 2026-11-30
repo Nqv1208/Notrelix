@@ -54,10 +54,11 @@ public static class EmailTemplateService
         + SmallPrint("If this was you, no action is needed.")
         + Button("Open Notrelix", link);
 
-    public static string Welcome(string displayName, string appUrl) =>
+    /// <summary>The welcome mail; the "Open Notrelix" button is there only when the app address is known.</summary>
+    public static string Welcome(string displayName, string? appUrl) =>
         Preheader("Welcome to Notrelix. Your account is ready.")
         + Heading("Welcome to Notrelix")
         + Paragraph($"Hi {displayName},")
         + Paragraph("We're excited to have you on board. Get started by exploring our features and creating your first project.")
-        + Button("Open Notrelix", appUrl);
+        + (IsSafeUrl(appUrl) ? Button("Open Notrelix", appUrl!) : string.Empty);
 }

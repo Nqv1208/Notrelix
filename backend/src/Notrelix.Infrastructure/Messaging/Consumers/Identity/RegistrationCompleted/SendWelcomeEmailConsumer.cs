@@ -28,7 +28,8 @@ public sealed class SendWelcomeEmailConsumer : IConsumer<IdentityRegistrationCom
         var displayName = string.IsNullOrWhiteSpace(msg.DisplayName)
             ? msg.Email
             : msg.DisplayName.Trim();
-        var appUrl = _frontend.Value.AppBaseUrl.ToString().TrimEnd('/') + "/";
+        var appBase = _frontend.AppBaseUrlOrNull();
+        var appUrl = appBase is null ? null : appBase + "/";
 
         await _emailOutboxWriter.QueueRenderedEmailAsync(
             new QueueRenderedEmailRequest(
@@ -37,7 +38,7 @@ public sealed class SendWelcomeEmailConsumer : IConsumer<IdentityRegistrationCom
                 RecipientName: displayName,
                 Subject: "Welcome to Notrelix!",
                 BodyHtml: EmailTemplateService.Welcome(displayName, appUrl),
-                BodyText: $"Welcome to Notrelix! Open it here: {appUrl}",
+                BodyText: appUrl is null ? "Welcome to Notrelix!" : $"Welcome to Notrelix! Open it here: {appUrl}",
                 WorkspaceId: null,
                 RecipientUserId: msg.UserId,
                 SourceContext: "identity",

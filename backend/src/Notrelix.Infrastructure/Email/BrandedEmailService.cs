@@ -13,7 +13,8 @@ public sealed class BrandedEmailService(IEmailService inner, IOptions<FrontendOp
 
     public Task<EmailDeliveryResult> SendAsync(EmailDeliveryRequest request, CancellationToken cancellationToken = default)
     {
-        var brand = EmailBrand.FromAppBaseUrl(frontend.Value.AppBaseUrl.ToString());
+        var appBaseUrl = frontend.AppBaseUrlOrNull();
+        var brand = appBaseUrl is null ? EmailBrand.None : EmailBrand.FromAppBaseUrl(appBaseUrl);
         return inner.SendAsync(request with { BodyHtml = Brand(request.BodyHtml, brand) }, cancellationToken);
     }
 

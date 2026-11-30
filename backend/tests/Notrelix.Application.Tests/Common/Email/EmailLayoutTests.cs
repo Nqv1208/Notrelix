@@ -64,6 +64,14 @@ public sealed class EmailLayoutTests
     }
 
     [Fact]
+    public void TheWelcomeMailHasNoButtonWithoutAnAppAddress()
+    {
+        EmailTemplateService.Welcome("Mai", null).Should().NotContain("href=");
+        EmailTemplateService.Welcome("Mai", "https://app.example.test/").Should().Contain("href=\"https://app.example.test/\"");
+        EmailLayout.Wrap(EmailBlocks.Heading("x"), EmailBrand.None).Should().NotContain("<img").And.Contain("Notrelix");
+    }
+
+    [Fact]
     public void TheBrandPaletteIsUsed_AndTheOldPurpleIsGone()
     {
         var html = EmailLayout.Wrap(EmailBlocks.Callout("x", EmailTone.Warning), Brand);

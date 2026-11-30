@@ -7,6 +7,9 @@ public sealed record EmailBrand(string AppBaseUrl, string LogoUrl)
 {
     public const string LogoPath = "/email/notrelix-mark.png";
 
+    /// <summary>For a host without an app address: no logo image and no app link, the wordmark text still names the product.</summary>
+    public static readonly EmailBrand None = new(string.Empty, string.Empty);
+
     public static EmailBrand FromAppBaseUrl(string appBaseUrl)
     {
         var baseUrl = appBaseUrl.TrimEnd('/');
@@ -45,6 +48,12 @@ public static class EmailLayout
             ? $"<a href=\"{WebUtility.HtmlEncode(brand.AppBaseUrl)}\" target=\"_blank\" style=\"color:{EmailBlocks.AccentInk};text-decoration:underline\">{WebUtility.HtmlEncode(brand.AppBaseUrl)}</a><br />"
             : string.Empty;
 
+        var hasLogo = !string.IsNullOrWhiteSpace(brand.LogoUrl);
+        var logo = hasLogo
+            ? $"<td valign=\"middle\"><img src=\"{WebUtility.HtmlEncode(brand.LogoUrl)}\" width=\"{LogoWidth}\" height=\"{LogoHeight}\" alt=\"Notrelix\" style=\"display:block;border:0;width:{LogoWidth}px;height:{LogoHeight}px\" /></td>"
+            : string.Empty;
+        var logoGap = hasLogo ? "padding-left:10px" : "padding-left:0";
+
         return $"""
             <!DOCTYPE html>
             <html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -70,8 +79,8 @@ public static class EmailLayout
             <tr><td height="4" bgcolor="{EmailBlocks.Accent}" style="height:4px;line-height:4px;font-size:0;background-color:{EmailBlocks.Accent};background-image:linear-gradient(135deg,#ff1e56 0%,#fc744c 35%,#1e90ff 100%)">&nbsp;</td></tr>
             <tr><td class="nx-pad" style="padding:32px 40px 0">
             <table role="presentation" border="0" cellpadding="0" cellspacing="0"><tr>
-            <td valign="middle"><img src="{WebUtility.HtmlEncode(brand.LogoUrl)}" width="{LogoWidth}" height="{LogoHeight}" alt="Notrelix" style="display:block;border:0;width:{LogoWidth}px;height:{LogoHeight}px" /></td>
-            <td valign="middle" style="padding-left:10px;font-family:{font};font-size:18px;line-height:32px;font-weight:600;letter-spacing:-0.2px;color:{EmailBlocks.TextStrong}">Notrelix</td>
+            {logo}
+            <td valign="middle" style="{logoGap};font-family:{font};font-size:18px;line-height:32px;font-weight:600;letter-spacing:-0.2px;color:{EmailBlocks.TextStrong}">Notrelix</td>
             </tr></table>
             </td></tr>
             <tr><td class="nx-pad" style="padding:28px 40px 40px">
