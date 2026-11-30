@@ -38,11 +38,11 @@ public static class MapCustomRoleEndpoints
             .WithSummary("List the account's custom roles")
             .Produces<CustomRoleListDto>();
 
-        roles.MapAccountGet("/activity", async (DateTimeOffset? before, int? limit, ISender sender, CancellationToken ct) =>
-                (await sender.Send(new ListCustomRoleActivityQuery(before, limit ?? 20), ct)).ToApiResult())
+        roles.MapAccountGet("/activity", async (DateTimeOffset? before, int? limit, DateTimeOffset? from, DateTimeOffset? to, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new ListCustomRoleActivityQuery(before, limit ?? 20, from, to), ct)).ToApiResult())
             .WithName("Governance.Roles.Activity")
             .WithSummary("The account's custom role changes, newest first (UC-ACC-H19)")
-            .WithDescription("Who created, changed, archived, assigned or removed a custom role, and when. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.")
+            .WithDescription("Who created, changed, archived, assigned or removed a custom role, and when. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row; from and to bound the time.")
             .Produces<CustomRoleActivityPageDto>();
 
         roles.MapAccountPost("/", async (CreateCustomRoleRequest body, ISender sender, CancellationToken ct) =>

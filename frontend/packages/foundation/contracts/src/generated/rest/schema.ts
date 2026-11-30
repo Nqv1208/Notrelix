@@ -30,7 +30,7 @@ export interface paths {
         };
         /**
          * The account's administration changes, newest first
-         * @description Renames, MFA and single sign-on requirement switches, sign-in providers and organization domains. Filters: kind, actorUserId, from, to. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.
+         * @description Renames, MFA and single sign-on requirement switches, sign-in providers and organization domains. Filters: kind (repeatable), actorUserId, from, to. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.
          */
         get: operations["Accounts.Audit.List"];
         put?: never;
@@ -3020,7 +3020,7 @@ export interface paths {
         };
         /**
          * The account's custom role changes, newest first (UC-ACC-H19)
-         * @description Who created, changed, archived, assigned or removed a custom role, and when. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.
+         * @description Who created, changed, archived, assigned or removed a custom role, and when. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row; from and to bound the time.
          */
         get: operations["Governance.Roles.Activity"];
         put?: never;
@@ -13496,7 +13496,7 @@ export interface operations {
     "Accounts.Audit.List": {
         parameters: {
             query?: {
-                kind?: string;
+                kind?: string[];
                 actorUserId?: string;
                 from?: string;
                 to?: string;
@@ -22107,6 +22107,8 @@ export interface operations {
             query?: {
                 before?: string;
                 limit?: number;
+                from?: string;
+                to?: string;
             };
             header?: never;
             path?: never;

@@ -191,7 +191,7 @@ public class RenameAccountPipelineAuthorizationTests : IAsyncLifetime
         var all = (await sender.Send(new ListAccountAuditQuery())).Data!;
         all.Items.Select(i => i.Summary).Should().Equal("On", "acme.vn");
 
-        var domains = (await sender.Send(new ListAccountAuditQuery(Kind: AccountAdminChangeKinds.SsoDomainAdded))).Data!;
+        var domains = (await sender.Send(new ListAccountAuditQuery(Kinds: [AccountAdminChangeKinds.SsoDomainAdded]))).Data!;
         domains.Items.Select(i => i.Summary).Should().Equal("acme.vn");
 
         var firstPage = (await sender.Send(new ListAccountAuditQuery(Limit: 1))).Data!;

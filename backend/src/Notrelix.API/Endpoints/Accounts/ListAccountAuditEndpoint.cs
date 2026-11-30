@@ -11,13 +11,13 @@ public static class ListAccountAuditEndpoint
             .WithName("Accounts.Audit.List")
             .WithTags("Accounts")
             .WithSummary("The account's administration changes, newest first")
-            .WithDescription("Renames, MFA and single sign-on requirement switches, sign-in providers and organization domains. Filters: kind, actorUserId, from, to. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.")
+            .WithDescription("Renames, MFA and single sign-on requirement switches, sign-in providers and organization domains. Filters: kind (repeatable), actorUserId, from, to. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.")
             .Produces<AccountAuditPageDto>();
         return group;
     }
 
     private static async Task<IResult> HandleAsync(
-        string? kind,
+        string[]? kind,
         Guid? actorUserId,
         DateTimeOffset? from,
         DateTimeOffset? to,

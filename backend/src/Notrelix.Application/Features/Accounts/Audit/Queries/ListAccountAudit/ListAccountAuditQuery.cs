@@ -16,7 +16,7 @@ public sealed record AccountAuditPageDto(IReadOnlyList<AccountAuditEntryDto> Ite
 
 /// <summary><see cref="Before"/> is the <c>occurredAt</c> of the previous page's last row.</summary>
 public sealed record ListAccountAuditQuery(
-    string? Kind = null,
+    IReadOnlyList<string>? Kinds = null,
     Guid? ActorUserId = null,
     DateTimeOffset? From = null,
     DateTimeOffset? To = null,
@@ -35,9 +35,9 @@ public sealed class ListAccountAuditQueryValidator : AbstractValidator<ListAccou
     public ListAccountAuditQueryValidator()
     {
         RuleFor(x => x.Limit).InclusiveBetween(1, ListAccountAuditQuery.MaxLimit);
-        RuleFor(x => x.Kind!)
-            .Must(AccountAdminChangeKinds.IsKnown)
-            .When(x => x.Kind is not null)
+        RuleFor(x => x.Kinds!)
+            .Must(kinds => kinds.Count <= AccountAdminChangeKinds.All.Count && kinds.All(AccountAdminChangeKinds.IsKnown))
+            .When(x => x.Kinds is { Count: > 0 })
             .WithMessage("Unknown kind.");
         RuleFor(x => x.To)
             .GreaterThanOrEqualTo(x => x.From)
@@ -65,8 +65,8 @@ public sealed class ListAccountAuditQueryHandler
     {
         var accountId = _request.RequireAccountId();
         var changes = _context.AccountAdminChanges.AsNoTracking().Where(c => c.AccountId == accountId);
-        if (query.Kind is { } kind)
-            changes = changes.Where(c => c.Kind == kind);
+        if (query.Kinds is { Count: > 0 } kinds)
+            changes = changes.Where(c => kinds.Contains(c.Kind));
         if (query.ActorUserId is { } actorId)
             changes = changes.Where(c => c.ActorUserId == actorId);
         if (query.From is { } from)
