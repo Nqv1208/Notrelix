@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/accounts/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the current account, the caller's account role and its workspace and people counts */
+        get: operations["Accounts.GetCurrentAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/rename": {
         parameters: {
             query?: never;
@@ -10384,6 +10401,21 @@ export interface components {
             avatarUrl?: string | null;
             emailConfirmed?: boolean;
         };
+        "Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.CurrentAccountDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            slug?: string | null;
+            legalName?: string | null;
+            type?: string | null;
+            status?: string | null;
+            defaultRegionCode?: string | null;
+            myRole?: string | null;
+            /** Format: int64 */
+            version?: number;
+            /** Format: int32 */
+            people?: number;
+        };
         "Notrelix.Application.Features.Accounts.Operator.OperatorAccountDetailDto": {
             account?: components["schemas"]["Notrelix.Application.Features.Accounts.Operator.OperatorAccountDto"];
             /** Format: int32 */
@@ -13364,6 +13396,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "Accounts.GetCurrentAccount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.CurrentAccountDto"];
+                };
+            };
+        };
+    };
     "Accounts.RenameAccount": {
         parameters: {
             query?: never;
