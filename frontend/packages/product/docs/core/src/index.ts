@@ -125,6 +125,19 @@ export type {
   BlockDraft,
   BlockDraftPatch,
 } from "./types/block-content";
+export {
+  comparableText,
+  compareVersions,
+  diffWords,
+} from "./types/version-compare";
+export type {
+  CompareRow,
+  ComparedSide,
+  ComparedVersion,
+  VersionComparison,
+  WordChange,
+  WordPart,
+} from "./types/version-compare";
 
 export {
   MAX_IMPORT_BLOCKS,

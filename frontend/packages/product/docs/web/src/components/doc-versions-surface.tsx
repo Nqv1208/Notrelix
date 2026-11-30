@@ -1,5 +1,7 @@
 import {
+  Check,
   CircleAlert,
+  Columns2,
   History,
   RefreshCw,
   RotateCcw,
@@ -72,6 +74,18 @@ export function DocVersionBarSurface({
   );
 }
 
+/** The panel's Compare mode: two entries picked, then compared side by side. */
+export interface DocVersionPanelCompare {
+  /** Whether the entries are checkboxes. */
+  readonly on: boolean;
+  /** The picked entries' ids, at most two. */
+  readonly picked: readonly string[];
+  readonly onToggle: () => void;
+  readonly onPick: (id: string) => void;
+  readonly onStart: () => void;
+  readonly onCancel: () => void;
+}
+
 export interface DocVersionPanelSurfaceProps {
   readonly copy: DocPageCopy;
   readonly versions: readonly DocVersionView[];
@@ -83,6 +97,10 @@ export interface DocVersionPanelSurfaceProps {
   readonly onNamedOnlyChange?: (value: boolean) => void;
   readonly status?: "ready" | "loading" | "error";
   readonly onRetry?: () => void;
+  /** Present when two entries can be compared (UC-DCT-J07). */
+  readonly compare?: DocVersionPanelCompare;
+  /** While a comparison shows, the panel steps aside where it would cover it (a tablet or phone). */
+  readonly besideComparison?: boolean;
 }
 
 /** The version history panel (Doc-Ver `.rp`): a column beside the page, a sheet over it on a tablet or phone. */
@@ -96,8 +114,26 @@ export function DocVersionPanelSurface({
   onNamedOnlyChange,
   status = "ready",
   onRetry,
+  compare,
+  besideComparison = false,
 }: DocVersionPanelSurfaceProps) {
   const v = copy.versions;
+  const c = v.compare;
+  const picking = compare?.on ? compare : undefined;
+  const numberOf = (id: string) =>
+    versions.find((entry) => entry.id === id)?.number ?? 0;
+  // The older pick is "1", on the left; the newer is "2".
+  const pickedByAge = picking
+    ? [...picking.picked].sort((x, y) => numberOf(x) - numberOf(y))
+    : [];
+  const full = pickedByAge.length >= 2;
+  const hint = !picking
+    ? null
+    : pickedByAge.length === 0
+      ? c.hintNone
+      : pickedByAge.length === 1
+        ? fillDocCopy(c.hintOne, { n: numberOf(pickedByAge[0]!) })
+        : c.hintTwo;
   const shown = namedOnly ? versions.filter((entry) => entry.name) : versions;
   const days: Array<{ day: string; items: DocVersionView[] }> = [];
   for (const entry of shown) {
@@ -136,6 +172,7 @@ export function DocVersionPanelSurface({
         "max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-20 max-xl:w-[340px] max-xl:shadow-[-12px_0_32px_rgba(15,23,42,0.16)]",
         "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:h-[72%] max-sm:w-auto max-sm:rounded-t-[16px] max-sm:shadow-[0_-12px_40px_rgba(15,23,42,0.28)]",
         "max-sm:before:mx-auto max-sm:before:mt-2 max-sm:before:block max-sm:before:h-1 max-sm:before:w-9 max-sm:before:shrink-0 max-sm:before:rounded-[2px] max-sm:before:bg-line-strong max-sm:before:content-['']",
+        besideComparison && "max-xl:hidden",
       )}
     >
       <div className="box-content flex h-11 shrink-0 items-center gap-2 border-b border-border pr-2 pl-4">
@@ -214,7 +251,37 @@ export function DocVersionPanelSurface({
           aria-labelledby="doc-versions-title"
           className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-auto px-4 py-3.5"
         >
-          {saveButton ? <div className="flex">{saveButton}</div> : null}
+          {saveButton || (compare && versions.length > 1) ? (
+            <div className="flex flex-wrap gap-1.5">
+              {saveButton}
+              {compare && versions.length > 1 ? (
+                <button
+                  type="button"
+                  aria-pressed={compare.on}
+                  onClick={compare.onToggle}
+                  className={cn(
+                    PANEL_BUTTON,
+                    compare.on &&
+                      "border-primary bg-brand-subtle font-semibold text-brand-solid hover:bg-brand-subtle",
+                  )}
+                >
+                  <Columns2
+                    aria-hidden="true"
+                    className="size-4 stroke-[1.8]"
+                  />
+                  {c.toggle}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {hint ? (
+            <p
+              role="status"
+              className="m-0 rounded-[8px] bg-state-hover px-2.5 py-2 text-metadata leading-[1.5] text-muted-foreground"
+            >
+              {hint}
+            </p>
+          ) : null}
           {days.length === 0 ? (
             <p className="m-0 text-compact leading-[1.45] text-meta-foreground">
               {v.noNamed}
@@ -233,20 +300,44 @@ export function DocVersionPanelSurface({
               </h3>
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {group.items.map((entry) => {
-                  const on = selectedId
-                    ? entry.id === selectedId
-                    : entry.current === true;
+                  const pickedAt = pickedByAge.indexOf(entry.id);
+                  const on = picking
+                    ? pickedAt >= 0
+                    : selectedId
+                      ? entry.id === selectedId
+                      : entry.current === true;
+                  const locked = !!picking && full && pickedAt < 0;
                   return (
                     <li key={entry.id}>
                       <button
                         type="button"
-                        aria-current={on ? "true" : undefined}
-                        onClick={() => callbacks?.onSelectVersion?.(entry.id)}
+                        role={picking ? "checkbox" : undefined}
+                        aria-checked={picking ? on : undefined}
+                        aria-disabled={locked || undefined}
+                        aria-current={!picking && on ? "true" : undefined}
+                        onClick={() => {
+                          if (!picking) callbacks?.onSelectVersion?.(entry.id);
+                          else if (!locked) picking.onPick(entry.id);
+                        }}
                         className={cn(
                           "-mx-2 box-border flex w-[calc(100%+16px)] cursor-pointer items-start gap-[9px] rounded-[8px] border-0 bg-transparent p-2 text-left text-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring",
                           on && "bg-state-selected hover:bg-state-selected",
                         )}
                       >
+                        {picking ? (
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "mt-1 grid size-4 shrink-0 place-items-center rounded-[4px] border-[1.5px] border-line-strong bg-doc-panel",
+                              on && "border-primary bg-primary text-white",
+                              locked && "opacity-45",
+                            )}
+                          >
+                            {on ? (
+                              <Check className="size-3 stroke-[3]" />
+                            ) : null}
+                          </span>
+                        ) : null}
                         <DocAvatar
                           person={entry.author}
                           className="mt-px size-6 text-mark-xs"
@@ -298,6 +389,14 @@ export function DocVersionPanelSurface({
                             </small>
                           ) : null}
                         </span>
+                        {picking && pickedAt >= 0 ? (
+                          <span
+                            aria-hidden="true"
+                            className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full border border-primary bg-doc-panel px-[5px] text-mark-xs font-bold text-brand-solid"
+                          >
+                            {pickedAt + 1}
+                          </span>
+                        ) : null}
                       </button>
                     </li>
                   );
@@ -307,6 +406,31 @@ export function DocVersionPanelSurface({
           ))}
         </div>
       )}
+      {picking && status === "ready" && versions.length > 0 ? (
+        <div className="flex shrink-0 items-center gap-2 border-t border-border px-4 py-3">
+          <span className="flex-1 text-metadata whitespace-nowrap text-muted-foreground">
+            {fillDocCopy(c.picked, { count: pickedByAge.length })}
+          </span>
+          <button
+            type="button"
+            onClick={picking.onCancel}
+            className={PANEL_BUTTON}
+          >
+            {c.cancel}
+          </button>
+          <button
+            type="button"
+            disabled={!full}
+            onClick={picking.onStart}
+            className={cn(
+              PANEL_BUTTON,
+              "border-primary bg-brand-solid font-semibold text-brand-solid-foreground hover:bg-brand-solid disabled:cursor-default disabled:opacity-50",
+            )}
+          >
+            {c.start}
+          </button>
+        </div>
+      ) : null}
     </aside>
   );
 }

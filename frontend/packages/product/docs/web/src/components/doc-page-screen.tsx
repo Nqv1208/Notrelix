@@ -59,6 +59,7 @@ import {
   type BlockDraft,
   type CommentAnchor,
   type PageAttachment,
+  compareVersions,
 } from "@notrelix/docs-core";
 import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import { useLocale } from "@notrelix/i18n";
@@ -114,6 +115,11 @@ import {
 } from "../editor/use-comment-anchors";
 import { useDocRichEditor } from "../editor/use-doc-rich-editor";
 import { draftRecoveryText, taskToken } from "./doc-page-text";
+import {
+  NO_COMPARE,
+  compareStateFor,
+  type VersionCompareChoice,
+} from "./doc-version-compare-state";
 
 interface CreateDocPageScreenDeps {
   api: DocsApiClient & DocsFileClient;
@@ -383,6 +389,8 @@ export function createDocPageScreen({
     const [versions, setVersions] = useState<{
       selectedId: string | null;
       namedOnly: boolean;
+      /** UC-DCT-J07: the entries picked to compare, and whether the comparison shows. */
+      compare: VersionCompareChoice;
     } | null>(null);
     const [activeTocId, setActiveTocId] = useState<string | null>(null);
     // A heading picked in the contents stays the current one while the page
@@ -515,6 +523,33 @@ export function createDocPageScreen({
       workspaceId,
       pageId,
       selectedVersionId,
+    );
+    // UC-DCT-J07: the two picked entries, the older first, read once the comparison shows.
+    const comparePicked = useMemo(() => {
+      const numberOf = (id: string) =>
+        versionList.find((entry) => entry.id === id)?.number ?? 0;
+      return [...(versions?.compare.picked ?? [])].sort(
+        (x, y) => numberOf(x) - numberOf(y),
+      );
+    }, [versionList, versions?.compare.picked]);
+    const compareShowing =
+      versions?.compare.showing === true && comparePicked.length === 2;
+    const olderSnapshot = useVersionSnapshot(
+      workspaceId,
+      pageId,
+      compareShowing ? (comparePicked[0] ?? null) : null,
+    );
+    const newerSnapshot = useVersionSnapshot(
+      workspaceId,
+      pageId,
+      compareShowing ? (comparePicked[1] ?? null) : null,
+    );
+    const comparison = useMemo(
+      () =>
+        olderSnapshot.data && newerSnapshot.data
+          ? compareVersions(olderSnapshot.data, newerSnapshot.data)
+          : null,
+      [olderSnapshot.data, newerSnapshot.data],
     );
 
     // The pages the viewer can read (a page reference to any other reads as unavailable).
@@ -1728,7 +1763,11 @@ export function createDocPageScreen({
       onOpenVersions: () => {
         void saver.flush();
         setOverlay(NONE);
-        setVersions({ selectedId: null, namedOnly: false });
+        setVersions({
+          selectedId: null,
+          namedOnly: false,
+          compare: NO_COMPARE,
+        });
       },
       onCloseVersions: () => setVersions(null),
       onCloseVersionView: () => {
@@ -2064,6 +2103,27 @@ export function createDocPageScreen({
                   setVersions((current) =>
                     current ? { ...current, namedOnly } : current,
                   ),
+                compare: {
+                  // A task the text mentions reads as its key and title.
+                  taskLabel: (taskId: string) => {
+                    const task = resolveTask(taskId);
+                    return isRestrictedTask(task)
+                      ? copy.panel.restrictedTask
+                      : `${task.key} ${task.title}`;
+                  },
+                  ...compareStateFor({
+                    choice: versions.compare,
+                    picked: comparePicked,
+                    list: versionList,
+                    older: olderSnapshot,
+                    newer: newerSnapshot,
+                    comparison,
+                    update: (next) =>
+                      setVersions((current) =>
+                        current ? next(current) : current,
+                      ),
+                  }),
+                },
               }
             : undefined
         }
