@@ -56,5 +56,8 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
             .WithMany()
             .HasForeignKey(x => x.ParentId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Comment search (UC-COL-G16) matches the text inside the jsonb string through the expression trigram index
+        // ix_comments_content_trgm on (content #>> '{}'), which migration AddCommentContentSearchIndex creates in SQL.
     }
 }

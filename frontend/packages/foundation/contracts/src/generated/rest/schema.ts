@@ -12876,6 +12876,23 @@ export interface components {
             /** Format: int32 */
             matchedItems?: number;
         };
+        "Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchCommentDto": {
+            /** Format: uuid */
+            id?: string;
+            authorName?: string | null;
+            snippet?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            targetKind?: string | null;
+            /** Format: uuid */
+            targetId?: string;
+            targetKey?: string | null;
+            targetTitle?: string | null;
+            /** Format: uuid */
+            boardId?: string | null;
+            /** Format: uuid */
+            spaceId?: string | null;
+        };
         "Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchDocDto": {
             /** Format: uuid */
             id?: string;
@@ -12892,6 +12909,7 @@ export interface components {
             work?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchWorkDto"][] | null;
             docs?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchDocDto"][] | null;
             boards?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchBoardDto"][] | null;
+            comments?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchCommentDto"][] | null;
         };
         "Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchMatchDto": {
             kind?: string | null;

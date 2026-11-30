@@ -52,15 +52,15 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 6 | 5 | 0 |
-| B | COL-002 Comment target contract | 18 | 0 | 0 | 3 | 15 | 0 | 0 |
-| C | COL-003 Comment authorization | 6 | 0 | 0 | 2 | 1 | 2 | 1 |
-| D | COL-004 Comment activity/events | 14 | 2 | 0 | 0 | 12 | 0 | 0 |
+| A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 1 | 10 | 0 |
+| B | COL-002 Comment target contract | 18 | 0 | 0 | 2 | 7 | 9 | 0 |
+| C | COL-003 Comment authorization | 6 | 0 | 0 | 0 | 2 | 3 | 1 |
+| D | COL-004 Comment activity/events | 14 | 2 | 0 | 0 | 10 | 2 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
-| F | COL-006 Target deletion/retention | 7 | 1 | 2 | 1 | 2 | 0 | 1 |
-| G | COL-007 Collaboration query/state | 16 | 2 | 0 | 3 | 11 | 0 | 0 |
+| F | COL-006 Target deletion/retention | 7 | 1 | 0 | 1 | 4 | 0 | 1 |
+| G | COL-007 Collaboration query/state | 16 | 1 | 0 | 2 | 8 | 5 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 5 | 2 | 10 | 56 | 7 | 5 |
+| | Total | 85 | 4 | 0 | 6 | 41 | 29 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -123,7 +123,7 @@ Products compared and what they show:
 | Email and digest for notifications | Missing | UC-COL-D13, D14 |
 | Live comment updates and presence | Partial: comments live on items and pages, presence on pages only | UC-COL-E01, E03 |
 | Per-type, per-channel preferences | Built (one producer reads it) | UC-COL-G11, G12 |
-| Search comments | Missing | UC-COL-G16 |
+| Search comments | Built | UC-COL-G16 |
 
 Added as "(enterprise baseline)" with state DEFINED: UC-COL-A11, B17, D09, D11, D12, D13, D14, G13, G16.
 
@@ -209,7 +209,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-G13 | Quiet hours and pause (enterprise baseline) | G | The person | no | no | no | no | DEFINED | Meaningful only after UC-COL-D13. |
 | UC-COL-G14 | Unread comment markers (read state) | G | Any viewer | yes | partial | no | no | INTEGRATING | Built: GET/PUT `/board-items/{id}/read-state` and `/pages/{id}/read-state` (forward-only boundary, derived unread count, L17); docs API client and mock. Items (2026-11-29): the board read carries each card's unread count (one grouped query), the Kanban card shows a dot and "4 bình luận, 2 chưa đọc", opening the item reads it once, marks it read and clears the dot in the board cache, and the popup's comment feed draws "Đã đọc đến đây" (artboards Col-Unread-Kanban-Board, Col-Unread-Kanban-Popup). Pages (2026-11-30): the Comments tab gets a dot while new comments wait, showing the tab marks them read, and the panel draws "Đã đọc đến đây" above the first thread with something new (artboard Col-Unread-Page-Comments). Remains: owner check. |
 | UC-COL-G15 | Switch workspace or account without leaking collaboration state | G | Any signed-in person | no | yes | no | no | HARDENING | Built: the collaboration comment keys carry the workspace, so a late response for the old one lands under its own key (unit test). The docs and Work Management comment keys already carried it. Owner tests by hand. |
-| UC-COL-G16 | Search comments (enterprise baseline) | G | Anyone, limited to targets they can view | no | no | partial | no | DEFINED | Owned together with Search; not built. |
+| UC-COL-G16 | Search comments (enterprise baseline) | G | Anyone, limited to targets they can view | yes | yes | yes | no | HARDENING | Built 2026-11-30: ⌘K search answers `comments` (five newest, on readable Items of readable Boards and readable Docs, matched without diacritics through the trigram expression index `ix_comments_content_trgm`); the palette lists them after Boards (three on Tất cả, all on the Bình luận tab) and opens the Item on its Board or the Doc (artboards Col-Search-Comments, Col-Search-Comments-Tab). Remains: owner check, real e2e. |
 | UC-COL-H01 | Duplicate comment submit has one effect | H | Any commenter | yes | yes | no | no | HARDENING | Create routes take an Idempotency-Key; items and pages send one key per comment the person posts. No e2e run. |
 | UC-COL-H02 | Competing edits carry an expected version | H | Author, resolver | yes | yes | no | no | HARDENING | Edit, delete, resolve and reopen carry ExpectedVersion; a stale one is 412 and the list is read again. No e2e run. |
 | UC-COL-H03 | Concurrent reactions and follows do not duplicate | H | Any person | yes | no | no | no | HARDENING | Built: unique indexes exist for reactions and watchers (no migration needed); a watcher lock makes a racing follow a no-op, as the reaction lock does. Remains: owner tests by hand. |
@@ -1311,8 +1311,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: command palette group.
 - Rules: Product Search (100); spec DCREQ217.
 - Acceptance: Given a hidden board, then its comments never appear.
-- Evidence: BE none · FE none · Design Final-Command · Tests none · Real e2e none
-- State: DEFINED — Owned together with Search; not built.
+- Evidence: BE `ICommentSearchFacts` / `CommentSearchFactsAdapter` (a parameterized `(content #>> '{}') ~ pattern` match on live comments of the workspace, joined to live, unarchived pages the caller can read and to live items of unarchived Boards the caller can read; newest first, at most five; excerpt `SearchExcerpt.Around` on the comment's plain text), `CommandSearch` returns `comments` with the author, target key and title, Board and Space, migration `AddCommentContentSearchIndex` (GIN trigram on the expression, created CONCURRENTLY) · FE `buildPalette` comment group and filter tab (`PALETTE_ALL_COMMENT_LIMIT` 3 on Tất cả), `commentRow` (author: “excerpt”, “trên KEY title” or “trên trang title”, time at the end, “↵ Mở bình luận”), `toSearchComments` destinations, mock `commandSearch` comments · Design Col-Search-Comments, Col-Search-Comments-Tab (canvas v267) · Tests `CommandSearchQueryHandlerTests.CommentsAreMapped_…_UCCOLG16`, Integration `ACommentOnAHiddenBoardsItem_NeverAppears_…_UCCOLG16` (member, owner and guest; index definition; excerpt), `command-build.unit.test.ts`, `command-palette-view.unit.test.ts`, `use-command-search.unit.test.ts`, mock `command-search.unit.test.ts` · Real e2e none
+- State: HARDENING — Remains: owner check, real e2e.
 
 ### Capability H: COL-008 Collaboration hardening
 

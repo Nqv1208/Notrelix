@@ -368,6 +368,13 @@ export function PhoneSearchSheet(props: PhoneSearchSheetProps) {
                           {row.status.label}
                         </span>
                       </span>
+                    ) : row.endLabel ? (
+                      <span
+                        data-f="end"
+                        className="flex-none pt-0.5 text-item-note leading-[inherit] whitespace-nowrap text-meta-foreground"
+                      >
+                        {row.endLabel}
+                      </span>
                     ) : null}
                   </div>
                 );

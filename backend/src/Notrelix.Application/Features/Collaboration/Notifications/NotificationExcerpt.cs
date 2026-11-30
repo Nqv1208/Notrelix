@@ -20,12 +20,18 @@ public static class NotificationExcerpt
     public static string? From(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
+        var plain = Plain(text);
+        if (plain.Length == 0) return null;
+        return plain.Length <= Length ? plain : plain[..(Length - 1)] + "…";
+    }
+
+    /// <summary>The whole text without markup on one line (links keep their label), not cut.</summary>
+    public static string Plain(string text)
+    {
         var plain = Link.Replace(text, "$1");
         plain = Markup.Replace(plain, " ");
         plain = LinePrefix.Replace(plain, string.Empty);
         plain = Emphasis.Replace(plain, string.Empty);
-        plain = Whitespace.Replace(plain, " ").Trim();
-        if (plain.Length == 0) return null;
-        return plain.Length <= Length ? plain : plain[..(Length - 1)] + "…";
+        return Whitespace.Replace(plain, " ").Trim();
     }
 }

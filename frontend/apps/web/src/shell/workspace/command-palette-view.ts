@@ -5,6 +5,7 @@ import {
 } from "@notrelix/features-workspace/core";
 import type {
   PaletteBoardEntry,
+  PaletteCommentEntry,
   PaletteDepartment,
   PaletteDocEntry,
   PaletteRecentEntry,
@@ -211,6 +212,38 @@ export function toSearchDocs(
       doc.match.kind === "content"
         ? fill(copy.notes.content, { text: doc.match.snippet })
         : null,
+  }));
+}
+
+/** Comments the search matched (UC-COL-G16): each opens its Item on its Board, or its Doc. */
+export function toSearchComments(
+  comments: CommandSearchDto["comments"],
+  departmentOfSpace: (spaceId: string | null) => PaletteDepartment | null,
+  relativeTime: (value: string, now: number) => string,
+  now: number,
+): PaletteCommentEntry[] {
+  return comments.map((comment) => ({
+    id: comment.id,
+    author: comment.authorName,
+    snippet: comment.snippet,
+    whenLabel: relativeTime(comment.createdAt, now),
+    target:
+      comment.target.kind === "item"
+        ? {
+            kind: "item",
+            key: comment.target.key,
+            title: comment.target.title,
+          }
+        : { kind: "page", title: comment.target.title },
+    department: departmentOfSpace(comment.spaceId),
+    destination:
+      comment.target.kind === "item"
+        ? {
+            section: "board",
+            boardId: comment.target.boardId,
+            item: comment.target.id,
+          }
+        : { section: "doc", docId: comment.target.id },
   }));
 }
 

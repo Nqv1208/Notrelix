@@ -12,6 +12,7 @@ import type { WorkspaceDestination } from "../../core/model/navigation";
 import { formatCopy, type ShellPaletteSelection } from "../shell/shell-models";
 import type {
   PaletteBoardEntry,
+  PaletteCommentEntry,
   PaletteDepartment,
   PaletteDocEntry,
   PalettePerson,
@@ -56,6 +57,7 @@ export type PaletteIcon =
   | "work"
   | "doc"
   | "board"
+  | "comment"
   | "person"
   | "plus"
   | "home"
@@ -101,6 +103,10 @@ export interface PaletteRow {
   readonly selection: ShellPaletteSelection | null;
   /** "↵ Mở" shows on this row while it is the selected one. */
   readonly openHint: boolean;
+  /** The words of that hint when they are not "↵ Mở" ("↵ Mở bình luận"). */
+  readonly openHintLabel?: string;
+  /** A plain label at the row's end ("2 giờ trước"). */
+  readonly endLabel?: string | null;
 }
 
 export interface PaletteGroup {
@@ -126,6 +132,8 @@ export interface PaletteSources {
   readonly work: readonly PaletteWorkEntry[];
   readonly docs: readonly PaletteDocEntry[];
   readonly boards: readonly PaletteBoardEntry[];
+  /** Comments the server matched (UC-COL-G16); absent = none. */
+  readonly comments?: readonly PaletteCommentEntry[];
   readonly people: readonly PalettePerson[];
   readonly recents: readonly PaletteRecentEntry[];
 }
@@ -499,6 +507,50 @@ function boardRow(
   };
 }
 
+function commentRow(
+  entry: PaletteCommentEntry,
+  copy: WorkspaceCommandCopy,
+): PaletteRow {
+  const quoted = `“${entry.snippet}”`;
+  // "trên KT-91 Đối chiếu công nợ…" (the key in mono) or "trên trang Quy trình…".
+  const target: PaletteCtxPiece[] =
+    entry.target.kind === "item"
+      ? [
+          { type: "text", text: copy.ctx.commentOn },
+          ...(entry.target.key
+            ? [{ type: "mono" as const, text: entry.target.key }]
+            : []),
+          { type: "text", text: entry.target.title },
+        ]
+      : [
+          {
+            type: "text",
+            text: formatCopy(copy.ctx.commentOnPage, {
+              title: entry.target.title,
+            }),
+          },
+        ];
+  return {
+    id: `comment:${entry.id}`,
+    kind: "comment",
+    icon: "comment",
+    accent: false,
+    title: entry.author ? `${entry.author}: ${quoted}` : quoted,
+    ctx: [
+      ...(entry.department
+        ? [{ type: "mark" as const, department: entry.department }]
+        : []),
+      ...target,
+    ],
+    keys: [],
+    unavailable: null,
+    selection: { type: "navigate", destination: entry.destination },
+    openHint: true,
+    openHintLabel: copy.openComment,
+    endLabel: entry.whenLabel,
+  };
+}
+
 function personRow(person: PalettePerson): PaletteRow {
   return {
     id: `person:${person.id}`,
@@ -559,6 +611,8 @@ function recentRow(
 
 /** Rows listed per kind while "Tất cả" is the filter. */
 export const PALETTE_ALL_LIMIT = 6;
+/** Comments are a secondary match: "Tất cả" lists the newest three, their tab lists all. */
+export const PALETTE_ALL_COMMENT_LIMIT = 3;
 /** Rows listed per kind while one kind is the filter. */
 export const PALETTE_KIND_LIMIT = 50;
 
@@ -680,6 +734,11 @@ export function buildPalette(input: BuildPaletteInput): PaletteView {
       (entry) => hit(entry.title, term) || hit(entry.matchNote ?? "", term),
     )
     .map((entry) => docRow(entry, copy, term));
+  // The server matched these on the comment text; a refining keystroke keeps
+  // only those whose excerpt still holds the term.
+  const comments = (sources.comments ?? [])
+    .filter((entry) => hit(entry.snippet, term))
+    .map((entry) => commentRow(entry, copy));
 
   // The typed text offers an Item of that name in the Board opened last,
   // assigned to the member; without a recent Board the row is drawn inert.
@@ -718,6 +777,7 @@ export function buildPalette(input: BuildPaletteInput): PaletteView {
     work,
     doc: docs,
     board: boards,
+    comment: comments,
     person: people,
     command: commands,
   };
@@ -730,6 +790,7 @@ export function buildPalette(input: BuildPaletteInput): PaletteView {
     work.length +
     docs.length +
     boards.length +
+    comments.length +
     people.length +
     commandRows.length;
   if (matched === 0) {
@@ -779,7 +840,12 @@ export function buildPalette(input: BuildPaletteInput): PaletteView {
       id: kind,
       label: copy.groups[kind],
       count: kind === "command" ? null : rows.length,
-      rows: rows.slice(0, limit),
+      rows: rows.slice(
+        0,
+        filter === "all" && kind === "comment"
+          ? PALETTE_ALL_COMMENT_LIMIT
+          : limit,
+      ),
     });
   }
   return {

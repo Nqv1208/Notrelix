@@ -78,6 +78,7 @@ describe("WorkspaceCommandPaletteSurface", () => {
       "Việc3",
       "Tài liệu2",
       "Board1",
+      "Bình luận",
       "Người",
       "Lệnh1",
     ]);
@@ -299,6 +300,7 @@ describe("WorkspaceCommandPaletteSurface", () => {
       "Việc",
       "Tài liệu1",
       "Board1",
+      "Bình luận",
       "Người",
       "Lệnh1",
     ]);

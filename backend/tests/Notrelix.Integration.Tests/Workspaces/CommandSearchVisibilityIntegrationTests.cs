@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch;
+using Notrelix.Domain.Collaboration.Comments;
 using Notrelix.Domain.Documents.Blocks;
 using Notrelix.Domain.SharedKernel;
 using Notrelix.Domain.SharedKernel.Ordering;
@@ -33,7 +34,7 @@ public sealed class CommandSearchVisibilityIntegrationTests : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private sealed record Seeded(OrgStack Stack, Guid Open, Guid Secret, Guid Member, Guid Guest, Guid Outsider);
+    private sealed record Seeded(OrgStack Stack, Guid Open, Guid Secret, Guid Member, Guid Guest, Guid Outsider, Guid OpenItem = default, Guid SecretItem = default);
 
     private async Task<Seeded> SeedAsync()
     {
@@ -43,9 +44,9 @@ public sealed class CommandSearchVisibilityIntegrationTests : IAsyncLifetime
         var outsider = await _host.AddOutsiderAsync(stack);
         var open = await _host.SeedBoardAsync(stack, "Zeta Roadmap");
         var secret = await _host.SeedBoardAsync(stack, "Zeta Secret", BoardVisibility.Private);
-        await _host.SeedAssignedItemAsync(stack, open, stack.OwnerId, "Zeta invoice open");
-        await _host.SeedAssignedItemAsync(stack, secret, stack.OwnerId, "Zeta invoice secret");
-        return new Seeded(stack, open, secret, member, guest, outsider);
+        var openItem = await _host.SeedAssignedItemAsync(stack, open, stack.OwnerId, "Zeta invoice open");
+        var secretItem = await _host.SeedAssignedItemAsync(stack, secret, stack.OwnerId, "Zeta invoice secret");
+        return new Seeded(stack, open, secret, member, guest, outsider, openItem, secretItem);
     }
 
     private async Task<CommandSearchDto> SearchAsync(OrgStack stack, Guid userId, string? text)
@@ -140,6 +141,44 @@ public sealed class CommandSearchVisibilityIntegrationTests : IAsyncLifetime
             var indexes = await db.Database.SqlQueryRaw<string>(
                 "SELECT indexname AS \"Value\" FROM pg_indexes WHERE schemaname = 'docs' AND indexname = 'ix_blocks_search_text_trgm'").ToListAsync();
             indexes.Should().ContainSingle();
+        });
+    }
+
+    [Fact]
+    public async Task ACommentOnAHiddenBoardsItem_NeverAppears_WhileOneOnAReadableItemOrPageDoes_UCCOLG16()
+    {
+        var s = await SeedAsync();
+        var page = await _host.SeedPageAsync(s.Stack, "Close process");
+        Comment On(string kind, Guid id, string text, int minutes) => Comment.Create(s.Stack.AccountId, s.Stack.WorkspaceId,
+            ResourceRef.Create(ResourceKind.Create(kind), id, s.Stack.WorkspaceId), text, s.Stack.OwnerId, DateTimeOffset.UtcNow.AddMinutes(minutes));
+        await _host.WithSystemContextAsync(seed =>
+        {
+            seed.Comments.Add(On("work-management.board-item", s.OpenItem, "Đã **đối chiếu** xong 38/42 nhà cung cấp", -2));
+            seed.Comments.Add(On("work-management.board-item", s.SecretItem, "doi chieu the secret ledger", -1));
+            seed.Comments.Add(On("documents.page", page, "Mục 3 cần đối chiếu lại", -3));
+            var gone = On("documents.page", page, "đối chiếu removed", 0);
+            gone.Delete(s.Stack.OwnerId, DateTimeOffset.UtcNow);
+            seed.Comments.Add(gone);
+            return Task.CompletedTask;
+        });
+
+        var asMember = await SearchAsync(s.Stack, s.Member, "doi chieu");
+        asMember.Comments.Select(c => c.TargetId).Should().Equal([s.OpenItem, page], "newest first, and the hidden board's comment is never returned");
+        asMember.Comments[0].Should().Match<CommandSearchCommentDto>(c =>
+            c.TargetKind == "item" && c.TargetTitle == "Zeta invoice open" && c.BoardId == s.Open && c.Snippet == "…đối chiếu xong 38/42 nhà cung cấp");
+        asMember.Comments[1].TargetKind.Should().Be("page");
+
+        var asOwner = await SearchAsync(s.Stack, s.Stack.OwnerId, "doi chieu");
+        asOwner.Comments.Select(c => c.TargetId).Should().Equal([s.SecretItem, s.OpenItem, page]);
+
+        var asGuest = await SearchAsync(s.Stack, s.Guest, "doi chieu");
+        asGuest.Comments.Should().BeEmpty("nothing was shared with the guest");
+
+        await _host.WithSystemContextAsync(async db =>
+        {
+            var index = await db.Database.SqlQueryRaw<string>(
+                "SELECT indexdef AS \"Value\" FROM pg_indexes WHERE schemaname = 'collab' AND indexname = 'ix_comments_content_trgm'").ToListAsync();
+            index.Should().ContainSingle().Which.Should().Contain("gin_trgm_ops", "the migration built the expression trigram index the match uses");
         });
     }
 
