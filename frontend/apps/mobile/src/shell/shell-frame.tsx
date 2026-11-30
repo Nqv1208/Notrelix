@@ -1,0 +1,123 @@
+import React, { useEffect } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { Redirect, Stack, usePathname } from "expo-router";
+import { EmptyState, ErrorState, Text, useTheme } from "@notrelix/ui-mobile";
+import { DrawerProvider } from "./drawer-context";
+import { EdgeSwipe } from "./edge-swipe";
+import { OfflineBanner, useOfflineSince } from "./offline-banner";
+import {
+  ShellPortsProvider,
+  useRuntimeShellPorts,
+  useShellPorts,
+  useShellSession,
+} from "./ports";
+import type { PreferencesStore } from "./preferences-storage";
+import { isTabRoot, routeForShell, tabForPath } from "./tabs-model";
+import { WorkspaceDrawer } from "./workspace-drawer";
+import { WorkspaceProvider, useWorkspaces } from "./workspace-store";
+
+function Centered({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: theme.spacing[3],
+        backgroundColor: theme.colors.canvas,
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+function Loading({ label }: { label: string }) {
+  const theme = useTheme();
+  return (
+    <Centered>
+      <ActivityIndicator color={theme.colors.accent} />
+      <Text variant="body" tone="muted" accessibilityLiveRegion="polite">
+        {label}
+      </Text>
+    </Centered>
+  );
+}
+
+/** Inside the signed-in app: the workspace list decides what the person sees, and the drawer and edge swipe sit over the stack. */
+function ShellContent(): React.ReactNode {
+  const { session } = useShellPorts();
+  const { status, active, refetch } = useWorkspaces();
+  const pathname = usePathname();
+  const { rememberTab } = useWorkspaces();
+  const offlineSince = useOfflineSince();
+
+  useEffect(() => {
+    const tab = tabForPath(pathname);
+    if (tab) rememberTab(tab);
+  }, [pathname, rememberTab]);
+
+  if (status === "loading") return <Loading label="Đang tải workspace" />;
+  if (status === "error") {
+    return (
+      <ErrorState
+        title="Không tải được workspace"
+        description="Kiểm tra kết nối rồi thử lại."
+        onRetry={refetch}
+      />
+    );
+  }
+  if (!active) {
+    return (
+      <EmptyState
+        title="Bạn chưa thuộc workspace nào"
+        description="Nhờ quản trị viên mời bạn, hoặc tạo workspace trên web."
+        action={{ label: "Đăng xuất", onPress: () => void session.signOut() }}
+      />
+    );
+  }
+  return (
+    <View style={{ flex: 1 }}>
+      <OfflineBanner since={offlineSince} />
+      <View style={{ flex: 1 }}>
+        <Stack screenOptions={{ headerShown: false }} />
+        {isTabRoot(pathname) ? <EdgeSwipe /> : null}
+      </View>
+      <WorkspaceDrawer />
+    </View>
+  );
+}
+
+/**
+ * Everything behind the sign-in. The session decides: restoring shows a loader, signed out goes to sign-in,
+ * signed in opens the shell with its workspace state, drawer and offline banner.
+ */
+export function ShellFrame({
+  preferences,
+}: {
+  preferences: PreferencesStore;
+}): React.ReactNode {
+  return (
+    <ShellPortsProvider ports={useRuntimeShellPorts()}>
+      <Gate preferences={preferences} />
+    </ShellPortsProvider>
+  );
+}
+
+export function Gate({
+  preferences,
+}: {
+  preferences: PreferencesStore;
+}): React.ReactNode {
+  const route = routeForShell(useShellSession().status);
+  if (route === "bootstrap") return <Loading label="Đang mở Notrelix" />;
+  if (route === "sign-in") return <Redirect href="/sign-in" />;
+  return (
+    <WorkspaceProvider preferences={preferences}>
+      <DrawerProvider>
+        <ShellContent />
+      </DrawerProvider>
+    </WorkspaceProvider>
+  );
+}

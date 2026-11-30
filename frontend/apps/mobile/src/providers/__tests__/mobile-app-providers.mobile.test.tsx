@@ -29,6 +29,12 @@ vi.mock("react", async () => {
   };
 });
 
+vi.mock("../../shell/device-preferences", () => ({
+  devicePreferences: {
+    read: () => ({ theme: "system", useCompanyDefault: true }),
+  },
+}));
+
 vi.mock("@tanstack/react-query", () => ({
   QueryClientProvider: ({ children }: { children: React.ReactNode }) =>
     children,
