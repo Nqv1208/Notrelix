@@ -6,6 +6,7 @@ export { createUseUpdateProfile } from "./hooks/use-update-profile";
 export { createUseProfile } from "./query/hooks/use-profile";
 export { createUseCurrentAccount } from "./query/hooks/use-current-account";
 export { createUseAccountAdminOverview } from "./query/hooks/use-account-admin-overview";
+export { createUseAccountAudit } from "./query/hooks/use-account-audit";
 export {
   createUsePreferences,
   isPreferencesConflict,
@@ -158,3 +159,8 @@ export {
   type AccountAdminState,
   type AccountAdminSurfaceProps,
 } from "./admin/account-admin-surface";
+export {
+  AccountAuditSurface,
+  type AccountAuditState,
+  type AccountAuditSurfaceProps,
+} from "./admin/account-audit-surface";

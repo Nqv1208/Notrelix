@@ -246,3 +246,42 @@ export interface AccountAdminOverview {
   } | null;
   readonly activity: readonly AccountRoleActivity[];
 }
+
+/** The kinds of `account.account_admin_changes` (`Accounts.Audit.List`). */
+export type AccountAdminChangeKind =
+  | "AccountRenamed"
+  | "MfaRequirementChanged"
+  | "SsoRequirementChanged"
+  | "SsoProviderSaved"
+  | "SsoProviderRemoved"
+  | "SsoDomainAdded"
+  | "SsoDomainVerified"
+  | "SsoDomainRemoved";
+
+export type AccountAuditArea = "all" | "account" | "security" | "roles";
+
+export type AccountAuditWindow = "7d" | "30d" | "90d" | "all";
+
+/** `summary` is "On" or "Off" for a requirement switch, a name or a domain otherwise. */
+export interface AccountAdminChange {
+  readonly source: "account";
+  readonly id: string;
+  readonly kind: AccountAdminChangeKind;
+  readonly actorName: string | null;
+  readonly summary: string;
+  readonly occurredAt: string;
+}
+
+export type AccountAuditEntry =
+  AccountAdminChange | ({ readonly source: "role" } & AccountRoleActivity);
+
+/** `null` once that trail has nothing older; `before: null` starts it from the newest. */
+export interface AccountAuditCursor {
+  readonly account: { readonly before: string | null } | null;
+  readonly role: { readonly before: string | null } | null;
+}
+
+export interface AccountAuditPage {
+  readonly entries: readonly AccountAuditEntry[];
+  readonly next: AccountAuditCursor | null;
+}

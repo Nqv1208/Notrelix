@@ -48,8 +48,8 @@ Letters follow the Accounts list in the team spec (section 4).
 | E | Account-context resolution | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
 | F | Account switch / transition behavior | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
-| H | Account-level administration integration | 20 | 3 | 13 | 1 | 1 | 2 | 0 |
-| | Total | 42 | 11 | 22 | 1 | 2 | 6 | 0 |
+| H | Account-level administration integration | 20 | 3 | 12 | 1 | 2 | 2 | 0 |
+| | Total | 42 | 11 | 21 | 1 | 3 | 6 | 0 |
 
 Six use cases are DONE: A01 and E01 (personal Account provisioning and current-Account resolution), D01 and D02 (suspend and lift a suspension), and H10 and H14, built with the company sign-in (UC-IDN-B08): their acceptance lines are proven by tests, by the application-login HTTP stack and by a fake DNS resolver and provider, with no owner check and no Playwright run on the real stack. HARDENING is given only to D01 and D02, which `frontend/e2e/real/operator-suspension.real.e2e.spec.ts` runs on the real stack through the operator console (suspend, a refused tenant write with `account.suspended`, reads still open, lift, a write accepted again). No other `frontend/e2e/real` spec exercises an Account use case (`email-confirmation.real.e2e.spec.ts` covers registration, which creates the personal Account as a side effect).
 
@@ -136,7 +136,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-G01 | Account id in every account-scoped query key | G | Frontend | n/a | yes | none | none | IMPLEMENTING | Built: key tests for all account keys and a repo scan. Remaining: real Account id (owner question) |
 | UC-ACC-G02 | A late response from the old Account is discarded | G | Frontend | n/a | yes | none | none | IMPLEMENTING | Built: late-response discard unit tests. Remaining: real Account id (owner question) |
 | UC-ACC-G03 | Realtime and local state reset on Account change | G | Frontend | n/a | no | none | none | DEFINED | Subscription teardown rule |
-| UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | yes | yes | none | none | HARDENING | Built: Settings › Administration entry, `/workspaces/$workspaceId/admin` Overview 1:1 with the Acc-Admin artboards (Owner, Admin with the plan locked, loading, error, forbidden), mock handlers, component tests. Remaining: owner check; the Roles and Audit sections have no page yet (not linked); SecurityAdmin is not offered |
+| UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | yes | yes | none | none | HARDENING | Built: Settings › Administration entry, `/workspaces/$workspaceId/admin` Overview 1:1 with the Acc-Admin artboards (Owner, Admin with the plan locked, loading, error, forbidden), mock handlers, component tests. Remaining: owner check; the Roles section has no page yet (not linked); SecurityAdmin is not offered |
 | UC-ACC-H02 | List Account members | H | Owner, Admin | no | no | none | none | DEFINED | Paged query, screen |
 | UC-ACC-H03 | Invite a person at Account scope | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, email, screen |
 | UC-ACC-H04 | Accept an Account invitation | H | Invited person | domain only | no | none | none | IMPLEMENTING | Command, token page |
@@ -154,7 +154,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | IMPLEMENTING | Worker, per-owner calls, status |
 | UC-ACC-H17 | Set the default data region | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Region list, command, screen |
 | UC-ACC-H18 | Manage Account-to-Workspace routes | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, screen, Workspaces link |
-| UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | IMPLEMENTING | Backend done: custom role changes (`Governance.Roles.Activity`) and Account changes with filters (`Accounts.Audit.List`). Remaining: the Audit screen |
+| UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | HARDENING | Built: Account changes recorded on rename, MFA and SSO requirement switches, provider and domain changes (`Accounts.Audit.List`, filters by kind, actor and time) and custom role changes (`Governance.Roles.Activity`, time window); `/workspaces/$workspaceId/admin/audit` 1:1 with the Acc-Admin-Audit artboards merges both trails newest first, with area and time filters, load more, empty, loading, error and forbidden states; mock handlers, unit and component tests. Remaining: owner check; workspace-level changes are not in this log |
 | UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | no | no | none | none | DEFINED | Billing fact, UI states |
 
 Endpoints of this context: `PUT /api/v1/accounts/rename` (C01). Endpoints with no use case: none. Account-scoped endpoints owned by Workspaces (`/api/v1/accounts/{accountId}/workspaces`, `/slug-check`, `/resolve`) are cited as evidence in E01 and are catalogued in `workspaces.md`.
