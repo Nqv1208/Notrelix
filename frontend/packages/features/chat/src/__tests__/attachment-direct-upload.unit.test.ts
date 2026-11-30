@@ -7,10 +7,10 @@ import { chatQueryKeys } from "../query/keys";
 import {
   enqueueUploads,
   type UploadContext,
-} from "../web/query/attachment-uploads";
-import { putObjectWithProgress } from "../web/query/put-object";
+} from "../state/query/attachment-uploads";
+import { putObjectWithProgress } from "../state/query/put-object";
 
-vi.mock("../web/query/put-object", () => ({
+vi.mock("../state/query/put-object", () => ({
   putObjectWithProgress: vi.fn(async () => undefined),
   ObjectPutError: class ObjectPutError extends Error {},
 }));

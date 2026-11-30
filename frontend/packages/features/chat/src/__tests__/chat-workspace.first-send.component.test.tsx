@@ -13,7 +13,7 @@ import {
 import { chatCatalog } from "../web/components/chat.catalog";
 import { en } from "../web/components/chat.copy";
 import { ChatWorkspace } from "../web/components/chat-workspace";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import { chatQueryKeys } from "../query/keys";
 
 const WORKSPACE = mockIds.workspaces.primary;

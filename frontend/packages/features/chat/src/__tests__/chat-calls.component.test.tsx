@@ -9,7 +9,7 @@ import {
   defaultConfig,
   mockIds,
 } from "@notrelix/dev-mock-backend";
-import { createChatRealtimeAdapter } from "../web/realtime/chat-realtime-adapter";
+import { createChatRealtimeAdapter } from "../state/realtime/chat-realtime-adapter";
 import { createChatService } from "../core/api/chat.service";
 import { useChatCalls } from "../web/calls/use-chat-calls";
 import {

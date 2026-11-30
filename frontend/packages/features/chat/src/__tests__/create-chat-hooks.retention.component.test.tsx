@@ -10,7 +10,7 @@ import {
   mockIds,
   type MockPersona,
 } from "@notrelix/dev-mock-backend";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import { chatFailureOf } from "../core/api/chat-failure";
 import { chatQueryKeys } from "../query/keys";
 

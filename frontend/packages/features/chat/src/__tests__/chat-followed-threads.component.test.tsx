@@ -10,7 +10,10 @@ import {
   mockIds,
 } from "@notrelix/dev-mock-backend";
 import { FollowedThreadsPanel } from "../web/components/chat-followed-threads";
-import { createChatHooks, flattenPages } from "../web/query/create-chat-hooks";
+import {
+  createChatHooks,
+  flattenPages,
+} from "../state/query/create-chat-hooks";
 import { en, vi as viCopy } from "../web/components/chat.copy";
 
 const WORKSPACE = mockIds.workspaces.primary;

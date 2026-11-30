@@ -10,8 +10,11 @@ import {
   mockIds,
 } from "@notrelix/dev-mock-backend";
 import { CHAT_LIMITS } from "../core/types/chat";
-import { createChatHooks, flattenPages } from "../web/query/create-chat-hooks";
-import { createChatRealtimeAdapter } from "../web/realtime/chat-realtime-adapter";
+import {
+  createChatHooks,
+  flattenPages,
+} from "../state/query/create-chat-hooks";
+import { createChatRealtimeAdapter } from "../state/realtime/chat-realtime-adapter";
 
 const WORKSPACE = mockIds.workspaces.primary;
 const AT = "2026-11-10T04:00:00.000Z";

@@ -5,7 +5,7 @@ import {
   type ChatProductLink,
 } from "../../core/model/link-model";
 import type { ChatLinkKind } from "../../core/types/chat";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import { fillCopy } from "./use-chat-copy";
 

@@ -10,7 +10,10 @@ import {
   mockIds,
 } from "@notrelix/dev-mock-backend";
 import { chatFailureOf } from "../core/api/chat-failure";
-import { flattenPages, createChatHooks } from "../web/query/create-chat-hooks";
+import {
+  flattenPages,
+  createChatHooks,
+} from "../state/query/create-chat-hooks";
 
 const WORKSPACE = mockIds.workspaces.primary;
 

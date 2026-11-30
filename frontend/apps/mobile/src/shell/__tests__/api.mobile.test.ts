@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { ShellApi } from "../ports";
 import {
   fetchAttention,
-  fetchChatUnreadConversations,
   fetchInboxSummary,
   fetchMyWork,
   fetchSpaces,
@@ -68,20 +67,6 @@ describe("shell reads", () => {
       },
     });
     expect((await fetchMyWork(api, "w")).count).toBe(3);
-  });
-
-  it("counts conversations with unread messages and skips muted ones", async () => {
-    const api = fakeApi({
-      "/workspaces/w/chat/me/unread": {
-        spaces: [
-          { unreadCount: 3, muted: false },
-          { unreadCount: 9, muted: true },
-          { unreadCount: 0, muted: false },
-          { unreadCount: 1 },
-        ],
-      },
-    });
-    expect(await fetchChatUnreadConversations(api, "w")).toBe(2);
   });
 
   it("lists spaces without archived ones", async () => {

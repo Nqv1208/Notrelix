@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { InfiniteData } from "@tanstack/react-query";
-import { shareMessages } from "../web/query/create-chat-hooks";
+import { shareMessages } from "../state/query/create-chat-hooks";
 import type {
   ChatMessage,
   ChatMessageCursor,

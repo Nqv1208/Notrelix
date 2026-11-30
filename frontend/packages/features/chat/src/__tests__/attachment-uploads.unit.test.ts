@@ -7,7 +7,7 @@ import {
   dismissUpload,
   enqueueUploads,
   type UploadContext,
-} from "../web/query/attachment-uploads";
+} from "../state/query/attachment-uploads";
 import type { ChatUploadItem } from "../core/model/attachment-model";
 
 const WORKSPACE = "ws-1";

@@ -9,7 +9,7 @@ import { PinnedBar } from "../web/components/chat-pins";
 import { ReplyChip } from "../web/components/chat-quote";
 import { ChatComposer } from "../web/components/chat-composer";
 import type { ChatMessage } from "../core/types/chat";
-import type { ChatHooks } from "../web/query/create-chat-hooks";
+import type { ChatHooks } from "../state/query/create-chat-hooks";
 import { en } from "../web/components/chat.copy";
 
 const OTHER = "user-other";

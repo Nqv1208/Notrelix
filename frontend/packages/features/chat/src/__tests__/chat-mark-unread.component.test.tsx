@@ -23,7 +23,7 @@ import { ChatWorkspace } from "../web/components/chat-workspace";
 import { ChatMessageRow } from "../web/components/chat-message-row";
 import { ChatMessageLinkProvider } from "../web/components/chat-link-context";
 import { en } from "../web/components/chat.copy";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import type { ChatMessage } from "../core/types/chat";
 
 const toastSuccess = vi.hoisted(() => vi.fn());

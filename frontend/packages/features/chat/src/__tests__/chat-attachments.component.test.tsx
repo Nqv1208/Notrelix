@@ -13,7 +13,10 @@ import { createChatService } from "../core/api/chat.service";
 import type { ChatUploadItem } from "../core/model/attachment-model";
 import type { ChatMessage } from "../core/types/chat";
 import { chatQueryKeys } from "../query/keys";
-import { createChatHooks, flattenPages } from "../web/query/create-chat-hooks";
+import {
+  createChatHooks,
+  flattenPages,
+} from "../state/query/create-chat-hooks";
 import { ChatMessageRow } from "../web/components/chat-message-row";
 import { en, vi as viCopy } from "../web/components/chat.copy";
 import { installBlobReaders } from "./blob-shim";
