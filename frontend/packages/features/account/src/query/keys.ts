@@ -26,4 +26,10 @@ export const accountQueryKeys = {
   /** The member's job title is a workspace fact of the person's own row. */
   memberProfile: (accountId: string, workspaceId: string) =>
     accountQueryKey(accountId, "account", "member-profile", workspaceId),
+  /** The current Account and the caller's Account role (UC-ACC-B01). */
+  current: (accountId: string) =>
+    accountQueryKey(accountId, "account", "current"),
+  /** The Account administration overview (UC-ACC-H01), read from the open workspace. */
+  adminOverview: (accountId: string, workspaceId: string) =>
+    accountQueryKey(accountId, "account", "admin-overview", workspaceId),
 } as const;

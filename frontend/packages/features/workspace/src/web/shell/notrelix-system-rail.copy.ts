@@ -27,6 +27,12 @@ export const en = {
   settings: {
     label: "Settings",
     title: "Account and appearance",
+    menu: "Settings",
+    account: "Account and appearance",
+    accountNote: "Profile, security, notifications, appearance",
+    admin: "Administration",
+    adminItem: "Account administration",
+    adminNote: "{{account}} · workspaces, roles and permissions, plan, log",
   },
   pin: {
     label: "Keep the Notrelix system rail open",
@@ -58,6 +64,12 @@ export const vi: NotrelixSystemRailCopy = {
   settings: {
     label: "Cài đặt",
     title: "Tài khoản và giao diện",
+    menu: "Cài đặt",
+    account: "Tài khoản và giao diện",
+    accountNote: "Hồ sơ, bảo mật, thông báo, giao diện",
+    admin: "Quản trị",
+    adminItem: "Quản trị tài khoản",
+    adminNote: "{{account}} · workspace, vai trò và quyền, gói, nhật ký",
   },
   pin: {
     label: "Giữ thanh hệ thống Notrelix luôn mở",

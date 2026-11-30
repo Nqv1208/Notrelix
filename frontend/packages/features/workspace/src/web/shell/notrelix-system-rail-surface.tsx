@@ -1,6 +1,24 @@
 import * as React from "react";
-import { Inbox, Pin, Plus, Search, Settings2 } from "lucide-react";
-import { cn, NotrelixLogoMark } from "@notrelix/ui-web";
+import {
+  ChevronRight,
+  Inbox,
+  Pin,
+  Plus,
+  Search,
+  Settings2,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+import {
+  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  NotrelixLogoMark,
+} from "@notrelix/ui-web";
 
 import type { MarkToneId } from "../../core/model/navigation";
 import type { NotrelixSystemRailCopy } from "./notrelix-system-rail.copy";
@@ -54,6 +72,14 @@ export interface NotrelixSystemRailSurfaceProps {
    */
   readonly onOpenGlobalSearch?: () => void;
   readonly onOpenAccount: () => void;
+  /**
+   * Account administration (UC-ACC-H01) for an Account Owner or Admin: the Settings menu then lists it
+   * under "Administration". Omitted for everyone else, who sees only their own account and appearance.
+   */
+  readonly adminEntry?: {
+    readonly accountName: string;
+    readonly onOpen: () => void;
+  } | null;
   readonly onTogglePinned: () => void;
   readonly onClose: () => void;
 }
@@ -93,6 +119,12 @@ export function UnreadBadge({ count }: { readonly count: number | null }) {
  */
 const RAIL_ITEM_CLASS =
   "relative flex w-16 flex-col items-center gap-0.75 rounded-[10px] pt-1.75 pb-1.5 text-rail-label text-rail-foreground outline-none focus-visible:focus-ring [&_svg]:size-5 [&_svg]:stroke-[1.8]";
+/** Final `.menu2 .mi2`: a two-line item, 13.5 px, the icon aligned to the first line. */
+const SETTINGS_ITEM_CLASS =
+  "flex items-start gap-2.5 rounded-[8px] px-2.5 py-2 text-nav text-foreground focus:bg-state-hover data-[highlighted]:bg-state-hover [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-muted-foreground";
+const SETTINGS_NOTE_CLASS =
+  "block text-xs leading-[1.35] font-normal text-meta-foreground";
+
 export const RAIL_ACTION_CLASS = `${RAIL_ITEM_CLASS} hover:bg-rail-hover hover:text-rail-active-foreground`;
 
 export function RailLabel({
@@ -127,6 +159,7 @@ export function NotrelixSystemRailSurface({
   onOpenAllInbox,
   onOpenGlobalSearch,
   onOpenAccount,
+  adminEntry,
   onTogglePinned,
   onClose,
 }: NotrelixSystemRailSurfaceProps) {
@@ -321,15 +354,71 @@ export function NotrelixSystemRailSurface({
             </button>
           </div>
 
-          <button
-            type="button"
-            title={copy.settings.title}
-            onClick={onOpenAccount}
-            className={RAIL_ACTION_CLASS}
-          >
-            <Settings2 aria-hidden="true" />
-            <RailLabel>{copy.settings.label}</RailLabel>
-          </button>
+          {/* Settings opens a menu (Acc-Admin-Entry-Owner / -Member): the person's own account and
+              appearance, and Account administration for its Owners and Admins. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                title={copy.settings.title}
+                className={RAIL_ACTION_CLASS}
+              >
+                <Settings2 aria-hidden="true" />
+                <RailLabel>{copy.settings.label}</RailLabel>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              side="right"
+              align="end"
+              sideOffset={10}
+              data-rail-flyout=""
+              aria-label={copy.settings.menu}
+              // Escape closes this menu, not the overlay rail it opened from.
+              onKeyDown={(event) => {
+                if (event.key === "Escape") event.stopPropagation();
+              }}
+              className="flex w-[352px] max-w-[calc(100vw-6rem)] flex-col gap-0.5 rounded-[12px] border border-line-strong p-1.5 shadow-modal"
+            >
+              <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-meta-foreground">
+                {copy.settings.menu}
+              </DropdownMenuLabel>
+              <DropdownMenuItem
+                onSelect={onOpenAccount}
+                className={SETTINGS_ITEM_CLASS}
+              >
+                <UserRound aria-hidden="true" />
+                <span className="flex min-w-0 flex-col">
+                  <b className="font-semibold">{copy.settings.account}</b>
+                  <small className={SETTINGS_NOTE_CLASS}>
+                    {copy.settings.accountNote}
+                  </small>
+                </span>
+              </DropdownMenuItem>
+              {adminEntry ? (
+                <>
+                  <DropdownMenuSeparator className="mx-0.5 my-1 bg-line" />
+                  <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-meta-foreground">
+                    {copy.settings.admin}
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem
+                    onSelect={adminEntry.onOpen}
+                    className={SETTINGS_ITEM_CLASS}
+                  >
+                    <ShieldCheck aria-hidden="true" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <b className="font-semibold">{copy.settings.adminItem}</b>
+                      <small className={SETTINGS_NOTE_CLASS}>
+                        {formatCopy(copy.settings.adminNote, {
+                          account: adminEntry.accountName,
+                        })}
+                      </small>
+                    </span>
+                    <ChevronRight aria-hidden="true" />
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {user ? (
             <span

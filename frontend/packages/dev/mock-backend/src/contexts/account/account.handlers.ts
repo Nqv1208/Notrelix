@@ -18,6 +18,7 @@ import { accountPagesOperations } from "./account-pages.handlers";
 import { accountApiTokenOperations } from "./account-api-tokens.handlers";
 import { accountSecurityOperations } from "./account-security.handlers";
 import { accountSsoOperations } from "./account-sso.handlers";
+import { accountAdminOperations } from "./account-admin.handlers";
 
 const LOCALES = ["vi", "en"] as const;
 const THEMES = ["light", "dark", "system"] as const;
@@ -67,6 +68,7 @@ const accountPolicyOperations = [
 export const accountOperations = [
   ...accountPolicyOperations,
   ...accountSsoOperations,
+  ...accountAdminOperations,
   ...accountPagesOperations,
   ...accountSecurityOperations,
   ...accountApiTokenOperations,

@@ -83,6 +83,9 @@ export const endpoints = {
     // The signed-in member's own job title (Workspaces.Members.UpdateMyJobTitle).
     myJobTitle: (workspaceId: string) =>
       `/workspaces/${workspaceId}/members/me/job-title`,
+    // Billing.Plan.Get: the plan the workspace's account is on (Account administration overview, Owner).
+    billingPlan: (workspaceId: string) =>
+      `/workspaces/${workspaceId}/billing/plan`,
     myMembership: (workspaceId: string) =>
       `/workspaces/${workspaceId}/members/me`,
     settings: (workspaceId: string) => `/workspaces/${workspaceId}/settings`,
@@ -314,6 +317,11 @@ export const endpoints = {
     // Workspaces.Workspaces.GetDeletedWorkspaces: the "Recently deleted" list of the Owner.
     deletedWorkspaces: (accountId: string) =>
       `/accounts/${accountId}/workspaces/deleted`,
+    // Accounts.GetCurrentAccount (UC-ACC-B01): the current Account, the caller's Account role and its people.
+    current: "/accounts/current",
+    // Governance.Roles.List and Governance.Roles.Activity (UC-ACC-H19): custom roles and their changes.
+    roles: "/accounts/roles",
+    roleActivity: "/accounts/roles/activity",
     // Accounts.GetSecurityPolicy / Accounts.SetMfaPolicy: the Account's MFA requirement (the X-Account-Id header names it).
     securityPolicy: "/accounts/security-policy",
     mfaPolicy: "/accounts/security-policy/mfa",

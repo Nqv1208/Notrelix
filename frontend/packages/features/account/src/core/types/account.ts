@@ -206,3 +206,47 @@ export type AccountPhotoFailure = "unsupported" | "too-large" | "failed";
 
 /** Why leaving a workspace did not happen. */
 export type AccountLeaveFailure = "last-owner" | "failed";
+
+/** The Account roles (`AccountRole`); `null` reaches the Account only through a workspace. */
+export type AccountRoleName =
+  "Owner" | "Admin" | "Member" | "BillingAdmin" | "SecurityAdmin";
+
+/** One change to the Account's custom roles (`Governance.Roles.Activity`, UC-ACC-H19). */
+export interface AccountRoleActivity {
+  readonly id: string;
+  readonly kind: "Created" | "Updated" | "Archived" | "Assigned" | "Removed";
+  readonly actorName: string | null;
+  readonly roleName: string;
+  readonly workspaceId: string | null;
+  readonly subjectName: string | null;
+  readonly occurredAt: string;
+}
+
+/**
+ * The Account administration overview (UC-ACC-H01): the Account (UC-ACC-B01), its workspaces, how many
+ * roles it has, the plan (read for the Account Owner only; `null` otherwise or when it cannot be read) and
+ * the newest custom role changes.
+ */
+export interface AccountAdminOverview {
+  readonly account: {
+    readonly id: string;
+    readonly name: string;
+    readonly myRole: AccountRoleName | null;
+    readonly people: number;
+  };
+  readonly workspaces: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly memberCount: number | null;
+  }[];
+  readonly roles: {
+    readonly builtIn: number;
+    readonly customActive: number;
+    readonly archived: number;
+  };
+  readonly plan: {
+    readonly name: string;
+    readonly customRoles: boolean;
+  } | null;
+  readonly activity: readonly AccountRoleActivity[];
+}
