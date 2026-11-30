@@ -267,7 +267,6 @@ export function SearchView(props: SearchViewProps): React.ReactNode {
             </View>
           ) : (
             <EmptyState
-              icon="Search"
               title="Tìm việc, trang và board"
               description="Gõ ít nhất 2 ký tự."
             />

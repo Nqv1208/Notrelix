@@ -8,7 +8,16 @@ import { RootHeaderView } from "../root-header";
 import { SearchView, type SearchViewProps } from "../screens/search-screen";
 import { AppearanceView } from "../screens/appearance-screen";
 import { OfflineBanner, clockText, isOffline } from "../offline-banner";
-import { byLabel, byRole, press, render, textOf, type Node } from "./render";
+import {
+  byLabel,
+  byRole,
+  press,
+  render,
+  styleOf,
+  textOf,
+  type Node,
+} from "./render";
+import { buildTheme } from "@notrelix/ui-mobile";
 
 vi.mock("expo-router", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), navigate: vi.fn() }),
@@ -299,6 +308,24 @@ describe("appearance screen", () => {
       kind: "company-default",
       on: false,
     });
+  });
+
+  it("draws the colour-set group as a raised, outlined card so it reads against the dark canvas", () => {
+    const dark = buildTheme("dem").colors;
+    const { root } = render(
+      <AppearanceView
+        state={{ theme: "dem", useCompanyDefault: false }}
+        onChange={() => {}}
+        onBack={() => {}}
+      />,
+      "dem",
+    );
+    let card: Node | null = byRole(root, "radio")[0]!;
+    while (card && styleOf(card).overflow !== "hidden") card = card.parent;
+    expect(card).not.toBeNull();
+    expect(styleOf(card!).backgroundColor).toBe(dark.raised);
+    expect(styleOf(card!).borderColor).toBe(dark.line);
+    expect(styleOf(card!).borderWidth).toBe(1);
   });
 
   it("turns system theme on and off", async () => {

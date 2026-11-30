@@ -17,6 +17,7 @@ import {
   textOf,
   typeInto,
   type Call,
+  type Node,
 } from "./harness";
 
 const LIST = "GET /auth/sessions";
@@ -56,6 +57,21 @@ describe("sessions screen", () => {
     expect(all).toContain("Thiết bị này");
     expect(all).toContain("Điện thoại · đăng nhập hôm nay 09:05 · 10.0.0.1");
     expect(all).toContain("Máy tính · đăng nhập hôm qua 16:20 · 10.0.0.2");
+  });
+
+  it("lays every device row out the same: one-line device name, a trailing pill that keeps its width", async () => {
+    const { client } = fakeClient({ [LIST]: sessionsWire });
+    const { root } = await mount(screen(), client);
+    const titles = root.findAll(
+      (n) =>
+        typeof n.type === "string" &&
+        n.props.numberOfLines === 1 &&
+        /Safari|Chrome/.test(textOf(n)),
+    );
+    expect(titles).toHaveLength(2);
+    let node: Node | null = byLabel(root, "Thiết bị này")[0]!;
+    while (node && node.props.style?.flexShrink !== 0) node = node.parent;
+    expect(node).not.toBeNull();
   });
 
   it("says so when no other device is signed in", async () => {

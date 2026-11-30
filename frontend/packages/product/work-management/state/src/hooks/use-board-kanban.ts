@@ -7,8 +7,10 @@ import {
   groupableFields,
   groupCardsByField,
   groupCardsByStatus,
+  countCardsByLane,
   laneSizes,
   NO_STATUS_LANE,
+  withLoadedBeside,
   selectOptionValue,
   dropStaleConditions,
   type BoardGroup,
@@ -418,6 +420,23 @@ export function useBoardKanban(
     const sortedGroups = mergeGroups(groups, tray.data?.groups).sort(
       (a, b) => a.position - b.position,
     );
+    // The tray's cards join the cache after the lanes were counted: they must not grow the lane sizes.
+    const known = new Set(groups.flatMap((g) => g.cards.map((c) => c.id)));
+    const sized = paging
+      ? withLoadedBeside(
+          paging,
+          countCardsByLane(
+            {
+              fieldDefinitions: board.fieldDefinitions,
+              groups: (tray.data?.groups ?? []).map((g) => ({
+                ...g,
+                cards: g.cards.filter((c) => !known.has(c.id)),
+              })),
+            },
+            paging.criteria.groupBy,
+          ),
+        )
+      : undefined;
     if (flatGroupField && view) {
       const topLevel = sortedGroups.flatMap((group) =>
         group.cards.filter(
@@ -441,13 +460,13 @@ export function useBoardKanban(
       return groupCardsByStatus({
         fieldDefinitions: board.fieldDefinitions,
         groups: sortedGroups,
-        paging,
+        paging: sized,
       });
     }
     return groupCardsBySelectField(
       groupByField,
       sortedGroups,
-      paging?.criteria.groupBy === groupByField.id ? paging : undefined,
+      sized?.criteria.groupBy === groupByField.id ? sized : undefined,
     );
   }, [
     board,

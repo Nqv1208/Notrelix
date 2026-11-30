@@ -164,7 +164,7 @@ export function Row({
       })}
     >
       <View style={{ flex: centered ? 0 : 1, gap: 2 }}>
-        <Text variant="subheading" tone={tone}>
+        <Text variant="subheading" tone={tone} numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
@@ -178,7 +178,8 @@ export function Row({
           {value}
         </Text>
       ) : null}
-      {trailing}
+      {/* A trailing pill keeps its width; the text column gives way, so every row is two lines. */}
+      {trailing ? <View style={{ flexShrink: 0 }}>{trailing}</View> : null}
       {chevron && onPress && !centered ? (
         <Icon name="ChevronRight" size={18} tone="meta" />
       ) : null}
