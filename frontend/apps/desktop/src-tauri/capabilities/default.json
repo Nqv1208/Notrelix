@@ -1,7 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Minimal capability for the main window: Tauri core defaults only.",
+  "description": "Main window: Tauri core defaults plus the app's own typed commands. No plugin command is exposed to the page.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "allow-app-info",
+    "allow-vault-read",
+    "allow-vault-write",
+    "allow-vault-clear",
+    "allow-open-external"
+  ]
 }

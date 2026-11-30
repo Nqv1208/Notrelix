@@ -64,7 +64,7 @@ public static class RequiredMfaEnrollmentEndpoints
         ICookieService cookieService)
     {
         httpContext.Response.Headers.CacheControl = "no-store";
-        var mobile = NativeClientRequest.IsMobile(httpContext.Request);
+        var mobile = NativeClientRequest.IsNative(httpContext.Request);
         var useCookie = !mobile && string.IsNullOrWhiteSpace(request.EnrollmentToken);
         var token = useCookie ? cookieService.GetMfaChallengeCookie() : request.EnrollmentToken;
         if (string.IsNullOrWhiteSpace(token))

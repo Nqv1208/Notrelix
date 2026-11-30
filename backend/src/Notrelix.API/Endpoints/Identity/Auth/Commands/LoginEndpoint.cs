@@ -36,7 +36,7 @@ public static class LoginEndpoint
 
         if (result.Succeeded && result.Data is { MfaRequired: false, AccessToken: not null } auth)
         {
-            if (!NativeClientRequest.IsMobile(httpContext.Request))
+            if (!NativeClientRequest.IsNative(httpContext.Request))
             {
                 cookieService.SetTokenCookie(auth.AccessToken, auth.RefreshToken!);
             }

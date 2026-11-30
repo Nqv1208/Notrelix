@@ -22,7 +22,7 @@ import {
 import {
   createRefreshExecutor,
   createRevokeExecutor,
-} from "../session/session-http";
+} from "../session/session-store";
 
 export interface MobileRuntimeFactories {
   clock?: ClockPort;

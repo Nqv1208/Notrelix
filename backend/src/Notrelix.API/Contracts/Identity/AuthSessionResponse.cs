@@ -6,7 +6,7 @@ namespace Notrelix.API.Contracts.Identity;
 /// Browser-facing result of a credential step (register, login, MFA completion,
 /// refresh). For a browser, session tokens are delivered only as httpOnly cookies and are
 /// deliberately not part of this body (D10): a script can never read them. A native client that
-/// sends <c>X-Notrelix-Client: mobile</c> gets no cookies instead and reads the four token fields
+/// sends <c>X-Notrelix-Client: mobile or desktop</c> gets no cookies instead and reads the four token fields
 /// below, which are omitted from every browser answer.
 /// When <see cref="MfaRequired"/> is true no session exists yet and the client
 /// must submit <see cref="MfaChallengeToken"/> with the code to the MFA verify

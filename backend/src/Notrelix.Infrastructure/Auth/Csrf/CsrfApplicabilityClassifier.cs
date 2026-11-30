@@ -34,7 +34,7 @@ public sealed class CsrfApplicabilityClassifier : ICsrfApplicabilityClassifier
         // A native client that asks for body tokens and sends no browser session cookie has nothing a
         // cross-site page could ride on (sign-in, MFA, refresh). The header alone is not enough: a request
         // that also carries session cookies is a browser request and stays inside the gate.
-        return !(NativeClientRequest.IsMobile(request) && !NativeClientRequest.CarriesSessionCookie(request));
+        return !(NativeClientRequest.IsNative(request) && !NativeClientRequest.CarriesSessionCookie(request));
     }
 
     private static bool IsUnsafeMethod(string method) =>

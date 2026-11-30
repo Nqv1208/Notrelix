@@ -12,6 +12,8 @@
     "clean": "rm -rf node_modules src-tauri/target"
   },
   "dependencies": {
+    "@notrelix/contracts": "workspace:*",
+    "@notrelix/platform": "workspace:*",
     "@tauri-apps/api": "2.13.0"
   },
   "devDependencies": {

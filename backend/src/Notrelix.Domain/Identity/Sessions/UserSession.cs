@@ -12,7 +12,7 @@ public sealed class UserSession : AggregateRoot
     public SessionStatus Status { get; private set; }
     public string? IpAddress { get; private set; }
     public string? UserAgent { get; private set; }
-    /// <summary>Which kind of client holds the session: <see cref="SessionClientKinds.Web"/> or <see cref="SessionClientKinds.Mobile"/>.</summary>
+    /// <summary>Which kind of client holds the session: <see cref="SessionClientKinds.Web"/>, <see cref="SessionClientKinds.Mobile"/> or <see cref="SessionClientKinds.Desktop"/>.</summary>
     public string ClientKind { get; private set; } = SessionClientKinds.Web;
     /// <summary>Name the native app gave its device (already sanitized and capped); null for a web session.</summary>
     public string? DeviceName { get; private set; }

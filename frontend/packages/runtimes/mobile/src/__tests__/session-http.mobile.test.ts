@@ -3,7 +3,7 @@ import {
   createRefreshExecutor,
   createRevokeExecutor,
   toSessionTokens,
-} from "../session/session-http";
+} from "../session/session-store";
 import {
   bindAppLifecycle,
   bindRealtimeToSession,

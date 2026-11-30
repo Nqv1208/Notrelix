@@ -3388,7 +3388,7 @@ export interface paths {
         put?: never;
         /**
          * Refresh the access token
-         * @description A browser sends no body: the refresh token is the httpOnly cookie and the new tokens are cookies. A native client sends X-Notrelix-Client: mobile and the refresh token in the body, and gets the rotated tokens in the body with no cookie. A refresh token that was already rotated is refused and, outside the grace window, ends the session.
+         * @description A browser sends no body: the refresh token is the httpOnly cookie and the new tokens are cookies. A native client sends X-Notrelix-Client: mobile or desktop and the refresh token in the body, and gets the rotated tokens in the body with no cookie. A refresh token that was already rotated is refused and, outside the grace window, ends the session.
          */
         post: operations["Identity.Auth.RefreshToken"];
         delete?: never;
@@ -3539,7 +3539,7 @@ export interface paths {
         put?: never;
         /**
          * Logout and revoke refresh token
-         * @description A browser sends no body. A native client sends X-Notrelix-Client: mobile with its bearer access token and, optionally, its refresh token in the body; the session either names is ended and no cookie is touched.
+         * @description A browser sends no body. A native client sends X-Notrelix-Client: mobile or desktop with its bearer access token and, optionally, its refresh token in the body; the session either names is ended and no cookie is touched.
          */
         post: operations["Identity.Auth.Logout"];
         delete?: never;

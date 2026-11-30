@@ -1,7 +1,9 @@
+using Notrelix.Domain.Identity.Sessions;
+
 namespace Notrelix.Infrastructure.Auth;
 
 /// <summary>
-/// Reads the headers a native (mobile) client sends to ask for token transport in the body instead of
+/// Reads the headers a native (mobile or desktop) client sends to ask for token transport in the body instead of
 /// cookies. The header only selects the transport; it never grants anything (a request that relies on
 /// cookies is still CSRF-checked, see <c>CsrfApplicabilityClassifier</c>).
 /// </summary>
@@ -9,11 +11,18 @@ public static class NativeClientRequest
 {
     public const string ClientHeader = "X-Notrelix-Client";
     public const string DeviceHeader = "X-Notrelix-Device";
-    public const string MobileValue = "mobile";
     public const int DeviceNameMaxLength = 64;
 
-    public static bool IsMobile(HttpRequest request) =>
-        string.Equals(request.Headers[ClientHeader].ToString().Trim(), MobileValue, StringComparison.OrdinalIgnoreCase);
+    /// <summary>The session client kind the header names (<c>mobile</c> or <c>desktop</c>), or null for a browser or an unknown value.</summary>
+    public static string? Kind(HttpRequest request)
+    {
+        var value = request.Headers[ClientHeader].ToString().Trim();
+        if (string.Equals(value, SessionClientKinds.Mobile, StringComparison.OrdinalIgnoreCase)) return SessionClientKinds.Mobile;
+        if (string.Equals(value, SessionClientKinds.Desktop, StringComparison.OrdinalIgnoreCase)) return SessionClientKinds.Desktop;
+        return null;
+    }
+
+    public static bool IsNative(HttpRequest request) => Kind(request) is not null;
 
     /// <summary>True when the request carries a browser session credential the browser would attach by itself.</summary>
     public static bool CarriesSessionCookie(HttpRequest request) =>

@@ -29,7 +29,7 @@ public static class CompleteMfaChallengeEndpoint
         ICookieService cookieService)
     {
         // A native client has no challenge cookie (only the OAuth redirect sets one), so it never reads or clears it.
-        var mobile = NativeClientRequest.IsMobile(httpContext.Request);
+        var mobile = NativeClientRequest.IsNative(httpContext.Request);
         var useCookie = !mobile && string.IsNullOrWhiteSpace(request.ChallengeToken);
         var challengeToken = useCookie ? cookieService.GetMfaChallengeCookie() : request.ChallengeToken;
 
