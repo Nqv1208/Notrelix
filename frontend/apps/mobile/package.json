@@ -22,6 +22,7 @@
     "@notrelix/features-account": "workspace:*",
     "@notrelix/features-auth": "workspace:*",
     "@notrelix/features-notifications": "workspace:*",
+    "@notrelix/features-workspace": "workspace:*",
     "@notrelix/query": "workspace:*",
     "@notrelix/runtime-mobile": "workspace:*",
     "@notrelix/ui-mobile": "workspace:*",
