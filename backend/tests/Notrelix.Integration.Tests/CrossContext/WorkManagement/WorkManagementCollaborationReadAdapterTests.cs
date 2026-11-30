@@ -99,6 +99,34 @@ public class WorkManagementCollaborationReadAdapterTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetCountsAsync_CountsRepliesAndResolvedThreads_L28()
+    {
+        var tenant = new FakeCurrentTenantContext();
+        tenant.SetSystem();
+        await using var context = _db.CreateOwnerContext(tenant);
+        var now = DateTimeOffset.UtcNow;
+
+        var item = Guid.NewGuid();
+        var open = Comment.Create(AccountId, WorkspaceId, BoardItemRef(item), JsonContent("open"), AccountId, now);
+        var resolved = Comment.Create(AccountId, WorkspaceId, BoardItemRef(item), JsonContent("resolved"), AccountId, now);
+        resolved.Resolve(AccountId, now);
+        var reply = Comment.CreateReply(
+            AccountId, WorkspaceId, BoardItemRef(item), JsonContent("reply"), AccountId, now,
+            ParentCommentContext.Create(AccountId, WorkspaceId, open.Id, open.Target));
+        var deletedReply = Comment.CreateReply(
+            AccountId, WorkspaceId, BoardItemRef(item), JsonContent("deleted reply"), AccountId, now,
+            ParentCommentContext.Create(AccountId, WorkspaceId, open.Id, open.Target));
+        deletedReply.Delete(AccountId, now, "cleanup");
+        context.Comments.AddRange(open, resolved, reply, deletedReply);
+        await context.SaveChangesAsync();
+
+        var sut = new WorkManagementCollaborationReadAdapter(new Notrelix.Infrastructure.CrossContext.Collaboration.ResourceSummary.PostgresCollaborationResourceSummary(context, new FakeCurrentRequestContext()), new Notrelix.Infrastructure.CrossContext.Collaboration.Watchers.PostgresResourceFollowers(context));
+        var counts = await sut.GetCountsAsync([item], CancellationToken.None);
+
+        counts[item].CommentCount.Should().Be(3, "L28: live comments count, replies and resolved threads included, deleted ones not");
+    }
+
+    [Fact]
     public async Task GetCountsAsync_IgnoresCommentsOnOtherResourceKinds()
     {
         var tenant = new FakeCurrentTenantContext();
