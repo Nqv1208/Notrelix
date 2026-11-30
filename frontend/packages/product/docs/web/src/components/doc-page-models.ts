@@ -233,6 +233,8 @@ export interface DocCommentView {
   readonly active?: boolean;
   readonly body: string;
   readonly when: string;
+  /** When it was written (ISO), for the "read up to here" line (UC-COL-G14). */
+  readonly at?: string;
   /** The thread was marked resolved; its text is no longer highlighted. */
   readonly resolved?: boolean;
   /** The viewer wrote it (only the author is offered Delete). */

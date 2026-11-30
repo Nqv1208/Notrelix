@@ -7,11 +7,14 @@ import type { DocsApiClient, PageApiEndpoints } from "./page.api";
  */
 export interface PageReadState {
   readonly lastReadCommentId: string | null;
+  /** When the comment read up to was written; the "read up to here" line sits after it. */
+  readonly lastReadAt: string | null;
   readonly unreadCount: number;
 }
 
 interface ReadStateWire {
   lastReadCommentId?: string | null;
+  lastReadAt?: string | null;
   unreadCount?: number;
 }
 
@@ -27,6 +30,7 @@ export function createPageReadStateApi(
       );
       return {
         lastReadCommentId: dto?.lastReadCommentId ?? null,
+        lastReadAt: dto?.lastReadAt ?? null,
         unreadCount: Math.max(0, dto?.unreadCount ?? 0),
       };
     },

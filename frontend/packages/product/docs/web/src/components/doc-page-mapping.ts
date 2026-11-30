@@ -325,6 +325,7 @@ export function toCommentViews(
           }
         : {}),
       body: text,
+      at: comment.createdAt,
       when:
         day === "today"
           ? copy.comments.today
