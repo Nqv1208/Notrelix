@@ -7,5 +7,5 @@ import { useSession } from "../src/session/use-session";
 export default function BootstrapRoute() {
   const route = routeForSession(useSession());
   if (route === "bootstrap") return <LoadingScreen label="Đang mở Notrelix" />;
-  return <Redirect href={route === "app" ? "/workspaces" : "/sign-in"} />;
+  return <Redirect href={route === "app" ? "/home" : "/sign-in"} />;
 }

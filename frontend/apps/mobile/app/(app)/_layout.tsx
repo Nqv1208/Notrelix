@@ -1,12 +1,7 @@
-import { Redirect, Stack } from "expo-router";
-import { LoadingScreen } from "../../src/session/loading-screen";
-import { routeForSession } from "../../src/session/session-gate";
-import { useSession } from "../../src/session/use-session";
+import { devicePreferences } from "../../src/shell/device-preferences";
+import { ShellFrame } from "../../src/shell/shell-frame";
 
-/** Everything behind the sign-in: a signed-out person (or one whose session expired) goes back to it. */
+/** Everything behind the sign-in; a signed-out person is sent to it. */
 export default function AppLayout() {
-  const route = routeForSession(useSession());
-  if (route === "bootstrap") return <LoadingScreen label="Đang mở Notrelix" />;
-  if (route === "auth") return <Redirect href="/sign-in" />;
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <ShellFrame preferences={devicePreferences} />;
 }

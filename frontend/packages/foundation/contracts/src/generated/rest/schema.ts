@@ -11103,6 +11103,7 @@ export interface components {
             workspaceId?: string;
             /** Format: int32 */
             unread?: number;
+            hasMention?: boolean;
         };
         "Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationPreferenceRowDto": {
             type?: string | null;

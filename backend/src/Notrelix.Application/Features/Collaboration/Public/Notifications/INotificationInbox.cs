@@ -1,7 +1,7 @@
 namespace Notrelix.Application.Features.Collaboration.Public.Notifications;
 
-/// <summary>Unread notifications one person holds in one Workspace.</summary>
-public sealed record InboxUnreadByWorkspace(Guid WorkspaceId, int Unread);
+/// <summary>Unread notifications one person holds in one Workspace, and whether one of them is a mention.</summary>
+public sealed record InboxUnreadByWorkspace(Guid WorkspaceId, int Unread, bool HasMention = false);
 
 /// <summary>One unread mention notification addressed to the reader.</summary>
 public sealed record UnreadMentionNotification(

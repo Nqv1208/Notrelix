@@ -27,17 +27,30 @@ public sealed class PostgresNotificationInbox : INotificationInbox
         Guid userId, CancellationToken cancellationToken)
     {
         var now = _clock.UtcNow;
-        return await _context.NotificationRecipients
+        var unread = _context.NotificationRecipients
             .AsNoTracking()
             .Where(r => r.RecipientUserId == userId
                         && r.ReadAt == null
                         && r.ArchivedAt == null
                         && r.DismissedAt == null
                         && r.DoneAt == null
-                        && (r.SnoozedUntil == null || r.SnoozedUntil <= now))
+                        && (r.SnoozedUntil == null || r.SnoozedUntil <= now));
+        var counts = await unread
             .GroupBy(r => r.WorkspaceId)
-            .Select(g => new InboxUnreadByWorkspace(g.Key, g.Count()))
+            .Select(g => new { WorkspaceId = g.Key, Unread = g.Count() })
             .ToListAsync(cancellationToken);
+        var mentioned = await (
+                from recipient in unread
+                join item in _context.NotificationItems.AsNoTracking() on recipient.NotificationId equals item.Id
+                where item.NotificationType == NotificationTypes.MentionProducedType
+                      && item.Status == NotificationItemStatus.Active
+                      && item.DeletedAt == null
+                select recipient.WorkspaceId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return counts
+            .Select(c => new InboxUnreadByWorkspace(c.WorkspaceId, c.Unread, mentioned.Contains(c.WorkspaceId)))
+            .ToList();
     }
 
     public async Task<IReadOnlyList<UnreadMentionNotification>> RecentUnreadMentionsAsync(

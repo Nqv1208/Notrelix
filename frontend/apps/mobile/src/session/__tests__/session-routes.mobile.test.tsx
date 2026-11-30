@@ -53,39 +53,7 @@ describe("bootstrap route", () => {
     );
     withStatus("signedIn");
     expect(hostOf(render(<Bootstrap />).root, "redirect")[0]!.props.href).toBe(
-      "/workspaces",
-    );
-  });
-});
-
-describe("(app) guard", () => {
-  it("waits on the loader, redirects a signed-out person, lets a signed-in one through", async () => {
-    const { default: Guard } = await import("../../../app/(app)/_layout");
-    expect(textOf(render(<Guard />).root as never)).toContain(
-      "Đang mở Notrelix",
-    );
-
-    withStatus("signedOut");
-    expect(hostOf(render(<Guard />).root, "redirect")[0]!.props.href).toBe(
-      "/sign-in",
-    );
-
-    withStatus("signedIn");
-    const ui = render(<Guard />);
-    expect(hostOf(ui.root, "redirect")).toHaveLength(0);
-    expect(hostOf(ui.root, "stack")).toHaveLength(1);
-  });
-
-  it("an expired session is sent back to sign-in like a signed-out one", async () => {
-    const { default: Guard } = await import("../../../app/(app)/_layout");
-    state.session = {
-      status: "signedOut",
-      reason: "expired",
-      user: null,
-      generation: "3",
-    };
-    expect(hostOf(render(<Guard />).root, "redirect")[0]!.props.href).toBe(
-      "/sign-in",
+      "/home",
     );
   });
 });

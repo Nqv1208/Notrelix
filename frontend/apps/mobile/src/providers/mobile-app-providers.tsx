@@ -14,6 +14,9 @@ import {
 } from "@notrelix/runtime-mobile";
 import { env } from "../config/env";
 import { fileFirstLaunch, secureVault } from "../session/native-session-ports";
+import { devicePreferences } from "../shell/device-preferences";
+import { effectivePreference } from "../shell/preferences-storage";
+import { TAB_BAR_HEIGHT } from "../shell/work-navigation";
 
 const fill = { flex: 1 } as const;
 
@@ -46,8 +49,10 @@ export function MobileAppProviders({ children }: { children: ReactNode }) {
   return (
     <GestureHandlerRootView style={fill}>
       <SafeAreaProvider>
-        <ThemeProvider>
-          <ToastProvider>
+        <ThemeProvider
+          initialPreference={effectivePreference(devicePreferences.read())}
+        >
+          <ToastProvider bottomOffset={TAB_BAR_HEIGHT}>
             <MobileApplicationServicesProvider services={services}>
               <QueryClientProvider client={services.queryClient}>
                 <MobileRuntimeProvider runtime={services.runtime}>

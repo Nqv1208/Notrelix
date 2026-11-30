@@ -27,7 +27,7 @@ public class GetInboxSummaryQueryHandler(
         {
             if (await IsActiveMemberAsync(count.WorkspaceId, userId, cancellationToken))
             {
-                perWorkspace.Add(new InboxWorkspaceUnreadDto(count.WorkspaceId, count.Unread));
+                perWorkspace.Add(new InboxWorkspaceUnreadDto(count.WorkspaceId, count.Unread, count.HasMention));
             }
         }
 
