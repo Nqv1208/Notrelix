@@ -1,4 +1,3 @@
-using Notrelix.Domain.Identity.Sessions;
 using Notrelix.Infrastructure.Auth;
 
 namespace Notrelix.Infrastructure.Identity.Services;
@@ -28,12 +27,10 @@ public class HttpClientMetadata : IClientMetadata
     }
 
     public string? ClientKind =>
-        _httpContextAccessor.HttpContext is { } context && NativeClientRequest.IsMobile(context.Request)
-            ? SessionClientKinds.Mobile
-            : null;
+        _httpContextAccessor.HttpContext is { } context ? NativeClientRequest.Kind(context.Request) : null;
 
     public string? DeviceName =>
-        _httpContextAccessor.HttpContext is { } context && NativeClientRequest.IsMobile(context.Request)
+        _httpContextAccessor.HttpContext is { } context && NativeClientRequest.IsNative(context.Request)
             ? NativeClientRequest.SanitizeDeviceName(context.Request.Headers[NativeClientRequest.DeviceHeader].ToString())
             : null;
 }

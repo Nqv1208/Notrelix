@@ -146,6 +146,12 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@notrelix/contracts':
+        specifier: workspace:*
+        version: link:../../packages/foundation/contracts
+      '@notrelix/platform':
+        specifier: workspace:*
+        version: link:../../packages/foundation/platform
       '@tauri-apps/api':
         specifier: 2.13.0
         version: 2.13.0
@@ -1204,6 +1210,9 @@ importers:
 
   packages/foundation/platform:
     dependencies:
+      '@notrelix/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@notrelix/kernel':
         specifier: workspace:*
         version: link:../kernel

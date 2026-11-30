@@ -33,7 +33,7 @@ Package count: 46
 
 | Relative path | Package | Layer | Freeze scope | Allowed internal imports | Verification-only internal imports |
 |:---|:---|:---|:---|:---|:---|
-| `apps/desktop` | `@notrelix/app-desktop` | `app` | `core-production` | _(none)_ | _(none)_ |
+| `apps/desktop` | `@notrelix/app-desktop` | `app` | `core-production` | `@notrelix/contracts`, `@notrelix/platform` | _(none)_ |
 | `apps/marketing` | `@notrelix/app-marketing` | `app` | `marketing-isolated` | `@notrelix/ui-tokens`, `@notrelix/ui-web`, `@notrelix/ui-icons` | _(none)_ |
 | `apps/mobile` | `@notrelix/app-mobile` | `app` | `core-production` | `@notrelix/runtime-mobile`, `@notrelix/query`, `@notrelix/features-auth`, `@notrelix/ui-mobile`, `@notrelix/ui-tokens`, `@notrelix/work-management-mobile`, `@notrelix/docs-mobile`, `@notrelix/automation-mobile` | _(none)_ |
 | `apps/operator` | `@notrelix/app-operator` | `app` | `core-production` | `@notrelix/contracts`, `@notrelix/ui-tokens`, `@notrelix/ui-web` | _(none)_ |

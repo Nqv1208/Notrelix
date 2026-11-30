@@ -112,10 +112,10 @@ public sealed class MobileTokenTransportHttpFlowTests : IAsyncLifetime
     private static HttpClient NoCookieClient(WebApplicationFactory<Program> factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
 
-    private static HttpRequestMessage Mobile(HttpMethod method, string path, object? body = null, string? bearer = null, string? device = null)
+    private static HttpRequestMessage Mobile(HttpMethod method, string path, object? body = null, string? bearer = null, string? device = null, string client = "mobile")
     {
         var request = new HttpRequestMessage(method, path);
-        request.Headers.Add("X-Notrelix-Client", "mobile");
+        request.Headers.Add("X-Notrelix-Client", client);
         if (device is not null) request.Headers.Add("X-Notrelix-Device", device);
         if (bearer is not null) request.Headers.Authorization = new("Bearer", bearer);
         if (body is not null) request.Content = JsonContent.Create(body);
@@ -165,6 +165,37 @@ public sealed class MobileTokenTransportHttpFlowTests : IAsyncLifetime
 
         (await MeAsync(client, access)).Should().Be(HttpStatusCode.OK, "the same validation as the cookie path, from the header");
         (await MeAsync(client, access + "x")).Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task DesktopSignIn_RecordsTheClientKind_AndAReplayedRefreshTokenEndsTheSession()
+    {
+        using var factory = CreateFactory();
+        using var client = NoCookieClient(factory);
+
+        var login = await client.SendAsync(Mobile(
+            HttpMethod.Post, "/api/v1/auth/login", new { email = AliceEmail, password = Password }, device: "Vinh's MacBook", client: "desktop"));
+        login.StatusCode.Should().Be(HttpStatusCode.OK, await login.Content.ReadAsStringAsync());
+        SetCookies(login).Should().BeEmpty();
+        var json = await JsonAsync(login);
+        var refresh = json.GetProperty("refreshToken").GetString()!;
+
+        await using (var context = CreateSystemContext())
+        {
+            var session = await context.Sessions.AsNoTracking().SingleAsync(s => s.UserId == _alice.Id);
+            session.ClientKind.Should().Be("desktop");
+            session.DeviceName.Should().Be("Vinh's MacBook");
+        }
+
+        var first = await client.SendAsync(Mobile(HttpMethod.Post, "/api/v1/auth/refresh", new { refreshToken = refresh }, client: "desktop"));
+        first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
+        var newRefresh = (await JsonAsync(first)).GetProperty("refreshToken").GetString()!;
+
+        await Task.Delay(TimeSpan.FromSeconds(11));
+        (await client.SendAsync(Mobile(HttpMethod.Post, "/api/v1/auth/refresh", new { refreshToken = refresh }, client: "desktop")))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await client.SendAsync(Mobile(HttpMethod.Post, "/api/v1/auth/refresh", new { refreshToken = newRefresh }, client: "desktop")))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized, "the replay ended the session for the holder too");
     }
 
     [Fact]

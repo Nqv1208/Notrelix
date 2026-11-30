@@ -290,7 +290,7 @@ Replay of a rotated/revoked refresh credential must fail according to security p
 
 Accepted policy (2026-10-30): a rotated refresh credential stays usable for 10 seconds so two tabs may refresh together or a lost response can be retried; the answer in that window is the new credential. A use after the window revokes every session of that chain. A session chain lives at most 90 days and at most 30 days idle; an Account policy may shorten both.
 
-A native client (decision 47) sends `X-Notrelix-Client: mobile`; it gets its access and refresh tokens in the response body and no cookie, and sends the refresh token in the request body. The rotation, the 10-second window and the replay rule are the same as for the web. The header only chooses the transport: a request that carries session cookies is still checked for CSRF. A session records its client kind (web or mobile) and, for mobile, the device name the app sent.
+A native client (decision 47) sends `X-Notrelix-Client: mobile`; it gets its access and refresh tokens in the response body and no cookie, and sends the refresh token in the request body. The rotation, the 10-second window and the replay rule are the same as for the web. The header only chooses the transport: a request that carries session cookies is still checked for CSRF. The desktop app sends `X-Notrelix-Client: desktop` and is treated exactly like mobile. A session records its client kind (web, mobile or desktop) and, for the native kinds, the device name the app sent.
 
 # 19. Session revocation
 

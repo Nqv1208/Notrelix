@@ -14,7 +14,7 @@ public static class LogoutEndpoint
             .ProducesProblems(StatusCodes.Status401Unauthorized)
             .WithTags("Identity.Auth")
             .WithSummary("Logout and revoke refresh token")
-            .WithDescription("A browser sends no body. A native client sends X-Notrelix-Client: mobile with its bearer access token and, optionally, its refresh token in the body; the session either names is ended and no cookie is touched.");
+            .WithDescription("A browser sends no body. A native client sends X-Notrelix-Client: mobile or desktop with its bearer access token and, optionally, its refresh token in the body; the session either names is ended and no cookie is touched.");
         return group;
     }
 
@@ -25,7 +25,7 @@ public static class LogoutEndpoint
         RefreshTokenRequest? request = null)
     {
         // A native client names its session by the bearer token it sent and, optionally, its refresh token in the body.
-        var mobile = NativeClientRequest.IsMobile(httpContext.Request);
+        var mobile = NativeClientRequest.IsNative(httpContext.Request);
         var refreshToken = (mobile ? request?.RefreshToken : httpContext.Request.Cookies["refreshToken"]) ?? string.Empty;
         var accessToken = mobile
             ? ReadBearer(httpContext.Request)

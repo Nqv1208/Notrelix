@@ -78,7 +78,7 @@ public class MobileTokenTransportTests
         }
     }
 
-    private static HttpRequestMessage Post(string path, object? body, bool mobile, string? cookie = null, string? bearer = null)
+    private static HttpRequestMessage Post(string path, object? body, bool mobile, string? cookie = null, string? bearer = null, string client = "mobile")
     {
         var request = new HttpRequestMessage(HttpMethod.Post, path);
         if (body is not null)
@@ -88,7 +88,7 @@ public class MobileTokenTransportTests
 
         if (mobile)
         {
-            request.Headers.Add(NativeClientRequest.ClientHeader, "mobile");
+            request.Headers.Add(NativeClientRequest.ClientHeader, client);
         }
 
         if (cookie is not null)
@@ -124,6 +124,45 @@ public class MobileTokenTransportTests
         body.GetProperty("refreshToken").GetString().Should().Be("refresh-1");
         body.GetProperty("accessTokenExpiresAt").GetDateTime().Should().Be(AccessExpiry);
         body.GetProperty("refreshTokenExpiresAt").GetDateTime().Should().Be(RefreshExpiry);
+    }
+
+    [Fact]
+    public async Task DesktopLogin_ReturnsTheTokensInTheBody_SetsNoCookie_AndNeedsNoCsrf()
+    {
+        await using var factory = new MobileFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.SendAsync(Post(LoginPath, new { email = "a@b.c", password = "x" }, mobile: true, client: "desktop"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        SetCookies(response).Should().BeEmpty();
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("refreshToken").GetString().Should().Be("refresh-1");
+    }
+
+    [Fact]
+    public async Task DesktopRefresh_ReadsTheBodyToken_AndSetsNoCookie()
+    {
+        await using var factory = new MobileFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.SendAsync(Post(RefreshPath, new { refreshToken = "desk-token" }, mobile: true, client: "Desktop"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        SetCookies(response).Should().BeEmpty();
+        factory.Refresh.Verify(
+            h => h.Handle(It.Is<RefreshTokenCommand>(c => c.RefreshToken == "desk-token"), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task UnknownClientKind_IsTreatedAsABrowser_AndRefusedWithoutCsrf()
+    {
+        await using var factory = new MobileFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.SendAsync(Post(LoginPath, new { email = "a@b.c", password = "x" }, mobile: true, client: "toaster"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
@@ -297,6 +336,8 @@ public class MobileTokenTransportTests
             "the CSRF cookie itself is not a session credential");
         classifier.IsBrowserCsrfApplicable(Request("mobile", cookie: "accessToken=a")).Should().BeTrue();
         classifier.IsBrowserCsrfApplicable(Request("mobile", cookie: "refreshToken=a")).Should().BeTrue();
+        classifier.IsBrowserCsrfApplicable(Request("desktop", cookie: null)).Should().BeFalse();
+        classifier.IsBrowserCsrfApplicable(Request("desktop", cookie: "refreshToken=a")).Should().BeTrue();
         classifier.IsBrowserCsrfApplicable(Request("web", cookie: null)).Should().BeTrue();
         classifier.IsBrowserCsrfApplicable(Request(null, cookie: null)).Should().BeTrue();
 

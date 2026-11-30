@@ -18,12 +18,12 @@ public static class IdentityResultExtensions
 
     /// <summary>
     /// Same as <see cref="ToSessionApiResult(Result{AuthResult})"/>, but a native client
-    /// (<c>X-Notrelix-Client: mobile</c>) gets the tokens in the body, uncached, because no cookie
+    /// (<c>X-Notrelix-Client: mobile or desktop</c>) gets the tokens in the body, uncached, because no cookie
     /// carries them. A browser answer is unchanged.
     /// </summary>
     public static IResult ToSessionApiResult(this Result<AuthResult> result, HttpContext httpContext)
     {
-        if (!NativeClientRequest.IsMobile(httpContext.Request) || !result.Succeeded || result.Data is null)
+        if (!NativeClientRequest.IsNative(httpContext.Request) || !result.Succeeded || result.Data is null)
         {
             return result.ToSessionApiResult();
         }
