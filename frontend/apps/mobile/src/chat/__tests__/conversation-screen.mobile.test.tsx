@@ -178,9 +178,9 @@ describe("ConversationScreen writes", () => {
     const input = field(view.root);
     await typeInto(input, "Chiều nay mình chốt nhé");
     const release = view.fake.hold();
-    await act(async () => {
-      (byLabel(view.root, "Gửi")[0]!.props.onPress as () => void)();
-    });
+    // The pending bubble comes from the mutation state, which TanStack announces on a timer; the held
+    // fake keeps the send unanswered, so waiting for that timer cannot skip the "sending" state.
+    await press(byLabel(view.root, "Gửi")[0]!);
     expect(allText(view.root)).toContain("Chiều nay mình chốt nhé");
     expect(allText(view.root)).toContain("Đang gửi…");
     release();
