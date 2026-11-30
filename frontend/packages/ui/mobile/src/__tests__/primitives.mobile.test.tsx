@@ -592,6 +592,22 @@ describe("EmptyState and ErrorState", () => {
     expect(onPress).toHaveBeenCalledOnce();
   });
 
+  it("EmptyState is text and one action only: no icon tile", () => {
+    const { root } = render(
+      <EmptyState title="Chưa có việc" description="Thêm việc đầu tiên" />,
+    );
+    const square = root.findAll(
+      (n) =>
+        typeof n.type === "string" &&
+        styleOf(n).width === 56 &&
+        styleOf(n).height === 56,
+    );
+    expect(square).toHaveLength(0);
+    expect(
+      root.findAll((n) => typeof n.type === "string" && n.type === "svg"),
+    ).toHaveLength(0);
+  });
+
   it("ErrorState is an alert with a retry", () => {
     const onRetry = vi.fn();
     const { root } = render(

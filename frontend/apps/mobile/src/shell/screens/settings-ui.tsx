@@ -120,7 +120,10 @@ export function SettingsGroup({
       ) : null}
       <View
         style={{
-          backgroundColor: theme.colors.panel,
+          // Raised and outlined: on the dark canvas the panel tone alone is nearly the page's own tone.
+          backgroundColor: theme.colors.raised,
+          borderColor: theme.colors.line,
+          borderWidth: theme.borderWidth.hairline,
           borderRadius: theme.radius.xl,
           overflow: "hidden",
         }}

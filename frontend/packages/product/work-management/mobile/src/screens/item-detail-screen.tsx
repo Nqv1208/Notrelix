@@ -197,12 +197,10 @@ export function ItemDetailScreen({
       forbidden: {
         title: copy.item.forbiddenTitle,
         description: copy.item.forbiddenHint,
-        icon: "Lock" as const,
       },
       "not-found": {
         title: copy.item.notFoundTitle,
         description: copy.item.notFoundHint,
-        icon: "FileQuestion" as const,
       },
     }[item.state as "forbidden" | "not-found"];
     return (
@@ -213,7 +211,6 @@ export function ItemDetailScreen({
             <EmptyState
               title={copyFor.title}
               description={copyFor.description}
-              icon={copyFor.icon}
               action={{ label: copy.item.back, onPress: onBack }}
             />
           </View>

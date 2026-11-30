@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { workspaceQueryKey } from "@notrelix/query";
 import { useShellPorts } from "./ports";
 import {
   fetchAccountId,
@@ -18,7 +19,14 @@ export const shellKeys = {
   accountId: (userId: string) => ["shell", "account-id", userId] as const,
   workspaces: ["shell", "workspaces"] as const,
   inboxSummary: ["shell", "inbox-summary"] as const,
-  myWork: (workspaceId: string) => ["shell", workspaceId, "my-work"] as const,
+  // Under the work feed's own key, so every row write that refreshes "Việc của tôi" refreshes the tab badge too.
+  myWork: (workspaceId: string) =>
+    workspaceQueryKey(
+      workspaceId,
+      "work-management",
+      "my-work-extended",
+      "badge",
+    ),
   members: (workspaceId: string) => ["shell", workspaceId, "members"] as const,
   spaces: (workspaceId: string) => ["shell", workspaceId, "spaces"] as const,
   role: (workspaceId: string) => ["shell", workspaceId, "my-role"] as const,

@@ -57,7 +57,7 @@ export function MobileDocumentStatusView({
   if (status.kind === "forbidden") {
     return (
       <View style={base} accessibilityRole="alert">
-        <EmptyState icon="Lock" title={labels.noAccess} />
+        <EmptyState title={labels.noAccess} />
       </View>
     );
   }
