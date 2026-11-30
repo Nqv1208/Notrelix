@@ -82,7 +82,8 @@ public sealed class ProductionGraphTests : IAsyncLifetime
 
         services.GetRequiredService<IMessageDeduplicationStore>().Should().BeOfType<MessageDeduplicationStore>();
         services.GetRequiredService<IEmailOutboxWriter>().Should().NotBeNull();
-        services.GetRequiredService<IEmailService>().Should().BeOfType<SmtpEmailService>();
+        services.GetRequiredService<IEmailService>().Should().BeOfType<BrandedEmailService>()
+            .Which.Inner.Should().BeOfType<SmtpEmailService>();
         services.GetRequiredService<IStorageService>().Should().BeOfType<LocalStorageProvider>();
 
         // Billing owns the subscription decision behind a producer-owned

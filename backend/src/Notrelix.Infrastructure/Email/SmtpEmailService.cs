@@ -15,9 +15,14 @@ namespace Notrelix.Infrastructure.Email
             {
                 From = new MailAddress(_options.FromEmail, _options.FromName),
                 Subject = request.Subject,
-                Body = request.BodyText ?? request.BodyHtml,
+                Body = request.BodyHtml,
                 IsBodyHtml = true
             };
+            if (!string.IsNullOrWhiteSpace(request.BodyText))
+            {
+                message.AlternateViews.Add(
+                    AlternateView.CreateAlternateViewFromString(request.BodyText, null, "text/plain"));
+            }
             message.To.Add(request.RecipientEmail);
             message.Headers.Add(
                 "Message-ID",

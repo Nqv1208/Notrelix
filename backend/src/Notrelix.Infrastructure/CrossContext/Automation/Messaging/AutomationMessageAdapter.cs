@@ -1,4 +1,3 @@
-using System.Net;
 using Notrelix.Application.Features.Automation.Ports;
 using Notrelix.Application.Features.Identity.Public.Queries;
 using Notrelix.Domain.Collaboration.Preferences;
@@ -41,7 +40,7 @@ public sealed class AutomationMessageAdapter(
                 RecipientEmail: email,
                 RecipientName: null,
                 Subject: subject,
-                BodyHtml: $"<p>{WebUtility.HtmlEncode(text)}</p>",
+                BodyHtml: EmailBlocks.Heading(subject) + EmailBlocks.Paragraph(text),
                 BodyText: text,
                 WorkspaceId: workspaceId,
                 RecipientUserId: recipientUserId,

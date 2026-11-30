@@ -50,7 +50,7 @@ public class ChatDigestMessageTests
         email.Subject.Should().Be("You missed 3 chat messages");
         email.BodyText.Should().Contain("#general").And.Contain("#design").And.Contain("Direct message").And.Contain("https://app.test/settings");
         email.BodyText.Should().NotContain("more");
-        email.BodyHtml.Should().Contain("<li>").And.Contain("href=\"https://app.test/workspaces/w/chat/s\"");
+        email.BodyHtml.Should().Contain("#general").And.Contain("href=\"https://app.test/workspaces/w/chat/s\"");
     }
 
     [Fact]

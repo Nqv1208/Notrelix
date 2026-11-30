@@ -1,5 +1,5 @@
-using System.Net;
 using Notrelix.Application.Events.Identity;
+using Notrelix.Infrastructure.Configuration;
 
 namespace Notrelix.Infrastructure.Messaging.Consumers.Identity.RegistrationCompleted;
 
@@ -7,13 +7,16 @@ namespace Notrelix.Infrastructure.Messaging.Consumers.Identity.RegistrationCompl
 public sealed class SendWelcomeEmailConsumer : IConsumer<IdentityRegistrationCompletedIntegrationEventV1>
 {
     private readonly IEmailOutboxWriter _emailOutboxWriter;
+    private readonly IOptions<FrontendOptions> _frontend;
     private readonly ILogger<SendWelcomeEmailConsumer> _logger;
 
     public SendWelcomeEmailConsumer(
         IEmailOutboxWriter emailOutboxWriter,
+        IOptions<FrontendOptions> frontend,
         ILogger<SendWelcomeEmailConsumer> logger)
     {
         _emailOutboxWriter = emailOutboxWriter;
+        _frontend = frontend;
         _logger = logger;
     }
 
@@ -25,7 +28,7 @@ public sealed class SendWelcomeEmailConsumer : IConsumer<IdentityRegistrationCom
         var displayName = string.IsNullOrWhiteSpace(msg.DisplayName)
             ? msg.Email
             : msg.DisplayName.Trim();
-        var safeDisplayName = WebUtility.HtmlEncode(displayName);
+        var appUrl = _frontend.Value.AppBaseUrl.ToString().TrimEnd('/') + "/";
 
         await _emailOutboxWriter.QueueRenderedEmailAsync(
             new QueueRenderedEmailRequest(
@@ -33,13 +36,8 @@ public sealed class SendWelcomeEmailConsumer : IConsumer<IdentityRegistrationCom
                 RecipientEmail: msg.Email,
                 RecipientName: displayName,
                 Subject: "Welcome to Notrelix!",
-                BodyHtml: $"""
-                    <p>Hi {safeDisplayName},</p>
-                    <p>Welcome to Notrelix! We're excited to have you on board.</p>
-                    <p>Get started by exploring our features and creating your first project.</p>
-                    <p>Best regards,<br/>The Notrelix Team</p>
-                    """,
-                BodyText: null,
+                BodyHtml: EmailTemplateService.Welcome(displayName, appUrl),
+                BodyText: $"Welcome to Notrelix! Open it here: {appUrl}",
                 WorkspaceId: null,
                 RecipientUserId: msg.UserId,
                 SourceContext: "identity",
