@@ -414,7 +414,7 @@ function ColumnHead({
   return (
     <div
       role="columnheader"
-      className="sticky top-0 z-[2] flex min-w-0 items-center gap-2 border-b border-border bg-doc-page pt-4 pb-2.5 text-compact text-meta-foreground"
+      className="sticky top-0 z-sticky flex min-w-0 items-center gap-2 border-b border-border bg-doc-page pt-4 pb-2.5 text-compact text-meta-foreground"
     >
       <b className="font-semibold whitespace-nowrap text-foreground">
         {fillDocCopy(c.column, { n: version.number })}
