@@ -95,6 +95,13 @@ export interface ChannelChoice {
 export interface NotificationPreferenceSet {
   version: number;
   rows: Record<NotificationEvent, ChannelChoice>;
+  /** Daily quiet hours (UC-COL-G13): "HH:mm" in the profile time zone. */
+  quietHours: {
+    enabled: boolean;
+    from: string;
+    to: string;
+    days: "weekdays" | "every-day";
+  };
 }
 
 /** The value of a cell nobody changed: in-app on everywhere, email on for four types. */
@@ -109,6 +116,7 @@ const defaultNotificationSet = (): NotificationPreferenceSet => ({
     invitation: { inApp: true, email: true },
     digest: { inApp: true, email: false },
   },
+  quietHours: { enabled: false, from: "21:00", to: "07:00", days: "weekdays" },
 });
 
 const defaultPreferences = (): AccountPreferences => ({

@@ -49,6 +49,7 @@ public sealed class NotificationEmailComposerTests
     private NotificationEmailComposer Composer() => new(
         _context, _actors.Object, _identity.Object, _addresses.Object,
         Microsoft.Extensions.Options.Options.Create(new FrontendOptions { AppBaseUrl = new Uri("https://app.test/") }),
+        new NotificationQuietHoursGate(_context, _identity.Object),
         NullLogger<NotificationEmailComposer>.Instance);
 
     private Task<NotificationEmailRunResult> Run() => Composer().RunAsync(200, MaxAge, Now, CancellationToken.None);
@@ -170,6 +171,27 @@ public sealed class NotificationEmailComposerTests
         Assert.Equal(1, result.Settled);
         Assert.True(await Settled(bad.Id));
         Assert.True(await Settled(good.Id));
+    }
+
+    [Fact]
+    public async Task InsideQuietHours_TheEmailWaits_AndGoesWhenTheWindowEnds_UCCOLG13()
+    {
+        // 03:40 UTC is 10:40 in Hanoi; a 10:00-11:00 window every day holds the mail until 11:00.
+        _identity.Setup(i => i.FindTimezonesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string> { [Ha] = "Asia/Ho_Chi_Minh" });
+        _context.NotificationPreferenceSets.Add(NotificationPreferenceSet.Create(
+            Ha, [], Now, new NotificationQuietHours(true, new TimeOnly(10, 0), new TimeOnly(11, 0), NotificationQuietHours.EveryDay))!);
+        await _context.SaveChangesAsync();
+        var row = await Notify(Ha);
+
+        var held = await Run();
+        Assert.Equal(0, held.Looked);
+        Assert.Empty(await Mails());
+        Assert.False(await Settled(row.Id));
+
+        var after = await Composer().RunAsync(200, MaxAge, Now.AddMinutes(25), CancellationToken.None);
+        Assert.Equal(1, after.Queued);
+        Assert.Single(await Mails());
     }
 
     private static ApplicationDbContext CreateContext()

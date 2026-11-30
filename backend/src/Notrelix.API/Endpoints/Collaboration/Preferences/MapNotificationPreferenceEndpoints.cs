@@ -1,3 +1,4 @@
+using System.Globalization;
 using Notrelix.API.Contracts.Collaboration.Preferences.Requests;
 using Notrelix.API.Extensions;
 using Notrelix.Application.Features.Collaboration.Preferences.Commands.UpdateNotificationPreferences;
@@ -30,17 +31,28 @@ public static class MapNotificationPreferenceEndpoints
             {
                 if (body.ExpectedVersion is not { } expectedVersion)
                     return EndpointExtensions.InvalidInput("expectedVersion is required.");
-                if (body.Rows is null)
-                    return EndpointExtensions.InvalidInput("rows is required.");
+                if (body.Rows is null && body.QuietHours is null)
+                    return EndpointExtensions.InvalidInput("rows or quietHours is required.");
 
-                var rows = body.Rows
+                NotificationQuietHoursChange? quietHours = null;
+                if (body.QuietHours is { } quiet)
+                {
+                    if (quiet.Enabled is not { } enabled
+                        || !TimeOnly.TryParseExact(quiet.From, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var from)
+                        || !TimeOnly.TryParseExact(quiet.To, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var to)
+                        || string.IsNullOrWhiteSpace(quiet.Days))
+                        return EndpointExtensions.InvalidInput("quietHours needs enabled, from and to as HH:mm, and days.");
+                    quietHours = new NotificationQuietHoursChange(enabled, from, to, quiet.Days);
+                }
+
+                var rows = (body.Rows ?? [])
                     .Select(row => new NotificationPreferenceRowChange(row.Type, row.InApp, row.Email))
                     .ToList();
-                return (await sender.Send(new UpdateNotificationPreferencesCommand(expectedVersion, rows))).ToApiResult();
+                return (await sender.Send(new UpdateNotificationPreferencesCommand(expectedVersion, rows, quietHours))).ToApiResult();
             })
             .WithName("Collaboration.Preferences.UpdateNotificationPreferences")
             .WithSummary("Change the caller's notification preferences (every workspace)")
-            .WithDescription("Partial and all-or-nothing: only the named channels of the named types change. Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.")
+            .WithDescription("Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.")
             .Produces<NotificationPreferencesDto>(StatusCodes.Status200OK, "application/json")
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status412PreconditionFailed);
 

@@ -8,7 +8,8 @@
  *
  * Operations with canonical contracts:
  *   notifications.preferences.get/update — GET/PATCH /profile/notification-preferences
- *                                           (Collaboration.Preferences.*, workspace-scoped, expected version)
+ *                                           (Collaboration.Preferences.*, workspace-scoped, expected version,
+ *                                           daily quiet hours UC-COL-G13)
  *
  * Operations with CONTRACT-BLOCKED gaps:
  *   [CTR-GAP-NTF-UNREAD]    — no dedicated unread-count endpoint
@@ -35,8 +36,11 @@ function preferencesBody(
   return {
     version: set.version,
     rows: NOTIFICATION_EVENTS.map((type) => ({ type, ...set.rows[type] })),
+    quietHours: { ...set.quietHours },
   };
 }
+
+const QUIET_TIME = /^([01]\d|2[0-3]):(00|15|30|45)$/;
 
 /** The app's own `Notification` type: the contract has none (gap register). */
 type NotificationDtoApi = MockNotificationRecord;
@@ -109,6 +113,12 @@ export const notificationsOperations = [
     {
       expectedVersion?: number;
       rows?: { type?: string; inApp?: boolean; email?: boolean }[];
+      quietHours?: {
+        enabled?: boolean;
+        from?: string;
+        to?: string;
+        days?: string;
+      };
     }
   >({
     id: "notifications.preferences.update",
@@ -126,6 +136,20 @@ export const notificationsOperations = [
         if (!NOTIFICATION_EVENTS.includes(row.type as NotificationEvent))
           errors[`rows.${index}.type`] = ["Unknown notification type."];
       });
+      const quiet = body?.quietHours;
+      if (
+        quiet &&
+        (typeof quiet.enabled !== "boolean" ||
+          !QUIET_TIME.test(quiet.from ?? "") ||
+          !QUIET_TIME.test(quiet.to ?? "") ||
+          quiet.from === quiet.to ||
+          (quiet.days !== "weekdays" && quiet.days !== "every-day"))
+      )
+        errors.quietHours = [
+          "Quiet hours start and end on a quarter hour, are not the same time, and apply on weekdays or every-day.",
+        ];
+      if (rows.length === 0 && !quiet)
+        errors.rows = ["Provide at least one row, or quiet hours."];
       if (typeof body?.expectedVersion !== "number")
         errors.expectedVersion = [
           "Quote the version the choices were read at.",
@@ -151,6 +175,24 @@ export const notificationsOperations = [
             current[channel] = next;
             changed = true;
           }
+        }
+      }
+      if (quiet) {
+        const next = {
+          enabled: quiet.enabled as boolean,
+          from: quiet.from as string,
+          to: quiet.to as string,
+          days: quiet.days as "weekdays" | "every-day",
+        };
+        const before = set.quietHours;
+        if (
+          before.enabled !== next.enabled ||
+          before.from !== next.from ||
+          before.to !== next.to ||
+          before.days !== next.days
+        ) {
+          set.quietHours = next;
+          changed = true;
         }
       }
       // An unchanged save is a no-op that keeps the version.

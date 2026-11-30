@@ -472,6 +472,11 @@ a repeated pass add nothing; a Guest (no address) gets none. It runs under the s
 | `MaxItems` | `10` | Lines listed before "and N more". Range 1 to 50. |
 | `BatchSize` | `200` | People looked at per query. Range 1 to 5000. |
 
+Quiet hours (UC-COL-G13) hold both jobs above for a person who turned them on: a notification email is left unsettled and a digest is
+skipped while the person is inside their window, read in their profile time zone (UTC when unset); the first pass after the window sends
+them. A window over midnight belongs to the day it starts. In-app notifications are never held. A notification email still older than
+`MaxAge` when the window ends is settled without mail, so keep `MaxAge` longer than the longest window (the default 24 hours is).
+
 The chat search (UC-CHT-H07) reads `Search` (`RateLimiting:Chat:Search`, default 30 per minute per person and 300 per minute per Workspace). It has no other options: it reads the live message table, with no index and no worker.
 
 `Workspaces:Spaces:Purge` (Infrastructure, `DeletedSpacePurgeOptions`, validated on start by

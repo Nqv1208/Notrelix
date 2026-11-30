@@ -34,6 +34,7 @@ public sealed class NotificationEmailIntegrationTests
             services.AddSingleton<IOptions<NotificationEmailOptions>>(Options.Create(new NotificationEmailOptions()));
             services.AddSingleton<IOptions<FrontendOptions>>(Options.Create(new FrontendOptions { AppBaseUrl = new Uri("https://app.test/") }));
             services.AddScoped<IMemberDeliveryAddresses, MemberDeliveryAddresses>();
+            services.AddScoped<NotificationQuietHoursGate>();
             services.AddScoped<NotificationEmailComposer>();
             services.AddScoped<NotificationEmailRunner>();
         });

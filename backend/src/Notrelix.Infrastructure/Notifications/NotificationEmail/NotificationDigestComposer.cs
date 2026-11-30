@@ -10,12 +10,13 @@ using Notrelix.Infrastructure.Data.Notifications;
 namespace Notrelix.Infrastructure.Notifications.NotificationEmail;
 
 /// <summary>What one pass of the daily digest did, for the log and the tests.</summary>
-public sealed record NotificationDigestRunResult(int People, int Queued, int AlreadyQueued, int Off, int NoAddress)
+public sealed record NotificationDigestRunResult(int People, int Queued, int AlreadyQueued, int Off, int NoAddress, int Held = 0)
 {
     public static readonly NotificationDigestRunResult Empty = new(0, 0, 0, 0, 0);
 
     public NotificationDigestRunResult Plus(NotificationDigestRunResult other) => new(
-        People + other.People, Queued + other.Queued, AlreadyQueued + other.AlreadyQueued, Off + other.Off, NoAddress + other.NoAddress);
+        People + other.People, Queued + other.Queued, AlreadyQueued + other.AlreadyQueued, Off + other.Off, NoAddress + other.NoAddress,
+        Held + other.Held);
 }
 
 /// <summary>
@@ -31,6 +32,7 @@ public sealed class NotificationDigestComposer(
     IIdentityUserFacts identity,
     IMemberDeliveryAddresses addresses,
     IOptions<FrontendOptions> frontend,
+    NotificationQuietHoursGate quietHours,
     ILogger<NotificationDigestComposer> logger)
 {
     public const string SourceContext = "collaboration";
@@ -122,10 +124,18 @@ public sealed class NotificationDigestComposer(
                 .ToListAsync(cancellationToken))
             .ToHashSet(StringComparer.Ordinal);
 
+        var quiet = await quietHours.QuietNowAsync(now, cancellationToken);
         var result = new NotificationDigestRunResult(people.Count, 0, 0, 0, 0);
         foreach (var person in people)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            // Inside quiet hours the digest waits; a later pass of the same window sends it (UC-COL-G13).
+            if (quiet.Contains(person.UserId))
+            {
+                result = result with { Held = result.Held + 1 };
+                continue;
+            }
+
             if (queued.Contains(keys[person]))
             {
                 result = result with { AlreadyQueued = result.AlreadyQueued + 1 };

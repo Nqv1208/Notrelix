@@ -35,6 +35,19 @@ export const en = {
     digest:
       "Once a day · items due, items that need you and chat messages you missed",
   },
+  quietHours: {
+    title: "Quiet hours",
+    description:
+      "No email is sent during these hours. Every notification still reaches your Inbox.",
+    from: "From",
+    to: "To",
+    days: "Days",
+    weekdays: "Monday–Friday",
+    everyDay: "Every day",
+    zone: "In your time zone ({{zone}})",
+    on: "On",
+    off: "Off",
+  },
   mentionRule:
     "Someone you mention who can't see the item doesn't get a notification (COL-030).",
   save: "Save preferences",
@@ -75,6 +88,19 @@ export const vi: AccountNotificationsCopy = {
     invitation: "Vào workspace, không gian, board hoặc trang",
     digest:
       "Mỗi ngày một lần · việc đến hạn, việc cần bạn và tin nhắn trò chuyện bạn đã bỏ lỡ",
+  },
+  quietHours: {
+    title: "Giờ yên lặng",
+    description:
+      "Không gửi email trong khung giờ này. Mọi thông báo vẫn vào Hộp thư.",
+    from: "Từ",
+    to: "Đến",
+    days: "Ngày áp dụng",
+    weekdays: "Thứ Hai–Thứ Sáu",
+    everyDay: "Mọi ngày",
+    zone: "Theo múi giờ của bạn ({{zone}})",
+    on: "Bật",
+    off: "Tắt",
   },
   mentionRule:
     "Nhắc tên người không xem được việc thì họ không nhận thông báo (COL-030).",

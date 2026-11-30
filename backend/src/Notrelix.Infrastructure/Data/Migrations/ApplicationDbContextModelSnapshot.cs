@@ -14063,6 +14063,53 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasConstraintName("fk_notification_preferences_notification_preference_sets_set_id");
                 });
 
+            modelBuilder.Entity("Notrelix.Domain.Collaboration.Preferences.NotificationPreferenceSet", b =>
+                {
+                    b.OwnsOne("Notrelix.Domain.Collaboration.Preferences.NotificationQuietHours", "QuietHours", b1 =>
+                        {
+                            b1.Property<Guid>("NotificationPreferenceSetId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("Days")
+                                .IsRequired()
+                                .ValueGeneratedOnAdd()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasDefaultValue("weekdays")
+                                .HasColumnName("quiet_hours_days");
+
+                            b1.Property<bool>("Enabled")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("quiet_hours_enabled");
+
+                            b1.Property<TimeOnly>("From")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("time")
+                                .HasColumnName("quiet_hours_from")
+                                .HasDefaultValueSql("'21:00'");
+
+                            b1.Property<TimeOnly>("To")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("time")
+                                .HasColumnName("quiet_hours_to")
+                                .HasDefaultValueSql("'07:00'");
+
+                            b1.HasKey("NotificationPreferenceSetId");
+
+                            b1.ToTable("notification_preference_sets", "notifications");
+
+                            b1.WithOwner()
+                                .HasForeignKey("NotificationPreferenceSetId")
+                                .HasConstraintName("fk_notification_preference_sets_notification_preference_sets_id");
+                        });
+
+                    b.Navigation("QuietHours")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Notrelix.Domain.Collaboration.Reactions.Reaction", b =>
                 {
                     b.OwnsOne("Notrelix.Domain.Collaboration.Reactions.Emoji", "Emoji", b1 =>
