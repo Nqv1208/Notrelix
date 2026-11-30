@@ -2991,6 +2991,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/roles/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's custom role changes, newest first (UC-ACC-H19)
+         * @description Who created, changed, archived, assigned or removed a custom role, and when. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.
+         */
+        get: operations["Governance.Roles.Activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/roles/{roleId}": {
         parameters: {
             query?: never;
@@ -11290,6 +11310,28 @@ export interface components {
             code?: string | null;
             outcome?: string | null;
             detail?: string | null;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityEntryDto": {
+            /** Format: uuid */
+            id?: string;
+            kind?: string | null;
+            /** Format: uuid */
+            actorUserId?: string | null;
+            actorName?: string | null;
+            /** Format: uuid */
+            roleId?: string;
+            roleName?: string | null;
+            /** Format: uuid */
+            workspaceId?: string | null;
+            /** Format: uuid */
+            subjectUserId?: string | null;
+            subjectName?: string | null;
+            /** Format: date-time */
+            occurredAt?: string;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityEntryDto"][] | null;
+            hasMore?: boolean;
         };
         "Notrelix.Application.Features.Governance.Roles.WorkspaceRoleDto": {
             kind?: string | null;
@@ -21995,6 +22037,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "Governance.Roles.Activity": {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityPageDto"];
+                };
             };
         };
     };
