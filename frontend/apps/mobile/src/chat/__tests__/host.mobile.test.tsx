@@ -132,7 +132,9 @@ describe("attach", () => {
     const view = await open(async () => [file]);
     await pressLabel(view.root, "Đính kèm tệp");
     expect(allText(view.root)).toContain("bao-cao.pdf");
-    expect(allText(view.root)).toContain("Hãy nhập tin nhắn để gửi kèm các tệp này.");
+    expect(allText(view.root)).toContain(
+      "Hãy nhập tin nhắn để gửi kèm các tệp này.",
+    );
     expect(byLabel(view.root, "Gửi")).toHaveLength(0);
     await pressLabel(view.root, "Bỏ tệp bao-cao.pdf");
     expect(allText(view.root)).not.toContain("bao-cao.pdf");
