@@ -1,9 +1,10 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { IconName } from "../icons/icon-set";
 import { useTheme } from "../theme/theme-provider";
 import { Icon } from "./icon";
+import { PressableScale } from "./pressable-scale";
 import { Text } from "./text";
 
 export interface FabProps {
@@ -35,7 +36,8 @@ export function Fab({
         bottom: insets.bottom + bottomOffset + theme.spacing[4],
       }}
     >
-      <Pressable
+      <PressableScale
+        scaleTo={0.92}
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={onPress}
@@ -61,7 +63,7 @@ export function Fab({
             {label}
           </Text>
         ) : null}
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }

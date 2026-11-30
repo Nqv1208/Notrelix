@@ -1,8 +1,8 @@
 import React from "react";
-import { Pressable } from "react-native";
 import type { IconName } from "../icons/icon-set";
 import { useTheme } from "../theme/theme-provider";
 import { Icon } from "./icon";
+import { PressableScale } from "./pressable-scale";
 import type { TextTone } from "./text";
 
 export interface IconButtonProps {
@@ -35,7 +35,8 @@ export function IconButton({
   const iconTone: TextTone =
     tone ?? (variant === "accent" ? "onAccent" : "default");
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.88}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
@@ -53,6 +54,6 @@ export function IconButton({
       })}
     >
       <Icon name={icon} size={22} tone={iconTone} />
-    </Pressable>
+    </PressableScale>
   );
 }

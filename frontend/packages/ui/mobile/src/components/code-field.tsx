@@ -1,5 +1,6 @@
 import React, { useRef, useState, type ElementRef } from "react";
 import { Pressable, TextInput, View } from "react-native";
+import { fontFamilyFor } from "../theme/theme";
 import { useTheme } from "../theme/theme-provider";
 import { Text } from "./text";
 
@@ -13,6 +14,8 @@ export interface CodeFieldProps {
   readonly error?: string;
   readonly disabled?: boolean;
   readonly autoFocus?: boolean;
+  /** Draw the label above the boxes. Hidden, it still names the input for screen readers. */
+  readonly showLabel?: boolean;
 }
 
 /**
@@ -28,6 +31,7 @@ export function CodeField({
   error,
   disabled = false,
   autoFocus = false,
+  showLabel = true,
 }: CodeFieldProps): React.ReactNode {
   const theme = useTheme();
   const input = useRef<ElementRef<typeof TextInput>>(null);
@@ -42,7 +46,7 @@ export function CodeField({
 
   return (
     <View style={{ gap: theme.spacing[2] }}>
-      <Text variant="label">{label}</Text>
+      {showLabel ? <Text variant="label">{label}</Text> : null}
       <Pressable
         accessible={false}
         onPress={() => input.current?.focus()}
@@ -59,10 +63,10 @@ export function CodeField({
               testID={`code-box-${index}`}
               style={{
                 flex: 1,
-                minHeight: 56,
+                minHeight: 60,
                 alignItems: "center",
                 justifyContent: "center",
-                borderRadius: theme.radius.md,
+                borderRadius: theme.radius.xl - 2,
                 borderWidth: current ? 2 : theme.borderWidth.control,
                 borderColor: error
                   ? theme.colors.danger
@@ -72,7 +76,16 @@ export function CodeField({
                 backgroundColor: theme.colors.panel,
               }}
             >
-              <Text variant="page-title">{digits[index] ?? ""}</Text>
+              <Text
+                variant="code"
+                style={{
+                  fontSize: 26,
+                  lineHeight: 32,
+                  fontFamily: fontFamilyFor("mono", "500"),
+                }}
+              >
+                {digits[index] ?? ""}
+              </Text>
             </View>
           );
         })}
@@ -96,6 +109,7 @@ export function CodeField({
             width: "100%",
             height: "100%",
             opacity: 0.02,
+            color: "transparent",
           }}
         />
       </Pressable>

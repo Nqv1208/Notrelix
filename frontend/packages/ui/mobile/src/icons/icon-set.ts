@@ -29,6 +29,7 @@ import Clock from "lucide-react-native/icons/clock";
 import Copy from "lucide-react-native/icons/copy";
 import Crown from "lucide-react-native/icons/crown";
 import Eye from "lucide-react-native/icons/eye";
+import EyeOff from "lucide-react-native/icons/eye-off";
 import FileQuestion from "lucide-react-native/icons/file-question-mark";
 import FileText from "lucide-react-native/icons/file-text";
 import Filter from "lucide-react-native/icons/funnel";
@@ -99,6 +100,7 @@ export const ICONS = {
   Copy,
   Crown,
   Eye,
+  EyeOff,
   FileQuestion,
   FileText,
   Filter,

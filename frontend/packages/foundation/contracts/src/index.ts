@@ -4,6 +4,7 @@ export {
   type ApiRequestOptions,
   type ApiUploadOptions,
   type UploadProgress,
+  type BearerTransport,
   type NotrelixClient,
   type NotrelixClientConfig,
   type SessionExpiredEvent,

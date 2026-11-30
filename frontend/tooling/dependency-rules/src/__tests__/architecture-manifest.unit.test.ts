@@ -320,8 +320,10 @@ describe("closed-world architecture manifest", () => {
       "@notrelix/app-mobile",
     );
     expect(appMobile).toBeDefined();
+    // `features-auth` is the one feature edge: the sign-in flow reads the host-neutral `/core` subpath only.
     expect([...appMobile!.allowedInternalImports].sort()).toEqual(
       [
+        "@notrelix/features-auth",
         "@notrelix/runtime-mobile",
         "@notrelix/query",
         "@notrelix/ui-mobile",

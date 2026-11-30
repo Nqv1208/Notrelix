@@ -2,8 +2,8 @@ import React from "react";
 import { Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MobileDocumentScreen } from "@notrelix/docs-mobile";
-import { useDocument } from "../../../../src/docs/use-document";
-import { createDocumentLinkHandlers } from "../../../../src/docs/document-links";
+import { useDocument } from "../../../../../src/docs/use-document";
+import { createDocumentLinkHandlers } from "../../../../../src/docs/document-links";
 
 export default function DocumentRoute() {
   const { workspaceId = "", documentId = "" } = useLocalSearchParams<{

@@ -1,9 +1,8 @@
 {
   "extends": "../../tooling/tsconfig/react-library.json",
   "compilerOptions": {
-    "outDir": "./dist",
-    "rootDir": "./src"
+    "noEmit": true
   },
-  "include": ["src/**/*"],
+  "include": ["app/**/*", "src/**/*"],
   "exclude": ["node_modules", "dist"]
 }

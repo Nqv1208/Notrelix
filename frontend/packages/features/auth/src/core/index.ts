@@ -42,6 +42,7 @@ export type { ParsedAuthError } from "./utils/parse-auth-error";
 // Sign-in flow (gap CTR-GAP-AUTH-FLOW)
 export {
   createAuthFlowService,
+  toLoginResult,
   AUTH_FLOW_PATHS,
 } from "./api/auth-flow.service";
 export type {
