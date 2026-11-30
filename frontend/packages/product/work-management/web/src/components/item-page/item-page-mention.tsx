@@ -33,19 +33,38 @@ export function mentionToken(text: string, caret: number): MentionToken | null {
 export interface MentionCandidate {
   readonly key: string;
   readonly name: string;
+  /** A person, or a Team of the Workspace (UC-COL-B04). */
+  readonly kind: "person" | "team";
   /** Who is notified when this is picked. */
   readonly userIds: readonly string[];
+  /** The Team named when this is picked; the server tells its members who can open the item. */
+  readonly teamIds: readonly string[];
+  /** A Team's member count, shown on its row. */
+  readonly memberCount?: number;
 }
 
-/** What the server offered, as list rows. */
+/** What the host offered, as list rows: people first, then Teams. */
 export function mentionCandidates(
   people: MentionSuggestionsView["people"],
+  teams: MentionSuggestionsView["teams"] = [],
 ): MentionCandidate[] {
-  return people.map((person) => ({
-    key: person.userId,
-    name: person.name,
-    userIds: [person.userId],
-  }));
+  return [
+    ...people.map((person): MentionCandidate => ({
+      key: person.userId,
+      name: person.name,
+      kind: "person",
+      userIds: [person.userId],
+      teamIds: [],
+    })),
+    ...teams.map((team): MentionCandidate => ({
+      key: `team:${team.teamId}`,
+      name: team.name,
+      kind: "team",
+      userIds: [],
+      teamIds: [team.teamId],
+      memberCount: team.memberCount,
+    })),
+  ];
 }
 
 /** The draft the field writes to (`useCommentDraft`). */
@@ -56,6 +75,7 @@ interface MentionDraft {
     range: { readonly from: number; readonly to: number },
     label: string,
     userIds: readonly string[],
+    teamIds?: readonly string[],
   ): void;
 }
 
@@ -81,14 +101,19 @@ export function useMentionField({
     itemId,
     token ? token.query : null,
   );
-  const candidates = mentionCandidates(suggestions.people);
+  const candidates = mentionCandidates(suggestions.people, suggestions.teams);
   // Open while "@" is being typed: it also says loading, nobody to mention and a failed read.
   const listOpen = token !== null;
   const activeIndex = Math.min(active, candidates.length - 1);
 
   const pick = (candidate: MentionCandidate) => {
     if (!token) return;
-    draft.insertMention(token, candidate.name, candidate.userIds);
+    draft.insertMention(
+      token,
+      candidate.name,
+      candidate.userIds,
+      candidate.teamIds,
+    );
     setToken(null);
     const caret = token.from + candidate.name.length + 2;
     requestAnimationFrame(() => {
@@ -192,6 +217,7 @@ export function MentionList({
   onPick,
   onHover,
   onRetry,
+  placement = "above",
 }: {
   candidates: readonly MentionCandidate[];
   status: MentionSuggestionsView["status"];
@@ -201,15 +227,21 @@ export function MentionList({
   onPick: (candidate: MentionCandidate) => void;
   onHover: (index: number) => void;
   onRetry: () => void;
+  /** Open above the field, or below it where the field sits at the top of a column (Col-Mention-Team-Kanban). */
+  placement?: "above" | "below";
 }) {
   const t = copy.composer;
+  const hasTeams = candidates.some((candidate) => candidate.kind === "team");
   return (
     <div
       role="listbox"
       id="item-page-mention-list"
       aria-label={t.mentionList}
       aria-busy={status === "loading"}
-      className="absolute bottom-full left-0 z-modal mb-2 w-75 overflow-hidden rounded-[10px] border border-line-strong bg-popover p-1.5 shadow-lg"
+      className={cn(
+        "absolute left-0 z-modal w-75 overflow-hidden rounded-[10px] border border-line-strong bg-popover p-1.5 shadow-lg",
+        placement === "below" ? "top-full mt-2" : "bottom-full mb-2",
+      )}
     >
       {candidates.length === 0 ? (
         <div
@@ -236,7 +268,18 @@ export function MentionList({
           )}
         </div>
       ) : null}
-      {candidates.map((candidate, index) => (
+      {candidates.map((candidate, index) => [
+        // Headings only when Teams are offered: a list of people alone reads as before.
+        hasTeams &&
+        (index === 0 || candidates[index - 1]?.kind !== candidate.kind) ? (
+          <div
+            key={`heading-${candidate.kind}`}
+            role="presentation"
+            className="px-2.5 pt-1.5 pb-0.5 text-[11.5px] leading-[1.45] font-semibold text-meta-foreground"
+          >
+            {candidate.kind === "team" ? t.mentionTeams : t.mentionPeople}
+          </div>
+        ) : null,
         <div
           key={candidate.key}
           id={`item-page-mention-${candidate.key}`}
@@ -254,17 +297,26 @@ export function MentionList({
           <span
             aria-hidden="true"
             className={cn(
-              "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-avatar-xs",
+              "mt-0.5 grid size-6 shrink-0 place-items-center text-avatar-xs",
+              candidate.kind === "team" ? "rounded-[6px]" : "rounded-full",
               identityMarkClass(candidate.key),
             )}
           >
             {personInitials(candidate.name)}
           </span>
-          <span className="min-w-0 flex-1 leading-tight">
+          <span className="min-w-0 flex-1 truncate leading-tight">
             <Matched text={candidate.name} query={query} />
           </span>
-        </div>
-      ))}
+          {candidate.kind === "team" ? (
+            <span className="mt-0.5 shrink-0 text-[12px] leading-tight whitespace-nowrap text-meta-foreground">
+              {t.mentionTeamMembers.replace(
+                "{{count}}",
+                String(candidate.memberCount ?? 0),
+              )}
+            </span>
+          ) : null}
+        </div>,
+      ])}
     </div>
   );
 }

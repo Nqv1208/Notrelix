@@ -54,6 +54,8 @@ import type { CardDetail } from "@notrelix/work-management-core";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { destinationHref } from "../workspace/workspace-destinations";
 import { useSpaceHooks } from "../workspace/use-workspace-spaces";
+import { useTeamHooks } from "../workspace/use-workspace-teams";
+import { matchTeamMentions } from "../workspace/team-mentions";
 import { useWorkspaceViewer } from "../workspace/use-workspace-viewer";
 
 function startOfDay(date: Date): number {
@@ -421,6 +423,18 @@ export const useDocPageHost: UseDocPageHost = (
     pageId,
     mentionQuery,
   );
+  // Teams of the Workspace a comment "@" may name (UC-COL-B04), read once an "@" opens.
+  const teamsRead = useTeamHooks().useTeams(workspaceId, mentionQuery !== null);
+  const mentionTeams = useMemo(
+    () =>
+      matchTeamMentions(teamsRead.data, mentionQuery).map((team) => ({
+        id: team.teamId,
+        name: team.name,
+        memberCount: team.memberCount,
+        tone: markToneFor(team.teamId),
+      })),
+    [teamsRead.data, mentionQuery],
+  );
   const mentionPeople = useMemo<DocMentionPeople>(
     () => ({
       people: mentionRead.people.map((person): DocPerson => ({
@@ -429,10 +443,11 @@ export const useDocPageHost: UseDocPageHost = (
         initials: initialsFor(person.name),
         tone: markToneFor(person.userId),
       })),
+      teams: mentionTeams,
       status: mentionRead.status,
       onRetry: mentionRead.retry,
     }),
-    [mentionRead.people, mentionRead.status, mentionRead.retry],
+    [mentionRead.people, mentionTeams, mentionRead.status, mentionRead.retry],
   );
 
   // Whom the viewer may give access to: the workspace's members who are not on the

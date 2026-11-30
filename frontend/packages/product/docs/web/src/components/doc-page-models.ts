@@ -22,8 +22,18 @@ export interface DocPerson {
  */
 export interface DocMentionPeople {
   readonly people: readonly DocPerson[];
+  /** Teams of the Workspace whose name matches (UC-COL-B04); comment fields only. */
+  readonly teams?: readonly DocMentionTeam[];
   readonly status: "loading" | "error" | "success";
   readonly onRetry?: () => void;
+}
+
+/** A Team "@" may name in a comment: each member who can open the page is told, once. */
+export interface DocMentionTeam {
+  readonly id: string;
+  readonly name: string;
+  readonly memberCount: number;
+  readonly tone: DocTone;
 }
 
 export type DocTaskStatus = "todo" | "doing" | "review" | "done";
@@ -647,6 +657,8 @@ export interface DocPageCallbacks {
     parentId?: string,
     /** The people the text mentions (only names still in it). */
     mentionIds?: readonly string[],
+    /** The Teams the text names (UC-COL-B04, only names still in it). */
+    mentionTeamIds?: readonly string[],
   ) => void;
   /** The text after "@" in a comment field (`null` when no list is open): the host reads the people for it. */
   readonly onCommentMentionQuery?: (query: string | null) => void;

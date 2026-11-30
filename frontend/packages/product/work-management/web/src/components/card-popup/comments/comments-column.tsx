@@ -535,6 +535,8 @@ function Composer() {
           onPick={mention.pick}
           onHover={mention.setActive}
           onRetry={mention.retry}
+          // The composer sits at the top of the column: the list opens below it (Col-Mention-Team-Kanban).
+          placement="below"
         />
       ) : null}
       <Textarea

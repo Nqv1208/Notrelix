@@ -108,6 +108,34 @@ describe.each([
     expect(onCommentCreate.mock.calls[0]?.[2]).toEqual(["u-binh"]);
   });
 
+  it("lists Teams under their own heading and sends the Team's id (UC-COL-B04)", () => {
+    const onCommentCreate = vi.fn();
+    panel(
+      {
+        ...ok(),
+        teams: [
+          { id: "t-ar", name: "Nhóm Công nợ", memberCount: 6, tone: "gold" },
+        ],
+      },
+      { onCommentCreate },
+    );
+    const input = field() as HTMLTextAreaElement;
+    type(input, "Nhờ @");
+    expect(screen.getByText(docsCopy.comments.mentionPeopleGroup)).toBeTruthy();
+    expect(screen.getByText(docsCopy.comments.mentionTeamsGroup)).toBeTruthy();
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["BTBình Trần", "NCNhóm Công nợ6 thành viên"]);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(input.value).toBe("Nhờ @Nhóm Công nợ ");
+    fireEvent.keyDown(input, { key: "Enter" });
+    const call = onCommentCreate.mock.calls[0]!;
+    expect(call[0]).toBe("Nhờ @Nhóm Công nợ");
+    expect(call[2]).toEqual([]);
+    expect(call[3]).toEqual(["t-ar"]);
+  });
+
   it("does not send a person whose name was deleted from the text", () => {
     const onCommentCreate = vi.fn();
     panel(ok(), { onCommentCreate });

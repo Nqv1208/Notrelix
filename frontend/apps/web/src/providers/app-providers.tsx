@@ -10,6 +10,7 @@ import {
 } from "@notrelix/work-management-web";
 import { createUsePreferences } from "@notrelix/features-account";
 import { createUseMentionSuggestions } from "@notrelix/features-collaboration";
+import { createUseTeams } from "@notrelix/features-workspace/web";
 import { I18nProvider } from "@notrelix/i18n";
 import { ThemeProvider, Toaster, useTheme } from "@notrelix/ui-web";
 import type { WebApplicationServices } from "../composition/application-services";
@@ -22,6 +23,7 @@ import { webCatalogs } from "../i18n/catalogs";
 import { AccountScopeBridge } from "./account-scope-bridge";
 import { AccountSuspensionBridge } from "../shell/workspace/account-suspension-bridge";
 import { EmailConfirmationToastBridge } from "../shell/workspace/email-confirmation-toast-bridge";
+import { matchTeamMentions } from "../shell/workspace/team-mentions";
 
 const browserLocales =
   typeof navigator === "undefined" ? [] : [...navigator.languages];
@@ -86,8 +88,16 @@ export function AppProviders({
       runtime.api.api,
       runtime.api.endpoints,
     );
-    return (workspaceId: string, itemId: string, query: string | null) =>
-      useSuggestions(workspaceId, "item", itemId, query);
+    const useTeams = createUseTeams({
+      api: runtime.api.api,
+      endpoints: runtime.api.endpoints,
+    });
+    return (workspaceId: string, itemId: string, query: string | null) => {
+      const people = useSuggestions(workspaceId, "item", itemId, query);
+      // Teams of the Workspace the "@" may name (UC-COL-B04), read once an "@" opens.
+      const teams = useTeams(workspaceId, query !== null);
+      return { ...people, teams: matchTeamMentions(teams.data, query) };
+    };
   }, [runtime.api]);
 
   return (
