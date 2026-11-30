@@ -122,6 +122,9 @@
         "GHSA-mrhx-c7xc-m3w5",
         "GHSA-fc5q-39xc-vjpf"
       ]
+    },
+    "patchedDependencies": {
+      "expo-modules-jsi@58.0.21": "patches/expo-modules-jsi@58.0.21.patch"
     }
   },
   "engines": {
