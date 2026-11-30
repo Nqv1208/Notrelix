@@ -95,7 +95,7 @@ export interface ChannelChoice {
 export interface NotificationPreferenceSet {
   version: number;
   rows: Record<NotificationEvent, ChannelChoice>;
-  /** Daily quiet hours (UC-COL-G13): "HH:mm" in the profile time zone. */
+  /** Daily quiet hours: "HH:mm" in the profile time zone. */
   quietHours: {
     enabled: boolean;
     from: string;

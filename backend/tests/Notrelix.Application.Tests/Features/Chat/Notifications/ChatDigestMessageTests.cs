@@ -3,7 +3,7 @@ using Notrelix.Application.Features.Collaboration.Public.Notifications;
 
 namespace Notrelix.Application.Tests.Features.Chat.Notifications;
 
-/// <summary>UC-CHT-H09: the window is one fixed UTC span, and the digest says what it lists, caps its lines with "and N more" and never injects markup.</summary>
+/// <summary>The window is one fixed UTC span, and the digest says what it lists, caps its lines with "and N more" and never injects markup.</summary>
 public class ChatDigestMessageTests
 {
     private static ChatDigestLine Line(string? space = "general", string? excerpt = "ping @Ana") =>

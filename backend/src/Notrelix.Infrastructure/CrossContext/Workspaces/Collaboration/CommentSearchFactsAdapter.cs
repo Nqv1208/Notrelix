@@ -7,8 +7,8 @@ using Notrelix.Infrastructure.Data;
 namespace Notrelix.Infrastructure.CrossContext.Workspaces.Collaboration;
 
 /// <summary>
-/// Collaboration-owned implementation of the published comment search consumed by the Workspaces command search
-/// (UC-COL-G16). A comment is joined to its target in the same statement and kept only when that target is a live,
+/// Collaboration-owned implementation of the published comment search consumed by the Workspaces command search.
+/// A comment is joined to its target in the same statement and kept only when that target is a live,
 /// active Page in the readable Page set or a live, active Item of a Board in the readable Board set; the trigram
 /// index on the comment text answers the match.
 /// </summary>

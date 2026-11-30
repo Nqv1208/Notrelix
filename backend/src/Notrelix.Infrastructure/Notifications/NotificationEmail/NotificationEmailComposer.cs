@@ -15,13 +15,13 @@ public sealed record NotificationEmailRunResult(int Looked, int Queued, int Sett
 }
 
 /// <summary>
-/// Emails each new notification to its recipient when the recipient left email on for its type (UC-COL-D13). A pass takes the recipient rows
+/// Emails each new notification to its recipient when the recipient left email on for its type. A pass takes the recipient rows
 /// not yet settled (<see cref="NotificationRecipientRecord.EmailHandledAt"/> is null), oldest first, and settles each one: it queues ONE email on
 /// the shared email outbox (the one mail path: <c>EmailDispatcher</c> sends it, retries a failure and dead-letters it; the notification stays
 /// in the Inbox whatever happens to the mail), or it finds that no email goes. No email goes when the notification is gone or cancelled, the
-/// person already read, finished, archived or dismissed it, its type has no email (chat has its own digest, UC-CHT-H09), the person's email
+/// person already read, finished, archived or dismissed it, its type has no email (chat has its own digest), the person's email
 /// cell for the type is off (the default is on for assigned, mention, approval and invitation), the person has no delivery address (a Guest),
-/// or it is older than <c>maxAge</c>. A person inside their quiet hours (UC-COL-G13) is skipped until the window ends. The outbox key <c>notification-email:{recipient row}</c> is unique, so a repeated pass or a second
+/// or it is older than <c>maxAge</c>. A person inside their quiet hours is skipped until the window ends. The outbox key <c>notification-email:{recipient row}</c> is unique, so a repeated pass or a second
 /// instance queues one email at most.
 /// </summary>
 public sealed class NotificationEmailComposer(
@@ -46,7 +46,7 @@ public sealed class NotificationEmailComposer(
 
     public async Task<NotificationEmailRunResult> RunAsync(int batchSize, TimeSpan maxAge, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        // A person inside their quiet hours keeps their rows unsettled; the first pass after the window sends them (UC-COL-G13).
+        // A person inside their quiet hours keeps their rows unsettled; the first pass after the window sends them.
         var quiet = (await quietHours.QuietNowAsync(now, cancellationToken)).ToList();
         var recipients = await context.NotificationRecipients
             .Where(r => r.EmailHandledAt == null && r.CreatedAt <= now && !quiet.Contains(r.RecipientUserId))

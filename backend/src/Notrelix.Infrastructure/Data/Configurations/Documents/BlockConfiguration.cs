@@ -24,7 +24,7 @@ public class BlockConfiguration : IEntityTypeConfiguration<Block>
             content.Property(c => c.Data).HasColumnName("content").HasColumnType("jsonb").IsRequired();
         });
 
-        // Derived from content by the domain; body search matches it (UC-DCT-G07).
+        // Derived from content by the domain; body search matches it.
         builder.Property(x => x.SearchText).HasColumnName("search_text").IsRequired().HasDefaultValue(string.Empty);
 
         builder.OwnsOne(x => x.Properties, props =>

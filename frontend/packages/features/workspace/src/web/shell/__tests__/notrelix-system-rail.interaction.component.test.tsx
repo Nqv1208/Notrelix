@@ -398,7 +398,7 @@ describe("NotrelixSystemRailSurface", () => {
       expect(settings.getAttribute("title")).toBe(copy.settings.title);
       fireEvent.keyDown(settings, { key: "Enter" });
       const menu = screen.getByRole("menu", { name: copy.settings.menu });
-      // A member without an Account role sees only their own account (Acc-Admin-Entry-Member).
+      // A member without an Account role sees only their own account.
       expect(within(menu).getAllByRole("menuitem")).toHaveLength(1);
       expect(within(menu).queryByText(copy.settings.admin)).toBeNull();
       fireEvent.click(

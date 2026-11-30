@@ -76,7 +76,7 @@ export interface CommandSearchResult {
     readonly spaceId: string | null;
     readonly matchedItems: number;
   }[];
-  /** Comments on Items and Docs the member can read (UC-COL-G16), newest first. */
+  /** Comments on Items and Docs the member can read, newest first. */
   readonly comments: readonly {
     readonly id: string;
     readonly authorName: string | null;

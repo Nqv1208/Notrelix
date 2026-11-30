@@ -36,7 +36,7 @@ export type AccountChannelChoice = Record<AccountNotificationChannel, boolean>;
 
 export type AccountQuietHoursDays = "weekdays" | "every-day";
 
-/** Daily quiet hours (UC-COL-G13): "HH:mm" in the person's profile time zone. */
+/** Daily quiet hours: "HH:mm" in the person's profile time zone. */
 export interface AccountQuietHours {
   readonly enabled: boolean;
   readonly from: string;
@@ -240,7 +240,7 @@ function TimeSelect({
   );
 }
 
-/** Final-Account `.set > .sr-row` "Giờ yên lặng": the switch, the window and the days. */
+/** Quiet hours: the switch, the window and the days. */
 function QuietHours({
   copy,
   value,
@@ -418,7 +418,7 @@ function Ready({
 /**
  * Account notifications (Final-Account `thong-bao`): the matrix of events by
  * channel (in the app, email), the same in every workspace, the daily quiet
- * hours (UC-COL-G13), and the save. The
+ * hours, and the save. The
  * container owns the write and reports it through `save`.
  */
 export function AccountNotificationsSurface({

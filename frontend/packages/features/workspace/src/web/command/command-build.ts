@@ -132,7 +132,7 @@ export interface PaletteSources {
   readonly work: readonly PaletteWorkEntry[];
   readonly docs: readonly PaletteDocEntry[];
   readonly boards: readonly PaletteBoardEntry[];
-  /** Comments the server matched (UC-COL-G16); absent = none. */
+  /** Comments the server matched; absent = none. */
   readonly comments?: readonly PaletteCommentEntry[];
   readonly people: readonly PalettePerson[];
   readonly recents: readonly PaletteRecentEntry[];

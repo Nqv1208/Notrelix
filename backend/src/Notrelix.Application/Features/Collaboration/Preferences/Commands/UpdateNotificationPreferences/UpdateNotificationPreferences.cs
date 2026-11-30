@@ -15,7 +15,7 @@ namespace Notrelix.Application.Features.Collaboration.Preferences.Commands.Updat
 /// has no row before its first change, which the pipeline's tracked-aggregate version binding cannot
 /// express, so the handler compares the version itself and the aggregate's concurrency token closes the
 /// race at the database (the same shape as account preferences). <see cref="QuietHours"/>, when given, replaces the daily quiet hours
-/// (UC-COL-G13) in the same change.
+/// in the same change.
 /// </summary>
 public record UpdateNotificationPreferencesCommand(
     long ExpectedVersion,
@@ -23,7 +23,7 @@ public record UpdateNotificationPreferencesCommand(
     NotificationQuietHoursChange? QuietHours = null)
     : ICommand<Result<NotificationPreferencesDto>>, IWriteRequest, IAuthenticatedRequest, IGlobalRequest;
 
-/// <summary>The daily quiet hours a save sets (UC-COL-G13): times in the caller's profile time zone, days <c>weekdays</c> or <c>every-day</c>.</summary>
+/// <summary>The daily quiet hours a save sets: times in the caller's profile time zone, days <c>weekdays</c> or <c>every-day</c>.</summary>
 public sealed record NotificationQuietHoursChange(bool Enabled, TimeOnly From, TimeOnly To, string Days)
 {
     internal NotificationQuietHours ToDomain() => new(Enabled, From, To, Days);

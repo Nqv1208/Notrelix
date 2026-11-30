@@ -31,7 +31,7 @@ public class RuntimeRolesRegistrationTests
     [Fact]
     public void WithWorkerRole_EveryBackgroundJobIsRegistered()
     {
-        // The 15th hosted service is the page quiet-version sweep; the 18th is the deleted-channel purge; the 19th and 20th are the Inbox retention and the deleted-page purge; the 21st and 22nd are the notification email and the notification digest (UC-COL-D13, D14).
+        // The 15th hosted service is the page quiet-version sweep; the 18th is the deleted-channel purge; the 19th and 20th are the Inbox retention and the deleted-page purge; the 21st and 22nd are the notification email and the notification digest.
         WorkerHostedServiceCount(RuntimeRoles.FromTokens(["worker"])).Should().Be(22);
         WorkerHostedServiceCount(RuntimeRoles.All).Should().Be(22);
     }

@@ -26,7 +26,7 @@ public sealed class NotificationPreferenceSetConfiguration : IEntityTypeConfigur
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
 
-        // Daily quiet hours (UC-COL-G13), in the person's profile time zone.
+        // Daily quiet hours, in the person's profile time zone.
         builder.OwnsOne(x => x.QuietHours, quiet =>
         {
             quiet.Property(q => q.Enabled).HasColumnName("quiet_hours_enabled").IsRequired().HasDefaultValue(false);

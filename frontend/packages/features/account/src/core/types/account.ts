@@ -211,7 +211,7 @@ export type AccountLeaveFailure = "last-owner" | "failed";
 export type AccountRoleName =
   "Owner" | "Admin" | "Member" | "BillingAdmin" | "SecurityAdmin";
 
-/** One change to the Account's custom roles (`Governance.Roles.Activity`, UC-ACC-H19). */
+/** One change to the Account's custom roles (`Governance.Roles.Activity`). */
 export interface AccountRoleActivity {
   readonly id: string;
   readonly kind: "Created" | "Updated" | "Archived" | "Assigned" | "Removed";
@@ -222,11 +222,7 @@ export interface AccountRoleActivity {
   readonly occurredAt: string;
 }
 
-/**
- * The Account administration overview (UC-ACC-H01): the Account (UC-ACC-B01), its workspaces, how many
- * roles it has, the plan (read for the Account Owner only; `null` otherwise or when it cannot be read) and
- * the newest custom role changes.
- */
+/** `plan` is null for anyone but the Owner, and when it cannot be read. */
 export interface AccountAdminOverview {
   readonly account: {
     readonly id: string;

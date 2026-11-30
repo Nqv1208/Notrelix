@@ -2,7 +2,7 @@ using Notrelix.Application.Features.Collaboration.Notifications.Email;
 
 namespace Notrelix.Application.Tests.Features.Collaboration.Notifications;
 
-/// <summary>UC-COL-D14: the words of the daily digest (artboard Col-Email-Digest), in Vietnamese and English.</summary>
+/// <summary>The words of the daily digest, in Vietnamese and English.</summary>
 public sealed class NotificationDigestMessageTests
 {
     private static NotificationDigestContent Content(int total) => new(

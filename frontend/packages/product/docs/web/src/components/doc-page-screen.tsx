@@ -389,7 +389,7 @@ export function createDocPageScreen({
     const [versions, setVersions] = useState<{
       selectedId: string | null;
       namedOnly: boolean;
-      /** UC-DCT-J07: the entries picked to compare, and whether the comparison shows. */
+      /** the entries picked to compare, and whether the comparison shows. */
       compare: VersionCompareChoice;
     } | null>(null);
     const [activeTocId, setActiveTocId] = useState<string | null>(null);
@@ -423,7 +423,7 @@ export function createDocPageScreen({
     });
     const refreshBlocks = useRefreshPageBlocks(workspaceId, pageId);
     // A reread refused with 404 or 403 after the page was shown: the person lost
-    // the page while it was open (UC-DCT-I07, UC-COL-E05). Live updates stop.
+    // the page while it was open. Live updates stop.
     const pageGone =
       (pageQuery.isError && isGone(pageQuery.error)) ||
       (blocksQuery.isError && isGone(blocksQuery.error));
@@ -524,7 +524,7 @@ export function createDocPageScreen({
       pageId,
       selectedVersionId,
     );
-    // UC-DCT-J07: the two picked entries, the older first, read once the comparison shows.
+    // the two picked entries, the older first, read once the comparison shows.
     const comparePicked = useMemo(() => {
       const numberOf = (id: string) =>
         versionList.find((entry) => entry.id === id)?.number ?? 0;
@@ -880,7 +880,7 @@ export function createDocPageScreen({
         createLinkAsync,
       ],
     );
-    // The page's activity (UC-DCT-J08): read only while its tab is open.
+    // The page's activity: read only while its tab is open.
     const activityQuery = usePageActivity(
       workspaceId,
       pageId,
@@ -1055,7 +1055,7 @@ export function createDocPageScreen({
     // history, the shortcut sheet and leaving focus mode.
     const focusMode = viewPrefs.focusMode;
     const setFocusMode = viewPrefs.setFocusMode;
-    // UC-COL-G14: the Comments tab reads the page's comments once it shows them.
+    // the Comments tab reads the page's comments once it shows them.
     const commentRead = usePageCommentReadState({
       workspaceId,
       pageId,

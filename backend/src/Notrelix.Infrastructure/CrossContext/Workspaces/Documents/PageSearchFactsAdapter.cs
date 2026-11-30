@@ -8,7 +8,7 @@ namespace Notrelix.Infrastructure.CrossContext.Workspaces.Documents;
 
 /// <summary>
 /// Documents-owned implementation of the published Page search consumed by the Workspaces command search
-/// (ADR-010). Matches Page titles, then Page text (UC-DCT-G07), inside the readable Page ids the caller supplies and one Workspace, in
+/// (ADR-010). Matches Page titles, then Page text, inside the readable Page ids the caller supplies and one Workspace, in
 /// the same statement; an ancestor title enters a Page's location only when that ancestor is readable too.
 /// </summary>
 public sealed class PageSearchFactsAdapter : IPageSearchFacts
@@ -84,7 +84,7 @@ public sealed class PageSearchFactsAdapter : IPageSearchFacts
     }
 
     /// <summary>
-    /// Pages whose text matches and whose title did not (UC-DCT-G07), newest change first, each with an excerpt of
+    /// Pages whose text matches and whose title did not, newest change first, each with an excerpt of
     /// its first matching block. Only live blocks of readable, active Pages are read; the trigram index on
     /// <c>search_text</c> answers the match.
     /// </summary>

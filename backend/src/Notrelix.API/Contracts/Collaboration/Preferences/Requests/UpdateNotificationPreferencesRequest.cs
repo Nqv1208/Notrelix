@@ -13,6 +13,6 @@ public record NotificationQuietHoursRequest(bool? Enabled, string? From, string?
 
 /// <param name="ExpectedVersion">The <c>version</c> of the last read (0 when nothing was saved); required.</param>
 /// <param name="Rows">The types to change, each with the channels to set; at least one row unless quiet hours are given.</param>
-/// <param name="QuietHours">The daily quiet hours to set (UC-COL-G13); omitted keeps them.</param>
+/// <param name="QuietHours">The daily quiet hours to set; omitted keeps them.</param>
 public record UpdateNotificationPreferencesRequest(
     long? ExpectedVersion, IReadOnlyList<NotificationPreferenceRowRequest>? Rows, NotificationQuietHoursRequest? QuietHours = null);

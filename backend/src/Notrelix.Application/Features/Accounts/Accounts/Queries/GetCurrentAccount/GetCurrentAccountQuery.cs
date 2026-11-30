@@ -6,7 +6,7 @@ using Notrelix.Domain.Accounts.Members;
 namespace Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount;
 
 /// <summary>
-/// The caller's current Account (UC-ACC-B01): its identity, lifecycle status, default region, the caller's
+/// The caller's current Account: its identity, lifecycle status, default region, the caller's
 /// Account role, the version a rename quotes as <c>expectedVersion</c>, and how many active people it holds
 /// (its workspaces are listed by <c>Workspaces.Workspaces.GetAccountWorkspaces</c>). <see cref="MyRole"/> is null for a person who reaches the Account only through a workspace.
 /// </summary>

@@ -6,7 +6,7 @@ namespace Notrelix.Application.Features.Documents.Public.PageSearch;
 /// and never widens the set. Only active Pages (not archived, not deleted) are searched, by title, mark- and
 /// case-insensitively. A Page's ancestor path names only ancestors that are in the readable set, so a title the
 /// caller cannot read is never disclosed through it. Pages whose title matches come first; then, while there is
-/// room, Pages whose text matches, each with an excerpt of its first matching block (UC-DCT-G07).
+/// room, Pages whose text matches, each with an excerpt of its first matching block.
 /// </summary>
 public interface IPageSearchFacts
 {

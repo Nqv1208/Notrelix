@@ -4,7 +4,7 @@ using Notrelix.Domain.Collaboration.Preferences;
 
 namespace Notrelix.Application.Tests.Features.Collaboration.Notifications;
 
-/// <summary>UC-COL-D13: the words of one notification email (artboard Col-Email-Notification), in Vietnamese and English.</summary>
+/// <summary>The words of one notification email, in Vietnamese and English.</summary>
 public sealed class NotificationEmailMessageTests
 {
     private static NotificationEmailContent Mention(string? actor = "Trần Minh Quân", NotificationEmailTarget? target = null) => new(

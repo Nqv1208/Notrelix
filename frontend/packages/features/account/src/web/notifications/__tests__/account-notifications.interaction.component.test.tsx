@@ -60,7 +60,7 @@ describe("AccountNotificationsSurface", () => {
       expect(cell(copy, "overdue", "email").getAttribute("aria-checked")).toBe(
         "false",
       );
-      // Mobile has no producer yet and is not offered; quiet hours are (UC-COL-G13).
+      // Mobile has no producer yet and is not offered; quiet hours are.
       expect(screen.queryByText("Di động")).toBeNull();
       expect(screen.queryByText("Mobile")).toBeNull();
       expect(

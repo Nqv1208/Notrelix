@@ -1,7 +1,7 @@
 namespace Notrelix.Domain.Collaboration.Preferences;
 
 /// <summary>
-/// A person's daily quiet hours (UC-COL-G13): while on, from <see cref="From"/> to <see cref="To"/> in the person's own time zone, on the
+/// A person's daily quiet hours: while on, from <see cref="From"/> to <see cref="To"/> in the person's own time zone, on the
 /// <see cref="Days"/> the window starts, no email is sent (it is held until the window ends); in-app notifications still arrive. A window whose
 /// end is before its start runs over midnight and belongs to the day it starts (Friday 21:00 to Saturday 07:00 is a weekday window).
 /// </summary>

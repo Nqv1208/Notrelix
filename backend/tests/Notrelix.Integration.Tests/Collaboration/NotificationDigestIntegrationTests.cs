@@ -14,7 +14,7 @@ using Notrelix.Integration.Tests.Workspaces.OrgTree;
 namespace Notrelix.Integration.Tests.Collaboration;
 
 /// <summary>
-/// UC-COL-D14 against PostgreSQL: the unread notifications of yesterday's window become ONE digest email for the member who turned the digest
+/// against PostgreSQL: the unread notifications of yesterday's window become ONE digest email for the member who turned the digest
 /// on, counting only what is still unread and leaving chat to the chat digest; a repeated pass adds nothing; a member with the digest off
 /// (the default) and a Guest get none. Needs Docker locally.
 /// </summary>
