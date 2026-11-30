@@ -81,10 +81,13 @@ import { canonicalFilters } from "../../core/model/search-model";
 import { createConversationHooks } from "./create-conversation-hooks";
 import { createChannelGroupHooks } from "./create-channel-group-hooks";
 import { voiceFactsOf } from "../../core/model/voice-model";
+import { browserHostLifecycle, type ChatHostLifecycle } from "./host-lifecycle";
 
 export interface ChatHookDeps {
   readonly api: ChatApiClient;
   readonly endpoints: ChatEndpoints;
+  /** Tells the hooks the app left the foreground; the browser's tab events when a host gives none. */
+  readonly lifecycle?: ChatHostLifecycle;
 }
 
 const CHANNEL_STALE_MS = 30_000;
@@ -92,12 +95,12 @@ const CHANNEL_STALE_MS = 30_000;
 /** The counters follow the realtime frames; this safety read is rare because the server's count costs the whole unread backlog. */
 const UNREAD_REFRESH_MS = 300_000;
 
-function anchorKey(anchor: ChatHistoryAnchor): string {
-  return anchor.kind === "latest" ? "latest" : `around-${anchor.sequence}`;
-}
-
 function newClientMessageId(): string {
   return crypto.randomUUID();
+}
+
+function anchorKey(anchor: ChatHistoryAnchor): string {
+  return anchor.kind === "latest" ? "latest" : `around-${anchor.sequence}`;
 }
 
 /** The pending sends of one channel (client-only projection; the server is authoritative). */
@@ -121,6 +124,7 @@ onSessionReset(() => pendingFiles.clear());
 
 export function createChatHooks(deps: ChatHookDeps) {
   const service = createChatService(deps.api, deps.endpoints);
+  const lifecycle = deps.lifecycle ?? browserHostLifecycle;
 
   // ─── Queries ───────────────────────────────────────────────────────────────
 
@@ -767,18 +771,10 @@ export function createChatHooks(deps: ChatHookDeps) {
     flushRef.current = flush;
 
     useEffect(() => {
-      const run = () => flushRef.current();
-      const onHidden = () => {
-        if (document.visibilityState === "hidden") run();
-      };
-      window.addEventListener("blur", run);
-      window.addEventListener("pagehide", run);
-      document.addEventListener("visibilitychange", onHidden);
+      const stop = lifecycle.onHidden(() => flushRef.current());
       return () => {
-        window.removeEventListener("blur", run);
-        window.removeEventListener("pagehide", run);
-        document.removeEventListener("visibilitychange", onHidden);
-        run();
+        stop();
+        flushRef.current();
       };
     }, []);
 

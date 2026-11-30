@@ -16,7 +16,7 @@ import {
   ChatDeletedChannels,
   deletedAgo,
 } from "../web/components/chat-deleted-channels";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 
 const WORKSPACE = mockIds.workspaces.primary;
 const GENERAL = "c1000000-0000-4000-8000-000000000001";

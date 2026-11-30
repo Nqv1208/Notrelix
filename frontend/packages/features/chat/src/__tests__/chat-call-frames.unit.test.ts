@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
-import { createChatRealtimeAdapter } from "../web/realtime/chat-realtime-adapter";
+import { createChatRealtimeAdapter } from "../state/realtime/chat-realtime-adapter";
 import { parseChatCallFrame } from "../core/realtime/chat-frames";
 import {
   callPhaseOf,

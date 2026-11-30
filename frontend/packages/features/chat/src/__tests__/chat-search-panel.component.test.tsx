@@ -23,7 +23,7 @@ import {
   ChatSearchPanel,
   type ChatSearchSpace,
 } from "../web/components/chat-search-panel";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import type { ChatSearchHit } from "../core/types/chat";
 import { dayEndExclusiveIso, dayStartIso } from "../core/model/search-model";
 

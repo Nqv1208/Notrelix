@@ -10,7 +10,7 @@ import {
   mockIds,
 } from "@notrelix/dev-mock-backend";
 import type { PendingMessage } from "../core/model/chat-model";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import { useChannelTimeline } from "../web/components/use-channel-timeline";
 import { chatQueryKeys } from "../query/keys";
 

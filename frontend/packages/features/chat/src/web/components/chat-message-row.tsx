@@ -35,7 +35,7 @@ import { Avatar, AvatarFallback, Button, cn } from "@notrelix/ui-web";
 import type { ChatMessage, ChatReactionSummary } from "../../core/types/chat";
 import type { PendingMessage } from "../../core/model/chat-model";
 import { emojiOnlyCount } from "../../core/model/message-display-model";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import { ChatSticker } from "./chat-sticker";
 import { avatarToneOf, initialsOf } from "./chat-initials";

@@ -13,7 +13,7 @@ import type { ChatEphemeralPort } from "../core/model/ephemeral-model";
 import { chatCatalog } from "../web/components/chat.catalog";
 import { ChatWorkspace } from "../web/components/chat-workspace";
 import { en } from "../web/components/chat.copy";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 
 const WORKSPACE = mockIds.workspaces.primary;
 

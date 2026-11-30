@@ -334,6 +334,7 @@ describe("closed-world architecture manifest", () => {
         "@notrelix/docs-mobile",
         "@notrelix/automation-mobile",
         "@notrelix/features-workspace",
+        "@notrelix/features-chat",
       ].sort(),
     );
   });

@@ -19,7 +19,7 @@ import {
   mockIds,
 } from "@notrelix/dev-mock-backend";
 import { chatQueryKeys } from "../query/keys";
-import { createChatRealtimeAdapter } from "../web/realtime/chat-realtime-adapter";
+import { createChatRealtimeAdapter } from "../state/realtime/chat-realtime-adapter";
 import { createChatService } from "../core/api/chat.service";
 import { chatCatalog } from "../web/components/chat.catalog";
 import { ChatWorkspace } from "../web/components/chat-workspace";

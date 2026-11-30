@@ -11,7 +11,7 @@ import {
   CHAT_REACTION_PALETTE,
   type ChatReactionSummary,
 } from "../../core/types/chat";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import { fillCopy } from "./use-chat-copy";
 import { EmojiPicker } from "./chat-emoji-picker";

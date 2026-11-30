@@ -15,7 +15,7 @@ import {
   ChatWorkspace,
   type ChatDraftStore,
 } from "../web/components/chat-workspace";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 
 const WORKSPACE = mockIds.workspaces.primary;
 

@@ -7,8 +7,8 @@ import {
   lastKnownSequence,
   mergeHistoryPage,
   windowIsLive,
-} from "../web/query/chat-realtime-reducers";
-import type { ChatMessagesCache } from "../web/query/message-cache";
+} from "../state/query/chat-realtime-reducers";
+import type { ChatMessagesCache } from "../state/query/message-cache";
 import type {
   ChatMessage,
   ChatMessagePage,

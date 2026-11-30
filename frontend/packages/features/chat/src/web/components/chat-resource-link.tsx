@@ -20,7 +20,7 @@ import {
   type ChatLinkableKind,
 } from "../../core/model/link-model";
 import type { ChatChannelLink, ChatLinkKind } from "../../core/types/chat";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import { KindIcon, kindLabel } from "./chat-link-previews";
 import { fillCopy } from "./use-chat-copy";

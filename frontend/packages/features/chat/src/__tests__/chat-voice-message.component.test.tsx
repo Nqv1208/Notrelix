@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@notrelix/testing";
 import { VoiceMessagePlayer } from "../web/components/chat-voice-message";
 import { en } from "../web/components/chat.copy";
 import type { ChatAttachment } from "../core/types/chat";
-import type { ChatHooks } from "../web/query/create-chat-hooks";
+import type { ChatHooks } from "../state/query/create-chat-hooks";
 
 const ATTACHMENT: ChatAttachment = {
   id: "att-1",

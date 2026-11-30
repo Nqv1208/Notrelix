@@ -601,6 +601,7 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
       "@notrelix/docs-mobile",
       "@notrelix/automation-mobile",
       "@notrelix/features-workspace",
+      "@notrelix/features-chat",
     ],
   },
 ] as const;

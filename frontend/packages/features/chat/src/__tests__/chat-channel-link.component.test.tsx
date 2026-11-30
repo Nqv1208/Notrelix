@@ -20,7 +20,7 @@ import {
 } from "@notrelix/dev-mock-backend";
 import { chatCatalog } from "../web/components/chat.catalog";
 import { en, vi as viCopy } from "../web/components/chat.copy";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import { ChatHeader } from "../web/components/chat-header";
 import {
   ChatLinkChip,
