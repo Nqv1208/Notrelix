@@ -10,16 +10,16 @@ export type TabName = (typeof TAB_NAMES)[number];
 
 export interface TabSpec {
   readonly name: TabName;
-  /** The route folder of the tab inside `(tabs)`; Home is a group so it keeps the path "/". */
+  /** The route folder of the tab inside `(tabs)`. */
   readonly route: string;
   readonly label: string;
-  readonly href: "/" | "/my-work" | "/chat" | "/inbox" | "/space";
+  readonly href: "/home" | "/my-work" | "/chat" | "/inbox" | "/space";
   /** What the badge counts, said aloud with the number. */
   readonly badgeLabel?: string;
 }
 
 export const TABS: readonly TabSpec[] = [
-  { name: "index", route: "(home)", label: "Trang chủ", href: "/" },
+  { name: "index", route: "home", label: "Trang chủ", href: "/home" },
   {
     name: "my-work",
     route: "my-work",
@@ -65,19 +65,6 @@ export function badgeText(
 ): string | undefined {
   if (!count || count <= 0) return undefined;
   return count > max ? `${max}+` : String(count);
-}
-
-/** The shell guard: wait while the session restores, go to sign-in when signed out, otherwise show the app. */
-export type ShellRoute = "bootstrap" | "sign-in" | "app";
-
-export function routeForShell(
-  status: "restoring" | "signedOut" | "signedIn",
-): ShellRoute {
-  return status === "restoring"
-    ? "bootstrap"
-    : status === "signedIn"
-      ? "app"
-      : "sign-in";
 }
 
 export interface BadgeSources {

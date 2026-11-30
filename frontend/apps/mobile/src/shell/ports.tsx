@@ -5,8 +5,7 @@ import React, {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { useMobileRuntime } from "@notrelix/runtime-mobile";
-import type { WorkHostProviderProps } from "@notrelix/work-management-mobile";
+import { useMobileRuntime, type MobileRuntime } from "@notrelix/runtime-mobile";
 
 /** What the shell needs from the API client: a typed GET (the contracts client's `api.get`). */
 export interface ShellApi {
@@ -37,7 +36,7 @@ export interface ShellSession {
 }
 
 /** The API client of the session, as the work screens take it. */
-export type ShellClient = WorkHostProviderProps["client"];
+export type ShellClient = MobileRuntime["client"];
 
 export interface ShellPorts {
   /** The session's API client; the work screens read and write through it. */
@@ -77,31 +76,9 @@ export function useShellSession(): ShellSessionSnapshot {
   );
 }
 
-const SIGNED_OUT: ShellSession = {
-  getSnapshot: (() => {
-    const snapshot: ShellSessionSnapshot = { status: "signedOut", user: null };
-    return () => snapshot;
-  })(),
-  subscribe: () => () => {},
-  signOut: async () => {},
-};
-
-/**
- * Ports from the live runtime. The runtime's session and API client arrive with the sign-in work;
- * until they are there the shell reads as signed out, so the guard sends the person to sign-in.
- */
-const NO_API: ShellApi = {
-  get: () => Promise.reject(new Error("The API client is not ready")),
-};
-const NO_CLIENT = { api: NO_API } as unknown as ShellClient;
-
+/** Ports from the live runtime: its API client and its session store. */
 export function useRuntimeShellPorts(): ShellPorts {
-  const runtime = useMobileRuntime() as unknown as {
-    client?: ShellClient;
-    session?: ShellSession;
-  };
-  const client = runtime.client ?? NO_CLIENT;
-  const session = runtime.session ?? SIGNED_OUT;
+  const { client, session } = useMobileRuntime();
   return useMemo(
     () => ({ client, api: client.api as unknown as ShellApi, session }),
     [client, session],

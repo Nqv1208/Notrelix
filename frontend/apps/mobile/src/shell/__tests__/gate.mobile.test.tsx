@@ -21,7 +21,7 @@ vi.mock("expo-router", () => ({
   Redirect: ({ href }: { href: string }) =>
     React.createElement("redirect", { href }),
   Stack: () => React.createElement("stack"),
-  usePathname: () => "/",
+  usePathname: () => "/home",
 }));
 const workHost = vi.hoisted(() => ({
   props: undefined as Record<string, unknown> | undefined,
@@ -190,6 +190,6 @@ describe("active workspace", () => {
 
     act(() => ctx.rememberTab("inbox"));
     expect(prefs.read().lastTab.b).toBe("inbox");
-    expect(ctx.switchTo("a")).toBe("/");
+    expect(ctx.switchTo("a")).toBe("/home");
   });
 });

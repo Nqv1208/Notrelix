@@ -5,6 +5,7 @@ import { createSignInGateway } from "../../src/auth/sign-in-gateway";
 import { SignInScreen } from "../../src/auth/sign-in-screen";
 import { openWebFlow } from "../../src/auth/web-flows";
 import { env } from "../../src/config/env";
+import { devicePreferences } from "../../src/shell/device-preferences";
 import { useSession } from "../../src/session/use-session";
 
 export default function SignInRoute() {
@@ -16,11 +17,12 @@ export default function SignInRoute() {
     <SignInScreen
       gateway={gateway}
       expired={session.reason === "expired"}
-      onDone={(workspace) =>
-        router.replace(
-          workspace ? `/workspaces/${workspace.id}` : "/workspaces",
-        )
-      }
+      onDone={(workspace) => {
+        // The workspace picked at sign-in is the one the app opens on.
+        if (workspace)
+          devicePreferences.write({ activeWorkspaceId: workspace.id });
+        router.replace("/home");
+      }}
       onOpenWeb={(flow) => openWebFlow(flow, env)}
     />
   );

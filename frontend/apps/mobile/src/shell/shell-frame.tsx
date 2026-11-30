@@ -13,7 +13,9 @@ import {
   useShellSession,
 } from "./ports";
 import type { PreferencesStore } from "./preferences-storage";
-import { isTabRoot, routeForShell, tabForPath } from "./tabs-model";
+import { LoadingScreen } from "../session/loading-screen";
+import { routeForSession } from "../session/session-gate";
+import { isTabRoot, tabForPath } from "./tabs-model";
 import { WorkspaceDrawer } from "./workspace-drawer";
 import { WorkspaceProvider, useWorkspaces } from "./workspace-store";
 
@@ -118,9 +120,9 @@ export function Gate({
 }: {
   preferences: PreferencesStore;
 }): React.ReactNode {
-  const route = routeForShell(useShellSession().status);
-  if (route === "bootstrap") return <Loading label="Đang mở Notrelix" />;
-  if (route === "sign-in") return <Redirect href="/sign-in" />;
+  const route = routeForSession(useShellSession());
+  if (route === "bootstrap") return <LoadingScreen label="Đang mở Notrelix" />;
+  if (route === "auth") return <Redirect href="/sign-in" />;
   return (
     <WorkspaceProvider preferences={preferences}>
       <DrawerProvider>

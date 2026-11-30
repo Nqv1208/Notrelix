@@ -15,7 +15,6 @@ import {
   tabBadges,
   hrefForTab,
   isTabRoot,
-  routeForShell,
   tabForPath,
 } from "../tabs-model";
 import { shouldCloseOnSwipe, shouldOpenOnSwipe } from "../swipe-rules";
@@ -116,7 +115,7 @@ describe("tabs and guard", () => {
       "Space",
     ]);
     expect(TABS.map((t) => t.href)).toEqual([
-      "/",
+      "/home",
       "/my-work",
       "/chat",
       "/inbox",
@@ -150,12 +149,6 @@ describe("tabs and guard", () => {
         inboxUnread: 120,
       }),
     ).toEqual({ inbox: "99+" });
-  });
-
-  it("waits while the session restores, sends a signed-out person to sign-in, opens the app when signed in", () => {
-    expect(routeForShell("restoring")).toBe("bootstrap");
-    expect(routeForShell("signedOut")).toBe("sign-in");
-    expect(routeForShell("signedIn")).toBe("app");
   });
 });
 

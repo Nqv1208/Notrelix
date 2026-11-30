@@ -176,7 +176,7 @@ export function WorkspaceDrawer(): React.ReactNode {
                 if (id !== active?.id) go(switchTo(id));
               }}
               onAddWorkspace={() => openWeb("/")}
-              onHome={() => go("/")}
+              onHome={() => go("/home")}
               onInbox={() => go("/inbox")}
               onSpace={(spaceId) =>
                 go(
