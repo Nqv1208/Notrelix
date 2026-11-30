@@ -8,6 +8,8 @@ import type {
 } from "@notrelix/docs-core";
 import { MobileDocRenderer, buildDocTree, presentRun } from "../index";
 import { expand, findAll, textOf } from "./test-tree";
+import { themes } from "@notrelix/ui-mobile";
+import { docColors } from "../render/doc-theme";
 
 let counter = 0;
 function block(
@@ -157,7 +159,9 @@ describe("docs mobile reader: blocks with their own content", () => {
       JSON.stringify(n.props.style ?? "").includes("row"),
     );
     expect(rows.length).toBeGreaterThanOrEqual(2);
-    expect(JSON.stringify(out)).toContain("#fee2e2");
+    expect(JSON.stringify(out)).toContain(
+      docColors(themes.lam).highlights.danger,
+    );
   });
 
   it("shows an image or file as a placeholder with its caption, and lets the host draw it", () => {

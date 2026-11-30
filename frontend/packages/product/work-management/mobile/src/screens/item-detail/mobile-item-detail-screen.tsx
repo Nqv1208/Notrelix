@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { Screen, Text } from "@notrelix/ui-mobile";
 
 export interface MobileItemDetailScreenProps {
   itemId: string;
@@ -11,16 +11,12 @@ export function MobileItemDetailScreen({
   boardId,
 }: MobileItemDetailScreenProps) {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Item: {itemId}</Text>
-      <Text style={styles.subtitle}>Board: {boardId}</Text>
+    <Screen>
+      <Text variant="section-heading">Item: {itemId}</Text>
+      <Text variant="body" tone="muted">
+        Board: {boardId}
+      </Text>
       {/* TODO: Implement mobile item detail with bottom-sheet editors */}
-    </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  title: { fontSize: 18, fontWeight: "bold" },
-  subtitle: { fontSize: 14, color: "#6b7280", marginTop: 4 },
-});

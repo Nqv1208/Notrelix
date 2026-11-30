@@ -1,4 +1,5 @@
 import React, { type ReactElement, type ReactNode } from "react";
+import { act, create } from "react-test-renderer";
 
 export interface Seen {
   readonly type: string;
@@ -6,29 +7,39 @@ export interface Seen {
   readonly children: (Seen | string)[];
 }
 
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+type Json = {
+  type: string;
+  props: Record<string, unknown>;
+  children: (Json | string)[] | null;
+};
+
+function toSeen(node: Json | string): Seen | string {
+  if (typeof node === "string") return node;
+  return {
+    type: node.type,
+    props: node.props,
+    children: (node.children ?? []).map(toSeen),
+  };
+}
+
 /**
- * Resolves a React element tree to host elements without a renderer: function
- * components are called, host elements (View, Text, ...) are kept. Only valid
- * for components that use no hooks.
+ * Renders a React element tree with the test renderer (hooks and context work,
+ * so themed components render under their default theme) and returns the host
+ * elements (View, Text, ...) it produced.
  */
 export function expand(node: ReactNode): (Seen | string)[] {
-  if (node === null || node === undefined || typeof node === "boolean")
-    return [];
-  if (typeof node === "string" || typeof node === "number")
-    return [String(node)];
-  if (Array.isArray(node))
-    return node.flatMap((child) => expand(child as ReactNode));
-  const element = node as ReactElement<Record<string, unknown>>;
-  if (typeof element.type === "function") {
-    const component = element.type as (props: unknown) => ReactNode;
-    return expand(component(element.props));
-  }
-  const children = expand(element.props.children as ReactNode);
-  const type =
-    typeof element.type === "string"
-      ? element.type
-      : ((element.type as { name?: string }).name ?? "host");
-  return [{ type, props: element.props, children }];
+  let renderer!: ReturnType<typeof create>;
+  act(() => {
+    renderer = create(node as ReactElement);
+  });
+  const json = renderer.toJSON() as Json | Json[] | string | null;
+  renderer.unmount();
+  if (json === null) return [];
+  return (Array.isArray(json) ? json : [json]).map(toSeen);
 }
 
 export function textOf(nodes: readonly (Seen | string)[]): string {

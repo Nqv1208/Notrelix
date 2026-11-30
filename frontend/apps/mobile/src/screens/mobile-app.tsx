@@ -1,29 +1,13 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { Screen, Text } from "@notrelix/ui-mobile";
 
 export function MobileApp() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Notrelix Mobile</Text>
-      <Text style={styles.description}>
+    <Screen>
+      <Text variant="section-heading">Notrelix Mobile</Text>
+      <Text variant="body" tone="muted">
         Mobile app placeholder — implemented with Expo/React Native primitives.
       </Text>
-    </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    padding: 16,
-    backgroundColor: "#ffffff",
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 8,
-  },
-  description: {
-    fontSize: 14,
-    color: "#4b5563",
-  },
-});
