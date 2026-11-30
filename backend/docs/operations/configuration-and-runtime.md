@@ -439,6 +439,23 @@ Identity's `IMemberDeliveryAddresses` (a Guest has none). It runs under the syst
 | `MaxItems` | 10 | Message lines in one digest; the rest read "and N more". Range 1 to 50. |
 | `BatchSize` | 200 | People looked at per batch. Range 1 to 5000. |
 
+`Collaboration:NotificationEmail` (Infrastructure, `NotificationEmailOptions`, validated on start by `NotificationEmailOptionsValidator`) configures
+the per-notification email `Collaboration.Notifications.Email` (`NotificationEmailService`, a hosted service; UC-COL-D13). Each pass takes the
+notification recipient rows not yet settled (`notification_recipients.email_handled_at IS NULL`, partial index
+`ix_notifications_recipients_email_pending`), oldest first, and settles each one: it queues ONE email on the shared email outbox when the
+person's email cell for the type is on (default on for assigned, mention, approval and invitation), or stamps the row without an email when the
+notification is gone or cancelled, already read, done, archived or dismissed, is a chat notification (chat has its digest), the person has no
+delivery address (a Guest), or it is older than `MaxAge`. The deduplication key `notification-email:{recipient row}` is unique, so a repeated pass
+or a second instance queues one email at most. The email is in the person's locale (vi or en) and links to the item, Doc or board, and to the
+notification settings. It runs under the system context with the RLS worker scope. Rows that existed before this job were stamped by the migration.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `true` | When false nothing is queued or settled. |
+| `Interval` | `00:00:30` | Time between passes; a full batch runs again at once. Range 5 seconds to 1 hour. |
+| `MaxAge` | `1.00:00:00` | A notification older than this is settled without an email. Range 5 minutes to 7 days. |
+| `BatchSize` | `200` | Recipient rows per pass. Range 1 to 5000. |
+
 The chat search (UC-CHT-H07) reads `Search` (`RateLimiting:Chat:Search`, default 30 per minute per person and 300 per minute per Workspace). It has no other options: it reads the live message table, with no index and no worker.
 
 `Workspaces:Spaces:Purge` (Infrastructure, `DeletedSpacePurgeOptions`, validated on start by

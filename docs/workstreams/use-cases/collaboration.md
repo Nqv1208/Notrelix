@@ -55,12 +55,12 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 1 | 10 | 0 |
 | B | COL-002 Comment target contract | 18 | 0 | 0 | 2 | 7 | 9 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 0 | 2 | 3 | 1 |
-| D | COL-004 Comment activity/events | 14 | 2 | 0 | 0 | 10 | 2 | 0 |
+| D | COL-004 Comment activity/events | 14 | 1 | 0 | 0 | 11 | 2 | 0 |
 | E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
 | F | COL-006 Target deletion/retention | 7 | 1 | 0 | 1 | 4 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 1 | 0 | 2 | 8 | 5 | 0 |
 | H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 4 | 0 | 6 | 41 | 29 | 5 |
+| | Total | 85 | 3 | 0 | 6 | 42 | 29 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -120,7 +120,7 @@ Products compared and what they show:
 | Snooze cancelled by new activity | Not done (decision L12) | UC-COL-G08 |
 | Notify on reply to my comment | Built: the thread's author and earlier repliers, once each | UC-COL-D11 |
 | Follow a page | Built: Follow toggle in the page bar; commenters follow automatically | UC-COL-B17 |
-| Email and digest for notifications | Missing | UC-COL-D13, D14 |
+| Email and digest for notifications | Partial: per-notification email built (D13); digest missing (D14) | UC-COL-D13, D14 |
 | Live comment updates and presence | Partial: comments live on items and pages, presence on pages only | UC-COL-E01, E03 |
 | Per-type, per-channel preferences | Built (one producer reads it) | UC-COL-G11, G12 |
 | Search comments | Built | UC-COL-G16 |
@@ -180,7 +180,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-D10 | Publish comment, reaction and attachment facts for other contexts | D | System | yes | n/a | n/a | no | HARDENING | Built: `comment.updated`, `comment.resolved`, `comment.reopened`, `comment.deleted`, `reaction.added`, `reaction.removed`, `attachment.added` (v1, Workspace scope, target and actor), pinned and proven once each through the real outbox. No consumer yet; attachment removal and comment restore stay local. |
 | UC-COL-D11 | A reply notifies the thread's author (enterprise baseline) | D | System | yes | yes | no | no | HARDENING | Built: the thread's author and earlier repliers get one `collaboration.comment.replied` entry each, never the replier; they are not told again as followers. Remains: owner check, real e2e. |
 | UC-COL-D12 | A page comment notifies page followers (enterprise baseline) | D | System | yes | yes | partial | no | HARDENING | Built: page followers who can open the page get one `documents.page.commented` entry, except the author and the reply recipients. Remains: owner check, real e2e. |
-| UC-COL-D13 | Email a notification (enterprise baseline) | D | System | no | partial | yes | no | DEFINED | Needs a Platform or Integrations provider decision; Lead decision L14 keeps it out of the current cut. |
+| UC-COL-D13 | Email a notification (enterprise baseline) | D | System | yes | yes | yes | yes | HARDENING | Built: the `NotificationEmail` worker queues one email per notification on the shared email outbox (the existing Smtp/Resend provider, which settles L14) when the person's email cell is on; read-first, chat, Guest and stale rows are settled without mail; the outbox key makes it exactly once. Artboard Col-Email-Notification. Evidence: NotificationEmailMessageTests, NotificationEmailComposerTests, NotificationEmailIntegrationTests. |
 | UC-COL-D14 | Daily digest (enterprise baseline) | D | System | no | partial | yes | no | DEFINED | Depends on UC-COL-D13. |
 | UC-COL-E01 | See new comments live on an open item or page | E | Anyone with view access to the open target | yes | yes | partial | no | HARDENING | Items through the Board stream, pages through the page stream (`page:<id>`, ViewPage); no e2e run.  |
 | UC-COL-E02 | Inbox unread count updates live | E | The recipient | yes | yes | yes | no | HARDENING | inbox.changed on the per-user stream; badge and list refetch. No real e2e. |
@@ -205,7 +205,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-G09 | Mute and unmute a thread | G | The recipient | yes | yes | yes | yes | DONE | Real stack 2026-11-15: collab-inbox-notifications.real.e2e.spec.ts 2 of 2 passed (mute stops follower entries, unmute resumes them). Backend and design lines hold as above. |
 | UC-COL-G10 | Reply to a mention from the Inbox | G | The recipient with CreateComment on the target | yes | yes | yes | yes | DONE | Design line holds 2026-11-15: frontend/e2e/mock/design-fidelity-inbox.mock.e2e.spec.ts (2 passed, 1440 light and dark, boxes within 1 px of Final-Inbox) and the Inbox copy follows Col-Inbox (Đã xử lý, Đưa về Hộp thư). Real line holds: collab-inbox-notifications.real.e2e.spec.ts third test 1 of 1 passed on the real stack 2026-11-15 (3 of 3 in the file), each step checked in the screen and after a reload (reply, comment on the item, entry stops needing a reply). |
 | UC-COL-G11 | Read my notification preferences | G | The person, only for themself; one matrix for every workspace | yes | yes | partial | no | HARDENING | Built per person (owner decision 2026-11-15, GET /profile/notification-preferences). Design: the Col-Prefs board shows switches, email delivery, pause and quiet hours; the page keeps the checkbox matrix, and the other three sections have no producer. |
-| UC-COL-G12 | Save my notification preferences | G | The person, only their own matrix | yes | yes | partial | no | HARDENING | Built per person: a switched-off approval, assigned, mention or follow in-app cell suppresses that kind in every workspace. Email cells are saved but not sent (D13). Design gap as G11. |
+| UC-COL-G12 | Save my notification preferences | G | The person, only their own matrix | yes | yes | partial | no | HARDENING | Built per person: a switched-off approval, assigned, mention or follow in-app cell suppresses that kind in every workspace. Email cells are honoured by the notification email (D13). Design gap as G11. |
 | UC-COL-G13 | Quiet hours and pause (enterprise baseline) | G | The person | no | no | no | no | DEFINED | Meaningful only after UC-COL-D13. |
 | UC-COL-G14 | Unread comment markers (read state) | G | Any viewer | yes | partial | no | no | INTEGRATING | Built: GET/PUT `/board-items/{id}/read-state` and `/pages/{id}/read-state` (forward-only boundary, derived unread count, L17); docs API client and mock. Items (2026-11-29): the board read carries each card's unread count (one grouped query), the Kanban card shows a dot and "4 bình luận, 2 chưa đọc", opening the item reads it once, marks it read and clears the dot in the board cache, and the popup's comment feed draws "Đã đọc đến đây" (artboards Col-Unread-Kanban-Board, Col-Unread-Kanban-Popup). Pages (2026-11-30): the Comments tab gets a dot while new comments wait, showing the tab marks them read, and the panel draws "Đã đọc đến đây" above the first thread with something new (artboard Col-Unread-Page-Comments). Remains: owner check. |
 | UC-COL-G15 | Switch workspace or account without leaking collaboration state | G | Any signed-in person | no | yes | no | no | HARDENING | Built: the collaboration comment keys carry the workspace, so a late response for the old one lands under its own key (unit test). The docs and Work Management comment keys already carried it. Owner tests by hand. |

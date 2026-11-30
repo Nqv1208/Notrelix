@@ -166,6 +166,14 @@ public static class BackgroundJobsRegistration
         services.AddScoped<Notrelix.Infrastructure.Notifications.ChatDigest.ChatDigestComposer>();
         services.AddScoped<ChatDigestRunner>();
         AddWorker<ChatDigestService>();
+        // Collaboration: email each new notification whose email cell is on (UC-COL-D13).
+        services.AddOptions<NotificationEmailOptions>()
+            .Bind(configuration.GetSection(NotificationEmailOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<NotificationEmailOptions>, NotificationEmailOptionsValidator>();
+        services.AddScoped<Notrelix.Infrastructure.Notifications.NotificationEmail.NotificationEmailComposer>();
+        services.AddScoped<NotificationEmailRunner>();
+        AddWorker<NotificationEmailService>();
 
         return services;
     }

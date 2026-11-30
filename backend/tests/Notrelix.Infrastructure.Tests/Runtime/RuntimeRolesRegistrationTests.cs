@@ -31,9 +31,9 @@ public class RuntimeRolesRegistrationTests
     [Fact]
     public void WithWorkerRole_EveryBackgroundJobIsRegistered()
     {
-        // The 15th hosted service is the page quiet-version sweep; the 18th is the deleted-channel purge; the 19th and 20th are the Inbox retention and the deleted-page purge.
-        WorkerHostedServiceCount(RuntimeRoles.FromTokens(["worker"])).Should().Be(20);
-        WorkerHostedServiceCount(RuntimeRoles.All).Should().Be(20);
+        // The 15th hosted service is the page quiet-version sweep; the 18th is the deleted-channel purge; the 19th and 20th are the Inbox retention and the deleted-page purge; the 21st is the notification email job (UC-COL-D13).
+        WorkerHostedServiceCount(RuntimeRoles.FromTokens(["worker"])).Should().Be(21);
+        WorkerHostedServiceCount(RuntimeRoles.All).Should().Be(21);
     }
 
     [Fact]
@@ -42,6 +42,6 @@ public class RuntimeRolesRegistrationTests
         var services = new ServiceCollection();
         services.AddBackgroundJobs(EmptyConfig());
 
-        services.Count(d => d.ServiceType == typeof(IHostedService)).Should().Be(20);
+        services.Count(d => d.ServiceType == typeof(IHostedService)).Should().Be(21);
     }
 }
