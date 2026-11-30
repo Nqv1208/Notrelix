@@ -33,6 +33,9 @@ import type {
   UserProfile,
   AccountApiTokenPage,
   AccountTokenScope,
+  AccountAdminOverview,
+  AccountRoleActivity,
+  AccountRoleName,
 } from "../types/account";
 import { ACCOUNT_TOKEN_SCOPES } from "../types/account";
 
@@ -119,6 +122,10 @@ export interface AccountEndpoints {
   /** `Workspaces.Workspaces.GetDeletedWorkspaces`: the Owner's Recently deleted list. */
   accounts: {
     deletedWorkspaces: (accountId: string) => string;
+    workspaces: (accountId: string) => string;
+    current: string;
+    roles: string;
+    roleActivity: string;
     securityPolicy: string;
     mfaPolicy: string;
     sso: string;
@@ -136,8 +143,28 @@ export interface AccountEndpoints {
     restore: (workspaceId: string) => string;
     myJobTitle: (workspaceId: string) => string;
     myMembership: (workspaceId: string) => string;
+    billingPlan: (workspaceId: string) => string;
   };
 }
+
+const ACCOUNT_ROLE_NAMES: readonly AccountRoleName[] = [
+  "Owner",
+  "Admin",
+  "Member",
+  "BillingAdmin",
+  "SecurityAdmin",
+];
+const ROLE_ACTIVITY_KINDS: readonly AccountRoleActivity["kind"][] = [
+  "Created",
+  "Updated",
+  "Archived",
+  "Assigned",
+  "Removed",
+];
+/** The workspace roles every Account has: Owner, Admin, Member, Guest. */
+const BUILT_IN_ROLES = 4;
+/** The overview lists this many recent changes; the trail has the rest. */
+const ACTIVITY_SHOWN = 4;
 
 /** Quiet: the account pages say what went wrong themselves, and a refused step-up is not a lost session. */
 /** Quiet but session-refreshing: the pages report a refused call themselves. */
@@ -447,6 +474,23 @@ export function createAccountService(
       PAGE_QUIET,
     );
     return bootstrap?.accountId ? { "X-Account-Id": bootstrap.accountId } : {};
+  };
+  const currentAccount = async (): Promise<AccountAdminOverview["account"]> => {
+    const account = await api.get<{
+      id?: string;
+      name?: string;
+      myRole?: string | null;
+      people?: number;
+    }>(endpoints.accounts.current, {
+      ...PAGE_QUIET,
+      headers: await accountHeader(),
+    });
+    return {
+      id: account?.id ?? "",
+      name: account?.name ?? "",
+      myRole: ACCOUNT_ROLE_NAMES.find((r) => r === account?.myRole) ?? null,
+      people: account?.people ?? 0,
+    };
   };
   return {
     async getProfile(): Promise<UserProfile> {
@@ -897,6 +941,120 @@ export function createAccountService(
         { required },
         { ...PAGE_QUIET, headers: await accountHeader() },
       );
+    },
+
+    /**
+     * The Account administration overview (UC-ACC-H01) in one call for the page: the Account and the
+     * caller's role first; a caller who is not an Account Owner or Admin gets the Account alone (the page
+     * then says it is not for them). The plan is read for the Owner only, from the open workspace.
+     */
+    /** The current Account (UC-ACC-B01): its name, the caller's Account role (`null` without one) and its people. */
+    getCurrentAccount: currentAccount,
+
+    async getAdminOverview(workspaceId: string): Promise<AccountAdminOverview> {
+      const options = { ...PAGE_QUIET, headers: await accountHeader() };
+      const summary = await currentAccount();
+      const myRole = summary.myRole;
+      if (myRole !== "Owner" && myRole !== "Admin")
+        return {
+          account: summary,
+          workspaces: [],
+          roles: { builtIn: BUILT_IN_ROLES, customActive: 0, archived: 0 },
+          plan: null,
+          activity: [],
+        };
+
+      const [workspaces, roles, activity, plan] = await Promise.all([
+        api.get<
+          {
+            id?: string;
+            name?: string;
+            memberCount?: number | null;
+            isArchived?: boolean;
+          }[]
+        >(endpoints.accounts.workspaces(summary.id), options),
+        api.get<{ roles?: { status?: string }[] }>(
+          endpoints.accounts.roles,
+          options,
+        ),
+        api.get<{
+          items?: {
+            id?: string;
+            kind?: string;
+            actorName?: string | null;
+            roleName?: string;
+            workspaceId?: string | null;
+            subjectName?: string | null;
+            occurredAt?: string;
+          }[];
+        }>(
+          `${endpoints.accounts.roleActivity}?limit=${ACTIVITY_SHOWN}`,
+          options,
+        ),
+        myRole === "Owner"
+          ? api
+              .get<{
+                currentPlan?: {
+                  name?: string;
+                  limits?: {
+                    code?: string;
+                    isUnlimited?: boolean;
+                    limit?: number | null;
+                  }[];
+                };
+              }>(endpoints.workspaces.billingPlan(workspaceId), PAGE_QUIET)
+              .catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
+      const customRoles = plan?.currentPlan?.limits?.find(
+        (l) => l.code === "CUSTOM_ROLES",
+      );
+      return {
+        account: summary,
+        workspaces: (workspaces ?? [])
+          .filter((w) => w.isArchived !== true)
+          .map((w) => ({
+            id: w.id ?? "",
+            name: w.name ?? "",
+            memberCount: w.memberCount ?? null,
+          })),
+        roles: {
+          builtIn: BUILT_IN_ROLES,
+          customActive: (roles?.roles ?? []).filter(
+            (r) => r.status !== "Archived",
+          ).length,
+          archived: (roles?.roles ?? []).filter((r) => r.status === "Archived")
+            .length,
+        },
+        plan: plan?.currentPlan?.name
+          ? {
+              name: plan.currentPlan.name,
+              customRoles:
+                customRoles !== undefined &&
+                (customRoles.isUnlimited === true ||
+                  (customRoles.limit ?? 0) > 0),
+            }
+          : null,
+        activity: (activity?.items ?? []).flatMap(
+          (a): AccountRoleActivity[] => {
+            const kind = ROLE_ACTIVITY_KINDS.find((k) => k === a.kind);
+            return kind && a.id && a.occurredAt
+              ? [
+                  {
+                    id: a.id,
+                    kind,
+                    actorName: a.actorName ?? null,
+                    roleName: a.roleName ?? "",
+                    workspaceId: a.workspaceId ?? null,
+                    subjectName: a.subjectName ?? null,
+                    occurredAt: a.occurredAt,
+                  },
+                ]
+              : [];
+          },
+        ),
+      };
     },
 
     /** The Account's single sign-on setup. Owner only: anyone else answers 403. The secret is never in the answer. */

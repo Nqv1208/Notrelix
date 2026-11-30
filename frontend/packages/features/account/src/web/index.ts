@@ -4,6 +4,8 @@
 
 export { createUseUpdateProfile } from "./hooks/use-update-profile";
 export { createUseProfile } from "./query/hooks/use-profile";
+export { createUseCurrentAccount } from "./query/hooks/use-current-account";
+export { createUseAccountAdminOverview } from "./query/hooks/use-account-admin-overview";
 export {
   createUsePreferences,
   isPreferencesConflict,
@@ -143,3 +145,16 @@ export {
   type AccountFrameProps,
   type AccountTab,
 } from "./frame/account-frame";
+
+export { accountAdminCatalog } from "./admin/account-admin.catalog";
+export {
+  accountAdminCopy,
+  type AccountAdminCopy,
+} from "./admin/account-admin.copy";
+export { useAccountAdminCopy } from "./admin/use-account-admin-copy";
+export {
+  AccountAdminSurface,
+  type AccountAdminLinks,
+  type AccountAdminState,
+  type AccountAdminSurfaceProps,
+} from "./admin/account-admin-surface";

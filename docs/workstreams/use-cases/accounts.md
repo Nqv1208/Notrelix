@@ -42,14 +42,14 @@ Letters follow the Accounts list in the team spec (section 4).
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Account create | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
-| B | Account read | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
+| B | Account read | 3 | 2 | 0 | 0 | 1 | 0 | 0 |
 | C | Account update | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | D | Account lifecycle transition | 6 | 1 | 3 | 0 | 0 | 2 | 0 |
 | E | Account-context resolution | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
 | F | Account switch / transition behavior | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
-| H | Account-level administration integration | 20 | 4 | 13 | 1 | 0 | 2 | 0 |
-| | Total | 42 | 12 | 23 | 1 | 0 | 6 | 0 |
+| H | Account-level administration integration | 20 | 3 | 13 | 1 | 1 | 2 | 0 |
+| | Total | 42 | 11 | 22 | 1 | 2 | 6 | 0 |
 
 Six use cases are DONE: A01 and E01 (personal Account provisioning and current-Account resolution), D01 and D02 (suspend and lift a suspension), and H10 and H14, built with the company sign-in (UC-IDN-B08): their acceptance lines are proven by tests, by the application-login HTTP stack and by a fake DNS resolver and provider, with no owner check and no Playwright run on the real stack. HARDENING is given only to D01 and D02, which `frontend/e2e/real/operator-suspension.real.e2e.spec.ts` runs on the real stack through the operator console (suspend, a refused tenant write with `account.suspended`, reads still open, lift, a write accepted again). No other `frontend/e2e/real` spec exercises an Account use case (`email-confirmation.real.e2e.spec.ts` covers registration, which creates the personal Account as a side effect).
 
@@ -117,7 +117,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-A01 | Provision the personal Account at registration | A | New user (system action) | yes | n/a | none | partial | DONE | none |
 | UC-ACC-A02 | Create an additional Team Account (enterprise baseline) | A | Verified user | no | no | none | none | DEFINED | Command, endpoint, screen |
 | UC-ACC-A03 | Reject a duplicate Account identifier | A | Any creator | partial | no | none | none | DEFINED | Unique index, distinct error |
-| UC-ACC-B01 | Read the current Account | B | Account member | yes | no | none | none | IMPLEMENTING | Built: `GET /api/v1/accounts/current` (`Accounts.GetCurrentAccount`). Remaining: FE hook and the Account administration screen (UC-ACC-H01) |
+| UC-ACC-B01 | Read the current Account | B | Account member | yes | no | none | none | HARDENING | Built: `GET /api/v1/accounts/current` (`Accounts.GetCurrentAccount`), the FE hook `createUseCurrentAccount` (the Settings menu offers Account administration to Owners and Admins) and the overview header (UC-ACC-H01). Remaining: owner check |
 | UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | partial | no | none | none | DEFINED | Query returns one id only |
 | UC-ACC-B03 | See the derived plan label | B | Account member | domain only | no | none | none | DEFINED | Billing fact, no PlanCode writer |
 | UC-ACC-C01 | Rename the Account | C | Account Owner, Admin | yes | no | none | none | IMPLEMENTING | Built: expected version and suspended refusal. Remaining: screen (owner question) |
@@ -136,7 +136,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-G01 | Account id in every account-scoped query key | G | Frontend | n/a | yes | none | none | IMPLEMENTING | Built: key tests for all account keys and a repo scan. Remaining: real Account id (owner question) |
 | UC-ACC-G02 | A late response from the old Account is discarded | G | Frontend | n/a | yes | none | none | IMPLEMENTING | Built: late-response discard unit tests. Remaining: real Account id (owner question) |
 | UC-ACC-G03 | Realtime and local state reset on Account change | G | Frontend | n/a | no | none | none | DEFINED | Subscription teardown rule |
-| UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | no | no | none | none | DEFINED | Shell, route, artboards |
+| UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | yes | yes | none | none | HARDENING | Built: Settings › Administration entry, `/workspaces/$workspaceId/admin` Overview 1:1 with the Acc-Admin artboards (Owner, Admin with the plan locked, loading, error, forbidden), mock handlers, component tests. Remaining: owner check; the Roles and Audit sections have no page yet (not linked); SecurityAdmin is not offered |
 | UC-ACC-H02 | List Account members | H | Owner, Admin | no | no | none | none | DEFINED | Paged query, screen |
 | UC-ACC-H03 | Invite a person at Account scope | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, email, screen |
 | UC-ACC-H04 | Accept an Account invitation | H | Invited person | domain only | no | none | none | IMPLEMENTING | Command, token page |

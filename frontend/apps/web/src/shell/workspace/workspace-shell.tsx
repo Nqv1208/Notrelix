@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { resolveApiAssetUrl } from "@notrelix/contracts";
 import { createUsePageList } from "@notrelix/docs-state";
 import { runSessionReset } from "@notrelix/query";
+import { createUseCurrentAccount } from "@notrelix/features-account";
 import { createUseLogout, useCurrentUser } from "@notrelix/features-auth";
 import { createChatHooks } from "@notrelix/features-chat/web";
 import { InboxBell } from "@notrelix/features-notifications";
@@ -115,6 +116,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       useRecordRecent: createUseRecordRecent(deps),
       usePins: createUseWorkspacePins(deps),
       useTogglePin: createUseTogglePin(deps),
+      useCurrentAccount: createUseCurrentAccount(deps),
       usePageList: createUsePageList(featureDeps.api, featureDeps.endpoints),
       useLogout: createUseLogout({
         api: runtimeClient.api,
@@ -138,6 +140,9 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const pins = hooks.usePins(workspaceId);
   const togglePin = hooks.useTogglePin(workspaceId);
   const logout = hooks.useLogout();
+  const currentAccount = hooks.useCurrentAccount();
+  const isAccountAdmin =
+    currentAccount?.myRole === "Owner" || currentAccount?.myRole === "Admin";
 
   const location = useMemo(
     () =>
@@ -690,6 +695,17 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         if (rail.presentation === "overlay") rail.close();
         goTo({ section: "account" });
       }}
+      adminEntry={
+        isAccountAdmin && currentAccount
+          ? {
+              accountName: currentAccount.name,
+              onOpen: () => {
+                if (rail.presentation === "overlay") rail.close();
+                void navigate({ to: `/workspaces/${workspaceId}/admin` });
+              },
+            }
+          : null
+      }
       onTogglePinned={rail.togglePinned}
       onClose={closeSystemRail}
     />
