@@ -77,9 +77,9 @@ describe("ThreadScreen", () => {
     const view = await open();
     await typeInto(field(view.root), "Mình đã gộp xong");
     const release = view.fake.hold();
-    await act(async () => {
-      (byLabel(view.root, "Gửi")[0]!.props.onPress as () => void)();
-    });
+    // The pending line comes from the mutation state, which TanStack announces on a timer; the held
+    // fake keeps the reply unanswered, so waiting for that timer cannot skip the "sending" state.
+    await press(byLabel(view.root, "Gửi")[0]!);
     expect(allText(view.root)).toContain("Mình đã gộp xong");
     expect(allText(view.root)).toContain("Đang gửi…");
     release();
