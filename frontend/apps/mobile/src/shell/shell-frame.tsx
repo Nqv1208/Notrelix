@@ -1,6 +1,7 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Redirect, Stack, usePathname } from "expo-router";
+import { WorkHostProvider } from "@notrelix/work-management-mobile";
 import { EmptyState, ErrorState, Text, useTheme } from "@notrelix/ui-mobile";
 import { DrawerProvider } from "./drawer-context";
 import { EdgeSwipe } from "./edge-swipe";
@@ -47,7 +48,12 @@ function Loading({ label }: { label: string }) {
 
 /** Inside the signed-in app: the workspace list decides what the person sees, and the drawer and edge swipe sit over the stack. */
 function ShellContent(): React.ReactNode {
-  const { session } = useShellPorts();
+  const { session, client } = useShellPorts();
+  const user = useShellSession().user;
+  const viewer = useMemo(
+    () => ({ id: user?.id ?? "", name: user?.name ?? "" }),
+    [user?.id, user?.name],
+  );
   const { status, active, refetch } = useWorkspaces();
   const pathname = usePathname();
   const { rememberTab } = useWorkspaces();
@@ -80,10 +86,12 @@ function ShellContent(): React.ReactNode {
   return (
     <View style={{ flex: 1 }}>
       <OfflineBanner since={offlineSince} />
-      <View style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerShown: false }} />
-        {isTabRoot(pathname) ? <EdgeSwipe /> : null}
-      </View>
+      <WorkHostProvider client={client} workspaceId={active.id} viewer={viewer}>
+        <View style={{ flex: 1 }}>
+          <Stack screenOptions={{ headerShown: false }} />
+          {isTabRoot(pathname) ? <EdgeSwipe /> : null}
+        </View>
+      </WorkHostProvider>
       <WorkspaceDrawer />
     </View>
   );

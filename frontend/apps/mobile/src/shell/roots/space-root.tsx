@@ -1,6 +1,9 @@
 import React from "react";
-import { TabRootPlaceholder } from "./tab-root-placeholder";
+import { useRouter } from "expo-router";
+import { SpacesScreen } from "@notrelix/work-management-mobile";
+import { hrefForBoard } from "../work-navigation";
 
 export function SpaceRoot(): React.ReactNode {
-  return <TabRootPlaceholder title="Space" />;
+  const router = useRouter();
+  return <SpacesScreen onOpenBoard={(id) => router.push(hrefForBoard(id))} />;
 }

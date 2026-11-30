@@ -1,6 +1,14 @@
 import React from "react";
-import { TabRootPlaceholder } from "./tab-root-placeholder";
+import { useRouter } from "expo-router";
+import { MyWorkScreen } from "@notrelix/work-management-mobile";
+import { TAB_BAR_HEIGHT, hrefForItem } from "../work-navigation";
 
 export function MyWorkRoot(): React.ReactNode {
-  return <TabRootPlaceholder title="Việc của tôi" />;
+  const router = useRouter();
+  return (
+    <MyWorkScreen
+      fabBottomOffset={TAB_BAR_HEIGHT}
+      onOpenItem={(id) => router.push(hrefForItem(id))}
+    />
+  );
 }

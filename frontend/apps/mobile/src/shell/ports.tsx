@@ -6,7 +6,7 @@ import React, {
   type ReactNode,
 } from "react";
 import { useMobileRuntime } from "@notrelix/runtime-mobile";
-import { SHELL_PREVIEW, createPreviewPorts } from "./preview-ports";
+import type { WorkHostProviderProps } from "@notrelix/work-management-mobile";
 
 /** What the shell needs from the API client: a typed GET (the contracts client's `api.get`). */
 export interface ShellApi {
@@ -36,7 +36,12 @@ export interface ShellSession {
   signOut(): Promise<void>;
 }
 
+/** The API client of the session, as the work screens take it. */
+export type ShellClient = WorkHostProviderProps["client"];
+
 export interface ShellPorts {
+  /** The session's API client; the work screens read and write through it. */
+  readonly client: ShellClient;
   readonly api: ShellApi;
   readonly session: ShellSession;
 }
@@ -88,16 +93,17 @@ const SIGNED_OUT: ShellSession = {
 const NO_API: ShellApi = {
   get: () => Promise.reject(new Error("The API client is not ready")),
 };
-
-const PREVIEW_PORTS = SHELL_PREVIEW ? createPreviewPorts() : null;
+const NO_CLIENT = { api: NO_API } as unknown as ShellClient;
 
 export function useRuntimeShellPorts(): ShellPorts {
   const runtime = useMobileRuntime() as unknown as {
-    client?: { api?: ShellApi };
+    client?: ShellClient;
     session?: ShellSession;
   };
-  const api = runtime.client?.api ?? NO_API;
+  const client = runtime.client ?? NO_CLIENT;
   const session = runtime.session ?? SIGNED_OUT;
-  const live = useMemo(() => ({ api, session }), [api, session]);
-  return PREVIEW_PORTS ?? live;
+  return useMemo(
+    () => ({ client, api: client.api as unknown as ShellApi, session }),
+    [client, session],
+  );
 }

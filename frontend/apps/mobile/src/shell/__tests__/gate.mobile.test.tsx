@@ -23,6 +23,17 @@ vi.mock("expo-router", () => ({
   Stack: () => React.createElement("stack"),
   usePathname: () => "/",
 }));
+const workHost = vi.hoisted(() => ({
+  props: undefined as Record<string, unknown> | undefined,
+}));
+vi.mock("@notrelix/work-management-mobile", () => ({
+  WorkHostProvider: (
+    props: Record<string, unknown> & { children: React.ReactNode },
+  ) => {
+    workHost.props = props;
+    return props.children;
+  },
+}));
 vi.mock("../workspace-drawer", () => ({ WorkspaceDrawer: () => null }));
 vi.mock("../edge-swipe", () => ({
   EdgeSwipe: () => React.createElement("edge-swipe"),
@@ -65,7 +76,9 @@ async function mountGate(
   });
   const ui = render(
     <QueryClientProvider client={client}>
-      <ShellPortsProvider ports={{ api, session: s.value }}>
+      <ShellPortsProvider
+        ports={{ api, client: {} as never, session: s.value }}
+      >
         <Gate preferences={prefs} />
       </ShellPortsProvider>
     </QueryClientProvider>,
@@ -108,6 +121,10 @@ describe("route guard", () => {
     const ui = await mountGate(signedIn, { get: get as never });
     expect(hasTag(ui.root, "stack")).toHaveLength(1);
     expect(hasTag(ui.root, "edge-swipe")).toHaveLength(1);
+    expect(workHost.props).toMatchObject({
+      workspaceId: "a",
+      viewer: { id: "u", name: "Hà" },
+    });
     expect(get).toHaveBeenCalledWith("/workspaces", expect.anything());
   });
 
@@ -151,7 +168,9 @@ describe("active workspace", () => {
     const client = new QueryClient();
     render(
       <QueryClientProvider client={client}>
-        <ShellPortsProvider ports={{ api, session: session(signedIn).value }}>
+        <ShellPortsProvider
+          ports={{ api, client: {} as never, session: session(signedIn).value }}
+        >
           <WorkspaceProvider preferences={prefs}>
             <Probe />
           </WorkspaceProvider>
