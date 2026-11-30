@@ -24,6 +24,9 @@ public class BlockConfiguration : IEntityTypeConfiguration<Block>
             content.Property(c => c.Data).HasColumnName("content").HasColumnType("jsonb").IsRequired();
         });
 
+        // Derived from content by the domain; body search matches it (UC-DCT-G07).
+        builder.Property(x => x.SearchText).HasColumnName("search_text").IsRequired().HasDefaultValue(string.Empty);
+
         builder.OwnsOne(x => x.Properties, props =>
         {
             props.Property(p => p.Data).HasColumnName("properties").HasColumnType("jsonb").IsRequired();
@@ -52,5 +55,13 @@ public class BlockConfiguration : IEntityTypeConfiguration<Block>
 
         builder.HasIndex(x => new { x.PageId, x.Position }).HasFilter("deleted_at IS NULL").HasDatabaseName("idx_blocks_page_position");
         builder.HasIndex(x => x.ParentId).HasFilter("parent_id IS NOT NULL").HasDatabaseName("idx_blocks_parent_id");
+
+        // Body search matches the folded phrase as a regular expression (SearchTextFolding.ToPattern); a trigram
+        // index lets Postgres answer it without reading every block. Built CONCURRENTLY by the migration.
+        builder.HasIndex(x => x.SearchText)
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops")
+            .HasFilter("deleted_at IS NULL")
+            .HasDatabaseName("ix_blocks_search_text_trgm");
     }
 }
