@@ -26,7 +26,15 @@ public sealed class CsrfApplicabilityClassifier : ICsrfApplicabilityClassifier
         // native/non-browser clients) cannot be attached by a cross-site
         // attacker through the victim's browser, so such requests are outside
         // the ambient-browser CSRF threat model.
-        return !request.Headers.ContainsKey("Authorization");
+        if (request.Headers.ContainsKey("Authorization"))
+        {
+            return false;
+        }
+
+        // A native client that asks for body tokens and sends no browser session cookie has nothing a
+        // cross-site page could ride on (sign-in, MFA, refresh). The header alone is not enough: a request
+        // that also carries session cookies is a browser request and stays inside the gate.
+        return !(NativeClientRequest.IsMobile(request) && !NativeClientRequest.CarriesSessionCookie(request));
     }
 
     private static bool IsUnsafeMethod(string method) =>

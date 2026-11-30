@@ -15678,7 +15678,17 @@
           "Identity.Auth"
         ],
         "summary": "Refresh the access token",
+        "description": "A browser sends no body: the refresh token is the httpOnly cookie and the new tokens are cookies. A native client sends X-Notrelix-Client: mobile and the refresh token in the body, and gets the rotated tokens in the body with no cookie. A refresh token that was already rotated is refused and, outside the grace window, ends the session.",
         "operationId": "Identity.Auth.RefreshToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -16111,7 +16121,17 @@
           "Identity.Auth"
         ],
         "summary": "Logout and revoke refresh token",
+        "description": "A browser sends no body. A native client sends X-Notrelix-Client: mobile with its bearer access token and, optionally, its refresh token in the body; the session either names is ended and no cookie is touched.",
         "operationId": "Identity.Auth.Logout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -39516,6 +39536,24 @@
             "format": "date-time",
             "nullable": true
           },
+          "accessToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "refreshToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "user": {
             "$ref": "#/components/schemas/Notrelix.Application.Common.Security.Auth.UserDto"
           },
@@ -42131,6 +42169,16 @@
             "nullable": true
           },
           "password": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
             "type": "string",
             "nullable": true
           }

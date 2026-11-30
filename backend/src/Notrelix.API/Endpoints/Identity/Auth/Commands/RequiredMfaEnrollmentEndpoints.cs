@@ -5,6 +5,7 @@ using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.Mfa.Commands.CompleteMfaChallenge;
 using Notrelix.Application.Features.Identity.Mfa.Commands.RequiredEnrollment;
 using Notrelix.Application.Features.Identity.Mfa.DTOs;
+using Notrelix.Infrastructure.Auth;
 
 namespace Notrelix.API.Endpoints.Identity.Auth.Commands;
 
@@ -63,11 +64,12 @@ public static class RequiredMfaEnrollmentEndpoints
         ICookieService cookieService)
     {
         httpContext.Response.Headers.CacheControl = "no-store";
-        var useCookie = string.IsNullOrWhiteSpace(request.EnrollmentToken);
+        var mobile = NativeClientRequest.IsMobile(httpContext.Request);
+        var useCookie = !mobile && string.IsNullOrWhiteSpace(request.EnrollmentToken);
         var token = useCookie ? cookieService.GetMfaChallengeCookie() : request.EnrollmentToken;
         if (string.IsNullOrWhiteSpace(token))
         {
-            return Result<AuthResult>.Failure(CompleteMfaChallengeErrors.ChallengeInvalid).ToSessionApiResult();
+            return Result<AuthResult>.Failure(CompleteMfaChallengeErrors.ChallengeInvalid).ToSessionApiResult(httpContext);
         }
 
         var result = await sender.Send(new CompleteRequiredMfaEnrollmentCommand
@@ -79,15 +81,18 @@ public static class RequiredMfaEnrollmentEndpoints
 
         if (result.Succeeded && result.Data is { AccessToken: not null } auth)
         {
-            cookieService.SetTokenCookie(auth.AccessToken, auth.RefreshToken!);
-            cookieService.DeleteMfaChallengeCookie();
+            httpContext.SetSessionCookies(cookieService, auth.AccessToken, auth.RefreshToken!);
+            if (!mobile)
+            {
+                cookieService.DeleteMfaChallengeCookie();
+            }
         }
         else if (useCookie && result.TypedErrors.Any(e => e.Code == CompleteMfaChallengeErrors.ChallengeInvalidCode))
         {
             cookieService.DeleteMfaChallengeCookie();
         }
 
-        return result.ToSessionApiResult();
+        return result.ToSessionApiResult(httpContext);
     }
 }
 
