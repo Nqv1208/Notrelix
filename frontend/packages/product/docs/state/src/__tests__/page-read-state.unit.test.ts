@@ -8,6 +8,7 @@ describe("page comment read state (UC-COL-G14)", () => {
     const api = {
       get: vi.fn(async (_url: string) => ({
         lastReadCommentId: "c1",
+        lastReadAt: "2026-11-29T08:00:00Z",
         unreadCount: 3,
       })),
       post: vi.fn(),
@@ -24,6 +25,7 @@ describe("page comment read state (UC-COL-G14)", () => {
 
     await expect(readState.get("p1")).resolves.toEqual({
       lastReadCommentId: "c1",
+      lastReadAt: "2026-11-29T08:00:00Z",
       unreadCount: 3,
     });
     expect(api.get).toHaveBeenCalledWith("/pages/p1/read-state");
@@ -49,6 +51,7 @@ describe("page comment read state (UC-COL-G14)", () => {
     );
     await expect(readState.get("p1")).resolves.toEqual({
       lastReadCommentId: null,
+      lastReadAt: null,
       unreadCount: 0,
     });
   });

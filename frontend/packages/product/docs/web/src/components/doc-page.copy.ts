@@ -733,6 +733,9 @@ export const vi = {
     cancelSelection: "Bỏ đoạn đã chọn",
     detached: "Đoạn văn được trích dẫn đã bị xoá",
     showInPage: "Xem đoạn này trong tài liệu",
+    readUpToHere: "Đã đọc đến đây",
+    readUpToHereLabel: "Đã đọc đến đây. {{count}} bình luận mới ở dưới",
+    unreadTab: "{{label}}, có bình luận mới",
   },
   versions: {
     title: "Lịch sử phiên bản",
@@ -1666,6 +1669,9 @@ export const en: DocPageCopy = {
     cancelSelection: "Drop the selected text",
     detached: "The quoted text was deleted",
     showInPage: "Show this text in the page",
+    readUpToHere: "Read up to here",
+    readUpToHereLabel: "Read up to here. {{count}} new comments below",
+    unreadTab: "{{label}}, new comments",
   },
   versions: {
     title: "Version history",

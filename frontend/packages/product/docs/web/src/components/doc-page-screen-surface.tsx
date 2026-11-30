@@ -122,6 +122,10 @@ export interface DocPageScreenSurfaceProps {
   readonly mentionPeople?: DocMentionPeople;
   /** Members "@" may mention in a comment field of the side panel. */
   readonly commentMentionPeople?: DocMentionPeople;
+  /** Where the viewer had read the comments when the page opened (UC-COL-G14). */
+  readonly commentsReadBoundary?: string | null;
+  /** New comments from someone else wait in the Comments tab. */
+  readonly commentsUnread?: boolean;
   /** Where mention chips and page references in the text lead. */
   readonly markTargets?: DocMarkTargets;
   readonly blockTypes?: readonly BlockType[];
@@ -266,6 +270,8 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
     mentionTasks,
     mentionPeople,
     commentMentionPeople,
+    commentsReadBoundary,
+    commentsUnread,
     markTargets,
     blockTypes,
     toolbar = DEFAULT_TOOLBAR_CURRENT,
@@ -489,6 +495,8 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
               files={files}
               activity={activity}
               mentionPeople={commentMentionPeople}
+              commentsReadBoundary={commentsReadBoundary}
+              commentsUnread={commentsUnread}
               callbacks={callbacks}
             />
           ) : null}

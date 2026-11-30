@@ -45,6 +45,7 @@ import {
   createUseTrashedPages,
   createUsePageBreadcrumb,
   createUsePageComments,
+  createUsePageCommentReadState,
   createUsePageHistory,
   type Block,
   type BlockType,
@@ -279,6 +280,7 @@ export function createDocPageScreen({
   const usePageBlocks = createUsePageBlocks(api, endpoints);
   const usePageBreadcrumb = createUsePageBreadcrumb(api, endpoints);
   const usePageComments = createUsePageComments(api, endpoints);
+  const usePageCommentReadState = createUsePageCommentReadState(api, endpoints);
   const usePageHistory = createUsePageHistory(api, endpoints);
   const useDocEditor = createUseDocEditor(api, endpoints);
   const useDocSaver = createUseDocSaver(api, endpoints);
@@ -1018,6 +1020,13 @@ export function createDocPageScreen({
     // history, the shortcut sheet and leaving focus mode.
     const focusMode = viewPrefs.focusMode;
     const setFocusMode = viewPrefs.setFocusMode;
+    // UC-COL-G14: the Comments tab reads the page's comments once it shows them.
+    const commentRead = usePageCommentReadState({
+      workspaceId,
+      pageId,
+      comments: commentsQuery.data,
+      showing: panelOpen && !focusMode && !versions && panelTab === "comments",
+    });
     useEffect(() => {
       const onKey = (event: KeyboardEvent) => {
         // The editor's own key map already handled this one.
@@ -2009,6 +2018,8 @@ export function createDocPageScreen({
         stats={summary?.stats}
         headerAction={host.headerAction}
         comments={commentViews}
+        commentsReadBoundary={commentRead.boundary}
+        commentsUnread={commentRead.hasUnread}
         pendingQuote={pendingAnchor?.quote ?? null}
         panelTab={panelTab}
         files={filesPanel}
