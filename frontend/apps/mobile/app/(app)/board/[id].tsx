@@ -3,6 +3,7 @@ import { Linking, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@notrelix/ui-mobile";
 import { BoardScreen, useWorkHost } from "@notrelix/work-management-mobile";
 import { env } from "../../../src/config/env";
 import {
@@ -16,12 +17,19 @@ export default function BoardRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
   const { workspaceId } = useWorkHost();
   const boardId = id ?? "";
   const web = (target: BoardWebTarget) =>
     boardWebUrl(env.appUrl, workspaceId, boardId, target);
   return (
-    <View style={{ flex: 1, paddingTop: insets.top }}>
+    <View
+      style={{
+        flex: 1,
+        paddingTop: insets.top,
+        backgroundColor: theme.colors.canvas,
+      }}
+    >
       <BoardScreen
         boardId={boardId}
         onBack={() => router.back()}

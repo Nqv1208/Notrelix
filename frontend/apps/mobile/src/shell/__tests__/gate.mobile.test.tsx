@@ -2,6 +2,7 @@ import React from "react";
 import { act } from "react-test-renderer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import { useAccountId } from "@notrelix/query";
 import { Gate } from "../shell-frame";
 import {
   ShellPortsProvider,
@@ -34,10 +35,15 @@ vi.mock("@notrelix/work-management-mobile", () => ({
     return props.children;
   },
 }));
-const inboxRealtime = vi.hoisted(() => ({ mounted: 0 }));
+const inboxRealtime = vi.hoisted(() => ({
+  mounted: 0,
+  accountId: "" as string,
+}));
 vi.mock("../../inbox", () => ({
   useInboxRealtime: () => {
     inboxRealtime.mounted += 1;
+    // The real hook reads the Account scope and throws without one.
+    inboxRealtime.accountId = useAccountId();
   },
 }));
 const chatMount = vi.hoisted(() => ({
@@ -86,15 +92,24 @@ async function mountGate(
   snapshot: ShellSessionSnapshot,
   api: ShellApi,
   prefs = memoryPrefs(),
+  bootstrap?: () => Promise<unknown>,
 ) {
   const s = session(snapshot);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  const withBootstrap: ShellApi = {
+    get: ((path: string, options?: never) =>
+      path === "/auth/bootstrap" && !bootstrap
+        ? Promise.resolve({ accountId: "acc-1" })
+        : bootstrap && path === "/auth/bootstrap"
+          ? bootstrap()
+          : api.get(path, options)) as ShellApi["get"],
+  };
   const ui = render(
     <QueryClientProvider client={client}>
       <ShellPortsProvider
-        ports={{ api, client: {} as never, session: s.value }}
+        ports={{ api: withBootstrap, client: {} as never, session: s.value }}
       >
         <Gate preferences={prefs} />
       </ShellPortsProvider>
@@ -148,6 +163,46 @@ describe("route guard", () => {
     });
     expect(get).toHaveBeenCalledWith("/workspaces", expect.anything());
     expect(inboxRealtime.mounted).toBeGreaterThan(0);
+  });
+
+  it("gives the app its own Account, read from the session bootstrap, before anything account-scoped renders", async () => {
+    const get = vi.fn(async () => [{ id: "a", name: "A" }]);
+    await mountGate(signedIn, { get: get as never });
+    expect(inboxRealtime.accountId).toBe("acc-1");
+  });
+
+  it("keeps the app closed and offers retry when the Account cannot be read", async () => {
+    let fail = true;
+    const get = vi.fn(async () => [{ id: "a", name: "A" }]);
+    const ui = await mountGate(
+      signedIn,
+      { get: get as never },
+      memoryPrefs(),
+      async () => {
+        if (fail) throw new Error("offline");
+        return { accountId: "acc-1" };
+      },
+    );
+    expect(textOf(ui.root as never)).toContain("Không mở được tài khoản");
+    expect(hasTag(ui.root, "stack")).toHaveLength(0);
+    fail = false;
+    await press(byLabel(ui.root, "Thử lại")[0]!);
+    await settle();
+    expect(hasTag(ui.root, "stack")).toHaveLength(1);
+  });
+
+  it("offers sign-out when the person belongs to no Account", async () => {
+    const ui = await mountGate(
+      signedIn,
+      { get: (async () => []) as never },
+      memoryPrefs(),
+      async () => ({ accountId: null }),
+    );
+    expect(textOf(ui.root as never)).toContain(
+      "Tài khoản của bạn chưa sẵn sàng",
+    );
+    await press(byLabel(ui.root, "Đăng xuất")[0]!);
+    expect(ui.signOut).toHaveBeenCalled();
   });
 
   it("says so and retries when the workspaces cannot be loaded", async () => {

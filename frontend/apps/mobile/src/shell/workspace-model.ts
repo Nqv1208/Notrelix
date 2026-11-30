@@ -37,6 +37,10 @@ export function unreadOf(
 export function workspaceInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "?";
+  // "Workspace 10" reads "W10", not "W1": a trailing number stays whole.
+  const last = words[words.length - 1]!;
+  if (words.length > 1 && /^\d{1,2}$/.test(last))
+    return `${words[0]![0]}${last}`.toUpperCase();
   const letters =
     words.length > 1 ? `${words[0]![0]}${words[1]![0]}` : words[0]!.slice(0, 2);
   return letters.toUpperCase();

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useShellPorts } from "./ports";
 import {
+  fetchAccountId,
   fetchInboxSummary,
   fetchMembers,
   fetchMyRole,
@@ -14,6 +15,7 @@ import {
 const BADGE_REFRESH_MS = 60_000;
 
 export const shellKeys = {
+  accountId: (userId: string) => ["shell", "account-id", userId] as const,
   workspaces: ["shell", "workspaces"] as const,
   inboxSummary: ["shell", "inbox-summary"] as const,
   myWork: (workspaceId: string) => ["shell", workspaceId, "my-work"] as const,
@@ -25,6 +27,16 @@ export const shellKeys = {
   search: (workspaceId: string, query: string) =>
     ["shell", workspaceId, "search", query] as const,
 };
+
+/** The signed-in person's own Account; it does not change within a session. */
+export function useAccountIdQuery(userId: string) {
+  const { api } = useShellPorts();
+  return useQuery({
+    queryKey: shellKeys.accountId(userId),
+    queryFn: () => fetchAccountId(api),
+    staleTime: Infinity,
+  });
+}
 
 export function useWorkspacesQuery() {
   const { api } = useShellPorts();

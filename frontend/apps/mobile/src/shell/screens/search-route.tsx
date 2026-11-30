@@ -12,22 +12,15 @@ import {
   type SearchState,
 } from "./search-screen";
 
-/** Where a hit opens: Items and Boards on the Board screen, Docs on the document screen. */
-export function hrefForHit(workspaceId: string, hit: SearchHit) {
+/** Where a hit opens: a work item on the item screen, a Board on the Board screen, a doc on the document screen. */
+export function hrefForHit(hit: SearchHit) {
   if (hit.kind === "doc") {
-    return {
-      pathname: "/workspaces/[workspaceId]/docs/[documentId]",
-      params: { workspaceId, documentId: hit.id },
-    } as const;
+    return { pathname: "/doc/[id]", params: { id: hit.id } } as const;
   }
-  return {
-    pathname: "/workspaces/[workspaceId]/boards/[boardId]",
-    params: {
-      workspaceId,
-      boardId: hit.boardId ?? hit.id,
-      ...(hit.kind === "work" ? { itemId: hit.id } : {}),
-    },
-  } as const;
+  if (hit.kind === "work") {
+    return { pathname: "/item/[id]", params: { id: hit.id } } as const;
+  }
+  return { pathname: "/board/[id]", params: { id: hit.id } } as const;
 }
 
 export function SearchRoute({
@@ -73,7 +66,7 @@ export function SearchRoute({
       }}
       onOpen={(hit) => {
         remember(text);
-        if (active) router.push(hrefForHit(active.id, hit));
+        router.push(hrefForHit(hit));
       }}
       onRetry={() => void query.refetch()}
       topInset={insets.top}

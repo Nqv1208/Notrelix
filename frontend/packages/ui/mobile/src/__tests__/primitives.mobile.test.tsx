@@ -340,6 +340,7 @@ describe("Avatar", () => {
   it("derives initials and a stable identity colour from the name", () => {
     expect(initialsOf("  linh  ")).toBe("L");
     expect(initialsOf("")).toBe("?");
+    expect(initialsOf("Workspace 10")).toBe("W10");
     expect(identityOf("Linh")).toBe(identityOf("Linh"));
     const { root } = render(<Avatar name="Linh" />);
     expect(Object.values(lam.colors.identity).map((t) => t.fill)).toContain(

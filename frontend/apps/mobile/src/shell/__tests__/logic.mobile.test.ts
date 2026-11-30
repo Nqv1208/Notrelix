@@ -42,6 +42,8 @@ describe("workspace rail model", () => {
     expect(workspaceInitials("Minh An Group")).toBe("MA");
     expect(workspaceInitials("Bình")).toBe("BÌ");
     expect(workspaceInitials("  ")).toBe("?");
+    expect(workspaceInitials("Workspace 1")).toBe("W1");
+    expect(workspaceInitials("Workspace 10")).toBe("W10");
   });
 
   it("gives a workspace the same tone every time", () => {
