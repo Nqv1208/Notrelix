@@ -46,6 +46,13 @@ export interface QuickAddSheetProps {
   readonly onClose: () => void;
   readonly boards: readonly BoardEntry[];
   readonly defaultBoardId: string | null;
+  /** The Status options of the board the sheet opens on (a board screen); absent: new items start in To do. */
+  readonly statuses?: readonly {
+    readonly optionId: string;
+    readonly label: string;
+  }[];
+  /** The status the sheet opens on (the lane in view). */
+  readonly defaultStatusId?: string | null;
   readonly now: number;
   readonly submitting: boolean;
   /** Resolves true when the item was created (the sheet then closes). */
@@ -58,6 +65,8 @@ export function QuickAddSheet({
   onClose,
   boards,
   defaultBoardId,
+  statuses,
+  defaultStatusId = null,
   now,
   submitting,
   onCreate,
@@ -68,7 +77,8 @@ export function QuickAddSheet({
   const [description, setDescription] = useState("");
   const [boardId, setBoardId] = useState<string | null>(defaultBoardId);
   const [dueId, setDueId] = useState<DuePresetId | null>(null);
-  const [panel, setPanel] = useState<"board" | "due" | null>(null);
+  const [statusId, setStatusId] = useState<string | null>(defaultStatusId);
+  const [panel, setPanel] = useState<"board" | "status" | "due" | null>(null);
 
   useEffect(() => {
     if (!visible) return;
@@ -77,10 +87,14 @@ export function QuickAddSheet({
     setDueId(null);
     setPanel(null);
     setBoardId(defaultBoardId ?? boards[0]?.id ?? null);
+    setStatusId(defaultStatusId);
     // Reset only when the sheet opens.
   }, [visible]);
 
   const board = boards.find((b) => b.id === boardId) ?? null;
+  // The statuses belong to the board the sheet opened on: another board starts in To do.
+  const statusChoices = board?.id === defaultBoardId ? (statuses ?? []) : [];
+  const status = statusChoices.find((s) => s.optionId === statusId) ?? null;
   const canCreate = title.trim().length > 0 && board !== null && !submitting;
   const submit = async () => {
     if (!canCreate || !board) return;
@@ -89,6 +103,7 @@ export function QuickAddSheet({
       name: title.trim(),
       ...(description.trim() ? { descriptionMd: description.trim() } : {}),
       ...(dueId ? { dueDay: dayKey(presetDay(dueId, now)) } : {}),
+      ...(status ? { statusOptionId: status.optionId } : {}),
     });
     if (ok) onClose();
   };
@@ -164,7 +179,12 @@ export function QuickAddSheet({
               selected={panel === "board"}
               onPress={() => setPanel(panel === "board" ? null : "board")}
             />
-            <Chip label={copy.quickAdd.status} />
+            <Chip
+              label={status?.label ?? copy.quickAdd.status}
+              selected={panel === "status"}
+              disabled={statusChoices.length === 0}
+              onPress={() => setPanel(panel === "status" ? null : "status")}
+            />
             <Chip
               label={
                 DAY_CHIPS.find((c) => c.id === dueId)?.label ??
@@ -201,6 +221,28 @@ export function QuickAddSheet({
                 ))}
               </View>
             )
+          ) : null}
+          {panel === "status" ? (
+            <View
+              accessibilityLabel={copy.quickAdd.pickStatus}
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                gap: theme.spacing[2],
+              }}
+            >
+              {statusChoices.map((choice) => (
+                <Chip
+                  key={choice.optionId}
+                  label={choice.label}
+                  selected={choice.optionId === status?.optionId}
+                  onPress={() => {
+                    setStatusId(choice.optionId);
+                    setPanel(null);
+                  }}
+                />
+              ))}
+            </View>
           ) : null}
           {panel === "due" ? (
             <View

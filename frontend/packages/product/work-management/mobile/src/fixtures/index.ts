@@ -7,4 +7,5 @@ export {
   type FakeWork,
   type Failure,
   type FailureKind,
+  type SharingMode,
 } from "./fake-work";

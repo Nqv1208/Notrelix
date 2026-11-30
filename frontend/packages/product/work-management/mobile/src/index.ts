@@ -19,6 +19,7 @@ export {
   ItemDetailScreen,
   type ItemDetailScreenProps,
 } from "./screens/item-detail-screen";
+export { BoardScreen, type BoardScreenProps } from "./screens/board-screen";
 export { AssigneeSheet, DueSheet, StatusSheet } from "./components/sheets";
 export { QuickAddSheet } from "./components/quick-add-sheet";
 

@@ -6,6 +6,7 @@ import { createQueryClient } from "@notrelix/query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeControls, type ThemePreference } from "@notrelix/ui-mobile";
 import {
+  BoardScreen,
   HomeScreen,
   ItemDetailScreen,
   MyWorkScreen,
@@ -23,10 +24,12 @@ type PreviewParams = {
   screen?: string;
   theme?: string;
   sheet?: string;
+  view?: string;
 };
 
 /**
- * `/dev/work?screen=home|my-work|spaces|item|item-loading|item-offline|item-forbidden&theme=dem&sheet=status`
+ * `/dev/work?screen=home|my-work|spaces|board|item|item-loading|item-offline|item-forbidden&theme=dem&sheet=status`
+ * (`screen=board&view=list|kanban|calendar&sheet=options|share|members|quick-add`)
  * renders a work screen on fixture data (no backend) for screenshots.
  */
 export function WorkPreview() {
@@ -79,7 +82,7 @@ export function WorkPreview() {
             <HomeScreen
               onOpenItem={noop}
               onOpenMyWork={() => router.setParams({ screen: "my-work" })}
-              onOpenBoard={noop}
+              onOpenBoard={() => router.setParams({ screen: "board" })}
               onOpenSpaces={() => router.setParams({ screen: "spaces" })}
             />
           ) : screen === "my-work" ? (
@@ -88,7 +91,26 @@ export function WorkPreview() {
               initialQuickAdd={params.sheet === "quick-add"}
             />
           ) : screen === "spaces" ? (
-            <SpacesScreen onOpenBoard={noop} />
+            <SpacesScreen
+              onOpenBoard={() => router.setParams({ screen: "board" })}
+            />
+          ) : screen === "board" ? (
+            <BoardScreen
+              boardId="b-erp"
+              onBack={() => router.setParams({ screen: "spaces" })}
+              onOpenItem={() => router.setParams({ screen: "item" })}
+              onOpenOnWeb={noop}
+              onCopyBoardLink={noop}
+              onCopyItemLink={noop}
+              initialView={
+                (params.view as "list" | "kanban" | "calendar" | undefined) ??
+                "list"
+              }
+              initialSheet={
+                params.sheet as
+                  "options" | "share" | "members" | "quick-add" | undefined
+              }
+            />
           ) : (
             <ItemDetailScreen
               itemId="it-142"

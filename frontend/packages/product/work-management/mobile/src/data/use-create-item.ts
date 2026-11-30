@@ -5,6 +5,7 @@ import {
   createAssignedItem,
   homeFeedKey,
   myWorkExtendedKey,
+  wmQueryKeys,
 } from "@notrelix/work-management-state";
 import { copy } from "../copy";
 import { useWorkHost } from "../host/work-host";
@@ -15,6 +16,8 @@ export interface NewItemInput {
   readonly descriptionMd?: string;
   /** `YYYY-MM-DD`. */
   readonly dueDay?: string;
+  /** The Status option to start in; absent: To do. */
+  readonly statusOptionId?: string;
 }
 
 /** Creates an item assigned to the viewer, in To do; resolves true when it was created. */
@@ -36,6 +39,9 @@ export function useCreateItem() {
             queryKey: myWorkExtendedKey(workspaceId),
           }),
           queryClient.invalidateQueries({ queryKey: homeFeedKey(workspaceId) }),
+          queryClient.invalidateQueries({
+            queryKey: wmQueryKeys.fullBoard(workspaceId, input.boardId),
+          }),
         ]);
         return true;
       } catch {
