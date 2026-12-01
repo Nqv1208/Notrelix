@@ -11283,6 +11283,12 @@ export interface components {
             version?: components["schemas"]["Notrelix.Application.Features.Documents.DTOs.PageVersionDto"];
             blocks?: components["schemas"]["Notrelix.Application.Features.Documents.DTOs.BlockDto"][] | null;
         };
+        "Notrelix.Application.Features.Governance.Authorization.PermissionBaseline": {
+            owner?: string | null;
+            admin?: string | null;
+            member?: string | null;
+            guest?: string | null;
+        };
         "Notrelix.Application.Features.Governance.Authorization.PermissionCatalogEntry": {
             action?: string | null;
             area?: string | null;
@@ -11291,6 +11297,7 @@ export interface components {
             canAdd?: boolean;
             canRemove?: boolean;
             locked?: boolean;
+            baseline?: components["schemas"]["Notrelix.Application.Features.Governance.Authorization.PermissionBaseline"];
         };
         "Notrelix.Application.Features.Governance.DTOs.ResourcePermissionDto": {
             /** Format: uuid */

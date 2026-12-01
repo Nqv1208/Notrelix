@@ -16,7 +16,7 @@ export interface AccountAdminLinks {
   readonly audit?: string;
 }
 
-export type AccountAdminSection = "overview" | "audit";
+export type AccountAdminSection = "overview" | "roles" | "audit";
 
 const MARK_TONES = [
   "bg-mark-blue text-mark-blue-foreground",
@@ -253,6 +253,7 @@ export function AccountAdminFrame({
             onNavigate={onNavigate}
           />
           <NavItem
+            current={section === "roles"}
             href={links.roles}
             icon={<Shield aria-hidden="true" />}
             label={copy.nav.roles}

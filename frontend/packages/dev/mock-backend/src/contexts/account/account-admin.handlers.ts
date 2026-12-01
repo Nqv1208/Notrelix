@@ -14,12 +14,161 @@ const FORBIDDEN = {
 };
 
 const ROLES = [
-  { name: "Trưởng nhóm dự án", status: "Active" },
-  { name: "Kế toán viên", status: "Active" },
-  { name: "Kiểm duyệt nội dung", status: "Active" },
-  { name: "Đối tác ngoài", status: "Active" },
-  { name: "Thực tập sinh", status: "Archived" },
+  {
+    name: "Kiểm toán nội bộ",
+    description:
+      "Đọc mọi thứ ở board mở, xem nhật ký kiểm toán, không sửa dữ liệu.",
+    baseRole: "Member",
+    status: "Active",
+    addedActions: ["ReadAudit", "ViewBilling"],
+    removedActions: [
+      "CreateBoard",
+      "CreatePage",
+      "CreateItem",
+      "UpdateItem",
+      "MoveItem",
+      "AssignItem",
+      "UpdatePage",
+      "ChatMessagePost",
+    ],
+    memberCount: 3,
+  },
+  {
+    name: "Điều phối nhân sự",
+    description: "Mời người, sửa hồ sơ thành viên trong workspace.",
+    baseRole: "Member",
+    status: "Active",
+    addedActions: ["InviteMember", "ManageMemberProfile"],
+    removedActions: [],
+    memberCount: 2,
+  },
+  {
+    name: "Quản lý tích hợp",
+    description: "Kết nối dịch vụ ngoài và soạn quy tắc tự động hoá.",
+    baseRole: "Member",
+    status: "Active",
+    addedActions: ["ManageIntegrations", "ManageAutomation"],
+    removedActions: [],
+    memberCount: 2,
+  },
+  {
+    name: "Khách đối tác",
+    description: "Khách chỉ xem và bình luận ở board được chia sẻ.",
+    baseRole: "Guest",
+    status: "Active",
+    addedActions: [],
+    removedActions: ["ChatMessagePost", "ChatMessageReact", "ChatSearch"],
+    memberCount: 1,
+  },
+  {
+    name: "Trưởng nhóm dự án",
+    description: "Quản lý nhóm cho dự án ngắn hạn.",
+    baseRole: "Member",
+    status: "Archived",
+    addedActions: ["ManageTeams"],
+    removedActions: [],
+    memberCount: 0,
+  },
 ] as const;
+
+const A = "allow";
+const D = "deny";
+const L = "level";
+type Cell = typeof A | typeof D | typeof L;
+
+// Mirrors the server's WorkspaceRoleBaseline and PermissionCatalog: [action, area, owner, admin, member, guest].
+const CATALOG: readonly (readonly [string, string, Cell, Cell, Cell, Cell])[] =
+  [
+    ["CreateWorkspace", "account", A, D, D, D],
+    ["ManageAccount", "account", A, D, D, D],
+    ["ManageAccountSecurity", "account", A, D, D, D],
+    ["ReadAudit", "audit", A, A, D, D],
+    ["ManageAutomation", "automation", A, A, D, D],
+    ["ViewBilling", "billing", A, D, D, D],
+    ["AssignItem", "boards", A, L, L, L],
+    ["CreateBoard", "boards", A, A, A, D],
+    ["CreateBoardView", "boards", A, L, L, L],
+    ["CreateField", "boards", A, L, L, L],
+    ["CreateItem", "boards", A, L, L, L],
+    ["DeleteField", "boards", A, L, L, L],
+    ["ManageBoard", "boards", A, L, L, L],
+    ["ManageBoardPermission", "boards", A, L, L, L],
+    ["MoveItem", "boards", A, L, L, L],
+    ["ShareBoardView", "boards", A, L, L, L],
+    ["UpdateBoardView", "boards", A, L, L, L],
+    ["UpdateField", "boards", A, L, L, L],
+    ["UpdateItem", "boards", A, L, L, L],
+    ["ViewBoard", "boards", A, L, L, L],
+    ["ChatCallStart", "chat", A, A, A, D],
+    ["ChatChannelCreate", "chat", A, A, A, D],
+    ["ChatChannelManage", "chat", A, A, A, D],
+    ["ChatGroupManage", "chat", A, A, D, D],
+    ["ChatMemberInvite", "chat", A, A, A, D],
+    ["ChatMentionBroadcast", "chat", A, A, D, D],
+    ["ChatMessageModerate", "chat", A, A, D, D],
+    ["ChatMessagePin", "chat", A, A, A, D],
+    ["ChatMessagePost", "chat", A, A, A, A],
+    ["ChatMessageReact", "chat", A, A, A, A],
+    ["ChatSearch", "chat", A, A, A, A],
+    ["CreateComment", "collaboration", A, L, L, L],
+    ["ManageSpaces", "organization", A, A, D, D],
+    ["ManageTeams", "organization", A, A, D, D],
+    ["ArchivePage", "pages", A, L, L, L],
+    ["CreatePage", "pages", A, A, A, D],
+    ["DeletePage", "pages", A, L, L, L],
+    ["ManagePagePermission", "pages", A, L, L, L],
+    ["SharePage", "pages", A, L, L, L],
+    ["UpdatePage", "pages", A, L, L, L],
+    ["ViewPage", "pages", A, L, L, L],
+    ["ChangeMemberRole", "people", A, D, D, D],
+    ["InviteMember", "people", A, A, D, D],
+    ["ManageMemberProfile", "people", A, A, D, D],
+    ["RemoveMember", "people", A, A, D, D],
+    ["ViewMembers", "people", A, A, A, D],
+    ["ManageApiTokens", "security", A, D, D, D],
+    ["ArchiveWorkspace", "workspace", A, D, D, D],
+    ["DeleteWorkspace", "workspace", A, D, D, D],
+    ["ManageIntegrations", "workspace", A, A, D, D],
+    ["ManageWorkspace", "workspace", A, D, D, D],
+    ["ManageWorkspaceSettings", "workspace", A, A, D, D],
+    ["RestoreWorkspace", "workspace", A, D, D, D],
+    ["ViewWorkspace", "workspace", A, A, A, A],
+  ];
+const OWNER_LOCKED = new Set([
+  "CreateWorkspace",
+  "ManageAccount",
+  "ManageAccountSecurity",
+  "ChangeMemberRole",
+  "ManageApiTokens",
+  "ManageWorkspace",
+  "ArchiveWorkspace",
+  "RestoreWorkspace",
+  "DeleteWorkspace",
+]);
+const NOT_REMOVABLE = new Set(["ViewWorkspace", "ViewBoard", "ViewPage"]);
+
+function catalogEntry([
+  action,
+  area,
+  owner,
+  admin,
+  member,
+  guest,
+]: (typeof CATALOG)[number]) {
+  const level =
+    area === "account" ? "account" : member === L ? "resource" : "workspace";
+  const locked = OWNER_LOCKED.has(action);
+  return {
+    action,
+    area,
+    labelKey: `governance.permission.${action.charAt(0).toLowerCase()}${action.slice(1)}`,
+    level,
+    canAdd: level === "workspace" && !locked,
+    canRemove: !locked && !NOT_REMOVABLE.has(action),
+    locked,
+    baseline: { owner, admin, member, guest },
+  };
+}
 
 function accountWorkspaces(store: MockStore) {
   return store
@@ -167,15 +316,23 @@ export const accountAdminOperations = [
       return ok({
         roles: ROLES.map((role, index) => ({
           id: `role-${index + 1}`,
-          name: role.name,
-          description: null,
-          baseRole: "Member",
-          status: role.status,
-          addedActions: ["audit.read"],
-          removedActions: [],
+          ...role,
           version: 1,
         })),
       });
+    },
+  }),
+
+  defineMockOperation<Record<string, never>, never, unknown>({
+    id: "account.permissions.catalog",
+    contract: {
+      kind: "openapi",
+      operationId: "Governance.Permissions.Catalog",
+    },
+    method: "GET",
+    route: "/permissions/catalog",
+    async handle() {
+      return ok({ actions: CATALOG.map(catalogEntry) });
     },
   }),
 

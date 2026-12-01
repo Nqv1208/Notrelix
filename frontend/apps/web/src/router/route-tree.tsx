@@ -42,7 +42,11 @@ import {
 } from "./routes/work-management.routes";
 import { docRoute, docsIndexRoute } from "./routes/documents.routes";
 import { billingRoute } from "./routes/billing.routes";
-import { accountAdminRoute, accountAuditRoute } from "./routes/admin.routes";
+import {
+  accountAdminRoute,
+  accountAuditRoute,
+  accountRolesRoute,
+} from "./routes/admin.routes";
 import { integrationsRoute } from "./routes/integrations.routes";
 import { searchRoute } from "./routes/search.routes";
 import {
@@ -105,6 +109,7 @@ export const routeTree = rootRoute.addChildren([
     billingRoute,
     accountAdminRoute,
     accountAuditRoute,
+    accountRolesRoute,
     integrationsRoute,
     searchRoute,
     chatRoute,

@@ -7,6 +7,7 @@ export { createUseProfile } from "./query/hooks/use-profile";
 export { createUseCurrentAccount } from "./query/hooks/use-current-account";
 export { createUseAccountAdminOverview } from "./query/hooks/use-account-admin-overview";
 export { createUseAccountAudit } from "./query/hooks/use-account-audit";
+export { createUseAccountRoles } from "./query/hooks/use-account-roles";
 export {
   createUsePreferences,
   isPreferencesConflict,
@@ -153,6 +154,12 @@ export {
   type AccountAdminCopy,
 } from "./admin/account-admin.copy";
 export { useAccountAdminCopy } from "./admin/use-account-admin-copy";
+export {
+  AccountRolesSurface,
+  type AccountRolesState,
+  type AccountRolesSurfaceProps,
+  type PermissionWords,
+} from "./admin/account-roles-surface";
 export {
   AccountAdminSurface,
   type AccountAdminLinks,

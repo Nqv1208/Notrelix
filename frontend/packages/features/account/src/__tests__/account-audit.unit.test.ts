@@ -12,6 +12,7 @@ const endpoints = {
   accounts: {
     audit: "/accounts/audit",
     roleActivity: "/accounts/roles/activity",
+    permissionCatalog: "/permissions/catalog",
   },
 } as unknown as AccountEndpoints;
 

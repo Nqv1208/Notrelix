@@ -82,3 +82,16 @@ export {
   type SsoProviderStatus,
   type SsoSettings,
 } from "./sso";
+
+export {
+  BUILT_IN_ROLES,
+  groupByArea,
+  parseCustomRoles,
+  parsePermissionCatalog,
+  type BuiltInRole,
+  type CustomRole,
+  type CustomRoleStatus,
+  type PermissionCatalogAction,
+  type PermissionLevel,
+  type RoleBaselineCell,
+} from "./roles";

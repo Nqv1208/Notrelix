@@ -35,4 +35,9 @@ export const accountQueryKeys = {
   /** The Account administration audit trail, one key per filter. */
   audit: (accountId: string, area: string, window: string) =>
     accountQueryKey(accountId, "account", "audit", area, window),
+  /** The Account's custom roles, active and archived. */
+  roles: (accountId: string) => accountQueryKey(accountId, "account", "roles"),
+  /** The product-defined permission catalog; the same for every Account. */
+  permissionCatalog: (accountId: string) =>
+    accountQueryKey(accountId, "account", "permission-catalog"),
 } as const;

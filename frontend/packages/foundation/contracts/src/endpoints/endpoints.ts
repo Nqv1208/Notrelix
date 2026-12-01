@@ -322,6 +322,8 @@ export const endpoints = {
     // Governance.Roles.List and Governance.Roles.Activity: custom roles and their changes.
     roles: "/accounts/roles",
     roleActivity: "/accounts/roles/activity",
+    // Governance.Permissions.Catalog: every action a role can carry, with the built-in roles' defaults.
+    permissionCatalog: "/permissions/catalog",
     // Accounts.Audit.List: renames, sign-in security and domain changes of the Account.
     audit: "/accounts/audit",
     // Accounts.GetSecurityPolicy / Accounts.SetMfaPolicy: the Account's MFA requirement (the X-Account-Id header names it).

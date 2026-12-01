@@ -1,0 +1,784 @@
+import * as React from "react";
+import {
+  Check,
+  CircleMinus,
+  CreditCard,
+  Eye,
+  Info,
+  Lock,
+  RotateCw,
+  Shield,
+  ShieldCheck,
+  SlidersHorizontal,
+  TriangleAlert,
+  Zap,
+} from "lucide-react";
+import {
+  cn,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@notrelix/ui-web";
+
+import {
+  BUILT_IN_ROLES,
+  groupByArea,
+  type BuiltInRole,
+  type CustomRole,
+  type PermissionCatalogAction,
+  type RoleBaselineCell,
+} from "../../core/roles";
+import type { AccountAdminOverview } from "../../core/types/account";
+import { BTN, BTN_PRIMARY, BTN_SM, FOCUS } from "../shared/account-parts";
+import { fillCopy, pluralCopy } from "../shared/account-surface-model";
+import type { AccountAdminCopy } from "./account-admin.copy";
+import {
+  AccountAdminForbidden,
+  AccountAdminFrame,
+  type AccountAdminLinks,
+  isPlainClick,
+  PANEL,
+  Skeleton,
+} from "./account-admin-frame";
+
+export type AccountRolesState =
+  | { readonly status: "loading" }
+  | { readonly status: "error" }
+  | { readonly status: "forbidden" }
+  | {
+      readonly status: "ready";
+      readonly roles: readonly CustomRole[];
+      readonly catalog: readonly PermissionCatalogAction[];
+    };
+
+/** The words for catalog actions and areas belong to Governance; the host passes them in. */
+export interface PermissionWords {
+  readonly action: (action: string) => string;
+  readonly area: (area: string) => string;
+}
+
+export interface AccountRolesSurfaceProps {
+  readonly copy: AccountAdminCopy;
+  readonly state: AccountRolesState;
+  readonly overview: AccountAdminOverview | null;
+  readonly links: AccountAdminLinks;
+  readonly words: PermissionWords;
+  readonly onRetry: () => void;
+  readonly onHome: () => void;
+  readonly onNavigate: (href: string) => void;
+}
+
+type Viewed =
+  | { readonly kind: "builtIn"; readonly role: BuiltInRole }
+  | { readonly kind: "custom"; readonly role: CustomRole };
+
+type Tone = "builtIn" | "custom" | "guest";
+
+const BUILT_IN_ROW =
+  "grid grid-cols-[minmax(0,1fr)_164px_124px_minmax(0,0.6fr)_120px] items-center gap-4 px-4 max-lg:grid-cols-[minmax(0,1fr)_auto] [&>:last-child]:justify-self-end max-lg:gap-2";
+const CUSTOM_ROW =
+  "grid grid-cols-[minmax(0,1fr)_114px_134px_164px_120px] items-center gap-4 px-4 max-lg:grid-cols-[minmax(0,1fr)_auto] [&>:last-child]:justify-self-end max-lg:gap-2";
+const HEAD =
+  "h-9 rounded-t-[12px] border-b border-line bg-background text-xs font-semibold text-meta-foreground max-lg:hidden";
+const PILL =
+  "inline-flex h-[22px] items-center rounded-[5px] px-2 text-frame-cap font-semibold whitespace-nowrap";
+const SECTION_LABEL = "m-0 text-compact font-semibold text-muted-foreground";
+const NOTE =
+  "m-0 flex gap-2.5 rounded-[12px] border border-line px-4 py-3 text-compact leading-[1.55] text-muted-foreground [&>svg]:mt-[3px] [&>svg]:size-3.5 [&>svg]:flex-none";
+
+function RoleMark({ tone }: { tone: Tone }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "grid size-[34px] flex-none place-items-center rounded-[9px] [&_svg]:size-4",
+        tone === "builtIn" && "bg-state-hover text-muted-foreground",
+        tone === "custom" && "bg-brand-subtle text-link",
+        tone === "guest" && "bg-warning-subtle text-warning-text",
+      )}
+    >
+      {tone === "builtIn" ? <Shield /> : <ShieldCheck />}
+    </span>
+  );
+}
+
+function StatusPill({
+  copy,
+  archived,
+}: {
+  copy: AccountAdminCopy;
+  archived: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        PILL,
+        archived
+          ? "bg-state-hover text-muted-foreground"
+          : "bg-success-subtle text-success-text",
+      )}
+    >
+      {archived ? copy.roles.archived : copy.roles.active}
+    </span>
+  );
+}
+
+function NameCell({
+  name,
+  body,
+  tone,
+  muted,
+}: {
+  name: string;
+  body: string | null;
+  tone: Tone;
+  muted?: boolean;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <RoleMark tone={tone} />
+      <span className="min-w-0">
+        <b
+          className={cn(
+            "block truncate text-body font-semibold",
+            muted && "font-medium text-muted-foreground",
+          )}
+        >
+          {name}
+        </b>
+        {body ? (
+          <small className="block truncate text-xs text-meta-foreground">
+            {body}
+          </small>
+        ) : null}
+      </span>
+    </span>
+  );
+}
+
+/** What a role holds for one action: the base role's default, then the custom role's change. */
+export function cellFor(
+  entry: PermissionCatalogAction,
+  viewed: Viewed,
+): { cell: RoleBaselineCell; changed: boolean } {
+  if (viewed.kind === "builtIn")
+    return { cell: entry.baseline[viewed.role], changed: false };
+  const base = entry.baseline[viewed.role.baseRole];
+  if (viewed.role.addedActions.includes(entry.action))
+    return { cell: "allow", changed: base !== "allow" };
+  if (viewed.role.removedActions.includes(entry.action))
+    return { cell: "deny", changed: base !== "deny" };
+  return { cell: base, changed: false };
+}
+
+function PermissionSheet({
+  copy,
+  viewed,
+  catalog,
+  words,
+  inWorkspaces,
+  onClose,
+}: {
+  copy: AccountAdminCopy;
+  viewed: Viewed | null;
+  catalog: readonly PermissionCatalogAction[];
+  words: PermissionWords;
+  inWorkspaces: string | null;
+  onClose: () => void;
+}) {
+  const roles = copy.roles;
+  const groups = React.useMemo(() => groupByArea(catalog), [catalog]);
+  const name = !viewed
+    ? ""
+    : viewed.kind === "builtIn"
+      ? roles.builtIn[viewed.role].name
+      : viewed.role.name;
+  const baseName =
+    viewed?.kind === "custom" ? roles.builtIn[viewed.role.baseRole].name : "";
+  const subtitle = !viewed
+    ? ""
+    : viewed.kind === "custom"
+      ? fillCopy(roles.sheetCustom, { base: baseName })
+      : inWorkspaces
+        ? fillCopy(roles.sheetBuiltIn, { workspaces: inWorkspaces })
+        : roles.readOnly;
+
+  return (
+    <Sheet open={viewed !== null} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        side="right"
+        className="w-[560px] max-w-full gap-0 p-0 data-[side=right]:w-[560px] data-[side=right]:sm:max-w-[560px]"
+      >
+        <div className="flex flex-none flex-col gap-0.5 border-b border-line px-5 pt-[18px] pr-12 pb-3.5">
+          <SheetTitle className="m-0 text-section-heading font-[650]">
+            {fillCopy(roles.sheetTitle, { role: name })}
+          </SheetTitle>
+          <SheetDescription className="m-0 text-crumb text-meta-foreground">
+            {subtitle}
+          </SheetDescription>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-5 py-3">
+          <p className={cn(NOTE, "rounded-[10px] px-3.5 py-2.5")}>
+            <Info aria-hidden="true" />
+            {roles.sheetNote}
+          </p>
+          {viewed
+            ? groups.map((group) => (
+                <section key={group.area} aria-label={words.area(group.area)}>
+                  <h3 className="m-0 mb-1 text-compact font-semibold text-muted-foreground">
+                    {words.area(group.area)}
+                  </h3>
+                  <ul className="m-0 list-none p-0">
+                    {group.actions.map((entry) => {
+                      const { cell, changed } = cellFor(entry, viewed);
+                      return (
+                        <li
+                          key={entry.action}
+                          className="flex min-h-[30px] items-center gap-2.5 text-nav [&>svg]:size-4 [&>svg]:flex-none"
+                        >
+                          {cell === "allow" ? (
+                            <Check
+                              aria-hidden="true"
+                              className="text-success-text"
+                            />
+                          ) : cell === "level" ? (
+                            <SlidersHorizontal
+                              aria-hidden="true"
+                              className="text-link"
+                            />
+                          ) : (
+                            <CircleMinus
+                              aria-hidden="true"
+                              className="text-meta-foreground"
+                            />
+                          )}
+                          <span className="min-w-0 flex-1">
+                            {words.action(entry.action)}
+                            {changed ? (
+                              <small className="ml-2 text-xs font-semibold text-link">
+                                {fillCopy(roles.changedFromBase, {
+                                  base: baseName,
+                                })}
+                              </small>
+                            ) : null}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-crumb whitespace-nowrap",
+                              cell === "allow" && "text-success-text",
+                              cell === "level" && "text-link",
+                              cell === "deny" && "text-meta-foreground",
+                            )}
+                          >
+                            {roles.cells[cell]}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))
+            : null}
+        </div>
+        <div className="flex flex-none justify-end border-t border-line px-5 py-3">
+          <button type="button" className={cn(BTN, FOCUS)} onClick={onClose}>
+            {roles.close}
+          </button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function PlanGate({
+  copy,
+  plan,
+  compareHref,
+  onNavigate,
+}: {
+  copy: AccountAdminCopy;
+  plan: string;
+  compareHref: string | null;
+  onNavigate: (href: string) => void;
+}) {
+  const gate = copy.roles.plan;
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] overflow-hidden rounded-[12px] border border-line max-lg:grid-cols-1",
+        PANEL,
+      )}
+    >
+      <div className="flex flex-col gap-3 px-7 py-6 max-sm:px-4">
+        <span className="flex items-center gap-2 text-crumb font-semibold text-muted-foreground [&>svg]:size-3.5">
+          <CreditCard aria-hidden="true" />
+          {fillCopy(gate.current, { plan })}
+        </span>
+        <h3 className="m-0 text-account-title font-[650]">{gate.title}</h3>
+        <p className="m-0 text-nav leading-[1.6] text-muted-foreground">
+          {gate.body}
+        </p>
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {Object.values(gate.points).map((point) => (
+            <li
+              key={point.strong}
+              className="flex gap-2.5 text-nav leading-[1.55] [&>svg]:mt-[3px] [&>svg]:size-4 [&>svg]:flex-none"
+            >
+              <Check aria-hidden="true" className="text-link" />
+              <span>
+                <b className="font-semibold">{point.strong}</b>
+                {point.rest}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {compareHref ? (
+          <div>
+            <a
+              href={compareHref}
+              className={cn(
+                BTN_PRIMARY,
+                FOCUS,
+                "no-underline [&_svg]:size-3.5",
+              )}
+              onClick={(event) => {
+                if (!isPlainClick(event)) return;
+                event.preventDefault();
+                onNavigate(compareHref);
+              }}
+            >
+              <Zap aria-hidden="true" />
+              {gate.compare}
+            </a>
+          </div>
+        ) : null}
+        <p className="m-0 text-crumb leading-[1.55] text-meta-foreground">
+          {gate.footnote}
+        </p>
+      </div>
+      <div className="flex flex-col gap-1 border-l border-line bg-background px-6 py-6 max-lg:border-t max-lg:border-l-0">
+        <h4 className="m-0 mb-2 text-compact font-semibold text-muted-foreground">
+          {gate.examplesTitle}
+        </h4>
+        <ul className="m-0 list-none p-0">
+          {Object.values(gate.examples).map((example) => (
+            <li
+              key={example.name}
+              className="flex items-center gap-2.5 border-t border-line py-3 [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-muted-foreground"
+            >
+              <ShieldCheck aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <b className="block text-compact font-semibold">
+                  {example.name}
+                </b>
+                <small className="block text-xs text-meta-foreground">
+                  {example.detail}
+                </small>
+              </span>
+              <span
+                className={cn(PILL, "bg-state-hover text-muted-foreground")}
+              >
+                {gate.example}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="m-0 mt-3 text-crumb leading-[1.55] text-meta-foreground">
+          {fillCopy(gate.stillAvailable, { plan })}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function CustomRow({
+  copy,
+  role,
+  first,
+  onView,
+}: {
+  copy: AccountAdminCopy;
+  role: CustomRole;
+  first: boolean;
+  onView: () => void;
+}) {
+  const roles = copy.roles;
+  const isArchived = role.status === "Archived";
+  return (
+    <li
+      className={cn(
+        CUSTOM_ROW,
+        "min-h-[66px] py-2.5",
+        !first && "border-t border-line",
+      )}
+    >
+      <NameCell
+        name={role.name}
+        body={role.description}
+        tone={role.baseRole === "Guest" ? "guest" : "custom"}
+        muted={isArchived}
+      />
+      <span className="text-nav max-lg:hidden">
+        {roles.builtIn[role.baseRole].name}
+      </span>
+      <span className="flex flex-col items-start gap-1 max-lg:hidden">
+        {role.addedActions.length > 0 ? (
+          <span className={cn(PILL, "bg-brand-subtle text-link")}>
+            {fillCopy(roles.added, { count: role.addedActions.length })}
+          </span>
+        ) : null}
+        {role.removedActions.length > 0 ? (
+          <span className={cn(PILL, "bg-danger-subtle text-danger-text")}>
+            {fillCopy(roles.removed, { count: role.removedActions.length })}
+          </span>
+        ) : null}
+      </span>
+      <span className="flex items-center gap-2.5 text-nav max-lg:hidden">
+        {role.memberCount > 0 ? (
+          pluralCopy(
+            { one: roles.people_one, other: roles.people_other },
+            role.memberCount,
+          )
+        ) : (
+          <span className="text-meta-foreground">{roles.nobody}</span>
+        )}
+        {isArchived ? <StatusPill copy={copy} archived /> : null}
+      </span>
+      <ViewButton
+        copy={copy}
+        label={`${roles.viewPermissions}: ${role.name}`}
+        onClick={onView}
+      />
+    </li>
+  );
+}
+
+function ViewButton({
+  copy,
+  label,
+  onClick,
+}: {
+  copy: AccountAdminCopy;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className={cn(BTN_SM, FOCUS, "[&_svg]:size-[15px]")}
+      onClick={onClick}
+    >
+      <Eye aria-hidden="true" />
+      {copy.roles.viewPermissions}
+    </button>
+  );
+}
+
+export function AccountRolesSurface({
+  copy,
+  state,
+  overview,
+  links,
+  words,
+  onRetry,
+  onHome,
+  onNavigate,
+}: AccountRolesSurfaceProps) {
+  const [tab, setTab] = React.useState<"active" | "archived">("active");
+  const [viewed, setViewed] = React.useState<Viewed | null>(null);
+
+  if (state.status === "forbidden")
+    return <AccountAdminForbidden copy={copy} onHome={onHome} />;
+
+  const roles = copy.roles;
+  const ready = state.status === "ready" ? state : null;
+  const active = ready?.roles.filter((r) => r.status === "Active") ?? [];
+  const archived = ready?.roles.filter((r) => r.status === "Archived") ?? [];
+  const shown = tab === "active" ? active : archived;
+  const plan = overview?.plan ?? null;
+  // A downgraded Account keeps its roles; only an Account that never had them sees the plan gate.
+  const gated =
+    ready !== null &&
+    plan !== null &&
+    !plan.customRoles &&
+    ready.roles.length === 0;
+  const inWorkspaces = overview
+    ? pluralCopy(
+        { one: roles.inWorkspaces_one, other: roles.inWorkspaces_other },
+        overview.workspaces.length,
+      )
+    : null;
+
+  return (
+    <AccountAdminFrame
+      copy={copy}
+      section="roles"
+      overview={overview}
+      accountName={overview?.account.name ?? null}
+      links={links}
+      onNavigate={onNavigate}
+    >
+      <div>
+        <h2 className="m-0 text-section-heading font-[650]">{roles.title}</h2>
+        <p className="mt-[3px] mb-0 max-w-[66ch] text-compact leading-[1.5] text-meta-foreground">
+          {fillCopy(roles.intro, { account: overview?.account.name ?? "" })}
+          {state.status === "loading" ? (
+            <span role="status" className="sr-only">
+              {roles.loading}
+            </span>
+          ) : null}
+        </p>
+      </div>
+
+      {state.status === "error" ? (
+        <div
+          role="alert"
+          className="flex items-center gap-2.5 rounded-[10px] bg-danger-subtle px-3.5 py-[11px] text-compact leading-[1.5] text-danger-text max-sm:flex-wrap [&>svg]:size-4 [&>svg]:flex-none"
+        >
+          <TriangleAlert aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <b className="font-semibold text-foreground">{roles.errorTitle}</b>
+            <br />
+            {roles.errorBody}
+          </span>
+          <button
+            type="button"
+            onClick={onRetry}
+            className={cn(BTN, FOCUS, "[&_svg]:size-[15px]")}
+          >
+            <RotateCw aria-hidden="true" />
+            {roles.retry}
+          </button>
+        </div>
+      ) : null}
+
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className={SECTION_LABEL}>{roles.builtInHeading}</h3>
+        <span className="text-crumb text-meta-foreground">
+          {roles.builtInNote}
+        </span>
+      </div>
+      <div className={cn("rounded-[12px] border border-line", PANEL)}>
+        <div className={cn(BUILT_IN_ROW, HEAD)}>
+          <span>{roles.columns.role}</span>
+          <span>{roles.columns.reach}</span>
+          <span>{roles.columns.status}</span>
+          <span>{roles.columns.kind}</span>
+          <span />
+        </div>
+        <ul aria-label={roles.builtInHeading} className="m-0 list-none p-0">
+          {BUILT_IN_ROLES.map((role, index) => (
+            <li
+              key={role}
+              className={cn(
+                BUILT_IN_ROW,
+                "min-h-[66px] py-2.5",
+                index > 0 && "border-t border-line",
+              )}
+            >
+              <NameCell
+                name={roles.builtIn[role].name}
+                body={roles.builtIn[role].body}
+                tone="builtIn"
+              />
+              <span className="text-xs text-meta-foreground max-lg:hidden">
+                {inWorkspaces ?? <Skeleton className="h-3 w-[86px]" />}
+              </span>
+              <span className="max-lg:hidden">
+                <StatusPill copy={copy} archived={false} />
+              </span>
+              <span className="flex items-center gap-1.5 text-crumb text-meta-foreground max-lg:hidden [&>svg]:size-3.5">
+                <Lock aria-hidden="true" />
+                {roles.readOnly}
+              </span>
+              {ready ? (
+                <ViewButton
+                  copy={copy}
+                  label={`${roles.viewPermissions}: ${roles.builtIn[role].name}`}
+                  onClick={() => setViewed({ kind: "builtIn", role })}
+                />
+              ) : (
+                <Skeleton className="h-7 w-[104px]" />
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className={SECTION_LABEL}>{roles.customHeading}</h3>
+        {gated ? (
+          <span className="text-crumb text-meta-foreground">
+            {roles.plan.enterprise}
+          </span>
+        ) : ready && ready.roles.length === 0 ? (
+          <span className="text-crumb text-meta-foreground">
+            {pluralCopy({ one: roles.roles_one, other: roles.roles_other }, 0)}
+          </span>
+        ) : null}
+      </div>
+
+      {state.status === "loading" ? (
+        <div
+          aria-busy="true"
+          className={cn("rounded-[12px] border border-line", PANEL)}
+        >
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className={cn(
+                CUSTOM_ROW,
+                "min-h-[66px] py-2.5",
+                i > 0 && "border-t border-line",
+              )}
+            >
+              <span className="flex items-center gap-3">
+                <Skeleton className="size-[34px] rounded-[9px]" />
+                <Skeleton className="h-3 w-[46%]" />
+              </span>
+              <Skeleton className="h-3 w-[70px] max-lg:hidden" />
+              <Skeleton className="h-5 w-[64px] max-lg:hidden" />
+              <Skeleton className="h-3 w-[60px] max-lg:hidden" />
+              <Skeleton className="h-7 w-[104px]" />
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {gated && plan ? (
+        <PlanGate
+          copy={copy}
+          plan={plan.name}
+          compareHref={
+            overview?.account.myRole === "Owner" ? links.billing : null
+          }
+          onNavigate={onNavigate}
+        />
+      ) : null}
+
+      {ready && !gated && ready.roles.length === 0 ? (
+        <div
+          className={cn(
+            "flex flex-col items-center gap-2 rounded-[12px] border border-dashed border-line-strong px-6 py-10 text-center",
+            PANEL,
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className="grid size-11 place-items-center rounded-[12px] bg-brand-subtle text-link [&_svg]:size-[22px]"
+          >
+            <ShieldCheck />
+          </span>
+          <b className="mt-1 text-body font-[650]">{roles.emptyTitle}</b>
+          <p className="m-0 mb-1.5 max-w-[52ch] text-compact leading-[1.5] text-meta-foreground">
+            {roles.emptyBody}
+          </p>
+          <button
+            type="button"
+            className={cn(BTN, FOCUS, "[&_svg]:size-[15px]")}
+            onClick={() => setViewed({ kind: "builtIn", role: "Member" })}
+          >
+            <Eye aria-hidden="true" />
+            {roles.emptyViewBuiltIn}
+          </button>
+        </div>
+      ) : null}
+
+      {ready && ready.roles.length > 0 ? (
+        <>
+          <div
+            role="group"
+            aria-label={roles.tabsLabel}
+            className={cn(
+              "inline-flex w-fit gap-0.5 rounded-[9px] border border-line-strong p-[3px]",
+              PANEL,
+            )}
+          >
+            {(
+              [
+                ["active", roles.tabActive, active.length],
+                ["archived", roles.tabArchived, archived.length],
+              ] as const
+            ).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={tab === key}
+                onClick={() => setTab(key)}
+                className={cn(
+                  "h-7 rounded-[6px] px-3 text-compact font-medium text-muted-foreground hover:bg-state-hover",
+                  tab === key &&
+                    "bg-brand-subtle font-semibold text-link hover:bg-brand-subtle",
+                  FOCUS,
+                )}
+              >
+                {label} {count}
+              </button>
+            ))}
+          </div>
+
+          {shown.length === 0 ? (
+            <p
+              className={cn(
+                "m-0 rounded-[12px] border border-dashed border-line-strong px-6 py-8 text-center text-compact text-meta-foreground",
+                PANEL,
+              )}
+            >
+              {tab === "archived" ? roles.emptyArchived : roles.emptyTitle}
+            </p>
+          ) : (
+            <div className={cn("rounded-[12px] border border-line", PANEL)}>
+              <div className={cn(CUSTOM_ROW, HEAD)}>
+                <span>{roles.columns.role}</span>
+                <span>{roles.columns.base}</span>
+                <span>{roles.columns.diff}</span>
+                <span>{roles.columns.reach}</span>
+                <span />
+              </div>
+              <ul
+                aria-label={roles.customHeading}
+                className="m-0 list-none p-0"
+              >
+                {shown.map((role, index) => (
+                  <CustomRow
+                    key={role.id}
+                    copy={copy}
+                    role={role}
+                    first={index === 0}
+                    onView={() => setViewed({ kind: "custom", role })}
+                  />
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <p className={NOTE}>
+            <Info aria-hidden="true" />
+            {tab === "archived" ? (
+              <span>{roles.noteArchived}</span>
+            ) : (
+              <span>
+                {roles.noteActive}
+                <b className="font-semibold text-foreground">
+                  {roles.noteActiveStrong}
+                </b>
+                {roles.noteActiveEnd}
+              </span>
+            )}
+          </p>
+        </>
+      ) : null}
+
+      <PermissionSheet
+        copy={copy}
+        viewed={viewed}
+        catalog={ready?.catalog ?? []}
+        words={words}
+        inWorkspaces={inWorkspaces}
+        onClose={() => setViewed(null)}
+      />
+    </AccountAdminFrame>
+  );
+}
