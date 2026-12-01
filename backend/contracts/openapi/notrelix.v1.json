@@ -45280,6 +45280,28 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Governance.Authorization.PermissionBaseline": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "nullable": true
+          },
+          "admin": {
+            "type": "string",
+            "nullable": true
+          },
+          "member": {
+            "type": "string",
+            "nullable": true
+          },
+          "guest": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Governance.Authorization.PermissionCatalogEntry": {
         "type": "object",
         "properties": {
@@ -45307,6 +45329,9 @@
           },
           "locked": {
             "type": "boolean"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Governance.Authorization.PermissionBaseline"
           }
         },
         "additionalProperties": false
