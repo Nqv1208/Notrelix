@@ -39,7 +39,7 @@ export const BUILT_IN_ROLES: readonly BuiltInRole[] = [
 ];
 
 const CELLS: readonly RoleBaselineCell[] = ["allow", "deny", "level"];
-const LEVELS: readonly PermissionLevel[] = ["account", "workspace", "resource"];
+const LEVELS: readonly PermissionLevel[] = ["workspace", "account", "resource"];
 
 function builtInOf(value: unknown): BuiltInRole | null {
   return BUILT_IN_ROLES.find((role) => role === value) ?? null;
