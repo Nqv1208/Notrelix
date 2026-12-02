@@ -93,6 +93,7 @@ export function AccountRolesPage() {
       editing={{
         newHref: `${base}/admin/roles/new`,
         roleHref: (roleId) => `${base}/admin/roles/${roleId}`,
+        usageHref: (roleId) => `${base}/admin/roles/${roleId}/usage`,
         onArchive: (role, destination, idempotencyKey) =>
           archive.mutateAsync({ role, destination, idempotencyKey }),
       }}

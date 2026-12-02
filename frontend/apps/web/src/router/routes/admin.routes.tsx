@@ -3,7 +3,10 @@ import { workspaceRoute } from "./base.routes";
 import { AccountAdminPage } from "../../routes/workspaces/$workspaceId/admin";
 import { AccountAuditPage } from "../../routes/workspaces/$workspaceId/admin-audit";
 import { AccountRolesPage } from "../../routes/workspaces/$workspaceId/admin-roles";
-import { AccountRoleEditorPage } from "../../routes/workspaces/$workspaceId/admin-role-editor";
+import {
+  AccountRoleEditorPage,
+  AccountRoleUsagePage,
+} from "../../routes/workspaces/$workspaceId/admin-role-editor";
 
 export const accountAdminRoute = createRoute({
   getParentRoute: () => workspaceRoute,
@@ -33,4 +36,10 @@ export const accountRoleEditRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: "/admin/roles/$roleId",
   component: AccountRoleEditorPage,
+});
+
+export const accountRoleUsageRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: "/admin/roles/$roleId/usage",
+  component: AccountRoleUsagePage,
 });

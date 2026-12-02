@@ -92,6 +92,13 @@ export interface AccountRoleEditorSurfaceProps {
     role: CustomRole | null,
     idempotencyKey: string,
   ) => Promise<unknown>;
+  /** An existing role shows its permissions and, on a second tab, the workspaces using it. */
+  readonly tabs?: {
+    readonly active: "permissions" | "usage";
+    readonly permissionsHref: string;
+    readonly usageHref: string;
+    readonly usage: React.ReactNode;
+  } | null;
 }
 
 type Filter = "all" | "changed" | "on" | "off";
@@ -173,6 +180,7 @@ export function AccountRoleEditorSurface({
   onHome,
   onNavigate,
   onSave,
+  tabs = null,
 }: AccountRoleEditorSurfaceProps) {
   const e = copy.editor;
   const backHref = links.roles ?? links.overview ?? links.workspaces;
@@ -485,7 +493,45 @@ export function AccountRoleEditorSurface({
         </div>
       ) : null}
 
-      {ready ? (
+      {ready && role && tabs ? (
+        <nav
+          aria-label={e.tabs}
+          className="-mt-1 flex gap-5 border-b border-line text-compact"
+        >
+          {(
+            [
+              ["permissions", e.tabPermissions, tabs.permissionsHref],
+              ["usage", e.tabUsage, tabs.usageHref],
+            ] as const
+          ).map(([key, label, href]) => (
+            <a
+              key={key}
+              href={href}
+              aria-current={tabs.active === key ? "page" : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                if (tabs.active !== key) go(href);
+              }}
+              className={cn(
+                "-mb-px inline-flex items-center gap-1.5 border-b-2 border-transparent pt-1 pb-2 font-medium text-muted-foreground hover:text-foreground",
+                "aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-foreground",
+                FOCUS,
+              )}
+            >
+              {label}
+              {key === "usage" && overview ? (
+                <span className="text-crumb text-meta-foreground">
+                  {overview.workspaces.length}
+                </span>
+              ) : null}
+            </a>
+          ))}
+        </nav>
+      ) : null}
+
+      {ready && role && tabs?.active === "usage" ? tabs.usage : null}
+
+      {ready && !(role && tabs?.active === "usage") ? (
         <>
           {frozen ? (
             <div

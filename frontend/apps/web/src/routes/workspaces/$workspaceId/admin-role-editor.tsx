@@ -5,6 +5,8 @@ import {
   createUseAccountAdminOverview,
   createUseAccountRoles,
   createUseRoleSave,
+  createUseRoleUsage,
+  RoleUsagePanel,
   useAccountAdminCopy,
   type RoleEditorState,
 } from "@notrelix/features-account";
@@ -12,7 +14,15 @@ import { useAppRuntime } from "@notrelix/runtime-web";
 import { useRouteWorkspaceId } from "./account/use-account-pages";
 import { usePermissionWords } from "./admin-roles";
 
-export function AccountRoleEditorPage() {
+export function AccountRoleUsagePage() {
+  return <AccountRoleEditorPage tab="usage" />;
+}
+
+export function AccountRoleEditorPage({
+  tab = "permissions",
+}: {
+  tab?: "permissions" | "usage";
+}) {
   const { api: runtimeClient } = useAppRuntime();
   const copy = useAccountAdminCopy();
   const router = useRouter();
@@ -29,6 +39,7 @@ export function AccountRoleEditorPage() {
       useOverview: createUseAccountAdminOverview(deps),
       useRoles: createUseAccountRoles(deps),
       useSave: createUseRoleSave(deps),
+      useUsage: createUseRoleUsage(deps),
     };
   }, [runtimeClient]);
   const overviewQuery = hooks.useOverview(workspaceId);
@@ -37,6 +48,7 @@ export function AccountRoleEditorPage() {
   const allowed = myRole === "Owner" || myRole === "Admin";
   const roles = hooks.useRoles(allowed);
   const save = hooks.useSave();
+  const usage = hooks.useUsage(allowed && roleId ? roleId : null);
 
   const state = useMemo<RoleEditorState>(() => {
     if (overviewQuery.isError || roles.isError) return { status: "error" };
@@ -80,6 +92,26 @@ export function AccountRoleEditorPage() {
       onNavigate={(to) => void router.navigate({ to })}
       onSave={(draft, role, idempotencyKey) =>
         save.mutateAsync({ draft, role, idempotencyKey })
+      }
+      tabs={
+        roleId
+          ? {
+              active: tab,
+              permissionsHref: `${base}/admin/roles/${roleId}`,
+              usageHref: `${base}/admin/roles/${roleId}/usage`,
+              usage: (
+                <RoleUsagePanel
+                  copy={copy}
+                  overview={overview}
+                  usage={usage.usage}
+                  isError={usage.isError}
+                  onRetry={usage.refetch}
+                  membersHref={(id) => `/workspaces/${id}/members`}
+                  onNavigate={(to) => void router.navigate({ to })}
+                />
+              ),
+            }
+          : null
       }
     />
   );

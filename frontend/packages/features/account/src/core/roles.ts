@@ -350,3 +350,48 @@ export function roleArchiveFailureOf(error: unknown): RoleArchiveFailure {
   if (refusal.status === 403) return "forbidden";
   return "failed";
 }
+
+export interface RoleHolder {
+  readonly userId: string;
+  readonly name: string | null;
+}
+
+/** The workspaces with a holder; the screen adds the empty ones from the Account's workspace list. */
+export interface RoleUsage {
+  readonly roleId: string;
+  readonly workspaces: readonly {
+    readonly workspaceId: string;
+    readonly holders: readonly RoleHolder[];
+  }[];
+}
+
+interface RoleUsageWire {
+  roleId?: string | null;
+  workspaces?:
+    | {
+        workspaceId?: string | null;
+        holders?: { userId?: string | null; name?: string | null }[] | null;
+      }[]
+    | null;
+}
+
+export function parseRoleUsage(body: unknown): RoleUsage {
+  const wire = (body ?? {}) as RoleUsageWire;
+  return {
+    roleId: wire.roleId ?? "",
+    workspaces: (wire.workspaces ?? []).flatMap((w) =>
+      w.workspaceId
+        ? [
+            {
+              workspaceId: w.workspaceId,
+              holders: (w.holders ?? []).flatMap((h) =>
+                h.userId
+                  ? [{ userId: h.userId, name: h.name?.trim() || null }]
+                  : [],
+              ),
+            },
+          ]
+        : [],
+    ),
+  };
+}

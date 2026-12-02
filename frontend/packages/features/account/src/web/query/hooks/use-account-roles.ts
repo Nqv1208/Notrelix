@@ -121,3 +121,22 @@ export function createUseRoleArchive({ api, endpoints }: UseAccountRolesDeps) {
     });
   };
 }
+
+export function createUseRoleUsage({ api, endpoints }: UseAccountRolesDeps) {
+  const service = createAccountService(api, endpoints);
+
+  return function useRoleUsage(roleId: string | null) {
+    const accountId = useAccountId();
+    const usage = useQuery({
+      queryKey: accountQueryKeys.roleUsage(accountId, roleId ?? ""),
+      queryFn: () => service.getRoleUsage(roleId ?? ""),
+      enabled: roleId !== null,
+      retry: false,
+    });
+    return {
+      usage: usage.data ?? null,
+      isError: usage.isError,
+      refetch: () => void usage.refetch(),
+    };
+  };
+}

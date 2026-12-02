@@ -6,6 +6,7 @@ import {
   Eye,
   Info,
   Archive,
+  Building2,
   Ellipsis,
   Lock,
   Pencil,
@@ -88,6 +89,7 @@ export interface AccountRolesSurfaceProps {
   readonly editing?: {
     readonly newHref: string;
     readonly roleHref: (roleId: string) => string;
+    readonly usageHref?: (roleId: string) => string;
     readonly onArchive?: (
       role: CustomRole,
       destination: ArchiveDestination | null,
@@ -454,6 +456,7 @@ function CustomRow({
   href,
   onNavigate,
   onArchive,
+  usageHref,
   frozen = false,
 }: {
   copy: AccountAdminCopy;
@@ -463,6 +466,7 @@ function CustomRow({
   href?: string;
   onNavigate: (href: string) => void;
   onArchive?: () => void;
+  usageHref?: string;
   frozen?: boolean;
 }) {
   const roles = copy.roles;
@@ -540,6 +544,7 @@ function CustomRow({
           onNavigate={onNavigate}
           onView={onView}
           onArchive={onArchive}
+          usageHref={usageHref}
         />
       ) : (
         <ViewButton
@@ -562,6 +567,7 @@ function RowActions({
   onNavigate,
   onView,
   onArchive,
+  usageHref,
 }: {
   copy: AccountAdminCopy;
   role: CustomRole;
@@ -569,6 +575,7 @@ function RowActions({
   onNavigate: (href: string) => void;
   onView: () => void;
   onArchive?: () => void;
+  usageHref?: string;
 }) {
   const a = copy.archive;
   return (
@@ -616,6 +623,15 @@ function RowActions({
             >
               <Pencil aria-hidden="true" />
               {a.editRole}
+            </DropdownMenuItem>
+          ) : null}
+          {usageHref ? (
+            <DropdownMenuItem
+              className={MENU_ITEM}
+              onSelect={() => onNavigate(usageHref)}
+            >
+              <Building2 aria-hidden="true" />
+              {copy.editor.tabUsage}
             </DropdownMenuItem>
           ) : null}
           {onArchive ? (
@@ -1044,6 +1060,7 @@ export function AccountRolesSurface({
                     )}
                     onNavigate={onNavigate}
                     frozen={frozen}
+                    usageHref={creatable?.usageHref?.(role.id)}
                     onArchive={
                       archivable?.onArchive
                         ? () => {

@@ -48,6 +48,7 @@ public class SystemContextUsageTests
         "ListCustomRolesQuery.cs",
         "UpdateCustomRoleCommand.cs",
         "ArchiveCustomRoleCommand.cs",
+        "GetCustomRoleUsageQuery.cs",
         "RestorePageVersion.cs",
         "PageSubtreeStore.cs",
         "CommentTombstoneReader.cs",

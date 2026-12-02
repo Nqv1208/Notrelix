@@ -592,6 +592,58 @@ export const accountAdminOperations = [
     },
   }),
 
+  defineMockOperation<{ roleId: string }, never, unknown>({
+    id: "account.roles.usage",
+    contract: { kind: "openapi", operationId: "Governance.Roles.Usage" },
+    method: "GET",
+    route: "/accounts/roles/:roleId/usage",
+    async handle({ store, params }) {
+      if (!canAdminister(store)) return FORBIDDEN;
+      const rows = rolesOf(store);
+      const index = rows.findIndex((r) => r.id === params.roleId);
+      const row = rows[index];
+      if (!row) return problem(404, "The role was not found.", {});
+      // Holders are drawn from the workspace members in a fixed order, offset per role so roles differ.
+      const pools = accountWorkspaces(store).map((workspace) => ({
+        workspaceId: workspace.id,
+        members: store
+          .getWorkspaceMembers(workspace.id)
+          .filter((m) => m.role !== "owner"),
+      }));
+      const byWorkspace = new Map<
+        string,
+        { userId: string; name: string | null }[]
+      >();
+      let taken = 0;
+      for (let round = 0; taken < row.memberCount && round < 50; round += 1) {
+        let progressed = false;
+        for (const pool of pools) {
+          if (taken >= row.memberCount) break;
+          const member =
+            pool.members[(index + round) % Math.max(pool.members.length, 1)];
+          if (!member || round >= pool.members.length) continue;
+          const list = byWorkspace.get(pool.workspaceId) ?? [];
+          if (list.some((h) => h.userId === member.userId)) continue;
+          list.push({
+            userId: member.userId,
+            name: store.getUser(member.userId)?.name ?? null,
+          });
+          byWorkspace.set(pool.workspaceId, list);
+          taken += 1;
+          progressed = true;
+        }
+        if (!progressed && round > 0) break;
+      }
+      return ok({
+        roleId: row.id,
+        workspaces: [...byWorkspace].map(([workspaceId, holders]) => ({
+          workspaceId,
+          holders,
+        })),
+      });
+    },
+  }),
+
   defineMockOperation<Record<string, never>, never, unknown>({
     id: "account.permissions.catalog",
     contract: {

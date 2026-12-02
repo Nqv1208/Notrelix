@@ -37,6 +37,9 @@ export const accountQueryKeys = {
     accountQueryKey(accountId, "account", "audit", area, window),
   /** The Account's custom roles, active and archived. */
   roles: (accountId: string) => accountQueryKey(accountId, "account", "roles"),
+  /** Who holds one custom role in each workspace; under roles so a role change refreshes it. */
+  roleUsage: (accountId: string, roleId: string) =>
+    accountQueryKey(accountId, "account", "roles", "usage", roleId),
   /** The product-defined permission catalog; the same for every Account. */
   permissionCatalog: (accountId: string) =>
     accountQueryKey(accountId, "account", "permission-catalog"),

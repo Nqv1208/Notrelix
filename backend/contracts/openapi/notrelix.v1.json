@@ -14471,6 +14471,47 @@
         ]
       }
     },
+    "/api/v1/accounts/roles/{roleId}/usage": {
+      "get": {
+        "tags": [
+          "Governance.Roles"
+        ],
+        "summary": "Which workspaces use a custom role, and who holds it in each",
+        "description": "Only workspaces with a holder are listed; names come from the account's workspace list.",
+        "operationId": "Governance.Roles.Usage",
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleUsageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/accounts/roles/{roleId}": {
       "patch": {
         "tags": [
@@ -45571,6 +45612,54 @@
           },
           "detail": {
             "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleHolderDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleUsageDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleWorkspaceUsageDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleWorkspaceUsageDto": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "holders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleHolderDto"
+            },
             "nullable": true
           }
         },
