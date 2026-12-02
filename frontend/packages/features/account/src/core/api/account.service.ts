@@ -13,7 +13,10 @@ import {
   parsePermissionCatalog,
   type CustomRole,
   type PermissionCatalogAction,
+  parseRoleUsage,
+  type ArchiveDestination,
   type RoleDraft,
+  type RoleUsage,
 } from "../roles";
 import type {
   AccountApiTokenRevokedReason,
@@ -143,6 +146,8 @@ export interface AccountEndpoints {
     current: string;
     roles: string;
     role: (roleId: string) => string;
+    roleArchive: (roleId: string) => string;
+    roleUsage: (roleId: string) => string;
     roleActivity: string;
     permissionCatalog: string;
     audit: string;
@@ -1227,6 +1232,15 @@ export function createAccountService(
       );
     },
 
+    async getRoleUsage(roleId: string): Promise<RoleUsage> {
+      return parseRoleUsage(
+        await api.get<unknown>(endpoints.accounts.roleUsage(roleId), {
+          ...PAGE_QUIET,
+          headers: await accountHeader(),
+        }),
+      );
+    },
+
     /** `idempotencyKey` belongs to one draft: a retry after a lost answer replays the same create. */
     async createCustomRole(
       draft: RoleDraft,
@@ -1275,6 +1289,24 @@ export function createAccountService(
       });
       if (!role) throw new Error("The saved role came back without an id.");
       return role;
+    },
+
+    /** A held role needs a destination; a role nobody holds archives with none. */
+    async archiveCustomRole(
+      role: CustomRole,
+      destination: ArchiveDestination | null,
+      idempotencyKey: string,
+    ): Promise<void> {
+      await api.post<unknown>(
+        endpoints.accounts.roleArchive(role.id),
+        {
+          expectedVersion: role.version,
+          moveToRoleId:
+            destination?.kind === "role" ? destination.roleId : null,
+          moveToBase: destination?.kind === "base",
+        },
+        { ...PAGE_QUIET, headers: await accountHeader(), idempotencyKey },
+      );
     },
 
     async getPermissionCatalog(): Promise<PermissionCatalogAction[]> {

@@ -269,6 +269,40 @@ describe("the Account roles page", () => {
     expect(onNavigate).toHaveBeenCalledWith("/w/billing");
   });
 
+  it("freezes the custom roles after a downgrade: in effect, nothing can change", () => {
+    const onArchive = vi.fn();
+    const { copy } = renderRoles(
+      "vi",
+      { status: "ready", roles, catalog },
+      {
+        overview: {
+          ...overview,
+          plan: { name: "Business", customRoles: false },
+        },
+        editing: {
+          newHref: "/w/admin/roles/new",
+          roleHref: (id) => `/w/admin/roles/${id}`,
+          onArchive,
+        },
+      },
+    );
+    const frozen = copy.roles.frozen;
+    expect(screen.getByRole("status").textContent).toContain(
+      "Gói hiện tại là Business",
+    );
+    expect(screen.getByText(frozen.heading)).toBeTruthy();
+    expect(screen.getAllByText(frozen.status).length).toBeGreaterThan(0);
+    const create = screen.getByRole("button", { name: copy.roles.create });
+    expect((create as HTMLButtonElement).disabled).toBe(true);
+    for (const button of screen.getAllByRole("button", {
+      name: new RegExp(`^${copy.archive.editRole}:`),
+    }))
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("link", { name: copy.roles.create })).toBeNull();
+    expect(screen.getByText(frozen.note)).toBeTruthy();
+    expect(screen.getByRole("link", { name: frozen.compare })).toBeTruthy();
+  });
+
   it("does not offer an upgrade to an Admin", () => {
     renderRoles(
       "vi",

@@ -9,7 +9,10 @@ export { createUseAccountAdminOverview } from "./query/hooks/use-account-admin-o
 export { createUseAccountAudit } from "./query/hooks/use-account-audit";
 export {
   createUseAccountRoles,
+  createUseRoleArchive,
+  createUseRoleUsage,
   createUseRoleSave,
+  type RoleArchiveInput,
   type RoleSaveInput,
 } from "./query/hooks/use-account-roles";
 export {
@@ -169,6 +172,10 @@ export {
   type AccountRoleEditorSurfaceProps,
   type RoleEditorState,
 } from "./admin/account-role-editor-surface";
+export {
+  RoleUsagePanel,
+  type RoleUsagePanelProps,
+} from "./admin/account-role-usage-panel";
 export {
   AccountAdminSurface,
   type AccountAdminLinks,

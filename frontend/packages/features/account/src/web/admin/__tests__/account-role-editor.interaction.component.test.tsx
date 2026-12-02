@@ -311,4 +311,31 @@ describe("the role editor", () => {
     fireEvent.click(within(alert).getByRole("button", { name: e.back }));
     expect(onNavigate).toHaveBeenCalledWith("/w/admin/roles");
   });
+
+  it("shows a frozen role read-only after a downgrade", () => {
+    const { e } = renderEditor(
+      { status: "ready", roles: [audit], catalog, role: audit },
+      {
+        overview: {
+          ...overview,
+          plan: { name: "Business", customRoles: false },
+        },
+      },
+    );
+
+    expect(
+      screen.getByText(
+        /Vai trò đang đóng băng vì tài khoản đã xuống gói Business/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(new RegExp(e.name)).matches(":disabled")).toBe(
+      true,
+    );
+    expect(screen.getByText(e.barFrozen)).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: e.save }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

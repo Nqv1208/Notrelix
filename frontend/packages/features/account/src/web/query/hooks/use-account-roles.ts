@@ -5,7 +5,11 @@ import {
   type AccountApiClient,
   type AccountEndpoints,
 } from "../../../core/api/account.service";
-import type { CustomRole, RoleDraft } from "../../../core/roles";
+import type {
+  ArchiveDestination,
+  CustomRole,
+  RoleDraft,
+} from "../../../core/roles";
 import { accountQueryKeys } from "../../../query/keys";
 
 interface UseAccountRolesDeps {
@@ -83,5 +87,56 @@ export function createUseRoleSave({ api, endpoints }: UseAccountRolesDeps) {
         ]);
       },
     });
+  };
+}
+
+export interface RoleArchiveInput {
+  readonly role: CustomRole;
+  readonly destination: ArchiveDestination | null;
+  readonly idempotencyKey: string;
+}
+
+export function createUseRoleArchive({ api, endpoints }: UseAccountRolesDeps) {
+  const service = createAccountService(api, endpoints);
+
+  return function useRoleArchive() {
+    const accountId = useAccountId();
+    const client = useQueryClient();
+    return useMutation({
+      mutationFn: ({ role, destination, idempotencyKey }: RoleArchiveInput) =>
+        service.archiveCustomRole(role, destination, idempotencyKey),
+      // Settled, not success: a refusal because the holders changed must show the new list too.
+      onSettled: async () => {
+        await Promise.all([
+          client.invalidateQueries({
+            queryKey: accountQueryKeys.roles(accountId),
+          }),
+          client.invalidateQueries({
+            queryKey: accountQueryKeys
+              .adminOverview(accountId, "")
+              .slice(0, -1),
+          }),
+        ]);
+      },
+    });
+  };
+}
+
+export function createUseRoleUsage({ api, endpoints }: UseAccountRolesDeps) {
+  const service = createAccountService(api, endpoints);
+
+  return function useRoleUsage(roleId: string | null) {
+    const accountId = useAccountId();
+    const usage = useQuery({
+      queryKey: accountQueryKeys.roleUsage(accountId, roleId ?? ""),
+      queryFn: () => service.getRoleUsage(roleId ?? ""),
+      enabled: roleId !== null,
+      retry: false,
+    });
+    return {
+      usage: usage.data ?? null,
+      isError: usage.isError,
+      refetch: () => void usage.refetch(),
+    };
   };
 }

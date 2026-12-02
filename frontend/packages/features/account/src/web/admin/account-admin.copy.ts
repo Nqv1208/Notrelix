@@ -189,6 +189,21 @@ export const en = {
       "A person has one role in each workspace. A custom role replaces their current role; ",
     noteActiveStrong: "removing the custom role",
     noteActiveEnd: " returns them to its base role.",
+    frozen: {
+      bannerStrong_one:
+        "The current plan is {{plan}}, so {{count}} custom role is frozen.",
+      bannerStrong_other:
+        "The current plan is {{plan}}, so {{count}} custom roles are frozen.",
+      banner_one:
+        " It still applies to {{count}} person, but can't be changed, given or archived. The plan is set for the account by the operator; only the person who manages billing can ask to upgrade.",
+      banner_other:
+        " They still apply to {{count}} people, but can't be changed, given or archived. The plan is set for the account by the operator; only the person who manages billing can ask to upgrade.",
+      compare: "Compare plans",
+      heading: "Custom roles · frozen",
+      hint: "Still in effect, can't be changed",
+      status: "Frozen",
+      note: "People holding a frozen role can still do exactly those things. To change it, upgrade to Enterprise or wait for the operator to reopen it; built-in roles can still be given as usual.",
+    },
     noteArchived:
       "An archived role can't be given to anyone and grants nothing.",
     emptyTitle: "No custom roles yet",
@@ -392,7 +407,81 @@ export const en = {
       leave: "Leave, discard changes",
       stay: "Stay and save",
     },
+    tabs: "Role sections",
+    tabPermissions: "Permissions",
+    tabUsage: "Workspaces using it",
+    usage: {
+      note: "Roles belong to the {{account}} account. Giving and removing a role happens on each workspace's Members page, not here.",
+      workspace: "Workspace",
+      here: "People here",
+      who: "Who",
+      people_one: "{{count}} person",
+      people_other: "{{count}} people",
+      nobody: "Nobody yet",
+      notHere: "Not given in this workspace",
+      unnamed: "Unnamed person",
+      open: "Open members",
+      openLabel: "Open members of {{workspace}}",
+      loading: "Loading the workspaces using this role",
+      error: "Couldn't load who holds this role.",
+      retry: "Try again",
+    },
+    frozenStrong:
+      "This role is frozen because the account moved to the {{plan}} plan.",
+    frozenBody:
+      " You can view it and the people holding it keep the permissions below, but it can't be changed, given or archived.",
+    viewPlan: "View plan",
+    barFrozen: "Frozen: view only. There is nothing to save.",
     notFound: "This role doesn't exist any more.",
+  },
+  archive: {
+    actionsColumn: "Actions",
+    edit: "Edit",
+    more: "More actions for {{role}}",
+    view: "View permissions",
+    editRole: "Edit role",
+    archive: "Archive",
+    archiveHint_one: "{{count}} person will move to another role",
+    archiveHint_other: "{{count}} people will move to another role",
+    archiveHintNone: "Nobody holds it",
+    title: "Archive “{{role}}”?",
+    held_one: "{{count}} person",
+    held_other: "{{count}} people",
+    nobody: "Nobody holds it",
+    body_one:
+      "{{count}} person holds this role. Nobody is left without a role: they move to another role as soon as it is archived.",
+    body_other:
+      "{{count}} people hold this role. Nobody is left without a role: each moves to another role as soon as it is archived.",
+    moveTo_one: "Move {{count}} person to",
+    moveTo_other: "Move {{count}} people to",
+    baseOption: "{{base}}",
+    baseTag: "Base role of {{role}} · suggested, changes the least",
+    roleOption: "Based on {{base}} · {{people}}",
+    lockHigher: "Giving {{base}} is done on Members, not here",
+    lockKind:
+      "Another kind of person: these people are {{from}}, they don't become {{to}} here",
+    compareStrong: "Compared with now, each person:",
+    compare:
+      " gains {{gained}} actions, loses {{lost}}. The new permissions apply from their next request.",
+    note: "An archived role can't be given to anyone but isn't deleted.",
+    emptyBody:
+      "Nobody holds {{role}}. Once archived, it can't be given to anyone.",
+    cancel: "Cancel",
+    confirm_one: "Archive and move {{count}} person",
+    confirm_other: "Archive and move {{count}} people",
+    confirmEmpty: "Archive",
+    archiving: "Archiving…",
+    failedStrong: "Couldn't archive.",
+    failed:
+      " The server didn't answer. Nobody was moved and the role is still in use.",
+    stale:
+      "The people holding this role just changed. Nothing was archived; check the list and choose again.",
+    forbidden: "You no longer have the right to archive roles.",
+    retry: "Try again",
+    done_one: "Archived “{{role}}”. {{count}} person moved to {{target}}.",
+    done_other: "Archived “{{role}}”. {{count}} people moved to {{target}}.",
+    doneEmpty: "Archived “{{role}}”.",
+    viewArchived: "View archived roles",
   },
   forbidden: {
     title: "You do not have access to Account administration",
@@ -596,6 +685,21 @@ export const vi: AccountAdminCopy = {
       "Một người có một vai trò trong mỗi workspace. Vai trò tuỳ chỉnh thay vai trò hiện tại; ",
     noteActiveStrong: "bỏ vai trò tuỳ chỉnh",
     noteActiveEnd: " thì người đó về vai trò gốc của nó.",
+    frozen: {
+      bannerStrong_one:
+        "Gói hiện tại là {{plan}}, nên {{count}} vai trò tuỳ chỉnh đang đóng băng.",
+      bannerStrong_other:
+        "Gói hiện tại là {{plan}}, nên {{count}} vai trò tuỳ chỉnh đang đóng băng.",
+      banner_one:
+        " Chúng vẫn có hiệu lực với {{count}} người, nhưng không sửa, gán hay lưu trữ được. Gói do nhà vận hành đặt cho tài khoản; chỉ người quản lý thanh toán liên hệ nâng gói.",
+      banner_other:
+        " Chúng vẫn có hiệu lực với {{count}} người, nhưng không sửa, gán hay lưu trữ được. Gói do nhà vận hành đặt cho tài khoản; chỉ người quản lý thanh toán liên hệ nâng gói.",
+      compare: "So sánh các gói",
+      heading: "Vai trò tuỳ chỉnh · đóng băng",
+      hint: "Vẫn có hiệu lực, không đổi được",
+      status: "Đóng băng",
+      note: "Người đang giữ vai trò đóng băng vẫn làm được đúng những việc đó. Muốn đổi, nâng lên Enterprise hoặc đợi nhà vận hành mở lại; vai trò có sẵn vẫn gán bình thường.",
+    },
     noteArchived:
       "Vai trò đã lưu trữ không gán được cho ai và không cho quyền nào.",
     emptyTitle: "Chưa có vai trò tuỳ chỉnh",
@@ -803,7 +907,82 @@ export const vi: AccountAdminCopy = {
       leave: "Rời trang, bỏ thay đổi",
       stay: "Ở lại và lưu",
     },
+    tabs: "Phần của vai trò",
+    tabPermissions: "Quyền",
+    tabUsage: "Workspace đang dùng",
+    usage: {
+      note: "Vai trò thuộc tài khoản {{account}}. Gán và bỏ vai trò làm ở trang Thành viên của từng workspace, không làm ở đây.",
+      workspace: "Workspace",
+      here: "Người ở đây",
+      who: "Là ai",
+      people_one: "{{count}} người",
+      people_other: "{{count}} người",
+      nobody: "Chưa có ai",
+      notHere: "Chưa gán ở workspace này",
+      unnamed: "Người chưa đặt tên",
+      open: "Mở thành viên",
+      openLabel: "Mở thành viên của {{workspace}}",
+      loading: "Đang tải các workspace dùng vai trò này",
+      error: "Không tải được danh sách người đang giữ vai trò này.",
+      retry: "Thử lại",
+    },
+    frozenStrong: "Vai trò đang đóng băng vì tài khoản đã xuống gói {{plan}}.",
+    frozenBody:
+      " Bạn xem được và người đang giữ vẫn có quyền như dưới đây, nhưng không sửa, gán hay lưu trữ được.",
+    viewPlan: "Xem gói",
+    barFrozen: "Đóng băng: chỉ xem. Không có thay đổi nào để lưu.",
     notFound: "Vai trò này không còn nữa.",
+  },
+  archive: {
+    actionsColumn: "Thao tác",
+    edit: "Sửa",
+    more: "Thao tác khác cho {{role}}",
+    view: "Xem quyền",
+    editRole: "Sửa vai trò",
+    archive: "Lưu trữ",
+    archiveHint_one: "{{count}} người sẽ chuyển sang vai trò khác",
+    archiveHint_other: "{{count}} người sẽ chuyển sang vai trò khác",
+    archiveHintNone: "Chưa có ai dùng",
+    title: "Lưu trữ “{{role}}”?",
+    held_one: "{{count}} người",
+    held_other: "{{count}} người",
+    nobody: "Chưa có ai dùng",
+    body_one:
+      "{{count}} người đang dùng vai trò này. Không ai bị để không có vai trò: người đó phải chuyển sang một vai trò khác ngay khi lưu trữ.",
+    body_other:
+      "{{count}} người đang dùng vai trò này. Không ai bị để không có vai trò: mỗi người phải chuyển sang một vai trò khác ngay khi lưu trữ.",
+    moveTo_one: "Chuyển {{count}} người sang",
+    moveTo_other: "Chuyển {{count}} người sang",
+    baseOption: "{{base}}",
+    baseTag: "Vai trò gốc của {{role}} · gợi ý, đổi ít nhất",
+    roleOption: "Dựa trên {{base}} · {{people}}",
+    lockHigher: "Cấp {{base}} làm ở Thành viên, không làm ở đây",
+    lockKind:
+      "Khác loại người: những người này là {{from}}, không thành {{to}} ở đây",
+    compareStrong: "So với hiện tại, mỗi người:",
+    compare:
+      " được thêm {{gained}} hành động, mất {{lost}}. Quyền mới áp dụng từ yêu cầu tiếp theo.",
+    note: "Vai trò lưu trữ không gán được nữa nhưng không bị xoá.",
+    emptyBody:
+      "Chưa ai dùng {{role}}. Lưu trữ thì vai trò không gán được cho ai nữa.",
+    cancel: "Huỷ",
+    confirm_one: "Lưu trữ và chuyển {{count}} người",
+    confirm_other: "Lưu trữ và chuyển {{count}} người",
+    confirmEmpty: "Lưu trữ",
+    archiving: "Đang lưu trữ…",
+    failedStrong: "Không lưu trữ được.",
+    failed:
+      " Máy chủ không trả lời. Chưa ai bị chuyển và vai trò vẫn đang dùng.",
+    stale:
+      "Danh sách người dùng vừa đổi. Chưa có gì được lưu trữ; xem lại danh sách rồi chọn lại.",
+    forbidden: "Bạn không còn quyền lưu trữ vai trò.",
+    retry: "Thử lại",
+    done_one:
+      "Đã lưu trữ “{{role}}”. {{count}} người đã chuyển sang {{target}}.",
+    done_other:
+      "Đã lưu trữ “{{role}}”. {{count}} người đã chuyển sang {{target}}.",
+    doneEmpty: "Đã lưu trữ “{{role}}”.",
+    viewArchived: "Xem vai trò đã lưu trữ",
   },
   forbidden: {
     title: "Bạn không có quyền vào Quản trị tài khoản",

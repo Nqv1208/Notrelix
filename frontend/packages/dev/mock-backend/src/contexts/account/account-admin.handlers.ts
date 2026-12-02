@@ -534,6 +534,116 @@ export const accountAdminOperations = [
     },
   }),
 
+  defineMockOperation<
+    { roleId: string },
+    {
+      expectedVersion?: number;
+      moveToRoleId?: string | null;
+      moveToBase?: boolean;
+    },
+    unknown
+  >({
+    id: "account.roles.archive",
+    contract: { kind: "openapi", operationId: "Governance.Roles.Archive" },
+    method: "POST",
+    route: "/accounts/roles/:roleId/archive",
+    async handle({ store, body, params }) {
+      if (!canAdminister(store)) return FORBIDDEN;
+      const rows = rolesOf(store);
+      const row = rows.find((r) => r.id === params.roleId);
+      if (!row) return problem(404, "The role was not found.", {});
+      if (row.status === "Archived") return ok({ ...row, memberCount: 0 });
+      if (body?.expectedVersion !== row.version)
+        return problem(412, "The role changed since it was read.", {
+          errorCode: "concurrency.version_mismatch",
+        });
+      const moveToBase = body?.moveToBase === true;
+      const targetId = body?.moveToRoleId ?? null;
+      if (moveToBase && targetId)
+        return ruleRefusal(
+          "Governance_Role_ArchiveTargetInvalid",
+          "Move people to one role or back to their built-in role, not both.",
+        );
+      if (row.memberCount > 0 && !moveToBase) {
+        if (!targetId)
+          return ruleRefusal(
+            "Governance_Role_ArchiveNeedsTarget",
+            "People hold this role; choose the role they move to.",
+          );
+        const target = rows.find((r) => r.id === targetId);
+        const rank = (base: string) =>
+          base === "Guest" ? 1 : base === "Member" ? 2 : 3;
+        if (
+          !target ||
+          target.id === row.id ||
+          target.status !== "Active" ||
+          rank(target.baseRole) > rank(row.baseRole)
+        )
+          return ruleRefusal(
+            "Governance_Role_ArchiveTargetInvalid",
+            "People can only move to another active role that is not above this one.",
+          );
+        target.memberCount += row.memberCount;
+      }
+      row.memberCount = 0;
+      row.status = "Archived";
+      row.version += 1;
+      return ok(row);
+    },
+  }),
+
+  defineMockOperation<{ roleId: string }, never, unknown>({
+    id: "account.roles.usage",
+    contract: { kind: "openapi", operationId: "Governance.Roles.Usage" },
+    method: "GET",
+    route: "/accounts/roles/:roleId/usage",
+    async handle({ store, params }) {
+      if (!canAdminister(store)) return FORBIDDEN;
+      const rows = rolesOf(store);
+      const index = rows.findIndex((r) => r.id === params.roleId);
+      const row = rows[index];
+      if (!row) return problem(404, "The role was not found.", {});
+      // Holders are drawn from the workspace members in a fixed order, offset per role so roles differ.
+      const pools = accountWorkspaces(store).map((workspace) => ({
+        workspaceId: workspace.id,
+        members: store
+          .getWorkspaceMembers(workspace.id)
+          .filter((m) => m.role !== "owner"),
+      }));
+      const byWorkspace = new Map<
+        string,
+        { userId: string; name: string | null }[]
+      >();
+      let taken = 0;
+      for (let round = 0; taken < row.memberCount && round < 50; round += 1) {
+        let progressed = false;
+        for (const pool of pools) {
+          if (taken >= row.memberCount) break;
+          const member =
+            pool.members[(index + round) % Math.max(pool.members.length, 1)];
+          if (!member || round >= pool.members.length) continue;
+          const list = byWorkspace.get(pool.workspaceId) ?? [];
+          if (list.some((h) => h.userId === member.userId)) continue;
+          list.push({
+            userId: member.userId,
+            name: store.getUser(member.userId)?.name ?? null,
+          });
+          byWorkspace.set(pool.workspaceId, list);
+          taken += 1;
+          progressed = true;
+        }
+        if (!progressed && round > 0) break;
+      }
+      return ok({
+        roleId: row.id,
+        workspaces: [...byWorkspace].map(([workspaceId, holders]) => ({
+          workspaceId,
+          holders,
+        })),
+      });
+    },
+  }),
+
   defineMockOperation<Record<string, never>, never, unknown>({
     id: "account.permissions.catalog",
     contract: {

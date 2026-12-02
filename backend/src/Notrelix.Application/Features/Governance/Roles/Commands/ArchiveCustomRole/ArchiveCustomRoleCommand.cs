@@ -6,7 +6,7 @@ using DomainBusinessRuleException = Notrelix.Domain.Common.Exceptions.BusinessRu
 namespace Notrelix.Application.Features.Governance.Roles.Commands.ArchiveCustomRole;
 
 [IdempotencyOperation("governance.roles.archive-custom-role.v1")]
-public sealed record ArchiveCustomRoleCommand(Guid RoleId, long ExpectedVersion, Guid? MoveToRoleId)
+public sealed record ArchiveCustomRoleCommand(Guid RoleId, long ExpectedVersion, Guid? MoveToRoleId, bool MoveToBase = false)
     : ICommand<Result<CustomRoleDto>>, IWriteRequest, IAuthenticatedRequest, IAccountRequest, IRequirePermission, IIdempotentRequest
 {
     public PermissionAction Action => PermissionAction.ManageAccount;
@@ -24,7 +24,7 @@ public sealed class ArchiveCustomRoleCommandValidator : AbstractValidator<Archiv
 
 /// <summary>
 /// Archives a role. Its holders move to a chosen role of the account (never one with a higher base, so
-/// nobody is lifted to Admin); a role with no holder needs no target. Archiving is allowed on any plan:
+/// nobody is lifted to Admin) or back to their built-in role; a role with no holder needs no target. Archiving is allowed on any plan:
 /// it only reduces what the role grants.
 /// </summary>
 public sealed class ArchiveCustomRoleCommandHandler : IRequestHandler<ArchiveCustomRoleCommand, Result<CustomRoleDto>>
@@ -62,7 +62,16 @@ public sealed class ArchiveCustomRoleCommandHandler : IRequestHandler<ArchiveCus
         CustomRoleRules.EnsureVersion(role, command.ExpectedVersion);
 
         var holders = await _context.MemberRoleAssignments.IgnoreQueryFilters().Where(a => a.AccountId == accountId && a.CustomRoleId == role.Id).ToListAsync(cancellationToken);
-        if (holders.Count > 0)
+        if (command.MoveToBase && command.MoveToRoleId is not null)
+        {
+            throw new DomainBusinessRuleException(GovernanceRuleCodes.Governance_Role_ArchiveTargetInvalid, "Move people to one role or back to their built-in role, not both.");
+        }
+
+        if (holders.Count > 0 && command.MoveToBase)
+        {
+            _context.MemberRoleAssignments.RemoveRange(holders);
+        }
+        else if (holders.Count > 0)
         {
             if (command.MoveToRoleId is not { } targetId)
             {
@@ -85,7 +94,7 @@ public sealed class ArchiveCustomRoleCommandHandler : IRequestHandler<ArchiveCus
         }
 
         role.Archive(_request.UserId, _clock.UtcNow);
-        await _recorder.RecordAsync("Archived", role, null, null, $"{holders.Count} holders moved to {command.MoveToRoleId}", cancellationToken);
+        await _recorder.RecordAsync("Archived", role, null, null, command.MoveToBase ? $"{holders.Count} holders back to their built-in role" : $"{holders.Count} holders moved to {command.MoveToRoleId}", cancellationToken);
         foreach (var workspaceId in holders.Select(h => h.WorkspaceId).Distinct())
         {
             _access.Workspace(workspaceId);

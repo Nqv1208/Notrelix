@@ -5,7 +5,11 @@ import {
   CreditCard,
   Eye,
   Info,
+  Archive,
+  Building2,
+  Ellipsis,
   Lock,
+  Pencil,
   Plus,
   RotateCw,
   Shield,
@@ -16,6 +20,11 @@ import {
 } from "lucide-react";
 import {
   cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -26,12 +35,20 @@ import {
   BUILT_IN_ROLES,
   groupByArea,
   type BuiltInRole,
+  type ArchiveDestination,
   type CustomRole,
   type PermissionCatalogAction,
   type RoleBaselineCell,
 } from "../../core/roles";
 import type { AccountAdminOverview } from "../../core/types/account";
-import { BTN, BTN_PRIMARY, BTN_SM, FOCUS } from "../shared/account-parts";
+import {
+  BTN,
+  BTN_PRIMARY,
+  BTN_SM,
+  FOCUS,
+  Toast,
+} from "../shared/account-parts";
+import { RoleArchiveDialog } from "./account-role-archive-dialog";
 import { fillCopy, pluralCopy } from "../shared/account-surface-model";
 import type { AccountAdminCopy } from "./account-admin.copy";
 import {
@@ -72,6 +89,12 @@ export interface AccountRolesSurfaceProps {
   readonly editing?: {
     readonly newHref: string;
     readonly roleHref: (roleId: string) => string;
+    readonly usageHref?: (roleId: string) => string;
+    readonly onArchive?: (
+      role: CustomRole,
+      destination: ArchiveDestination | null,
+      idempotencyKey: string,
+    ) => Promise<unknown>;
   } | null;
 }
 
@@ -111,21 +134,30 @@ function RoleMark({ tone }: { tone: Tone }) {
 
 function StatusPill({
   copy,
-  archived,
+  archived = false,
+  frozen = false,
 }: {
   copy: AccountAdminCopy;
-  archived: boolean;
+  archived?: boolean;
+  frozen?: boolean;
 }) {
   return (
     <span
       className={cn(
         PILL,
-        archived
-          ? "bg-state-hover text-muted-foreground"
-          : "bg-success-subtle text-success-text",
+        frozen
+          ? "gap-1 bg-warning-subtle text-warning-text [&_svg]:size-3"
+          : archived
+            ? "bg-state-hover text-muted-foreground"
+            : "bg-success-subtle text-success-text",
       )}
     >
-      {archived ? copy.roles.archived : copy.roles.active}
+      {frozen ? <Lock aria-hidden="true" /> : null}
+      {frozen
+        ? copy.roles.frozen.status
+        : archived
+          ? copy.roles.archived
+          : copy.roles.active}
     </span>
   );
 }
@@ -423,6 +455,9 @@ function CustomRow({
   onView,
   href,
   onNavigate,
+  onArchive,
+  usageHref,
+  frozen = false,
 }: {
   copy: AccountAdminCopy;
   role: CustomRole;
@@ -430,6 +465,9 @@ function CustomRow({
   onView: () => void;
   href?: string;
   onNavigate: (href: string) => void;
+  onArchive?: () => void;
+  usageHref?: string;
+  frozen?: boolean;
 }) {
   const roles = copy.roles;
   const isArchived = role.status === "Archived";
@@ -475,12 +513,152 @@ function CustomRow({
         )}
         {isArchived ? <StatusPill copy={copy} archived /> : null}
       </span>
-      <ViewButton
-        copy={copy}
-        label={`${roles.viewPermissions}: ${role.name}`}
-        onClick={onView}
-      />
+      {frozen && !isArchived ? (
+        <span className="flex items-center gap-1.5">
+          <StatusPill copy={copy} frozen />
+          <button
+            type="button"
+            disabled
+            aria-label={`${copy.archive.editRole}: ${role.name}`}
+            className={cn(BTN_SM, "disabled:opacity-45")}
+          >
+            {copy.archive.edit}
+          </button>
+          <button
+            type="button"
+            disabled
+            aria-label={fillCopy(copy.archive.more, { role: role.name })}
+            className={cn(
+              BTN_SM,
+              "w-7 justify-center px-0 disabled:opacity-45 [&_svg]:size-4",
+            )}
+          >
+            <Ellipsis aria-hidden="true" />
+          </button>
+        </span>
+      ) : (href || onArchive) && !isArchived ? (
+        <RowActions
+          copy={copy}
+          role={role}
+          href={href}
+          onNavigate={onNavigate}
+          onView={onView}
+          onArchive={onArchive}
+          usageHref={usageHref}
+        />
+      ) : (
+        <ViewButton
+          copy={copy}
+          label={`${roles.viewPermissions}: ${role.name}`}
+          onClick={onView}
+        />
+      )}
     </li>
+  );
+}
+
+const MENU_ITEM =
+  "flex items-start gap-2.5 rounded-[7px] px-2.5 py-2 text-compact [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:flex-none";
+
+function RowActions({
+  copy,
+  role,
+  href,
+  onNavigate,
+  onView,
+  onArchive,
+  usageHref,
+}: {
+  copy: AccountAdminCopy;
+  role: CustomRole;
+  href?: string;
+  onNavigate: (href: string) => void;
+  onView: () => void;
+  onArchive?: () => void;
+  usageHref?: string;
+}) {
+  const a = copy.archive;
+  return (
+    <span className="flex items-center gap-1.5">
+      {href ? (
+        <a
+          href={href}
+          aria-label={`${a.editRole}: ${role.name}`}
+          onClick={(event) => {
+            if (!isPlainClick(event)) return;
+            event.preventDefault();
+            onNavigate(href);
+          }}
+          className={cn(BTN_SM, FOCUS)}
+        >
+          {a.edit}
+        </a>
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={fillCopy(a.more, { role: role.name })}
+            className={cn(
+              BTN_SM,
+              FOCUS,
+              "w-7 justify-center px-0 [&_svg]:size-4",
+            )}
+          >
+            <Ellipsis aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="w-[300px] rounded-[12px] border-line-strong p-1.5"
+        >
+          <DropdownMenuItem className={MENU_ITEM} onSelect={onView}>
+            <Eye aria-hidden="true" />
+            {a.view}
+          </DropdownMenuItem>
+          {href ? (
+            <DropdownMenuItem
+              className={MENU_ITEM}
+              onSelect={() => onNavigate(href)}
+            >
+              <Pencil aria-hidden="true" />
+              {a.editRole}
+            </DropdownMenuItem>
+          ) : null}
+          {usageHref ? (
+            <DropdownMenuItem
+              className={MENU_ITEM}
+              onSelect={() => onNavigate(usageHref)}
+            >
+              <Building2 aria-hidden="true" />
+              {copy.editor.tabUsage}
+            </DropdownMenuItem>
+          ) : null}
+          {onArchive ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className={MENU_ITEM} onSelect={onArchive}>
+                <Archive aria-hidden="true" />
+                <span className="min-w-0">
+                  <b className="block font-medium">{a.archive}</b>
+                  <small className="block text-xs text-meta-foreground">
+                    {role.memberCount > 0
+                      ? pluralCopy(
+                          {
+                            one: a.archiveHint_one,
+                            other: a.archiveHint_other,
+                          },
+                          role.memberCount,
+                        )
+                      : a.archiveHintNone}
+                  </small>
+                </span>
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
   );
 }
 
@@ -519,6 +697,15 @@ export function AccountRolesSurface({
 }: AccountRolesSurfaceProps) {
   const [tab, setTab] = React.useState<"active" | "archived">("active");
   const [viewed, setViewed] = React.useState<Viewed | null>(null);
+  const [archiving, setArchiving] = React.useState<CustomRole | null>(null);
+  const [archivedNotice, setArchivedNotice] = React.useState<string | null>(
+    null,
+  );
+  React.useEffect(() => {
+    if (!archivedNotice) return;
+    const timer = window.setTimeout(() => setArchivedNotice(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [archivedNotice]);
 
   if (state.status === "forbidden")
     return <AccountAdminForbidden copy={copy} onHome={onHome} />;
@@ -539,6 +726,14 @@ export function AccountRolesSurface({
     editing !== null && ready !== null && !gated && plan?.customRoles !== false
       ? editing
       : null;
+  // The server still archives on a smaller plan, but the frozen design keeps every change closed.
+  const archivable = creatable;
+  const frozenRoles =
+    ready !== null && !gated && plan?.customRoles === false
+      ? ready.roles.filter((r) => r.status === "Active")
+      : [];
+  const frozen = frozenRoles.length > 0;
+  const frozenPeople = frozenRoles.reduce((n, r) => n + r.memberCount, 0);
   const inWorkspaces = overview
     ? pluralCopy(
         { one: roles.inWorkspaces_one, other: roles.inWorkspaces_other },
@@ -580,8 +775,61 @@ export function AccountRolesSurface({
             <Plus aria-hidden="true" />
             {roles.create}
           </a>
+        ) : editing && frozen ? (
+          <button
+            type="button"
+            disabled
+            className={cn(
+              BTN_PRIMARY,
+              "disabled:opacity-45 [&_svg]:size-[15px]",
+            )}
+          >
+            <Plus aria-hidden="true" />
+            {roles.create}
+          </button>
         ) : null}
       </div>
+
+      {frozen && plan ? (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-[10px] bg-warning-subtle px-3.5 py-[11px] text-compact leading-[1.5] text-warning-text max-sm:flex-wrap [&>svg]:size-4 [&>svg]:flex-none"
+        >
+          <TriangleAlert aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <b className="font-semibold">
+              {pluralCopy(
+                {
+                  one: roles.frozen.bannerStrong_one,
+                  other: roles.frozen.bannerStrong_other,
+                },
+                frozenRoles.length,
+                { plan: plan.name },
+              )}
+            </b>
+            {pluralCopy(
+              {
+                one: roles.frozen.banner_one,
+                other: roles.frozen.banner_other,
+              },
+              frozenPeople,
+            )}
+          </span>
+          {links.billing && overview?.account.myRole === "Owner" ? (
+            <a
+              href={links.billing}
+              onClick={(event) => {
+                if (!isPlainClick(event) || !links.billing) return;
+                event.preventDefault();
+                onNavigate(links.billing);
+              }}
+              className={cn(BTN_SM, FOCUS)}
+            >
+              {roles.frozen.compare}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
 
       {state.status === "error" ? (
         <div
@@ -659,8 +907,14 @@ export function AccountRolesSurface({
       </div>
 
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className={SECTION_LABEL}>{roles.customHeading}</h3>
-        {gated ? (
+        <h3 className={SECTION_LABEL}>
+          {frozen ? roles.frozen.heading : roles.customHeading}
+        </h3>
+        {frozen ? (
+          <span className="text-crumb text-meta-foreground">
+            {roles.frozen.hint}
+          </span>
+        ) : gated ? (
           <span className="text-crumb text-meta-foreground">
             {roles.plan.enterprise}
           </span>
@@ -786,7 +1040,9 @@ export function AccountRolesSurface({
                 <span>{roles.columns.base}</span>
                 <span>{roles.columns.diff}</span>
                 <span>{roles.columns.reach}</span>
-                <span />
+                <span>
+                  {archivable || frozen ? copy.archive.actionsColumn : ""}
+                </span>
               </div>
               <ul
                 aria-label={roles.customHeading}
@@ -799,8 +1055,20 @@ export function AccountRolesSurface({
                     role={role}
                     first={index === 0}
                     onView={() => setViewed({ kind: "custom", role })}
-                    href={creatable?.roleHref(role.id)}
+                    href={(creatable ?? (frozen ? editing : null))?.roleHref(
+                      role.id,
+                    )}
                     onNavigate={onNavigate}
+                    frozen={frozen}
+                    usageHref={creatable?.usageHref?.(role.id)}
+                    onArchive={
+                      archivable?.onArchive
+                        ? () => {
+                            setArchivedNotice(null);
+                            setArchiving(role);
+                          }
+                        : undefined
+                    }
                   />
                 ))}
               </ul>
@@ -811,6 +1079,8 @@ export function AccountRolesSurface({
             <Info aria-hidden="true" />
             {tab === "archived" ? (
               <span>{roles.noteArchived}</span>
+            ) : frozen ? (
+              <span>{roles.frozen.note}</span>
             ) : (
               <span>
                 {roles.noteActive}
@@ -832,6 +1102,51 @@ export function AccountRolesSurface({
         inWorkspaces={inWorkspaces}
         onClose={() => setViewed(null)}
       />
+
+      {archivable?.onArchive && ready ? (
+        <RoleArchiveDialog
+          copy={copy}
+          role={archiving}
+          roles={ready.roles}
+          catalog={ready.catalog}
+          onClose={() => setArchiving(null)}
+          onArchive={archivable.onArchive}
+          onArchived={(role, target) => {
+            setArchiving(null);
+            setArchivedNotice(
+              target === null
+                ? fillCopy(copy.archive.doneEmpty, { role: role.name })
+                : pluralCopy(
+                    {
+                      one: copy.archive.done_one,
+                      other: copy.archive.done_other,
+                    },
+                    role.memberCount,
+                    { role: role.name, target },
+                  ),
+            );
+          }}
+        />
+      ) : null}
+
+      {archivedNotice ? (
+        <Toast>
+          {archivedNotice}
+          <button
+            type="button"
+            onClick={() => {
+              setTab("archived");
+              setArchivedNotice(null);
+            }}
+            className={cn(
+              "ml-2 border-0 bg-transparent p-0 font-semibold text-inverse-foreground underline",
+              FOCUS,
+            )}
+          >
+            {copy.archive.viewArchived}
+          </button>
+        </Toast>
+      ) : null}
     </AccountAdminFrame>
   );
 }

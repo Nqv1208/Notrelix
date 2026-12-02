@@ -120,11 +120,11 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-B04 | A Guest does not enumerate the workspace | B | Guest | Yes | Yes | Yes | Yes | HARDENING | tests and owner check |
 | UC-GOV-B05 | A Guest's resource level is capped at Viewer | B | Guest; Board or Page manager who shares | Yes | Yes | Yes | No | HARDENING | owner check; the Share dialog's disabled option has no unit test |
 | UC-GOV-C01 | Create a custom role (enterprise baseline) | C | Account Owner, Admin | Yes | Yes | Gov-Roles-Edit-1, Gov-Roles-Edit-2, Gov-Roles-Edit-3 | No | HARDENING | Owner check. Action rows show the name only: the catalog has no per-action description. |
-| UC-GOV-C02 | Change a custom role's name or actions | C | Account Owner, Admin | Yes | Yes | Gov-Roles-Edit-1, Gov-Roles-Edit-2, Gov-Roles-Edit-3 | No | HARDENING | Owner check. A 412 offers the latest version instead of the merge view on Gov-Roles-Edit-2; the header names no last editor and the usage card shows the people count, not each workspace: the API returns neither. |
-| UC-GOV-C03 | Archive a custom role that has assignments | C | Account Owner, Admin | Yes | No | No | No | HARDENING | Tests and owner check. |
+| UC-GOV-C02 | Change a custom role's name or actions | C | Account Owner, Admin | Yes | Yes | Gov-Roles-Edit-1, Gov-Roles-Edit-2, Gov-Roles-Edit-3 | No | HARDENING | Owner check. A 412 offers the latest version instead of the merge view on Gov-Roles-Edit-2; the header names no last editor: the API does not return it. Each workspace's holders are on the role's "Workspace đang dùng" tab (`GET /api/v1/accounts/roles/{roleId}/usage`). |
+| UC-GOV-C03 | Archive a custom role that has assignments | C | Account Owner, Admin | Yes | Yes | Gov-Roles-Archive-1, Gov-Roles-Archive-2 | No | HARDENING | Owner check. The dialog names the people count, not each holder or workspace: the role list returns only the count. No reactivate: the API has no endpoint for it. A frozen plan closes archiving in the UI (Gov-Roles-Frozen) while the server still allows it. |
 | UC-GOV-C04 | Assign a custom role to a workspace member | C | Workspace Owner | Yes | Part | No | No | HARDENING | Tests and owner check. |
 | UC-GOV-C05 | Remove a custom role from a member | C | Workspace Owner | Yes | No | No | No | HARDENING | Tests and owner check. |
-| UC-GOV-C06 | List roles and the permission catalog | C | Account and workspace Owner, Admin | Yes | Yes | Gov-Roles-List, Gov-Roles-States-1, Gov-Roles-States-2 | No | HARDENING | Owner check. Built-in rows show the workspace count only: the API has no people count per built-in role. |
+| UC-GOV-C06 | List roles and the permission catalog | C | Account and workspace Owner, Admin | Yes | Yes | Gov-Roles-List, Gov-Roles-States-1, Gov-Roles-States-2, Gov-Roles-Usage, Gov-Roles-Frozen | No | HARDENING | Owner check. Built-in rows show the workspace count only and have no Workspaces-in-use tab: the API has no people count per built-in role. |
 | UC-GOV-D01 | Give a workspace member access to a Board or Page | D | Board or Page manager | Yes | Yes | Yes | Yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
 | UC-GOV-D02 | Give a Team access to a Board or Page | D | Board or Page manager | Yes | Part | Part | Part | INTEGRATING | owner question: Team picker artboard (see State) |
 | UC-GOV-D03 | Change the level of an existing grant | D | Board or Page manager | Yes | Yes | Yes | Yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
@@ -352,14 +352,14 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Capability: C Custom roles (team spec, Governance list)
 - Actors and permission: Account Owner or Admin; `ManageAccount`
 - Preconditions: The role exists.
-- Input: Role id, expected version.
-- Output: Role Archived; its assignments stay visible but grant nothing from that instant; no hard delete is offered; Activate restores it.
-- Main flow: 1. Choose Archive. 2. Dialog states how many members lose access. 3. Confirm.
+- Input: Role id, expected version, and for a held role either another active role of the same or a lower base (moveToRoleId) or the holders' built-in role (moveToBase).
+- Output: Role Archived; every holder moves to the chosen destination in the same request; no hard delete is offered.
+- Main flow: 1. Choose Archive from the row menu. 2. The dialog states how many people hold the role, offers the base role first, locks higher-base and other-kind roles with the reason, and shows what each person gains and loses. 3. Confirm.
 - No-op / rejection / concurrency / retry: Stale version: 412. Archive twice: no-op. Archived role cannot be assigned.
 - UI states: destructive confirmation, conflict, empty (no roles)
 - Rules: [Governance §47](../../product/governance.md); Lead decision L2.
 - Acceptance: Given a role with 3 holders, When archived, Then the 3 lose the role's actions on the next request and the list shows 'archived'.
-- Evidence: BE `CustomRoleCommands.cs` (ArchiveCustomRole), `POST /api/v1/accounts/roles/{roleId}/archive` · FE none · Tests none yet · Real e2e none · real-stack check 2026-10-31: holders without a target refused (ArchiveNeedsTarget), stale version 412, the archived role as its own target refused, a non-admin 403, archive moved the holder to the target and the person's effective access followed on reload, archiving twice was a no-op, archive and remove stay allowed on a downgraded plan, commit 3bdc36caf
+- Evidence: BE `ArchiveCustomRoleCommand.cs`, `POST /api/v1/accounts/roles/{roleId}/archive` (moveToBase added 2026-12-02; naming both destinations is refused with ArchiveTargetInvalid) · FE row menu and dialog on `/workspaces/$workspaceId/admin/roles`; closed on a plan without custom roles to match Gov-Roles-Frozen, although the server still accepts it; a network failure keeps the choice and retries with the same key; a changed holder list asks for a new choice · Tests `ArchiveCustomRoleHandlerTests.cs`, `account-role-archive.interaction.component.test.tsx` · Real e2e none · real-stack check 2026-10-31: holders without a target refused (ArchiveNeedsTarget), stale version 412, the archived role as its own target refused, a non-admin 403, archive moved the holder to the target and the person's effective access followed on reload, archiving twice was a no-op, archive and remove stay allowed on a downgraded plan, commit 3bdc36caf
 - State: HARDENING - tests and owner check.
 
 ### UC-GOV-C04 Assign a custom role to a workspace member

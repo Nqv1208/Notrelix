@@ -280,3 +280,118 @@ export function roleSaveFailureOf(error: unknown): RoleSaveFailure {
     ? "invalid"
     : "failed";
 }
+
+/** Where the holders of an archived role go: back to the built-in base, or to another custom role. */
+export type ArchiveDestination =
+  | { readonly kind: "base" }
+  | { readonly kind: "role"; readonly roleId: string };
+
+export type ArchiveTargetLock = "higher-base" | "other-kind" | null;
+
+/**
+ * A role the holders may move to. The server refuses a target above the archived role's base; the
+ * screen also keeps a Member role's people out of a Guest role, since that changes who they are.
+ */
+export function archiveTargetLock(
+  archived: CustomRole,
+  target: CustomRole,
+): ArchiveTargetLock {
+  if (target.baseRole === archived.baseRole) return null;
+  const rank = { Guest: 1, Member: 2, Admin: 3, Owner: 4 } as const;
+  return rank[target.baseRole] > rank[archived.baseRole]
+    ? "higher-base"
+    : "other-kind";
+}
+
+/** The actions a role grants, with level-decided ones counted as held. */
+export function grantedActions(
+  catalog: readonly PermissionCatalogAction[],
+  base: BuiltInRole,
+  added: readonly string[] = [],
+  removed: readonly string[] = [],
+): Set<string> {
+  const held = new Set(
+    catalog.filter((e) => e.baseline[base] !== "deny").map((e) => e.action),
+  );
+  for (const a of added) held.add(a);
+  for (const a of removed) held.delete(a);
+  return held;
+}
+
+/** What each holder gains and loses when moving from one role to another. */
+export function moveDifference(
+  from: ReadonlySet<string>,
+  to: ReadonlySet<string>,
+): { gained: number; lost: number } {
+  let gained = 0;
+  let lost = 0;
+  for (const a of to) if (!from.has(a)) gained += 1;
+  for (const a of from) if (!to.has(a)) lost += 1;
+  return { gained, lost };
+}
+
+export type RoleArchiveFailure = "stale" | "forbidden" | "failed";
+
+/** A changed list of holders (a new assignment, a moved target) reads as stale: reload and choose again. */
+export function roleArchiveFailureOf(error: unknown): RoleArchiveFailure {
+  const refusal = (error ?? {}) as RoleRefusal;
+  const codes = [
+    refusal.ruleCode,
+    refusal.details?.ruleCode,
+    refusal.code,
+    refusal.details?.errorCode,
+  ];
+  if (
+    refusal.status === 412 ||
+    codes.includes("Governance_Role_ArchiveNeedsTarget") ||
+    codes.includes("Governance_Role_ArchiveTargetInvalid")
+  )
+    return "stale";
+  if (refusal.status === 403) return "forbidden";
+  return "failed";
+}
+
+export interface RoleHolder {
+  readonly userId: string;
+  readonly name: string | null;
+}
+
+/** The workspaces with a holder; the screen adds the empty ones from the Account's workspace list. */
+export interface RoleUsage {
+  readonly roleId: string;
+  readonly workspaces: readonly {
+    readonly workspaceId: string;
+    readonly holders: readonly RoleHolder[];
+  }[];
+}
+
+interface RoleUsageWire {
+  roleId?: string | null;
+  workspaces?:
+    | {
+        workspaceId?: string | null;
+        holders?: { userId?: string | null; name?: string | null }[] | null;
+      }[]
+    | null;
+}
+
+export function parseRoleUsage(body: unknown): RoleUsage {
+  const wire = (body ?? {}) as RoleUsageWire;
+  return {
+    roleId: wire.roleId ?? "",
+    workspaces: (wire.workspaces ?? []).flatMap((w) =>
+      w.workspaceId
+        ? [
+            {
+              workspaceId: w.workspaceId,
+              holders: (w.holders ?? []).flatMap((h) =>
+                h.userId
+                  ? [{ userId: h.userId, name: h.name?.trim() || null }]
+                  : [],
+              ),
+            },
+          ]
+        : [],
+    ),
+  };
+}

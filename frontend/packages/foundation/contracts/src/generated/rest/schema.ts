@@ -3031,6 +3031,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/roles/{roleId}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which workspaces use a custom role, and who holds it in each
+         * @description Only workspaces with a holder are listed; names come from the account's workspace list.
+         */
+        get: operations["Governance.Roles.Usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/roles/{roleId}": {
         parameters: {
             query?: never;
@@ -3057,7 +3077,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Archive a custom role, moving its holders to another role */
+        /**
+         * Archive a custom role, moving its holders to another role
+         * @description A role with holders needs a destination: moveToRoleId names another active custom role of the account whose base is not above this one, or moveToBase returns every holder to their built-in role. Naming both, or neither while people hold the role, is refused with a ruleCode. Archiving an archived role is a no-op.
+         */
         post: operations["Governance.Roles.Archive"];
         delete?: never;
         options?: never;
@@ -9338,6 +9361,7 @@ export interface components {
             expectedVersion?: number;
             /** Format: uuid */
             moveToRoleId?: string | null;
+            moveToBase?: boolean;
         };
         "Notrelix.API.Contracts.Governance.Roles.Requests.AssignCustomRoleRequest": {
             /** Format: uuid */
@@ -11368,6 +11392,21 @@ export interface components {
             code?: string | null;
             outcome?: string | null;
             detail?: string | null;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleHolderDto": {
+            /** Format: uuid */
+            userId?: string;
+            name?: string | null;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleUsageDto": {
+            /** Format: uuid */
+            roleId?: string;
+            workspaces?: components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleWorkspaceUsageDto"][] | null;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleWorkspaceUsageDto": {
+            /** Format: uuid */
+            workspaceId?: string;
+            holders?: components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleHolderDto"][] | null;
         };
         "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityEntryDto": {
             /** Format: uuid */
@@ -22146,6 +22185,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityPageDto"];
+                };
+            };
+        };
+    };
+    "Governance.Roles.Usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleUsageDto"];
                 };
             };
         };
