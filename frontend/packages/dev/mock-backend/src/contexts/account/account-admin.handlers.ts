@@ -476,7 +476,7 @@ export const accountAdminOperations = [
       const refused = refuseRole(rows, null, input);
       if (refused) return refused;
       const row: RoleRow = {
-        id: `role-${rows.length + 1}-${Date.now().toString(36)}`,
+        id: `role-${rows.length + 1}`,
         name: (body?.name ?? "").trim(),
         description: body?.description?.trim() || null,
         baseRole: input.baseRole,
