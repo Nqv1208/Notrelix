@@ -1563,6 +1563,10 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
           copy={copy}
           roles={props.customRoles}
           request={customRequest}
+          workspaceName={workspace}
+          managers={memberList
+            .filter((m) => m.role === "owner")
+            .map((m) => m.name)}
           onClose={() => setCustomRequest(null)}
         />
       ) : null}

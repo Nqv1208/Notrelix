@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   assignFailureOf,
@@ -20,10 +21,16 @@ import {
   type CustomRoleChoice,
   type MemberCustomRoles,
   type RoleTarget,
+  type SeatCheck,
   type WorkspaceMembersCopy,
 } from "@notrelix/features-workspace/web";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { usePermissionWords } from "./admin-roles";
+import {
+  billingKeys,
+  useBillingApi,
+  useBillingLinks,
+} from "./billing/use-billing";
 
 const BUILT_IN: Record<WorkspaceRole, BuiltInRole> = {
   owner: "Owner",
@@ -94,6 +101,21 @@ export function useMemberCustomRoles({
   const list = hooks.useRoles(workspaceId, enabled);
   const change = hooks.useChange(workspaceId);
   const words = usePermissionWords();
+  const client = useQueryClient();
+  const billing = useBillingApi();
+  const billingLinks = useBillingLinks();
+  const capabilities = useQuery({
+    queryKey: billingKeys.capabilities(workspaceId),
+    queryFn: () => billing.capabilities(workspaceId),
+    enabled,
+    retry: false,
+  });
+  const seats = useMemo<SeatCheck | null>(() => {
+    const row = capabilities.data?.find((c) => c.code === "MEMBER_SEAT");
+    if (!row) return null;
+    return { used: row.used, limit: row.isUnlimited ? null : row.limit };
+  }, [capabilities.data]);
+  const refetchSeats = capabilities.refetch;
 
   return useMemo<MemberCustomRoles | null>(() => {
     const { roles, catalog } = list;
@@ -115,7 +137,16 @@ export function useMemberCustomRoles({
         : BUILT_IN[target.role];
     };
 
+    // A Guest moved onto a Member-based role takes a seat, so any write may change the count.
+    const seatsChanged = () =>
+      void client.invalidateQueries({
+        queryKey: billingKeys.capabilities(workspaceId),
+      });
+
     return {
+      seats,
+      recheckSeats: () => void refetchSeats(),
+      billingHref: billingLinks.overview.href,
       choices: roles.filter((r) => r.status === "Active").map(choiceOf),
       frozen: !list.enabled,
       held,
@@ -145,6 +176,7 @@ export function useMemberCustomRoles({
             outcomes.set(member.userId, assignFailureOf(error));
           }
         }
+        seatsChanged();
         return outcomes;
       },
       onChange: async (member, target) => {
@@ -162,6 +194,7 @@ export function useMemberCustomRoles({
         } catch (error) {
           return assignFailureOf(error);
         }
+        seatsChanged();
         toast.success(
           formatCopy(copy.toasts.roleChanged, {
             name: member.name,
@@ -174,5 +207,18 @@ export function useMemberCustomRoles({
         return null;
       },
     };
-  }, [list, enabled, manageHref, words, change, changeBuiltInRole, copy]);
+  }, [
+    list,
+    enabled,
+    manageHref,
+    words,
+    change,
+    changeBuiltInRole,
+    copy,
+    seats,
+    refetchSeats,
+    billingLinks,
+    client,
+    workspaceId,
+  ]);
 }

@@ -204,6 +204,7 @@ export type {
   CustomRoleFailure,
   MemberCustomRoles,
   RoleTarget,
+  SeatCheck,
 } from "./members/member-custom-role";
 
 // ── Settings (WX-SET-001) ─────────────────────────────────────────
