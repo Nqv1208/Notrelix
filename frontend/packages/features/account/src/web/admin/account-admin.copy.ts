@@ -189,6 +189,21 @@ export const en = {
       "A person has one role in each workspace. A custom role replaces their current role; ",
     noteActiveStrong: "removing the custom role",
     noteActiveEnd: " returns them to its base role.",
+    frozen: {
+      bannerStrong_one:
+        "The current plan is {{plan}}, so {{count}} custom role is frozen.",
+      bannerStrong_other:
+        "The current plan is {{plan}}, so {{count}} custom roles are frozen.",
+      banner_one:
+        " It still applies to {{count}} person, but can't be changed, given or archived. The plan is set for the account by the operator; only the person who manages billing can ask to upgrade.",
+      banner_other:
+        " They still apply to {{count}} people, but can't be changed, given or archived. The plan is set for the account by the operator; only the person who manages billing can ask to upgrade.",
+      compare: "Compare plans",
+      heading: "Custom roles · frozen",
+      hint: "Still in effect, can't be changed",
+      status: "Frozen",
+      note: "People holding a frozen role can still do exactly those things. To change it, upgrade to Enterprise or wait for the operator to reopen it; built-in roles can still be given as usual.",
+    },
     noteArchived:
       "An archived role can't be given to anyone and grants nothing.",
     emptyTitle: "No custom roles yet",
@@ -392,6 +407,12 @@ export const en = {
       leave: "Leave, discard changes",
       stay: "Stay and save",
     },
+    frozenStrong:
+      "This role is frozen because the account moved to the {{plan}} plan.",
+    frozenBody:
+      " You can view it and the people holding it keep the permissions below, but it can't be changed, given or archived.",
+    viewPlan: "View plan",
+    barFrozen: "Frozen: view only. There is nothing to save.",
     notFound: "This role doesn't exist any more.",
   },
   archive: {
@@ -645,6 +666,21 @@ export const vi: AccountAdminCopy = {
       "Một người có một vai trò trong mỗi workspace. Vai trò tuỳ chỉnh thay vai trò hiện tại; ",
     noteActiveStrong: "bỏ vai trò tuỳ chỉnh",
     noteActiveEnd: " thì người đó về vai trò gốc của nó.",
+    frozen: {
+      bannerStrong_one:
+        "Gói hiện tại là {{plan}}, nên {{count}} vai trò tuỳ chỉnh đang đóng băng.",
+      bannerStrong_other:
+        "Gói hiện tại là {{plan}}, nên {{count}} vai trò tuỳ chỉnh đang đóng băng.",
+      banner_one:
+        " Chúng vẫn có hiệu lực với {{count}} người, nhưng không sửa, gán hay lưu trữ được. Gói do nhà vận hành đặt cho tài khoản; chỉ người quản lý thanh toán liên hệ nâng gói.",
+      banner_other:
+        " Chúng vẫn có hiệu lực với {{count}} người, nhưng không sửa, gán hay lưu trữ được. Gói do nhà vận hành đặt cho tài khoản; chỉ người quản lý thanh toán liên hệ nâng gói.",
+      compare: "So sánh các gói",
+      heading: "Vai trò tuỳ chỉnh · đóng băng",
+      hint: "Vẫn có hiệu lực, không đổi được",
+      status: "Đóng băng",
+      note: "Người đang giữ vai trò đóng băng vẫn làm được đúng những việc đó. Muốn đổi, nâng lên Enterprise hoặc đợi nhà vận hành mở lại; vai trò có sẵn vẫn gán bình thường.",
+    },
     noteArchived:
       "Vai trò đã lưu trữ không gán được cho ai và không cho quyền nào.",
     emptyTitle: "Chưa có vai trò tuỳ chỉnh",
@@ -852,6 +888,11 @@ export const vi: AccountAdminCopy = {
       leave: "Rời trang, bỏ thay đổi",
       stay: "Ở lại và lưu",
     },
+    frozenStrong: "Vai trò đang đóng băng vì tài khoản đã xuống gói {{plan}}.",
+    frozenBody:
+      " Bạn xem được và người đang giữ vẫn có quyền như dưới đây, nhưng không sửa, gán hay lưu trữ được.",
+    viewPlan: "Xem gói",
+    barFrozen: "Đóng băng: chỉ xem. Không có thay đổi nào để lưu.",
     notFound: "Vai trò này không còn nữa.",
   },
   archive: {

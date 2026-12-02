@@ -349,7 +349,7 @@ export function AccountRoleEditorSurface({
   };
 
   const bannerFailure = frozen
-    ? "plan"
+    ? null
     : failure && failure !== "name-taken" && failure !== "no-changes"
       ? failure
       : null;
@@ -366,20 +366,22 @@ export function AccountRoleEditorSurface({
     failed: e.failed.failed,
   };
 
-  const barText = saving
-    ? pluralCopy(
-        { one: e.barSaving_one, other: e.barSaving_other },
-        shownChanges,
-      )
-    : !draft.name.trim() || !base
-      ? e.barIncomplete
-      : problems.includes("no-changes")
-        ? fillCopy(e.barNoChanges, { base: baseName })
-        : role
-          ? dirty
-            ? fillCopy(e.barDirty, { changes, base: baseName })
-            : e.barClean
-          : fillCopy(e.barCreate, { changes, base: baseName });
+  const barText = frozen
+    ? e.barFrozen
+    : saving
+      ? pluralCopy(
+          { one: e.barSaving_one, other: e.barSaving_other },
+          shownChanges,
+        )
+      : !draft.name.trim() || !base
+        ? e.barIncomplete
+        : problems.includes("no-changes")
+          ? fillCopy(e.barNoChanges, { base: baseName })
+          : role
+            ? dirty
+              ? fillCopy(e.barDirty, { changes, base: baseName })
+              : e.barClean
+            : fillCopy(e.barCreate, { changes, base: baseName });
 
   return (
     <AccountAdminFrame
@@ -420,7 +422,17 @@ export function AccountRoleEditorSurface({
               {ready ? subtitle : " "}
             </p>
           </div>
-          {role ? (
+          {role && frozen ? (
+            <span
+              className={cn(
+                PILL,
+                "gap-1 bg-warning-subtle text-warning-text [&_svg]:size-3",
+              )}
+            >
+              <Lock aria-hidden="true" />
+              {copy.roles.frozen.status}
+            </span>
+          ) : role ? (
             <span className={cn(PILL, "bg-success-subtle text-success-text")}>
               {copy.roles.active}
             </span>
@@ -475,6 +487,32 @@ export function AccountRoleEditorSurface({
 
       {ready ? (
         <>
+          {frozen ? (
+            <div
+              role="status"
+              className="flex items-center gap-2.5 rounded-[10px] bg-warning-subtle px-3.5 py-[11px] text-compact leading-[1.5] text-warning-text max-sm:flex-wrap [&>svg]:size-4 [&>svg]:flex-none"
+            >
+              <TriangleAlert aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <b className="font-semibold">
+                  {fillCopy(e.frozenStrong, {
+                    plan: overview?.plan?.name ?? "",
+                  })}
+                </b>
+                {e.frozenBody}
+              </span>
+              {links.billing && overview?.account.myRole === "Owner" ? (
+                <button
+                  type="button"
+                  onClick={() => links.billing && go(links.billing)}
+                  className={cn(BTN, FOCUS)}
+                >
+                  {e.viewPlan}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
           {bannerFailure ? (
             <div role="alert" className={ALERT}>
               <TriangleAlert aria-hidden="true" />
@@ -511,7 +549,7 @@ export function AccountRoleEditorSurface({
 
           <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-5 max-lg:grid-cols-1">
             <fieldset
-              disabled={saving}
+              disabled={saving || frozen}
               className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
             >
               <section aria-labelledby="role-info" className={CARD}>
@@ -975,7 +1013,7 @@ export function AccountRoleEditorSurface({
             </p>
             <button
               type="button"
-              disabled={saving || (role !== null && !dirty)}
+              disabled={saving || frozen || (role !== null && !dirty)}
               onClick={() => {
                 if (role) setDraft(saved);
                 else go(backHref);

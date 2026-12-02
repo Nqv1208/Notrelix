@@ -132,21 +132,30 @@ function RoleMark({ tone }: { tone: Tone }) {
 
 function StatusPill({
   copy,
-  archived,
+  archived = false,
+  frozen = false,
 }: {
   copy: AccountAdminCopy;
-  archived: boolean;
+  archived?: boolean;
+  frozen?: boolean;
 }) {
   return (
     <span
       className={cn(
         PILL,
-        archived
-          ? "bg-state-hover text-muted-foreground"
-          : "bg-success-subtle text-success-text",
+        frozen
+          ? "gap-1 bg-warning-subtle text-warning-text [&_svg]:size-3"
+          : archived
+            ? "bg-state-hover text-muted-foreground"
+            : "bg-success-subtle text-success-text",
       )}
     >
-      {archived ? copy.roles.archived : copy.roles.active}
+      {frozen ? <Lock aria-hidden="true" /> : null}
+      {frozen
+        ? copy.roles.frozen.status
+        : archived
+          ? copy.roles.archived
+          : copy.roles.active}
     </span>
   );
 }
@@ -445,6 +454,7 @@ function CustomRow({
   href,
   onNavigate,
   onArchive,
+  frozen = false,
 }: {
   copy: AccountAdminCopy;
   role: CustomRole;
@@ -453,6 +463,7 @@ function CustomRow({
   href?: string;
   onNavigate: (href: string) => void;
   onArchive?: () => void;
+  frozen?: boolean;
 }) {
   const roles = copy.roles;
   const isArchived = role.status === "Archived";
@@ -498,7 +509,30 @@ function CustomRow({
         )}
         {isArchived ? <StatusPill copy={copy} archived /> : null}
       </span>
-      {(href || onArchive) && !isArchived ? (
+      {frozen && !isArchived ? (
+        <span className="flex items-center gap-1.5">
+          <StatusPill copy={copy} frozen />
+          <button
+            type="button"
+            disabled
+            aria-label={`${copy.archive.editRole}: ${role.name}`}
+            className={cn(BTN_SM, "disabled:opacity-45")}
+          >
+            {copy.archive.edit}
+          </button>
+          <button
+            type="button"
+            disabled
+            aria-label={fillCopy(copy.archive.more, { role: role.name })}
+            className={cn(
+              BTN_SM,
+              "w-7 justify-center px-0 disabled:opacity-45 [&_svg]:size-4",
+            )}
+          >
+            <Ellipsis aria-hidden="true" />
+          </button>
+        </span>
+      ) : (href || onArchive) && !isArchived ? (
         <RowActions
           copy={copy}
           role={role}
@@ -676,9 +710,14 @@ export function AccountRolesSurface({
     editing !== null && ready !== null && !gated && plan?.customRoles !== false
       ? editing
       : null;
-  // Archiving only narrows what people hold, so a plan without custom roles still allows it.
-  const archivable =
-    editing !== null && ready !== null && !gated ? editing : null;
+  // The server still archives on a smaller plan, but the frozen design keeps every change closed.
+  const archivable = creatable;
+  const frozenRoles =
+    ready !== null && !gated && plan?.customRoles === false
+      ? ready.roles.filter((r) => r.status === "Active")
+      : [];
+  const frozen = frozenRoles.length > 0;
+  const frozenPeople = frozenRoles.reduce((n, r) => n + r.memberCount, 0);
   const inWorkspaces = overview
     ? pluralCopy(
         { one: roles.inWorkspaces_one, other: roles.inWorkspaces_other },
@@ -720,8 +759,61 @@ export function AccountRolesSurface({
             <Plus aria-hidden="true" />
             {roles.create}
           </a>
+        ) : editing && frozen ? (
+          <button
+            type="button"
+            disabled
+            className={cn(
+              BTN_PRIMARY,
+              "disabled:opacity-45 [&_svg]:size-[15px]",
+            )}
+          >
+            <Plus aria-hidden="true" />
+            {roles.create}
+          </button>
         ) : null}
       </div>
+
+      {frozen && plan ? (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-[10px] bg-warning-subtle px-3.5 py-[11px] text-compact leading-[1.5] text-warning-text max-sm:flex-wrap [&>svg]:size-4 [&>svg]:flex-none"
+        >
+          <TriangleAlert aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <b className="font-semibold">
+              {pluralCopy(
+                {
+                  one: roles.frozen.bannerStrong_one,
+                  other: roles.frozen.bannerStrong_other,
+                },
+                frozenRoles.length,
+                { plan: plan.name },
+              )}
+            </b>
+            {pluralCopy(
+              {
+                one: roles.frozen.banner_one,
+                other: roles.frozen.banner_other,
+              },
+              frozenPeople,
+            )}
+          </span>
+          {links.billing && overview?.account.myRole === "Owner" ? (
+            <a
+              href={links.billing}
+              onClick={(event) => {
+                if (!isPlainClick(event) || !links.billing) return;
+                event.preventDefault();
+                onNavigate(links.billing);
+              }}
+              className={cn(BTN_SM, FOCUS)}
+            >
+              {roles.frozen.compare}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
 
       {state.status === "error" ? (
         <div
@@ -799,8 +891,14 @@ export function AccountRolesSurface({
       </div>
 
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className={SECTION_LABEL}>{roles.customHeading}</h3>
-        {gated ? (
+        <h3 className={SECTION_LABEL}>
+          {frozen ? roles.frozen.heading : roles.customHeading}
+        </h3>
+        {frozen ? (
+          <span className="text-crumb text-meta-foreground">
+            {roles.frozen.hint}
+          </span>
+        ) : gated ? (
           <span className="text-crumb text-meta-foreground">
             {roles.plan.enterprise}
           </span>
@@ -926,7 +1024,9 @@ export function AccountRolesSurface({
                 <span>{roles.columns.base}</span>
                 <span>{roles.columns.diff}</span>
                 <span>{roles.columns.reach}</span>
-                <span>{archivable ? copy.archive.actionsColumn : ""}</span>
+                <span>
+                  {archivable || frozen ? copy.archive.actionsColumn : ""}
+                </span>
               </div>
               <ul
                 aria-label={roles.customHeading}
@@ -939,8 +1039,11 @@ export function AccountRolesSurface({
                     role={role}
                     first={index === 0}
                     onView={() => setViewed({ kind: "custom", role })}
-                    href={creatable?.roleHref(role.id)}
+                    href={(creatable ?? (frozen ? editing : null))?.roleHref(
+                      role.id,
+                    )}
                     onNavigate={onNavigate}
+                    frozen={frozen}
                     onArchive={
                       archivable?.onArchive
                         ? () => {
@@ -959,6 +1062,8 @@ export function AccountRolesSurface({
             <Info aria-hidden="true" />
             {tab === "archived" ? (
               <span>{roles.noteArchived}</span>
+            ) : frozen ? (
+              <span>{roles.frozen.note}</span>
             ) : (
               <span>
                 {roles.noteActive}
