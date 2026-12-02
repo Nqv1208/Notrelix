@@ -11447,6 +11447,7 @@ export interface components {
         };
         "Notrelix.Application.Features.Governance.Roles.WorkspaceRoleListDto": {
             roles?: components["schemas"]["Notrelix.Application.Features.Governance.Roles.WorkspaceRoleDto"][] | null;
+            customRolesEnabled?: boolean;
         };
         "Notrelix.Application.Features.Identity.ApiTokens.DTOs.ApiTokenSummaryDto": {
             /** Format: uuid */

@@ -38,7 +38,8 @@ public sealed record WorkspaceRoleDto(
     int MemberCount,
     IReadOnlyList<Guid> HolderUserIds);
 
-public sealed record WorkspaceRoleListDto(IReadOnlyList<WorkspaceRoleDto> Roles);
+/// <param name="CustomRolesEnabled">False when the plan no longer includes custom roles: held ones stay, none can be given.</param>
+public sealed record WorkspaceRoleListDto(IReadOnlyList<WorkspaceRoleDto> Roles, bool CustomRolesEnabled);
 
 public sealed record PermissionCatalogDto(IReadOnlyList<PermissionCatalogEntry> Actions);
 

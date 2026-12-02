@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Features.Governance.Abstractions;
 using Notrelix.Application.Features.Governance.Roles.Queries.ListWorkspaceRoles;
 using Notrelix.Application.Tests.Features.Collaboration;
@@ -14,6 +15,7 @@ public class ListWorkspaceRolesHandlerTests
     private readonly Guid _workspaceId = Guid.CreateVersion7();
     private readonly List<CustomRole> _roles = [];
     private readonly List<MemberRoleAssignment> _assignments = [];
+    private readonly Mock<IBillingCapabilityFacts> _billing = new();
 
     private ListWorkspaceRolesQueryHandler CreateSut()
     {
@@ -22,7 +24,7 @@ public class ListWorkspaceRolesHandlerTests
         context.Setup(c => c.MemberRoleAssignments).Returns(TestDbSet.Create(_assignments).Object);
         var request = new Mock<ICurrentRequestContext>();
         request.Setup(r => r.RequireAccountId()).Returns(_accountId);
-        return new ListWorkspaceRolesQueryHandler(context.Object, request.Object);
+        return new ListWorkspaceRolesQueryHandler(context.Object, request.Object, _billing.Object);
     }
 
     [Fact]
@@ -43,5 +45,6 @@ public class ListWorkspaceRolesHandlerTests
         var custom = roles.Single(r => r.Kind == "Custom");
         custom.MemberCount.Should().Be(2);
         custom.HolderUserIds.Should().BeEquivalentTo([lan, dang]);
+        result.Data.CustomRolesEnabled.Should().BeFalse("the plan gave no custom roles capability");
     }
 }

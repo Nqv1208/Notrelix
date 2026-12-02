@@ -180,6 +180,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: false,
   },
   {
+    context: "Governance",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceRolesService",
+    consumerFile:
+      "frontend/packages/features/governance/src/core/api/workspace-roles.service.ts",
+    capability: "Governance.Roles.ListForWorkspace",
+    operationId: "Governance.Roles.ListForWorkspace",
+    mutation: false,
+  },
+  {
+    context: "Governance",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceRolesService",
+    consumerFile:
+      "frontend/packages/features/governance/src/core/api/workspace-roles.service.ts",
+    capability: "Governance.Roles.Assign",
+    operationId: "Governance.Roles.Assign",
+    mutation: true,
+  },
+  {
+    context: "Governance",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceRolesService",
+    consumerFile:
+      "frontend/packages/features/governance/src/core/api/workspace-roles.service.ts",
+    capability: "Governance.Roles.Remove",
+    operationId: "Governance.Roles.Remove",
+    mutation: true,
+  },
+  {
     context: "Account",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "createAccountService",

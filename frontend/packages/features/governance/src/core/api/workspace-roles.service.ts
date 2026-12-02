@@ -1,8 +1,8 @@
 import {
   parseCatalogBaselines,
-  parseWorkspaceCustomRoles,
+  parseWorkspaceRoleList,
   type CatalogBaseline,
-  type WorkspaceCustomRole,
+  type WorkspaceRoleList,
 } from "../workspace-roles";
 import type { GovernanceApiClient } from "./governance.service";
 
@@ -20,8 +20,8 @@ export function createWorkspaceRolesService(
   endpoints: WorkspaceRolesEndpoints,
 ) {
   return {
-    async getCustomRoles(workspaceId: string): Promise<WorkspaceCustomRole[]> {
-      return parseWorkspaceCustomRoles(
+    async getCustomRoles(workspaceId: string): Promise<WorkspaceRoleList> {
+      return parseWorkspaceRoleList(
         await api.get<unknown>(endpoints.workspaceRoles(workspaceId), QUIET),
       );
     },
@@ -36,23 +36,18 @@ export function createWorkspaceRolesService(
       workspaceId: string,
       userId: string,
       roleId: string,
-      idempotencyKey: string,
     ): Promise<void> {
       await api.put<unknown>(
         endpoints.memberCustomRole(workspaceId, userId),
         { roleId },
-        { ...QUIET, idempotencyKey },
+        QUIET,
       );
     },
 
-    async remove(
-      workspaceId: string,
-      userId: string,
-      idempotencyKey: string,
-    ): Promise<void> {
+    async remove(workspaceId: string, userId: string): Promise<void> {
       await api.delete<unknown>(
         endpoints.memberCustomRole(workspaceId, userId),
-        { ...QUIET, idempotencyKey },
+        QUIET,
       );
     },
   };

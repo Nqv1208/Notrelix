@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Billing.Public.Facts;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Governance.Abstractions;
 
@@ -18,11 +19,13 @@ public sealed class ListWorkspaceRolesQueryHandler : IRequestHandler<ListWorkspa
 
     private readonly IGovernanceDbContext _context;
     private readonly ICurrentRequestContext _request;
+    private readonly IBillingCapabilityFacts _billing;
 
-    public ListWorkspaceRolesQueryHandler(IGovernanceDbContext context, ICurrentRequestContext request)
+    public ListWorkspaceRolesQueryHandler(IGovernanceDbContext context, ICurrentRequestContext request, IBillingCapabilityFacts billing)
     {
         _context = context;
         _request = request;
+        _billing = billing;
     }
 
     public async Task<Result<WorkspaceRoleListDto>> Handle(ListWorkspaceRolesQuery query, CancellationToken cancellationToken)
@@ -47,6 +50,7 @@ public sealed class ListWorkspaceRolesQueryHandler : IRequestHandler<ListWorkspa
                 r.AddedActions.ToArray(), r.RemovedActions.ToArray(),
                 holders.GetValueOrDefault(r.Id)?.Count ?? 0, holders.GetValueOrDefault(r.Id) ?? [])))
             .ToArray();
-        return Result<WorkspaceRoleListDto>.Success(new WorkspaceRoleListDto(rows));
+        var plan = await _billing.GetCapabilityAsync(accountId, Guid.Empty, BillingCapabilityCode.CustomRoles, 0, cancellationToken);
+        return Result<WorkspaceRoleListDto>.Success(new WorkspaceRoleListDto(rows, plan is { IsAvailable: true }));
     }
 }

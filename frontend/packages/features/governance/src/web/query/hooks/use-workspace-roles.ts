@@ -40,7 +40,8 @@ export function createUseWorkspaceCustomRoles(deps: UseWorkspaceRolesDeps) {
       staleTime: Infinity,
     });
     return {
-      roles: roles.data ?? null,
+      roles: roles.data?.roles ?? null,
+      enabled: roles.data?.enabled ?? false,
       catalog: catalog.data ?? null,
       isError: roles.isError || catalog.isError,
     };
@@ -51,7 +52,6 @@ export interface CustomRoleChangeInput {
   readonly userId: string;
   /** Null removes the member's custom role. */
   readonly roleId: string | null;
-  readonly idempotencyKey: string;
 }
 
 export function createUseCustomRoleChange(deps: UseWorkspaceRolesDeps) {
@@ -60,14 +60,10 @@ export function createUseCustomRoleChange(deps: UseWorkspaceRolesDeps) {
   return function useCustomRoleChange(workspaceId: string) {
     const client = useQueryClient();
     return useMutation({
-      mutationFn: ({
-        userId,
-        roleId,
-        idempotencyKey,
-      }: CustomRoleChangeInput) =>
+      mutationFn: ({ userId, roleId }: CustomRoleChangeInput) =>
         roleId
-          ? service.assign(workspaceId, userId, roleId, idempotencyKey)
-          : service.remove(workspaceId, userId, idempotencyKey),
+          ? service.assign(workspaceId, userId, roleId)
+          : service.remove(workspaceId, userId),
       onSettled: () =>
         client.invalidateQueries({
           queryKey: workspaceRolesQueryKeys.customRoles(workspaceId),

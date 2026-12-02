@@ -70,6 +70,21 @@ export function parseWorkspaceCustomRoles(
   });
 }
 
+export interface WorkspaceRoleList {
+  readonly roles: readonly WorkspaceCustomRole[];
+  /** False when the plan no longer includes custom roles: held ones stay, none can be given. */
+  readonly enabled: boolean;
+}
+
+export function parseWorkspaceRoleList(body: unknown): WorkspaceRoleList {
+  return {
+    roles: parseWorkspaceCustomRoles(body),
+    enabled:
+      (body as { customRolesEnabled?: unknown } | null)?.customRolesEnabled ===
+      true,
+  };
+}
+
 function cellOf(value: unknown): BaselineCell {
   return value === "allow" || value === "level" ? value : "deny";
 }

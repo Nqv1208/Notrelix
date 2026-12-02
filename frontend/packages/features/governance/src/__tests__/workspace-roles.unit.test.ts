@@ -6,6 +6,7 @@ import {
   heldCustomRole,
   parseCatalogBaselines,
   parseWorkspaceCustomRoles,
+  parseWorkspaceRoleList,
 } from "../core/workspace-roles";
 
 const catalog = parseCatalogBaselines({
@@ -102,5 +103,14 @@ describe("workspace custom roles", () => {
     ).toBe("archived");
     expect(assignFailureOf({ status: 403 })).toBe("forbidden");
     expect(assignFailureOf(new Error("x"))).toBe("failed");
+  });
+});
+
+describe("workspace role list", () => {
+  it("reads whether the plan still gives custom roles", () => {
+    expect(
+      parseWorkspaceRoleList({ roles: [], customRolesEnabled: true }).enabled,
+    ).toBe(true);
+    expect(parseWorkspaceRoleList({ roles: [] }).enabled).toBe(false);
   });
 });

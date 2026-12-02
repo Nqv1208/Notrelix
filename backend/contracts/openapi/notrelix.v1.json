@@ -45800,6 +45800,9 @@
               "$ref": "#/components/schemas/Notrelix.Application.Features.Governance.Roles.WorkspaceRoleDto"
             },
             "nullable": true
+          },
+          "customRolesEnabled": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

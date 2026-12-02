@@ -25,10 +25,12 @@ export {
   heldCustomRole,
   parseCatalogBaselines,
   parseWorkspaceCustomRoles,
+  parseWorkspaceRoleList,
   type AssignFailure,
   type BuiltInRole,
   type CatalogBaseline,
   type WorkspaceCustomRole,
+  type WorkspaceRoleList,
 } from "./workspace-roles";
 export {
   createWorkspaceRolesService,
