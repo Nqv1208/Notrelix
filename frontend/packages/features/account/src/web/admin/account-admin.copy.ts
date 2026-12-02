@@ -259,7 +259,8 @@ export const en = {
     description: "Description",
     optional: "optional",
     nameRequired: "Give the role a name.",
-    nameTooLong: "A name has at most {{max}} characters; you are using {{count}}.",
+    nameTooLong:
+      "A name has at most {{max}} characters; you are using {{count}}.",
     nameTaken: "There is already a role named “{{name}}”. Choose another name.",
     base: "Based on",
     baseHintNew:
@@ -268,7 +269,8 @@ export const en = {
       "The base role can't change after creation. To change it, create a new role and move people over.",
     baseRequired: "Choose a base role to start.",
     bases: {
-      Admin: "Manages people, departments, integrations. None of the Owner's work.",
+      Admin:
+        "Manages people, departments, integrations. None of the Owner's work.",
       Member: "Creates boards and docs, edits and assigns work on open boards.",
       Guest: "Sees only what is shared, at most as an Editor.",
     },
@@ -353,14 +355,17 @@ export const en = {
     saving: "Saving",
     failed: {
       title: "Couldn't save the role.",
-      failed: "The server didn't answer. Nothing was written; your changes are still here.",
+      failed:
+        "The server didn't answer. Nothing was written; your changes are still here.",
       stale:
         "Someone else changed this role while you were editing. Nothing of yours was saved and nothing was overwritten.",
-      limit: "The account already has the most custom roles it can hold ({{max}}). Archive one first.",
+      limit:
+        "The account already has the most custom roles it can hold ({{max}}). Archive one first.",
       plan: "Custom roles are part of the Enterprise plan.",
       archived: "This role was archived and can't be changed.",
       forbidden: "You no longer have the right to change roles.",
-      invalid: "The server refused one of the changes. Check the actions and try again.",
+      invalid:
+        "The server refused one of the changes. Check the actions and try again.",
       retry: "Try again",
       reload: "Load the latest version",
     },
@@ -379,7 +384,8 @@ export const en = {
     },
     leave: {
       title: "Leave without saving?",
-      body_one: "You have {{count}} unsaved change in “{{role}}”. Leaving discards it.",
+      body_one:
+        "You have {{count}} unsaved change in “{{role}}”. Leaving discards it.",
       body_other:
         "You have {{count}} unsaved changes in “{{role}}”. Leaving discards them.",
       untitled: "the new role",
@@ -669,7 +675,8 @@ export const vi: AccountAdminCopy = {
       "Vai trò gốc không đổi sau khi tạo. Muốn đổi, tạo vai trò mới rồi chuyển người sang.",
     baseRequired: "Chọn vai trò gốc để bắt đầu.",
     bases: {
-      Admin: "Quản lý người, phòng ban, tích hợp. Không có việc của Chủ sở hữu.",
+      Admin:
+        "Quản lý người, phòng ban, tích hợp. Không có việc của Chủ sở hữu.",
       Member: "Tạo board và tài liệu, sửa và giao việc ở board mở.",
       Guest: "Chỉ thấy phần được chia sẻ, tối đa Biên tập.",
     },
@@ -682,7 +689,12 @@ export const vi: AccountAdminCopy = {
       " chỉ thấy những gì được chia sẻ, tối đa Biên tập, không xem danh sách thành viên và không tạo ở gốc workspace.",
     search: "Tìm hành động",
     filtersLabel: "Hiện hành động",
-    filters: { all: "Tất cả", changed: "Đã đổi", on: "Đang có", off: "Không có" },
+    filters: {
+      all: "Tất cả",
+      changed: "Đã đổi",
+      on: "Đang có",
+      off: "Không có",
+    },
     expandAll: "Mở hết",
     collapseAll: "Thu hết",
     areaCount: "{{on}} trong {{total}} đang có",
@@ -754,14 +766,17 @@ export const vi: AccountAdminCopy = {
     saving: "Đang lưu",
     failed: {
       title: "Không lưu được vai trò.",
-      failed: "Máy chủ không trả lời. Chưa có gì được ghi; thay đổi của bạn vẫn ở đây.",
+      failed:
+        "Máy chủ không trả lời. Chưa có gì được ghi; thay đổi của bạn vẫn ở đây.",
       stale:
         "Người khác vừa sửa vai trò này trong lúc bạn sửa. Chưa có gì của bạn được lưu và chưa có gì bị ghi đè.",
-      limit: "Tài khoản đã có số vai trò tuỳ chỉnh tối đa ({{max}}). Lưu trữ bớt một vai trò trước.",
+      limit:
+        "Tài khoản đã có số vai trò tuỳ chỉnh tối đa ({{max}}). Lưu trữ bớt một vai trò trước.",
       plan: "Vai trò tuỳ chỉnh thuộc gói Enterprise.",
       archived: "Vai trò này đã được lưu trữ và không sửa được nữa.",
       forbidden: "Bạn không còn quyền sửa vai trò.",
-      invalid: "Máy chủ từ chối một thay đổi. Xem lại các hành động rồi thử lại.",
+      invalid:
+        "Máy chủ từ chối một thay đổi. Xem lại các hành động rồi thử lại.",
       retry: "Thử lại",
       reload: "Tải bản mới nhất",
     },
@@ -780,7 +795,8 @@ export const vi: AccountAdminCopy = {
     },
     leave: {
       title: "Rời trang khi chưa lưu?",
-      body_one: "Bạn có {{count}} thay đổi chưa lưu ở “{{role}}”. Rời trang thì thay đổi này mất.",
+      body_one:
+        "Bạn có {{count}} thay đổi chưa lưu ở “{{role}}”. Rời trang thì thay đổi này mất.",
       body_other:
         "Bạn có {{count}} thay đổi chưa lưu ở “{{role}}”. Rời trang thì các thay đổi này mất.",
       untitled: "vai trò mới",
