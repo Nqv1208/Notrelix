@@ -384,4 +384,74 @@ describe("custom roles on the Members page", () => {
       ).toBe(false);
     });
   });
+
+  describe("a member's roles and profile", () => {
+    function openProfile(name: string) {
+      fireEvent.keyDown(
+        within(rowOf(name)).getByRole("button", {
+          name: `Actions for ${name}`,
+        }),
+        { key: "Enter" },
+      );
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: copy.customRoles.profile.open }),
+      );
+      return screen.getByRole("dialog", { name });
+    }
+
+    it("shows the built-in and the custom role as two labelled blocks", () => {
+      renderWith(customRoles({ held: new Map([["u-grace", audit]]) }));
+      const sheet = openProfile("Grace Hopper");
+      const p = copy.customRoles.profile;
+      expect(sheet.textContent).toContain(p.builtInEyebrow);
+      expect(sheet.textContent).toContain(p.builtInTag);
+      expect(sheet.textContent).toContain(p.customEyebrow);
+      expect(sheet.textContent).toContain(p.customTag);
+      expect(sheet.textContent).toContain("Internal audit");
+      expect(sheet.textContent).toContain("+2");
+      expect(sheet.textContent).toContain("−8");
+      expect(
+        within(sheet).getByRole("button", {
+          name: copy.customRoles.removeAction,
+        }),
+      ).toBeTruthy();
+    });
+
+    it("says plainly when there is no custom role and takes no take-off action", () => {
+      renderWith(customRoles());
+      const sheet = openProfile("Grace Hopper");
+      expect(sheet.textContent).toContain(copy.customRoles.profile.none);
+      expect(sheet.textContent).toContain(copy.customRoles.profile.noneBody);
+      expect(
+        within(sheet).queryByRole("button", {
+          name: copy.customRoles.removeAction,
+        }),
+      ).toBeNull();
+    });
+
+    it("takes the custom role off through the same confirmation", async () => {
+      const roles = customRoles({ held: new Map([["u-grace", audit]]) });
+      renderWith(roles);
+      const sheet = openProfile("Grace Hopper");
+      fireEvent.click(
+        within(sheet).getByRole("button", {
+          name: copy.customRoles.removeAction,
+        }),
+      );
+      const dialog = screen.getByRole("alertdialog", {
+        name: "Remove Grace Hopper's custom role?",
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name: copy.customRoles.removeAction,
+        }),
+      );
+      await waitFor(() =>
+        expect(roles.onChange).toHaveBeenCalledWith(
+          expect.objectContaining({ userId: "u-grace" }),
+          { kind: "builtin", role: "member" },
+        ),
+      );
+    });
+  });
 });
