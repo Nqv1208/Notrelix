@@ -43,6 +43,26 @@ export const en = {
     noChange: "Their permissions stay the same.",
     cancel: "Cancel",
     working: "Saving…",
+    profile: {
+      open: "Roles and profile",
+      rolesIn: "Roles in {{workspace}}",
+      builtInEyebrow: "Built-in role · base role",
+      builtInTag: "Built-in",
+      builtInMember:
+        "Decides the kind of person (member, takes 1 seat) and the starting permissions.",
+      builtInGuest:
+        "Decides the kind of person (guest, takes no seat) and the starting permissions.",
+      builtInOwner: "The Owner keeps full control; no custom role replaces it.",
+      customEyebrow: "Custom role · replaces the base role",
+      customTag: "Custom",
+      customBody: "Based on {{base}} · defined in Account administration.",
+      noneEyebrow: "Custom role",
+      none: "None",
+      noneBody:
+        "This person's permissions are exactly their built-in role. Choose a custom role to replace it.",
+      change: "Change role",
+      note: "One person, one role: a custom role replaces the built-in one; taking it off returns them to their built-in role.",
+    },
     seat: {
       checked:
         "Seats checked: {{left}} free, {{after}} after this. {{name}} is a guest and takes no seat yet; a role based on Member takes 1 seat of {{workspace}}.",
@@ -365,6 +385,27 @@ export const vi: WorkspaceMembersCopy = {
     noChange: "Quyền của họ giữ nguyên.",
     cancel: "Huỷ",
     working: "Đang lưu…",
+    profile: {
+      open: "Hồ sơ và vai trò",
+      rolesIn: "Vai trò ở {{workspace}}",
+      builtInEyebrow: "Vai trò có sẵn · vai trò gốc",
+      builtInTag: "Có sẵn",
+      builtInMember:
+        "Quyết định kiểu người (thành viên, dùng 1 chỗ) và quyền ban đầu.",
+      builtInGuest:
+        "Quyết định kiểu người (khách, không dùng chỗ) và quyền ban đầu.",
+      builtInOwner:
+        "Chủ sở hữu giữ toàn quyền; không vai trò tuỳ chỉnh nào thay được.",
+      customEyebrow: "Vai trò tuỳ chỉnh · đang thay vai trò gốc",
+      customTag: "Tuỳ chỉnh",
+      customBody: "Dựa trên {{base}} · định nghĩa ở Quản trị tài khoản.",
+      noneEyebrow: "Vai trò tuỳ chỉnh",
+      none: "Chưa có",
+      noneBody:
+        "Quyền của người này đang đúng vai trò có sẵn. Chọn một vai trò tuỳ chỉnh để thay.",
+      change: "Đổi vai trò",
+      note: "Một người một vai trò: vai trò tuỳ chỉnh thay vai trò có sẵn; bỏ ra thì về vai trò có sẵn gốc.",
+    },
     seat: {
       checked:
         "Đã kiểm tra chỗ: còn {{left}}, sau khi gán còn {{after}}. {{name}} là khách nên chưa chiếm chỗ; vai trò dựa trên Thành viên sẽ chiếm 1 chỗ của {{workspace}}.",
