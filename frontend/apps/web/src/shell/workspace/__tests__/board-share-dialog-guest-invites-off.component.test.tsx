@@ -27,7 +27,9 @@ vi.mock("@notrelix/features-auth", async (importOriginal) => ({
 }));
 vi.mock("@notrelix/runtime-web", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@notrelix/runtime-web")>()),
-  useAppRuntime: () => ({ api: { api: {}, endpoints: {} } }),
+  useAppRuntime: () => ({
+    api: { api: {}, endpoints: { workspaces: {}, accounts: {} } },
+  }),
 }));
 vi.mock("@notrelix/features-workspace/web", async (importOriginal) => ({
   ...(await importOriginal<
@@ -58,6 +60,12 @@ vi.mock("../board-placement-bridge", () => ({
 }));
 vi.mock("../use-workspace-spaces", () => ({
   useSpaceHooks: () => ({ useSpaceTree: () => ({ data: [] }) }),
+}));
+vi.mock("../use-workspace-viewer", () => ({
+  useWorkspaceViewer: () => ({ role: "member" }),
+}));
+vi.mock("@notrelix/features-governance/web", () => ({
+  createUseWorkspaceCustomRoles: () => () => ({ roles: null }),
 }));
 vi.mock("../use-board-sharing", () => ({
   useBoardSharing: () => ({
