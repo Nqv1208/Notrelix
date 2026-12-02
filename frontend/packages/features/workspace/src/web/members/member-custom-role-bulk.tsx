@@ -27,10 +27,12 @@ import {
 import type { WorkspaceMember } from "../../core/types/workspace";
 import { IdentityMark } from "../shell/shell-link";
 import { formatCopy, pluralCopy } from "../shell/shell-models";
-import type {
-  CustomRoleChoice,
-  CustomRoleFailure,
-  MemberCustomRoles,
+import {
+  seatsLeft,
+  takesSeat,
+  type CustomRoleChoice,
+  type CustomRoleFailure,
+  type MemberCustomRoles,
 } from "./member-custom-role";
 import type { WorkspaceMembersCopy } from "./workspace-members.copy";
 
@@ -45,11 +47,6 @@ function actionList(
   return rest > 0
     ? `${shown}${formatCopy(copy.customRoles.more, { count: rest })}`
     : shown;
-}
-
-/** A Guest given a role based on Member or Admin becomes a member and takes a seat. */
-function takesSeat(member: WorkspaceMember, role: CustomRoleChoice): boolean {
-  return member.role === "guest" && role.base !== "guest";
 }
 
 function demoted(member: WorkspaceMember, role: CustomRoleChoice): boolean {
@@ -184,6 +181,25 @@ export function CustomRoleBulkDialog({
   const unticked = picked.filter(
     (m) => takesSeat(m, role) && !seatTicks.has(m.userId),
   );
+  const seatsNeeded = picked.filter((m) => takesSeat(m, role)).length;
+  const left = roles.seats ? seatsLeft(roles.seats) : null;
+  const short = left !== null && left < seatsNeeded;
+  const seatStatus = (name: string) =>
+    !roles.seats
+      ? b.guestSeatBody
+      : left === null
+        ? formatCopy(copy.customRoles.seat.unlimited, { name })
+        : short
+          ? formatCopy(copy.customRoles.seat.full, {
+              used: roles.seats.used,
+              limit: roles.seats.limit ?? 0,
+            })
+          : formatCopy(copy.customRoles.seat.checked, {
+              left,
+              after: left - seatsNeeded,
+              name,
+              workspace: workspaceName,
+            });
   const currentLabel = (member: WorkspaceMember) =>
     roles.held.get(member.userId)?.name ?? copy.roles[member.role];
 
@@ -387,9 +403,19 @@ export function CustomRoleBulkDialog({
                     ) : null}
                     <GainLoss copy={copy} gained={gained} lost={lost} />
                     {seat ? (
-                      <div className="flex flex-col gap-2 rounded-md bg-warning-subtle p-2">
-                        <p className="text-metadata text-foreground">
-                          {b.guestSeatBody}
+                      <div
+                        className={cn(
+                          "flex flex-col gap-2 rounded-md p-2",
+                          short ? "bg-danger-subtle" : "bg-warning-subtle",
+                        )}
+                      >
+                        <p
+                          className={cn(
+                            "text-metadata",
+                            short ? "text-danger-text" : "text-foreground",
+                          )}
+                        >
+                          {seatStatus(member.name)}
                         </p>
                         <label className="flex cursor-pointer items-start gap-2 text-metadata text-foreground">
                           <Checkbox
@@ -425,7 +451,7 @@ export function CustomRoleBulkDialog({
                   {b.back}
                 </Button>
                 <Button
-                  disabled={working || unticked.length > 0}
+                  disabled={working || short || unticked.length > 0}
                   onClick={() => void give()}
                 >
                   {working ? <Spinner aria-hidden="true" /> : null}

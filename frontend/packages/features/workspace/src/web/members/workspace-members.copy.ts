@@ -43,6 +43,27 @@ export const en = {
     noChange: "Their permissions stay the same.",
     cancel: "Cancel",
     working: "Saving…",
+    seat: {
+      checked:
+        "Seats checked: {{left}} free, {{after}} after this. {{name}} is a guest and takes no seat yet; a role based on Member takes 1 seat of {{workspace}}.",
+      unlimited:
+        "The plan has no seat limit. {{name}} is a guest and takes no seat yet; a role based on Member makes them a member.",
+      giveAndSeat: "Give and use 1 seat",
+      give: "Give",
+      fullTitle: "Can't give: no seats left",
+      full: "No seats left: {{used}} of {{limit}} seats of the plan are used. A role based on Member can't be given to a guest.",
+      wayOut:
+        "Choose a role based on Guest to use no seat, or ask a billing manager to add seats: {{managers}}.",
+      ownerFallback: "the workspace Owner",
+      viewPlan: "See plan and seats",
+      raced:
+        "Not given: the last seat went while you confirmed. Someone else just used it. Nothing changed; {{name}} is still a Guest.",
+      recheckResult:
+        "Checked again: {{used}} of {{limit}} seats used. The confirmation was unticked; confirm again if a seat is free.",
+      recheck: "Check seats again",
+      staysGuest:
+        "Still a guest, so no seat is used and nothing more to confirm.",
+    },
     bulk: {
       open: "Give a role to several people",
       roleLabel: "Role",
@@ -344,6 +365,26 @@ export const vi: WorkspaceMembersCopy = {
     noChange: "Quyền của họ giữ nguyên.",
     cancel: "Huỷ",
     working: "Đang lưu…",
+    seat: {
+      checked:
+        "Đã kiểm tra chỗ: còn {{left}}, sau khi gán còn {{after}}. {{name}} là khách nên chưa chiếm chỗ; vai trò dựa trên Thành viên sẽ chiếm 1 chỗ của {{workspace}}.",
+      unlimited:
+        "Gói không giới hạn chỗ. {{name}} là khách nên chưa chiếm chỗ; vai trò dựa trên Thành viên đưa họ thành thành viên.",
+      giveAndSeat: "Gán và dùng 1 chỗ",
+      give: "Gán",
+      fullTitle: "Không gán được: hết chỗ",
+      full: "Hết chỗ: {{used}} trên {{limit}} phần chỗ của gói đã dùng. Không thể gán vai trò dựa trên Thành viên cho một khách.",
+      wayOut:
+        "Chọn vai trò dựa trên Khách để không dùng chỗ, hoặc nhờ người quản lý thanh toán thêm chỗ: {{managers}}.",
+      ownerFallback: "Chủ sở hữu workspace",
+      viewPlan: "Xem gói và chỗ",
+      raced:
+        "Chưa gán được: chỗ vừa hết lúc bạn xác nhận. Một người khác vừa dùng chỗ cuối cùng. Chưa có gì đổi, {{name}} vẫn là Khách.",
+      recheckResult:
+        "Kiểm tra lại: {{used}} trên {{limit}} phần chỗ đã dùng. Ô xác nhận được bỏ tích, phải xác nhận lại nếu có chỗ.",
+      recheck: "Kiểm tra lại chỗ",
+      staysGuest: "Vẫn là khách nên không dùng chỗ và không cần xác nhận thêm.",
+    },
     bulk: {
       open: "Gán vai trò cho nhiều người",
       roleLabel: "Vai trò",

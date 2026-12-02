@@ -42,6 +42,9 @@ function customRoles(
     frozen: false,
     held: new Map(),
     manageHref: null,
+    seats: null,
+    recheckSeats: vi.fn(),
+    billingHref: "/billing",
     describe: () => ({
       gained: ["Read audit log", "See billing"],
       lost: ["Create boards"],
@@ -55,8 +58,23 @@ function customRoles(
   };
 }
 
-function renderWith(roles: MemberCustomRoles) {
-  const scenario = membersDefaultScenario();
+function renderWith(roles: MemberCustomRoles, activeGuest = false) {
+  const base = membersDefaultScenario();
+  // The fixture's guest is suspended; the seat scenes need one who can be given a role.
+  const scenario =
+    activeGuest && base.members.status === "ready"
+      ? {
+          ...base,
+          members: {
+            ...base.members,
+            data: base.members.data.map((m) =>
+              m.userId === "u-sam"
+                ? { ...m, membership: "active" as const }
+                : m,
+            ),
+          },
+        }
+      : base;
   return renderPureUi(
     <WorkspaceMembersSurface
       {...scenario}
@@ -263,6 +281,107 @@ describe("custom roles on the Members page", () => {
       expect(
         screen.queryByRole("button", { name: copy.customRoles.bulk.open }),
       ).toBeNull();
+    });
+  });
+
+  describe("a Guest given a role based on Member", () => {
+    const partner: CustomRoleChoice = {
+      id: "r-partner",
+      name: "Partner guest",
+      base: "guest",
+      here: 0,
+      diff: "−3",
+    };
+
+    function chooseFor(name: string, role: RegExp) {
+      fireEvent.keyDown(within(rowOf(name)).getByRole("combobox"), {
+        key: "Enter",
+      });
+      fireEvent.click(screen.getByRole("option", { name: role }));
+      return screen.getByRole("alertdialog");
+    }
+
+    it("shows the seat count and gives only after the seat is confirmed", () => {
+      renderWith(customRoles({ seats: { used: 4, limit: 10 } }), true);
+      const dialog = chooseFor("Sam Okafor", /Internal audit/);
+      expect(dialog.textContent).toContain(
+        "Seats checked: 6 free, 5 after this.",
+      );
+      const give = within(dialog).getByRole("button", {
+        name: copy.customRoles.seat.giveAndSeat,
+      });
+      expect(give.matches(":disabled")).toBe(true);
+      fireEvent.click(within(dialog).getByRole("checkbox"));
+      expect(give.matches(":disabled")).toBe(false);
+    });
+
+    it("refuses at once when no seat is left and names the ways out", () => {
+      renderWith(customRoles({ seats: { used: 10, limit: 10 } }), true);
+      const dialog = chooseFor("Sam Okafor", /Internal audit/);
+      expect(
+        screen.getByRole("alertdialog", {
+          name: copy.customRoles.seat.fullTitle,
+        }),
+      ).toBeTruthy();
+      expect(dialog.textContent).toContain("No seats left: 10 of 10");
+      expect(dialog.textContent).toContain("Ada Lovelace");
+      expect(within(dialog).getByRole("checkbox").matches(":disabled")).toBe(
+        true,
+      );
+      expect(
+        within(dialog)
+          .getByRole("button", { name: copy.customRoles.seat.give })
+          .matches(":disabled"),
+      ).toBe(true);
+      expect(
+        within(dialog).getByRole("link", {
+          name: copy.customRoles.seat.viewPlan,
+        }),
+      ).toBeTruthy();
+    });
+
+    it("unticks and reads the seats again when the last seat went while confirming", async () => {
+      const recheckSeats = vi.fn();
+      renderWith(
+        customRoles({
+          seats: { used: 9, limit: 10 },
+          recheckSeats,
+          onChange: vi.fn(async () => "no-seat" as const),
+        }),
+        true,
+      );
+      const dialog = chooseFor("Sam Okafor", /Internal audit/);
+      const tick = within(dialog).getByRole("checkbox");
+      fireEvent.click(tick);
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name: copy.customRoles.seat.giveAndSeat,
+        }),
+      );
+      const alert = await within(dialog).findByRole("alert");
+      expect(alert.textContent).toContain(
+        "Nothing changed; Sam Okafor is still a Guest.",
+      );
+      expect(recheckSeats).toHaveBeenCalled();
+      expect(tick.getAttribute("aria-checked")).toBe("false");
+    });
+
+    it("asks nothing more when the role keeps them a guest", () => {
+      renderWith(
+        customRoles({
+          choices: [audit, partner],
+          seats: { used: 10, limit: 10 },
+        }),
+        true,
+      );
+      const dialog = chooseFor("Sam Okafor", /Partner guest/);
+      expect(dialog.textContent).toContain(copy.customRoles.seat.staysGuest);
+      expect(within(dialog).queryByRole("checkbox")).toBeNull();
+      expect(
+        within(dialog)
+          .getByRole("button", { name: copy.customRoles.changeAction })
+          .matches(":disabled"),
+      ).toBe(false);
     });
   });
 });

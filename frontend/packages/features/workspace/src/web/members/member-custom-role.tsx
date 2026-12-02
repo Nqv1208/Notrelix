@@ -8,12 +8,15 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  Badge,
   Button,
+  Checkbox,
   SelectGroup,
   SelectItem,
   SelectLabel,
   SelectSeparator,
   Spinner,
+  cn,
 } from "@notrelix/ui-web";
 
 import { identityToneFor } from "../../core/model/navigation";
@@ -43,6 +46,25 @@ export type RoleTarget =
 export type CustomRoleFailure =
   "gone" | "frozen" | "archived" | "no-seat" | "forbidden" | "failed";
 
+/** The plan's member seats; `limit` is null when the plan has no limit. */
+export interface SeatCheck {
+  readonly used: number;
+  readonly limit: number | null;
+}
+
+/** Free member seats, or null when the plan has no limit. */
+export function seatsLeft(seats: SeatCheck): number | null {
+  return seats.limit === null ? null : Math.max(seats.limit - seats.used, 0);
+}
+
+/** A Guest given a role based on Member or Admin becomes a member and takes a seat. */
+export function takesSeat(
+  member: WorkspaceMember,
+  role: CustomRoleChoice,
+): boolean {
+  return member.role === "guest" && role.base !== "guest";
+}
+
 export interface MemberCustomRoles {
   readonly choices: readonly CustomRoleChoice[];
   /** The plan no longer includes custom roles: held ones stay, none can be given. */
@@ -51,6 +73,12 @@ export interface MemberCustomRoles {
   readonly held: ReadonlyMap<string, CustomRoleChoice>;
   /** Account administration's roles page, for people who may open it. */
   readonly manageHref: string | null;
+  /** Member seats as last read; null while unknown, so a Guest is still asked to confirm. */
+  readonly seats: SeatCheck | null;
+  /** Reads the seats again, after a refusal or when the person asks. */
+  readonly recheckSeats: () => void;
+  /** The plan and seats page. */
+  readonly billingHref: string | null;
   /** Action names, already labelled, that the change gives and takes. */
   readonly describe: (
     member: WorkspaceMember,
@@ -156,19 +184,26 @@ export function CustomRoleChangeDialog({
   copy,
   roles,
   request,
+  workspaceName,
+  managers,
   onClose,
 }: {
   copy: WorkspaceMembersCopy;
   roles: MemberCustomRoles;
   request: CustomRoleRequest | null;
+  workspaceName: string;
+  /** People who can add seats, named when none are left. */
+  managers: readonly string[];
   onClose: () => void;
 }) {
   const c = copy.customRoles;
   const [working, setWorking] = React.useState(false);
   const [failure, setFailure] = React.useState<CustomRoleFailure | null>(null);
+  const [seatTicked, setSeatTicked] = React.useState(false);
   React.useEffect(() => {
     setWorking(false);
     setFailure(null);
+    setSeatTicked(false);
   }, [request]);
 
   if (!request) return null;
@@ -185,14 +220,29 @@ export function CustomRoleChangeDialog({
     role: from?.name ?? "",
   };
   const { gained, lost } = roles.describe(member, target);
+  const seat = target.kind === "custom" && takesSeat(member, target.role);
+  const stillGuest =
+    member.role === "guest" &&
+    target.kind === "custom" &&
+    target.role.base === "guest";
+  const left = roles.seats ? seatsLeft(roles.seats) : null;
+  const full = seat && left === 0;
 
   const submit = async () => {
     setWorking(true);
     setFailure(null);
     const result = await roles.onChange(member, target);
     setWorking(false);
-    if (result) setFailure(result);
-    else onClose();
+    if (!result) {
+      onClose();
+      return;
+    }
+    setFailure(result);
+    // The seats moved under the person: they confirm again against the new count.
+    if (result === "no-seat") {
+      setSeatTicked(false);
+      roles.recheckSeats();
+    }
   };
 
   return (
@@ -205,7 +255,9 @@ export function CustomRoleChangeDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {formatCopy(removing ? c.removeTitle : c.changeTitle, values)}
+            {full
+              ? c.seat.fullTitle
+              : formatCopy(removing ? c.removeTitle : c.changeTitle, values)}
           </AlertDialogTitle>
           <p className="flex items-center gap-1.5 text-label text-foreground">
             <span>{fromLabel}</span>
@@ -239,6 +291,16 @@ export function CustomRoleChangeDialog({
               ) : null}
             </span>
           </span>
+          {seat ? (
+            <span className="flex">
+              <Badge
+                variant="outline"
+                className="border-warning-subtle bg-warning-subtle text-warning-text"
+              >
+                {c.bulk.guestSeat}
+              </Badge>
+            </span>
+          ) : null}
           {gained.length === 0 && lost.length === 0 ? (
             <p className="text-metadata text-muted-foreground">{c.noChange}</p>
           ) : null}
@@ -259,7 +321,26 @@ export function CustomRoleChangeDialog({
             </p>
           ) : null}
         </div>
-        {failure ? (
+        {stillGuest ? (
+          <p className="text-metadata text-muted-foreground">
+            {c.seat.staysGuest}
+          </p>
+        ) : null}
+        {seat ? (
+          <SeatPanel
+            copy={copy}
+            seats={roles.seats}
+            name={member.name}
+            workspaceName={workspaceName}
+            managers={managers}
+            billingHref={roles.billingHref}
+            ticked={seatTicked}
+            onTick={setSeatTicked}
+            raced={failure === "no-seat"}
+            onRecheck={roles.recheckSeats}
+          />
+        ) : null}
+        {failure && !(seat && failure === "no-seat") ? (
           <p role="alert" className="text-metadata text-danger-text">
             {c.failed[failure]}
           </p>
@@ -268,14 +349,139 @@ export function CustomRoleChangeDialog({
           <AlertDialogCancel disabled={working}>{c.cancel}</AlertDialogCancel>
           <Button
             variant={removing ? "destructive" : "default"}
-            disabled={working}
+            disabled={working || (seat && (full || !seatTicked))}
             onClick={() => void submit()}
           >
             {working ? <Spinner aria-hidden="true" /> : null}
-            {working ? c.working : removing ? c.removeAction : c.changeAction}
+            {working
+              ? c.working
+              : removing
+                ? c.removeAction
+                : seat
+                  ? full
+                    ? c.seat.give
+                    : c.seat.giveAndSeat
+                  : c.changeAction}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+/**
+ * The seat a Guest takes when given a role based on Member: the count as last read, an explicit
+ * confirmation, and the ways out when none is left. The server checks the seat again when it saves.
+ */
+function SeatPanel({
+  copy,
+  seats,
+  name,
+  workspaceName,
+  managers,
+  billingHref,
+  ticked,
+  onTick,
+  raced,
+  onRecheck,
+}: {
+  copy: WorkspaceMembersCopy;
+  seats: SeatCheck | null;
+  name: string;
+  workspaceName: string;
+  managers: readonly string[];
+  billingHref: string | null;
+  ticked: boolean;
+  onTick: (ticked: boolean) => void;
+  raced: boolean;
+  onRecheck: () => void;
+}) {
+  const c = copy.customRoles.seat;
+  const left = seats ? seatsLeft(seats) : null;
+  const full = left === 0;
+  const counts = seats
+    ? { used: seats.used, limit: seats.limit ?? 0 }
+    : { used: 0, limit: 0 };
+  const status = !seats
+    ? copy.customRoles.bulk.guestSeatBody
+    : left === null
+      ? formatCopy(c.unlimited, { name })
+      : full
+        ? formatCopy(c.full, counts)
+        : formatCopy(c.checked, {
+            left,
+            after: left - 1,
+            name,
+            workspace: workspaceName,
+          });
+  return (
+    <div className="flex flex-col gap-2">
+      {raced ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-1 rounded-md bg-danger-subtle p-2 text-metadata text-danger-text"
+        >
+          <span>{formatCopy(c.raced, { name })}</span>
+          {seats ? (
+            <span className="text-foreground">
+              {formatCopy(c.recheckResult, counts)}
+            </span>
+          ) : null}
+          <span>
+            <Button size="sm" variant="outline" onClick={onRecheck}>
+              {c.recheck}
+            </Button>
+          </span>
+        </div>
+      ) : null}
+      <div
+        className={cn(
+          "flex flex-col gap-2 rounded-md p-2",
+          full ? "bg-danger-subtle" : "bg-warning-subtle",
+        )}
+      >
+        <p
+          className={cn(
+            "text-metadata",
+            full ? "text-danger-text" : "text-foreground",
+          )}
+        >
+          {status}
+        </p>
+        <label
+          className={cn(
+            "flex items-start gap-2 text-metadata text-foreground",
+            full ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+          )}
+        >
+          <Checkbox
+            className="mt-0.5"
+            checked={ticked && !full}
+            disabled={full}
+            onCheckedChange={(value) => onTick(value === true)}
+          />
+          {formatCopy(copy.customRoles.bulk.guestConfirm, {
+            name,
+            workspace: workspaceName,
+          })}
+        </label>
+      </div>
+      {full ? (
+        <p className="text-metadata text-muted-foreground">
+          {formatCopy(c.wayOut, {
+            managers:
+              managers.length > 0 ? managers.join(", ") : c.ownerFallback,
+          })}{" "}
+          {billingHref ? (
+            <a
+              href={billingHref}
+              className="font-medium text-primary underline-offset-2 hover:underline"
+            >
+              {c.viewPlan}
+            </a>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
   );
 }
