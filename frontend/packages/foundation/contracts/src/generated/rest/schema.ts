@@ -11443,6 +11443,7 @@ export interface components {
             removedActions?: string[] | null;
             /** Format: int32 */
             memberCount?: number;
+            holderUserIds?: string[] | null;
         };
         "Notrelix.Application.Features.Governance.Roles.WorkspaceRoleListDto": {
             roles?: components["schemas"]["Notrelix.Application.Features.Governance.Roles.WorkspaceRoleDto"][] | null;

@@ -45779,6 +45779,14 @@
           "memberCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "holderUserIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
