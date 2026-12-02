@@ -17,3 +17,20 @@ export {
   type GovernanceApiClient,
   type GovernanceEndpoints,
 } from "./api/governance.service";
+
+export {
+  assignFailureOf,
+  grantChange,
+  grantsOfRole,
+  heldCustomRole,
+  parseCatalogBaselines,
+  parseWorkspaceCustomRoles,
+  type AssignFailure,
+  type BuiltInRole,
+  type CatalogBaseline,
+  type WorkspaceCustomRole,
+} from "./workspace-roles";
+export {
+  createWorkspaceRolesService,
+  type WorkspaceRolesEndpoints,
+} from "./api/workspace-roles.service";
