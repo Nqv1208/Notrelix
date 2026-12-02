@@ -1,5 +1,7 @@
 import {
+  parseAccessExplanation,
   parseCatalogBaselines,
+  type AccessExplanation,
   parseWorkspaceRoleList,
   type CatalogBaseline,
   type WorkspaceRoleList,
@@ -10,6 +12,13 @@ export interface WorkspaceRolesEndpoints {
   readonly workspaceRoles: (workspaceId: string) => string;
   readonly memberCustomRole: (workspaceId: string, userId: string) => string;
   readonly permissionCatalog: string;
+  readonly accessExplanations?: (workspaceId: string) => string;
+}
+
+export interface AccessQuestion {
+  readonly userId: string;
+  readonly action: string;
+  readonly resource?: { readonly kind: string; readonly id: string } | null;
 }
 
 // The Members page shows its own failure states; the global toast would repeat them.
@@ -41,6 +50,28 @@ export function createWorkspaceRolesService(
         endpoints.memberCustomRole(workspaceId, userId),
         { roleId },
         QUIET,
+      );
+    },
+
+    async explain(
+      workspaceId: string,
+      question: AccessQuestion,
+    ): Promise<AccessExplanation> {
+      if (!endpoints.accessExplanations)
+        throw new Error("The access explanation endpoint is not wired.");
+      const query = new URLSearchParams({
+        userId: question.userId,
+        action: question.action,
+      });
+      if (question.resource) {
+        query.set("resourceKind", question.resource.kind);
+        query.set("resourceId", question.resource.id);
+      }
+      return parseAccessExplanation(
+        await api.get<unknown>(
+          `${endpoints.accessExplanations(workspaceId)}?${query.toString()}`,
+          QUIET,
+        ),
       );
     },
 

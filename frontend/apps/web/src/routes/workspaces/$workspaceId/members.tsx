@@ -480,6 +480,16 @@ export function MembersPage() {
         inviteResetKey={inviteResetKey}
         onChangeRole={onChangeRole}
         customRoles={customRoles}
+        onExplain={
+          admin
+            ? (member) =>
+                void navigate({
+                  to: "/workspaces/$workspaceId/access",
+                  params: { workspaceId },
+                  search: { userId: member.userId },
+                })
+            : null
+        }
         onRemove={(member) =>
           run(member, (target) => mutations.remove.mutateAsync(target), {
             success: copy.toasts.removed,

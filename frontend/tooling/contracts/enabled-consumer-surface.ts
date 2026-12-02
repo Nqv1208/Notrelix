@@ -195,6 +195,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createWorkspaceRolesService",
     consumerFile:
       "frontend/packages/features/governance/src/core/api/workspace-roles.service.ts",
+    capability: "Governance.Access.Explain",
+    operationId: "Governance.Access.Explain",
+    mutation: false,
+  },
+  {
+    context: "Governance",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceRolesService",
+    consumerFile:
+      "frontend/packages/features/governance/src/core/api/workspace-roles.service.ts",
     capability: "Governance.Roles.Assign",
     operationId: "Governance.Roles.Assign",
     mutation: true,

@@ -5,6 +5,7 @@ export {
 } from "./query/hooks/use-governance";
 export { permissionLabels } from "./permission-labels";
 export {
+  createUseAccessExplanation,
   createUseCustomRoleChange,
   createUseWorkspaceCustomRoles,
   workspaceRolesQueryKeys,

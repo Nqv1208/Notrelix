@@ -152,6 +152,60 @@ export function heldCustomRole(
   return roles.find((r) => r.holderIds.includes(memberId)) ?? null;
 }
 
+export interface AccessStep {
+  readonly order: number;
+  readonly code: string;
+  readonly outcome: "applies" | "allows" | "denies";
+}
+
+/** The server's answer to "why can this person do this?", in the order the engine reads the facts. */
+export interface AccessExplanation {
+  readonly allowed: boolean;
+  readonly decision: string;
+  readonly storedRole: BuiltInRole;
+  readonly effectiveRole: BuiltInRole;
+  readonly customRoleName: string | null;
+  readonly sources: readonly string[];
+  readonly steps: readonly AccessStep[];
+}
+
+const OUTCOMES = new Set(["applies", "allows", "denies"]);
+const BUILT_IN_ROLES = new Set(["Owner", "Admin", "Member", "Guest"]);
+
+export function parseAccessExplanation(raw: unknown): AccessExplanation {
+  const data = (raw ?? {}) as Record<string, unknown>;
+  const role = (value: unknown): BuiltInRole =>
+    typeof value === "string" && BUILT_IN_ROLES.has(value)
+      ? (value as BuiltInRole)
+      : "Member";
+  const steps = Array.isArray(data.steps) ? data.steps : [];
+  return {
+    allowed: data.allowed === true,
+    decision: typeof data.decision === "string" ? data.decision : "",
+    storedRole: role(data.storedRole),
+    effectiveRole: role(data.effectiveRole),
+    customRoleName:
+      typeof data.customRoleName === "string" ? data.customRoleName : null,
+    sources: Array.isArray(data.sources)
+      ? data.sources.filter((s): s is string => typeof s === "string")
+      : [],
+    steps: steps
+      .map((row) => (row ?? {}) as Record<string, unknown>)
+      .filter(
+        (row) =>
+          typeof row.code === "string" &&
+          typeof row.outcome === "string" &&
+          OUTCOMES.has(row.outcome),
+      )
+      .map((row) => ({
+        order: typeof row.order === "number" ? row.order : 0,
+        code: row.code as string,
+        outcome: row.outcome as AccessStep["outcome"],
+      }))
+      .sort((a, b) => a.order - b.order),
+  };
+}
+
 export type AssignFailure =
   "gone" | "frozen" | "archived" | "no-seat" | "forbidden" | "failed";
 

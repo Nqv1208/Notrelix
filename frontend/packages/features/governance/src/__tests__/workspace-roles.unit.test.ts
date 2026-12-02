@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   assignFailureOf,
+  parseAccessExplanation,
   grantChange,
   heldCustomRole,
   parseCatalogBaselines,
@@ -113,5 +114,37 @@ describe("workspace role list", () => {
       parseWorkspaceRoleList({ roles: [], customRolesEnabled: true }).enabled,
     ).toBe(true);
     expect(parseWorkspaceRoleList({ roles: [] }).enabled).toBe(false);
+  });
+});
+
+describe("parseAccessExplanation", () => {
+  it("keeps the decision, the sources and the steps in the server's order", () => {
+    const parsed = parseAccessExplanation({
+      allowed: false,
+      decision: "Denied",
+      storedRole: "Member",
+      effectiveRole: "Member",
+      customRoleName: "Internal audit",
+      sources: ["custom-role", 7],
+      steps: [
+        { order: 2, code: "baseline", outcome: "allows", detail: "x" },
+        { order: 1, code: "membership", outcome: "applies", detail: "x" },
+        { order: 3, code: "odd", outcome: "maybe", detail: "x" },
+      ],
+    });
+    expect(parsed.allowed).toBe(false);
+    expect(parsed.customRoleName).toBe("Internal audit");
+    expect(parsed.sources).toEqual(["custom-role"]);
+    expect(parsed.steps.map((step) => step.code)).toEqual([
+      "membership",
+      "baseline",
+    ]);
+  });
+
+  it("reads an unknown role as Member and a missing body as not allowed", () => {
+    const parsed = parseAccessExplanation(null);
+    expect(parsed.allowed).toBe(false);
+    expect(parsed.storedRole).toBe("Member");
+    expect(parsed.steps).toEqual([]);
   });
 });
