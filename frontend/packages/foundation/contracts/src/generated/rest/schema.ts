@@ -3057,7 +3057,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Archive a custom role, moving its holders to another role */
+        /**
+         * Archive a custom role, moving its holders to another role
+         * @description A role with holders needs a destination: moveToRoleId names another active custom role of the account whose base is not above this one, or moveToBase returns every holder to their built-in role. Naming both, or neither while people hold the role, is refused with a ruleCode. Archiving an archived role is a no-op.
+         */
         post: operations["Governance.Roles.Archive"];
         delete?: never;
         options?: never;
@@ -9338,6 +9341,7 @@ export interface components {
             expectedVersion?: number;
             /** Format: uuid */
             moveToRoleId?: string | null;
+            moveToBase?: boolean;
         };
         "Notrelix.API.Contracts.Governance.Roles.Requests.AssignCustomRoleRequest": {
             /** Format: uuid */

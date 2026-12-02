@@ -394,6 +394,55 @@ export const en = {
     },
     notFound: "This role doesn't exist any more.",
   },
+  archive: {
+    actionsColumn: "Actions",
+    edit: "Edit",
+    more: "More actions for {{role}}",
+    view: "View permissions",
+    editRole: "Edit role",
+    archive: "Archive",
+    archiveHint_one: "{{count}} person will move to another role",
+    archiveHint_other: "{{count}} people will move to another role",
+    archiveHintNone: "Nobody holds it",
+    title: "Archive “{{role}}”?",
+    held_one: "{{count}} person",
+    held_other: "{{count}} people",
+    nobody: "Nobody holds it",
+    body_one:
+      "{{count}} person holds this role. Nobody is left without a role: they move to another role as soon as it is archived.",
+    body_other:
+      "{{count}} people hold this role. Nobody is left without a role: each moves to another role as soon as it is archived.",
+    moveTo_one: "Move {{count}} person to",
+    moveTo_other: "Move {{count}} people to",
+    baseOption: "{{base}}",
+    baseTag: "Base role of {{role}} · suggested, changes the least",
+    roleOption: "Based on {{base}} · {{people}}",
+    lockHigher: "Giving {{base}} is done on Members, not here",
+    lockKind:
+      "Another kind of person: these people are {{from}}, they don't become {{to}} here",
+    compareStrong: "Compared with now, each person:",
+    compare:
+      " gains {{gained}} actions, loses {{lost}}. The new permissions apply from their next request.",
+    note: "An archived role can't be given to anyone but isn't deleted.",
+    emptyBody:
+      "Nobody holds {{role}}. Once archived, it can't be given to anyone.",
+    cancel: "Cancel",
+    confirm_one: "Archive and move {{count}} person",
+    confirm_other: "Archive and move {{count}} people",
+    confirmEmpty: "Archive",
+    archiving: "Archiving…",
+    failedStrong: "Couldn't archive.",
+    failed:
+      " The server didn't answer. Nobody was moved and the role is still in use.",
+    stale:
+      "The people holding this role just changed. Nothing was archived; check the list and choose again.",
+    forbidden: "You no longer have the right to archive roles.",
+    retry: "Try again",
+    done_one: "Archived “{{role}}”. {{count}} person moved to {{target}}.",
+    done_other: "Archived “{{role}}”. {{count}} people moved to {{target}}.",
+    doneEmpty: "Archived “{{role}}”.",
+    viewArchived: "View archived roles",
+  },
   forbidden: {
     title: "You do not have access to Account administration",
     body: "Only Account Owners and Admins can open it. Ask an Owner to give you a role, then open it again from Settings.",
@@ -804,6 +853,57 @@ export const vi: AccountAdminCopy = {
       stay: "Ở lại và lưu",
     },
     notFound: "Vai trò này không còn nữa.",
+  },
+  archive: {
+    actionsColumn: "Thao tác",
+    edit: "Sửa",
+    more: "Thao tác khác cho {{role}}",
+    view: "Xem quyền",
+    editRole: "Sửa vai trò",
+    archive: "Lưu trữ",
+    archiveHint_one: "{{count}} người sẽ chuyển sang vai trò khác",
+    archiveHint_other: "{{count}} người sẽ chuyển sang vai trò khác",
+    archiveHintNone: "Chưa có ai dùng",
+    title: "Lưu trữ “{{role}}”?",
+    held_one: "{{count}} người",
+    held_other: "{{count}} người",
+    nobody: "Chưa có ai dùng",
+    body_one:
+      "{{count}} người đang dùng vai trò này. Không ai bị để không có vai trò: người đó phải chuyển sang một vai trò khác ngay khi lưu trữ.",
+    body_other:
+      "{{count}} người đang dùng vai trò này. Không ai bị để không có vai trò: mỗi người phải chuyển sang một vai trò khác ngay khi lưu trữ.",
+    moveTo_one: "Chuyển {{count}} người sang",
+    moveTo_other: "Chuyển {{count}} người sang",
+    baseOption: "{{base}}",
+    baseTag: "Vai trò gốc của {{role}} · gợi ý, đổi ít nhất",
+    roleOption: "Dựa trên {{base}} · {{people}}",
+    lockHigher: "Cấp {{base}} làm ở Thành viên, không làm ở đây",
+    lockKind:
+      "Khác loại người: những người này là {{from}}, không thành {{to}} ở đây",
+    compareStrong: "So với hiện tại, mỗi người:",
+    compare:
+      " được thêm {{gained}} hành động, mất {{lost}}. Quyền mới áp dụng từ yêu cầu tiếp theo.",
+    note: "Vai trò lưu trữ không gán được nữa nhưng không bị xoá.",
+    emptyBody:
+      "Chưa ai dùng {{role}}. Lưu trữ thì vai trò không gán được cho ai nữa.",
+    cancel: "Huỷ",
+    confirm_one: "Lưu trữ và chuyển {{count}} người",
+    confirm_other: "Lưu trữ và chuyển {{count}} người",
+    confirmEmpty: "Lưu trữ",
+    archiving: "Đang lưu trữ…",
+    failedStrong: "Không lưu trữ được.",
+    failed:
+      " Máy chủ không trả lời. Chưa ai bị chuyển và vai trò vẫn đang dùng.",
+    stale:
+      "Danh sách người dùng vừa đổi. Chưa có gì được lưu trữ; xem lại danh sách rồi chọn lại.",
+    forbidden: "Bạn không còn quyền lưu trữ vai trò.",
+    retry: "Thử lại",
+    done_one:
+      "Đã lưu trữ “{{role}}”. {{count}} người đã chuyển sang {{target}}.",
+    done_other:
+      "Đã lưu trữ “{{role}}”. {{count}} người đã chuyển sang {{target}}.",
+    doneEmpty: "Đã lưu trữ “{{role}}”.",
+    viewArchived: "Xem vai trò đã lưu trữ",
   },
   forbidden: {
     title: "Bạn không có quyền vào Quản trị tài khoản",

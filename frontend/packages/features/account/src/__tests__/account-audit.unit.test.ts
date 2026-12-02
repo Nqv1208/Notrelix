@@ -12,6 +12,7 @@ const endpoints = {
   accounts: {
     audit: "/accounts/audit",
     role: (roleId: string) => `/accounts/roles/${roleId}`,
+    roleArchive: (roleId: string) => `/accounts/roles/${roleId}/archive`,
     roleActivity: "/accounts/roles/activity",
     permissionCatalog: "/permissions/catalog",
   },

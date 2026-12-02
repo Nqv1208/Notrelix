@@ -322,6 +322,7 @@ export const endpoints = {
     // Governance.Roles.List and Governance.Roles.Activity: custom roles and their changes.
     roles: "/accounts/roles",
     role: (roleId: string) => `/accounts/roles/${roleId}`,
+    roleArchive: (roleId: string) => `/accounts/roles/${roleId}/archive`,
     roleActivity: "/accounts/roles/activity",
     // Governance.Permissions.Catalog: every action a role can carry, with the built-in roles' defaults.
     permissionCatalog: "/permissions/catalog",

@@ -4,6 +4,7 @@ import {
   AccountRolesSurface,
   createUseAccountAdminOverview,
   createUseAccountRoles,
+  createUseRoleArchive,
   useAccountAdminCopy,
   type AccountRolesState,
   type PermissionWords,
@@ -49,6 +50,7 @@ export function AccountRolesPage() {
     return {
       useOverview: createUseAccountAdminOverview(deps),
       useRoles: createUseAccountRoles(deps),
+      useArchive: createUseRoleArchive(deps),
     };
   }, [runtimeClient]);
   const overviewQuery = hooks.useOverview(workspaceId);
@@ -56,6 +58,7 @@ export function AccountRolesPage() {
   const role = overview?.account.myRole;
   const allowed = role === "Owner" || role === "Admin";
   const roles = hooks.useRoles(allowed);
+  const archive = hooks.useArchive();
 
   const state = useMemo<AccountRolesState>(() => {
     if (overviewQuery.isError || roles.isError) return { status: "error" };
@@ -90,6 +93,8 @@ export function AccountRolesPage() {
       editing={{
         newHref: `${base}/admin/roles/new`,
         roleHref: (roleId) => `${base}/admin/roles/${roleId}`,
+        onArchive: (role, destination, idempotencyKey) =>
+          archive.mutateAsync({ role, destination, idempotencyKey }),
       }}
     />
   );

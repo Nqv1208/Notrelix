@@ -9,7 +9,9 @@ export { createUseAccountAdminOverview } from "./query/hooks/use-account-admin-o
 export { createUseAccountAudit } from "./query/hooks/use-account-audit";
 export {
   createUseAccountRoles,
+  createUseRoleArchive,
   createUseRoleSave,
+  type RoleArchiveInput,
   type RoleSaveInput,
 } from "./query/hooks/use-account-roles";
 export {

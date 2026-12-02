@@ -13,6 +13,7 @@ import {
   parsePermissionCatalog,
   type CustomRole,
   type PermissionCatalogAction,
+  type ArchiveDestination,
   type RoleDraft,
 } from "../roles";
 import type {
@@ -143,6 +144,7 @@ export interface AccountEndpoints {
     current: string;
     roles: string;
     role: (roleId: string) => string;
+    roleArchive: (roleId: string) => string;
     roleActivity: string;
     permissionCatalog: string;
     audit: string;
@@ -1275,6 +1277,24 @@ export function createAccountService(
       });
       if (!role) throw new Error("The saved role came back without an id.");
       return role;
+    },
+
+    /** A held role needs a destination; a role nobody holds archives with none. */
+    async archiveCustomRole(
+      role: CustomRole,
+      destination: ArchiveDestination | null,
+      idempotencyKey: string,
+    ): Promise<void> {
+      await api.post<unknown>(
+        endpoints.accounts.roleArchive(role.id),
+        {
+          expectedVersion: role.version,
+          moveToRoleId:
+            destination?.kind === "role" ? destination.roleId : null,
+          moveToBase: destination?.kind === "base",
+        },
+        { ...PAGE_QUIET, headers: await accountHeader(), idempotencyKey },
+      );
     },
 
     async getPermissionCatalog(): Promise<PermissionCatalogAction[]> {

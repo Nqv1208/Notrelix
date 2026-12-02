@@ -534,6 +534,64 @@ export const accountAdminOperations = [
     },
   }),
 
+  defineMockOperation<
+    { roleId: string },
+    {
+      expectedVersion?: number;
+      moveToRoleId?: string | null;
+      moveToBase?: boolean;
+    },
+    unknown
+  >({
+    id: "account.roles.archive",
+    contract: { kind: "openapi", operationId: "Governance.Roles.Archive" },
+    method: "POST",
+    route: "/accounts/roles/:roleId/archive",
+    async handle({ store, body, params }) {
+      if (!canAdminister(store)) return FORBIDDEN;
+      const rows = rolesOf(store);
+      const row = rows.find((r) => r.id === params.roleId);
+      if (!row) return problem(404, "The role was not found.", {});
+      if (row.status === "Archived") return ok({ ...row, memberCount: 0 });
+      if (body?.expectedVersion !== row.version)
+        return problem(412, "The role changed since it was read.", {
+          errorCode: "concurrency.version_mismatch",
+        });
+      const moveToBase = body?.moveToBase === true;
+      const targetId = body?.moveToRoleId ?? null;
+      if (moveToBase && targetId)
+        return ruleRefusal(
+          "Governance_Role_ArchiveTargetInvalid",
+          "Move people to one role or back to their built-in role, not both.",
+        );
+      if (row.memberCount > 0 && !moveToBase) {
+        if (!targetId)
+          return ruleRefusal(
+            "Governance_Role_ArchiveNeedsTarget",
+            "People hold this role; choose the role they move to.",
+          );
+        const target = rows.find((r) => r.id === targetId);
+        const rank = (base: string) =>
+          base === "Guest" ? 1 : base === "Member" ? 2 : 3;
+        if (
+          !target ||
+          target.id === row.id ||
+          target.status !== "Active" ||
+          rank(target.baseRole) > rank(row.baseRole)
+        )
+          return ruleRefusal(
+            "Governance_Role_ArchiveTargetInvalid",
+            "People can only move to another active role that is not above this one.",
+          );
+        target.memberCount += row.memberCount;
+      }
+      row.memberCount = 0;
+      row.status = "Archived";
+      row.version += 1;
+      return ok(row);
+    },
+  }),
+
   defineMockOperation<Record<string, never>, never, unknown>({
     id: "account.permissions.catalog",
     contract: {

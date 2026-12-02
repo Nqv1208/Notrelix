@@ -14552,6 +14552,7 @@
           "Governance.Roles"
         ],
         "summary": "Archive a custom role, moving its holders to another role",
+        "description": "A role with holders needs a destination: moveToRoleId names another active custom role of the account whose base is not above this one, or moveToBase returns every holder to their built-in role. Naming both, or neither while people hold the role, is refused with a ruleCode. Archiving an archived role is a no-op.",
         "operationId": "Governance.Roles.Archive",
         "parameters": [
           {
@@ -39435,6 +39436,9 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "moveToBase": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
