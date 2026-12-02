@@ -36,6 +36,14 @@ export interface ShareRowView {
   readonly viewer?: boolean;
   /** The person holds the Owner role of the board. */
   readonly owner?: boolean;
+  /**
+   * The person's role in the workspace, told apart as built-in (the system's) or custom (the account's own);
+   * absent when the caller cannot read it.
+   */
+  readonly roleTag?: {
+    readonly kind: "builtin" | "custom";
+    readonly name: string;
+  } | null;
   /** A board member who is not the owner and not the caller: ownership may be handed to them. */
   readonly ownable?: boolean;
   /** "31/01/2027"; `null` when the entry does not expire or the read has none. */

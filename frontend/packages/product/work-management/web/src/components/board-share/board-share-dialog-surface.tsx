@@ -16,6 +16,7 @@ import {
   Link2,
   Lock,
   Mail,
+  ShieldCheck,
   Users,
   UserPlus,
   X,
@@ -673,7 +674,7 @@ function ShareBody({
             {view.canManage && memberRows.some((row) => row.ownable) ? (
               <p
                 data-f="ownerhint"
-                className="m-0 mt-1.5 text-xs leading-[1.45] text-meta-foreground"
+                className="m-0 mt-3 text-xs leading-[1.45] text-meta-foreground"
               >
                 {copy.people.ownerHint}
               </p>
@@ -712,6 +713,14 @@ function ShareBody({
                   ))}
                 </div>
               </div>
+            ) : null}
+            {view.rows.some((row) => row.roleTag) ? (
+              <p
+                data-f="rlegend"
+                className="m-0 mt-3 text-xs leading-[1.45] text-meta-foreground"
+              >
+                {copy.people.roleLegend}
+              </p>
             ) : null}
           </div>
         )}
@@ -1273,6 +1282,27 @@ function PersonRow({
               )}
             >
               {row.badge === "outside" ? p.outside : p.guest}
+            </span>
+          ) : null}
+          {row.roleTag ? (
+            <span
+              data-f="rtag"
+              className={cn(
+                "ml-1.5 inline-flex items-center gap-1 rounded-[4px] px-1.5 py-px align-[1px] text-key leading-[1.45] font-medium whitespace-nowrap",
+                row.roleTag.kind === "custom"
+                  ? "bg-info-subtle text-info-text"
+                  : "bg-state-hover-strong text-muted-foreground",
+              )}
+            >
+              {row.roleTag.kind === "custom" ? (
+                <ShieldCheck aria-hidden="true" className="size-3 shrink-0" />
+              ) : (
+                <Lock aria-hidden="true" className="size-3 shrink-0" />
+              )}
+              {fill(
+                row.roleTag.kind === "custom" ? p.roleCustom : p.roleBuiltIn,
+                { role: row.roleTag.name },
+              )}
             </span>
           ) : null}
         </b>
