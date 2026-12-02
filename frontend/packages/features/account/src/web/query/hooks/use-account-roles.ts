@@ -1,10 +1,11 @@
 import { useAccountId } from "@notrelix/query";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createAccountService,
   type AccountApiClient,
   type AccountEndpoints,
 } from "../../../core/api/account.service";
+import type { CustomRole, RoleDraft } from "../../../core/roles";
 import { accountQueryKeys } from "../../../query/keys";
 
 interface UseAccountRolesDeps {
@@ -40,5 +41,38 @@ export function createUseAccountRoles({ api, endpoints }: UseAccountRolesDeps) {
         if (catalog.isError) void catalog.refetch();
       },
     };
+  };
+}
+
+export interface RoleSaveInput {
+  readonly draft: RoleDraft;
+  /** Absent for a new role. */
+  readonly role: CustomRole | null;
+  readonly idempotencyKey: string;
+}
+
+export function createUseRoleSave({ api, endpoints }: UseAccountRolesDeps) {
+  const service = createAccountService(api, endpoints);
+
+  return function useRoleSave() {
+    const accountId = useAccountId();
+    const client = useQueryClient();
+    return useMutation({
+      mutationFn: ({ draft, role, idempotencyKey }: RoleSaveInput) =>
+        role
+          ? service.updateCustomRole(role.id, role.version, draft, idempotencyKey)
+          : service.createCustomRole(draft, idempotencyKey),
+      onSuccess: async () => {
+        await Promise.all([
+          client.invalidateQueries({
+            queryKey: accountQueryKeys.roles(accountId),
+          }),
+          // The overview counts roles too; any workspace's copy is stale.
+          client.invalidateQueries({
+            queryKey: accountQueryKeys.adminOverview(accountId, "").slice(0, -1),
+          }),
+        ]);
+      },
+    });
   };
 }

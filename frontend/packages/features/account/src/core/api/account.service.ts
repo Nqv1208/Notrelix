@@ -13,6 +13,7 @@ import {
   parsePermissionCatalog,
   type CustomRole,
   type PermissionCatalogAction,
+  type RoleDraft,
 } from "../roles";
 import type {
   AccountApiTokenRevokedReason,
@@ -65,6 +66,7 @@ export interface AccountApiClient {
       skipGlobalErrorToast?: boolean;
       skipAuthRefresh?: boolean;
       headers?: Record<string, string>;
+      idempotencyKey?: string;
     },
   ): Promise<T>;
   put<T>(
@@ -78,7 +80,11 @@ export interface AccountApiClient {
   patch<T>(
     url: string,
     body: unknown,
-    options?: { skipGlobalErrorToast?: boolean },
+    options?: {
+      skipGlobalErrorToast?: boolean;
+      headers?: Record<string, string>;
+      idempotencyKey?: string;
+    },
   ): Promise<T>;
   delete<T>(
     url: string,
@@ -136,6 +142,7 @@ export interface AccountEndpoints {
     workspaces: (accountId: string) => string;
     current: string;
     roles: string;
+    role: (roleId: string) => string;
     roleActivity: string;
     permissionCatalog: string;
     audit: string;
@@ -1218,6 +1225,56 @@ export function createAccountService(
           headers: await accountHeader(),
         }),
       );
+    },
+
+    /** `idempotencyKey` belongs to one draft: a retry after a lost answer replays the same create. */
+    async createCustomRole(
+      draft: RoleDraft,
+      idempotencyKey: string,
+    ): Promise<CustomRole> {
+      const [role] = parseCustomRoles({
+        roles: [
+          await api.post<unknown>(
+            endpoints.accounts.roles,
+            {
+              name: draft.name.trim(),
+              description: draft.description.trim() || null,
+              baseRole: draft.baseRole,
+              addedActions: draft.added,
+              removedActions: draft.removed,
+            },
+            { ...PAGE_QUIET, headers: await accountHeader(), idempotencyKey },
+          ),
+        ],
+      });
+      if (!role) throw new Error("The created role came back without an id.");
+      return role;
+    },
+
+    /** A stale `expectedVersion` is refused with 412 and nothing changes. */
+    async updateCustomRole(
+      roleId: string,
+      expectedVersion: number,
+      draft: RoleDraft,
+      idempotencyKey: string,
+    ): Promise<CustomRole> {
+      const [role] = parseCustomRoles({
+        roles: [
+          await api.patch<unknown>(
+            endpoints.accounts.role(roleId),
+            {
+              expectedVersion,
+              name: draft.name.trim(),
+              description: draft.description.trim() || null,
+              addedActions: draft.added,
+              removedActions: draft.removed,
+            },
+            { ...PAGE_QUIET, headers: await accountHeader(), idempotencyKey },
+          ),
+        ],
+      });
+      if (!role) throw new Error("The saved role came back without an id.");
+      return role;
     },
 
     async getPermissionCatalog(): Promise<PermissionCatalogAction[]> {

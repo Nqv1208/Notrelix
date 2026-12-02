@@ -137,3 +137,138 @@ export function groupByArea(
   }
   return [...groups].map(([area, actions]) => ({ area, actions }));
 }
+
+export const ROLE_NAME_MAX = 60;
+
+/** The bases a custom role may start from; the Owner never holds one. */
+export const ROLE_BASES: readonly Exclude<BuiltInRole, "Owner">[] = [
+  "Admin",
+  "Member",
+  "Guest",
+];
+
+/**
+ * How one action behaves for a role on this base, as the server judges it: Owner-only actions are
+ * locked; a base holds an action unless its cell is deny; a role adds only what the base lacks and the
+ * catalog lets it add (never on a Guest base), and removes only what the base holds and the catalog lets go.
+ */
+export type ActionRule =
+  | "owner-only"
+  | "always"
+  | "guest-capped"
+  | "not-addable"
+  | "toggle";
+
+export function actionRule(
+  entry: PermissionCatalogAction,
+  base: BuiltInRole,
+): ActionRule {
+  if (entry.locked) return "owner-only";
+  const held = entry.baseline[base] !== "deny";
+  if (held) return entry.canRemove ? "toggle" : "always";
+  if (base === "Guest") return "guest-capped";
+  return entry.canAdd ? "toggle" : "not-addable";
+}
+
+export function baseHolds(
+  entry: PermissionCatalogAction,
+  base: BuiltInRole,
+): boolean {
+  return entry.baseline[base] !== "deny";
+}
+
+export interface RoleDraft {
+  readonly name: string;
+  readonly description: string;
+  readonly baseRole: Exclude<BuiltInRole, "Owner"> | null;
+  readonly added: readonly string[];
+  readonly removed: readonly string[];
+}
+
+/** Turning an action on or off, recorded as a change from the base only when it differs. */
+export function toggleAction(
+  draft: RoleDraft,
+  entry: PermissionCatalogAction,
+  on: boolean,
+): RoleDraft {
+  if (!draft.baseRole) return draft;
+  const held = baseHolds(entry, draft.baseRole);
+  const added = draft.added.filter((a) => a !== entry.action);
+  const removed = draft.removed.filter((a) => a !== entry.action);
+  if (on && !held) added.push(entry.action);
+  if (!on && held) removed.push(entry.action);
+  return { ...draft, added, removed };
+}
+
+export function isOn(draft: RoleDraft, entry: PermissionCatalogAction): boolean {
+  if (draft.added.includes(entry.action)) return true;
+  if (draft.removed.includes(entry.action)) return false;
+  return draft.baseRole ? baseHolds(entry, draft.baseRole) : false;
+}
+
+export type RoleDraftProblem =
+  | "name-required"
+  | "name-too-long"
+  | "name-taken"
+  | "base-required"
+  | "no-changes";
+
+/** The problems the page can see itself, in the order the form shows them. */
+export function draftProblems(
+  draft: RoleDraft,
+  takenNames: readonly string[],
+): RoleDraftProblem[] {
+  const problems: RoleDraftProblem[] = [];
+  const name = draft.name.trim();
+  if (!name) problems.push("name-required");
+  else if (name.length > ROLE_NAME_MAX) problems.push("name-too-long");
+  else if (
+    takenNames.some((taken) => taken.trim().toLowerCase() === name.toLowerCase())
+  )
+    problems.push("name-taken");
+  if (!draft.baseRole) problems.push("base-required");
+  else if (draft.added.length === 0 && draft.removed.length === 0)
+    problems.push("no-changes");
+  return problems;
+}
+
+export type RoleSaveFailure =
+  | "name-taken"
+  | "stale"
+  | "no-changes"
+  | "limit"
+  | "plan"
+  | "archived"
+  | "forbidden"
+  | "invalid"
+  | "failed";
+
+interface RoleRefusal {
+  readonly status?: number;
+  readonly code?: unknown;
+  readonly details?: { readonly errorCode?: unknown } | null;
+}
+
+const ROLE_FAILURE_BY_CODE: Readonly<Record<string, RoleSaveFailure>> = {
+  "governance.role.name_taken": "name-taken",
+  Governance_Role_NoChanges: "no-changes",
+  Governance_Role_LimitReached: "limit",
+  Governance_Role_Archived: "archived",
+  "plan.feature_not_enabled": "plan",
+};
+
+export function roleSaveFailureOf(error: unknown): RoleSaveFailure {
+  const refusal = (error ?? {}) as RoleRefusal;
+  const code =
+    typeof refusal.code === "string"
+      ? refusal.code
+      : typeof refusal.details?.errorCode === "string"
+        ? refusal.details.errorCode
+        : "";
+  const known = ROLE_FAILURE_BY_CODE[code];
+  if (known) return known;
+  if (refusal.status === 412) return "stale";
+  if (refusal.status === 409) return "name-taken";
+  if (refusal.status === 403) return "forbidden";
+  return refusal.status === 422 || refusal.status === 400 ? "invalid" : "failed";
+}

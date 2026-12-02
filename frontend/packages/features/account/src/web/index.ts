@@ -7,7 +7,11 @@ export { createUseProfile } from "./query/hooks/use-profile";
 export { createUseCurrentAccount } from "./query/hooks/use-current-account";
 export { createUseAccountAdminOverview } from "./query/hooks/use-account-admin-overview";
 export { createUseAccountAudit } from "./query/hooks/use-account-audit";
-export { createUseAccountRoles } from "./query/hooks/use-account-roles";
+export {
+  createUseAccountRoles,
+  createUseRoleSave,
+  type RoleSaveInput,
+} from "./query/hooks/use-account-roles";
 export {
   createUsePreferences,
   isPreferencesConflict,
