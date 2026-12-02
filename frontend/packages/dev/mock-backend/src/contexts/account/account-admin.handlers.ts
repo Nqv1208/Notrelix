@@ -1,5 +1,5 @@
-// One Account per member, owned while `auth.accountOwner` holds. Custom roles and their changes are a
-// fixed seed: the mock has no role editor yet.
+// One Account per member, owned while `auth.accountOwner` holds. Custom roles start from a seed; each
+// store keeps its own copy, so a create or a change lives as long as that store.
 import { defineMockOperation } from "../../operations/types";
 import { ok } from "../../transport/create-response";
 import type { MockStore } from "../../state/mock-store";
@@ -170,6 +170,143 @@ function catalogEntry([
   };
 }
 
+interface RoleRow {
+  id: string;
+  name: string;
+  description: string | null;
+  baseRole: string;
+  status: string;
+  addedActions: string[];
+  removedActions: string[];
+  version: number;
+  memberCount: number;
+}
+
+const ROLE_ROWS = new WeakMap<MockStore, RoleRow[]>();
+
+function rolesOf(store: MockStore): RoleRow[] {
+  let rows = ROLE_ROWS.get(store);
+  if (!rows) {
+    rows = ROLES.map((role, index) => ({
+      id: `role-${index + 1}`,
+      ...role,
+      addedActions: [...role.addedActions],
+      removedActions: [...role.removedActions],
+      version: 1,
+    }));
+    ROLE_ROWS.set(store, rows);
+  }
+  return rows;
+}
+
+const ROLE_NAME_MAX = 60;
+const BASES = ["Admin", "Member", "Guest"];
+
+function problem(
+  status: number,
+  detail: string,
+  codes: { errorCode?: string; ruleCode?: string },
+) {
+  return {
+    status,
+    body: { title: detail, status, detail, ...codes },
+  };
+}
+
+const ruleRefusal = (ruleCode: string, detail: string) =>
+  problem(422, detail, { errorCode: "business_rule", ruleCode });
+
+/** The same checks the server makes, in the same order, against the catalog above. */
+function refuseRole(
+  rows: RoleRow[],
+  self: string | null,
+  input: {
+    name?: string | null;
+    baseRole: string;
+    addedActions?: string[] | null;
+    removedActions?: string[] | null;
+  },
+) {
+  const name = (input.name ?? "").trim();
+  if (!name)
+    return ruleRefusal("Governance_Role_NameRequired", "A role needs a name.");
+  if (name.length > ROLE_NAME_MAX)
+    return ruleRefusal(
+      "Governance_Role_NameTooLong",
+      "A role name has at most 60 characters.",
+    );
+  if (!BASES.includes(input.baseRole))
+    return ruleRefusal(
+      "Governance_Role_BaseInvalid",
+      "A role is based on Admin, Member or Guest.",
+    );
+  const key = input.baseRole.toLowerCase() as "admin" | "member" | "guest";
+  const entries = new Map(CATALOG.map((row) => [row[0], catalogEntry(row)]));
+  for (const action of input.addedActions ?? []) {
+    const entry = entries.get(action);
+    if (!entry)
+      return ruleRefusal(
+        "Governance_Role_ActionUnknown",
+        `'${action}' is not in the catalog.`,
+      );
+    if (entry.locked)
+      return ruleRefusal(
+        "Governance_Role_ActionLocked",
+        `'${action}' stays with the Owner.`,
+      );
+    if (key === "guest")
+      return ruleRefusal(
+        "Governance_Role_GuestCannotAdd",
+        "A Guest-based role cannot add actions.",
+      );
+    if (!entry.canAdd)
+      return ruleRefusal(
+        "Governance_Role_ActionNotAddable",
+        `'${action}' can only be removed.`,
+      );
+    if (entry.baseline[key] !== D)
+      return ruleRefusal(
+        "Governance_Role_ActionInBase",
+        `The base already holds '${action}'.`,
+      );
+  }
+  for (const action of input.removedActions ?? []) {
+    const entry = entries.get(action);
+    if (!entry)
+      return ruleRefusal(
+        "Governance_Role_ActionUnknown",
+        `'${action}' is not in the catalog.`,
+      );
+    if (entry.locked || !entry.canRemove)
+      return ruleRefusal(
+        "Governance_Role_ActionNotRemovable",
+        `'${action}' cannot be removed.`,
+      );
+    if (entry.baseline[key] === D)
+      return ruleRefusal(
+        "Governance_Role_ActionNotInBase",
+        `The base does not hold '${action}'.`,
+      );
+  }
+  if (
+    (input.addedActions ?? []).length + (input.removedActions ?? []).length ===
+    0
+  )
+    return ruleRefusal(
+      "Governance_Role_NoChanges",
+      "A role must add or remove at least one action.",
+    );
+  const taken = rows.some(
+    (row) =>
+      row.id !== self && row.name.trim().toLowerCase() === name.toLowerCase(),
+  );
+  if (taken)
+    return problem(409, "A role with this name already exists.", {
+      errorCode: "governance.role.name_taken",
+    });
+  return null;
+}
+
 function accountWorkspaces(store: MockStore) {
   return store
     .getWorkspaces()
@@ -313,13 +450,87 @@ export const accountAdminOperations = [
     route: "/accounts/roles",
     async handle({ store }) {
       if (!canAdminister(store)) return FORBIDDEN;
-      return ok({
-        roles: ROLES.map((role, index) => ({
-          id: `role-${index + 1}`,
-          ...role,
-          version: 1,
-        })),
+      return ok({ roles: rolesOf(store) });
+    },
+  }),
+
+  defineMockOperation<
+    Record<string, never>,
+    {
+      name?: string | null;
+      description?: string | null;
+      baseRole?: string | null;
+      addedActions?: string[] | null;
+      removedActions?: string[] | null;
+    },
+    unknown
+  >({
+    id: "account.roles.create",
+    contract: { kind: "openapi", operationId: "Governance.Roles.Create" },
+    method: "POST",
+    route: "/accounts/roles",
+    async handle({ store, body }) {
+      if (!canAdminister(store)) return FORBIDDEN;
+      const rows = rolesOf(store);
+      const input = { ...body, baseRole: (body?.baseRole ?? "").trim() };
+      const refused = refuseRole(rows, null, input);
+      if (refused) return refused;
+      const row: RoleRow = {
+        id: `role-${rows.length + 1}-${Date.now().toString(36)}`,
+        name: (body?.name ?? "").trim(),
+        description: body?.description?.trim() || null,
+        baseRole: input.baseRole,
+        status: "Active",
+        addedActions: [...(body?.addedActions ?? [])],
+        removedActions: [...(body?.removedActions ?? [])],
+        version: 1,
+        memberCount: 0,
+      };
+      rows.push(row);
+      return ok(row, 201);
+    },
+  }),
+
+  defineMockOperation<
+    { roleId: string },
+    {
+      expectedVersion?: number;
+      name?: string | null;
+      description?: string | null;
+      addedActions?: string[] | null;
+      removedActions?: string[] | null;
+    },
+    unknown
+  >({
+    id: "account.roles.update",
+    contract: { kind: "openapi", operationId: "Governance.Roles.Update" },
+    method: "PATCH",
+    route: "/accounts/roles/:roleId",
+    async handle({ store, body, params }) {
+      if (!canAdminister(store)) return FORBIDDEN;
+      const rows = rolesOf(store);
+      const row = rows.find((r) => r.id === params.roleId);
+      if (!row) return problem(404, "The role was not found.", {});
+      if (row.status === "Archived")
+        return ruleRefusal(
+          "Governance_Role_Archived",
+          "An archived role cannot change.",
+        );
+      if (body?.expectedVersion !== row.version)
+        return problem(412, "The role changed since it was read.", {
+          errorCode: "concurrency.version_mismatch",
+        });
+      const refused = refuseRole(rows, row.id, {
+        ...body,
+        baseRole: row.baseRole,
       });
+      if (refused) return refused;
+      row.name = (body?.name ?? "").trim();
+      row.description = body?.description?.trim() || null;
+      row.addedActions = [...(body?.addedActions ?? [])];
+      row.removedActions = [...(body?.removedActions ?? [])];
+      row.version += 1;
+      return ok(row);
     },
   }),
 

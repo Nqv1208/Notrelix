@@ -46,6 +46,8 @@ import {
   accountAdminRoute,
   accountAuditRoute,
   accountRolesRoute,
+  accountRoleNewRoute,
+  accountRoleEditRoute,
 } from "./routes/admin.routes";
 import { integrationsRoute } from "./routes/integrations.routes";
 import { searchRoute } from "./routes/search.routes";
@@ -110,6 +112,8 @@ export const routeTree = rootRoute.addChildren([
     accountAdminRoute,
     accountAuditRoute,
     accountRolesRoute,
+    accountRoleNewRoute,
+    accountRoleEditRoute,
     integrationsRoute,
     searchRoute,
     chatRoute,

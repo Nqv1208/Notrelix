@@ -165,6 +165,11 @@ export {
   type PermissionWords,
 } from "./admin/account-roles-surface";
 export {
+  AccountRoleEditorSurface,
+  type AccountRoleEditorSurfaceProps,
+  type RoleEditorState,
+} from "./admin/account-role-editor-surface";
+export {
   AccountAdminSurface,
   type AccountAdminLinks,
   type AccountAdminState,

@@ -40,6 +40,8 @@ export function createUseAccountRoles({ api, endpoints }: UseAccountRolesDeps) {
         if (roles.isError) void roles.refetch();
         if (catalog.isError) void catalog.refetch();
       },
+      /** Reads the roles again even when the copy held looks fresh. */
+      reload: () => void roles.refetch(),
     };
   };
 }
@@ -60,7 +62,12 @@ export function createUseRoleSave({ api, endpoints }: UseAccountRolesDeps) {
     return useMutation({
       mutationFn: ({ draft, role, idempotencyKey }: RoleSaveInput) =>
         role
-          ? service.updateCustomRole(role.id, role.version, draft, idempotencyKey)
+          ? service.updateCustomRole(
+              role.id,
+              role.version,
+              draft,
+              idempotencyKey,
+            )
           : service.createCustomRole(draft, idempotencyKey),
       onSuccess: async () => {
         await Promise.all([
@@ -69,7 +76,9 @@ export function createUseRoleSave({ api, endpoints }: UseAccountRolesDeps) {
           }),
           // The overview counts roles too; any workspace's copy is stale.
           client.invalidateQueries({
-            queryKey: accountQueryKeys.adminOverview(accountId, "").slice(0, -1),
+            queryKey: accountQueryKeys
+              .adminOverview(accountId, "")
+              .slice(0, -1),
           }),
         ]);
       },

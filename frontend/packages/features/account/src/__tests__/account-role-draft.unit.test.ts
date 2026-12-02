@@ -17,31 +17,52 @@ const [audit, createBoard, viewBoard, apiKeys] = parsePermissionCatalog({
       area: "audit",
       canAdd: true,
       canRemove: true,
-      baseline: { owner: "allow", admin: "allow", member: "deny", guest: "deny" },
+      baseline: {
+        owner: "allow",
+        admin: "allow",
+        member: "deny",
+        guest: "deny",
+      },
     },
     {
       action: "CreateBoard",
       area: "boards",
       canAdd: true,
       canRemove: true,
-      baseline: { owner: "allow", admin: "allow", member: "allow", guest: "deny" },
+      baseline: {
+        owner: "allow",
+        admin: "allow",
+        member: "allow",
+        guest: "deny",
+      },
     },
     {
       action: "ViewBoard",
       area: "boards",
       canAdd: false,
       canRemove: true,
-      baseline: { owner: "allow", admin: "level", member: "level", guest: "level" },
+      baseline: {
+        owner: "allow",
+        admin: "level",
+        member: "level",
+        guest: "level",
+      },
     },
     {
       action: "ManageApiKeys",
       area: "workspace",
       locked: true,
-      baseline: { owner: "allow", admin: "deny", member: "deny", guest: "deny" },
+      baseline: {
+        owner: "allow",
+        admin: "deny",
+        member: "deny",
+        guest: "deny",
+      },
     },
   ],
 });
-if (!audit || !createBoard || !viewBoard || !apiKeys) throw new Error("fixture");
+if (!audit || !createBoard || !viewBoard || !apiKeys)
+  throw new Error("fixture");
 
 const blank: RoleDraft = {
   name: "Kiểm toán",
@@ -69,7 +90,11 @@ describe("a custom role draft", () => {
     expect(removed.removed).toEqual(["CreateBoard"]);
     expect(isOn(removed, createBoard)).toBe(false);
 
-    const back = toggleAction(toggleAction(removed, audit, false), createBoard, true);
+    const back = toggleAction(
+      toggleAction(removed, audit, false),
+      createBoard,
+      true,
+    );
     expect(back.added).toEqual([]);
     expect(back.removed).toEqual([]);
   });
@@ -80,7 +105,10 @@ describe("a custom role draft", () => {
       "no-changes",
     ]);
     expect(
-      draftProblems({ ...blank, name: "x".repeat(61), added: ["ReadAudit"] }, []),
+      draftProblems(
+        { ...blank, name: "x".repeat(61), added: ["ReadAudit"] },
+        [],
+      ),
     ).toEqual(["name-too-long"]);
     expect(
       draftProblems({ ...blank, name: " kiểm TOÁN ", added: ["ReadAudit"] }, [
@@ -90,23 +118,32 @@ describe("a custom role draft", () => {
     expect(draftProblems({ ...blank, baseRole: null }, [])).toEqual([
       "base-required",
     ]);
-    expect(draftProblems({ ...blank, removed: ["CreateBoard"] }, [])).toEqual([]);
+    expect(draftProblems({ ...blank, removed: ["CreateBoard"] }, [])).toEqual(
+      [],
+    );
   });
 
   it("names a refused save", () => {
-    expect(roleSaveFailureOf({ status: 409, code: "governance.role.name_taken" })).toBe(
-      "name-taken",
-    );
+    expect(
+      roleSaveFailureOf({ status: 409, code: "governance.role.name_taken" }),
+    ).toBe("name-taken");
     expect(roleSaveFailureOf({ status: 412 })).toBe("stale");
     expect(
       roleSaveFailureOf({
         status: 422,
-        details: { errorCode: "Governance_Role_LimitReached" },
+        code: "business_rule",
+        ruleCode: "Governance_Role_LimitReached",
       }),
     ).toBe("limit");
-    expect(roleSaveFailureOf({ status: 403, code: "plan.feature_not_enabled" })).toBe(
-      "plan",
-    );
+    expect(
+      roleSaveFailureOf({
+        status: 422,
+        details: { ruleCode: "Governance_Role_NoChanges" },
+      }),
+    ).toBe("no-changes");
+    expect(
+      roleSaveFailureOf({ status: 403, code: "plan.feature_not_enabled" }),
+    ).toBe("plan");
     expect(roleSaveFailureOf({ status: 403 })).toBe("forbidden");
     expect(roleSaveFailureOf({ status: 422 })).toBe("invalid");
     expect(roleSaveFailureOf(new TypeError("network"))).toBe("failed");

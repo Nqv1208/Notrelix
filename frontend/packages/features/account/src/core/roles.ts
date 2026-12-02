@@ -153,11 +153,7 @@ export const ROLE_BASES: readonly Exclude<BuiltInRole, "Owner">[] = [
  * catalog lets it add (never on a Guest base), and removes only what the base holds and the catalog lets go.
  */
 export type ActionRule =
-  | "owner-only"
-  | "always"
-  | "guest-capped"
-  | "not-addable"
-  | "toggle";
+  "owner-only" | "always" | "guest-capped" | "not-addable" | "toggle";
 
 export function actionRule(
   entry: PermissionCatalogAction,
@@ -200,7 +196,10 @@ export function toggleAction(
   return { ...draft, added, removed };
 }
 
-export function isOn(draft: RoleDraft, entry: PermissionCatalogAction): boolean {
+export function isOn(
+  draft: RoleDraft,
+  entry: PermissionCatalogAction,
+): boolean {
   if (draft.added.includes(entry.action)) return true;
   if (draft.removed.includes(entry.action)) return false;
   return draft.baseRole ? baseHolds(entry, draft.baseRole) : false;
@@ -223,7 +222,9 @@ export function draftProblems(
   if (!name) problems.push("name-required");
   else if (name.length > ROLE_NAME_MAX) problems.push("name-too-long");
   else if (
-    takenNames.some((taken) => taken.trim().toLowerCase() === name.toLowerCase())
+    takenNames.some(
+      (taken) => taken.trim().toLowerCase() === name.toLowerCase(),
+    )
   )
     problems.push("name-taken");
   if (!draft.baseRole) problems.push("base-required");
@@ -246,7 +247,11 @@ export type RoleSaveFailure =
 interface RoleRefusal {
   readonly status?: number;
   readonly code?: unknown;
-  readonly details?: { readonly errorCode?: unknown } | null;
+  readonly ruleCode?: unknown;
+  readonly details?: {
+    readonly errorCode?: unknown;
+    readonly ruleCode?: unknown;
+  } | null;
 }
 
 const ROLE_FAILURE_BY_CODE: Readonly<Record<string, RoleSaveFailure>> = {
@@ -257,18 +262,21 @@ const ROLE_FAILURE_BY_CODE: Readonly<Record<string, RoleSaveFailure>> = {
   "plan.feature_not_enabled": "plan",
 };
 
+/** A business rule refusal names itself in `ruleCode`; a conflict or a plan refusal in `errorCode`. */
 export function roleSaveFailureOf(error: unknown): RoleSaveFailure {
   const refusal = (error ?? {}) as RoleRefusal;
-  const code =
-    typeof refusal.code === "string"
-      ? refusal.code
-      : typeof refusal.details?.errorCode === "string"
-        ? refusal.details.errorCode
-        : "";
-  const known = ROLE_FAILURE_BY_CODE[code];
+  const codes = [
+    refusal.ruleCode,
+    refusal.details?.ruleCode,
+    refusal.code,
+    refusal.details?.errorCode,
+  ].filter((c): c is string => typeof c === "string");
+  const known = codes.map((c) => ROLE_FAILURE_BY_CODE[c]).find(Boolean);
   if (known) return known;
   if (refusal.status === 412) return "stale";
   if (refusal.status === 409) return "name-taken";
   if (refusal.status === 403) return "forbidden";
-  return refusal.status === 422 || refusal.status === 400 ? "invalid" : "failed";
+  return refusal.status === 422 || refusal.status === 400
+    ? "invalid"
+    : "failed";
 }

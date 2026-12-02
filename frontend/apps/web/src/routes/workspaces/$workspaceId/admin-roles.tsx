@@ -18,10 +18,26 @@ function wordKey(name: string): string {
   return name.charAt(0).toLowerCase() + name.slice(1);
 }
 
+/** The catalog's words live in Governance; the account screens take them through the host. */
+export function usePermissionWords(): PermissionWords {
+  const { locale } = useLocale();
+  return useMemo<PermissionWords>(() => {
+    const labels = permissionLabels[locale === "vi" ? "vi" : "en"].permission;
+    const actions: Record<string, unknown> = labels;
+    const areas: Record<string, string> = labels.area;
+    return {
+      action: (action) => {
+        const word = actions[wordKey(action)];
+        return typeof word === "string" ? word : action;
+      },
+      area: (area) => areas[area] ?? area,
+    };
+  }, [locale]);
+}
+
 export function AccountRolesPage() {
   const { api: runtimeClient } = useAppRuntime();
   const copy = useAccountAdminCopy();
-  const { locale } = useLocale();
   const router = useRouter();
   const workspaceId = useRouteWorkspaceId();
 
@@ -49,18 +65,7 @@ export function AccountRolesPage() {
     return { status: "ready", roles: roles.roles, catalog: roles.catalog };
   }, [overview, overviewQuery.isError, allowed, roles]);
 
-  const words = useMemo<PermissionWords>(() => {
-    const labels = permissionLabels[locale === "vi" ? "vi" : "en"].permission;
-    const actions: Record<string, unknown> = labels;
-    const areas: Record<string, string> = labels.area;
-    return {
-      action: (action) => {
-        const word = actions[wordKey(action)];
-        return typeof word === "string" ? word : action;
-      },
-      area: (area) => areas[area] ?? area,
-    };
-  }, [locale]);
+  const words = usePermissionWords();
 
   const base = `/workspaces/${workspaceId}`;
   return (
@@ -72,6 +77,7 @@ export function AccountRolesPage() {
         overview: `${base}/admin`,
         workspaces: `${base}/account/workspaces`,
         billing: `${base}/billing`,
+        roles: `${base}/admin/roles`,
         audit: `${base}/admin/audit`,
       }}
       words={words}
@@ -81,6 +87,10 @@ export function AccountRolesPage() {
       }}
       onHome={() => void router.navigate({ to: base })}
       onNavigate={(to) => void router.navigate({ to })}
+      editing={{
+        newHref: `${base}/admin/roles/new`,
+        roleHref: (roleId) => `${base}/admin/roles/${roleId}`,
+      }}
     />
   );
 }
