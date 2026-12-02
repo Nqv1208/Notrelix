@@ -6,6 +6,7 @@ import {
   Eye,
   Info,
   Lock,
+  Plus,
   RotateCw,
   Shield,
   ShieldCheck,
@@ -67,6 +68,11 @@ export interface AccountRolesSurfaceProps {
   readonly onRetry: () => void;
   readonly onHome: () => void;
   readonly onNavigate: (href: string) => void;
+  /** Where creating and changing a role happen; absent when the person can only look. */
+  readonly editing?: {
+    readonly newHref: string;
+    readonly roleHref: (roleId: string) => string;
+  } | null;
 }
 
 type Viewed =
@@ -129,11 +135,15 @@ function NameCell({
   body,
   tone,
   muted,
+  href,
+  onNavigate,
 }: {
   name: string;
   body: string | null;
   tone: Tone;
   muted?: boolean;
+  href?: string;
+  onNavigate?: (href: string) => void;
 }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
@@ -145,7 +155,21 @@ function NameCell({
             muted && "font-medium text-muted-foreground",
           )}
         >
-          {name}
+          {href && onNavigate ? (
+            <a
+              href={href}
+              onClick={(event) => {
+                if (!isPlainClick(event)) return;
+                event.preventDefault();
+                onNavigate(href);
+              }}
+              className={cn("text-foreground hover:underline", FOCUS)}
+            >
+              {name}
+            </a>
+          ) : (
+            name
+          )}
         </b>
         {body ? (
           <small className="block truncate text-xs text-meta-foreground">
@@ -397,11 +421,15 @@ function CustomRow({
   role,
   first,
   onView,
+  href,
+  onNavigate,
 }: {
   copy: AccountAdminCopy;
   role: CustomRole;
   first: boolean;
   onView: () => void;
+  href?: string;
+  onNavigate: (href: string) => void;
 }) {
   const roles = copy.roles;
   const isArchived = role.status === "Archived";
@@ -418,6 +446,8 @@ function CustomRow({
         body={role.description}
         tone={role.baseRole === "Guest" ? "guest" : "custom"}
         muted={isArchived}
+        href={isArchived ? undefined : href}
+        onNavigate={onNavigate}
       />
       <span className="text-nav max-lg:hidden">
         {roles.builtIn[role.baseRole].name}
@@ -485,6 +515,7 @@ export function AccountRolesSurface({
   onRetry,
   onHome,
   onNavigate,
+  editing = null,
 }: AccountRolesSurfaceProps) {
   const [tab, setTab] = React.useState<"active" | "archived">("active");
   const [viewed, setViewed] = React.useState<Viewed | null>(null);
@@ -504,6 +535,10 @@ export function AccountRolesSurface({
     plan !== null &&
     !plan.customRoles &&
     ready.roles.length === 0;
+  const creatable =
+    editing !== null && ready !== null && !gated && plan?.customRoles !== false
+      ? editing
+      : null;
   const inWorkspaces = overview
     ? pluralCopy(
         { one: roles.inWorkspaces_one, other: roles.inWorkspaces_other },
@@ -520,16 +555,32 @@ export function AccountRolesSurface({
       links={links}
       onNavigate={onNavigate}
     >
-      <div>
-        <h2 className="m-0 text-section-heading font-[650]">{roles.title}</h2>
-        <p className="mt-[3px] mb-0 max-w-[66ch] text-compact leading-[1.5] text-meta-foreground">
-          {fillCopy(roles.intro, { account: overview?.account.name ?? "" })}
-          {state.status === "loading" ? (
-            <span role="status" className="sr-only">
-              {roles.loading}
-            </span>
-          ) : null}
-        </p>
+      <div className="flex items-start gap-4 max-sm:flex-wrap">
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 text-section-heading font-[650]">{roles.title}</h2>
+          <p className="mt-[3px] mb-0 max-w-[66ch] text-compact leading-[1.5] text-meta-foreground">
+            {fillCopy(roles.intro, { account: overview?.account.name ?? "" })}
+            {state.status === "loading" ? (
+              <span role="status" className="sr-only">
+                {roles.loading}
+              </span>
+            ) : null}
+          </p>
+        </div>
+        {creatable ? (
+          <a
+            href={creatable.newHref}
+            onClick={(event) => {
+              if (!isPlainClick(event)) return;
+              event.preventDefault();
+              onNavigate(creatable.newHref);
+            }}
+            className={cn(BTN_PRIMARY, FOCUS, "[&_svg]:size-[15px]")}
+          >
+            <Plus aria-hidden="true" />
+            {roles.create}
+          </a>
+        ) : null}
       </div>
 
       {state.status === "error" ? (
@@ -748,6 +799,8 @@ export function AccountRolesSurface({
                     role={role}
                     first={index === 0}
                     onView={() => setViewed({ kind: "custom", role })}
+                    href={creatable?.roleHref(role.id)}
+                    onNavigate={onNavigate}
                   />
                 ))}
               </ul>

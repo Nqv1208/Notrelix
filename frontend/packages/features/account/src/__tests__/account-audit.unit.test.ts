@@ -11,6 +11,7 @@ const endpoints = {
   auth: { bootstrap: "/auth/bootstrap" },
   accounts: {
     audit: "/accounts/audit",
+    role: (roleId: string) => `/accounts/roles/${roleId}`,
     roleActivity: "/accounts/roles/activity",
     permissionCatalog: "/permissions/catalog",
   },
