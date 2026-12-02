@@ -64,10 +64,11 @@ public static class MapCustomRoleEndpoints
             .Produces<CustomRoleDto>();
 
         roles.MapAccountPost("/{roleId:guid}/archive", async (Guid roleId, ArchiveCustomRoleRequest body, ISender sender, CancellationToken ct) =>
-                (await sender.Send(new ArchiveCustomRoleCommand(roleId, body.ExpectedVersion, body.MoveToRoleId), ct)).ToApiResult())
+                (await sender.Send(new ArchiveCustomRoleCommand(roleId, body.ExpectedVersion, body.MoveToRoleId, body.MoveToBase), ct)).ToApiResult())
             .WithIdempotencyKey()
             .WithName("Governance.Roles.Archive")
             .WithSummary("Archive a custom role, moving its holders to another role")
+            .WithDescription("A role with holders needs a destination: moveToRoleId names another active custom role of the account whose base is not above this one, or moveToBase returns every holder to their built-in role. Naming both, or neither while people hold the role, is refused with a ruleCode. Archiving an archived role is a no-op.")
             .Produces<CustomRoleDto>();
 
         var workspace = app.MapGroup("/api/v1/workspaces/{workspaceId:guid}").WithTags("Governance.Roles").WithOpenApi();

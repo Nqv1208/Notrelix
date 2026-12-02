@@ -29,6 +29,11 @@ internal static class TestDbSet
 
         mock.Setup(m => m.Add(It.IsAny<T>())).Callback<T>(data.Add);
         mock.Setup(m => m.Remove(It.IsAny<T>())).Callback<T>(e => data.Remove(e));
+        mock.Setup(m => m.RemoveRange(It.IsAny<IEnumerable<T>>())).Callback<IEnumerable<T>>(entities =>
+        {
+            foreach (var entity in entities.ToList())
+                data.Remove(entity);
+        });
         return mock;
     }
 }
