@@ -41,7 +41,7 @@ export type RoleTarget =
   | { readonly kind: "builtin"; readonly role: WorkspaceRole };
 
 export type CustomRoleFailure =
-  "frozen" | "archived" | "no-seat" | "forbidden" | "failed";
+  "gone" | "frozen" | "archived" | "no-seat" | "forbidden" | "failed";
 
 export interface MemberCustomRoles {
   readonly choices: readonly CustomRoleChoice[];
@@ -60,6 +60,11 @@ export interface MemberCustomRoles {
     member: WorkspaceMember,
     target: RoleTarget,
   ) => Promise<CustomRoleFailure | null>;
+  /** Gives one role to each person on their own; the answer holds each person's outcome by user id. */
+  readonly assignMany: (
+    members: readonly WorkspaceMember[],
+    role: CustomRoleChoice,
+  ) => Promise<ReadonlyMap<string, CustomRoleFailure | null>>;
 }
 
 export const CUSTOM_VALUE_PREFIX = "custom:";

@@ -102,6 +102,7 @@ describe("workspace custom roles", () => {
       }),
     ).toBe("archived");
     expect(assignFailureOf({ status: 403 })).toBe("forbidden");
+    expect(assignFailureOf({ status: 404 })).toBe("gone");
     expect(assignFailureOf(new Error("x"))).toBe("failed");
   });
 });
