@@ -45779,6 +45779,14 @@
           "memberCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "holderUserIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -45792,6 +45800,9 @@
               "$ref": "#/components/schemas/Notrelix.Application.Features.Governance.Roles.WorkspaceRoleDto"
             },
             "nullable": true
+          },
+          "customRolesEnabled": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

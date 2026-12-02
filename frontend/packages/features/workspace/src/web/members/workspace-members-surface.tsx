@@ -79,6 +79,14 @@ import {
   type JobTitleOutcome,
 } from "./edit-job-title-dialog";
 import type { WorkspaceMembersCopy } from "./workspace-members.copy";
+import {
+  CUSTOM_VALUE_PREFIX,
+  CustomRoleChangeDialog,
+  CustomRoleOptions,
+  customRoleValue,
+  type CustomRoleRequest,
+  type MemberCustomRoles,
+} from "./member-custom-role";
 
 /** A Team or Space the inviter may put an invited person into. */
 export interface InvitationEntryTarget {
@@ -154,6 +162,8 @@ export interface WorkspaceMembersSurfaceProps {
   readonly onRevoke: (invitation: WorkspaceInvitation) => void;
   readonly onRetryMembers: () => void;
   readonly onRetryInvitations: () => void;
+  /** Custom roles the role menu offers and the ones members hold; absent shows built-in roles only. */
+  readonly customRoles?: MemberCustomRoles | null;
 }
 
 type Confirmation =
@@ -234,6 +244,8 @@ function MemberRow({
   onActivate,
   onEditJobTitle,
   onConfirm,
+  customRoles,
+  onCustomRole,
 }: {
   member: WorkspaceMember;
   copy: WorkspaceMembersCopy;
@@ -246,8 +258,12 @@ function MemberRow({
   /** Set only when the viewer may edit job titles (Owner and Admin). */
   onEditJobTitle: ((member: WorkspaceMember) => void) | null;
   onConfirm: (confirmation: Confirmation) => void;
+  customRoles: MemberCustomRoles | null;
+  onCustomRole: (request: CustomRoleRequest) => void;
 }) {
   const caps = memberCapabilities(member, viewer, ownerCount);
+  const held = customRoles?.held.get(member.userId) ?? null;
+  const canGiveCustom = customRoles !== null && caps.assignableRoles.length > 0;
   const isSelf = viewer.userId !== null && viewer.userId === member.userId;
   const reasonId = React.useId();
   const blockedReason =
@@ -257,8 +273,13 @@ function MemberRow({
   // A job title is a profile fact, not a role change: it does not follow the actor-versus-target guard.
   // Everyone else's title is edited here; your own title has its own profile page.
   const canEditTitle = onEditJobTitle !== null && !isSelf;
+  const canTakeOffCustom = held !== null && canGiveCustom;
   const hasActions =
-    caps.canRemove || caps.canSuspend || caps.canActivate || canEditTitle;
+    caps.canRemove ||
+    caps.canSuspend ||
+    caps.canActivate ||
+    canEditTitle ||
+    canTakeOffCustom;
 
   return (
     <>
@@ -314,10 +335,29 @@ function MemberRow({
         >
           {caps.assignableRoles.length > 0 ? (
             <Select
-              value={member.role}
+              value={held ? customRoleValue(held.id) : member.role}
               disabled={pending}
               onValueChange={(value) => {
+                if (value.startsWith(CUSTOM_VALUE_PREFIX)) {
+                  const id = value.slice(CUSTOM_VALUE_PREFIX.length);
+                  const role = customRoles?.choices.find((c) => c.id === id);
+                  if (role && role.id !== held?.id)
+                    onCustomRole({
+                      member,
+                      target: { kind: "custom", role },
+                      from: held,
+                    });
+                  return;
+                }
                 const role = value as WorkspaceRole;
+                if (held) {
+                  onCustomRole({
+                    member,
+                    target: { kind: "builtin", role },
+                    from: held,
+                  });
+                  return;
+                }
                 if (role === member.role) return;
                 if (ROLE_RANK[role] < ROLE_RANK[member.role])
                   onConfirm({ type: "demote", member, role });
@@ -344,6 +384,9 @@ function MemberRow({
                     {copy.roles[role]}
                   </SelectItem>
                 ))}
+                {canGiveCustom && customRoles ? (
+                  <CustomRoleOptions copy={copy} roles={customRoles} />
+                ) : null}
               </SelectContent>
             </Select>
           ) : (
@@ -351,9 +394,16 @@ function MemberRow({
               className="text-body text-foreground"
               aria-describedby={blockedReason ? reasonId : undefined}
             >
-              {copy.roles[member.role]}
+              {held ? held.name : copy.roles[member.role]}
             </span>
           )}
+          {held ? (
+            <span className="block text-metadata text-muted-foreground">
+              {formatCopy(copy.customRoles.heldBase, {
+                base: copy.roles[held.base],
+              })}
+            </span>
+          ) : null}
         </td>
         <td
           role="cell"
@@ -416,6 +466,19 @@ function MemberRow({
                   <DropdownMenuItem onSelect={() => onEditJobTitle?.(member)}>
                     <Pencil aria-hidden="true" />
                     {copy.actions.editJobTitle}
+                  </DropdownMenuItem>
+                ) : null}
+                {canTakeOffCustom ? (
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      onCustomRole({
+                        member,
+                        target: { kind: "builtin", role: member.role },
+                        from: held,
+                      })
+                    }
+                  >
+                    {copy.customRoles.removeAction}
                   </DropdownMenuItem>
                 ) : null}
                 {caps.canActivate ? (
@@ -963,6 +1026,8 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
   const [confirmation, setConfirmation] = React.useState<Confirmation | null>(
     null,
   );
+  const [customRequest, setCustomRequest] =
+    React.useState<CustomRoleRequest | null>(null);
   const filterId = React.useId();
   const admin = isWorkspaceAdmin(viewer.role);
   const workspace = workspaceName ?? "";
@@ -1146,6 +1211,8 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
                           : null
                       }
                       onConfirm={setConfirmation}
+                      customRoles={props.customRoles ?? null}
+                      onCustomRole={setCustomRequest}
                     />
                   ))}
                 </tbody>
@@ -1463,6 +1530,15 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
         results={props.inviteResults ?? null}
         onClose={props.onDismissInviteResults ?? (() => undefined)}
       />
+
+      {props.customRoles ? (
+        <CustomRoleChangeDialog
+          copy={copy}
+          roles={props.customRoles}
+          request={customRequest}
+          onClose={() => setCustomRequest(null)}
+        />
+      ) : null}
 
       {props.onSaveJobTitle ? (
         <EditJobTitleDialog

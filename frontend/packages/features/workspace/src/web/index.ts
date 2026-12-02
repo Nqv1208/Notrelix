@@ -199,6 +199,12 @@ export {
   type InvitationEntryTarget,
 } from "./members/workspace-members-surface";
 export type { JobTitleOutcome } from "./members/edit-job-title-dialog";
+export type {
+  CustomRoleChoice,
+  CustomRoleFailure,
+  MemberCustomRoles,
+  RoleTarget,
+} from "./members/member-custom-role";
 
 // ── Settings (WX-SET-001) ─────────────────────────────────────────
 export { workspaceSettingsCatalog } from "./settings/workspace-settings.catalog";

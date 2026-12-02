@@ -1,7 +1,7 @@
 // One Account per member, owned while `auth.accountOwner` holds. Custom roles start from a seed; each
 // store keeps its own copy, so a create or a change lives as long as that store.
 import { defineMockOperation } from "../../operations/types";
-import { ok } from "../../transport/create-response";
+import { noContent, ok } from "../../transport/create-response";
 import type { MockStore } from "../../state/mock-store";
 
 const FORBIDDEN = {
@@ -305,6 +305,48 @@ function refuseRole(
       errorCode: "governance.role.name_taken",
     });
   return null;
+}
+
+// Who holds which custom role, per workspace. Seeded once from the members in a fixed order so each
+// role starts with up to two holders; assign and remove change it for the life of the store.
+const WORKSPACE_HOLDERS = new WeakMap<
+  MockStore,
+  Map<string, Map<string, string>>
+>();
+
+function holdersOf(store: MockStore, workspaceId: string): Map<string, string> {
+  let byWorkspace = WORKSPACE_HOLDERS.get(store);
+  if (!byWorkspace) {
+    byWorkspace = new Map();
+    WORKSPACE_HOLDERS.set(store, byWorkspace);
+  }
+  let holders = byWorkspace.get(workspaceId);
+  if (!holders) {
+    holders = new Map();
+    const members = store.getWorkspaceMembers(workspaceId);
+    rolesOf(store).forEach((role, index) => {
+      if (role.status !== "Active" || role.memberCount === 0) return;
+      // A role is seeded on people who already hold its base, so the seed changes nobody's kind.
+      const pool = members.filter(
+        (m) => m.role === role.baseRole.toLowerCase(),
+      );
+      const wanted = Math.min(role.memberCount, 2);
+      let given = 0;
+      for (let i = 0; i < pool.length && given < wanted; i += 1) {
+        const member = pool[(index * 2 + i) % pool.length];
+        if (!member || holders?.has(member.userId)) continue;
+        holders?.set(member.userId, role.id);
+        given += 1;
+      }
+    });
+    byWorkspace.set(workspaceId, holders);
+  }
+  return holders;
+}
+
+/** The server gives custom roles on the Enterprise plan only. */
+function customRolesEnabled(store: MockStore): boolean {
+  return store.billing.planCode === "enterprise";
 }
 
 function accountWorkspaces(store: MockStore) {
@@ -641,6 +683,100 @@ export const accountAdminOperations = [
           holders,
         })),
       });
+    },
+  }),
+
+  defineMockOperation<{ workspaceId: string }, never, unknown>({
+    id: "governance.roles.list-for-workspace",
+    contract: {
+      kind: "openapi",
+      operationId: "Governance.Roles.ListForWorkspace",
+    },
+    method: "GET",
+    route: "/workspaces/:workspaceId/roles",
+    async handle({ store, params }) {
+      const holders = holdersOf(store, params.workspaceId);
+      const builtIn = ["Owner", "Admin", "Member", "Guest"].map((name) => ({
+        kind: "BuiltIn",
+        id: null,
+        key: name,
+        name,
+        description: null,
+        baseRole: name,
+        status: "Active",
+        addedActions: [],
+        removedActions: [],
+        memberCount: 0,
+        holderUserIds: [],
+      }));
+      const custom = rolesOf(store).map((row) => {
+        const holderUserIds = [...holders]
+          .filter(([, roleId]) => roleId === row.id)
+          .map(([userId]) => userId);
+        return {
+          kind: "Custom",
+          id: row.id,
+          key: row.id,
+          name: row.name,
+          description: row.description,
+          baseRole: row.baseRole,
+          status: row.status,
+          addedActions: row.addedActions,
+          removedActions: row.removedActions,
+          memberCount: holderUserIds.length,
+          holderUserIds,
+        };
+      });
+      return ok({
+        roles: [...builtIn, ...custom],
+        customRolesEnabled: customRolesEnabled(store),
+      });
+    },
+  }),
+
+  defineMockOperation<
+    { workspaceId: string; userId: string },
+    { roleId?: string | null },
+    unknown
+  >({
+    id: "governance.roles.assign",
+    contract: { kind: "openapi", operationId: "Governance.Roles.Assign" },
+    method: "PUT",
+    route: "/workspaces/:workspaceId/members/:userId/custom-role",
+    async handle({ store, params, body }) {
+      if (!customRolesEnabled(store))
+        return problem(403, "Custom roles are part of the Enterprise plan.", {
+          errorCode: "plan.feature_not_enabled",
+        });
+      const role = rolesOf(store).find((r) => r.id === body?.roleId);
+      if (!role) return problem(404, "The role was not found.", {});
+      if (role.status !== "Active")
+        return ruleRefusal(
+          "Governance_Role_Archived",
+          "An archived role cannot be assigned.",
+        );
+      const member = store
+        .getWorkspaceMembers(params.workspaceId)
+        .find((m) => m.userId === params.userId);
+      if (!member) return problem(404, "The member was not found.", {});
+      if (member.role === "owner")
+        return ruleRefusal(
+          "Governance_Role_OwnerCannotHoldRole",
+          "A workspace Owner keeps the Owner role.",
+        );
+      holdersOf(store, params.workspaceId).set(params.userId, role.id);
+      return noContent();
+    },
+  }),
+
+  defineMockOperation<{ workspaceId: string; userId: string }, never, unknown>({
+    id: "governance.roles.remove",
+    contract: { kind: "openapi", operationId: "Governance.Roles.Remove" },
+    method: "DELETE",
+    route: "/workspaces/:workspaceId/members/:userId/custom-role",
+    async handle({ store, params }) {
+      holdersOf(store, params.workspaceId).delete(params.userId);
+      return noContent();
     },
   }),
 
