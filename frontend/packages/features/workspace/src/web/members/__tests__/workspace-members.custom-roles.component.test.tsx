@@ -15,6 +15,7 @@ import type {
   CustomRoleChoice,
   MemberCustomRoles,
 } from "../member-custom-role";
+import type { WorkspaceMember } from "../../../core/types/workspace";
 import { WorkspaceMembersSurface } from "../workspace-members-surface";
 
 beforeAll(() => {
@@ -46,6 +47,10 @@ function customRoles(
       lost: ["Create boards"],
     }),
     onChange: vi.fn(async () => null),
+    assignMany: vi.fn(
+      async (members: readonly WorkspaceMember[]) =>
+        new Map(members.map((m) => [m.userId, null] as const)),
+    ),
     ...overrides,
   };
 }
@@ -164,5 +169,100 @@ describe("custom roles on the Members page", () => {
     expect(screen.getByText(copy.customRoles.groupFrozen)).toBeTruthy();
     const option = screen.getByRole("option", { name: /Internal audit/ });
     expect(option.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  describe("giving one role to several people", () => {
+    function openBulk() {
+      fireEvent.click(
+        screen.getByRole("button", { name: copy.customRoles.bulk.open }),
+      );
+      return screen.getByRole("dialog");
+    }
+
+    it("dims the Owner and anyone who already holds the role, with the reason", () => {
+      renderWith(customRoles({ held: new Map([["u-grace", audit]]) }));
+      const dialog = openBulk();
+      const ada = within(dialog).getByRole("checkbox", {
+        name: "Ada Lovelace",
+      });
+      expect(ada.matches(":disabled")).toBe(true);
+      expect(dialog.textContent).toContain(copy.customRoles.bulk.ownerKeeps);
+      expect(
+        within(dialog)
+          .getByRole("checkbox", { name: "Grace Hopper" })
+          .matches(":disabled"),
+      ).toBe(true);
+      expect(dialog.textContent).toContain(copy.customRoles.bulk.alreadyHeld);
+      expect(
+        within(dialog)
+          .getByRole("button", { name: copy.customRoles.bulk.review })
+          .matches(":disabled"),
+      ).toBe(true);
+    });
+
+    it("warns about a demoted Admin, holds a Guest until the seat is confirmed, then reports each person", async () => {
+      const assignMany = vi.fn(
+        async () =>
+          new Map<string, "gone" | null>([
+            ["u-alan", null],
+            ["u-sam", "gone"],
+          ]),
+      );
+      renderWith(customRoles({ assignMany }));
+      let dialog = openBulk();
+      fireEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Alan Turing" }),
+      );
+      fireEvent.click(
+        within(dialog).getByRole("checkbox", { name: "Sam Okafor" }),
+      );
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name: copy.customRoles.bulk.review,
+        }),
+      );
+
+      dialog = screen.getByRole("dialog");
+      expect(
+        within(dialog).getByRole("listitem", { name: "Alan Turing" })
+          .textContent,
+      ).toContain(copy.customRoles.bulk.demoted);
+      const sam = within(dialog).getByRole("listitem", { name: "Sam Okafor" });
+      expect(sam.textContent).toContain(copy.customRoles.bulk.guestSeat);
+      const give = within(dialog).getByRole("button", {
+        name: "Give to 2 people",
+      });
+      expect(give.matches(":disabled")).toBe(true);
+      expect(dialog.textContent).toContain(
+        "Tick the confirmation for Sam Okafor to give the role.",
+      );
+
+      fireEvent.click(within(sam).getByRole("checkbox"));
+      expect(give.matches(":disabled")).toBe(false);
+      fireEvent.click(give);
+
+      const results = await screen.findByRole("dialog", {
+        name: "Results of giving “Internal audit”",
+      });
+      expect(assignMany).toHaveBeenCalledTimes(1);
+      expect(results.textContent).toContain("1 given · 1 not given");
+      expect(
+        within(results).getByRole("listitem", { name: "Alan Turing" })
+          .textContent,
+      ).toContain("Given. Down from Admin to Member.");
+      expect(
+        within(results).getByRole("listitem", { name: "Sam Okafor" })
+          .textContent,
+      ).toContain(
+        "Not given: this person is no longer in the workspace. Nothing changed for them.",
+      );
+    });
+
+    it("is not offered while custom roles are frozen", () => {
+      renderWith(customRoles({ frozen: true }));
+      expect(
+        screen.queryByRole("button", { name: copy.customRoles.bulk.open }),
+      ).toBeNull();
+    });
   });
 });

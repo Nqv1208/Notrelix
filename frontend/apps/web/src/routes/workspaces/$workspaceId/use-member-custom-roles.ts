@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import {
   assignFailureOf,
   grantChange,
+  type AssignFailure,
   type BuiltInRole,
   type WorkspaceCustomRole,
 } from "@notrelix/features-governance/core";
@@ -129,6 +130,22 @@ export function useMemberCustomRoles({
           gained: gained.map(words.action),
           lost: lost.map(words.action),
         };
+      },
+      assignMany: async (members, role) => {
+        const outcomes = new Map<string, AssignFailure | null>();
+        // One write per person, in order: a refusal for one never stops or undoes the others.
+        for (const member of members) {
+          try {
+            await change.mutateAsync({
+              userId: member.userId,
+              roleId: role.id,
+            });
+            outcomes.set(member.userId, null);
+          } catch (error) {
+            outcomes.set(member.userId, assignFailureOf(error));
+          }
+        }
+        return outcomes;
       },
       onChange: async (member, target) => {
         try {

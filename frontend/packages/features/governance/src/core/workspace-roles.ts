@@ -153,7 +153,7 @@ export function heldCustomRole(
 }
 
 export type AssignFailure =
-  "frozen" | "archived" | "no-seat" | "forbidden" | "failed";
+  "gone" | "frozen" | "archived" | "no-seat" | "forbidden" | "failed";
 
 interface Refusal {
   status?: number;
@@ -174,5 +174,7 @@ export function assignFailureOf(error: unknown): AssignFailure {
   if (codes.includes("Governance_Role_Archived")) return "archived";
   if (codes.includes("Governance_Role_NoSeat")) return "no-seat";
   if (refusal.status === 403) return "forbidden";
+  // The member left the workspace between the list and the write.
+  if (refusal.status === 404) return "gone";
   return "failed";
 }

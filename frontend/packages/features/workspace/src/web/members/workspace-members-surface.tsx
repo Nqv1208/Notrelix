@@ -79,6 +79,7 @@ import {
   type JobTitleOutcome,
 } from "./edit-job-title-dialog";
 import type { WorkspaceMembersCopy } from "./workspace-members.copy";
+import { CustomRoleBulkDialog } from "./member-custom-role-bulk";
 import {
   CUSTOM_VALUE_PREFIX,
   CustomRoleChangeDialog,
@@ -1026,6 +1027,7 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
   const [confirmation, setConfirmation] = React.useState<Confirmation | null>(
     null,
   );
+  const [bulkOpen, setBulkOpen] = React.useState(false);
   const [customRequest, setCustomRequest] =
     React.useState<CustomRoleRequest | null>(null);
   const filterId = React.useId();
@@ -1452,16 +1454,31 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
               : copy.descriptionLoading}
           </p>
         </div>
-        {invitations ? (
-          <Button
-            size="sm"
-            onClick={() => setInviteOpen(true)}
-            className="hover:bg-primary/90 max-md:h-touch"
-          >
-            <UserPlus aria-hidden="true" />
-            {copy.invite}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {props.customRoles &&
+          !props.customRoles.frozen &&
+          props.customRoles.choices.length > 0 &&
+          members.status === "ready" ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setBulkOpen(true)}
+              className="max-md:h-touch"
+            >
+              {copy.customRoles.bulk.open}
+            </Button>
+          ) : null}
+          {invitations ? (
+            <Button
+              size="sm"
+              onClick={() => setInviteOpen(true)}
+              className="hover:bg-primary/90 max-md:h-touch"
+            >
+              <UserPlus aria-hidden="true" />
+              {copy.invite}
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       {invitations ? (
@@ -1530,6 +1547,16 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
         results={props.inviteResults ?? null}
         onClose={props.onDismissInviteResults ?? (() => undefined)}
       />
+
+      {props.customRoles && bulkOpen ? (
+        <CustomRoleBulkDialog
+          copy={copy}
+          roles={props.customRoles}
+          members={memberList}
+          workspaceName={workspace}
+          onClose={() => setBulkOpen(false)}
+        />
+      ) : null}
 
       {props.customRoles ? (
         <CustomRoleChangeDialog
