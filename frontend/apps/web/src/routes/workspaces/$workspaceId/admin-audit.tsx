@@ -86,6 +86,7 @@ export function AccountAuditPage() {
         overview: `${base}/admin`,
         workspaces: `${base}/account/workspaces`,
         billing: `${base}/billing`,
+        roles: `${base}/admin/roles`,
       }}
       area={area}
       window={window}

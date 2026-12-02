@@ -79,6 +79,7 @@ export function AccountAdminPage() {
       links={{
         workspaces: `${base}/account/workspaces`,
         billing: `${base}/billing`,
+        roles: `${base}/admin/roles`,
         audit: `${base}/admin/audit`,
       }}
       formatDay={formatDay}

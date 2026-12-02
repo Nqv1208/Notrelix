@@ -135,6 +135,120 @@ export const en = {
     },
     inWorkspace: "in {{workspace}}",
   },
+  roles: {
+    title: "Roles and permissions",
+    intro:
+      "Roles are built once for the whole {{account}} account, then given out in each workspace. A custom role starts from a built-in role and adds or removes single actions.",
+    create: "Create role",
+    builtInHeading: "Built-in roles",
+    builtInNote: "Can't be changed",
+    customHeading: "Custom roles",
+    columns: {
+      role: "Role",
+      reach: "People · workspaces",
+      status: "Status",
+      kind: "Type",
+      base: "Based on",
+      diff: "Difference",
+    },
+    builtIn: {
+      Owner: {
+        name: "Owner",
+        body: "Full access, including deleting workspaces, API keys and billing.",
+      },
+      Admin: {
+        name: "Admin",
+        body: "Manages people, departments, integrations and automations.",
+      },
+      Member: {
+        name: "Member",
+        body: "Creates boards and docs, edits and assigns work on open boards.",
+      },
+      Guest: {
+        name: "Guest",
+        body: "Sees only what is shared with them, at most as an Editor.",
+      },
+    },
+    active: "In use",
+    archived: "Archived",
+    readOnly: "Built-in, read-only",
+    viewPermissions: "View permissions",
+    tabsLabel: "Custom roles by status",
+    tabActive: "In use",
+    tabArchived: "Archived",
+    added: "+{{count}} added",
+    removed: "−{{count}} removed",
+    people_one: "{{count}} person",
+    people_other: "{{count}} people",
+    nobody: "Nobody yet",
+    inWorkspaces_one: "in {{count}} workspace",
+    inWorkspaces_other: "in {{count}} workspaces",
+    roles_one: "{{count}} role",
+    roles_other: "{{count}} roles",
+    noteActive:
+      "A person has one role in each workspace. A custom role replaces their current role; ",
+    noteActiveStrong: "removing the custom role",
+    noteActiveEnd: " returns them to its base role.",
+    noteArchived:
+      "An archived role can't be given to anyone and grants nothing.",
+    emptyTitle: "No custom roles yet",
+    emptyBody:
+      "Use one when Admin or Member is too broad or too narrow. For example, someone who may read the audit log but not change any data.",
+    emptyViewBuiltIn: "View built-in role permissions",
+    emptyArchived: "No archived roles.",
+    sheetTitle: "{{role}} permissions",
+    sheetBuiltIn: "Built-in role · read-only · in {{workspaces}}",
+    sheetCustom: "Custom role · based on {{base}}",
+    sheetNote:
+      "“Set by the board” means the board or doc decides. This role starts at Editor on boards open to the whole workspace.",
+    cells: { allow: "Yes", deny: "No", level: "Set by the board" },
+    changedFromBase: "Changed from {{base}}",
+    close: "Close",
+    errorTitle: "Couldn't load the roles",
+    errorBody: "Check your connection and try again.",
+    retry: "Try again",
+    loading: "Loading roles",
+    plan: {
+      current: "Current plan: {{plan}}",
+      title: "Custom roles come with the Enterprise plan",
+      enterprise: "Enterprise plan",
+      body: "When Admin or Member is too broad or too narrow, build your own role from a built-in one and adjust each action.",
+      points: {
+        scope: {
+          strong: "Add or remove single actions",
+          rest: " across people, boards, items, docs, automation and the audit log.",
+        },
+        safe: {
+          strong: "Stay safe:",
+          rest: " a role never reaches a Private board by itself, a Deny rule still wins, and a Guest stays limited.",
+        },
+        assign: {
+          strong: "Give it to each person",
+          rest: " in each workspace and see what they gain or lose before you save.",
+        },
+      },
+      compare: "Compare plans",
+      footnote:
+        "The plan is set for the account by the operator. Only the billing manager can ask for an upgrade.",
+      examplesTitle: "Example roles",
+      example: "Example",
+      examples: {
+        audit: {
+          name: "Internal audit",
+          detail: "Based on Member · +2 −8",
+        },
+        staffing: {
+          name: "Staffing coordinator",
+          detail: "Based on Member · +2",
+        },
+        partner: {
+          name: "Partner guest",
+          detail: "Based on Guest · −3",
+        },
+      },
+      stillAvailable: "Built-in roles keep working on the {{plan}} plan.",
+    },
+  },
   forbidden: {
     title: "You do not have access to Account administration",
     body: "Only Account Owners and Admins can open it. Ask an Owner to give you a role, then open it again from Settings.",
@@ -282,6 +396,120 @@ export const vi: AccountAdminCopy = {
       Removed: "Gỡ {{role}} khỏi {{person}}",
     },
     inWorkspace: "ở {{workspace}}",
+  },
+  roles: {
+    title: "Vai trò và quyền",
+    intro:
+      "Vai trò xây một lần cho cả tài khoản {{account}}, rồi gán ở từng workspace. Vai trò tuỳ chỉnh xây từ một vai trò có sẵn, thêm hoặc gỡ từng hành động.",
+    create: "Tạo vai trò",
+    builtInHeading: "Vai trò có sẵn",
+    builtInNote: "Không sửa được",
+    customHeading: "Vai trò tuỳ chỉnh",
+    columns: {
+      role: "Vai trò",
+      reach: "Người · workspace",
+      status: "Trạng thái",
+      kind: "Kiểu",
+      base: "Dựa trên",
+      diff: "Khác biệt",
+    },
+    builtIn: {
+      Owner: {
+        name: "Chủ sở hữu",
+        body: "Toàn quyền, gồm xoá workspace, khoá API và thanh toán.",
+      },
+      Admin: {
+        name: "Quản trị",
+        body: "Quản lý người, phòng ban, tích hợp và tự động hoá.",
+      },
+      Member: {
+        name: "Thành viên",
+        body: "Tạo board và tài liệu, sửa và giao việc ở board mở.",
+      },
+      Guest: {
+        name: "Khách",
+        body: "Chỉ thấy phần được chia sẻ cho họ, tối đa mức Biên tập.",
+      },
+    },
+    active: "Đang dùng",
+    archived: "Đã lưu trữ",
+    readOnly: "Có sẵn, chỉ đọc",
+    viewPermissions: "Xem quyền",
+    tabsLabel: "Vai trò tuỳ chỉnh theo trạng thái",
+    tabActive: "Đang dùng",
+    tabArchived: "Đã lưu trữ",
+    added: "+{{count}} thêm",
+    removed: "-{{count}} gỡ",
+    people_one: "{{count}} người",
+    people_other: "{{count}} người",
+    nobody: "Chưa có ai",
+    inWorkspaces_one: "ở {{count}} workspace",
+    inWorkspaces_other: "ở {{count}} workspace",
+    roles_one: "{{count}} vai trò",
+    roles_other: "{{count}} vai trò",
+    noteActive:
+      "Một người có một vai trò trong mỗi workspace. Vai trò tuỳ chỉnh thay vai trò hiện tại; ",
+    noteActiveStrong: "bỏ vai trò tuỳ chỉnh",
+    noteActiveEnd: " thì người đó về vai trò gốc của nó.",
+    noteArchived:
+      "Vai trò đã lưu trữ không gán được cho ai và không cho quyền nào.",
+    emptyTitle: "Chưa có vai trò tuỳ chỉnh",
+    emptyBody:
+      "Dùng khi Quản trị hoặc Thành viên là quá rộng hoặc quá hẹp. Ví dụ, một người chỉ được xem nhật ký kiểm toán mà không sửa được dữ liệu.",
+    emptyViewBuiltIn: "Xem quyền của vai trò có sẵn",
+    emptyArchived: "Chưa lưu trữ vai trò nào.",
+    sheetTitle: "Quyền của {{role}}",
+    sheetBuiltIn: "Vai trò có sẵn · chỉ đọc · {{workspaces}}",
+    sheetCustom: "Vai trò tuỳ chỉnh · dựa trên {{base}}",
+    sheetNote:
+      "“Theo quyền board” nghĩa là board hoặc tài liệu đó quyết định. Vai trò này chỉ khởi đầu ở mức Biên tập trên board mở cho cả workspace.",
+    cells: { allow: "Có", deny: "Không", level: "Theo quyền board" },
+    changedFromBase: "Khác {{base}}",
+    close: "Đóng",
+    errorTitle: "Không tải được danh sách vai trò",
+    errorBody: "Kiểm tra kết nối rồi thử lại.",
+    retry: "Thử lại",
+    loading: "Đang tải vai trò",
+    plan: {
+      current: "Gói hiện tại: {{plan}}",
+      title: "Vai trò tuỳ chỉnh có ở gói Enterprise",
+      enterprise: "Gói Enterprise",
+      body: "Khi Quản trị hoặc Thành viên quá rộng hay quá hẹp, bạn xây vai trò riêng từ một vai trò có sẵn và chỉnh từng hành động.",
+      points: {
+        scope: {
+          strong: "Thêm hoặc gỡ từng hành động",
+          rest: " trong các nhóm: người, board, việc, tài liệu, tự động hoá, nhật ký kiểm toán…",
+        },
+        safe: {
+          strong: "Giữ an toàn:",
+          rest: " không tự tới board Riêng tư, quy tắc Từ chối vẫn thắng, Khách vẫn bị giới hạn.",
+        },
+        assign: {
+          strong: "Gán cho từng người",
+          rest: " và xem trước họ được gì, mất gì trước khi lưu.",
+        },
+      },
+      compare: "So sánh các gói",
+      footnote:
+        "Gói do nhà vận hành đặt cho tài khoản. Chỉ người quản lý thanh toán liên hệ nâng gói.",
+      examplesTitle: "Ví dụ vai trò",
+      example: "Mẫu",
+      examples: {
+        audit: {
+          name: "Kiểm toán nội bộ",
+          detail: "Dựa trên Thành viên · +2 -8",
+        },
+        staffing: {
+          name: "Điều phối nhân sự",
+          detail: "Dựa trên Thành viên · +2",
+        },
+        partner: {
+          name: "Khách đối tác",
+          detail: "Dựa trên Khách · -3",
+        },
+      },
+      stillAvailable: "Vai trò có sẵn vẫn dùng được ở gói {{plan}}.",
+    },
   },
   forbidden: {
     title: "Bạn không có quyền vào Quản trị tài khoản",

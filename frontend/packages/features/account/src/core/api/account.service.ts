@@ -8,6 +8,12 @@ import {
   type SsoProviderSaved,
   type SsoSettings,
 } from "../sso";
+import {
+  parseCustomRoles,
+  parsePermissionCatalog,
+  type CustomRole,
+  type PermissionCatalogAction,
+} from "../roles";
 import type {
   AccountApiTokenRevokedReason,
   AccountLeaveFailure,
@@ -131,6 +137,7 @@ export interface AccountEndpoints {
     current: string;
     roles: string;
     roleActivity: string;
+    permissionCatalog: string;
     audit: string;
     securityPolicy: string;
     mfaPolicy: string;
@@ -1201,6 +1208,25 @@ export function createAccountService(
           : Promise.resolve(null),
       ]);
       return mergeAuditPage(at, account, role, AUDIT_PAGE);
+    },
+
+    /** The Account's custom roles, active and archived. Owner or Admin only: anyone else answers 403. */
+    async getCustomRoles(): Promise<CustomRole[]> {
+      return parseCustomRoles(
+        await api.get<unknown>(endpoints.accounts.roles, {
+          ...PAGE_QUIET,
+          headers: await accountHeader(),
+        }),
+      );
+    },
+
+    async getPermissionCatalog(): Promise<PermissionCatalogAction[]> {
+      return parsePermissionCatalog(
+        await api.get<unknown>(
+          endpoints.accounts.permissionCatalog,
+          PAGE_QUIET,
+        ),
+      );
     },
 
     /** The Account's single sign-on setup. Owner only: anyone else answers 403. The secret is never in the answer. */
