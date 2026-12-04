@@ -9,6 +9,9 @@ use crate::{
             NotrelixApiContractsIdentityAuthSessionResponse as SessionWire,
             NotrelixApiEndpointsIdentityAuthCommandsCompleteMfaChallengeRequest as MfaBody,
             NotrelixApiEndpointsIdentityAuthCommandsLoginRequest as LoginBody,
+            NotrelixApiEndpointsIdentityAuthCommandsNativeExchangeRequest as ExchangeBody,
+            NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest as StartBody,
+            NotrelixApiEndpointsIdentityAuthCommandsStartSsoSignInRequest as SsoStartBody,
             NotrelixApiEndpointsIdentityAuthQueriesIdentifySignInRequest as IdentifyBody,
         },
     },
@@ -17,7 +20,6 @@ use crate::{
     session::Tokens,
     vault::{FirstLaunch, Vault},
 };
-use progenitor_client::ClientInfo;
 use std::{future::Future, sync::Arc};
 use tokio::runtime::Handle;
 use uuid::Uuid;
@@ -40,8 +42,20 @@ pub enum SignInMethod {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NativeStart {
     pub url: String,
-    /// `None` until the backend sends one.
-    pub flow_id: Option<String>,
+    pub flow_id: String,
+}
+
+/// A start with no address or no flow id is not a start: nothing could be opened or answered.
+fn native_start(url: Option<String>, flow_id: Option<String>) -> Result<NativeStart, ApiError> {
+    match (
+        url.filter(|u| !u.is_empty()),
+        flow_id.filter(|f| !f.is_empty()),
+    ) {
+        (Some(url), Some(flow_id)) => Ok(NativeStart { url, flow_id }),
+        _ => Err(ApiError::unexpected(
+            "the sign-in start answered no address or flow id",
+        )),
+    }
 }
 
 /// The social providers a person can sign in with.
@@ -212,92 +226,73 @@ impl Api {
         .await
     }
 
-    /// Starts a social sign-in and answers the address the system browser opens. The app asks for it with a POST that
-    /// names the app (`X-Notrelix-Client: desktop`), so a plain link can never start a native flow. The person lands
-    /// on a Notrelix confirmation page, then the provider, then back at `notrelix://auth/callback?code=...`.
-    // shortcut: not in the generated client yet (the backend lane's OpenAPI change adds the native start); the call
-    // is hand-written. Switch to the generated method once the spec has it.
+    /// Starts a social sign-in and answers the Notrelix confirmation page the system browser opens, and the flow id
+    /// the callback must carry back. The app asks with a POST that names the app (`X-Notrelix-Client: desktop`, which
+    /// the HTTP client sends), so a plain link can never start a native flow.
     pub async fn start_provider(
         &self,
         provider: Provider,
         challenge: &str,
     ) -> Result<NativeStart, ApiError> {
-        let path = format!("/api/v1/auth/oauth/{}/start", provider.slug());
-        let body = serde_json::json!({ "codeChallenge": challenge, "returnUri": RETURN_URI });
-        self.native_start(path, body).await
-    }
-
-    /// Starts the company sign-in for `email` and answers the address the system browser opens.
-    // shortcut: the generated client predates the native fields of `POST /auth/sso/start` (codeChallenge,
-    // returnUri); this posts the body by hand. Switch to the generated method once the OpenAPI document has them.
-    pub async fn start_sso(&self, email: &str, challenge: &str) -> Result<NativeStart, ApiError> {
-        let body = serde_json::json!({ "email": email, "codeChallenge": challenge, "returnUri": RETURN_URI });
-        self.native_start("/api/v1/auth/sso/start".to_owned(), body)
-            .await
-    }
-
-    /// The POST both native starts share: the answer is `{authorizeUrl}`.
-    async fn native_start(
-        &self,
-        path: String,
-        body: serde_json::Value,
-    ) -> Result<NativeStart, ApiError> {
-        let http = self.client.client().clone();
-        let url = format!("{}{path}", self.client.baseurl().trim_end_matches('/'));
+        let client = self.client.clone();
+        let body = StartBody {
+            code_challenge: Some(challenge.to_owned()),
+            return_uri: Some(RETURN_URI.to_owned()),
+        };
+        let slug = provider.slug();
         self.run(async move {
-            let response = http
-                .post(url)
-                .header("api-version", crate::API_VERSION)
-                .json(&body)
-                .send()
-                .await?;
-            if !response.status().is_success() {
-                return Err(ApiError::from_response(response).await);
-            }
-            let answer: serde_json::Value = response.json().await?;
-            // `authorizationUrl` is what the company start answered before the native contract settled.
-            let url = ["authorizeUrl", "authorizationUrl"]
-                .iter()
-                .find_map(|field| answer[*field].as_str())
-                .filter(|u| !u.is_empty())
-                .map(str::to_owned)
-                .ok_or_else(|| ApiError::unexpected("the sign-in start answered no address"))?;
-            let flow_id = answer["flowId"]
-                .as_str()
-                .filter(|f| !f.is_empty())
-                .map(str::to_owned);
-            Ok(NativeStart { url, flow_id })
+            let answer = settle(
+                client
+                    .identity_auth_o_auth_native_start()
+                    .provider(slug)
+                    .body(body)
+                    .send()
+                    .await,
+            )
+            .await?;
+            native_start(answer.authorize_url, answer.flow_id)
+        })
+        .await
+    }
+
+    /// Starts the company sign-in for `email`; the answer is the same as a provider's.
+    pub async fn start_sso(&self, email: &str, challenge: &str) -> Result<NativeStart, ApiError> {
+        let client = self.client.clone();
+        let body = SsoStartBody {
+            email: Some(email.to_owned()),
+            code_challenge: Some(challenge.to_owned()),
+            return_uri: Some(RETURN_URI.to_owned()),
+            return_url: None,
+        };
+        self.run(async move {
+            let answer = settle(client.identity_auth_sso_start().body(body).send().await).await?;
+            native_start(answer.authorize_url, answer.flow_id)
         })
         .await
     }
 
     /// Trades the one-time code the browser brought back, and the PKCE verifier of the flow it belongs to, for the
     /// session. The answer is the same as a password sign-in's: tokens, or a second step.
-    // shortcut: `POST /auth/native/exchange` is not in the OpenAPI document yet (the backend lane adds it), so this
-    // is a hand-written call. Switch to the generated method once the spec has it.
     pub async fn exchange(
         &self,
         code: &Secret,
         verifier: &Secret,
     ) -> Result<LoginOutcome, ApiError> {
-        let http = self.client.client().clone();
-        let url = format!(
-            "{}/api/v1/auth/native/exchange",
-            self.client.baseurl().trim_end_matches('/')
-        );
-        let body = serde_json::json!({ "code": code.expose(), "codeVerifier": verifier.expose() });
+        let client = self.client.clone();
         let session = self.session.clone();
+        let body = ExchangeBody {
+            code: Some(code.expose().to_owned()),
+            code_verifier: Some(verifier.expose().to_owned()),
+        };
         self.run(async move {
-            let response = http
-                .post(url)
-                .header("api-version", crate::API_VERSION)
-                .json(&body)
-                .send()
-                .await?;
-            if !response.status().is_success() {
-                return Err(ApiError::from_response(response).await);
-            }
-            let wire: SessionWire = response.json().await?;
+            let wire = settle(
+                client
+                    .identity_auth_native_exchange()
+                    .body(body)
+                    .send()
+                    .await,
+            )
+            .await?;
             finish(&session, wire).await
         })
         .await

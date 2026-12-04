@@ -21,6 +21,7 @@ pub const EMAIL_PROVIDER_EMAIL_IN_USE: &str = "Đã có tài khoản dùng email
 pub const EMAIL_PROVIDER_EMAIL_UNVERIFIED: &str = "Nhà cung cấp chưa xác minh email đó nên chưa tạo được tài khoản. Hãy xác minh ở đó, hoặc dùng email và mật khẩu.";
 pub const EMAIL_PROVIDER_EXPIRED: &str = "Lần đăng nhập đó đã quá lâu hoặc đã được dùng. Hãy bắt đầu lại, hoặc dùng email và mật khẩu.";
 pub const EMAIL_PROVIDER_FAILED: &str = "Đăng nhập bằng nhà cung cấp chưa được. Thử lại, hoặc dùng email và mật khẩu.";
+pub const EMAIL_PROVIDER_NOT_LINKED: &str = "Tài khoản Microsoft đó chưa được liên kết với tài khoản Notrelix. Hãy đăng nhập bằng cách khác, rồi liên kết trong trang Bảo mật của tài khoản.";
 pub const EMAIL_PROVIDER_UNAVAILABLE: &str = "Hiện chưa đăng nhập được bằng nhà cung cấp này. Hãy dùng email và mật khẩu.";
 pub const EMAIL_REDIRECTING: &str = "Đang chuyển đến {{provider}}…";
 pub const EMAIL_SESSION_ENDED: &str = "Phiên của bạn đã kết thúc nên bạn đã bị đăng xuất. Hãy đăng nhập lại để tiếp tục.";
@@ -88,6 +89,7 @@ pub fn provider_error(code: &str) -> Option<&'static str> {
         "identity.oauth.denied" => EMAIL_PROVIDER_DENIED,
         "identity.oauth.email-in-use" => EMAIL_PROVIDER_EMAIL_IN_USE,
         "identity.oauth.email-unverified" => EMAIL_PROVIDER_EMAIL_UNVERIFIED,
+        "identity.oauth.not-linked" => EMAIL_PROVIDER_NOT_LINKED,
         "identity.oauth.sso-required" => EMAIL_SSO_REQUIRED_SOCIAL,
         "identity.sso.state-invalid" => EMAIL_SSO_STATE,
         "identity.sso.denied" => EMAIL_SSO_DENIED,

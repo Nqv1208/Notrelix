@@ -33,11 +33,11 @@ impl Default for Scripted {
             login: Ok(LoginOutcome::SignedIn),
             start_provider: Ok(NativeStart {
                 url: "https://idp.example.test/provider".to_owned(),
-                flow_id: Some(FLOW_ID.to_owned()),
+                flow_id: FLOW_ID.to_owned(),
             }),
             start_sso: Ok(NativeStart {
                 url: "https://idp.example.test/authorize".to_owned(),
-                flow_id: Some(FLOW_ID.to_owned()),
+                flow_id: FLOW_ID.to_owned(),
             }),
             exchange: Ok(LoginOutcome::SignedIn),
             verify_mfa: Ok(LoginOutcome::SignedIn),

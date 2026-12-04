@@ -203,6 +203,10 @@ impl Failure {
         {
             return Self::Browser(line);
         }
+        // The app's own start was refused (`identity.native.invalid-request`): a bug, not something to retry.
+        if matches!(during, Step::Sso | Step::Email) && code.starts_with("identity.native.") {
+            return Self::Server;
+        }
         match during {
             Step::Mfa if throttled => Self::CodeLocked(error.retry_after),
             Step::Mfa if code == catalog::codes::ACCOUNT_INACTIVE => Self::CodeInactive,
@@ -239,8 +243,8 @@ fn callback_line(code: &str, via: Option<Via>) -> &'static str {
     if let Some(line) = catalog::provider_error(code) {
         return line;
     }
-    if code == copy::native_codes::OAUTH_NOT_LINKED {
-        return copy::PROVIDER_NOT_LINKED;
+    if code == copy::native_codes::CANCELLED {
+        return copy::CANCELLED;
     }
     match via {
         Some(Via::Company) => catalog::EMAIL_SSO_FAILED,
@@ -819,7 +823,7 @@ impl SignInView {
             this.update_in(cx, |this, window, cx| {
                 match answer {
                     Ok(NativeStart { url, flow_id }) => {
-                        let flow = this.handoff.begin_with_flow(pkce, flow_id);
+                        let flow = this.handoff.begin_with(pkce, flow_id);
                         this.backend.open_url(&url, cx);
                         this.form.started(via, Ok(()));
                         this.arm_timeout(flow.id, window, cx);
@@ -1777,7 +1781,11 @@ mod tests {
                 "identity.sso.not-provisioned",
                 catalog::EMAIL_SSO_NOT_PROVISIONED,
             ),
-            ("identity.oauth.not-linked", copy::PROVIDER_NOT_LINKED),
+            (
+                "identity.oauth.not-linked",
+                catalog::EMAIL_PROVIDER_NOT_LINKED,
+            ),
+            ("identity.native.cancelled", copy::CANCELLED),
             // A code nobody knows reads as a plain failure, never as the code.
             ("identity.oauth.failed", catalog::EMAIL_PROVIDER_FAILED),
             ("whatever.else", catalog::EMAIL_PROVIDER_FAILED),

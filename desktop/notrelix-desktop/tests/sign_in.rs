@@ -11,8 +11,7 @@ use notrelix_desktop::{
     sign_in::{Failure, SignInView, Step, Via},
 };
 use nx_api::{
-    ApiError, ErrorKind, LoginOutcome, NativeStart, Provider, Secret, SignInMethod,
-    native_flow::FLOW_TIMEOUT,
+    ApiError, ErrorKind, LoginOutcome, Provider, Secret, SignInMethod, native_flow::FLOW_TIMEOUT,
 };
 use std::rc::Rc;
 
@@ -630,7 +629,11 @@ fn a_provider_error_shows_the_web_wording_and_returns_to_the_email(cx: &mut Test
             "identity.oauth.email-in-use",
             catalog::EMAIL_PROVIDER_EMAIL_IN_USE,
         ),
-        ("identity.oauth.not-linked", copy::PROVIDER_NOT_LINKED),
+        (
+            "identity.oauth.not-linked",
+            catalog::EMAIL_PROVIDER_NOT_LINKED,
+        ),
+        ("identity.native.cancelled", copy::CANCELLED),
         ("identity.oauth.failed", catalog::EMAIL_PROVIDER_FAILED),
     ] {
         let (handle, view, spy) = waiting_for_github(cx, Scripted::default());
@@ -1054,24 +1057,5 @@ fn a_callback_that_names_another_flow_changes_nothing_and_the_real_one_still_wor
     assert_eq!(count(&spy, "exchange"), 0);
     assert!(!has_alert(cx, handle, catalog::EMAIL_PROVIDER_DENIED));
     deliver(cx, handle, &view, &callback_with_code());
-    assert_eq!(count(&spy, "exchange"), 1);
-}
-
-#[gpui_kit::test]
-fn a_start_that_answers_no_flow_id_takes_a_callback_without_one(cx: &mut TestAppContext) {
-    let backend = Scripted {
-        start_provider: Ok(NativeStart {
-            url: "https://idp.example.test/provider".to_owned(),
-            flow_id: None,
-        }),
-        ..Scripted::default()
-    };
-    let (handle, view, spy) = waiting_for_github(cx, backend);
-    deliver(
-        cx,
-        handle,
-        &view,
-        &format!("notrelix://auth/callback?code={CODE}"),
-    );
     assert_eq!(count(&spy, "exchange"), 1);
 }

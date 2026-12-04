@@ -50,6 +50,73 @@ fn pump(cx: &mut HeadlessAppContext, mut done: impl FnMut(&mut HeadlessAppContex
     std::process::exit(2);
 }
 
+/// `native-cancel`: the real `Api` starts a GitHub sign-in on the dev backend, the confirmation page is fetched and
+/// "Huỷ" is pressed over HTTP (a browser would do the same), and the redirect it answers is fed to the pending flow.
+/// No provider is contacted: the real GitHub consent needs a person.
+fn native_cancel(api: &Api, runtime: &Runtime) {
+    use nx_api::{
+        Provider,
+        native_flow::{Handoff, Pkce},
+    };
+    let pkce = Pkce::generate().expect("pkce");
+    let started = runtime
+        .handle()
+        .block_on(api.start_provider(Provider::GitHub, pkce.challenge()))
+        .expect("start");
+    println!(
+        "start: authorizeUrl={} flowId={}",
+        started.url, started.flow_id
+    );
+    let mut handoff = Handoff::default();
+    handoff.begin_with(pkce, started.flow_id.clone());
+    let location = runtime.handle().block_on(async {
+        let http = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .expect("http");
+        let page = http.get(&started.url).send().await.expect("page");
+        let cookie = page
+            .headers()
+            .get("set-cookie")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.split(';').next())
+            .expect("cookie")
+            .to_owned();
+        let html = page.text().await.expect("html");
+        println!(
+            "confirmation page shows the Notrelix question: {}",
+            html.contains("Đăng nhập vào ứng dụng Notrelix trên máy tính này?")
+        );
+        let confirm = html
+            .split("name=\"confirm\" value=\"")
+            .nth(1)
+            .and_then(|r| r.split('"').next())
+            .expect("confirm")
+            .to_owned();
+        let cancel = format!("{}/cancel", started.url);
+        let answer = http
+            .post(cancel)
+            .header("cookie", cookie)
+            .header("content-type", "application/x-www-form-urlencoded")
+            .body(format!("confirm={confirm}"))
+            .send()
+            .await
+            .expect("cancel");
+        answer
+            .headers()
+            .get("location")
+            .and_then(|v| v.to_str().ok())
+            .expect("redirect")
+            .to_owned()
+    });
+    println!("Huỷ redirects to {location}");
+    println!(
+        "accepted by the pending flow: {:?}",
+        handoff.accept(&location)
+    );
+    println!("a second time: {:?}", handoff.accept(&location));
+}
+
 fn main() {
     let step = std::env::args().nth(1).unwrap_or_default();
     let shot = std::env::args().nth(2);
@@ -69,6 +136,10 @@ fn main() {
     )
     .expect("api");
 
+    if step == "native-cancel" {
+        native_cancel(&api, &runtime);
+        return;
+    }
     let mut cx = HeadlessAppContext::with_platform(
         current_platform(true).text_system(),
         Arc::new(nx_ui::NxAssets),

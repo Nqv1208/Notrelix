@@ -8,10 +8,9 @@
 //! - the verifier is a [`Secret`]: it is never formatted, logged or put in an error.
 //!
 //! The start answers a `flowId` and the callback carries it back as `&flow=<flowId>` (on a code and on an error). A
-//! callback whose flow id is not the pending flow's is ignored and the flow stays pending. Until the backend sends the
-//! id, a flow started without one accepts a callback without one (`shortcut: the id is optional while the backend
-//! lane lands, make it required once the start always answers it`). A code that is not ours also fails at the
-//! exchange: the server only redeems a code for the verifier of the challenge the flow started with.
+//! callback whose flow id is not the pending flow's is ignored and the flow stays pending. A callback with no flow
+//! id (or without one) is ignored too. A code that is not ours also fails at the exchange: the server only redeems a
+//! code for the verifier of the challenge the flow started with.
 use crate::{ApiError, Secret};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use sha2::{Digest, Sha256};
@@ -138,7 +137,7 @@ struct Flow {
     id: u64,
     pkce: Pkce,
     /// What the backend's start answered; the callback must carry it back.
-    flow_id: Option<String>,
+    flow_id: String,
 }
 
 /// What `begin` hands the caller to start the browser with.
@@ -172,18 +171,9 @@ impl fmt::Debug for Handoff {
 }
 
 impl Handoff {
-    /// Starts a flow. A flow already pending is dropped: only the newest one can be answered.
-    pub fn begin(&mut self) -> Result<Started, ApiError> {
-        let pkce = Pkce::generate()?;
-        Ok(self.begin_with(pkce))
-    }
-
-    pub fn begin_with(&mut self, pkce: Pkce) -> Started {
-        self.begin_with_flow(pkce, None)
-    }
-
-    /// Starts a flow the backend named `flow_id`: only a callback that names it is accepted.
-    pub fn begin_with_flow(&mut self, pkce: Pkce, flow_id: Option<String>) -> Started {
+    /// Starts a flow the backend named `flow_id`: only a callback that names it is accepted. A flow already pending
+    /// is dropped: only the newest one can be answered.
+    pub fn begin_with(&mut self, pkce: Pkce, flow_id: String) -> Started {
         self.issued += 1;
         let started = Started {
             id: self.issued,
@@ -220,7 +210,7 @@ impl Handoff {
     pub fn accept(&mut self, url: &str) -> Option<Accepted> {
         let pending = self.pending.as_ref()?;
         let Parsed { callback, flow } = parse_callback(url)?;
-        if pending.flow_id.is_some() && pending.flow_id != flow {
+        if flow.as_deref() != Some(pending.flow_id.as_str()) {
             return None;
         }
         let flow = self.pending.take()?;
@@ -241,9 +231,19 @@ mod tests {
     // RFC 7636, appendix B.
     const RFC_VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     const RFC_CHALLENGE: &str = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+    const FLOW: &str = "flow-1";
     const CODE: &str = "k3Jd9sLq0xVbN7aT2uYwEoPz5mCrHg1iFhXtQ4yBeKs";
 
+    /// A callback for the pending flow of `pending()`, unless the query names a flow of its own.
     fn callback(query: &str) -> String {
+        if query.contains("flow=") {
+            bare(query)
+        } else {
+            bare(&format!("{query}&flow={FLOW}"))
+        }
+    }
+
+    fn bare(query: &str) -> String {
         format!("notrelix://auth/callback?{query}")
     }
 
@@ -253,7 +253,7 @@ mod tests {
 
     fn pending() -> Handoff {
         let mut handoff = Handoff::default();
-        handoff.begin_with(Pkce::from_verifier(RFC_VERIFIER));
+        handoff.begin_with(Pkce::from_verifier(RFC_VERIFIER), FLOW.to_owned());
         handoff
     }
 
@@ -283,7 +283,7 @@ mod tests {
         let shown = format!("{pkce:?}");
         assert!(!shown.contains(RFC_VERIFIER));
         assert!(shown.contains("redacted"));
-        handoff.begin_with(pkce);
+        handoff.begin_with(pkce, FLOW.to_owned());
         assert!(!format!("{handoff:?}").contains(RFC_VERIFIER));
         let accepted = handoff.accept(&callback(&format!("code={CODE}")));
         let shown = format!("{accepted:?}");
@@ -377,7 +377,7 @@ mod tests {
     #[test]
     fn a_link_that_is_not_a_callback_leaves_the_flow_pending() {
         let mut handoff = pending();
-        assert_eq!(handoff.accept("notrelix://auth/callback?junk=1"), None);
+        assert_eq!(handoff.accept(&bare("junk=1")), None);
         assert_eq!(handoff.accept("notrelix://board/123"), None);
         assert!(handoff.is_pending(), "the real callback can still arrive");
     }
@@ -392,8 +392,9 @@ mod tests {
     #[test]
     fn a_new_flow_replaces_the_old_one_and_only_its_own_timeout_ends_it() {
         let mut handoff = Handoff::default();
-        let first = handoff.begin_with(Pkce::from_verifier(RFC_VERIFIER));
-        let second = handoff.begin_with(Pkce::from_verifier("another-verifier"));
+        let first = handoff.begin_with(Pkce::from_verifier(RFC_VERIFIER), FLOW.to_owned());
+        let second =
+            handoff.begin_with(Pkce::from_verifier("another-verifier"), "flow-2".to_owned());
         assert_ne!(first.id, second.id);
         assert!(!handoff.expire(first.id), "the first flow's timer is stale");
         assert!(handoff.is_pending());
@@ -407,12 +408,6 @@ mod tests {
         assert_eq!(FLOW_TIMEOUT, Duration::from_secs(600));
     }
 
-    fn named(flow_id: &str) -> Handoff {
-        let mut handoff = Handoff::default();
-        handoff.begin_with_flow(Pkce::from_verifier(RFC_VERIFIER), Some(flow_id.to_owned()));
-        handoff
-    }
-
     #[test]
     fn a_callback_names_its_flow_on_a_code_and_on_an_error() {
         let parsed = parse_callback(&callback(&format!("code={CODE}&flow=f-1_A"))).expect("parsed");
@@ -421,14 +416,14 @@ mod tests {
             parse_callback(&callback("error=identity.oauth.denied&flow=f-1_A")).expect("parsed");
         assert_eq!(parsed.flow.as_deref(), Some("f-1_A"));
         assert_eq!(
-            parse_callback(&callback(&format!("code={CODE}")))
+            parse_callback(&bare(&format!("code={CODE}")))
                 .expect("parsed")
                 .flow,
             None
         );
         for bad in ["flow=", "flow=a%20b", "flow=a.b"] {
             assert_eq!(
-                parse_callback(&callback(&format!("code={CODE}&{bad}"))),
+                parse_callback(&bare(&format!("code={CODE}&{bad}"))),
                 None,
                 "{bad}"
             );
@@ -437,14 +432,14 @@ mod tests {
 
     #[test]
     fn a_callback_for_another_flow_is_ignored_and_the_flow_stays_pending() {
-        let mut handoff = named("flow-1");
+        let mut handoff = pending();
         for other in [
             format!("code={CODE}&flow=flow-2"),
             format!("code={CODE}"),
             "error=identity.oauth.denied&flow=flow-2".to_owned(),
             "error=identity.oauth.denied".to_owned(),
         ] {
-            assert_eq!(handoff.accept(&callback(&other)), None, "{other}");
+            assert_eq!(handoff.accept(&bare(&other)), None, "{other}");
             assert!(handoff.is_pending(), "{other}");
         }
         assert!(matches!(
@@ -456,7 +451,7 @@ mod tests {
 
     #[test]
     fn an_error_for_the_pending_flow_is_accepted_once() {
-        let mut handoff = named("flow-1");
+        let mut handoff = pending();
         assert_eq!(
             handoff.accept(&callback("error=identity.oauth.denied&flow=flow-1")),
             Some(Accepted::Failed("identity.oauth.denied".to_owned()))
@@ -465,14 +460,5 @@ mod tests {
             handoff.accept(&callback("error=identity.oauth.denied&flow=flow-1")),
             None
         );
-    }
-
-    #[test]
-    fn a_flow_started_without_an_id_still_takes_a_callback_without_one() {
-        let mut handoff = pending();
-        assert!(matches!(
-            handoff.accept(&callback(&format!("code={CODE}"))),
-            Some(Accepted::Exchange { .. })
-        ));
     }
 }

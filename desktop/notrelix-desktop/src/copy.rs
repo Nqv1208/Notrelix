@@ -5,7 +5,8 @@
 //! - the Sign-In board's own wording where it differs from the web page (title, subtitle, the SSO button);
 //! - the Microsoft button (the web catalog has Google and GitHub only);
 //! - the browser hand-off screen, which the web does not have (it navigates away instead of waiting);
-//! - the lines for failures the web does not draw (confirm the email, server error, enrolment is a web job);
+//! - the lines for failures the web does not draw (confirm the email, server error, enrolment is a web job, the
+//!   person cancelling on the confirmation page);
 //! - the placeholder signed-in screen and the app menu.
 //!
 //! The API answers errors in English (`detail`) with a stable `errorCode`, so the wording shown to people is keyed by
@@ -32,7 +33,7 @@ pub const EMAIL_UNCONFIRMED: &str = "Hãy xác nhận email trước, rồi đă
 pub const ENROLL_REQUIRED: &str =
     "Tài khoản yêu cầu xác minh hai bước. Hãy thiết lập trên web, rồi quay lại.";
 pub const SERVER: &str = "Có lỗi ở máy chủ. Thử lại sau ít phút.";
-pub const PROVIDER_NOT_LINKED: &str = "Tài khoản Microsoft này chưa liên kết với tài khoản Notrelix nào. Hãy đăng nhập bằng email và mật khẩu, rồi liên kết trong trang Bảo mật.";
+pub const CANCELLED: &str = "Bạn đã huỷ đăng nhập. Hãy bắt đầu lại khi sẵn sàng.";
 
 pub const MENU_SIGN_OUT: &str = "Đăng xuất";
 pub const MENU_QUIT: &str = "Thoát Notrelix";
@@ -44,8 +45,8 @@ pub const RETRY: &str = "Thử lại";
 pub mod native_codes {
     /// The code is unknown, already used or older than its minute.
     pub const CODE_INVALID: &str = "identity.native.code-invalid";
-    /// Microsoft cannot create accounts and this identity is not linked to one.
-    pub const OAUTH_NOT_LINKED: &str = "identity.oauth.not-linked";
+    /// The person chose "Huỷ" on the Notrelix confirmation page.
+    pub const CANCELLED: &str = "identity.native.cancelled";
 }
 
 /// Fills `{{name}}` placeholders of a catalog line.

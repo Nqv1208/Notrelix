@@ -90,7 +90,7 @@ async fn the_provider_start_is_a_post_by_the_app_and_answers_the_address_to_open
             .await
             .expect("started");
         assert_eq!(url.url, format!("https://api.example.test/confirm/{slug}"));
-        assert_eq!(url.flow_id, Some(format!("flow-{slug}")));
+        assert_eq!(url.flow_id, format!("flow-{slug}"));
     }
 }
 
@@ -136,7 +136,7 @@ async fn the_company_start_posts_the_challenge_and_answers_the_provider_address(
         })))
         .respond_with(
             ResponseTemplate::new(200).set_body_json(
-                json!({ "authorizeUrl": "https://idp.example.test/authorize?state=s" }),
+                json!({ "authorizeUrl": "https://idp.example.test/authorize?state=s", "flowId": "flow-sso" }),
             ),
         )
         .mount(&server)
@@ -147,10 +147,7 @@ async fn the_company_start_posts_the_challenge_and_answers_the_provider_address(
         .await
         .expect("started");
     assert_eq!(url.url, "https://idp.example.test/authorize?state=s");
-    assert_eq!(
-        url.flow_id, None,
-        "an older answer without a flow id still starts"
-    );
+    assert_eq!(url.flow_id, "flow-sso");
 }
 
 #[tokio::test]
@@ -347,4 +344,24 @@ async fn neither_the_code_the_verifier_nor_the_challenge_shows_in_an_error() {
         !shown.contains(CODE) && !shown.contains(VERIFIER),
         "{shown}"
     );
+}
+
+#[tokio::test]
+async fn a_start_that_answers_an_address_but_no_flow_id_is_an_error() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/auth/oauth/github/start"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(
+                json!({ "authorizeUrl": "https://api.example.test/confirm/github" }),
+            ),
+        )
+        .mount(&server)
+        .await;
+    let api = api(&server, &MemoryStore::default());
+    let error = api
+        .start_provider(Provider::GitHub, "c")
+        .await
+        .expect_err("no flow id");
+    assert_eq!(error.kind, ErrorKind::Unexpected);
 }
