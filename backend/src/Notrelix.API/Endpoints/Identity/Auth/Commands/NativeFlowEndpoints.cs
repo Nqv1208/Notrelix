@@ -14,28 +14,32 @@ using Notrelix.Infrastructure.Auth;
 
 namespace Notrelix.API.Endpoints.Identity.Auth.Commands;
 
-public sealed record NativeStartRequest(string? Provider, string? Email, string? CodeChallenge, string? ReturnUri);
+/// <summary>The body of a native app's provider start; the provider is in the path.</summary>
+public sealed record NativeStartRequest(string? CodeChallenge, string? ReturnUri);
 
-public sealed record NativeStartResponse(string AuthorizeUrl);
+/// <param name="AuthorizeUrl">The Notrelix confirmation page the system browser opens; never a provider address.</param>
+/// <param name="FlowId">The opaque id of the flow; every redirect back to the app carries it as <c>flow=</c>.</param>
+public sealed record NativeStartResponse(string AuthorizeUrl, string FlowId);
 
 /// <summary>
-/// A native app starts a provider or company sign-in only by asking here, and the person confirms it in the system browser before
+/// A native app starts a provider or company sign-in only by asking with its header, and the person confirms it in the system browser before
 /// anything is sent to a provider. A link that did not come from the person's own app start can show them a page and nothing more.
 /// </summary>
 public static class NativeFlowEndpoints
 {
+    internal const string SsoProvider = StartNativeFlowCommandHandler.Sso;
     private const string FlowCookie = "nativeFlow";
     private const string FlowPath = "/api/v1/auth/native/flow";
 
     public static IEndpointRouteBuilder MapNativeFlow(this IEndpointRouteBuilder group)
     {
-        group.MapPublicPost("/native/start", StartAsync)
-            .WithName("Identity.Auth.Native.Start")
+        group.MapPublicPost("/oauth/{provider}/start", StartProviderAsync)
+            .WithName("Identity.Auth.OAuth.NativeStart")
             .Produces<NativeStartResponse>(StatusCodes.Status200OK, "application/json")
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests)
             .WithTags("Identity.Auth")
-            .WithSummary("Start a provider or company sign-in for a native app")
-            .WithDescription("Only a native app starts a native sign-in: POST with X-Notrelix-Client: desktop or mobile and { provider: github|google|microsoft|sso, email (sso only), codeChallenge (PKCE S256, base64url), returnUri: notrelix://auth/callback }. The answer is { authorizeUrl }, a Notrelix page in the system browser carrying an opaque flow id, never a provider address. The page asks the person to confirm, then sets a browser binding and sends the browser to the provider; the callback redirects to notrelix://auth/callback?code= (or ?error=) and the app finishes at POST /api/v1/auth/native/exchange. Anything else is 400 identity.native.invalid-request.")
+            .WithSummary("Start a provider sign-in for a native app")
+            .WithDescription("Only a native app starts a native sign-in: POST with X-Notrelix-Client: desktop or mobile and { codeChallenge (PKCE S256, base64url), returnUri: notrelix://auth/callback }; the provider (github, google, microsoft) is in the path. The company sign-in is POST /api/v1/auth/sso/start with the same header and fields plus email. The answer is { authorizeUrl, flowId }: a Notrelix page in the system browser carrying an opaque flow id, never a provider address. The page asks the person to confirm, then sets a browser binding and sends the browser to the provider; the callback redirects to notrelix://auth/callback?code=<one-time code>&flow=<flowId> (or ?error=<errorCode>&flow=<flowId>) and the app finishes at POST /api/v1/auth/native/exchange. Errors: identity.native.invalid-request (400: no native header, another returnUri, a bad challenge, an unknown provider), identity.native.cancelled (the person chose Huỷ), then identity.oauth.* and identity.sso.* codes. The browser sign-in is GET on this path.")
             .WithMetadata(new RateLimitPolicyAttribute("AuthCredentialByIp"));
 
         // Pages of the system browser, not API operations: they answer HTML and redirects.
@@ -48,25 +52,28 @@ public static class NativeFlowEndpoints
         return group;
     }
 
-    private static async Task<IResult> StartAsync(
-        NativeStartRequest request,
-        HttpContext http,
-        ISender sender,
-        IOptions<SsoRedirectOptions> options)
+    private static Task<IResult> StartProviderAsync(
+        string provider, NativeStartRequest request, HttpContext http, ISender sender, IOptions<SsoRedirectOptions> options) =>
+        StartAsync(provider, null, request.CodeChallenge, request.ReturnUri, http, sender, options);
+
+    /// <summary>The start of a native sign-in, from the provider path or the company start: only the app, by header, and nothing is sent to a provider.</summary>
+    internal static async Task<IResult> StartAsync(
+        string provider, string? email, string? codeChallenge, string? returnUri,
+        HttpContext http, ISender sender, IOptions<SsoRedirectOptions> options)
     {
         var result = await sender.Send(new StartNativeFlowCommand
         {
             ClientKind = NativeClientRequest.Kind(http.Request),
-            Provider = request.Provider,
-            Email = request.Email,
-            CodeChallenge = request.CodeChallenge,
-            ReturnUri = request.ReturnUri,
+            Provider = provider,
+            Email = email,
+            CodeChallenge = codeChallenge,
+            ReturnUri = returnUri,
         });
         if (!result.Succeeded || result.Data is null)
             return result.ToApiResult();
 
         http.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new NativeStartResponse($"{options.Value.ApiBaseUrl(http.Request)}{FlowPath}/{result.Data}"));
+        return Results.Ok(new NativeStartResponse($"{options.Value.ApiBaseUrl(http.Request)}{FlowPath}/{result.Data}", result.Data));
     }
 
     private static async Task<IResult> ShowAsync(string flowId, HttpContext http, INativeFlowStore store)
@@ -104,7 +111,7 @@ public static class NativeFlowEndpoints
         var flow = await ConfirmedAsync(flowId, http, store);
         return flow is null
             ? Page(StatusCodes.Status400BadRequest, ExpiredBody)
-            : Results.Redirect(NativeAuthHandoff.ErrorRedirect(NativeAuthErrorCodes.Cancelled));
+            : Results.Redirect(NativeAuthHandoff.ErrorRedirect(NativeAuthErrorCodes.Cancelled, flowId));
     }
 
     private static async Task<IResult> ContinueAsync(
@@ -121,7 +128,7 @@ public static class NativeFlowEndpoints
             return Page(StatusCodes.Status400BadRequest, ExpiredBody);
 
         // From here this is the ordinary provider sign-in: the same binding cookie ties its callback to this browser.
-        var native = new NativeLoginContext(flow.Kind, flow.CodeChallenge);
+        var native = new NativeLoginContext(flow.Kind, flow.CodeChallenge, flowId);
         var binding = http.Request.Cookies[FlowCookie]!;
 
         if (flow.Provider == StartNativeFlowCommandHandler.Sso)
@@ -134,13 +141,13 @@ public static class NativeFlowEndpoints
                 Native = native,
             });
             if (!sso.Succeeded || sso.Data is null)
-                return Results.Redirect(NativeAuthHandoff.ErrorRedirect(Notrelix.Application.Features.Identity.Sso.SsoErrorCodes.Normalize(sso.TypedErrors.FirstOrDefault()?.Code)));
+                return Results.Redirect(NativeAuthHandoff.ErrorRedirect(Notrelix.Application.Features.Identity.Sso.SsoErrorCodes.Normalize(sso.TypedErrors.FirstOrDefault()?.Code), flowId));
 
             cookies.SetSsoBindingCookie(binding);
             return Results.Redirect(sso.Data.AuthorizationUrl);
         }
 
-        var unavailable = Results.Redirect(NativeAuthHandoff.ErrorRedirect(OAuthLoginErrorCodes.ProviderUnavailable));
+        var unavailable = Results.Redirect(NativeAuthHandoff.ErrorRedirect(OAuthLoginErrorCodes.ProviderUnavailable, flowId));
         if (!Enum.TryParse<Domain.Identity.OAuth.OAuthProvider>(flow.Provider, ignoreCase: true, out var provider))
             return unavailable;
 

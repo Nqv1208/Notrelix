@@ -65,7 +65,7 @@ public static class CompleteOAuthLoginEndpoint
         {
             return Results.Redirect(native is null
                 ? AppendErrorCode(redirectOptions.Value.FrontendFailureUrl, OAuthLoginErrorCodes.ProviderUnavailable)
-                : NativeAuthHandoff.ErrorRedirect(OAuthLoginErrorCodes.ProviderUnavailable));
+                : NativeAuthHandoff.ErrorRedirect(OAuthLoginErrorCodes.ProviderUnavailable, native.FlowId));
         }
 
         // The login command consumes the state, so the return path is read from the peeked copy.
@@ -93,7 +93,7 @@ public static class CompleteOAuthLoginEndpoint
             var failureCode = OAuthLoginErrorCodes.Normalize(result.TypedErrors.FirstOrDefault()?.Code);
             return Results.Redirect(native is null
                 ? AppendErrorCode(redirectOptions.Value.FrontendFailureUrl, failureCode)
-                : NativeAuthHandoff.ErrorRedirect(failureCode));
+                : NativeAuthHandoff.ErrorRedirect(failureCode, native.FlowId));
         }
 
         if (native is not null)

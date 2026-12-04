@@ -56,7 +56,7 @@ public class StartOAuthLoginProviderTests : IdentityHandlerTestBase
         _store.Setup(s => s.StoreAsync(It.IsAny<OAuthLoginState>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
             .Callback<OAuthLoginState, TimeSpan, CancellationToken>((s, _, _) => stored = s)
             .Returns(Task.CompletedTask);
-        var native = new NativeLoginContext("mobile", new string('c', 43));
+        var native = new NativeLoginContext("mobile", new string('c', 43), "flow-1");
 
         await Sut().Handle(
             new StartOAuthLoginCommand { Provider = OAuthProvider.Google, BrowserBinding = "binding", Native = native }, CancellationToken.None);

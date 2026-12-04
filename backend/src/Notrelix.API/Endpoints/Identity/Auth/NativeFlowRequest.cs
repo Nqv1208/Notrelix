@@ -17,6 +17,6 @@ internal static class NativeFlowRequest
     public static async Task<IResult> HandoffAsync(INativeAuthCodeStore store, NativeLoginContext native, AuthResult auth)
     {
         var code = await store.IssueAsync(new NativeAuthCodeGrant(native.Kind, native.CodeChallenge, auth), CancellationToken.None);
-        return Results.Redirect(NativeAuthHandoff.CodeRedirect(code));
+        return Results.Redirect(NativeAuthHandoff.CodeRedirect(code, native.FlowId));
     }
 }

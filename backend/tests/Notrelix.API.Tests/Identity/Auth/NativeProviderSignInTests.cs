@@ -39,7 +39,7 @@ public sealed class NativeProviderHost : CsrfEnabledApiFactory
     public StartSsoSignInCommand? LastSsoStart { get; set; }
     public StartOAuthLoginCommand? LastStart { get; set; }
 
-    public NativeLoginContext? Native { get; set; } = new("desktop", NativeProviderSignInTests.Challenge);
+    public NativeLoginContext? Native { get; set; } = new("desktop", NativeProviderSignInTests.Challenge, "flow-1");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -129,7 +129,7 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
     public NativeProviderSignInTests(NativeProviderHost host)
     {
         _host = host;
-        _host.Native = new NativeLoginContext("desktop", Challenge);
+        _host.Native = new NativeLoginContext("desktop", Challenge, "flow-1");
         _host.LastStart = null;
         _host.LastSsoStart = null;
         _host.OAuthOutcome = Result<AuthResult>.Success(new AuthResult
@@ -156,13 +156,20 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
         return request;
     }
 
+    /// <summary>The one-time code of <c>notrelix://auth/callback?code=...&amp;flow=...</c>; the flow id comes back with it.</summary>
+    private static string CodeOf(string location, string flow = "flow-1")
+    {
+        location.Should().EndWith($"&flow={flow}");
+        return Uri.UnescapeDataString(location["notrelix://auth/callback?code=".Length..location.IndexOf("&flow=", StringComparison.Ordinal)]);
+    }
+
     private async Task<string> CallbackCodeAsync(string path = OAuthCallback)
     {
         using var client = Client();
         var response = await client.GetAsync(path);
         var location = response.Headers.Location!.OriginalString;
         location.Should().StartWith("notrelix://auth/callback?code=");
-        return Uri.UnescapeDataString(location["notrelix://auth/callback?code=".Length..]);
+        return CodeOf(location);
     }
 
     [Fact]
@@ -187,7 +194,7 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
 
         var response = await client.GetAsync(OAuthCallback);
 
-        response.Headers.Location!.OriginalString.Should().Be("notrelix://auth/callback?error=identity.oauth.not-linked");
+        response.Headers.Location!.OriginalString.Should().Be("notrelix://auth/callback?error=identity.oauth.not-linked&flow=flow-1");
         SetCookies(response).Where(c => !c.StartsWith("oauthBinding=", StringComparison.Ordinal)).Should().BeEmpty();
     }
 
@@ -204,7 +211,7 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
         using var client = Client();
         var callback = await client.GetAsync(OAuthCallback);
         SetCookies(callback).Should().NotContain(c => c.StartsWith("mfaChallenge=", StringComparison.Ordinal));
-        var code = Uri.UnescapeDataString(callback.Headers.Location!.OriginalString["notrelix://auth/callback?code=".Length..]);
+        var code = CodeOf(callback.Headers.Location!.OriginalString);
 
         var response = await client.SendAsync(ExchangeRequest(code));
 
@@ -325,9 +332,10 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
         _host.LastStart!.Native.Should().BeNull();
     }
 
-    private static HttpRequestMessage NativeStart(object body, string? kind = "desktop")
+    private static HttpRequestMessage NativeStart(string provider, object body, string? kind = "desktop")
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/native/start") { Content = JsonContent.Create(body) };
+        var path = provider == "sso" ? "/api/v1/auth/sso/start" : $"/api/v1/auth/oauth/{provider}/start";
+        var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
         if (kind is not null)
             request.Headers.Add(NativeClientRequest.ClientHeader, kind);
         return request;
@@ -335,11 +343,14 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
 
     private async Task<string> StartedFlowIdAsync(HttpClient client, string provider = "github")
     {
-        var response = await client.SendAsync(NativeStart(new { provider, codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri }));
+        var response = await client.SendAsync(NativeStart(provider, new { codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri }));
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var url = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("authorizeUrl").GetString()!;
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var url = body.GetProperty("authorizeUrl").GetString()!;
         url.Should().Contain("/api/v1/auth/native/flow/").And.NotContain("provider.example").And.NotContain(Challenge);
-        return url[(url.LastIndexOf('/') + 1)..];
+        var id = url[(url.LastIndexOf('/') + 1)..];
+        body.GetProperty("flowId").GetString().Should().Be(id, "the app matches every callback to its flow by this id");
+        return id;
     }
 
     [Fact]
@@ -347,7 +358,7 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
     {
         using var client = Client();
 
-        var response = await client.SendAsync(NativeStart(new { provider = "github", codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri }));
+        var response = await client.SendAsync(NativeStart("github", new { codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri }));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         SetCookies(response).Should().BeEmpty();
@@ -364,7 +375,7 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
     {
         using var client = Client();
 
-        var response = await client.SendAsync(NativeStart(new { provider = "github", codeChallenge = Challenge, returnUri }));
+        var response = await client.SendAsync(NativeStart("github", new { codeChallenge = Challenge, returnUri }));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString().Should().Be(NativeAuthErrorCodes.InvalidRequest);
@@ -375,7 +386,7 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
     {
         using var client = Client();
 
-        var response = await client.SendAsync(NativeStart(new { provider = "github", codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri }, kind: null));
+        var response = await client.SendAsync(NativeStart("github", new { codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri }, kind: null));
 
         response.StatusCode.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.Forbidden);
         _host.LastStart.Should().BeNull();
@@ -445,7 +456,7 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
         response.Headers.Location!.Host.Should().Be("provider.example");
         SetCookies(response).Should().Contain(c => c.StartsWith("oauthBinding=", StringComparison.Ordinal));
-        _host.LastStart!.Native.Should().Be(new NativeLoginContext("desktop", Challenge));
+        _host.LastStart!.Native.Should().Be(new NativeLoginContext("desktop", Challenge, id), "the flow id travels with the sign-in to the callback");
         _host.LastStart.BrowserBinding.Should().Be(cookie["nativeFlow=".Length..], "the callback checks the binding of the browser that confirmed");
     }
 
@@ -506,7 +517,7 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
         var afterwards = await client.SendAsync(Form($"/api/v1/auth/native/flow/{id}/continue", confirm, cookie));
 
         cancelled.StatusCode.Should().Be(HttpStatusCode.Redirect);
-        cancelled.Headers.Location!.OriginalString.Should().Be("notrelix://auth/callback?error=identity.native.cancelled");
+        cancelled.Headers.Location!.OriginalString.Should().Be($"notrelix://auth/callback?error=identity.native.cancelled&flow={id}");
         afterwards.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         _host.LastStart.Should().BeNull();
     }
@@ -515,10 +526,11 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
     public async Task ACompanySignIn_ContinuesIntoTheCompanyStart_WithTheSameBinding()
     {
         using var client = Client();
-        var request = NativeStart(new { provider = "sso", email = "ha@minhan.vn", codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri });
+        var request = NativeStart("sso", new { email = "ha@minhan.vn", codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri });
         var started = await client.SendAsync(request);
-        var url = (await started.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("authorizeUrl").GetString()!;
-        var id = url[(url.LastIndexOf('/') + 1)..];
+        var body = await started.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("authorizeUrl").GetString().Should().Contain("/api/v1/auth/native/flow/");
+        var id = body.GetProperty("flowId").GetString()!;
         var page = await client.GetAsync($"/api/v1/auth/native/flow/{id}");
         var (cookie, confirm) = Proofs(page, await page.Content.ReadAsStringAsync());
 
@@ -526,7 +538,7 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
 
         response.Headers.Location!.Host.Should().Be("idp.example");
         SetCookies(response).Should().Contain(c => c.StartsWith("ssoBinding=", StringComparison.Ordinal));
-        _host.LastSsoStart!.Native.Should().Be(new NativeLoginContext("desktop", Challenge));
+        _host.LastSsoStart!.Native.Should().Be(new NativeLoginContext("desktop", Challenge, id));
         _host.LastSsoStart.Email.Should().Be("ha@minhan.vn");
     }
 
@@ -541,7 +553,7 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
 
         response.Headers.Location!.OriginalString.Should().StartWith("notrelix://auth/callback?code=");
         SetCookies(response).Where(c => !c.StartsWith("ssoBinding=", StringComparison.Ordinal)).Should().BeEmpty();
-        var code = Uri.UnescapeDataString(response.Headers.Location.OriginalString["notrelix://auth/callback?code=".Length..]);
+        var code = CodeOf(response.Headers.Location.OriginalString);
         var exchanged = await client.SendAsync(ExchangeRequest(code));
         (await exchanged.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString().Should().Be("sso-access");
     }
@@ -555,6 +567,6 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
 
         var response = await client.GetAsync(SsoCallback);
 
-        response.Headers.Location!.OriginalString.Should().Be("notrelix://auth/callback?error=identity.sso.not-provisioned");
+        response.Headers.Location!.OriginalString.Should().Be("notrelix://auth/callback?error=identity.sso.not-provisioned&flow=flow-1");
     }
 }

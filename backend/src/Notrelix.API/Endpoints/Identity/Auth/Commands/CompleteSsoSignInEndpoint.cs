@@ -62,7 +62,7 @@ public static class CompleteSsoSignInEndpoint
             var failureCode = SsoErrorCodes.Normalize(result.TypedErrors.FirstOrDefault()?.Code);
             return Results.Redirect(native is null
                 ? CompleteOAuthLoginEndpoint.AppendErrorCode(options.FrontendFailureUrl, failureCode)
-                : NativeAuthHandoff.ErrorRedirect(failureCode));
+                : NativeAuthHandoff.ErrorRedirect(failureCode, native.FlowId));
         }
 
         if (native is not null)

@@ -5,7 +5,11 @@ using System.Text.RegularExpressions;
 namespace Notrelix.Application.Features.Identity.OAuth.Native;
 
 /// <summary>Which native app started a provider or company sign-in, and the PKCE challenge only that app can answer.</summary>
-public sealed record NativeLoginContext(string Kind, string CodeChallenge);
+/// <summary>
+/// Which native app started a provider or company sign-in, the PKCE challenge only that app can answer, and the id of the flow it
+/// started: every redirect back to the app carries <c>flow=</c>, so the app ignores a callback that is not its own.
+/// </summary>
+public sealed record NativeLoginContext(string Kind, string CodeChallenge, string FlowId);
 
 /// <summary>
 /// The contract with the native apps (desktop, mobile). The system browser finishes the provider sign-in and is sent
@@ -46,9 +50,11 @@ public static partial class NativeAuthHandoff
         return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(computed), Encoding.ASCII.GetBytes(challenge));
     }
 
-    public static string ErrorRedirect(string errorCode) => $"{ReturnUri}?error={Uri.EscapeDataString(errorCode)}";
+    public static string ErrorRedirect(string errorCode, string flowId) =>
+        $"{ReturnUri}?error={Uri.EscapeDataString(errorCode)}&flow={Uri.EscapeDataString(flowId)}";
 
-    public static string CodeRedirect(string code) => $"{ReturnUri}?code={Uri.EscapeDataString(code)}";
+    public static string CodeRedirect(string code, string flowId) =>
+        $"{ReturnUri}?code={Uri.EscapeDataString(code)}&flow={Uri.EscapeDataString(flowId)}";
 }
 
 public static class NativeAuthErrorCodes

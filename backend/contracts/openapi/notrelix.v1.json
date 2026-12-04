@@ -16402,6 +16402,67 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Identity.Auth",
+          "Identity.Auth"
+        ],
+        "summary": "Start a provider sign-in for a native app",
+        "description": "Only a native app starts a native sign-in: POST with X-Notrelix-Client: desktop or mobile and { codeChallenge (PKCE S256, base64url), returnUri: notrelix://auth/callback }; the provider (github, google, microsoft) is in the path. The company sign-in is POST /api/v1/auth/sso/start with the same header and fields plus email. The answer is { authorizeUrl, flowId }: a Notrelix page in the system browser carrying an opaque flow id, never a provider address. The page asks the person to confirm, then sets a browser binding and sends the browser to the provider; the callback redirects to notrelix://auth/callback?code=<one-time code>&flow=<flowId> (or ?error=<errorCode>&flow=<flowId>) and the app finishes at POST /api/v1/auth/native/exchange. Errors: identity.native.invalid-request (400: no native header, another returnUri, a bad challenge, an unknown provider), identity.native.cancelled (the person chose Huỷ), then identity.oauth.* and identity.sso.* codes. The browser sign-in is GET on this path.",
+        "operationId": "Identity.Auth.OAuth.NativeStart",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/auth/oauth/{provider}/callback": {
@@ -16475,7 +16536,7 @@
           "Identity.Auth"
         ],
         "summary": "Start a company sign-in for an email",
-        "description": "Routes the email's verified domain to its Account's identity provider and answers the provider's authorization address (authorization code with PKCE). Every email that cannot sign in through a company provider gets the same 404 identity.sso.unavailable. Rate limited per IP.",
+        "description": "Routes the email's verified domain to its Account's identity provider and answers the provider's authorization address (authorization code with PKCE). Every email that cannot sign in through a company provider gets the same 404 identity.sso.unavailable. A native app (X-Notrelix-Client: desktop or mobile) also sends codeChallenge (PKCE S256, base64url) and returnUri=notrelix://auth/callback and gets { authorizeUrl, flowId } instead: a Notrelix confirmation page, never the provider address (see POST /api/v1/auth/oauth/{provider}/start); an invalid native start is 400 identity.native.invalid-request. Rate limited per IP.",
         "operationId": "Identity.Auth.Sso.Start",
         "requestBody": {
           "content": {
@@ -16493,7 +16554,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Notrelix.Application.Features.Identity.Sso.Commands.StartSsoSignIn.SsoStartResult"
+                  "$ref": "#/components/schemas/Notrelix.API.Endpoints.Identity.Auth.Commands.SsoStartResponse"
                 }
               }
             }
@@ -16629,59 +16690,6 @@
           },
           "401": {
             "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/native/start": {
-      "post": {
-        "tags": [
-          "Identity.Auth",
-          "Identity.Auth"
-        ],
-        "summary": "Start a provider or company sign-in for a native app",
-        "description": "Only a native app starts a native sign-in: POST with X-Notrelix-Client: desktop or mobile and { provider: github|google|microsoft|sso, email (sso only), codeChallenge (PKCE S256, base64url), returnUri: notrelix://auth/callback }. The answer is { authorizeUrl }, a Notrelix page in the system browser carrying an opaque flow id, never a provider address. The page asks the person to confirm, then sets a browser binding and sends the browser to the provider; the callback redirects to notrelix://auth/callback?code= (or ?error=) and the app finishes at POST /api/v1/auth/native/exchange. Anything else is 400 identity.native.invalid-request.",
-        "operationId": "Identity.Auth.Native.Start",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -44826,14 +44834,6 @@
       "Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartRequest": {
         "type": "object",
         "properties": {
-          "provider": {
-            "type": "string",
-            "nullable": true
-          },
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
           "codeChallenge": {
             "type": "string",
             "nullable": true
@@ -44849,6 +44849,10 @@
         "type": "object",
         "properties": {
           "authorizeUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "flowId": {
             "type": "string",
             "nullable": true
           }
@@ -44945,6 +44949,24 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.API.Endpoints.Identity.Auth.Commands.SsoStartResponse": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "authorizeUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "flowId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.API.Endpoints.Identity.Auth.Commands.StartMfaEnrollmentRequest": {
         "type": "object",
         "properties": {
@@ -44992,6 +45014,14 @@
             "nullable": true
           },
           "returnUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "codeChallenge": {
+            "type": "string",
+            "nullable": true
+          },
+          "returnUri": {
             "type": "string",
             "nullable": true
           }
@@ -49959,16 +49989,6 @@
           },
           "isCurrent": {
             "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Notrelix.Application.Features.Identity.Sso.Commands.StartSsoSignIn.SsoStartResult": {
-        "type": "object",
-        "properties": {
-          "authorizationUrl": {
-            "type": "string",
-            "nullable": true
           }
         },
         "additionalProperties": false

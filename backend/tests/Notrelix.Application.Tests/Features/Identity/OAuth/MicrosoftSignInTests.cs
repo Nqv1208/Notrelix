@@ -81,7 +81,7 @@ public class MicrosoftSignInTests : IdentityHandlerTestBase
     [Fact]
     public async Task ANativeFlow_StillNeedsTheBrowserBindingTheConfirmationSet()
     {
-        var native = new NativeLoginContext("desktop", new string('a', 43));
+        var native = new NativeLoginContext("desktop", new string('a', 43), "flow-1");
         StateIs(OAuthProvider.GitHub, native: native, bindingHash: StateBinding.Hash("binding"));
 
         var elsewhere = await CreateSut().Handle(

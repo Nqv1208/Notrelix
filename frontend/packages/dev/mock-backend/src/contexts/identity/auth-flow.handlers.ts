@@ -49,7 +49,42 @@ function confirmedNativeFlow(
   if (!flowId) return null;
   const flow = store.auth.takeNativeFlow(flowId);
   if (!flow || flow.provider !== provider) return "invalid";
-  return { kind: flow.kind, challenge: flow.challenge };
+  return { kind: flow.kind, challenge: flow.challenge, flowId };
+}
+
+/**
+ * The app's start: nothing is sent to a provider yet, the answer is the confirmation page the system browser opens and the
+ * id of the flow. The kind comes from the `X-Notrelix-Client` header, which a cross-site page cannot add.
+ */
+function startNativeFlow(
+  store: MockStore,
+  request: { headers: Headers },
+  provider: string,
+  email: string | null,
+  body: { codeChallenge?: string; returnUri?: string } | undefined,
+) {
+  const kind = (request.headers.get("x-notrelix-client") ?? "")
+    .trim()
+    .toLowerCase();
+  const name = provider.trim().toLowerCase();
+  if (
+    (kind !== "desktop" && kind !== "mobile") ||
+    ![...MOCK_PROVIDERS, "sso"].includes(name) ||
+    !PKCE_CHALLENGE.test(body?.codeChallenge ?? "") ||
+    body?.returnUri !== NATIVE_RETURN_URI ||
+    (name === "sso" && !EMAIL.test(email ?? ""))
+  )
+    return nativeStartRefused();
+  const flowId = store.auth.openNativeFlow({
+    kind,
+    challenge: body.codeChallenge!,
+    provider: name,
+    email: name === "sso" ? (email ?? "").toLowerCase() : null,
+  });
+  return ok({
+    authorizeUrl: `http://localhost:8000/api/v1/auth/native/flow/${flowId}`,
+    flowId,
+  });
 }
 
 const nativeStartRefused = () =>
@@ -414,13 +449,13 @@ export const authFlowOperations = [
       if (confirmed === "invalid") return nativeStartRefused();
       if (confirmed && query.cancel)
         return ok({
-          redirectTo: `${NATIVE_RETURN_URI}?error=identity.native.cancelled`,
+          redirectTo: `${NATIVE_RETURN_URI}?error=identity.native.cancelled&flow=${confirmed.flowId}`,
         });
       const native = confirmed;
       const fail = (code: string) =>
         ok({
           redirectTo: native
-            ? `${NATIVE_RETURN_URI}?error=${code}`
+            ? `${NATIVE_RETURN_URI}?error=${code}&flow=${native.flowId}`
             : `/sign-in?error=${code}`,
         });
       const returnTo = isInternalPath(query.returnUrl) ? query.returnUrl : null;
@@ -451,7 +486,7 @@ export const authFlowOperations = [
           outcome,
         });
         return ok({
-          redirectTo: `${NATIVE_RETURN_URI}?code=${encodeURIComponent(code)}`,
+          redirectTo: `${NATIVE_RETURN_URI}?code=${encodeURIComponent(code)}&flow=${native.flowId}`,
         });
       }
       if (outcome === "mfa") {
@@ -479,6 +514,8 @@ export const authFlowOperations = [
       email?: string;
       returnUrl?: string;
       nativeFlow?: string;
+      codeChallenge?: string;
+      returnUri?: string;
     },
     unknown
   >({
@@ -486,7 +523,16 @@ export const authFlowOperations = [
     contract: { kind: "openapi", operationId: "Identity.Auth.Sso.Start" },
     method: "POST",
     route: "/auth/sso/start",
-    async handle({ body, store }) {
+    async handle({ body, store, request }) {
+      // A native app (by header) is only given a confirmation page to open.
+      if (request.headers.get("x-notrelix-client"))
+        return startNativeFlow(
+          store,
+          request,
+          "sso",
+          body?.email ?? null,
+          body,
+        );
       const confirmed = confirmedNativeFlow(store, body?.nativeFlow, "sso");
       if (confirmed === "invalid") return nativeStartRefused();
       const native = confirmed;
@@ -523,7 +569,7 @@ export const authFlowOperations = [
       const fail = (code: string) =>
         ok({
           redirectTo: native
-            ? `${NATIVE_RETURN_URI}?error=identity.sso.${code}`
+            ? `${NATIVE_RETURN_URI}?error=identity.sso.${code}&flow=${native.flowId}`
             : `/sign-in?error=identity.sso.${code}`,
         });
       if (!opened) return fail("state-invalid");
@@ -562,7 +608,7 @@ export const authFlowOperations = [
                 : "session",
         });
         return ok({
-          redirectTo: `${NATIVE_RETURN_URI}?code=${encodeURIComponent(code)}`,
+          redirectTo: `${NATIVE_RETURN_URI}?code=${encodeURIComponent(code)}&flow=${native.flowId}`,
         });
       }
       // The second step and the Account's two-step requirement apply exactly as after the Google sign-in.
@@ -720,43 +766,19 @@ export const authFlowOperations = [
   }),
 
   defineMockOperation<
-    Record<string, never>,
-    {
-      provider?: string;
-      email?: string;
-      codeChallenge?: string;
-      returnUri?: string;
-    },
+    { provider: string },
+    { codeChallenge?: string; returnUri?: string },
     unknown
   >({
-    id: "auth.native.start",
-    contract: { kind: "openapi", operationId: "Identity.Auth.Native.Start" },
+    id: "auth.oauth.nativeStart",
+    contract: {
+      kind: "openapi",
+      operationId: "Identity.Auth.OAuth.NativeStart",
+    },
     method: "POST",
-    route: "/auth/native/start",
-    async handle({ body, store, request }) {
-      const kind = (request.headers.get("x-notrelix-client") ?? "")
-        .trim()
-        .toLowerCase();
-      const provider = body?.provider?.trim().toLowerCase() ?? "";
-      const email = body?.email?.trim().toLowerCase() ?? "";
-      if (
-        (kind !== "desktop" && kind !== "mobile") ||
-        ![...MOCK_PROVIDERS, "sso"].includes(provider) ||
-        !PKCE_CHALLENGE.test(body?.codeChallenge ?? "") ||
-        body?.returnUri !== NATIVE_RETURN_URI ||
-        (provider === "sso" && !EMAIL.test(email))
-      )
-        return nativeStartRefused();
-      // No provider is contacted yet: the answer is the confirmation page the system browser opens.
-      const id = store.auth.openNativeFlow({
-        kind,
-        challenge: body.codeChallenge!,
-        provider,
-        email: provider === "sso" ? email : null,
-      });
-      return ok({
-        authorizeUrl: `http://localhost:8000/api/v1/auth/native/flow/${id}`,
-      });
+    route: "/auth/oauth/:provider/start",
+    async handle({ params, body, store, request }) {
+      return startNativeFlow(store, request, params.provider, null, body);
     },
   }),
 

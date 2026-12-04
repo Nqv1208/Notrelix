@@ -54,6 +54,8 @@ const DOMAIN = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/;
 export interface MockNativeStart {
   kind: "desktop" | "mobile";
   challenge: string;
+  /** Every redirect back to the app carries it as `flow=`, so the app ignores a callback that is not its own. */
+  flowId: string;
 }
 
 export type MockSsoProviderStatus = "Draft" | "Active" | "Disabled";

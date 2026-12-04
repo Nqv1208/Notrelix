@@ -5681,7 +5681,7 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/packages/features/auth/src/core/api/auth-flow.service.ts",
     capability:
       "A native app asks for a provider or company sign-in the person confirms in the system browser",
-    operationId: "Identity.Auth.Native.Start",
+    operationId: "Identity.Auth.OAuth.NativeStart",
     mutation: true,
   },
   {

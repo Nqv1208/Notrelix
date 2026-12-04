@@ -36,8 +36,6 @@ export const AUTH_FLOW_PATHS = {
   ssoStart: "/auth/sso/start",
   /** `POST`: a native app trades the one-time code of a provider or company sign-in and its PKCE verifier for the session. */
   nativeExchange: "/auth/native/exchange",
-  /** `POST`: a native app asks for a sign-in; the answer is the confirmation page the system browser opens. */
-  nativeStart: "/auth/native/start",
   forgotPassword: "/auth/forgot-password",
   resetPassword: "/auth/reset-password",
   confirmEmail: "/auth/email-verification/confirm",
@@ -411,28 +409,37 @@ export function createAuthFlowService(api: AuthFlowApiClient) {
       return { authorizationUrl: wire.authorizationUrl };
     },
     /**
-     * `Identity.Auth.Native.Start`: only the app starts a native sign-in. The answer is a Notrelix page that asks the
-     * person to confirm before the browser goes to the provider; it is never the provider's address.
+     * `Identity.Auth.OAuth.NativeStart` (provider) or `Identity.Auth.Sso.Start` (company, with the email): only the app
+     * starts a native sign-in, by header. The answer is a Notrelix page that asks the person to confirm before the browser
+     * goes to the provider, and the id of the flow; every redirect back to the app carries it as `flow=`.
      */
     async startNativeSignIn(value: {
       provider: "github" | "google" | "microsoft" | "sso";
       email?: string;
       codeChallenge: string;
       client: "desktop" | "mobile";
-    }): Promise<{ authorizeUrl: string }> {
-      const wire = await api.post<{ authorizeUrl?: unknown }>(
-        AUTH_FLOW_PATHS.nativeStart,
+    }): Promise<{ authorizeUrl: string; flowId: string }> {
+      const wire = await api.post<{
+        authorizeUrl?: unknown;
+        flowId?: unknown;
+      }>(
+        value.provider === "sso"
+          ? AUTH_FLOW_PATHS.ssoStart
+          : AUTH_FLOW_PATHS.oauthStart(value.provider),
         {
-          provider: value.provider,
-          email: value.email,
+          ...(value.provider === "sso" ? { email: value.email } : {}),
           codeChallenge: value.codeChallenge,
           returnUri: "notrelix://auth/callback",
         },
         { ...QUIET, headers: { "X-Notrelix-Client": value.client } },
       );
-      if (typeof wire?.authorizeUrl !== "string" || !wire.authorizeUrl)
+      if (
+        typeof wire?.authorizeUrl !== "string" ||
+        !wire.authorizeUrl ||
+        typeof wire.flowId !== "string"
+      )
         throw new Error("native.start: no authorize address");
-      return { authorizeUrl: wire.authorizeUrl };
+      return { authorizeUrl: wire.authorizeUrl, flowId: wire.flowId };
     },
     /**
      * `Identity.Auth.Native.Exchange`: what a native password sign-in answers (tokens in the body, or the

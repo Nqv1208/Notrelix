@@ -451,11 +451,11 @@ describe("native sign-in", () => {
     const challenge = await challengeOf(VERIFIER);
     const flow = await w.call(
       "POST",
-      "/auth/native/start",
-      { provider, codeChallenge: challenge, returnUri: RETURN_URI },
+      `/auth/oauth/${provider}/start`,
+      { codeChallenge: challenge, returnUri: RETURN_URI },
       { "X-Notrelix-Client": kind },
     );
-    const flowId = String(flow.body?.authorizeUrl).split("/").pop();
+    const flowId = String(flow.body?.flowId);
     const start = await w.call(
       "GET",
       `/auth/oauth/${provider}/start?nativeFlow=${flowId}`,
@@ -464,7 +464,9 @@ describe("native sign-in", () => {
   }
 
   const codeOf = (redirectTo: string) =>
-    decodeURIComponent(redirectTo.split("?code=")[1] ?? "");
+    decodeURIComponent(
+      (redirectTo.split("?code=")[1] ?? "").split("&flow=")[0] ?? "",
+    );
 
   const exchange = (
     call: ReturnType<typeof world>["call"],
@@ -484,7 +486,7 @@ describe("native sign-in", () => {
   it("hands the app a one-time code and opens no session before the exchange", async () => {
     const { start, call } = await nativeWorld();
     expect(start.body?.redirectTo).toMatch(
-      /^notrelix:\/\/auth\/callback\?code=/,
+      /^notrelix:\/\/auth\/callback\?code=.+&flow=native-flow-\d+$/,
     );
     expect((await call("GET", "/auth/me")).status).toBe(401);
   });
@@ -530,9 +532,9 @@ describe("native sign-in", () => {
   });
 
   it("redirects a refusal to the app with the error code", async () => {
-    const { start } = await nativeWorld("microsoft");
+    const { start, flowId } = await nativeWorld("microsoft");
     expect(start.body?.redirectTo).toBe(
-      `${RETURN_URI}?error=identity.oauth.not-linked`,
+      `${RETURN_URI}?error=identity.oauth.not-linked&flow=${flowId}`,
     );
   });
 
@@ -541,9 +543,8 @@ describe("native sign-in", () => {
     store.logoutCurrentUser();
     const flow = await call(
       "POST",
-      "/auth/native/start",
+      "/auth/sso/start",
       {
-        provider: "sso",
         email: "ha@minhan.vn",
         codeChallenge: await challengeOf(VERIFIER),
         returnUri: RETURN_URI,
@@ -551,7 +552,7 @@ describe("native sign-in", () => {
       NATIVE,
     );
     expect(flow.status).toBe(200);
-    const flowId = String(flow.body?.authorizeUrl).split("/").pop();
+    const flowId = String(flow.body?.flowId);
     const start = await call("POST", "/auth/sso/start", {
       email: "ha@minhan.vn",
       nativeFlow: flowId,
@@ -588,17 +589,17 @@ describe("native sign-in", () => {
     const challenge = await challengeOf(VERIFIER);
     const flow = await w.call(
       "POST",
-      "/auth/native/start",
-      { provider: "github", codeChallenge: challenge, returnUri: RETURN_URI },
+      "/auth/oauth/github/start",
+      { codeChallenge: challenge, returnUri: RETURN_URI },
       NATIVE,
     );
-    const flowId = String(flow.body?.authorizeUrl).split("/").pop();
+    const flowId = String(flow.body?.flowId);
     const cancelled = await w.call(
       "GET",
       `/auth/oauth/github/start?nativeFlow=${flowId}&cancel=1`,
     );
     expect(cancelled.body?.redirectTo).toBe(
-      `${RETURN_URI}?error=identity.native.cancelled`,
+      `${RETURN_URI}?error=identity.native.cancelled&flow=${flowId}`,
     );
     const reused = await w.call(
       "GET",
@@ -626,15 +627,14 @@ describe("native sign-in", () => {
     for (const returnUri of ["https://evil.example/cb", `${RETURN_URI}/`, ""]) {
       const refused = await call(
         "POST",
-        "/auth/native/start",
-        { provider: "github", codeChallenge: challenge, returnUri },
+        "/auth/oauth/github/start",
+        { codeChallenge: challenge, returnUri },
         NATIVE,
       );
       expect(refused.status).toBe(400);
       expect(refused.body?.errorCode).toBe("identity.native.invalid-request");
     }
-    const noHeader = await call("POST", "/auth/native/start", {
-      provider: "github",
+    const noHeader = await call("POST", "/auth/oauth/github/start", {
       codeChallenge: challenge,
       returnUri: RETURN_URI,
     });

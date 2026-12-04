@@ -7024,10 +7024,6 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub code_challenge: ::std::option::Option<::std::string::String>,
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub email: ::std::option::Option<::std::string::String>,
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub provider: ::std::option::Option<::std::string::String>,
         #[serde(
             rename = "returnUri",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -7048,6 +7044,11 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub authorize_url: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "flowId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub flow_id: ::std::option::Option<::std::string::String>,
     }
     impl NotrelixApiEndpointsIdentityAuthCommandsNativeStartResponse {
         pub fn builder() -> builder::NotrelixApiEndpointsIdentityAuthCommandsNativeStartResponse {
@@ -7172,6 +7173,31 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse {
+        #[serde(
+            rename = "authorizationUrl",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub authorization_url: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "authorizeUrl",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub authorize_url: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "flowId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub flow_id: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse {
+        pub fn builder() -> builder::NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse {
+            Default::default()
+        }
+    }
     ///`NotrelixApiEndpointsIdentityAuthCommandsStartMfaEnrollmentRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -7223,8 +7249,18 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
     pub struct NotrelixApiEndpointsIdentityAuthCommandsStartSsoSignInRequest {
+        #[serde(
+            rename = "codeChallenge",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub code_challenge: ::std::option::Option<::std::string::String>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub email: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "returnUri",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub return_uri: ::std::option::Option<::std::string::String>,
         #[serde(
             rename = "returnUrl",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -12699,21 +12735,6 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesIdentitySessionsDtOsSessionInfoDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesIdentitySessionsDtOsSessionInfoDto {
-            Default::default()
-        }
-    }
-    ///`NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
-    #[serde(deny_unknown_fields)]
-    pub struct NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult {
-        #[serde(
-            rename = "authorizationUrl",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub authorization_url: ::std::option::Option<::std::string::String>,
-    }
-    impl NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult {
-        pub fn builder() -> builder::NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult {
             Default::default()
         }
     }
@@ -48750,14 +48771,6 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
-            email: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-            provider: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
             return_uri: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -48768,8 +48781,6 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     code_challenge: Ok(Default::default()),
-                    email: Ok(Default::default()),
-                    provider: Ok(Default::default()),
                     return_uri: Ok(Default::default()),
                 }
             }
@@ -48786,30 +48797,6 @@ pub mod types {
                         format!(
                             "error converting supplied value for code_challenge: {e}"
                         )
-                    });
-                self
-            }
-            pub fn email<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.email = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for email: {e}")
-                    });
-                self
-            }
-            pub fn provider<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.provider = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for provider: {e}")
                     });
                 self
             }
@@ -48835,8 +48822,6 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     code_challenge: value.code_challenge?,
-                    email: value.email?,
-                    provider: value.provider?,
                     return_uri: value.return_uri?,
                 })
             }
@@ -48849,8 +48834,6 @@ pub mod types {
             ) -> Self {
                 Self {
                     code_challenge: Ok(value.code_challenge),
-                    email: Ok(value.email),
-                    provider: Ok(value.provider),
                     return_uri: Ok(value.return_uri),
                 }
             }
@@ -48861,12 +48844,17 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            flow_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
         }
         impl ::std::default::Default
         for NotrelixApiEndpointsIdentityAuthCommandsNativeStartResponse {
             fn default() -> Self {
                 Self {
                     authorize_url: Ok(Default::default()),
+                    flow_id: Ok(Default::default()),
                 }
             }
         }
@@ -48883,6 +48871,18 @@ pub mod types {
                     });
                 self
             }
+            pub fn flow_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.flow_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for flow_id: {e}")
+                    });
+                self
+            }
         }
         impl ::std::convert::TryFrom<
             NotrelixApiEndpointsIdentityAuthCommandsNativeStartResponse,
@@ -48893,6 +48893,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     authorize_url: value.authorize_url?,
+                    flow_id: value.flow_id?,
                 })
             }
         }
@@ -48904,6 +48905,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     authorize_url: Ok(value.authorize_url),
+                    flow_id: Ok(value.flow_id),
                 }
             }
         }
@@ -49375,6 +49377,98 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse {
+            authorization_url: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            authorize_url: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            flow_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse {
+            fn default() -> Self {
+                Self {
+                    authorization_url: Ok(Default::default()),
+                    authorize_url: Ok(Default::default()),
+                    flow_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse {
+            pub fn authorization_url<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.authorization_url = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for authorization_url: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn authorize_url<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.authorize_url = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for authorize_url: {e}")
+                    });
+                self
+            }
+            pub fn flow_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.flow_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for flow_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse,
+        > for super::NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    authorization_url: value.authorization_url?,
+                    authorize_url: value.authorize_url?,
+                    flow_id: value.flow_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse,
+        > for NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse {
+            fn from(
+                value: super::NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse,
+            ) -> Self {
+                Self {
+                    authorization_url: Ok(value.authorization_url),
+                    authorize_url: Ok(value.authorize_url),
+                    flow_id: Ok(value.flow_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiEndpointsIdentityAuthCommandsStartMfaEnrollmentRequest {
             step_up_token: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -49556,7 +49650,15 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct NotrelixApiEndpointsIdentityAuthCommandsStartSsoSignInRequest {
+            code_challenge: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
             email: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            return_uri: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
@@ -49569,12 +49671,28 @@ pub mod types {
         for NotrelixApiEndpointsIdentityAuthCommandsStartSsoSignInRequest {
             fn default() -> Self {
                 Self {
+                    code_challenge: Ok(Default::default()),
                     email: Ok(Default::default()),
+                    return_uri: Ok(Default::default()),
                     return_url: Ok(Default::default()),
                 }
             }
         }
         impl NotrelixApiEndpointsIdentityAuthCommandsStartSsoSignInRequest {
+            pub fn code_challenge<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.code_challenge = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for code_challenge: {e}"
+                        )
+                    });
+                self
+            }
             pub fn email<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
@@ -49584,6 +49702,18 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for email: {e}")
+                    });
+                self
+            }
+            pub fn return_uri<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.return_uri = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for return_uri: {e}")
                     });
                 self
             }
@@ -49608,7 +49738,9 @@ pub mod types {
                 value: NotrelixApiEndpointsIdentityAuthCommandsStartSsoSignInRequest,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
+                    code_challenge: value.code_challenge?,
                     email: value.email?,
+                    return_uri: value.return_uri?,
                     return_url: value.return_url?,
                 })
             }
@@ -49620,7 +49752,9 @@ pub mod types {
                 value: super::NotrelixApiEndpointsIdentityAuthCommandsStartSsoSignInRequest,
             ) -> Self {
                 Self {
+                    code_challenge: Ok(value.code_challenge),
                     email: Ok(value.email),
+                    return_uri: Ok(value.return_uri),
                     return_url: Ok(value.return_url),
                 }
             }
@@ -74076,62 +74210,6 @@ pub mod types {
                     revoked_at: Ok(value.revoked_at),
                     status: Ok(value.status),
                     user_agent: Ok(value.user_agent),
-                }
-            }
-        }
-        #[derive(Clone, Debug)]
-        pub struct NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult {
-            authorization_url: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-        }
-        impl ::std::default::Default
-        for NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult {
-            fn default() -> Self {
-                Self {
-                    authorization_url: Ok(Default::default()),
-                }
-            }
-        }
-        impl NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult {
-            pub fn authorization_url<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.authorization_url = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!(
-                            "error converting supplied value for authorization_url: {e}"
-                        )
-                    });
-                self
-            }
-        }
-        impl ::std::convert::TryFrom<
-            NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult,
-        >
-        for super::NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult {
-            type Error = super::error::ConversionError;
-            fn try_from(
-                value: NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult,
-            ) -> ::std::result::Result<Self, super::error::ConversionError> {
-                Ok(Self {
-                    authorization_url: value.authorization_url?,
-                })
-            }
-        }
-        impl ::std::convert::From<
-            super::NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult,
-        >
-        for NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult {
-            fn from(
-                value: super::NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult,
-            ) -> Self {
-                Self {
-                    authorization_url: Ok(value.authorization_url),
                 }
             }
         }
@@ -102158,21 +102236,6 @@ let response = client.identity_auth_native_exchange()
     ) -> builder::IdentityAuthNativeExchange<'_> {
         builder::IdentityAuthNativeExchange::new(self)
     }
-    /**Start a provider or company sign-in for a native app
-
-Only a native app starts a native sign-in: POST with X-Notrelix-Client: desktop or mobile and { provider: github|google|microsoft|sso, email (sso only), codeChallenge (PKCE S256, base64url), returnUri: notrelix://auth/callback }. The answer is { authorizeUrl }, a Notrelix page in the system browser carrying an opaque flow id, never a provider address. The page asks the person to confirm, then sets a browser binding and sends the browser to the provider; the callback redirects to notrelix://auth/callback?code= (or ?error=) and the app finishes at POST /api/v1/auth/native/exchange. Anything else is 400 identity.native.invalid-request.
-
-Sends a `POST` request to `/api/v1/auth/native/start`
-
-```ignore
-let response = client.identity_auth_native_start()
-    .body(body)
-    .send()
-    .await;
-```*/
-    pub fn identity_auth_native_start(&self) -> builder::IdentityAuthNativeStart<'_> {
-        builder::IdentityAuthNativeStart::new(self)
-    }
     /**Complete OAuth login callback
 
 Handles the OAuth provider callback, validates state, exchanges code, checks the provider ID token, and sets auth cookies. Every failure redirects to the sign-in page with one normalized error code: identity.oauth.failed, state-invalid, denied, email-unverified, email-in-use, mfa-required or provider-unavailable.
@@ -102249,6 +102312,24 @@ let response = client.identity_auth_o_auth_start()
 ```*/
     pub fn identity_auth_o_auth_start(&self) -> builder::IdentityAuthOAuthStart<'_> {
         builder::IdentityAuthOAuthStart::new(self)
+    }
+    /**Start a provider sign-in for a native app
+
+Only a native app starts a native sign-in: POST with X-Notrelix-Client: desktop or mobile and { codeChallenge (PKCE S256, base64url), returnUri: notrelix://auth/callback }; the provider (github, google, microsoft) is in the path. The company sign-in is POST /api/v1/auth/sso/start with the same header and fields plus email. The answer is { authorizeUrl, flowId }: a Notrelix page in the system browser carrying an opaque flow id, never a provider address. The page asks the person to confirm, then sets a browser binding and sends the browser to the provider; the callback redirects to notrelix://auth/callback?code=<one-time code>&flow=<flowId> (or ?error=<errorCode>&flow=<flowId>) and the app finishes at POST /api/v1/auth/native/exchange. Errors: identity.native.invalid-request (400: no native header, another returnUri, a bad challenge, an unknown provider), identity.native.cancelled (the person chose Huỷ), then identity.oauth.* and identity.sso.* codes. The browser sign-in is GET on this path.
+
+Sends a `POST` request to `/api/v1/auth/oauth/{provider}/start`
+
+```ignore
+let response = client.identity_auth_o_auth_native_start()
+    .provider(provider)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn identity_auth_o_auth_native_start(
+        &self,
+    ) -> builder::IdentityAuthOAuthNativeStart<'_> {
+        builder::IdentityAuthOAuthNativeStart::new(self)
     }
     /**Complete OAuth step-up callback
 
@@ -102528,7 +102609,7 @@ let response = client.identity_auth_sso_callback()
     }
     /**Start a company sign-in for an email
 
-Routes the email's verified domain to its Account's identity provider and answers the provider's authorization address (authorization code with PKCE). Every email that cannot sign in through a company provider gets the same 404 identity.sso.unavailable. Rate limited per IP.
+Routes the email's verified domain to its Account's identity provider and answers the provider's authorization address (authorization code with PKCE). Every email that cannot sign in through a company provider gets the same 404 identity.sso.unavailable. A native app (X-Notrelix-Client: desktop or mobile) also sends codeChallenge (PKCE S256, base64url) and returnUri=notrelix://auth/callback and gets { authorizeUrl, flowId } instead: a Notrelix confirmation page, never the provider address (see POST /api/v1/auth/oauth/{provider}/start); an invalid native start is 400 identity.native.invalid-request. Rate limited per IP.
 
 Sends a `POST` request to `/api/v1/auth/sso/start`
 
@@ -116283,104 +116364,6 @@ pub mod builder {
             }
         }
     }
-    /**Builder for [`Client::identity_auth_native_start`]
-
-[`Client::identity_auth_native_start`]: super::Client::identity_auth_native_start*/
-    #[derive(Debug, Clone)]
-    pub struct IdentityAuthNativeStart<'a> {
-        client: &'a super::Client,
-        body: Result<
-            types::builder::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest,
-            String,
-        >,
-    }
-    impl<'a> IdentityAuthNativeStart<'a> {
-        pub fn new(client: &'a super::Client) -> Self {
-            Self {
-                client: client,
-                body: Ok(::std::default::Default::default()),
-            }
-        }
-        pub fn body<V>(mut self, value: V) -> Self
-        where
-            V: std::convert::TryInto<
-                types::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest,
-            >,
-            <V as std::convert::TryInto<
-                types::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest,
-            >>::Error: std::fmt::Display,
-        {
-            self.body = value
-                .try_into()
-                .map(From::from)
-                .map_err(|s| {
-                    format!(
-                        "conversion to `NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest` for body failed: {}",
-                        s
-                    )
-                });
-            self
-        }
-        pub fn body_map<F>(mut self, f: F) -> Self
-        where
-            F: std::ops::FnOnce(
-                types::builder::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest,
-            ) -> types::builder::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest,
-        {
-            self.body = self.body.map(f);
-            self
-        }
-        ///Sends a `POST` request to `/api/v1/auth/native/start`
-        pub async fn send(
-            self,
-        ) -> Result<
-            ResponseValue<
-                types::NotrelixApiEndpointsIdentityAuthCommandsNativeStartResponse,
-            >,
-            Error<()>,
-        > {
-            let Self { client, body } = self;
-            let body = body
-                .and_then(|v| {
-                    types::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest::try_from(
-                            v,
-                        )
-                        .map_err(|e| e.to_string())
-                })
-                .map_err(Error::InvalidRequest)?;
-            let url = format!("{}/api/v1/auth/native/start", client.baseurl,);
-            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-            header_map
-                .append(
-                    ::reqwest::header::HeaderName::from_static("api-version"),
-                    ::reqwest::header::HeaderValue::from_static(
-                        super::Client::api_version(),
-                    ),
-                );
-            #[allow(unused_mut)]
-            let mut request = client
-                .client
-                .post(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
-                .json(&body)
-                .headers(header_map)
-                .build()?;
-            let info = OperationInfo {
-                operation_id: "identity_auth_native_start",
-            };
-            client.pre(&mut request, &info).await?;
-            let result = client.exec(request, &info).await;
-            client.post(&result, &info).await?;
-            let response = result?;
-            match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
-                _ => Err(Error::UnexpectedResponse(response)),
-            }
-        }
-    }
     /**Builder for [`Client::identity_auth_o_auth_callback`]
 
 [`Client::identity_auth_o_auth_callback`]: super::Client::identity_auth_o_auth_callback*/
@@ -116812,6 +116795,122 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200..=299 => Ok(ResponseValue::stream(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::identity_auth_o_auth_native_start`]
+
+[`Client::identity_auth_o_auth_native_start`]: super::Client::identity_auth_o_auth_native_start*/
+    #[derive(Debug, Clone)]
+    pub struct IdentityAuthOAuthNativeStart<'a> {
+        client: &'a super::Client,
+        provider: Result<::std::string::String, String>,
+        body: Result<
+            types::builder::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest,
+            String,
+        >,
+    }
+    impl<'a> IdentityAuthOAuthNativeStart<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                provider: Err("provider was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn provider<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.provider = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for provider failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest,
+            ) -> types::builder::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/auth/oauth/{provider}/start`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApiEndpointsIdentityAuthCommandsNativeStartResponse,
+            >,
+            Error<()>,
+        > {
+            let Self { client, provider, body } = self;
+            let provider = provider.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiEndpointsIdentityAuthCommandsNativeStartRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/auth/oauth/{}/start", client.baseurl, encode_path(& provider
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "identity_auth_o_auth_native_start",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -118392,7 +118491,7 @@ pub mod builder {
             self,
         ) -> Result<
             ResponseValue<
-                types::NotrelixApplicationFeaturesIdentitySsoCommandsStartSsoSignInSsoStartResult,
+                types::NotrelixApiEndpointsIdentityAuthCommandsSsoStartResponse,
             >,
             Error<()>,
         > {
