@@ -10,6 +10,7 @@ import { Building2, Clock, Loader2, Lock, Mail, Timer } from "lucide-react";
 import { cn } from "@notrelix/ui-web";
 import { fillAuthCopy } from "../copy/fill-auth-copy";
 import type { AuthCopy } from "../copy/auth.copy";
+import { PROVIDER_ERROR_COPY } from "../copy/provider-error-copy";
 import { AuthQrCode } from "./auth-qr-code";
 import { GoogleMark } from "./google-mark";
 import { GitHubMark } from "./github-mark";
@@ -158,25 +159,6 @@ export const PROVIDER_BUTTONS = [
 ] as const;
 export type ProviderId = (typeof PROVIDER_BUTTONS)[number]["id"];
 
-/** The sentence for each way a provider sign-in can end on this page. */
-const PROVIDER_ERROR_COPY = {
-  "provider-failed": "providerFailed",
-  "provider-unavailable": "providerUnavailable",
-  "provider-expired": "providerExpired",
-  "provider-denied": "providerDenied",
-  "provider-email-in-use": "providerEmailInUse",
-  "provider-email-unverified": "providerEmailUnverified",
-  "provider-not-linked": "providerNotLinked",
-  "sso-state": "ssoState",
-  "sso-denied": "ssoDenied",
-  "sso-failed": "ssoFailed",
-  "sso-email-unverified": "ssoEmailUnverified",
-  "sso-domain-mismatch": "ssoDomainMismatch",
-  "sso-identity-conflict": "ssoIdentityConflict",
-  "sso-not-provisioned": "ssoNotProvisioned",
-  "sso-unavailable": "ssoUnavailable",
-  "sso-required-social": "ssoRequiredSocial",
-} as const;
 type ProviderErrorKind = keyof typeof PROVIDER_ERROR_COPY;
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;

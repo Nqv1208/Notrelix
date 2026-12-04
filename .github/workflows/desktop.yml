@@ -1,8 +1,8 @@
 name: Desktop
 
 # Path-filtered on purpose so web, mobile and backend PRs never pay for a macOS runner or a Rust toolchain.
-# It also watches the two files the desktop is generated from (the OpenAPI document and the design tokens), so a
-# change to either fails here until the generated Rust is refreshed.
+# It also watches what the desktop is generated from (the OpenAPI document, the design tokens and the web sign-in
+# copy), so a change to any of them fails here until the generated Rust is refreshed.
 # Not wired into the "CI gate" aggregator in ci.yml; add it there when the desktop app becomes a required check.
 on:
   pull_request:
@@ -10,6 +10,8 @@ on:
       - "desktop/**"
       - "backend/contracts/openapi/notrelix.v1.json"
       - "frontend/packages/ui/tokens/**"
+      - "frontend/packages/features/auth/src/**"
+      - "frontend/packages/features/auth/scripts/**"
       - ".github/workflows/desktop.yml"
   push:
     branches: [develop, main]
@@ -17,6 +19,8 @@ on:
       - "desktop/**"
       - "backend/contracts/openapi/notrelix.v1.json"
       - "frontend/packages/ui/tokens/**"
+      - "frontend/packages/features/auth/src/**"
+      - "frontend/packages/features/auth/scripts/**"
       - ".github/workflows/desktop.yml"
 
 concurrency:
@@ -59,3 +63,7 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: frontend
         run: pnpm --filter @notrelix/ui-tokens generate:rust --check
+      - name: Sign-in copy drift
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm --filter @notrelix/features-auth generate:rust-copy --check

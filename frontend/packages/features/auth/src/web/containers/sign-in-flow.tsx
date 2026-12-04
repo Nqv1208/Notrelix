@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   IDENTITY_ERROR,
+  PROVIDER_ERROR_KIND,
   isThrottled,
   readFlowError,
   safeReturnPath,
@@ -61,25 +62,8 @@ type EmailError =
   | "mfa-enrollment";
 
 /** What the sign-in page says for each code the backend puts on `?error=`; any other code reads as a plain failure. */
-const PROVIDER_ERROR: Readonly<Record<string, EmailError>> = {
-  [IDENTITY_ERROR.oauthMfaRequired]: "mfa-required",
-  [IDENTITY_ERROR.oauthProviderUnavailable]: "provider-unavailable",
-  [IDENTITY_ERROR.oauthStateInvalid]: "provider-expired",
-  [IDENTITY_ERROR.oauthDenied]: "provider-denied",
-  [IDENTITY_ERROR.oauthEmailInUse]: "provider-email-in-use",
-  [IDENTITY_ERROR.oauthEmailUnverified]: "provider-email-unverified",
-  [IDENTITY_ERROR.oauthNotLinked]: "provider-not-linked",
-  // The company sign-in. None of these says whether an account exists for the person.
-  [IDENTITY_ERROR.oauthSsoRequired]: "sso-required-social",
-  [IDENTITY_ERROR.ssoStateInvalid]: "sso-state",
-  [IDENTITY_ERROR.ssoDenied]: "sso-denied",
-  [IDENTITY_ERROR.ssoFailed]: "sso-failed",
-  [IDENTITY_ERROR.ssoEmailUnverified]: "sso-email-unverified",
-  [IDENTITY_ERROR.ssoDomainMismatch]: "sso-domain-mismatch",
-  [IDENTITY_ERROR.ssoIdentityConflict]: "sso-identity-conflict",
-  [IDENTITY_ERROR.ssoNotProvisioned]: "sso-not-provisioned",
-  [IDENTITY_ERROR.ssoUnavailable]: "sso-unavailable",
-};
+const PROVIDER_ERROR: Readonly<Record<string, EmailError>> =
+  PROVIDER_ERROR_KIND;
 
 type Phase =
   | { kind: "email"; error: EmailError | null }
