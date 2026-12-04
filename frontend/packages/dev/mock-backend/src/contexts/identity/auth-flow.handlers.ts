@@ -25,7 +25,6 @@ import {
 import { MOCK_AUTH } from "../../state/mock-auth-directory";
 import type { MockStore } from "../../state/mock-store";
 import type { MockNativeStart } from "../../state/mock-sso";
-import type { NormalizedMockRequest } from "../../transport/normalize-request";
 
 const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 /** The provider whose mock account has an authenticator app: its sign-in goes through the second step. */
@@ -417,7 +416,7 @@ export const authFlowOperations = [
         return ok({
           redirectTo: `${NATIVE_RETURN_URI}?error=identity.native.cancelled`,
         });
-      const native = confirmed === "invalid" ? null : confirmed;
+      const native = confirmed;
       const fail = (code: string) =>
         ok({
           redirectTo: native
@@ -490,7 +489,7 @@ export const authFlowOperations = [
     async handle({ body, store }) {
       const confirmed = confirmedNativeFlow(store, body?.nativeFlow, "sso");
       if (confirmed === "invalid") return nativeStartRefused();
-      const native = confirmed === "invalid" ? null : confirmed;
+      const native = confirmed;
       const email = body?.email?.trim() ?? "";
       const returnTo = isInternalPath(body?.returnUrl) ? body.returnUrl : null;
       const state = EMAIL.test(email)
