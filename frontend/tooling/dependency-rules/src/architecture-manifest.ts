@@ -575,16 +575,6 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
     ],
   },
   {
-    // Tauri 2 shell around the app-web bundle (loaded as frontendDist, not imported). Rust owns native concerns;
-    // the TS side is the typed IPC bridge plus the desktop session, built on the host-neutral session store in
-    // platform (shared with the mobile runtime).
-    packageName: "@notrelix/app-desktop",
-    relativePath: "apps/desktop",
-    layer: "app",
-    freezeScope: "core-production",
-    allowedInternalImports: ["@notrelix/contracts", "@notrelix/platform"],
-  },
-  {
     packageName: "@notrelix/app-mobile",
     relativePath: "apps/mobile",
     layer: "app",
