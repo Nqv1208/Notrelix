@@ -69,7 +69,7 @@ impl RenderOnce for ListRow {
             .px(px(16.))
             .when(self.selected, |d| d.bg(t.selected()))
             .cursor_pointer()
-            .focusable()
+            .tab_index(0)
             .hover(move |s| s.bg(t.hover()))
             .focus_visible(move |s| s.shadow(vec![focus_ring(t.ring())]))
             .when_some(self.leading, |d, e| d.child(e))

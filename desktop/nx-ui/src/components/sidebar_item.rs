@@ -73,7 +73,7 @@ impl RenderOnce for SidebarItem {
                 d.bg(t.selected()).font_weight(FontWeight::SEMIBOLD)
             })
             .cursor_pointer()
-            .focusable()
+            .tab_index(0)
             .when(!self.selected, |d| d.hover(move |s| s.bg(t.hover())))
             .focus_visible(move |s| s.shadow(vec![focus_ring(t.ring())]))
             .child(icon(self.icon, 16., icon_color))
