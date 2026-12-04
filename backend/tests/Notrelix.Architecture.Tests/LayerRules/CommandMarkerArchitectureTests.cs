@@ -89,6 +89,12 @@ public class CommandMarkerArchitectureTests
         ["StartOAuthLoginCommand"] = new("StartOAuthLoginCommand", AllowlistClassification.PublicCommand,
             "Non-mutating command: generates crypto + stores OAuth state in Redis, no DB mutation",
             "Keep as-is; read-only command does not need transactional behavior"),
+        ["StartNativeFlowCommand"] = new("StartNativeFlowCommand", AllowlistClassification.PublicCommand,
+            "Non-mutating command: validates a native app's start and keeps the flow in Redis for the confirmation page, no DB mutation",
+            "Keep as-is; public command does not need transactional behavior"),
+        ["ExchangeNativeAuthCodeCommand"] = new("ExchangeNativeAuthCodeCommand", AllowlistClassification.PublicCommand,
+            "Non-mutating command: trades a one-time code held in Redis for the session the callback already issued, no DB mutation",
+            "Keep as-is; public command does not need transactional behavior"),
         ["StartOAuthLinkCommand"] = new("StartOAuthLinkCommand", AllowlistClassification.Intentional,
             "OAuth link initialization is a non-relational orchestration command; it generates authorization state "
             + "and stores short-lived OAuth state, but does not mutate application relational aggregates.",

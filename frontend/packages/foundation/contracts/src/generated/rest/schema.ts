@@ -3433,7 +3433,11 @@ export interface paths {
          */
         get: operations["Identity.Auth.OAuth.Start"];
         put?: never;
-        post?: never;
+        /**
+         * Start a provider sign-in for a native app
+         * @description Only a native app starts a native sign-in: POST with X-Notrelix-Client: desktop or mobile and { codeChallenge (PKCE S256, base64url), returnUri: notrelix://auth/callback }; the provider (github, google, microsoft) is in the path. The company sign-in is POST /api/v1/auth/sso/start with the same header and fields plus email. The answer is { authorizeUrl, flowId }: a Notrelix page in the system browser carrying an opaque flow id, never a provider address. The page asks the person to confirm, then sets a browser binding and sends the browser to the provider; the callback redirects to notrelix://auth/callback?code=<one-time code>&flow=<flowId> (or ?error=<errorCode>&flow=<flowId>) and the app finishes at POST /api/v1/auth/native/exchange. Errors: identity.native.invalid-request (400: no native header, another returnUri, a bad challenge, an unknown provider), identity.native.cancelled (the person chose Huỷ), then identity.oauth.* and identity.sso.* codes. The browser sign-in is GET on this path.
+         */
+        post: operations["Identity.Auth.OAuth.NativeStart"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3471,7 +3475,7 @@ export interface paths {
         put?: never;
         /**
          * Start a company sign-in for an email
-         * @description Routes the email's verified domain to its Account's identity provider and answers the provider's authorization address (authorization code with PKCE). Every email that cannot sign in through a company provider gets the same 404 identity.sso.unavailable. Rate limited per IP.
+         * @description Routes the email's verified domain to its Account's identity provider and answers the provider's authorization address (authorization code with PKCE). Every email that cannot sign in through a company provider gets the same 404 identity.sso.unavailable. A native app (X-Notrelix-Client: desktop or mobile) also sends codeChallenge (PKCE S256, base64url) and returnUri=notrelix://auth/callback and gets { authorizeUrl, flowId } instead: a Notrelix confirmation page, never the provider address (see POST /api/v1/auth/oauth/{provider}/start); an invalid native start is 400 identity.native.invalid-request. Rate limited per IP.
          */
         post: operations["Identity.Auth.Sso.Start"];
         delete?: never;
@@ -3494,6 +3498,26 @@ export interface paths {
         get: operations["Identity.Auth.Sso.Callback"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/native/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trade a native sign-in code for the session
+         * @description Finishes a provider or company sign-in that a native app (X-Notrelix-Client: desktop or mobile) started in the system browser. The code from notrelix://auth/callback?code= and the PKCE verifier of the challenge the flow started with are exchanged for exactly what a native password sign-in answers: tokens in the body, or the MFA-required answer that the native MFA endpoints complete. A code works once, for sixty seconds, for the client kind it was issued to; a wrong verifier, a reused or expired code or another client kind is 401 with errorCode identity.native.verifier-invalid, code-invalid or client-mismatch, and the code is burned. A missing header or malformed field is 400.
+         */
+        post: operations["Identity.Auth.Native.Exchange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10278,6 +10302,18 @@ export interface components {
             email?: string | null;
             password?: string | null;
         };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.NativeExchangeRequest": {
+            code?: string | null;
+            codeVerifier?: string | null;
+        };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartRequest": {
+            codeChallenge?: string | null;
+            returnUri?: string | null;
+        };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartResponse": {
+            authorizeUrl?: string | null;
+            flowId?: string | null;
+        };
         "Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest": {
             refreshToken?: string | null;
         };
@@ -10305,6 +10341,11 @@ export interface components {
             newPassword?: string | null;
             stepUpToken?: string | null;
         };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.SsoStartResponse": {
+            authorizationUrl?: string | null;
+            authorizeUrl?: string | null;
+            flowId?: string | null;
+        };
         "Notrelix.API.Endpoints.Identity.Auth.Commands.StartMfaEnrollmentRequest": {
             stepUpToken?: string | null;
         };
@@ -10321,6 +10362,8 @@ export interface components {
         "Notrelix.API.Endpoints.Identity.Auth.Commands.StartSsoSignInRequest": {
             email?: string | null;
             returnUrl?: string | null;
+            codeChallenge?: string | null;
+            returnUri?: string | null;
         };
         "Notrelix.API.Endpoints.Identity.Auth.Commands.UnlinkOAuthRequest": {
             stepUpToken?: string | null;
@@ -11963,9 +12006,6 @@ export interface components {
             ipAddress?: string | null;
             userAgent?: string | null;
             isCurrent?: boolean;
-        };
-        "Notrelix.Application.Features.Identity.Sso.Commands.StartSsoSignIn.SsoStartResult": {
-            authorizationUrl?: string | null;
         };
         "Notrelix.Application.Features.Identity.Verification.Commands.ConfirmEmail.ConfirmEmailResultDto": {
             emailConfirmed?: boolean;
@@ -23485,21 +23525,56 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Identity.Auth.OAuth.NativeStart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Too Many Requests */
             429: {
@@ -23528,15 +23603,6 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
@@ -23574,7 +23640,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Notrelix.Application.Features.Identity.Sso.Commands.StartSsoSignIn.SsoStartResult"];
+                    "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.SsoStartResponse"];
                 };
             };
             /** @description Bad Request */
@@ -23620,21 +23686,63 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Identity.Auth.Native.Exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.NativeExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.API.Contracts.Identity.AuthSessionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Too Many Requests */
             429: {
@@ -24002,15 +24110,6 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
@@ -24072,15 +24171,6 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
@@ -24186,15 +24276,6 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
@@ -25526,15 +25607,6 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {

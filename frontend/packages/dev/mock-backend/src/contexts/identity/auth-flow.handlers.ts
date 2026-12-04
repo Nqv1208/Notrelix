@@ -3,9 +3,10 @@
  * pages, on the backend's own routes and shapes:
  *
  *   POST /auth/identify                     how this email signs in
- *   GET  /auth/oauth/:provider/start        Google or GitHub sign-in (the real call is a redirect)
+ *   GET  /auth/oauth/:provider/start        GitHub, Google or Microsoft sign-in (the real call is a redirect)
  *   POST /auth/sso/start                    the company sign-in: the provider's authorization address
  *   GET  /auth/sso/callback                 the company provider's way back (the real call is a redirect)
+ *   POST /auth/native/exchange              a native app trades its one-time code and PKCE verifier for the session
  *   POST /invitations/preview               guest invitation preview
  *   POST /invitations/decline
  *   POST /invitations/accept-with-registration
@@ -23,11 +24,105 @@ import {
 } from "../../transport/create-response";
 import { MOCK_AUTH } from "../../state/mock-auth-directory";
 import type { MockStore } from "../../state/mock-store";
+import type { MockNativeStart } from "../../state/mock-sso";
 
 const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 /** The provider whose mock account has an authenticator app: its sign-in goes through the second step. */
 const MFA_PROVIDER = "github";
-const MOCK_PROVIDERS = ["google", "github"];
+const MOCK_PROVIDERS = ["github", "google", "microsoft"];
+
+/** Where the system browser hands a native app back to: the one address the apps register. */
+const NATIVE_RETURN_URI = "notrelix://auth/callback";
+const PKCE_CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
+const PKCE_VERIFIER = /^[A-Za-z0-9_-]{43,128}$/;
+
+/**
+ * A native flow the person confirmed: the host plays the confirmation page by calling the ordinary start with
+ * `nativeFlow=<id>` (or `cancel=1` for Huỷ). A flow works once; an unknown or used one is refused like the backend's
+ * "link no longer valid" page.
+ */
+function confirmedNativeFlow(
+  store: MockStore,
+  flowId: string | undefined,
+  provider: string,
+): MockNativeStart | "invalid" | null {
+  if (!flowId) return null;
+  const flow = store.auth.takeNativeFlow(flowId);
+  if (!flow || flow.provider !== provider) return "invalid";
+  return { kind: flow.kind, challenge: flow.challenge, flowId };
+}
+
+/**
+ * The app's start: nothing is sent to a provider yet, the answer is the confirmation page the system browser opens and the
+ * id of the flow. The kind comes from the `X-Notrelix-Client` header, which a cross-site page cannot add.
+ */
+function startNativeFlow(
+  store: MockStore,
+  request: { headers: Headers },
+  provider: string,
+  email: string | null,
+  body: { codeChallenge?: string; returnUri?: string } | undefined,
+) {
+  const kind = (request.headers.get("x-notrelix-client") ?? "")
+    .trim()
+    .toLowerCase();
+  const name = provider.trim().toLowerCase();
+  if (
+    (kind !== "desktop" && kind !== "mobile") ||
+    ![...MOCK_PROVIDERS, "sso"].includes(name) ||
+    !PKCE_CHALLENGE.test(body?.codeChallenge ?? "") ||
+    body?.returnUri !== NATIVE_RETURN_URI ||
+    (name === "sso" && !EMAIL.test(email ?? ""))
+  )
+    return nativeStartRefused();
+  const flowId = store.auth.openNativeFlow({
+    kind,
+    challenge: body.codeChallenge!,
+    provider: name,
+    email: name === "sso" ? (email ?? "").toLowerCase() : null,
+  });
+  return ok({
+    authorizeUrl: `http://localhost:8000/api/v1/auth/native/flow/${flowId}`,
+    flowId,
+  });
+}
+
+const nativeStartRefused = () =>
+  identityProblem(
+    400,
+    "identity.native.invalid-request",
+    "A native sign-in needs the X-Notrelix-Client header, a known provider, a PKCE S256 codeChallenge and the registered returnUri.",
+  );
+
+/** Microsoft cannot create accounts: only an identity linked from Account settings signs in. */
+function microsoftLinked(store: MockStore): boolean {
+  const user = store.getCurrentUser();
+  return store.accountPages
+    .securityOf(user.id, (minutes) => store.getClock().offsetMinutes(minutes))
+    .linkedProviders.some((linked) => linked.toLowerCase() === "microsoft");
+}
+
+/** The session a provider sign-in opens: the mock's Google account has no password and no second factor, only its provider. */
+function openProviderSession(store: MockStore, provider: string): void {
+  store.loginCurrentUser();
+  if (provider === "google")
+    store.accountPages.becomeProviderOnly(
+      store.getCurrentUser().id,
+      "Google",
+      (minutes) => store.getClock().offsetMinutes(minutes),
+    );
+}
+
+async function challengeOf(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(verifier),
+  );
+  return btoa(String.fromCharCode(...new Uint8Array(digest)))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+}
 
 function hasControlCharacter(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
@@ -343,41 +438,70 @@ export const authFlowOperations = [
       // provider whose account has an authenticator app (GitHub), the
       // challenge goes into the mock's cookie and the host lands on the
       // second step. A return path travels only when it is an internal one.
+      // A native app gets no cookie and no session here: its redirect is
+      // `notrelix://auth/callback?code=` (or `?error=`), and the session opens
+      // at `POST /auth/native/exchange`.
+      const confirmed = confirmedNativeFlow(
+        store,
+        query.nativeFlow,
+        params.provider,
+      );
+      if (confirmed === "invalid") return nativeStartRefused();
+      if (confirmed && query.cancel)
+        return ok({
+          redirectTo: `${NATIVE_RETURN_URI}?error=identity.native.cancelled&flow=${confirmed.flowId}`,
+        });
+      const native = confirmed;
+      const fail = (code: string) =>
+        ok({
+          redirectTo: native
+            ? `${NATIVE_RETURN_URI}?error=${code}&flow=${native.flowId}`
+            : `/sign-in?error=${code}`,
+        });
       const returnTo = isInternalPath(query.returnUrl) ? query.returnUrl : null;
       const suffix = returnTo ? `returnTo=${encodeURIComponent(returnTo)}` : "";
       // An unknown or switched-off provider makes no redirect to it: the backend sends the
       // browser back to the sign-in page with the code.
-      if (!MOCK_PROVIDERS.includes(params.provider)) {
-        return ok({
-          redirectTo: "/sign-in?error=identity.oauth.provider-unavailable",
-        });
-      }
+      if (!MOCK_PROVIDERS.includes(params.provider))
+        return fail("identity.oauth.provider-unavailable");
       // A company that requires single sign-on refuses the social sign-in of its people, the
       // Owner too, before any session or second step.
       if (store.auth.sso.isEnforcedFor(store.getCurrentUser().email))
-        return ok({ redirectTo: "/sign-in?error=identity.oauth.sso-required" });
-      if (params.provider === MFA_PROVIDER) {
+        return fail("identity.oauth.sso-required");
+      // Microsoft has no verified-email claim, so it never creates an account: only a linked identity signs in.
+      if (params.provider === "microsoft" && !microsoftLinked(store))
+        return fail("identity.oauth.not-linked");
+      // The Account requires two-step verification and the Google account has none: the token
+      // goes into the cookie and the browser lands on the enrolment step (`enroll=1`).
+      const outcome =
+        params.provider === MFA_PROVIDER
+          ? "mfa"
+          : params.provider === "google" && store.auth.accountMfaRequired
+            ? "enroll"
+            : "session";
+      if (native) {
+        const code = store.auth.issueNativeCode({
+          ...native,
+          provider: params.provider,
+          outcome,
+        });
+        return ok({
+          redirectTo: `${NATIVE_RETURN_URI}?code=${encodeURIComponent(code)}&flow=${native.flowId}`,
+        });
+      }
+      if (outcome === "mfa") {
         store.auth.startProviderMfa();
         return ok({
           redirectTo: `/sign-in?step=mfa${suffix ? `&${suffix}` : ""}`,
         });
       }
-      // The Account requires two-step verification and the Google account has none: the token
-      // goes into the cookie and the browser lands on the enrolment step (`enroll=1`).
-      if (params.provider === "google" && store.auth.accountMfaRequired) {
+      if (outcome === "enroll") {
         store.auth.startProviderEnrollment();
         return ok({
           redirectTo: `/sign-in?step=mfa&enroll=1${suffix ? `&${suffix}` : ""}`,
         });
       }
-      store.loginCurrentUser();
-      // The mock's Google account has no password and no second factor: only its provider.
-      if (params.provider === "google")
-        store.accountPages.becomeProviderOnly(
-          store.getCurrentUser().id,
-          "Google",
-          (minutes) => store.getClock().offsetMinutes(minutes),
-        );
+      openProviderSession(store, params.provider);
       return ok({
         redirectTo: `/auth/callback${suffix ? `?${suffix}` : ""}`,
       });
@@ -386,18 +510,36 @@ export const authFlowOperations = [
 
   defineMockOperation<
     Record<string, never>,
-    { email?: string; returnUrl?: string },
+    {
+      email?: string;
+      returnUrl?: string;
+      nativeFlow?: string;
+      codeChallenge?: string;
+      returnUri?: string;
+    },
     unknown
   >({
     id: "auth.sso.start",
     contract: { kind: "openapi", operationId: "Identity.Auth.Sso.Start" },
     method: "POST",
     route: "/auth/sso/start",
-    async handle({ body, store }) {
+    async handle({ body, store, request }) {
+      // A native app (by header) is only given a confirmation page to open.
+      if (request.headers.get("x-notrelix-client"))
+        return startNativeFlow(
+          store,
+          request,
+          "sso",
+          body?.email ?? null,
+          body,
+        );
+      const confirmed = confirmedNativeFlow(store, body?.nativeFlow, "sso");
+      if (confirmed === "invalid") return nativeStartRefused();
+      const native = confirmed;
       const email = body?.email?.trim() ?? "";
       const returnTo = isInternalPath(body?.returnUrl) ? body.returnUrl : null;
       const state = EMAIL.test(email)
-        ? store.auth.sso.start(email, returnTo)
+        ? store.auth.sso.start(email, returnTo, native)
         : null;
       // The same answer for an unverified domain, no provider and a provider that is off.
       if (!state)
@@ -421,10 +563,15 @@ export const authFlowOperations = [
     async handle({ query, store }) {
       // The real call is a redirect to the web app; the mock says where it would land. Every
       // failure carries one `identity.sso.*` code and no session is opened.
-      const fail = (code: string) =>
-        ok({ redirectTo: `/sign-in?error=identity.sso.${code}` });
       const sso = store.auth.sso;
       const opened = sso.take(query.state ?? "");
+      const native = opened?.native ?? null;
+      const fail = (code: string) =>
+        ok({
+          redirectTo: native
+            ? `${NATIVE_RETURN_URI}?error=identity.sso.${code}&flow=${native.flowId}`
+            : `/sign-in?error=identity.sso.${code}`,
+        });
       if (!opened) return fail("state-invalid");
       if (query.error) return fail("denied");
       if (!sso.routeOf(opened.email)) return fail("unavailable");
@@ -449,6 +596,21 @@ export const authFlowOperations = [
       const suffix = opened.returnTo
         ? `returnTo=${encodeURIComponent(opened.returnTo)}`
         : "";
+      if (native) {
+        const code = store.auth.issueNativeCode({
+          ...native,
+          provider: null,
+          outcome:
+            local === "sso-mfa"
+              ? "mfa"
+              : store.auth.accountMfaRequired
+                ? "enroll"
+                : "session",
+        });
+        return ok({
+          redirectTo: `${NATIVE_RETURN_URI}?code=${encodeURIComponent(code)}&flow=${native.flowId}`,
+        });
+      }
       // The second step and the Account's two-step requirement apply exactly as after the Google sign-in.
       if (local === "sso-mfa") {
         store.auth.startProviderMfa();
@@ -599,6 +761,93 @@ export const authFlowOperations = [
         workspaceId: invite.workspaceId,
         resourceKind: invite.workspaceRole ? null : "work-management.board",
         resourceId: invite.workspaceRole ? null : invite.boardId,
+      });
+    },
+  }),
+
+  defineMockOperation<
+    { provider: string },
+    { codeChallenge?: string; returnUri?: string },
+    unknown
+  >({
+    id: "auth.oauth.nativeStart",
+    contract: {
+      kind: "openapi",
+      operationId: "Identity.Auth.OAuth.NativeStart",
+    },
+    method: "POST",
+    route: "/auth/oauth/:provider/start",
+    async handle({ params, body, store, request }) {
+      return startNativeFlow(store, request, params.provider, null, body);
+    },
+  }),
+
+  defineMockOperation<
+    Record<string, never>,
+    { code?: string; codeVerifier?: string },
+    unknown
+  >({
+    id: "auth.native.exchange",
+    contract: {
+      kind: "openapi",
+      operationId: "Identity.Auth.Native.Exchange",
+    },
+    method: "POST",
+    route: "/auth/native/exchange",
+    async handle({ body, store, request }) {
+      const kind = (request.headers.get("x-notrelix-client") ?? "")
+        .trim()
+        .toLowerCase();
+      if (kind !== "desktop" && kind !== "mobile")
+        return identityProblem(
+          400,
+          "validation.failed",
+          "The X-Notrelix-Client header must be mobile or desktop.",
+        );
+      if (!body?.code || !PKCE_VERIFIER.test(body.codeVerifier ?? ""))
+        return identityProblem(
+          400,
+          "validation.failed",
+          "code and a 43 to 128 character codeVerifier are required.",
+        );
+      // The code is used up first, whatever the caller got wrong: one guess per code.
+      const grant = store.auth.takeNativeCode(body.code);
+      const refuse = (errorCode: string) =>
+        identityProblem(
+          401,
+          errorCode,
+          "The sign-in code cannot be exchanged.",
+        );
+      if (!grant) return refuse("identity.native.code-invalid");
+      if (grant.kind !== kind) return refuse("identity.native.client-mismatch");
+      if ((await challengeOf(body.codeVerifier!)) !== grant.challenge)
+        return refuse("identity.native.verifier-invalid");
+      // What a native password sign-in answers: the second step, or the session with its tokens in the body.
+      if (grant.outcome === "mfa") {
+        store.auth.startProviderMfa();
+        const mfaChallengeToken = store.auth.readMfaChallengeCookie();
+        store.auth.clearMfaChallengeCookie();
+        return ok({
+          mfaRequired: true,
+          mfaChallengeToken,
+          mfaMethod: "AuthenticatorApp",
+          mfaExpiresAt: store.getClock().offsetMinutes(5),
+        });
+      }
+      if (grant.outcome === "enroll") {
+        return ok({
+          mfaEnrollmentRequired: true,
+          mfaEnrollmentToken: store.auth.issueEnrollmentToken(),
+          mfaExpiresAt: store.getClock().offsetMinutes(10),
+        });
+      }
+      openProviderSession(store, grant.provider ?? "");
+      return ok({
+        ...sessionOf(store),
+        accessToken: "mock-access-token",
+        accessTokenExpiresAt: store.getClock().offsetMinutes(60),
+        refreshToken: "mock-refresh-token",
+        refreshTokenExpiresAt: store.getClock().offsetMinutes(60 * 24 * 30),
       });
     },
   }),

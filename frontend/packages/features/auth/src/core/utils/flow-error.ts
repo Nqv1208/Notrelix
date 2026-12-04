@@ -38,6 +38,8 @@ export const IDENTITY_ERROR = {
   oauthEmailUnverified: "identity.oauth.email-unverified",
   /** The provider's verified email belongs to an account that is not linked to it. */
   oauthEmailInUse: "identity.oauth.email-in-use",
+  /** The provider cannot create accounts (Microsoft): this identity is not linked to one yet. */
+  oauthNotLinked: "identity.oauth.not-linked",
   /** The company requires single sign-on: the Google sign-in of an address on its domain is refused. */
   oauthSsoRequired: "identity.oauth.sso-required",
   /** A correct password on a domain that requires single sign-on (HTTP 403): only the account Owner may. */
