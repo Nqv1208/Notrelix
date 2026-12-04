@@ -7,11 +7,12 @@ use gpui_kit::{
 };
 use notrelix_desktop::{
     catalog, config, copy,
-    fixtures::Scripted,
+    fixtures::{FLOW_ID, Scripted},
     sign_in::{Failure, SignInView, Step, Via},
 };
 use nx_api::{
-    ApiError, ErrorKind, LoginOutcome, Provider, Secret, SignInMethod, native_flow::FLOW_TIMEOUT,
+    ApiError, ErrorKind, LoginOutcome, NativeStart, Provider, Secret, SignInMethod,
+    native_flow::FLOW_TIMEOUT,
 };
 use std::rc::Rc;
 
@@ -379,7 +380,7 @@ fn the_screen_draws_in_dark_too(cx: &mut TestAppContext) {
 const CODE: &str = "k3Jd9sLq0xVbN7aT2uYwEoPz5mCrHg1iFhXtQ4yBeKs";
 
 fn callback_with_code() -> String {
-    format!("notrelix://auth/callback?code={CODE}")
+    format!("notrelix://auth/callback?code={CODE}&flow={FLOW_ID}")
 }
 
 fn click(cx: &mut TestAppContext, handle: AnyWindowHandle, id: &'static str) {
@@ -560,7 +561,7 @@ fn the_callback_trades_its_code_once_and_a_second_callback_is_ignored(cx: &mut T
         cx,
         handle,
         &view,
-        "notrelix://auth/callback?error=identity.oauth.denied",
+        "notrelix://auth/callback?error=identity.oauth.denied&flow=flow-1",
     );
     assert_eq!(count(&spy, "exchange"), 1, "a second callback does nothing");
     assert!(!has_alert(cx, handle, catalog::EMAIL_PROVIDER_DENIED));
@@ -637,7 +638,7 @@ fn a_provider_error_shows_the_web_wording_and_returns_to_the_email(cx: &mut Test
             cx,
             handle,
             &view,
-            &format!("notrelix://auth/callback?error={code}"),
+            &format!("notrelix://auth/callback?error={code}&flow={FLOW_ID}"),
         );
         assert_eq!(step(cx, &view), Step::Email, "{code}");
         assert!(has_alert(cx, handle, line), "{code}");
@@ -983,7 +984,7 @@ fn a_company_error_callback_reads_with_the_company_wording(cx: &mut TestAppConte
         cx,
         handle,
         &view,
-        "notrelix://auth/callback?error=identity.sso.not-provisioned",
+        "notrelix://auth/callback?error=identity.sso.not-provisioned&flow=flow-1",
     );
     assert!(has_alert(cx, handle, catalog::EMAIL_SSO_NOT_PROVISIONED));
     assert_eq!(step(cx, &view), Step::Email);
@@ -1033,4 +1034,44 @@ fn the_new_screens_draw_in_dark_too(cx: &mut TestAppContext) {
     })
     .expect("window");
     assert_eq!(step(cx, &view), Step::Mfa);
+}
+
+#[gpui_kit::test]
+fn a_callback_that_names_another_flow_changes_nothing_and_the_real_one_still_works(
+    cx: &mut TestAppContext,
+) {
+    let (handle, view, spy) = waiting_for_github(cx, Scripted::default());
+    for url in [
+        format!("notrelix://auth/callback?code={CODE}&flow=someone-elses"),
+        format!("notrelix://auth/callback?code={CODE}"),
+        "notrelix://auth/callback?error=identity.oauth.denied&flow=someone-elses".to_owned(),
+        "notrelix://auth/callback?error=identity.oauth.denied".to_owned(),
+    ] {
+        deliver(cx, handle, &view, &url);
+        assert_eq!(step(cx, &view), Step::Waiting, "{url}");
+        assert!(waiting(cx, &view), "{url}");
+    }
+    assert_eq!(count(&spy, "exchange"), 0);
+    assert!(!has_alert(cx, handle, catalog::EMAIL_PROVIDER_DENIED));
+    deliver(cx, handle, &view, &callback_with_code());
+    assert_eq!(count(&spy, "exchange"), 1);
+}
+
+#[gpui_kit::test]
+fn a_start_that_answers_no_flow_id_takes_a_callback_without_one(cx: &mut TestAppContext) {
+    let backend = Scripted {
+        start_provider: Ok(NativeStart {
+            url: "https://idp.example.test/provider".to_owned(),
+            flow_id: None,
+        }),
+        ..Scripted::default()
+    };
+    let (handle, view, spy) = waiting_for_github(cx, backend);
+    deliver(
+        cx,
+        handle,
+        &view,
+        &format!("notrelix://auth/callback?code={CODE}"),
+    );
+    assert_eq!(count(&spy, "exchange"), 1);
 }

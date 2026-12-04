@@ -9,7 +9,7 @@ pub mod secret;
 pub mod session;
 pub mod vault;
 
-pub use api::{AccountScope, Api, LoginOutcome, Provider, SignInMethod, Workspace};
+pub use api::{AccountScope, Api, LoginOutcome, NativeStart, Provider, SignInMethod, Workspace};
 pub use error::{ApiError, ErrorKind};
 pub use runtime::Runtime;
 pub use secret::Secret;

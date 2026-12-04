@@ -36,6 +36,14 @@ pub enum SignInMethod {
     },
 }
 
+/// What a native start answers: the address the system browser opens, and the id the callback must carry back.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NativeStart {
+    pub url: String,
+    /// `None` until the backend sends one.
+    pub flow_id: Option<String>,
+}
+
 /// The social providers a person can sign in with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider {
@@ -213,7 +221,7 @@ impl Api {
         &self,
         provider: Provider,
         challenge: &str,
-    ) -> Result<String, ApiError> {
+    ) -> Result<NativeStart, ApiError> {
         let path = format!("/api/v1/auth/oauth/{}/start", provider.slug());
         let body = serde_json::json!({ "codeChallenge": challenge, "returnUri": RETURN_URI });
         self.native_start(path, body).await
@@ -222,7 +230,7 @@ impl Api {
     /// Starts the company sign-in for `email` and answers the address the system browser opens.
     // shortcut: the generated client predates the native fields of `POST /auth/sso/start` (codeChallenge,
     // returnUri); this posts the body by hand. Switch to the generated method once the OpenAPI document has them.
-    pub async fn start_sso(&self, email: &str, challenge: &str) -> Result<String, ApiError> {
+    pub async fn start_sso(&self, email: &str, challenge: &str) -> Result<NativeStart, ApiError> {
         let body = serde_json::json!({ "email": email, "codeChallenge": challenge, "returnUri": RETURN_URI });
         self.native_start("/api/v1/auth/sso/start".to_owned(), body)
             .await
@@ -233,7 +241,7 @@ impl Api {
         &self,
         path: String,
         body: serde_json::Value,
-    ) -> Result<String, ApiError> {
+    ) -> Result<NativeStart, ApiError> {
         let http = self.client.client().clone();
         let url = format!("{}{path}", self.client.baseurl().trim_end_matches('/'));
         self.run(async move {
@@ -248,12 +256,17 @@ impl Api {
             }
             let answer: serde_json::Value = response.json().await?;
             // `authorizationUrl` is what the company start answered before the native contract settled.
-            ["authorizeUrl", "authorizationUrl"]
+            let url = ["authorizeUrl", "authorizationUrl"]
                 .iter()
                 .find_map(|field| answer[*field].as_str())
                 .filter(|u| !u.is_empty())
                 .map(str::to_owned)
-                .ok_or_else(|| ApiError::unexpected("the sign-in start answered no address"))
+                .ok_or_else(|| ApiError::unexpected("the sign-in start answered no address"))?;
+            let flow_id = answer["flowId"]
+                .as_str()
+                .filter(|f| !f.is_empty())
+                .map(str::to_owned);
+            Ok(NativeStart { url, flow_id })
         })
         .await
     }

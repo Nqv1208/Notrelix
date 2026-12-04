@@ -7,8 +7,11 @@
 //! - a deep link never does anything on its own: with no pending flow it is dropped, whatever it says;
 //! - the verifier is a [`Secret`]: it is never formatted, logged or put in an error.
 //!
-//! The callback carries no `state`, so a code that is not ours cannot be told apart here. It fails at the exchange
-//! instead: the server only redeems a code for the verifier of the challenge the flow started with.
+//! The start answers a `flowId` and the callback carries it back as `&flow=<flowId>` (on a code and on an error). A
+//! callback whose flow id is not the pending flow's is ignored and the flow stays pending. Until the backend sends the
+//! id, a flow started without one accepts a callback without one (`shortcut: the id is optional while the backend
+//! lane lands, make it required once the start always answers it`). A code that is not ours also fails at the
+//! exchange: the server only redeems a code for the verifier of the challenge the flow started with.
 use crate::{ApiError, Secret};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use sha2::{Digest, Sha256};
@@ -66,9 +69,16 @@ pub enum Callback {
     Error(String),
 }
 
-/// Reads `notrelix://auth/callback?code=...` or `?error=...`. Anything else (another scheme, host or path, no
-/// parameter, both parameters, a code of the wrong shape) is `None`.
-pub fn parse_callback(raw: &str) -> Option<Callback> {
+/// A callback and the flow id it names, if it names one.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Parsed {
+    pub callback: Callback,
+    pub flow: Option<String>,
+}
+
+/// Reads `notrelix://auth/callback?code=...[&flow=...]` or `?error=...[&flow=...]`. Anything else (another scheme,
+/// host or path, no parameter, both parameters, a code or flow id of the wrong shape) is `None`.
+pub fn parse_callback(raw: &str) -> Option<Parsed> {
     let url = reqwest::Url::parse(raw).ok()?;
     if url.scheme() != "notrelix"
         || url.host_str() != Some("auth")
@@ -81,18 +91,24 @@ pub fn parse_callback(raw: &str) -> Option<Callback> {
     }
     let mut code = None;
     let mut error = None;
+    let mut flow = None;
     for (key, value) in url.query_pairs() {
         match &*key {
+            "flow" if flow.is_none() => flow = Some(value.into_owned()),
             "code" if code.is_none() => code = Some(value.into_owned()),
             "error" if error.is_none() => error = Some(value.into_owned()),
             _ => {}
         }
     }
-    match (code, error) {
-        (Some(code), None) if is_code(&code) => Some(Callback::Code(Secret::new(code))),
-        (None, Some(error)) if is_error_code(&error) => Some(Callback::Error(error)),
-        _ => None,
+    if flow.as_deref().is_some_and(|f| !is_flow_id(f)) {
+        return None;
     }
+    let callback = match (code, error) {
+        (Some(code), None) if is_code(&code) => Callback::Code(Secret::new(code)),
+        (None, Some(error)) if is_error_code(&error) => Callback::Error(error),
+        _ => return None,
+    };
+    Some(Parsed { callback, flow })
 }
 
 /// The backend's one-time code is base64url; anything else is not worth sending to the server.
@@ -101,6 +117,13 @@ fn is_code(value: &str) -> bool {
         && value
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
+fn is_flow_id(value: &str) -> bool {
+    (1..=128).contains(&value.len())
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
 }
 
 fn is_error_code(value: &str) -> bool {
@@ -114,6 +137,8 @@ fn is_error_code(value: &str) -> bool {
 struct Flow {
     id: u64,
     pkce: Pkce,
+    /// What the backend's start answered; the callback must carry it back.
+    flow_id: Option<String>,
 }
 
 /// What `begin` hands the caller to start the browser with.
@@ -154,6 +179,11 @@ impl Handoff {
     }
 
     pub fn begin_with(&mut self, pkce: Pkce) -> Started {
+        self.begin_with_flow(pkce, None)
+    }
+
+    /// Starts a flow the backend named `flow_id`: only a callback that names it is accepted.
+    pub fn begin_with_flow(&mut self, pkce: Pkce, flow_id: Option<String>) -> Started {
         self.issued += 1;
         let started = Started {
             id: self.issued,
@@ -162,6 +192,7 @@ impl Handoff {
         self.pending = Some(Flow {
             id: self.issued,
             pkce,
+            flow_id,
         });
         started
     }
@@ -183,11 +214,15 @@ impl Handoff {
         false
     }
 
-    /// A deep link arrived. `None` (and nothing changes) when there is no pending flow or the link is not a
-    /// callback. Otherwise the pending flow is spent, so a second callback finds nothing.
+    /// A deep link arrived. `None` (and nothing changes) when there is no pending flow, the link is not a callback,
+    /// or it names another flow than the pending one. Otherwise the pending flow is spent, so a second callback
+    /// finds nothing.
     pub fn accept(&mut self, url: &str) -> Option<Accepted> {
-        self.pending.as_ref()?;
-        let callback = parse_callback(url)?;
+        let pending = self.pending.as_ref()?;
+        let Parsed { callback, flow } = parse_callback(url)?;
+        if pending.flow_id.is_some() && pending.flow_id != flow {
+            return None;
+        }
         let flow = self.pending.take()?;
         Some(match callback {
             Callback::Code(code) => Accepted::Exchange {
@@ -210,6 +245,10 @@ mod tests {
 
     fn callback(query: &str) -> String {
         format!("notrelix://auth/callback?{query}")
+    }
+
+    fn read(url: &str) -> Option<Callback> {
+        parse_callback(url).map(|parsed| parsed.callback)
     }
 
     fn pending() -> Handoff {
@@ -257,16 +296,16 @@ mod tests {
     #[test]
     fn a_callback_is_read_for_its_code_or_its_error_and_nothing_else() {
         assert_eq!(
-            parse_callback(&callback(&format!("code={CODE}"))),
+            read(&callback(&format!("code={CODE}"))),
             Some(Callback::Code(Secret::new(CODE)))
         );
         assert_eq!(
-            parse_callback(&callback("error=identity.oauth.denied")),
+            read(&callback("error=identity.oauth.denied")),
             Some(Callback::Error("identity.oauth.denied".to_owned()))
         );
         // The error code is percent-encoded by the backend.
         assert_eq!(
-            parse_callback(&callback("error=identity.oauth.state%2Dinvalid")),
+            read(&callback("error=identity.oauth.state%2Dinvalid")),
             Some(Callback::Error("identity.oauth.state-invalid".to_owned()))
         );
         for bad in [
@@ -287,7 +326,7 @@ mod tests {
             "not a url",
             "",
         ] {
-            assert_eq!(parse_callback(bad), None, "{bad}");
+            assert_eq!(read(bad), None, "{bad}");
         }
     }
 
@@ -366,5 +405,74 @@ mod tests {
     #[test]
     fn the_wait_is_ten_minutes() {
         assert_eq!(FLOW_TIMEOUT, Duration::from_secs(600));
+    }
+
+    fn named(flow_id: &str) -> Handoff {
+        let mut handoff = Handoff::default();
+        handoff.begin_with_flow(Pkce::from_verifier(RFC_VERIFIER), Some(flow_id.to_owned()));
+        handoff
+    }
+
+    #[test]
+    fn a_callback_names_its_flow_on_a_code_and_on_an_error() {
+        let parsed = parse_callback(&callback(&format!("code={CODE}&flow=f-1_A"))).expect("parsed");
+        assert_eq!(parsed.flow.as_deref(), Some("f-1_A"));
+        let parsed =
+            parse_callback(&callback("error=identity.oauth.denied&flow=f-1_A")).expect("parsed");
+        assert_eq!(parsed.flow.as_deref(), Some("f-1_A"));
+        assert_eq!(
+            parse_callback(&callback(&format!("code={CODE}")))
+                .expect("parsed")
+                .flow,
+            None
+        );
+        for bad in ["flow=", "flow=a%20b", "flow=a.b"] {
+            assert_eq!(
+                parse_callback(&callback(&format!("code={CODE}&{bad}"))),
+                None,
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_callback_for_another_flow_is_ignored_and_the_flow_stays_pending() {
+        let mut handoff = named("flow-1");
+        for other in [
+            format!("code={CODE}&flow=flow-2"),
+            format!("code={CODE}"),
+            "error=identity.oauth.denied&flow=flow-2".to_owned(),
+            "error=identity.oauth.denied".to_owned(),
+        ] {
+            assert_eq!(handoff.accept(&callback(&other)), None, "{other}");
+            assert!(handoff.is_pending(), "{other}");
+        }
+        assert!(matches!(
+            handoff.accept(&callback(&format!("code={CODE}&flow=flow-1"))),
+            Some(Accepted::Exchange { .. })
+        ));
+        assert!(!handoff.is_pending());
+    }
+
+    #[test]
+    fn an_error_for_the_pending_flow_is_accepted_once() {
+        let mut handoff = named("flow-1");
+        assert_eq!(
+            handoff.accept(&callback("error=identity.oauth.denied&flow=flow-1")),
+            Some(Accepted::Failed("identity.oauth.denied".to_owned()))
+        );
+        assert_eq!(
+            handoff.accept(&callback("error=identity.oauth.denied&flow=flow-1")),
+            None
+        );
+    }
+
+    #[test]
+    fn a_flow_started_without_an_id_still_takes_a_callback_without_one() {
+        let mut handoff = pending();
+        assert!(matches!(
+            handoff.accept(&callback(&format!("code={CODE}"))),
+            Some(Accepted::Exchange { .. })
+        ));
     }
 }

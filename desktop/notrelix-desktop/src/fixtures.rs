@@ -1,8 +1,11 @@
 //! Scripted stand-ins for the backend, for the screenshot harness and UI tests. Nothing here runs in the app.
 use crate::sign_in::{BoxFuture, SignInBackend};
 use gpui_kit::App;
-use nx_api::{ApiError, LoginOutcome, Provider, Secret, SignInMethod};
+use nx_api::{ApiError, LoginOutcome, NativeStart, Provider, Secret, SignInMethod};
 use std::{cell::RefCell, rc::Rc};
+
+/// The flow id the scripted starts answer, which the callbacks of a test must carry back.
+pub const FLOW_ID: &str = "flow-1";
 
 /// Answers each call with a fixed result, or never answers (`hold`), which is how the loading state is held still.
 #[derive(Clone)]
@@ -10,9 +13,9 @@ pub struct Scripted {
     pub identify: Result<SignInMethod, ApiError>,
     pub login: Result<LoginOutcome, ApiError>,
     /// A provider start: the address the browser opens.
-    pub start_provider: Result<String, ApiError>,
+    pub start_provider: Result<NativeStart, ApiError>,
     /// The company start: the address the browser opens.
-    pub start_sso: Result<String, ApiError>,
+    pub start_sso: Result<NativeStart, ApiError>,
     pub exchange: Result<LoginOutcome, ApiError>,
     pub verify_mfa: Result<LoginOutcome, ApiError>,
     pub hold: bool,
@@ -28,8 +31,14 @@ impl Default for Scripted {
         Self {
             identify: Ok(SignInMethod::Password),
             login: Ok(LoginOutcome::SignedIn),
-            start_provider: Ok("https://idp.example.test/provider".to_owned()),
-            start_sso: Ok("https://idp.example.test/authorize".to_owned()),
+            start_provider: Ok(NativeStart {
+                url: "https://idp.example.test/provider".to_owned(),
+                flow_id: Some(FLOW_ID.to_owned()),
+            }),
+            start_sso: Ok(NativeStart {
+                url: "https://idp.example.test/authorize".to_owned(),
+                flow_id: Some(FLOW_ID.to_owned()),
+            }),
             exchange: Ok(LoginOutcome::SignedIn),
             verify_mfa: Ok(LoginOutcome::SignedIn),
             hold: false,
@@ -70,13 +79,17 @@ impl SignInBackend for Scripted {
         &self,
         provider: Provider,
         challenge: String,
-    ) -> BoxFuture<Result<String, ApiError>> {
+    ) -> BoxFuture<Result<NativeStart, ApiError>> {
         self.record(format!("start_provider:{}", provider.slug()));
         *self.challenge.borrow_mut() = Some(challenge);
         self.answer(&self.start_provider)
     }
 
-    fn start_sso(&self, email: String, challenge: String) -> BoxFuture<Result<String, ApiError>> {
+    fn start_sso(
+        &self,
+        email: String,
+        challenge: String,
+    ) -> BoxFuture<Result<NativeStart, ApiError>> {
         self.record(format!("start_sso:{email}"));
         *self.challenge.borrow_mut() = Some(challenge);
         self.answer(&self.start_sso)

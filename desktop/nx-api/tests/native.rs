@@ -80,7 +80,7 @@ async fn the_provider_start_is_a_post_by_the_app_and_answers_the_address_to_open
                 "returnUri": RETURN_URI
             })))
             .respond_with(ResponseTemplate::new(200).set_body_json(
-                json!({ "authorizeUrl": format!("https://api.example.test/confirm/{slug}") }),
+                json!({ "authorizeUrl": format!("https://api.example.test/confirm/{slug}"), "flowId": format!("flow-{slug}") }),
             ))
             .mount(&server)
             .await;
@@ -89,7 +89,8 @@ async fn the_provider_start_is_a_post_by_the_app_and_answers_the_address_to_open
             .start_provider(provider, pkce.challenge())
             .await
             .expect("started");
-        assert_eq!(url, format!("https://api.example.test/confirm/{slug}"));
+        assert_eq!(url.url, format!("https://api.example.test/confirm/{slug}"));
+        assert_eq!(url.flow_id, Some(format!("flow-{slug}")));
     }
 }
 
@@ -145,7 +146,11 @@ async fn the_company_start_posts_the_challenge_and_answers_the_provider_address(
         .start_sso("an@minhan.vn", "challenge-43")
         .await
         .expect("started");
-    assert_eq!(url, "https://idp.example.test/authorize?state=s");
+    assert_eq!(url.url, "https://idp.example.test/authorize?state=s");
+    assert_eq!(
+        url.flow_id, None,
+        "an older answer without a flow id still starts"
+    );
 }
 
 #[tokio::test]

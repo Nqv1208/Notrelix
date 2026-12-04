@@ -273,7 +273,7 @@ fn a_github_sign_in_runs_from_the_button_through_the_callback_to_the_account(
             .and(path("/api/v1/auth/oauth/github/start"))
             .and(header("X-Notrelix-Client", "desktop"))
             .respond_with(ResponseTemplate::new(200).set_body_json(
-                json!({ "authorizeUrl": "https://api.example.test/confirm/github" }),
+                json!({ "authorizeUrl": "https://api.example.test/confirm/github", "flowId": "flow-app" }),
             )),
     );
     rig.mount(
@@ -306,7 +306,11 @@ fn a_github_sign_in_runs_from_the_button_through_the_callback_to_the_account(
 
     cx.update_window(handle, |_, window, cx| {
         root.update(cx, |root, cx| {
-            root.open_url(&format!("notrelix://auth/callback?code={CODE}"), window, cx)
+            root.open_url(
+                &format!("notrelix://auth/callback?code={CODE}&flow=flow-app"),
+                window,
+                cx,
+            )
         })
     })
     .expect("window");

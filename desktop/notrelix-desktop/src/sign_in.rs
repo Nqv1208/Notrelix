@@ -17,7 +17,7 @@ use gpui_kit::{
     px, white,
 };
 use nx_api::{
-    Api, ApiError, ErrorKind, LoginOutcome, Provider, Secret, SignInMethod,
+    Api, ApiError, ErrorKind, LoginOutcome, NativeStart, Provider, Secret, SignInMethod,
     native_flow::{Accepted, FLOW_TIMEOUT, Handoff, Pkce},
 };
 use nx_ui::{Button, TextField, Theme};
@@ -34,9 +34,13 @@ pub trait SignInBackend: 'static {
         &self,
         provider: Provider,
         challenge: String,
-    ) -> BoxFuture<Result<String, ApiError>>;
+    ) -> BoxFuture<Result<NativeStart, ApiError>>;
     /// Starts the company sign-in and answers the address the system browser opens.
-    fn start_sso(&self, email: String, challenge: String) -> BoxFuture<Result<String, ApiError>>;
+    fn start_sso(
+        &self,
+        email: String,
+        challenge: String,
+    ) -> BoxFuture<Result<NativeStart, ApiError>>;
     /// Trades the browser's one-time code for the session (or a second step).
     fn exchange(&self, code: Secret, verifier: Secret)
     -> BoxFuture<Result<LoginOutcome, ApiError>>;
@@ -65,12 +69,16 @@ impl SignInBackend for Api {
         &self,
         provider: Provider,
         challenge: String,
-    ) -> BoxFuture<Result<String, ApiError>> {
+    ) -> BoxFuture<Result<NativeStart, ApiError>> {
         let api = self.clone();
         Box::pin(async move { api.start_provider(provider, &challenge).await })
     }
 
-    fn start_sso(&self, email: String, challenge: String) -> BoxFuture<Result<String, ApiError>> {
+    fn start_sso(
+        &self,
+        email: String,
+        challenge: String,
+    ) -> BoxFuture<Result<NativeStart, ApiError>> {
         let api = self.clone();
         Box::pin(async move { api.start_sso(&email, &challenge).await })
     }
@@ -810,8 +818,8 @@ impl SignInView {
             let answer = answer.await;
             this.update_in(cx, |this, window, cx| {
                 match answer {
-                    Ok(url) => {
-                        let flow = this.handoff.begin_with(pkce);
+                    Ok(NativeStart { url, flow_id }) => {
+                        let flow = this.handoff.begin_with_flow(pkce, flow_id);
                         this.backend.open_url(&url, cx);
                         this.form.started(via, Ok(()));
                         this.arm_timeout(flow.id, window, cx);
