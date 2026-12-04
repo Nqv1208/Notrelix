@@ -29,12 +29,14 @@ public static class MapChannelEndpoints
             .WithName("Chat.Channels.List")
             .WithSummary("List the channels the caller can see")
             .WithDescription("By default the caller's own channels, in sidebar order. With browse=true, the public channels the caller is not in; a Guest browses nothing.")
+            .Produces<IReadOnlyList<ChannelDto>>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden);
 
         group.MapWorkspaceGet("/deleted", ListDeletedAsync)
             .WithName("Chat.Channels.ListDeleted")
             .WithSummary("List the deleted channels the caller can restore")
             .WithDescription("Only channels deleted in the last 30 days that the caller could delete (a channel manager, a Workspace Owner or Admin, and a member of a private channel). A private channel's name never reaches anyone else; a Member or Guest gets an empty list.")
+            .Produces<IReadOnlyList<DeletedChannelDto>>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status403Forbidden);
 
         group.MapWorkspacePost("/", CreateAsync)
@@ -42,54 +44,63 @@ public static class MapChannelEndpoints
             .WithName("Chat.Channels.Create")
             .WithSummary("Create a public or private channel")
             .WithDescription("The caller becomes its first manager. A name already used by a live channel is 409 name-conflict.")
+            .Produces<ChannelDto>(StatusCodes.Status201Created)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status409Conflict);
 
         group.MapWorkspaceGet("/{channelId:guid}", GetAsync)
             .WithName("Chat.Channels.Get")
             .WithSummary("Get a channel with its members")
             .WithDescription("A private channel the caller is not in, and a channel that does not exist, are both 404.")
+            .Produces<ChannelDetailDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status404NotFound);
 
         group.MapWorkspacePatch("/order", ReorderAsync)
             .WithName("Chat.Channels.Reorder")
             .WithSummary("Set the sidebar order of channels")
             .WithDescription("Each channel moved needs the manage right on it. A stale expectedVersion on any channel refuses the batch with 412 and changes nothing.")
+            .Produces(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status412PreconditionFailed);
 
         group.MapWorkspacePatch("/{channelId:guid}", UpdateAsync)
             .WithName("Chat.Channels.Update")
             .WithSummary("Rename a channel, set its topic or its slow mode")
             .WithDescription("Needs a channel manager, a Workspace Owner or Admin. slowModeSeconds (0 to 3600) is the least time between two messages of one person; 0 turns it off and a request that leaves it out keeps it; a change is announced to the channel as chat.space.changed with the change slow-mode. A stale expectedVersion is 412; an archived channel is 409 channel-archived.")
+            .Produces<ChannelDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status412PreconditionFailed);
 
         group.MapWorkspacePut("/{channelId:guid}/link", LinkAsync)
             .WithName("Chat.Channels.Link")
             .WithSummary("Link a channel to a Board or a Page")
             .WithDescription("Needs a channel manager, a Workspace Owner or Admin who can also view the resource now: kind is work-management.board, documents.page or governance.team (a Team the caller may view: an active non-Guest member of the workspace) and resourceId its id. A resource the caller cannot view, trashed or missing is 403. The resource is never changed. A channel has one link; a second replaces it, and the same link is a no-op. The change is announced to the channel as chat.space.changed with the change link. A stale expectedVersion is 412; an archived channel is 409 channel-archived.")
+            .Produces<ChannelDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status412PreconditionFailed);
 
         group.MapWorkspaceDelete("/{channelId:guid}/link", UnlinkAsync)
             .WithName("Chat.Channels.Unlink")
             .WithSummary("Remove the link of a channel")
             .WithDescription("Needs a channel manager, a Workspace Owner or Admin. The resource is not touched and need not be viewable. A channel with no link answers as it is. Pass expectedVersion as a query parameter; 412 when it is stale.")
+            .Produces<ChannelDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status412PreconditionFailed);
 
         group.MapWorkspacePost("/{channelId:guid}/archive", ArchiveAsync)
             .WithName("Chat.Channels.Archive")
             .WithSummary("Archive or unarchive a channel")
             .WithDescription("An archived channel is read-only. Unarchiving checks the name again: a name taken meanwhile is 409 name-conflict.")
+            .Produces<ChannelDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status412PreconditionFailed);
 
         group.MapWorkspaceDelete("/{channelId:guid}", DeleteAsync)
             .WithName("Chat.Channels.Delete")
             .WithSummary("Delete a channel")
             .WithDescription("Soft-deletes the channel and releases its name. Pass expectedVersion as a query parameter; 412 when it is stale.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status412PreconditionFailed);
 
         group.MapWorkspacePost("/{channelId:guid}/restore", RestoreAsync)
             .WithName("Chat.Channels.Restore")
             .WithSummary("Restore a deleted channel")
             .WithDescription("Allowed for whoever may delete the channel, inside 30 days of the delete; the channel comes back with its members and roles as they were. A name taken meanwhile is 409 name-conflict; past the window it is 409 restore-window-elapsed; a channel that is not deleted, or that the caller could not have deleted, is 404. A stale expectedVersion is 412.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status412PreconditionFailed);
 
         return app;

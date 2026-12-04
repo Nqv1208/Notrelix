@@ -12,6 +12,7 @@ public static class ResolveCommentEndpoint
             .WithTags("Collaboration.Comments")
             .WithSummary("Resolve a comment thread")
             .WithDescription("Pass expectedVersion as a query parameter; 412 when it is stale.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status412PreconditionFailed);
         return group;
     }
