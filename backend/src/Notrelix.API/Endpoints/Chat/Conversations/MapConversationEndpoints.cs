@@ -45,6 +45,7 @@ public static class MapConversationEndpoints
             .WithName("Chat.Conversations.Leave")
             .WithSummary("Leave a group conversation")
             .WithDescription("The remaining participants see a system message. A direct conversation cannot be left (400 kind-not-supported). When the last participant leaves, the conversation closes. A conversation the caller is not in is 404.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound);
 
         group.MapWorkspacePut("/{conversationId:guid}/visibility", SetVisibilityAsync)

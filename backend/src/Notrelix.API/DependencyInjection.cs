@@ -214,6 +214,10 @@ public static class DependencyInjection
             // replay header, only for endpoints marked with WithIdempotencyKey()
             options.OperationFilter<IdempotencyOperationFilter>();
 
+            // Route placeholders the handler does not bind (a group's {workspaceId} it never reads) are
+            // still path parameters of the operation.
+            options.OperationFilter<RoutePathParametersOperationFilter>();
+
             // Enums the HTTP pipeline serializes as names but the generator would export as integers.
             options.SchemaFilter<StringEnumSchemaFilter>();
             options.SchemaFilter<ProblemDetailsSchemaFilter>();

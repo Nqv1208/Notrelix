@@ -5,6 +5,8 @@ using Notrelix.Application.Features.Chat.Threads.Commands.MarkThreadRead;
 using Notrelix.Application.Features.Chat.Threads.Commands.ReplyInThread;
 using Notrelix.Application.Features.Chat.Threads.Queries.ListFollowedThreads;
 using Notrelix.Application.Features.Chat.Threads.Queries.ListThreadReplies;
+using Notrelix.Application.Features.Chat.Messages.DTOs;
+using Notrelix.Application.Features.Chat.Threads.DTOs;
 
 namespace Notrelix.API.Endpoints.Chat.Threads;
 
@@ -23,30 +25,35 @@ public static class MapThreadEndpoints
             .WithName("Chat.Threads.Reply")
             .WithSummary("Reply in the thread of a message")
             .WithDescription("clientMessageId is the sender's key: a retry with the same one returns the stored reply with 200 and stores nothing; the first reply returns 201. alsoSendToChannel also shows the reply in the channel's main flow. The reply takes the next thread sequence. Replying reopens an archived thread and makes the replier and the root's author followers. An archived channel is 409 channel-archived; a reply to a reply or a system message is 409 thread-root-invalid; a deleted root with no replies is 409 message-deleted. A space the caller is not a member of is 404. mentions and confirmBroadcast work as in a send. A new reply is counted per person and per space (chat.thread-reply), a broadcast in it under chat.broadcast, and it waits for the channel's slow mode: over a limit the answer is 429 with Retry-After and ruleCode rate-limited or slow-mode.")
+            .Produces<SendMessageResultDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
         group.MapWorkspaceGet("/messages/{rootId:guid}/replies", ListRepliesAsync)
             .WithName("Chat.Threads.ListReplies")
             .WithSummary("Read a thread: its root, its summary and a page of replies")
             .WithDescription("Replies ascend by thread sequence. after is the thread sequence of the last reply already held; limit is 1 to 100, default 50. Deleted replies are tombstones. A space the caller cannot see is 404.")
+            .Produces<ThreadRepliesPageDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound);
 
         group.MapWorkspacePut("/threads/{threadId:guid}/follow", FollowAsync)
             .WithName("Chat.Threads.Follow")
             .WithSummary("Follow, mute or unfollow a thread")
             .WithDescription("following true follows the thread; muted true with it follows without notifications; following false removes the follow. A new follow starts with the replies already posted read. The thread must exist and the caller must be a member of its space; otherwise 404.")
+            .Produces<ThreadFollowDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound);
 
         group.MapWorkspacePut("/threads/{threadId:guid}/read", MarkReadAsync)
             .WithName("Chat.Threads.MarkRead")
             .WithSummary("Move the caller's read pointer in a followed thread forward")
             .WithDescription("upToReplySequence is the thread sequence the person has read. A lower value changes nothing; a higher one is read to the end. Returns the unread replies left. A thread the caller does not follow keeps no pointer and returns 0 unread. Otherwise 404 when the thread is missing or not visible.")
+            .Produces<ThreadReadDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound);
 
         group.MapWorkspaceGet("/me/threads", ListFollowedAsync)
             .WithName("Chat.Threads.Mine")
             .WithSummary("List the threads I follow, with unread reply counts")
             .WithDescription("Most recent reply first. Only threads of spaces the caller is still an active member of are listed. cursor is the nextCursor of the previous page; limit is 1 to 100, default 50.")
+            .Produces<FollowedThreadPageDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden);
 
         return app;

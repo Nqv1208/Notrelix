@@ -39,8 +39,8 @@ public sealed class IdempotencyOperationFilter : IOperationFilter
             });
         }
 
-        TryAddResponse(operation, "409", "Idempotency key reused with a different payload");
-        TryAddResponse(operation, "503", "Operation still being processed; retry after the indicated delay");
+        TryAddResponse(operation, context, "409", "Idempotency key reused with a different payload");
+        TryAddResponse(operation, context, "503", "Operation still being processed; retry after the indicated delay");
 
         var successCodes = operation.Responses.Keys.Where(k => k.StartsWith('2')).ToList();
         if (successCodes.Count == 0)
@@ -74,11 +74,22 @@ public sealed class IdempotencyOperationFilter : IOperationFilter
                 .Any();
     }
 
-    private static void TryAddResponse(OpenApiOperation operation, string statusCode, string description)
+    private static void TryAddResponse(OpenApiOperation operation, OperationFilterContext context, string statusCode, string description)
     {
-        if (!operation.Responses.ContainsKey(statusCode))
+        if (operation.Responses.ContainsKey(statusCode))
         {
-            operation.Responses[statusCode] = new OpenApiResponse { Description = description };
+            return;
         }
+
+        // Like every other error response, these carry a problem document.
+        var problem = context.SchemaGenerator.GenerateSchema(typeof(ProblemDetails), context.SchemaRepository);
+        operation.Responses[statusCode] = new OpenApiResponse
+        {
+            Description = description,
+            Content = new Dictionary<string, OpenApiMediaType>
+            {
+                ["application/problem+json"] = new() { Schema = problem },
+            },
+        };
     }
 }

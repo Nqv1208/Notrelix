@@ -21,18 +21,21 @@ public static class MapChannelPermissionEndpoints
             .WithName("Chat.Permissions.Get")
             .WithSummary("Read a channel's permission overrides")
             .WithDescription("Anyone who can see the channel reads the overrides and the version to send back. A channel the caller cannot see is 404.")
+            .Produces<ChannelPermissionsDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound);
 
         group.MapWorkspacePut("/", SetAsync)
             .WithName("Chat.Permissions.Set")
             .WithSummary("Replace a channel's permission overrides")
             .WithDescription("The set is the whole truth: sending fewer entries removes the rest. Needs a channel manager, a Workspace Owner or Admin. A deny beats an allow given for the same role and action. An allow above what the role (or the caller) holds is 422 permission-exceeds-role; denying a manager invites is 422 permission-lockout. A stale expectedVersion is 412; an archived channel is 409 channel-archived. A change refreshes the channel's clients (chat.space.changed).")
+            .Produces<ChannelPermissionsDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status412PreconditionFailed, StatusCodes.Status422UnprocessableEntity);
 
         group.MapWorkspaceDelete("/", ClearAsync)
             .WithName("Chat.Permissions.Delete")
             .WithSummary("Remove every permission override of a channel")
             .WithDescription("Every role is back on its default. Pass expectedVersion as a query parameter; 412 when it is stale. A channel with no overrides changes nothing. Returns the permissions with the new version.")
+            .Produces<ChannelPermissionsDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status412PreconditionFailed);
 
         return app;

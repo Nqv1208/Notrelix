@@ -2,6 +2,7 @@ using Notrelix.API.Extensions;
 using Notrelix.Application.Features.Chat.Pins.Commands.PinMessage;
 using Notrelix.Application.Features.Chat.Pins.Commands.UnpinMessage;
 using Notrelix.Application.Features.Chat.Pins.Queries.ListPins;
+using Notrelix.Application.Features.Chat.Pins.DTOs;
 
 namespace Notrelix.API.Endpoints.Chat.Pins;
 
@@ -19,18 +20,21 @@ public static class MapPinEndpoints
             .WithName("Chat.Pins.Pin")
             .WithSummary("Pin a message in its channel")
             .WithDescription("Idempotent: a message already pinned returns its pin with 200 and changes nothing; a new pin returns 201 and announces itself in the channel with a system message. A space holds at most 50 pins; the next one is 422 limit-reached. A system or deleted message is 409 (message-not-pinnable or message-deleted). An archived channel is 409 channel-archived. A message the caller cannot see, or a space the caller is not a member of, is 404.")
+            .Produces<PinResultDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status422UnprocessableEntity);
 
         group.MapWorkspaceDelete("/messages/{messageId:guid}/pin", UnpinAsync)
             .WithName("Chat.Pins.Unpin")
             .WithSummary("Unpin a message")
             .WithDescription("Idempotent: a message that is not pinned returns 204 and changes nothing. Pins also end when the message is deleted. An archived channel is 409 channel-archived; a message the caller cannot see is 404.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict);
 
         group.MapWorkspaceGet("/spaces/{spaceId:guid}/pins", ListAsync)
             .WithName("Chat.Pins.List")
             .WithSummary("List the pinned messages of a channel")
             .WithDescription("Newest pin first. cursor is the nextCursor of the previous page; limit is 1 to 100, default 50. A space the caller cannot see is 404.")
+            .Produces<PinPageDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound);
 
         return app;

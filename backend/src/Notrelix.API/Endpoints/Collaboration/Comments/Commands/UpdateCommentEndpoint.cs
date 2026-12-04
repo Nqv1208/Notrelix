@@ -13,6 +13,7 @@ public static class UpdateCommentEndpoint
             .WithTags("Collaboration.Comments")
             .WithSummary("Update a comment")
             .WithDescription("Replaces the text of the author's comment. Answers 412 with the current comment when expectedVersion is stale.")
+            .Produces(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status412PreconditionFailed);
         return group;
     }
