@@ -9,28 +9,6 @@ fn repo_root() -> PathBuf {
         .expect("repo root")
 }
 
-/// progenitor panics ("media type encoding, no schema") on a `content` entry without a `schema`. The OAuth, SSO and
-/// integration callback operations still declare a bare `application/json` 200 (they answer with a redirect). An
-/// empty schema keeps the operation and types its body as `serde_json::Value`; the spec file itself is not changed.
-fn give_untyped_bodies_a_schema(doc: &mut serde_json::Value) {
-    match doc {
-        serde_json::Value::Object(map) => {
-            if let Some(serde_json::Value::Object(content)) = map.get_mut("content") {
-                for media in content.values_mut() {
-                    if let serde_json::Value::Object(media) = media {
-                        media
-                            .entry("schema")
-                            .or_insert_with(|| serde_json::json!({}));
-                    }
-                }
-            }
-            map.values_mut().for_each(give_untyped_bodies_a_schema);
-        }
-        serde_json::Value::Array(items) => items.iter_mut().for_each(give_untyped_bodies_a_schema),
-        _ => {}
-    }
-}
-
 /// progenitor rejects `multipart/form-data` request bodies ("unexpected content type"). Those operations
 /// (file uploads) are left out of the generated client; nx-api writes them by hand. Returns the operation ids.
 fn drop_multipart_operations(doc: &mut serde_json::Value) -> Vec<String> {
@@ -101,7 +79,6 @@ fn generate_client() -> Result<String> {
         &fs::read(&spec_path).with_context(|| spec_path.display().to_string())?,
     )
     .context("parse OpenAPI document")?;
-    give_untyped_bodies_a_schema(&mut doc);
     simplify_responses(&mut doc);
     let skipped = drop_multipart_operations(&mut doc);
     eprintln!("skipped (multipart/form-data, hand-written in nx-api): {skipped:?}");
