@@ -123,9 +123,11 @@ fn declare_missing_path_parameters(doc: &mut serde_json::Value) -> Vec<String> {
 }
 
 /// progenitor asserts one response type per operation ("response_types.len() <= 1"), counted across the error
-/// responses too, and the backend mixes typed problem+json with empty 401/403 bodies. Error responses lose their
-/// `content`, so a non-2xx answer surfaces as `Error::UnexpectedResponse` and nx-api parses the problem document
-/// in one place. A success response with several media types (user avatar: png, jpeg, webp) keeps the first.
+/// responses too, and the backend mixes typed problem+json with empty 401/403 bodies. A documented error response
+/// would also come back as `Error::ErrorResponse` with its body dropped, so every 4xx, 5xx and `default` response
+/// is removed: a non-2xx answer then surfaces as `Error::UnexpectedResponse` with the body intact, and nx-api
+/// parses the problem document in one place. A success response with several media types (user avatar: png,
+/// jpeg, webp) keeps the first.
 fn simplify_responses(doc: &mut serde_json::Value) {
     let Some(paths) = doc.get_mut("paths").and_then(|p| p.as_object_mut()) else {
         return;
@@ -135,6 +137,7 @@ fn simplify_responses(doc: &mut serde_json::Value) {
             let Some(responses) = op.get_mut("responses").and_then(|r| r.as_object_mut()) else {
                 continue;
             };
+            responses.retain(|code, _| !(code.starts_with(['4', '5']) || code == "default"));
             for (code, response) in responses.iter_mut() {
                 let Some(response) = response.as_object_mut() else {
                     continue;
@@ -172,6 +175,14 @@ fn generate_client() -> Result<String> {
         serde_json::from_value(doc).context("read OpenAPI 3.0 document")?;
     let mut settings = progenitor::GenerationSettings::default();
     settings.with_interface(progenitor::InterfaceStyle::Builder);
+    // The session rides in the client: nx-api implements `ClientHooks<Session>` to attach the bearer token and to
+    // refresh and replay once on a 401, so every generated call is authenticated the same way.
+    settings.with_inner_type(
+        "crate::session::Session"
+            .parse::<proc_macro2::TokenStream>()
+            .map_err(|e| anyhow::anyhow!("inner type: {e}"))?,
+    );
+    settings.with_hooks(progenitor::HooksMode::Expected);
     let generator = progenitor::Generator::build(&settings, &spec).context("progenitor build")?;
     let tokens = generator.generate_sdk().into_stream();
     let file: syn::File = syn::parse2(tokens).context("parse generated tokens")?;

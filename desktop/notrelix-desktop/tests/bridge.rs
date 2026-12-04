@@ -5,7 +5,12 @@
 //! reach that count, the server would never be released, and the test fails after the server's timeout. If the UI
 //! thread is free the test passes however slow the machine is: no assertion depends on wall-clock time.
 use gpui_kit::{AppContext, Context, IntoElement, Render, TestAppContext, Window, div};
-use nx_api::{Runtime, generated::Client, http_client};
+use nx_api::{
+    Runtime, Session,
+    generated::Client,
+    http_client,
+    vault::{AlwaysLaunched, MemoryStore, Vault},
+};
 use serde_json::json;
 use std::{sync::Arc, time::Duration};
 use tokio::{
@@ -121,7 +126,10 @@ fn the_ui_keeps_ticking_while_a_request_is_in_flight(cx: &mut TestAppContext) {
         let runtime = runtime.clone();
         cx.spawn(async move |this, cx| {
             let call = runtime.spawn(async move {
-                let client = Client::new_with_client(&base, http_client()?);
+                let http = http_client()?;
+                let vault = Arc::new(Vault::new(Box::new(MemoryStore::default())));
+                let session = Session::new(&base, http.clone(), vault, Arc::new(AlwaysLaunched));
+                let client = Client::new_with_client(&base, http, session);
                 let response = client.identity_auth_get_bootstrap().send().await?;
                 Ok::<_, Box<dyn std::error::Error + Send + Sync>>(response.into_inner().user.name)
             });
