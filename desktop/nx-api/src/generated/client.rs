@@ -9141,6 +9141,175 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub added: ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub skipped: ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+    }
+    impl NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub channel: ::std::option::Option<
+            NotrelixApplicationFeaturesChatChannelsDtOsChannelDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub members: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto>,
+        >,
+    }
+    impl NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatChannelsDtOsChannelDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatChannelsDtOsChannelDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub capabilities: ::std::option::Option<
+            NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto,
+        >,
+        #[serde(
+            rename = "createdAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "groupId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub group_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "isArchived",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub is_archived: ::std::option::Option<bool>,
+        #[serde(
+            rename = "isMember",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub is_member: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub kind: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub link: ::std::option::Option<
+            NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "notificationLevel",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub notification_level: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub position: ::std::option::Option<f64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub role: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "slowModeSeconds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub slow_mode_seconds: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub topic: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesChatChannelsDtOsChannelDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub position: ::std::option::Option<f64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto {
+        #[serde(
+            rename = "joinedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub joined_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub role: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "userId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub user_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto {
+        #[serde(
+            rename = "deletedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub deleted_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "deletedBy",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub deleted_by: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub kind: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "restorableUntil",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub restorable_until: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesChatConversationsDtOsAddConversationParticipantsResultDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -9296,6 +9465,108 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesChatExportsDtOsChatExportDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatExportsDtOsChatExportDto {
+        #[serde(
+            rename = "completedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub completed_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "createdAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "downloadPath",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub download_path: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "excludedSpaceCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub excluded_space_count: ::std::option::Option<i32>,
+        #[serde(
+            rename = "expiresAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expires_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "failureCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub failure_code: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "messageCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub message_count: ::std::option::Option<i32>,
+        #[serde(
+            rename = "rangeFrom",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub range_from: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "rangeTo",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub range_to: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "sizeBytes",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub size_bytes: ::std::option::Option<i64>,
+        #[serde(
+            rename = "spaceCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_count: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "subjectUserId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub subject_user_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "tombstoneCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub tombstone_count: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesChatExportsDtOsChatExportDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatExportsDtOsChatExportDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub accessible: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub kind: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "resourceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub resource_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub title: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesChatLinksDtOsLinkPreviewDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -9340,6 +9611,53 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesChatLinksDtOsLinkedChannelDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesChatLinksDtOsLinkedChannelDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatMentionsDtOsMentionDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatMentionsDtOsMentionDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub kind: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub length: ::std::option::Option<i32>,
+        #[serde(
+            rename = "spaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub start: ::std::option::Option<i32>,
+        #[serde(
+            rename = "userId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub user_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesChatMentionsDtOsMentionDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatMentionsDtOsMentionDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub code: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub length: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub start: ::std::option::Option<i32>,
+        #[serde(
+            rename = "userId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub user_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto {
             Default::default()
         }
     }
@@ -9389,6 +9707,344 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesChatMentionsDtOsMentionablesDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesChatMentionsDtOsMentionablesDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatMessagesDtOsMessageDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatMessagesDtOsMessageDto {
+        #[serde(
+            rename = "alsoSentToChannel",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub also_sent_to_channel: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub attachments: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesChatAttachmentsDtOsMessageAttachmentDto,
+            >,
+        >,
+        #[serde(
+            rename = "authorId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub author_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "clientMessageId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub client_message_id: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub content: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "createdAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub deleted: ::std::option::Option<bool>,
+        #[serde(
+            rename = "deletedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub deleted_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub edited: ::std::option::Option<bool>,
+        #[serde(
+            rename = "editedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub edited_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub kind: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "mentionNotices",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub mention_notices: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub mentions: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesChatMentionsDtOsMentionDto>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub reactions: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesChatReactionsDtOsReactionSummaryDto,
+            >,
+        >,
+        #[serde(
+            rename = "removedByModerator",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub removed_by_moderator: ::std::option::Option<bool>,
+        #[serde(
+            rename = "replyPreview",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub reply_preview: ::std::option::Option<
+            NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto,
+        >,
+        #[serde(
+            rename = "replyToId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub reply_to_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub sequence: ::std::option::Option<i64>,
+        #[serde(
+            rename = "spaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "stickerId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub sticker_id: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "threadLastReplyAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub thread_last_reply_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "threadReplyCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub thread_reply_count: ::std::option::Option<i64>,
+        #[serde(
+            rename = "threadRootId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub thread_root_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "threadSequence",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub thread_sequence: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesChatMessagesDtOsMessageDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto {
+        #[serde(
+            rename = "hasNewer",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub has_newer: ::std::option::Option<bool>,
+        #[serde(
+            rename = "hasOlder",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub has_older: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesChatMessagesDtOsMessageDto>,
+        >,
+    }
+    impl NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto {
+        #[serde(
+            rename = "authorId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub author_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub content: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub deleted: ::std::option::Option<bool>,
+        #[serde(
+            rename = "messageId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub message_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub sequence: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub created: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub message: ::std::option::Option<
+            NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+        >,
+    }
+    impl NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto {
+        #[serde(
+            rename = "canAttach",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_attach: ::std::option::Option<bool>,
+        #[serde(
+            rename = "canBroadcast",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_broadcast: ::std::option::Option<bool>,
+        #[serde(
+            rename = "canInvite",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_invite: ::std::option::Option<bool>,
+        #[serde(
+            rename = "canManagePermissions",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_manage_permissions: ::std::option::Option<bool>,
+        #[serde(
+            rename = "canModerate",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_moderate: ::std::option::Option<bool>,
+        #[serde(
+            rename = "canPin",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_pin: ::std::option::Option<bool>,
+        #[serde(
+            rename = "canPost",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_post: ::std::option::Option<bool>,
+        #[serde(
+            rename = "canReact",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_react: ::std::option::Option<bool>,
+    }
+    impl NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub action: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub effect: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub subject: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto {
+        #[serde(
+            rename = "channelId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub channel_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub entries: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto,
+            >,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatPinsDtOsPinDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatPinsDtOsPinDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub message: ::std::option::Option<
+            NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+        >,
+        #[serde(
+            rename = "pinnedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub pinned_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "pinnedBy",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub pinned_by: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesChatPinsDtOsPinDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatPinsDtOsPinDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatPinsDtOsPinPageDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatPinsDtOsPinPageDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesChatPinsDtOsPinDto>,
+        >,
+        #[serde(
+            rename = "nextCursor",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub next_cursor: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesChatPinsDtOsPinPageDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatPinsDtOsPinPageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatPinsDtOsPinResultDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatPinsDtOsPinResultDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub created: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub pin: ::std::option::Option<NotrelixApplicationFeaturesChatPinsDtOsPinDto>,
+    }
+    impl NotrelixApplicationFeaturesChatPinsDtOsPinResultDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatPinsDtOsPinResultDto {
             Default::default()
         }
     }
@@ -9470,6 +10126,428 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesChatReactionsDtOsReactorPageDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesChatReactionsDtOsReactorPageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub muted: ::std::option::Option<bool>,
+        #[serde(
+            rename = "mutedUntil",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub muted_until: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "notificationLevel",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub notification_level: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "spaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto {
+        #[serde(
+            rename = "lastSequence",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub last_sequence: ::std::option::Option<i64>,
+        #[serde(
+            rename = "readSequence",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub read_sequence: ::std::option::Option<i64>,
+        #[serde(
+            rename = "spaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto {
+        #[serde(
+            rename = "firstUnreadSequence",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub first_unread_sequence: ::std::option::Option<i64>,
+        #[serde(
+            rename = "lastSequence",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub last_sequence: ::std::option::Option<i64>,
+        #[serde(
+            rename = "mentionCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub mention_count: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub muted: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "notificationLevel",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub notification_level: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "readSequence",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub read_sequence: ::std::option::Option<i64>,
+        #[serde(
+            rename = "spaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "unreadCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub unread_count: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub spaces: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto>,
+        >,
+        #[serde(
+            rename = "totalMentions",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub total_mentions: ::std::option::Option<i32>,
+        #[serde(
+            rename = "totalUnread",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub total_unread: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto {
+        #[serde(
+            rename = "canChange",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_change: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub mode: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "retentionDays",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub retention_days: ::std::option::Option<i32>,
+        #[serde(
+            rename = "updatedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub updated_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto {
+        #[serde(
+            rename = "alsoSentToChannel",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub also_sent_to_channel: ::std::option::Option<bool>,
+        #[serde(
+            rename = "authorId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub author_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "createdAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "messageId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub message_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub sequence: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub snippet: ::std::option::Option<
+            NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto,
+        >,
+        #[serde(
+            rename = "spaceArchived",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_archived: ::std::option::Option<bool>,
+        #[serde(
+            rename = "spaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "spaceKind",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_kind: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "spaceName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "threadRootId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub thread_root_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto>,
+        >,
+        #[serde(
+            rename = "nextCursor",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub next_cursor: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub length: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub start: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto {
+        #[serde(
+            rename = "cutAfter",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub cut_after: ::std::option::Option<bool>,
+        #[serde(
+            rename = "cutBefore",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub cut_before: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub ranges: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub text: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub root: ::std::option::Option<
+            NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub thread: ::std::option::Option<
+            NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto,
+        >,
+    }
+    impl NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto>,
+        >,
+        #[serde(
+            rename = "nextCursor",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub next_cursor: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub following: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub muted: ::std::option::Option<bool>,
+        #[serde(
+            rename = "rootMessageId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub root_message_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto {
+        #[serde(
+            rename = "rootMessageId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub root_message_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "unreadReplies",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub unread_replies: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto {
+        #[serde(
+            rename = "hasNewer",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub has_newer: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<NotrelixApplicationFeaturesChatMessagesDtOsMessageDto>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub root: ::std::option::Option<
+            NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub thread: ::std::option::Option<
+            NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto,
+        >,
+    }
+    impl NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub archived: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub following: ::std::option::Option<bool>,
+        #[serde(
+            rename = "lastReplyAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub last_reply_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub muted: ::std::option::Option<bool>,
+        #[serde(
+            rename = "replyCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub reply_count: ::std::option::Option<i64>,
+        #[serde(
+            rename = "rootMessageId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub root_message_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "spaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub space_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "unreadReplies",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub unread_replies: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto {
             Default::default()
         }
     }
@@ -57063,6 +58141,874 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto {
+            added: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+                ::std::string::String,
+            >,
+            skipped: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto {
+            fn default() -> Self {
+                Self {
+                    added: Ok(Default::default()),
+                    skipped: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto {
+            pub fn added<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.added = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for added: {e}")
+                    });
+                self
+            }
+            pub fn skipped<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.skipped = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for skipped: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto,
+        >
+        for super::NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    added: value.added?,
+                    skipped: value.skipped?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto,
+        > for NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto,
+            ) -> Self {
+                Self {
+                    added: Ok(value.added),
+                    skipped: Ok(value.skipped),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto {
+            channel: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto,
+                >,
+                ::std::string::String,
+            >,
+            members: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto {
+            fn default() -> Self {
+                Self {
+                    channel: Ok(Default::default()),
+                    members: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto {
+            pub fn channel<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.channel = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for channel: {e}")
+                    });
+                self
+            }
+            pub fn members<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.members = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for members: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto,
+        > for super::NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    channel: value.channel?,
+                    members: value.members?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto,
+        > for NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto,
+            ) -> Self {
+                Self {
+                    channel: Ok(value.channel),
+                    members: Ok(value.members),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatChannelsDtOsChannelDto {
+            capabilities: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto,
+                >,
+                ::std::string::String,
+            >,
+            created_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            group_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            is_archived: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            is_member: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            kind: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            link: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto,
+                >,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            notification_level: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            position: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
+            role: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            slow_mode_seconds: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            topic: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatChannelsDtOsChannelDto {
+            fn default() -> Self {
+                Self {
+                    capabilities: Ok(Default::default()),
+                    created_at: Ok(Default::default()),
+                    group_id: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    is_archived: Ok(Default::default()),
+                    is_member: Ok(Default::default()),
+                    kind: Ok(Default::default()),
+                    link: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    notification_level: Ok(Default::default()),
+                    position: Ok(Default::default()),
+                    role: Ok(Default::default()),
+                    slow_mode_seconds: Ok(Default::default()),
+                    topic: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatChannelsDtOsChannelDto {
+            pub fn capabilities<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.capabilities = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for capabilities: {e}")
+                    });
+                self
+            }
+            pub fn created_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created_at: {e}")
+                    });
+                self
+            }
+            pub fn group_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.group_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for group_id: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn is_archived<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.is_archived = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for is_archived: {e}")
+                    });
+                self
+            }
+            pub fn is_member<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.is_member = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for is_member: {e}")
+                    });
+                self
+            }
+            pub fn kind<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.kind = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for kind: {e}")
+                    });
+                self
+            }
+            pub fn link<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.link = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for link: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn notification_level<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.notification_level = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for notification_level: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn position<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.position = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for position: {e}")
+                    });
+                self
+            }
+            pub fn role<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.role = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for role: {e}")
+                    });
+                self
+            }
+            pub fn slow_mode_seconds<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.slow_mode_seconds = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for slow_mode_seconds: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn topic<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.topic = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for topic: {e}")
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatChannelsDtOsChannelDto,
+        > for super::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatChannelsDtOsChannelDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    capabilities: value.capabilities?,
+                    created_at: value.created_at?,
+                    group_id: value.group_id?,
+                    id: value.id?,
+                    is_archived: value.is_archived?,
+                    is_member: value.is_member?,
+                    kind: value.kind?,
+                    link: value.link?,
+                    name: value.name?,
+                    notification_level: value.notification_level?,
+                    position: value.position?,
+                    role: value.role?,
+                    slow_mode_seconds: value.slow_mode_seconds?,
+                    topic: value.topic?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto,
+        > for NotrelixApplicationFeaturesChatChannelsDtOsChannelDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto,
+            ) -> Self {
+                Self {
+                    capabilities: Ok(value.capabilities),
+                    created_at: Ok(value.created_at),
+                    group_id: Ok(value.group_id),
+                    id: Ok(value.id),
+                    is_archived: Ok(value.is_archived),
+                    is_member: Ok(value.is_member),
+                    kind: Ok(value.kind),
+                    link: Ok(value.link),
+                    name: Ok(value.name),
+                    notification_level: Ok(value.notification_level),
+                    position: Ok(value.position),
+                    role: Ok(value.role),
+                    slow_mode_seconds: Ok(value.slow_mode_seconds),
+                    topic: Ok(value.topic),
+                    version: Ok(value.version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto {
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            position: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto {
+            fn default() -> Self {
+                Self {
+                    id: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    position: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto {
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn position<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.position = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for position: {e}")
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto,
+        > for super::NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    id: value.id?,
+                    name: value.name?,
+                    position: value.position?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto,
+        > for NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto,
+            ) -> Self {
+                Self {
+                    id: Ok(value.id),
+                    name: Ok(value.name),
+                    position: Ok(value.position),
+                    version: Ok(value.version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto {
+            joined_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            role: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            user_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto {
+            fn default() -> Self {
+                Self {
+                    joined_at: Ok(Default::default()),
+                    role: Ok(Default::default()),
+                    user_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto {
+            pub fn joined_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.joined_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for joined_at: {e}")
+                    });
+                self
+            }
+            pub fn role<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.role = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for role: {e}")
+                    });
+                self
+            }
+            pub fn user_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.user_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for user_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto,
+        > for super::NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    joined_at: value.joined_at?,
+                    role: value.role?,
+                    user_id: value.user_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto,
+        > for NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatChannelsDtOsChannelMemberDto,
+            ) -> Self {
+                Self {
+                    joined_at: Ok(value.joined_at),
+                    role: Ok(value.role),
+                    user_id: Ok(value.user_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto {
+            deleted_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            deleted_by: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            kind: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            restorable_until: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto {
+            fn default() -> Self {
+                Self {
+                    deleted_at: Ok(Default::default()),
+                    deleted_by: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    kind: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    restorable_until: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto {
+            pub fn deleted_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.deleted_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for deleted_at: {e}")
+                    });
+                self
+            }
+            pub fn deleted_by<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.deleted_by = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for deleted_by: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn kind<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.kind = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for kind: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn restorable_until<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.restorable_until = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for restorable_until: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto,
+        >
+        for super::NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    deleted_at: value.deleted_at?,
+                    deleted_by: value.deleted_by?,
+                    id: value.id?,
+                    kind: value.kind?,
+                    name: value.name?,
+                    restorable_until: value.restorable_until?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto,
+        >
+        for NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto,
+            ) -> Self {
+                Self {
+                    deleted_at: Ok(value.deleted_at),
+                    deleted_by: Ok(value.deleted_by),
+                    id: Ok(value.id),
+                    kind: Ok(value.kind),
+                    name: Ok(value.name),
+                    restorable_until: Ok(value.restorable_until),
+                    version: Ok(value.version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesChatConversationsDtOsAddConversationParticipantsResultDto {
             added: ::std::result::Result<
                 ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
@@ -57803,6 +59749,447 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatExportsDtOsChatExportDto {
+            completed_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            created_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            download_path: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            excluded_space_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            expires_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            failure_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            message_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            range_from: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            range_to: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            size_bytes: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            space_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            subject_user_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            tombstone_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatExportsDtOsChatExportDto {
+            fn default() -> Self {
+                Self {
+                    completed_at: Ok(Default::default()),
+                    created_at: Ok(Default::default()),
+                    download_path: Ok(Default::default()),
+                    excluded_space_count: Ok(Default::default()),
+                    expires_at: Ok(Default::default()),
+                    failure_code: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    message_count: Ok(Default::default()),
+                    range_from: Ok(Default::default()),
+                    range_to: Ok(Default::default()),
+                    size_bytes: Ok(Default::default()),
+                    space_count: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                    subject_user_id: Ok(Default::default()),
+                    tombstone_count: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatExportsDtOsChatExportDto {
+            pub fn completed_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.completed_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for completed_at: {e}")
+                    });
+                self
+            }
+            pub fn created_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created_at: {e}")
+                    });
+                self
+            }
+            pub fn download_path<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.download_path = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for download_path: {e}")
+                    });
+                self
+            }
+            pub fn excluded_space_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.excluded_space_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for excluded_space_count: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn expires_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expires_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for expires_at: {e}")
+                    });
+                self
+            }
+            pub fn failure_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failure_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for failure_code: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn message_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.message_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for message_count: {e}")
+                    });
+                self
+            }
+            pub fn range_from<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.range_from = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for range_from: {e}")
+                    });
+                self
+            }
+            pub fn range_to<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.range_to = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for range_to: {e}")
+                    });
+                self
+            }
+            pub fn size_bytes<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.size_bytes = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for size_bytes: {e}")
+                    });
+                self
+            }
+            pub fn space_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for space_count: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+            pub fn subject_user_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.subject_user_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for subject_user_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn tombstone_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.tombstone_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for tombstone_count: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatExportsDtOsChatExportDto,
+        > for super::NotrelixApplicationFeaturesChatExportsDtOsChatExportDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatExportsDtOsChatExportDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    completed_at: value.completed_at?,
+                    created_at: value.created_at?,
+                    download_path: value.download_path?,
+                    excluded_space_count: value.excluded_space_count?,
+                    expires_at: value.expires_at?,
+                    failure_code: value.failure_code?,
+                    id: value.id?,
+                    message_count: value.message_count?,
+                    range_from: value.range_from?,
+                    range_to: value.range_to?,
+                    size_bytes: value.size_bytes?,
+                    space_count: value.space_count?,
+                    status: value.status?,
+                    subject_user_id: value.subject_user_id?,
+                    tombstone_count: value.tombstone_count?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatExportsDtOsChatExportDto,
+        > for NotrelixApplicationFeaturesChatExportsDtOsChatExportDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatExportsDtOsChatExportDto,
+            ) -> Self {
+                Self {
+                    completed_at: Ok(value.completed_at),
+                    created_at: Ok(value.created_at),
+                    download_path: Ok(value.download_path),
+                    excluded_space_count: Ok(value.excluded_space_count),
+                    expires_at: Ok(value.expires_at),
+                    failure_code: Ok(value.failure_code),
+                    id: Ok(value.id),
+                    message_count: Ok(value.message_count),
+                    range_from: Ok(value.range_from),
+                    range_to: Ok(value.range_to),
+                    size_bytes: Ok(value.size_bytes),
+                    space_count: Ok(value.space_count),
+                    status: Ok(value.status),
+                    subject_user_id: Ok(value.subject_user_id),
+                    tombstone_count: Ok(value.tombstone_count),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto {
+            accessible: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            kind: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            resource_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            title: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto {
+            fn default() -> Self {
+                Self {
+                    accessible: Ok(Default::default()),
+                    kind: Ok(Default::default()),
+                    resource_id: Ok(Default::default()),
+                    title: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto {
+            pub fn accessible<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.accessible = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for accessible: {e}")
+                    });
+                self
+            }
+            pub fn kind<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.kind = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for kind: {e}")
+                    });
+                self
+            }
+            pub fn resource_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.resource_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for resource_id: {e}")
+                    });
+                self
+            }
+            pub fn title<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.title = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for title: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto,
+        > for super::NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    accessible: value.accessible?,
+                    kind: value.kind?,
+                    resource_id: value.resource_id?,
+                    title: value.title?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto,
+        > for NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatLinksDtOsChannelLinkDto,
+            ) -> Self {
+                Self {
+                    accessible: Ok(value.accessible),
+                    kind: Ok(value.kind),
+                    resource_id: Ok(value.resource_id),
+                    title: Ok(value.title),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesChatLinksDtOsLinkPreviewDto {
             accessible: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -58038,6 +60425,243 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatMentionsDtOsMentionDto {
+            kind: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            length: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            space_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            start: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            user_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatMentionsDtOsMentionDto {
+            fn default() -> Self {
+                Self {
+                    kind: Ok(Default::default()),
+                    length: Ok(Default::default()),
+                    space_id: Ok(Default::default()),
+                    start: Ok(Default::default()),
+                    user_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatMentionsDtOsMentionDto {
+            pub fn kind<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.kind = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for kind: {e}")
+                    });
+                self
+            }
+            pub fn length<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.length = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for length: {e}")
+                    });
+                self
+            }
+            pub fn space_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for space_id: {e}")
+                    });
+                self
+            }
+            pub fn start<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.start = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for start: {e}")
+                    });
+                self
+            }
+            pub fn user_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.user_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for user_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatMentionsDtOsMentionDto,
+        > for super::NotrelixApplicationFeaturesChatMentionsDtOsMentionDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatMentionsDtOsMentionDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    kind: value.kind?,
+                    length: value.length?,
+                    space_id: value.space_id?,
+                    start: value.start?,
+                    user_id: value.user_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatMentionsDtOsMentionDto,
+        > for NotrelixApplicationFeaturesChatMentionsDtOsMentionDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatMentionsDtOsMentionDto,
+            ) -> Self {
+                Self {
+                    kind: Ok(value.kind),
+                    length: Ok(value.length),
+                    space_id: Ok(value.space_id),
+                    start: Ok(value.start),
+                    user_id: Ok(value.user_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto {
+            code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            length: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            start: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            user_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto {
+            fn default() -> Self {
+                Self {
+                    code: Ok(Default::default()),
+                    length: Ok(Default::default()),
+                    start: Ok(Default::default()),
+                    user_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto {
+            pub fn code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for code: {e}")
+                    });
+                self
+            }
+            pub fn length<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.length = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for length: {e}")
+                    });
+                self
+            }
+            pub fn start<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.start = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for start: {e}")
+                    });
+                self
+            }
+            pub fn user_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.user_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for user_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto,
+        > for super::NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    code: value.code?,
+                    length: value.length?,
+                    start: value.start?,
+                    user_id: value.user_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto,
+        > for NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto,
+            ) -> Self {
+                Self {
+                    code: Ok(value.code),
+                    length: Ok(value.length),
+                    start: Ok(value.start),
+                    user_id: Ok(value.user_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesChatMentionsDtOsMentionableDto {
             in_space: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -58226,6 +60850,1535 @@ pub mod types {
                     can_broadcast: Ok(value.can_broadcast),
                     member_count: Ok(value.member_count),
                     people: Ok(value.people),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatMessagesDtOsMessageDto {
+            also_sent_to_channel: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            attachments: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatAttachmentsDtOsMessageAttachmentDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            author_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            client_message_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            content: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            created_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            deleted: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            deleted_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            edited: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            edited_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            kind: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            mention_notices: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            mentions: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatMentionsDtOsMentionDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            reactions: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatReactionsDtOsReactionSummaryDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            removed_by_moderator: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            reply_preview: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto,
+                >,
+                ::std::string::String,
+            >,
+            reply_to_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            sequence: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            space_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            sticker_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            thread_last_reply_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            thread_reply_count: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            thread_root_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            thread_sequence: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatMessagesDtOsMessageDto {
+            fn default() -> Self {
+                Self {
+                    also_sent_to_channel: Ok(Default::default()),
+                    attachments: Ok(Default::default()),
+                    author_id: Ok(Default::default()),
+                    client_message_id: Ok(Default::default()),
+                    content: Ok(Default::default()),
+                    created_at: Ok(Default::default()),
+                    deleted: Ok(Default::default()),
+                    deleted_at: Ok(Default::default()),
+                    edited: Ok(Default::default()),
+                    edited_at: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    kind: Ok(Default::default()),
+                    mention_notices: Ok(Default::default()),
+                    mentions: Ok(Default::default()),
+                    reactions: Ok(Default::default()),
+                    removed_by_moderator: Ok(Default::default()),
+                    reply_preview: Ok(Default::default()),
+                    reply_to_id: Ok(Default::default()),
+                    sequence: Ok(Default::default()),
+                    space_id: Ok(Default::default()),
+                    sticker_id: Ok(Default::default()),
+                    thread_last_reply_at: Ok(Default::default()),
+                    thread_reply_count: Ok(Default::default()),
+                    thread_root_id: Ok(Default::default()),
+                    thread_sequence: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatMessagesDtOsMessageDto {
+            pub fn also_sent_to_channel<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.also_sent_to_channel = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for also_sent_to_channel: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn attachments<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatAttachmentsDtOsMessageAttachmentDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.attachments = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for attachments: {e}")
+                    });
+                self
+            }
+            pub fn author_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.author_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for author_id: {e}")
+                    });
+                self
+            }
+            pub fn client_message_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.client_message_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for client_message_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn content<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.content = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for content: {e}")
+                    });
+                self
+            }
+            pub fn created_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created_at: {e}")
+                    });
+                self
+            }
+            pub fn deleted<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.deleted = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for deleted: {e}")
+                    });
+                self
+            }
+            pub fn deleted_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.deleted_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for deleted_at: {e}")
+                    });
+                self
+            }
+            pub fn edited<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.edited = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for edited: {e}")
+                    });
+                self
+            }
+            pub fn edited_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.edited_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for edited_at: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn kind<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.kind = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for kind: {e}")
+                    });
+                self
+            }
+            pub fn mention_notices<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatMentionsDtOsMentionNoticeDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.mention_notices = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for mention_notices: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn mentions<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatMentionsDtOsMentionDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.mentions = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for mentions: {e}")
+                    });
+                self
+            }
+            pub fn reactions<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatReactionsDtOsReactionSummaryDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reactions = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reactions: {e}")
+                    });
+                self
+            }
+            pub fn removed_by_moderator<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.removed_by_moderator = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for removed_by_moderator: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn reply_preview<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reply_preview = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reply_preview: {e}")
+                    });
+                self
+            }
+            pub fn reply_to_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reply_to_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reply_to_id: {e}")
+                    });
+                self
+            }
+            pub fn sequence<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sequence = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for sequence: {e}")
+                    });
+                self
+            }
+            pub fn space_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for space_id: {e}")
+                    });
+                self
+            }
+            pub fn sticker_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sticker_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for sticker_id: {e}")
+                    });
+                self
+            }
+            pub fn thread_last_reply_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.thread_last_reply_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for thread_last_reply_at: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn thread_reply_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.thread_reply_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for thread_reply_count: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn thread_root_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.thread_root_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for thread_root_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn thread_sequence<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.thread_sequence = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for thread_sequence: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+        > for super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    also_sent_to_channel: value.also_sent_to_channel?,
+                    attachments: value.attachments?,
+                    author_id: value.author_id?,
+                    client_message_id: value.client_message_id?,
+                    content: value.content?,
+                    created_at: value.created_at?,
+                    deleted: value.deleted?,
+                    deleted_at: value.deleted_at?,
+                    edited: value.edited?,
+                    edited_at: value.edited_at?,
+                    id: value.id?,
+                    kind: value.kind?,
+                    mention_notices: value.mention_notices?,
+                    mentions: value.mentions?,
+                    reactions: value.reactions?,
+                    removed_by_moderator: value.removed_by_moderator?,
+                    reply_preview: value.reply_preview?,
+                    reply_to_id: value.reply_to_id?,
+                    sequence: value.sequence?,
+                    space_id: value.space_id?,
+                    sticker_id: value.sticker_id?,
+                    thread_last_reply_at: value.thread_last_reply_at?,
+                    thread_reply_count: value.thread_reply_count?,
+                    thread_root_id: value.thread_root_id?,
+                    thread_sequence: value.thread_sequence?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+        > for NotrelixApplicationFeaturesChatMessagesDtOsMessageDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+            ) -> Self {
+                Self {
+                    also_sent_to_channel: Ok(value.also_sent_to_channel),
+                    attachments: Ok(value.attachments),
+                    author_id: Ok(value.author_id),
+                    client_message_id: Ok(value.client_message_id),
+                    content: Ok(value.content),
+                    created_at: Ok(value.created_at),
+                    deleted: Ok(value.deleted),
+                    deleted_at: Ok(value.deleted_at),
+                    edited: Ok(value.edited),
+                    edited_at: Ok(value.edited_at),
+                    id: Ok(value.id),
+                    kind: Ok(value.kind),
+                    mention_notices: Ok(value.mention_notices),
+                    mentions: Ok(value.mentions),
+                    reactions: Ok(value.reactions),
+                    removed_by_moderator: Ok(value.removed_by_moderator),
+                    reply_preview: Ok(value.reply_preview),
+                    reply_to_id: Ok(value.reply_to_id),
+                    sequence: Ok(value.sequence),
+                    space_id: Ok(value.space_id),
+                    sticker_id: Ok(value.sticker_id),
+                    thread_last_reply_at: Ok(value.thread_last_reply_at),
+                    thread_reply_count: Ok(value.thread_reply_count),
+                    thread_root_id: Ok(value.thread_root_id),
+                    thread_sequence: Ok(value.thread_sequence),
+                    version: Ok(value.version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto {
+            has_newer: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            has_older: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto {
+            fn default() -> Self {
+                Self {
+                    has_newer: Ok(Default::default()),
+                    has_older: Ok(Default::default()),
+                    items: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto {
+            pub fn has_newer<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.has_newer = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for has_newer: {e}")
+                    });
+                self
+            }
+            pub fn has_older<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.has_older = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for has_older: {e}")
+                    });
+                self
+            }
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto,
+        > for super::NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    has_newer: value.has_newer?,
+                    has_older: value.has_older?,
+                    items: value.items?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto,
+        > for NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto,
+            ) -> Self {
+                Self {
+                    has_newer: Ok(value.has_newer),
+                    has_older: Ok(value.has_older),
+                    items: Ok(value.items),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto {
+            author_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            content: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            deleted: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            message_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            sequence: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto {
+            fn default() -> Self {
+                Self {
+                    author_id: Ok(Default::default()),
+                    content: Ok(Default::default()),
+                    deleted: Ok(Default::default()),
+                    message_id: Ok(Default::default()),
+                    sequence: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto {
+            pub fn author_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.author_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for author_id: {e}")
+                    });
+                self
+            }
+            pub fn content<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.content = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for content: {e}")
+                    });
+                self
+            }
+            pub fn deleted<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.deleted = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for deleted: {e}")
+                    });
+                self
+            }
+            pub fn message_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.message_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for message_id: {e}")
+                    });
+                self
+            }
+            pub fn sequence<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sequence = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for sequence: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto,
+        > for super::NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    author_id: value.author_id?,
+                    content: value.content?,
+                    deleted: value.deleted?,
+                    message_id: value.message_id?,
+                    sequence: value.sequence?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto,
+        > for NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatMessagesDtOsReplyPreviewDto,
+            ) -> Self {
+                Self {
+                    author_id: Ok(value.author_id),
+                    content: Ok(value.content),
+                    deleted: Ok(value.deleted),
+                    message_id: Ok(value.message_id),
+                    sequence: Ok(value.sequence),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto {
+            created: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            message: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto {
+            fn default() -> Self {
+                Self {
+                    created: Ok(Default::default()),
+                    message: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto {
+            pub fn created<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created: {e}")
+                    });
+                self
+            }
+            pub fn message<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.message = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for message: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto,
+        > for super::NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    created: value.created?,
+                    message: value.message?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto,
+        > for NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto,
+            ) -> Self {
+                Self {
+                    created: Ok(value.created),
+                    message: Ok(value.message),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto {
+            can_attach: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            can_broadcast: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            can_invite: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            can_manage_permissions: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            can_moderate: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            can_pin: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            can_post: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            can_react: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto {
+            fn default() -> Self {
+                Self {
+                    can_attach: Ok(Default::default()),
+                    can_broadcast: Ok(Default::default()),
+                    can_invite: Ok(Default::default()),
+                    can_manage_permissions: Ok(Default::default()),
+                    can_moderate: Ok(Default::default()),
+                    can_pin: Ok(Default::default()),
+                    can_post: Ok(Default::default()),
+                    can_react: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto {
+            pub fn can_attach<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_attach = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_attach: {e}")
+                    });
+                self
+            }
+            pub fn can_broadcast<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_broadcast = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_broadcast: {e}")
+                    });
+                self
+            }
+            pub fn can_invite<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_invite = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_invite: {e}")
+                    });
+                self
+            }
+            pub fn can_manage_permissions<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_manage_permissions = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for can_manage_permissions: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn can_moderate<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_moderate = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_moderate: {e}")
+                    });
+                self
+            }
+            pub fn can_pin<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_pin = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_pin: {e}")
+                    });
+                self
+            }
+            pub fn can_post<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_post = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_post: {e}")
+                    });
+                self
+            }
+            pub fn can_react<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_react = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_react: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto,
+        >
+        for super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    can_attach: value.can_attach?,
+                    can_broadcast: value.can_broadcast?,
+                    can_invite: value.can_invite?,
+                    can_manage_permissions: value.can_manage_permissions?,
+                    can_moderate: value.can_moderate?,
+                    can_pin: value.can_pin?,
+                    can_post: value.can_post?,
+                    can_react: value.can_react?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto,
+        > for NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelCapabilitiesDto,
+            ) -> Self {
+                Self {
+                    can_attach: Ok(value.can_attach),
+                    can_broadcast: Ok(value.can_broadcast),
+                    can_invite: Ok(value.can_invite),
+                    can_manage_permissions: Ok(value.can_manage_permissions),
+                    can_moderate: Ok(value.can_moderate),
+                    can_pin: Ok(value.can_pin),
+                    can_post: Ok(value.can_post),
+                    can_react: Ok(value.can_react),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto {
+            action: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            effect: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            subject: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto {
+            fn default() -> Self {
+                Self {
+                    action: Ok(Default::default()),
+                    effect: Ok(Default::default()),
+                    subject: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto {
+            pub fn action<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.action = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for action: {e}")
+                    });
+                self
+            }
+            pub fn effect<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.effect = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for effect: {e}")
+                    });
+                self
+            }
+            pub fn subject<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.subject = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for subject: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto,
+        >
+        for super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    action: value.action?,
+                    effect: value.effect?,
+                    subject: value.subject?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto,
+        > for NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto,
+            ) -> Self {
+                Self {
+                    action: Ok(value.action),
+                    effect: Ok(value.effect),
+                    subject: Ok(value.subject),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto {
+            channel_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            entries: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto {
+            fn default() -> Self {
+                Self {
+                    channel_id: Ok(Default::default()),
+                    entries: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto {
+            pub fn channel_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.channel_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for channel_id: {e}")
+                    });
+                self
+            }
+            pub fn entries<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionEntryDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.entries = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for entries: {e}")
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto,
+        >
+        for super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    channel_id: value.channel_id?,
+                    entries: value.entries?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto,
+        > for NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto,
+            ) -> Self {
+                Self {
+                    channel_id: Ok(value.channel_id),
+                    entries: Ok(value.entries),
+                    version: Ok(value.version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatPinsDtOsPinDto {
+            message: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                >,
+                ::std::string::String,
+            >,
+            pinned_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            pinned_by: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default for NotrelixApplicationFeaturesChatPinsDtOsPinDto {
+            fn default() -> Self {
+                Self {
+                    message: Ok(Default::default()),
+                    pinned_at: Ok(Default::default()),
+                    pinned_by: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatPinsDtOsPinDto {
+            pub fn message<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.message = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for message: {e}")
+                    });
+                self
+            }
+            pub fn pinned_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.pinned_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for pinned_at: {e}")
+                    });
+                self
+            }
+            pub fn pinned_by<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.pinned_by = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for pinned_by: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<NotrelixApplicationFeaturesChatPinsDtOsPinDto>
+        for super::NotrelixApplicationFeaturesChatPinsDtOsPinDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatPinsDtOsPinDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    message: value.message?,
+                    pinned_at: value.pinned_at?,
+                    pinned_by: value.pinned_by?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::NotrelixApplicationFeaturesChatPinsDtOsPinDto>
+        for NotrelixApplicationFeaturesChatPinsDtOsPinDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatPinsDtOsPinDto,
+            ) -> Self {
+                Self {
+                    message: Ok(value.message),
+                    pinned_at: Ok(value.pinned_at),
+                    pinned_by: Ok(value.pinned_by),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatPinsDtOsPinPageDto {
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<super::NotrelixApplicationFeaturesChatPinsDtOsPinDto>,
+                >,
+                ::std::string::String,
+            >,
+            next_cursor: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatPinsDtOsPinPageDto {
+            fn default() -> Self {
+                Self {
+                    items: Ok(Default::default()),
+                    next_cursor: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatPinsDtOsPinPageDto {
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatPinsDtOsPinDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+            pub fn next_cursor<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.next_cursor = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for next_cursor: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<NotrelixApplicationFeaturesChatPinsDtOsPinPageDto>
+        for super::NotrelixApplicationFeaturesChatPinsDtOsPinPageDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatPinsDtOsPinPageDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    items: value.items?,
+                    next_cursor: value.next_cursor?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatPinsDtOsPinPageDto,
+        > for NotrelixApplicationFeaturesChatPinsDtOsPinPageDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatPinsDtOsPinPageDto,
+            ) -> Self {
+                Self {
+                    items: Ok(value.items),
+                    next_cursor: Ok(value.next_cursor),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatPinsDtOsPinResultDto {
+            created: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            pin: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatPinsDtOsPinDto,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatPinsDtOsPinResultDto {
+            fn default() -> Self {
+                Self {
+                    created: Ok(Default::default()),
+                    pin: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatPinsDtOsPinResultDto {
+            pub fn created<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created: {e}")
+                    });
+                self
+            }
+            pub fn pin<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatPinsDtOsPinDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.pin = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for pin: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<NotrelixApplicationFeaturesChatPinsDtOsPinResultDto>
+        for super::NotrelixApplicationFeaturesChatPinsDtOsPinResultDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatPinsDtOsPinResultDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    created: value.created?,
+                    pin: value.pin?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatPinsDtOsPinResultDto,
+        > for NotrelixApplicationFeaturesChatPinsDtOsPinResultDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatPinsDtOsPinResultDto,
+            ) -> Self {
+                Self {
+                    created: Ok(value.created),
+                    pin: Ok(value.pin),
                 }
             }
         }
@@ -58570,6 +62723,1832 @@ pub mod types {
                 Self {
                     items: Ok(value.items),
                     next_cursor: Ok(value.next_cursor),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto {
+            muted: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            muted_until: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            notification_level: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            space_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto {
+            fn default() -> Self {
+                Self {
+                    muted: Ok(Default::default()),
+                    muted_until: Ok(Default::default()),
+                    notification_level: Ok(Default::default()),
+                    space_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto {
+            pub fn muted<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.muted = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for muted: {e}")
+                    });
+                self
+            }
+            pub fn muted_until<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.muted_until = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for muted_until: {e}")
+                    });
+                self
+            }
+            pub fn notification_level<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.notification_level = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for notification_level: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn space_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for space_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto,
+        >
+        for super::NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    muted: value.muted?,
+                    muted_until: value.muted_until?,
+                    notification_level: value.notification_level?,
+                    space_id: value.space_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto,
+        > for NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto,
+            ) -> Self {
+                Self {
+                    muted: Ok(value.muted),
+                    muted_until: Ok(value.muted_until),
+                    notification_level: Ok(value.notification_level),
+                    space_id: Ok(value.space_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto {
+            last_sequence: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            read_sequence: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            space_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto {
+            fn default() -> Self {
+                Self {
+                    last_sequence: Ok(Default::default()),
+                    read_sequence: Ok(Default::default()),
+                    space_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto {
+            pub fn last_sequence<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.last_sequence = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for last_sequence: {e}")
+                    });
+                self
+            }
+            pub fn read_sequence<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.read_sequence = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for read_sequence: {e}")
+                    });
+                self
+            }
+            pub fn space_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for space_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto,
+        > for super::NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    last_sequence: value.last_sequence?,
+                    read_sequence: value.read_sequence?,
+                    space_id: value.space_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto,
+        > for NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto,
+            ) -> Self {
+                Self {
+                    last_sequence: Ok(value.last_sequence),
+                    read_sequence: Ok(value.read_sequence),
+                    space_id: Ok(value.space_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto {
+            first_unread_sequence: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            last_sequence: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            mention_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            muted: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            notification_level: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            read_sequence: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            space_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            unread_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto {
+            fn default() -> Self {
+                Self {
+                    first_unread_sequence: Ok(Default::default()),
+                    last_sequence: Ok(Default::default()),
+                    mention_count: Ok(Default::default()),
+                    muted: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    notification_level: Ok(Default::default()),
+                    read_sequence: Ok(Default::default()),
+                    space_id: Ok(Default::default()),
+                    unread_count: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto {
+            pub fn first_unread_sequence<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.first_unread_sequence = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for first_unread_sequence: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn last_sequence<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.last_sequence = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for last_sequence: {e}")
+                    });
+                self
+            }
+            pub fn mention_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.mention_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for mention_count: {e}")
+                    });
+                self
+            }
+            pub fn muted<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.muted = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for muted: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn notification_level<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.notification_level = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for notification_level: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn read_sequence<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.read_sequence = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for read_sequence: {e}")
+                    });
+                self
+            }
+            pub fn space_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for space_id: {e}")
+                    });
+                self
+            }
+            pub fn unread_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.unread_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for unread_count: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto,
+        > for super::NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    first_unread_sequence: value.first_unread_sequence?,
+                    last_sequence: value.last_sequence?,
+                    mention_count: value.mention_count?,
+                    muted: value.muted?,
+                    name: value.name?,
+                    notification_level: value.notification_level?,
+                    read_sequence: value.read_sequence?,
+                    space_id: value.space_id?,
+                    unread_count: value.unread_count?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto,
+        > for NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto,
+            ) -> Self {
+                Self {
+                    first_unread_sequence: Ok(value.first_unread_sequence),
+                    last_sequence: Ok(value.last_sequence),
+                    mention_count: Ok(value.mention_count),
+                    muted: Ok(value.muted),
+                    name: Ok(value.name),
+                    notification_level: Ok(value.notification_level),
+                    read_sequence: Ok(value.read_sequence),
+                    space_id: Ok(value.space_id),
+                    unread_count: Ok(value.unread_count),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto {
+            spaces: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            total_mentions: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            total_unread: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto {
+            fn default() -> Self {
+                Self {
+                    spaces: Ok(Default::default()),
+                    total_mentions: Ok(Default::default()),
+                    total_unread: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto {
+            pub fn spaces<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatReadStateDtOsSpaceUnreadDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.spaces = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for spaces: {e}")
+                    });
+                self
+            }
+            pub fn total_mentions<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.total_mentions = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for total_mentions: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn total_unread<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.total_unread = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for total_unread: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto,
+        > for super::NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    spaces: value.spaces?,
+                    total_mentions: value.total_mentions?,
+                    total_unread: value.total_unread?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto,
+        > for NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto,
+            ) -> Self {
+                Self {
+                    spaces: Ok(value.spaces),
+                    total_mentions: Ok(value.total_mentions),
+                    total_unread: Ok(value.total_unread),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto {
+            can_change: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            mode: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            retention_days: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            updated_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto {
+            fn default() -> Self {
+                Self {
+                    can_change: Ok(Default::default()),
+                    mode: Ok(Default::default()),
+                    retention_days: Ok(Default::default()),
+                    updated_at: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto {
+            pub fn can_change<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_change = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_change: {e}")
+                    });
+                self
+            }
+            pub fn mode<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.mode = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for mode: {e}")
+                    });
+                self
+            }
+            pub fn retention_days<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.retention_days = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for retention_days: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn updated_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.updated_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for updated_at: {e}")
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto,
+        > for super::NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    can_change: value.can_change?,
+                    mode: value.mode?,
+                    retention_days: value.retention_days?,
+                    updated_at: value.updated_at?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto,
+        > for NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto,
+            ) -> Self {
+                Self {
+                    can_change: Ok(value.can_change),
+                    mode: Ok(value.mode),
+                    retention_days: Ok(value.retention_days),
+                    updated_at: Ok(value.updated_at),
+                    version: Ok(value.version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto {
+            also_sent_to_channel: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            author_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            created_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            message_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            sequence: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            snippet: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto,
+                >,
+                ::std::string::String,
+            >,
+            space_archived: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            space_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            space_kind: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            space_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            thread_root_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto {
+            fn default() -> Self {
+                Self {
+                    also_sent_to_channel: Ok(Default::default()),
+                    author_id: Ok(Default::default()),
+                    created_at: Ok(Default::default()),
+                    message_id: Ok(Default::default()),
+                    sequence: Ok(Default::default()),
+                    snippet: Ok(Default::default()),
+                    space_archived: Ok(Default::default()),
+                    space_id: Ok(Default::default()),
+                    space_kind: Ok(Default::default()),
+                    space_name: Ok(Default::default()),
+                    thread_root_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto {
+            pub fn also_sent_to_channel<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.also_sent_to_channel = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for also_sent_to_channel: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn author_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.author_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for author_id: {e}")
+                    });
+                self
+            }
+            pub fn created_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created_at: {e}")
+                    });
+                self
+            }
+            pub fn message_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.message_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for message_id: {e}")
+                    });
+                self
+            }
+            pub fn sequence<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sequence = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for sequence: {e}")
+                    });
+                self
+            }
+            pub fn snippet<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.snippet = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for snippet: {e}")
+                    });
+                self
+            }
+            pub fn space_archived<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_archived = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for space_archived: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn space_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for space_id: {e}")
+                    });
+                self
+            }
+            pub fn space_kind<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_kind = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for space_kind: {e}")
+                    });
+                self
+            }
+            pub fn space_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for space_name: {e}")
+                    });
+                self
+            }
+            pub fn thread_root_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.thread_root_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for thread_root_id: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto,
+        > for super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    also_sent_to_channel: value.also_sent_to_channel?,
+                    author_id: value.author_id?,
+                    created_at: value.created_at?,
+                    message_id: value.message_id?,
+                    sequence: value.sequence?,
+                    snippet: value.snippet?,
+                    space_archived: value.space_archived?,
+                    space_id: value.space_id?,
+                    space_kind: value.space_kind?,
+                    space_name: value.space_name?,
+                    thread_root_id: value.thread_root_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto,
+        > for NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto,
+            ) -> Self {
+                Self {
+                    also_sent_to_channel: Ok(value.also_sent_to_channel),
+                    author_id: Ok(value.author_id),
+                    created_at: Ok(value.created_at),
+                    message_id: Ok(value.message_id),
+                    sequence: Ok(value.sequence),
+                    snippet: Ok(value.snippet),
+                    space_archived: Ok(value.space_archived),
+                    space_id: Ok(value.space_id),
+                    space_kind: Ok(value.space_kind),
+                    space_name: Ok(value.space_name),
+                    thread_root_id: Ok(value.thread_root_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto {
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            next_cursor: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto {
+            fn default() -> Self {
+                Self {
+                    items: Ok(Default::default()),
+                    next_cursor: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto {
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchHitDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+            pub fn next_cursor<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.next_cursor = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for next_cursor: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto,
+        > for super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    items: value.items?,
+                    next_cursor: value.next_cursor?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto,
+        > for NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto,
+            ) -> Self {
+                Self {
+                    items: Ok(value.items),
+                    next_cursor: Ok(value.next_cursor),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto {
+            length: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            start: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto {
+            fn default() -> Self {
+                Self {
+                    length: Ok(Default::default()),
+                    start: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto {
+            pub fn length<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.length = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for length: {e}")
+                    });
+                self
+            }
+            pub fn start<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.start = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for start: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto,
+        > for super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    length: value.length?,
+                    start: value.start?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto,
+        > for NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto,
+            ) -> Self {
+                Self {
+                    length: Ok(value.length),
+                    start: Ok(value.start),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto {
+            cut_after: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            cut_before: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            ranges: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            text: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto {
+            fn default() -> Self {
+                Self {
+                    cut_after: Ok(Default::default()),
+                    cut_before: Ok(Default::default()),
+                    ranges: Ok(Default::default()),
+                    text: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto {
+            pub fn cut_after<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.cut_after = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for cut_after: {e}")
+                    });
+                self
+            }
+            pub fn cut_before<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.cut_before = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for cut_before: {e}")
+                    });
+                self
+            }
+            pub fn ranges<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchRangeDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.ranges = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for ranges: {e}")
+                    });
+                self
+            }
+            pub fn text<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.text = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for text: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto,
+        > for super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    cut_after: value.cut_after?,
+                    cut_before: value.cut_before?,
+                    ranges: value.ranges?,
+                    text: value.text?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto,
+        > for NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatSearchDtOsChatSearchSnippetDto,
+            ) -> Self {
+                Self {
+                    cut_after: Ok(value.cut_after),
+                    cut_before: Ok(value.cut_before),
+                    ranges: Ok(value.ranges),
+                    text: Ok(value.text),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto {
+            root: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                >,
+                ::std::string::String,
+            >,
+            thread: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto {
+            fn default() -> Self {
+                Self {
+                    root: Ok(Default::default()),
+                    thread: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto {
+            pub fn root<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.root = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for root: {e}")
+                    });
+                self
+            }
+            pub fn thread<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.thread = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for thread: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto,
+        > for super::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    root: value.root?,
+                    thread: value.thread?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto,
+        > for NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto,
+            ) -> Self {
+                Self {
+                    root: Ok(value.root),
+                    thread: Ok(value.thread),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto {
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            next_cursor: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto {
+            fn default() -> Self {
+                Self {
+                    items: Ok(Default::default()),
+                    next_cursor: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto {
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+            pub fn next_cursor<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.next_cursor = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for next_cursor: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto,
+        > for super::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    items: value.items?,
+                    next_cursor: value.next_cursor?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto,
+        > for NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto,
+            ) -> Self {
+                Self {
+                    items: Ok(value.items),
+                    next_cursor: Ok(value.next_cursor),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto {
+            following: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            muted: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            root_message_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto {
+            fn default() -> Self {
+                Self {
+                    following: Ok(Default::default()),
+                    muted: Ok(Default::default()),
+                    root_message_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto {
+            pub fn following<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.following = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for following: {e}")
+                    });
+                self
+            }
+            pub fn muted<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.muted = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for muted: {e}")
+                    });
+                self
+            }
+            pub fn root_message_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.root_message_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for root_message_id: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto,
+        > for super::NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    following: value.following?,
+                    muted: value.muted?,
+                    root_message_id: value.root_message_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto,
+        > for NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto,
+            ) -> Self {
+                Self {
+                    following: Ok(value.following),
+                    muted: Ok(value.muted),
+                    root_message_id: Ok(value.root_message_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto {
+            root_message_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            unread_replies: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto {
+            fn default() -> Self {
+                Self {
+                    root_message_id: Ok(Default::default()),
+                    unread_replies: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto {
+            pub fn root_message_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.root_message_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for root_message_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn unread_replies<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.unread_replies = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for unread_replies: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto,
+        > for super::NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    root_message_id: value.root_message_id?,
+                    unread_replies: value.unread_replies?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto,
+        > for NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto,
+            ) -> Self {
+                Self {
+                    root_message_id: Ok(value.root_message_id),
+                    unread_replies: Ok(value.unread_replies),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto {
+            has_newer: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            root: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                >,
+                ::std::string::String,
+            >,
+            thread: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto {
+            fn default() -> Self {
+                Self {
+                    has_newer: Ok(Default::default()),
+                    items: Ok(Default::default()),
+                    root: Ok(Default::default()),
+                    thread: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto {
+            pub fn has_newer<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.has_newer = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for has_newer: {e}")
+                    });
+                self
+            }
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+            pub fn root<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.root = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for root: {e}")
+                    });
+                self
+            }
+            pub fn thread<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.thread = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for thread: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto,
+        > for super::NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    has_newer: value.has_newer?,
+                    items: value.items?,
+                    root: value.root?,
+                    thread: value.thread?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto,
+        > for NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto,
+            ) -> Self {
+                Self {
+                    has_newer: Ok(value.has_newer),
+                    items: Ok(value.items),
+                    root: Ok(value.root),
+                    thread: Ok(value.thread),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto {
+            archived: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            following: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            last_reply_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            muted: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            reply_count: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            root_message_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            space_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            unread_replies: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto {
+            fn default() -> Self {
+                Self {
+                    archived: Ok(Default::default()),
+                    following: Ok(Default::default()),
+                    last_reply_at: Ok(Default::default()),
+                    muted: Ok(Default::default()),
+                    reply_count: Ok(Default::default()),
+                    root_message_id: Ok(Default::default()),
+                    space_id: Ok(Default::default()),
+                    unread_replies: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto {
+            pub fn archived<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.archived = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for archived: {e}")
+                    });
+                self
+            }
+            pub fn following<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.following = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for following: {e}")
+                    });
+                self
+            }
+            pub fn last_reply_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.last_reply_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for last_reply_at: {e}")
+                    });
+                self
+            }
+            pub fn muted<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.muted = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for muted: {e}")
+                    });
+                self
+            }
+            pub fn reply_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reply_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reply_count: {e}")
+                    });
+                self
+            }
+            pub fn root_message_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.root_message_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for root_message_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn space_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.space_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for space_id: {e}")
+                    });
+                self
+            }
+            pub fn unread_replies<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.unread_replies = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for unread_replies: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto,
+        > for super::NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    archived: value.archived?,
+                    following: value.following?,
+                    last_reply_at: value.last_reply_at?,
+                    muted: value.muted?,
+                    reply_count: value.reply_count?,
+                    root_message_id: value.root_message_id?,
+                    space_id: value.space_id?,
+                    unread_replies: value.unread_replies?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto,
+        > for NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesChatThreadsDtOsThreadSummaryDto,
+            ) -> Self {
+                Self {
+                    archived: Ok(value.archived),
+                    following: Ok(value.following),
+                    last_reply_at: Ok(value.last_reply_at),
+                    muted: Ok(value.muted),
+                    reply_count: Ok(value.reply_count),
+                    root_message_id: Ok(value.root_message_id),
+                    space_id: Ok(value.space_id),
+                    unread_replies: Ok(value.unread_replies),
                 }
             }
         }
@@ -107383,7 +113362,7 @@ pub mod builder {
     #[derive(Debug, Clone)]
     pub struct WorkspacesWorkspacesGetAccountWorkspaces<'a> {
         client: &'a super::Client,
-        account_id: Result<::std::string::String, String>,
+        account_id: Result<::uuid::Uuid, String>,
     }
     impl<'a> WorkspacesWorkspacesGetAccountWorkspaces<'a> {
         pub fn new(client: &'a super::Client) -> Self {
@@ -107394,13 +113373,12 @@ pub mod builder {
         }
         pub fn account_id<V>(mut self, value: V) -> Self
         where
-            V: std::convert::TryInto<::std::string::String>,
+            V: std::convert::TryInto<::uuid::Uuid>,
         {
             self.account_id = value
                 .try_into()
                 .map_err(|_| {
-                    "conversion to `:: std :: string :: String` for account_id failed"
-                        .to_string()
+                    "conversion to `:: uuid :: Uuid` for account_id failed".to_string()
                 });
             self
         }
@@ -107588,7 +113566,7 @@ pub mod builder {
     #[derive(Debug, Clone)]
     pub struct WorkspacesWorkspacesGetDeletedWorkspaces<'a> {
         client: &'a super::Client,
-        account_id: Result<::std::string::String, String>,
+        account_id: Result<::uuid::Uuid, String>,
     }
     impl<'a> WorkspacesWorkspacesGetDeletedWorkspaces<'a> {
         pub fn new(client: &'a super::Client) -> Self {
@@ -107599,13 +113577,12 @@ pub mod builder {
         }
         pub fn account_id<V>(mut self, value: V) -> Self
         where
-            V: std::convert::TryInto<::std::string::String>,
+            V: std::convert::TryInto<::uuid::Uuid>,
         {
             self.account_id = value
                 .try_into()
                 .map_err(|_| {
-                    "conversion to `:: std :: string :: String` for account_id failed"
-                        .to_string()
+                    "conversion to `:: uuid :: Uuid` for account_id failed".to_string()
                 });
             self
         }
@@ -129782,9 +135759,7 @@ pub mod builder {
             self
         }
         ///Sends a `DELETE` request to `/api/v1/comments/{commentId}`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, comment_id, expected_version } = self;
             let comment_id = comment_id.map_err(Error::InvalidRequest)?;
             let expected_version = expected_version.map_err(Error::InvalidRequest)?;
@@ -129804,10 +135779,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .delete(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .query(&QueryParam::new("expectedVersion", &expected_version))
                 .headers(header_map)
                 .build()?;
@@ -129819,7 +135790,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -129885,9 +135856,7 @@ pub mod builder {
             self
         }
         ///Sends a `PATCH` request to `/api/v1/comments/{commentId}`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, comment_id, body } = self;
             let comment_id = comment_id.map_err(Error::InvalidRequest)?;
             let body = body
@@ -129914,10 +135883,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .patch(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .json(&body)
                 .headers(header_map)
                 .build()?;
@@ -129929,7 +135894,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                200u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -129974,9 +135939,7 @@ pub mod builder {
             self
         }
         ///Sends a `POST` request to `/api/v1/comments/{commentId}/reopen`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, comment_id, expected_version } = self;
             let comment_id = comment_id.map_err(Error::InvalidRequest)?;
             let expected_version = expected_version.map_err(Error::InvalidRequest)?;
@@ -129996,10 +135959,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .post(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .query(&QueryParam::new("expectedVersion", &expected_version))
                 .headers(header_map)
                 .build()?;
@@ -130011,7 +135970,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -130056,9 +136015,7 @@ pub mod builder {
             self
         }
         ///Sends a `POST` request to `/api/v1/comments/{commentId}/resolve`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, comment_id, expected_version } = self;
             let comment_id = comment_id.map_err(Error::InvalidRequest)?;
             let expected_version = expected_version.map_err(Error::InvalidRequest)?;
@@ -130078,10 +136035,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .post(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .query(&QueryParam::new("expectedVersion", &expected_version))
                 .headers(header_map)
                 .build()?;
@@ -130093,7 +136046,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -134402,9 +140355,7 @@ pub mod builder {
             self
         }
         ///Sends a `DELETE` request to `/api/v1/pages/{pageId}/blocks/{blockId}`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, page_id, block_id, expected_version } = self;
             let page_id = page_id.map_err(Error::InvalidRequest)?;
             let block_id = block_id.map_err(Error::InvalidRequest)?;
@@ -134425,10 +140376,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .delete(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .query(&QueryParam::new("expectedVersion", &expected_version))
                 .headers(header_map)
                 .build()?;
@@ -134440,7 +140387,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -141336,7 +147283,7 @@ pub mod builder {
     #[derive(Debug, Clone)]
     pub struct AutomationRulesUpdate<'a> {
         client: &'a super::Client,
-        workspace_id: Result<::std::string::String, String>,
+        workspace_id: Result<::uuid::Uuid, String>,
         automation_id: Result<::uuid::Uuid, String>,
         idempotency_key: Result<types::AutomationRulesUpdateIdempotencyKey, String>,
         body: Result<
@@ -141356,13 +147303,12 @@ pub mod builder {
         }
         pub fn workspace_id<V>(mut self, value: V) -> Self
         where
-            V: std::convert::TryInto<::std::string::String>,
+            V: std::convert::TryInto<::uuid::Uuid>,
         {
             self.workspace_id = value
                 .try_into()
                 .map_err(|_| {
-                    "conversion to `:: std :: string :: String` for workspace_id failed"
-                        .to_string()
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
                 });
             self
         }
@@ -141477,7 +147423,7 @@ pub mod builder {
     #[derive(Debug, Clone)]
     pub struct AutomationRulesDelete<'a> {
         client: &'a super::Client,
-        workspace_id: Result<::std::string::String, String>,
+        workspace_id: Result<::uuid::Uuid, String>,
         automation_id: Result<::uuid::Uuid, String>,
         board_id: Result<Option<::uuid::Uuid>, String>,
         idempotency_key: Result<types::AutomationRulesDeleteIdempotencyKey, String>,
@@ -141494,13 +147440,12 @@ pub mod builder {
         }
         pub fn workspace_id<V>(mut self, value: V) -> Self
         where
-            V: std::convert::TryInto<::std::string::String>,
+            V: std::convert::TryInto<::uuid::Uuid>,
         {
             self.workspace_id = value
                 .try_into()
                 .map_err(|_| {
-                    "conversion to `:: std :: string :: String` for workspace_id failed"
-                        .to_string()
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
                 });
             self
         }
@@ -141597,7 +147542,7 @@ pub mod builder {
     #[derive(Debug, Clone)]
     pub struct AutomationRulesSetEnabled<'a> {
         client: &'a super::Client,
-        workspace_id: Result<::std::string::String, String>,
+        workspace_id: Result<::uuid::Uuid, String>,
         automation_id: Result<::uuid::Uuid, String>,
         body: Result<
             types::builder::NotrelixApiContractsAutomationRulesRequestsSetAutomationRuleEnabledRequest,
@@ -141615,13 +147560,12 @@ pub mod builder {
         }
         pub fn workspace_id<V>(mut self, value: V) -> Self
         where
-            V: std::convert::TryInto<::std::string::String>,
+            V: std::convert::TryInto<::uuid::Uuid>,
         {
             self.workspace_id = value
                 .try_into()
                 .map_err(|_| {
-                    "conversion to `:: std :: string :: String` for workspace_id failed"
-                        .to_string()
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
                 });
             self
         }
@@ -141667,9 +147611,7 @@ pub mod builder {
             self
         }
         ///Sends a `PATCH` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/enabled`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, automation_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let automation_id = automation_id.map_err(Error::InvalidRequest)?;
@@ -141698,10 +147640,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .patch(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .json(&body)
                 .headers(header_map)
                 .build()?;
@@ -141713,7 +147651,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -141724,7 +147662,7 @@ pub mod builder {
     #[derive(Debug, Clone)]
     pub struct AutomationExecutionsCancel<'a> {
         client: &'a super::Client,
-        workspace_id: Result<::std::string::String, String>,
+        workspace_id: Result<::uuid::Uuid, String>,
         automation_id: Result<::uuid::Uuid, String>,
         execution_id: Result<::uuid::Uuid, String>,
         board_id: Result<Option<::uuid::Uuid>, String>,
@@ -141743,13 +147681,12 @@ pub mod builder {
         }
         pub fn workspace_id<V>(mut self, value: V) -> Self
         where
-            V: std::convert::TryInto<::std::string::String>,
+            V: std::convert::TryInto<::uuid::Uuid>,
         {
             self.workspace_id = value
                 .try_into()
                 .map_err(|_| {
-                    "conversion to `:: std :: string :: String` for workspace_id failed"
-                        .to_string()
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
                 });
             self
         }
@@ -141860,7 +147797,7 @@ pub mod builder {
     #[derive(Debug, Clone)]
     pub struct AutomationRulesRestore<'a> {
         client: &'a super::Client,
-        workspace_id: Result<::std::string::String, String>,
+        workspace_id: Result<::uuid::Uuid, String>,
         automation_id: Result<::uuid::Uuid, String>,
         board_id: Result<Option<::uuid::Uuid>, String>,
         idempotency_key: Result<types::AutomationRulesRestoreIdempotencyKey, String>,
@@ -141877,13 +147814,12 @@ pub mod builder {
         }
         pub fn workspace_id<V>(mut self, value: V) -> Self
         where
-            V: std::convert::TryInto<::std::string::String>,
+            V: std::convert::TryInto<::uuid::Uuid>,
         {
             self.workspace_id = value
                 .try_into()
                 .map_err(|_| {
-                    "conversion to `:: std :: string :: String` for workspace_id failed"
-                        .to_string()
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
                 });
             self
         }
@@ -143517,7 +149453,14 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/channel-groups`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto,
+                >,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let url = format!(
@@ -143632,7 +149575,12 @@ pub mod builder {
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/channel-groups`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, idempotency_key, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
@@ -143677,7 +149625,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                201u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -143736,9 +149684,7 @@ pub mod builder {
             self
         }
         ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/chat/channel-groups/{groupId}`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, group_id, expected_version } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let group_id = group_id.map_err(Error::InvalidRequest)?;
@@ -143760,10 +149706,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .delete(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .query(&QueryParam::new("expectedVersion", &expected_version))
                 .headers(header_map)
                 .build()?;
@@ -143775,7 +149717,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -143856,7 +149798,12 @@ pub mod builder {
         ///Sends a `PATCH` request to `/api/v1/workspaces/{workspaceId}/chat/channel-groups/{groupId}`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatChannelsDtOsChannelGroupDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, group_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let group_id = group_id.map_err(Error::InvalidRequest)?;
@@ -143946,7 +149893,14 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/channels`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto,
+                >,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, browse } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let browse = browse.map_err(Error::InvalidRequest)?;
@@ -144063,7 +150017,10 @@ pub mod builder {
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/channels`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<types::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto>,
+            Error<()>,
+        > {
             let Self { client, workspace_id, idempotency_key, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
@@ -144108,7 +150065,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                201u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -144142,7 +150099,14 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/channels/deleted`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesChatChannelsQueriesListDeletedChannelsDeletedChannelDto,
+                >,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let url = format!(
@@ -144241,9 +150205,7 @@ pub mod builder {
             self
         }
         ///Sends a `PATCH` request to `/api/v1/workspaces/{workspaceId}/chat/channels/order`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let body = body
@@ -144270,10 +150232,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .patch(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .json(&body)
                 .headers(header_map)
                 .build()?;
@@ -144285,7 +150243,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                200u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -144332,7 +150290,12 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatChannelsDtOsChannelDetailDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, channel_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -144425,9 +150388,7 @@ pub mod builder {
             self
         }
         ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, channel_id, expected_version } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -144448,10 +150409,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .delete(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .query(&QueryParam::new("expectedVersion", &expected_version))
                 .headers(header_map)
                 .build()?;
@@ -144463,7 +150420,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -144544,7 +150501,10 @@ pub mod builder {
         ///Sends a `PATCH` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<types::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto>,
+            Error<()>,
+        > {
             let Self { client, workspace_id, channel_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -144668,7 +150628,10 @@ pub mod builder {
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/archive`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<types::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto>,
+            Error<()>,
+        > {
             let Self { client, workspace_id, channel_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -144793,7 +150756,10 @@ pub mod builder {
         ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/link`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<types::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto>,
+            Error<()>,
+        > {
             let Self { client, workspace_id, channel_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -144898,7 +150864,10 @@ pub mod builder {
         ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/link`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<types::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto>,
+            Error<()>,
+        > {
             let Self { client, workspace_id, channel_id, expected_version } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -145016,7 +150985,12 @@ pub mod builder {
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/members`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatChannelsDtOsAddChannelMembersResultDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, channel_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -145107,7 +151081,10 @@ pub mod builder {
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/members/me`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<types::NotrelixApplicationFeaturesChatChannelsDtOsChannelDto>,
+            Error<()>,
+        > {
             let Self { client, workspace_id, channel_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -145200,9 +151177,7 @@ pub mod builder {
             self
         }
         ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/members/{userId}`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, channel_id, user_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -145221,15 +151196,7 @@ pub mod builder {
                     ),
                 );
             #[allow(unused_mut)]
-            let mut request = client
-                .client
-                .delete(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
-                .headers(header_map)
-                .build()?;
+            let mut request = client.client.delete(url).headers(header_map).build()?;
             let info = OperationInfo {
                 operation_id: "chat_members_remove",
             };
@@ -145238,7 +151205,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -145330,9 +151297,7 @@ pub mod builder {
             self
         }
         ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/members/{userId}/role`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, channel_id, user_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -145362,10 +151327,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .put(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .json(&body)
                 .headers(header_map)
                 .build()?;
@@ -145377,7 +151338,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -145424,7 +151385,12 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/permissions`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, channel_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -145540,7 +151506,12 @@ pub mod builder {
         ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/permissions`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, channel_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -145645,7 +151616,12 @@ pub mod builder {
         ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/permissions`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatPermissionsDtOsChannelPermissionsDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, channel_id, expected_version } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -145761,9 +151737,7 @@ pub mod builder {
             self
         }
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/channels/{channelId}/restore`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, channel_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let channel_id = channel_id.map_err(Error::InvalidRequest)?;
@@ -145792,10 +151766,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .post(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .json(&body)
                 .headers(header_map)
                 .build()?;
@@ -145807,7 +151777,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -146204,9 +152174,7 @@ pub mod builder {
             self
         }
         ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/participants/me`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, conversation_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let conversation_id = conversation_id.map_err(Error::InvalidRequest)?;
@@ -146224,15 +152192,7 @@ pub mod builder {
                     ),
                 );
             #[allow(unused_mut)]
-            let mut request = client
-                .client
-                .delete(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
-                .headers(header_map)
-                .build()?;
+            let mut request = client.client.delete(url).headers(header_map).build()?;
             let info = OperationInfo {
                 operation_id: "chat_conversations_leave",
             };
@@ -146241,7 +152201,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -146440,7 +152400,12 @@ pub mod builder {
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/exports`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatExportsDtOsChatExportDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let body = body
@@ -146482,7 +152447,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                202u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -146529,7 +152494,12 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/exports/{exportId}`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatExportsDtOsChatExportDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, export_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let export_id = export_id.map_err(Error::InvalidRequest)?;
@@ -147091,7 +153061,12 @@ pub mod builder {
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/me/read-all`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let url = format!(
@@ -147185,7 +153160,12 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/me/threads`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatThreadsDtOsFollowedThreadPageDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, cursor, limit } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let cursor = cursor.map_err(Error::InvalidRequest)?;
@@ -147256,7 +153236,12 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/me/unread`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatReadStateDtOsUnreadSummaryDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let url = format!(
@@ -147348,9 +153333,7 @@ pub mod builder {
             self
         }
         ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, message_id, expected_version } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let message_id = message_id.map_err(Error::InvalidRequest)?;
@@ -147371,10 +153354,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .delete(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .query(&QueryParam::new("expectedVersion", &expected_version))
                 .headers(header_map)
                 .build()?;
@@ -147386,7 +153365,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -147467,7 +153446,10 @@ pub mod builder {
         ///Sends a `PATCH` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<types::NotrelixApplicationFeaturesChatMessagesDtOsMessageDto>,
+            Error<()>,
+        > {
             let Self { client, workspace_id, message_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let message_id = message_id.map_err(Error::InvalidRequest)?;
@@ -147889,9 +153871,7 @@ pub mod builder {
             self
         }
         ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/attachments/{attachmentId}`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, message_id, attachment_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let message_id = message_id.map_err(Error::InvalidRequest)?;
@@ -147910,15 +153890,7 @@ pub mod builder {
                     ),
                 );
             #[allow(unused_mut)]
-            let mut request = client
-                .client
-                .delete(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
-                .headers(header_map)
-                .build()?;
+            let mut request = client.client.delete(url).headers(header_map).build()?;
             let info = OperationInfo {
                 operation_id: "chat_attachments_delete",
             };
@@ -147927,7 +153899,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -148195,9 +154167,7 @@ pub mod builder {
             self
         }
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/moderation`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, message_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let message_id = message_id.map_err(Error::InvalidRequest)?;
@@ -148226,10 +154196,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .post(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .json(&body)
                 .headers(header_map)
                 .build()?;
@@ -148241,7 +154207,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -148288,7 +154254,10 @@ pub mod builder {
         ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/pin`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<types::NotrelixApplicationFeaturesChatPinsDtOsPinResultDto>,
+            Error<()>,
+        > {
             let Self { client, workspace_id, message_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let message_id = message_id.map_err(Error::InvalidRequest)?;
@@ -148368,9 +154337,7 @@ pub mod builder {
             self
         }
         ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/pin`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, message_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let message_id = message_id.map_err(Error::InvalidRequest)?;
@@ -148388,15 +154355,7 @@ pub mod builder {
                     ),
                 );
             #[allow(unused_mut)]
-            let mut request = client
-                .client
-                .delete(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
-                .headers(header_map)
-                .build()?;
+            let mut request = client.client.delete(url).headers(header_map).build()?;
             let info = OperationInfo {
                 operation_id: "chat_pins_unpin",
             };
@@ -148405,7 +154364,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -148815,7 +154774,12 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{rootId}/replies`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatThreadsDtOsThreadRepliesPageDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, root_id, after, limit } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let root_id = root_id.map_err(Error::InvalidRequest)?;
@@ -148949,7 +154913,12 @@ pub mod builder {
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/messages/{rootId}/replies`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, root_id, idempotency_key, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let root_id = root_id.map_err(Error::InvalidRequest)?;
@@ -149030,7 +154999,12 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/retention`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let url = format!(
@@ -149131,7 +155105,12 @@ pub mod builder {
         ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/chat/retention`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatRetentionDtOsRetentionPolicyDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let body = body
@@ -149332,7 +155311,12 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/search`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatSearchDtOsChatSearchPageDto,
+            >,
+            Error<()>,
+        > {
             let Self {
                 client,
                 workspace_id,
@@ -149908,7 +155892,12 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/spaces/{spaceId}/messages`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatMessagesDtOsMessagePageDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, space_id, after, around, before, limit } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let space_id = space_id.map_err(Error::InvalidRequest)?;
@@ -150046,7 +156035,12 @@ pub mod builder {
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/chat/spaces/{spaceId}/messages`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatMessagesDtOsSendMessageResultDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, space_id, idempotency_key, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let space_id = space_id.map_err(Error::InvalidRequest)?;
@@ -150174,7 +156168,12 @@ pub mod builder {
         ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/chat/spaces/{spaceId}/notification-level`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatReadStateDtOsNotificationSettingsDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, space_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let space_id = space_id.map_err(Error::InvalidRequest)?;
@@ -150292,7 +156291,10 @@ pub mod builder {
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/chat/spaces/{spaceId}/pins`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<types::NotrelixApplicationFeaturesChatPinsDtOsPinPageDto>,
+            Error<()>,
+        > {
             let Self { client, workspace_id, space_id, cursor, limit } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let space_id = space_id.map_err(Error::InvalidRequest)?;
@@ -150412,7 +156414,12 @@ pub mod builder {
         ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/chat/spaces/{spaceId}/read`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, space_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let space_id = space_id.map_err(Error::InvalidRequest)?;
@@ -150537,7 +156544,12 @@ pub mod builder {
         ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/chat/spaces/{spaceId}/unread-from`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatReadStateDtOsReadBoundaryDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, space_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let space_id = space_id.map_err(Error::InvalidRequest)?;
@@ -150662,7 +156674,12 @@ pub mod builder {
         ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/chat/threads/{threadId}/follow`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatThreadsDtOsThreadFollowDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, thread_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let thread_id = thread_id.map_err(Error::InvalidRequest)?;
@@ -150787,7 +156804,12 @@ pub mod builder {
         ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/chat/threads/{threadId}/read`
         pub async fn send(
             self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesChatThreadsDtOsThreadReadDto,
+            >,
+            Error<()>,
+        > {
             let Self { client, workspace_id, thread_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let thread_id = thread_id.map_err(Error::InvalidRequest)?;
@@ -156503,9 +162525,7 @@ pub mod builder {
             self
         }
         ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/page-templates/{templateId}`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, template_id, expected_version } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let template_id = template_id.map_err(Error::InvalidRequest)?;
@@ -156527,10 +162547,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .delete(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .query(&QueryParam::new("expectedVersion", &expected_version))
                 .headers(header_map)
                 .build()?;
@@ -156542,7 +162558,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -156751,9 +162767,7 @@ pub mod builder {
             self
         }
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/page-templates/{templateId}/archive`
-        pub async fn send(
-            self,
-        ) -> Result<ResponseValue<::serde_json::Value>, Error<()>> {
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
             let Self { client, workspace_id, template_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let template_id = template_id.map_err(Error::InvalidRequest)?;
@@ -156782,10 +162796,6 @@ pub mod builder {
             let mut request = client
                 .client
                 .post(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
                 .json(&body)
                 .headers(header_map)
                 .build()?;
@@ -156797,7 +162807,7 @@ pub mod builder {
             client.post(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

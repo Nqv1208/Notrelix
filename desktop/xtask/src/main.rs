@@ -9,9 +9,9 @@ fn repo_root() -> PathBuf {
         .expect("repo root")
 }
 
-/// progenitor panics ("media type encoding, no schema") on a `content` entry without a `schema`. The backend
-/// declares about 60 such responses (`application/json` with no schema, mostly Chat). An empty schema keeps the
-/// operation and types its body as `serde_json::Value`; the spec file itself is not changed.
+/// progenitor panics ("media type encoding, no schema") on a `content` entry without a `schema`. The OAuth, SSO and
+/// integration callback operations still declare a bare `application/json` 200 (they answer with a redirect). An
+/// empty schema keeps the operation and types its body as `serde_json::Value`; the spec file itself is not changed.
 fn give_untyped_bodies_a_schema(doc: &mut serde_json::Value) {
     match doc {
         serde_json::Value::Object(map) => {
@@ -59,75 +59,11 @@ fn drop_multipart_operations(doc: &mut serde_json::Value) -> Vec<String> {
     skipped
 }
 
-/// A few operations use `{name}` in the path without declaring it as a path parameter; progenitor panics with
-/// "missing path name mapping". Declare each as a required string in memory. Returns "operationId:name" pairs.
-fn declare_missing_path_parameters(doc: &mut serde_json::Value) -> Vec<String> {
-    let mut patched = Vec::new();
-    let Some(paths) = doc.get_mut("paths").and_then(|p| p.as_object_mut()) else {
-        return patched;
-    };
-    for (path, item) in paths.iter_mut() {
-        let Some(item) = item.as_object_mut() else {
-            continue;
-        };
-        let shared: Vec<String> = item
-            .get("parameters")
-            .and_then(|p| p.as_array())
-            .map(|a| {
-                a.iter()
-                    .filter_map(|p| p["name"].as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let placeholders: Vec<&str> = path
-            .split('{')
-            .skip(1)
-            .filter_map(|rest| rest.split('}').next())
-            .collect();
-        for (key, op) in item.iter_mut() {
-            if key == "parameters" || key == "summary" || key == "description" || key == "servers" {
-                continue;
-            }
-            let Some(op) = op.as_object_mut() else {
-                continue;
-            };
-            let declared: Vec<String> = op
-                .get("parameters")
-                .and_then(|p| p.as_array())
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|p| p["name"].as_str().map(str::to_owned))
-                        .collect()
-                })
-                .unwrap_or_default();
-            for name in &placeholders {
-                if shared.iter().chain(&declared).any(|d| d == name) {
-                    continue;
-                }
-                let id = op
-                    .get("operationId")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("?")
-                    .to_owned();
-                patched.push(format!("{id}:{name}"));
-                let params = op
-                    .entry("parameters")
-                    .or_insert_with(|| serde_json::json!([]));
-                if let Some(params) = params.as_array_mut() {
-                    params.push(serde_json::json!({"name": name, "in": "path", "required": true, "schema": {"type": "string"}}));
-                }
-            }
-        }
-    }
-    patched
-}
-
 /// progenitor asserts one response type per operation ("response_types.len() <= 1"), counted across the error
-/// responses too, and the backend mixes typed problem+json with empty 401/403 bodies. A documented error response
-/// would also come back as `Error::ErrorResponse` with its body dropped, so every 4xx, 5xx and `default` response
-/// is removed: a non-2xx answer then surfaces as `Error::UnexpectedResponse` with the body intact, and nx-api
-/// parses the problem document in one place. A success response with several media types (user avatar: png,
-/// jpeg, webp) keeps the first.
+/// responses too. A documented error response would also come back as `Error::ErrorResponse` with its body
+/// dropped, so every 4xx, 5xx and `default` response is removed: a non-2xx answer then surfaces as
+/// `Error::UnexpectedResponse` with the body intact, and nx-api parses the problem document in one place. A success
+/// response with several media types (user avatar: png, jpeg, webp) keeps the first.
 fn simplify_responses(doc: &mut serde_json::Value) {
     let Some(paths) = doc.get_mut("paths").and_then(|p| p.as_object_mut()) else {
         return;
@@ -166,8 +102,6 @@ fn generate_client() -> Result<String> {
     )
     .context("parse OpenAPI document")?;
     give_untyped_bodies_a_schema(&mut doc);
-    let patched = declare_missing_path_parameters(&mut doc);
-    eprintln!("operations missing a declared path parameter (patched in memory): {patched:?}");
     simplify_responses(&mut doc);
     let skipped = drop_multipart_operations(&mut doc);
     eprintln!("skipped (multipart/form-data, hand-written in nx-api): {skipped:?}");
