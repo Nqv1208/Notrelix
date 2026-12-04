@@ -5,6 +5,7 @@ using Notrelix.Application.Common.Oidc;
 using Notrelix.Application.Common.Requests.Scoping;
 using Notrelix.Application.Features.Accounts.Public.Sso;
 using Notrelix.Application.Features.Identity.OAuth;
+using Notrelix.Application.Features.Identity.OAuth.Native;
 
 namespace Notrelix.Application.Features.Identity.Sso.Commands.StartSsoSignIn;
 
@@ -22,8 +23,10 @@ public sealed record StartSsoSignInCommand
     public string? ReturnUrl { get; init; }
     public required string RedirectUri { get; init; }
 
-    /// <summary>The random value the endpoint put in the starting browser's cookie. Only its hash is stored.</summary>
-    public required string BrowserBinding { get; init; }
+    /// <summary>The random value the endpoint put in the starting browser's cookie. Only its hash is stored. Null for a native flow, whose PKCE challenge binds it.</summary>
+    public string? BrowserBinding { get; init; }
+
+    public NativeLoginContext? Native { get; init; }
 }
 
 public sealed class StartSsoSignInCommandHandler : IRequestHandler<StartSsoSignInCommand, Result<SsoStartResult>>
@@ -75,7 +78,8 @@ public sealed class StartSsoSignInCommandHandler : IRequestHandler<StartSsoSignI
         await _stateStore.StoreAsync(
             new SsoLoginState(
                 state, route.AccountId, email, nonce, codeVerifier, request.RedirectUri,
-                SafeReturnPath.OrNull(request.ReturnUrl), document.Issuer, SsoBinding.Hash(request.BrowserBinding), _clock.UtcNow.Add(StateLifetime)),
+                SafeReturnPath.OrNull(request.ReturnUrl), document.Issuer, request.BrowserBinding is null ? string.Empty : SsoBinding.Hash(request.BrowserBinding),
+                _clock.UtcNow.Add(StateLifetime), request.Native),
             StateLifetime,
             cancellationToken);
 

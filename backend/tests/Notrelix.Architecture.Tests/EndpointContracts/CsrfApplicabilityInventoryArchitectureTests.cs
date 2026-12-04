@@ -66,6 +66,8 @@ public class CsrfApplicabilityInventoryArchitectureTests : ArchitectureTestBase
             "pre-login read of how an email signs in; no ambient session read or established, answer is independent of account existence"),
         ["StartSsoSignInEndpoint.cs"] = new(false, "CSRF_NOT_REQUIRED",
             "pre-login start of a company sign-in; answers the provider address, sets no cookie and consumes no ambient session (the one-time state is bound server-side)"),
+        ["NativeExchangeEndpoint.cs"] = new(false, "CSRF_NOT_REQUIRED",
+            "native app trades a one-time, PKCE-bound code for body tokens; sets no cookie and consumes no ambient session (the header only selects the transport, a browser cookie request stays inside the CSRF gate)"),
         ["OperatorEndpointMappings.cs"] = new(false, "CSRF_NOT_REQUIRED",
             "operator password sign-in returns a bearer token in the body; sets no cookie and consumes no ambient session"),
         ["DeclineInvitationByTokenEndpoint.cs"] = new(false, "CSRF_NOT_REQUIRED",

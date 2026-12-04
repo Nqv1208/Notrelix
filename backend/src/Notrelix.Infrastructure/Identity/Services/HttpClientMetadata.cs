@@ -27,7 +27,9 @@ public class HttpClientMetadata : IClientMetadata
     }
 
     public string? ClientKind =>
-        _httpContextAccessor.HttpContext is { } context ? NativeClientRequest.Kind(context.Request) : null;
+        _httpContextAccessor.HttpContext is { } context
+            ? context.Items[NativeClientRequest.FlowKindItem] as string ?? NativeClientRequest.Kind(context.Request)
+            : null;
 
     public string? DeviceName =>
         _httpContextAccessor.HttpContext is { } context && NativeClientRequest.IsNative(context.Request)

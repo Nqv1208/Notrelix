@@ -21,10 +21,12 @@ public static class OAuthLoginErrorCodes
     public const string MfaRequired = "identity.oauth.mfa-required";
     /// <summary>The email is on a domain whose Account requires company single sign-on: no social sign-in.</summary>
     public const string SsoRequired = "identity.oauth.sso-required";
+    /// <summary>The provider cannot create accounts (Microsoft has no verified-email claim) and this identity is not linked to one.</summary>
+    public const string NotLinked = "identity.oauth.not-linked";
 
     private static readonly HashSet<string> Known =
     [
-        Failed, ProviderUnavailable, StateInvalid, Denied, EmailUnverified, EmailInUse, MfaRequired, SsoRequired,
+        Failed, ProviderUnavailable, StateInvalid, Denied, EmailUnverified, EmailInUse, MfaRequired, SsoRequired, NotLinked,
     ];
 
     /// <summary>The code of the first error when it is one of these, otherwise <see cref="Failed"/>.</summary>

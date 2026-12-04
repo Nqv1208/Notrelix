@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Identity.OAuth.Abstractions;
+using Notrelix.Application.Features.Identity.OAuth.Native;
 using Notrelix.Domain.Identity.OAuth;
 using Notrelix.Infrastructure.Identity.OAuth;
 
@@ -23,6 +24,7 @@ public static class OAuthRegistration
         });
 
         services.AddScoped<IOAuthStateStore, OAuthStateStore>();
+        services.AddScoped<INativeAuthCodeStore, NativeAuthCodeStore>();
         services.AddScoped<IOAuthOptionsProvider, OAuthOptionsProvider>();
 
         return services;

@@ -1,6 +1,7 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.OAuth.Abstractions;
 using Notrelix.Application.Features.Identity.OAuth.DTOs;
+using Notrelix.Application.Features.Identity.OAuth.Native;
 using Notrelix.Application.Common.Requests.Scoping;
 
 namespace Notrelix.Application.Features.Identity.OAuth.Commands.StartOAuthLogin;
@@ -13,8 +14,11 @@ public sealed record StartOAuthLoginCommand
     public required OAuthProvider Provider { get; init; }
     public string? ReturnUrl { get; init; }
 
-    /// <summary>The random value the starting browser holds in a cookie; only its hash is kept with the state.</summary>
-    public required string BrowserBinding { get; init; }
+    /// <summary>The random value the starting browser holds in a cookie; only its hash is kept with the state. Null for a native flow, which the PKCE challenge binds instead.</summary>
+    public string? BrowserBinding { get; init; }
+
+    /// <summary>Set when a native app started the flow: the callback hands a one-time code to it instead of setting cookies.</summary>
+    public NativeLoginContext? Native { get; init; }
 }
 
 public sealed class StartOAuthLoginCommandHandler
@@ -75,7 +79,8 @@ public sealed class StartOAuthLoginCommandHandler
         var expiresAt = _dateTimeProvider.UtcNow.AddMinutes(10);
         var loginState = new OAuthLoginState(
             state, nonce, codeVerifier, request.Provider, SafeReturnPath.OrNull(request.ReturnUrl), expiresAt,
-            BindingHash: StateBinding.Hash(request.BrowserBinding));
+            BindingHash: request.BrowserBinding is null ? null : StateBinding.Hash(request.BrowserBinding),
+            Native: request.Native);
 
         await _stateStore.StoreAsync(loginState, TimeSpan.FromMinutes(10), cancellationToken);
 

@@ -24,6 +24,12 @@ public static class NativeClientRequest
 
     public static bool IsNative(HttpRequest request) => Kind(request) is not null;
 
+    /// <summary>
+    /// Set on the callback of a native flow, which the system browser (no header) completes: the session it issues
+    /// belongs to the app that started the flow, not to the browser.
+    /// </summary>
+    public const string FlowKindItem = "Notrelix.NativeFlowKind";
+
     /// <summary>True when the request carries a browser session credential the browser would attach by itself.</summary>
     public static bool CarriesSessionCookie(HttpRequest request) =>
         request.Cookies.ContainsKey("accessToken") || request.Cookies.ContainsKey("refreshToken");

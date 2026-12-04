@@ -12,6 +12,7 @@ import { authQueryKeys } from "../../core/query/keys";
 import { useAuthCopy } from "../copy/use-auth-copy";
 import {
   AuthSignInSurface,
+  PROVIDER_BUTTONS,
   type AuthSignInStep,
   type SsoErrorKind,
 } from "../components/auth-sign-in-surface";
@@ -53,6 +54,7 @@ type EmailError =
   | "provider-denied"
   | "provider-email-in-use"
   | "provider-email-unverified"
+  | "provider-not-linked"
   | SsoErrorKind
   | "session-ended"
   | "password-reset"
@@ -66,6 +68,7 @@ const PROVIDER_ERROR: Readonly<Record<string, EmailError>> = {
   [IDENTITY_ERROR.oauthDenied]: "provider-denied",
   [IDENTITY_ERROR.oauthEmailInUse]: "provider-email-in-use",
   [IDENTITY_ERROR.oauthEmailUnverified]: "provider-email-unverified",
+  [IDENTITY_ERROR.oauthNotLinked]: "provider-not-linked",
   // The company sign-in. None of these says whether an account exists for the person.
   [IDENTITY_ERROR.oauthSsoRequired]: "sso-required-social",
   [IDENTITY_ERROR.ssoStateInvalid]: "sso-state",
@@ -466,9 +469,7 @@ export function SignInFlow({
       step={step}
       pending={pending}
       redirecting={
-        redirecting === "google" || redirecting === "github"
-          ? redirecting
-          : null
+        PROVIDER_BUTTONS.find((p) => p.id === redirecting)?.id ?? null
       }
       initialEmail={typedEmail}
       onContinue={(email) => identify.mutate(email)}

@@ -25,8 +25,9 @@ export const en = {
     continue: "Continue",
     checking: "Checking…",
     or: "or",
-    google: "Continue with Google",
     github: "Continue with GitHub",
+    google: "Continue with Google",
+    microsoft: "Continue with Microsoft",
     noAccount: "No account yet?",
     createWorkspace: "Create a workspace",
     invalid: "Enter an email like name@company.com.",
@@ -46,6 +47,8 @@ export const en = {
       "An account with that email already exists. Sign in with your email and password, then link the provider from your account's Security page.",
     providerEmailUnverified:
       "The provider hasn't verified that email yet, so it can't create an account. Verify it there, or use your email and password.",
+    providerNotLinked:
+      "That Microsoft account isn't linked to a Notrelix account yet. Sign in another way, then link it from your account's Security page.",
     sessionEnded:
       "Your session ended, so you were signed out. Sign in again to pick up where you left off.",
     redirecting: "Taking you to {{provider}}…",
@@ -373,8 +376,9 @@ export const vi: AuthCopy = {
     continue: "Tiếp tục",
     checking: "Đang kiểm tra…",
     or: "hoặc",
-    google: "Tiếp tục với Google",
     github: "Tiếp tục với GitHub",
+    google: "Tiếp tục với Google",
+    microsoft: "Tiếp tục với Microsoft",
     noAccount: "Chưa có tài khoản?",
     createWorkspace: "Tạo workspace",
     invalid: "Nhập email dạng ten@congty.vn.",
@@ -393,6 +397,8 @@ export const vi: AuthCopy = {
       "Đã có tài khoản dùng email này. Hãy đăng nhập bằng email và mật khẩu, rồi liên kết nhà cung cấp trong trang Bảo mật của tài khoản.",
     providerEmailUnverified:
       "Nhà cung cấp chưa xác minh email đó nên chưa tạo được tài khoản. Hãy xác minh ở đó, hoặc dùng email và mật khẩu.",
+    providerNotLinked:
+      "Tài khoản Microsoft đó chưa được liên kết với tài khoản Notrelix. Hãy đăng nhập bằng cách khác, rồi liên kết trong trang Bảo mật của tài khoản.",
     sessionEnded:
       "Phiên của bạn đã kết thúc nên bạn đã bị đăng xuất. Hãy đăng nhập lại để tiếp tục.",
     redirecting: "Đang chuyển đến {{provider}}…",

@@ -5825,6 +5825,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Identity.OAuth.Commands.ExchangeNativeAuthCode.ExchangeNativeAuthCodeCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAnonymousRequest"
+    ],
+    "scopeMarkers": [
+      "IGlobalRequest"
+    ],
+    "dataMarkers": [
+      "INoDataRequest"
+    ],
+    "requiresPermission": false,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Identity.OAuth.Commands.ExchangeNativeAuthCode.ExchangeNativeAuthCodeCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Identity.OAuth.Commands.StartOAuthLink.StartOAuthLinkCommand",
     "kind": "Command",
     "principalMarkers": [

@@ -147,7 +147,7 @@ public class CompleteOAuthLoginCommandHandlerTests : IAsyncLifetime
     {
         await using var context = _db.CreateOwnerContext();
         var mocks = CreateMocks();
-        var mismatchedState = ValidState with { Provider = OAuthProvider.Apple };
+        var mismatchedState = ValidState with { Provider = OAuthProvider.Microsoft };
         mocks.StateStore.Setup(x => x.ConsumeAsync("test-state", It.IsAny<CancellationToken>()))
             .ReturnsAsync(mismatchedState);
         mocks.DateTimeProvider.Setup(x => x.UtcNow).Returns(() => DateTimeOffset.UtcNow);

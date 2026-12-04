@@ -102,7 +102,8 @@ public sealed class CompleteOAuthLoginCommandHandler
         }
 
         // Same refusal as an unknown state, so nothing tells which check failed. The state is already used up.
-        if (!StateBinding.Matches(request.BrowserBinding, storedState.BindingHash))
+        // A native flow has no browser cookie to check: its one-time code is only worth something to the app that holds the PKCE verifier.
+        if (storedState.Native is null && !StateBinding.Matches(request.BrowserBinding, storedState.BindingHash))
         {
             _logger.LogWarning("OAuth callback state is not bound to this browser");
             return Fail(OAuthLoginErrorCodes.StateInvalid, "Invalid or expired OAuth state.");
@@ -162,6 +163,14 @@ public sealed class CompleteOAuthLoginCommandHandler
         if (existingAccount is not null)
         {
             return await LoginExistingOAuthAccount(existingAccount.UserId, now, cancellationToken);
+        }
+
+        // Microsoft carries no verified-email claim, so it never creates an account: only an identity already
+        // linked to one signs in, and it is linked from the signed-in account.
+        if (profile.Provider == OAuthProvider.Microsoft)
+        {
+            _logger.LogInformation("Microsoft sign-in refused: identity is not linked to an account");
+            return Fail(OAuthLoginErrorCodes.NotLinked, "This Microsoft account is not linked to a Notrelix account. Sign in another way and link it from Account settings.");
         }
 
         if (!profile.EmailVerified || string.IsNullOrWhiteSpace(profile.Email))
