@@ -1,5 +1,3 @@
-using Notrelix.API.Extensions;
-using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.OAuth.Native;
 using Notrelix.Infrastructure.Auth;
 

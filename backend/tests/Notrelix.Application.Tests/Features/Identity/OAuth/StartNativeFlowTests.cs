@@ -1,4 +1,3 @@
-using Notrelix.Application.Features.Identity.OAuth;
 using Notrelix.Application.Features.Identity.OAuth.Commands.StartNativeFlow;
 using Notrelix.Application.Features.Identity.OAuth.Native;
 using Notrelix.Testing.Application.Fakes;
@@ -15,7 +14,11 @@ public class StartNativeFlowTests
         string? kind = "desktop", string? provider = "github", string? email = null, string? challenge = null, string? returnUri = NativeAuthHandoff.ReturnUri) =>
         new StartNativeFlowCommandHandler(_store).Handle(new StartNativeFlowCommand
         {
-            ClientKind = kind, Provider = provider, Email = email, CodeChallenge = challenge ?? Challenge, ReturnUri = returnUri,
+            ClientKind = kind,
+            Provider = provider,
+            Email = email,
+            CodeChallenge = challenge ?? Challenge,
+            ReturnUri = returnUri,
         }, CancellationToken.None);
 
     [Theory]
