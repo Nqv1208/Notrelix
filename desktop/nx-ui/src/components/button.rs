@@ -22,6 +22,9 @@ pub struct Button {
     label: SharedString,
     variant: ButtonVariant,
     small: bool,
+    /// Form button: 42px high, 14px label (Sign-In).
+    large: bool,
+    full_width: bool,
     disabled: bool,
     leading_icon: Option<&'static str>,
     on_click: Option<ClickHandler>,
@@ -34,6 +37,8 @@ impl Button {
             label: label.into(),
             variant: ButtonVariant::Secondary,
             small: false,
+            large: false,
+            full_width: false,
             disabled: false,
             leading_icon: None,
             on_click: None,
@@ -54,6 +59,14 @@ impl Button {
     }
     pub fn small(mut self) -> Self {
         self.small = true;
+        self
+    }
+    pub fn large(mut self) -> Self {
+        self.large = true;
+        self
+    }
+    pub fn full_width(mut self) -> Self {
+        self.full_width = true;
         self
     }
     pub fn disabled(mut self, disabled: bool) -> Self {
@@ -89,10 +102,23 @@ impl RenderOnce for Button {
             .items_center()
             .justify_center()
             .gap(px(6.))
-            .h(px(if self.small { 28. } else { 32. }))
+            .h(px(if self.large {
+                42.
+            } else if self.small {
+                28.
+            } else {
+                32.
+            }))
             .px(px(if self.small { 10. } else { 12. }))
             .rounded(px(8.))
-            .text_size(px(if self.small { 12.5 } else { 13. }))
+            .text_size(px(if self.large {
+                14.
+            } else if self.small {
+                12.5
+            } else {
+                13.
+            }))
+            .when(self.full_width, |d| d.w_full())
             .font_weight(FontWeight::SEMIBOLD)
             .whitespace_nowrap()
             .flex_none()
@@ -104,7 +130,7 @@ impl RenderOnce for Button {
             .when(self.disabled, |d| d.opacity(0.5))
             .when(!self.disabled, |d| {
                 d.cursor_pointer()
-                    .focusable()
+                    .tab_index(0)
                     .when_some(hover_bg, |d, h| d.hover(move |s| s.bg(h)))
                     .focus_visible(move |s| s.shadow(vec![focus_ring(t.ring())]))
             })

@@ -1,10 +1,23 @@
 //! The generated client against a mock server: a typed call, the desktop client header, and an error status.
-use nx_api::{generated::Client, http_client};
+use nx_api::{
+    Session,
+    generated::Client,
+    http_client,
+    vault::{AlwaysLaunched, MemoryStore, Vault},
+};
 use serde_json::json;
+use std::sync::Arc;
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
     matchers::{header, method, path},
 };
+
+fn client(base: &str) -> Client {
+    let http = http_client().expect("http client");
+    let vault = Arc::new(Vault::new(Box::new(MemoryStore::default())));
+    let session = Session::new(base, http.clone(), vault, Arc::new(AlwaysLaunched));
+    Client::new_with_client(base, http, session)
+}
 
 fn bootstrap_body() -> serde_json::Value {
     json!({
@@ -25,7 +38,7 @@ async fn typed_call_sends_the_desktop_client_header() {
         .mount(&server)
         .await;
 
-    let client = Client::new_with_client(&server.uri(), http_client().expect("http client"));
+    let client = client(&server.uri());
     let bootstrap = client
         .identity_auth_get_bootstrap()
         .send()
@@ -50,7 +63,7 @@ async fn a_non_success_status_is_an_error_not_a_panic() {
         .mount(&server)
         .await;
 
-    let client = Client::new_with_client(&server.uri(), http_client().expect("http client"));
+    let client = client(&server.uri());
     let error = client
         .identity_auth_get_bootstrap()
         .send()

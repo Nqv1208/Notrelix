@@ -14,6 +14,9 @@ pub mod theme;
 pub mod tokens;
 
 pub use assets::NxAssets;
+
+/// The UI font family, registered by [`theme::register_fonts`].
+pub const FONT_SANS: &str = "Be Vietnam Pro";
 pub use components::*;
 pub use icon::icon;
 pub use theme::{Theme, hsla};

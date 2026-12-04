@@ -1,23 +1,36 @@
 //! The Notrelix desktop app: windows, menus and app lifecycle. Screens come from the feature crates and
 //! components from `nx-ui`.
+pub mod app;
+pub mod config;
+pub mod copy;
+pub mod fixtures;
 pub mod gallery;
+pub mod sign_in;
 pub mod window_state;
 
-use gallery::Gallery;
+use app::AppRoot;
 use gpui_kit::{
-    App, AppContext, Bounds, Context, Global, KeyBinding, Menu, MenuItem, TitlebarOptions, Window,
-    WindowBounds, WindowOptions, actions, point, px, size,
+    App, AppContext, Bounds, Context, Entity, Global, KeyBinding, Menu, MenuItem, TitlebarOptions,
+    Window, WindowBounds, WindowOptions, actions, point, px, size,
 };
-use nx_api::Runtime;
+use nx_api::{
+    Api, Runtime,
+    vault::{FileMarker, Vault},
+};
 use std::sync::Arc;
 use window_state::{Display, WindowState};
 
-actions!(notrelix, [Quit, CloseWindow]);
+actions!(notrelix, [Quit, CloseWindow, SignOut]);
 
 /// The tokio runtime for all network work, shared by every window.
 pub struct Bridge(pub Arc<Runtime>);
 
 impl Global for Bridge {}
+
+/// The root view, for actions that come from outside it (the app menu).
+struct RootHandle(Entity<AppRoot>);
+
+impl Global for RootHandle {}
 
 const DEFAULT_SIZE: (f32, f32) = (1440., 900.);
 
@@ -34,6 +47,23 @@ pub fn run() {
         .with_assets(nx_ui::NxAssets)
         .run(move |cx| {
             nx_ui::init(cx);
+            let marker = window_state::support_dir().map(|dir| dir.join("launched"));
+            let api = Api::new(
+                &config::api_url(),
+                runtime.handle().clone(),
+                Arc::new(Vault::keychain()),
+                match marker {
+                    Some(path) => Arc::new(FileMarker(path)),
+                    None => Arc::new(nx_api::vault::AlwaysLaunched),
+                },
+            );
+            let api = match api {
+                Ok(api) => api,
+                Err(error) => {
+                    eprintln!("notrelix: cannot start the HTTP client: {error}");
+                    std::process::exit(1);
+                }
+            };
             cx.set_global(Bridge(runtime));
             cx.bind_keys([
                 KeyBinding::new("cmd-q", Quit, None),
@@ -47,9 +77,18 @@ pub fn run() {
                         .ok();
                 }
             });
+            cx.on_action(|_: &SignOut, cx| {
+                if let Some(root) = cx.try_global::<RootHandle>().map(|h| h.0.clone()) {
+                    root.update(cx, |root, cx| root.sign_out(cx));
+                }
+            });
             cx.set_menus(vec![Menu {
                 name: "Notrelix".into(),
-                items: vec![MenuItem::action("Quit Notrelix", Quit)],
+                items: vec![
+                    MenuItem::action(copy::MENU_SIGN_OUT, SignOut),
+                    MenuItem::separator(),
+                    MenuItem::action(copy::MENU_QUIT, Quit),
+                ],
                 disabled: false,
             }]);
             cx.on_window_closed(|cx, _| {
@@ -58,12 +97,12 @@ pub fn run() {
                 }
             })
             .detach();
-            open_main_window(cx);
+            open_main_window(api, cx);
             cx.activate(true);
         });
 }
 
-fn open_main_window(cx: &mut App) {
+fn open_main_window(api: Api, cx: &mut App) {
     let displays: Vec<Display> = cx
         .displays()
         .iter()
@@ -111,8 +150,9 @@ fn open_main_window(cx: &mut App) {
     };
     if let Err(error) = gpui_kit::open_window(options, cx, |window, cx| {
         nx_ui::theme::follow_system(window, cx);
-        let view = cx.new(|cx| Gallery::new(window, cx));
+        let view = cx.new(|cx| AppRoot::new(api, window, cx));
         view.update(cx, |_, cx| remember_window(window, cx));
+        cx.set_global(RootHandle(view.clone()));
         view
     }) {
         eprintln!("notrelix: cannot open the window: {error}");
@@ -121,7 +161,7 @@ fn open_main_window(cx: &mut App) {
 }
 
 /// Writes the window state off the UI thread whenever the window moves or resizes.
-fn remember_window(window: &mut Window, cx: &mut Context<Gallery>) {
+fn remember_window(window: &mut Window, cx: &mut Context<AppRoot>) {
     let Some(dir) = window_state::support_dir() else {
         return;
     };

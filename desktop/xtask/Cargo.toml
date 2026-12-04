@@ -10,6 +10,7 @@ serde_json.workspace = true
 progenitor = "0.17"
 openapiv3 = "2"
 prettyplease = "0.2"
+proc-macro2 = "1"
 syn = { version = "2", features = ["full"] }
 
 [lints]

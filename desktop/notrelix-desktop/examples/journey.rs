@@ -1,0 +1,202 @@
+//! Drives the real app code against a real backend, offscreen, one step per process so a "quit" is a real exit:
+//! `journey <step> [out.png]` with the step `signin`, `reopen`, `expire`, `drop` or `signout`.
+//!
+//! The steps run `AppRoot` with the real `Api`, the real Keychain vault (`NOTRELIX_VAULT=file` swaps in a temp file
+//! for machines where the Keychain would prompt) and the API at `NOTRELIX_API_URL`. Sign-in goes through the
+//! Sign-In view's own submit path; there are no synthetic key events. Each step prints what it saw and writes a
+//! screenshot of the window.
+use gpui_kit::{
+    App, AppContext, Bounds, Entity, HeadlessAppContext, WindowBounds, WindowOptions,
+    platform::current_headless_renderer, platform::current_platform, point, px, size,
+    test::TestWindowExt,
+};
+use notrelix_desktop::{
+    app::{Account, AppRoot},
+    config,
+    sign_in::Step,
+};
+use nx_api::{
+    Api, Runtime,
+    vault::{FileMarker, MemoryStore, SecretStore, Vault, VaultError},
+};
+use std::{path::PathBuf, sync::Arc, time::Duration};
+
+/// A file-backed slot, so a "quit and reopen" survives between processes without the Keychain.
+struct FileStore(PathBuf);
+
+impl SecretStore for FileStore {
+    fn get(&self) -> Result<Option<String>, VaultError> {
+        Ok(std::fs::read_to_string(&self.0).ok())
+    }
+    fn set(&self, secret: &str) -> Result<(), VaultError> {
+        std::fs::write(&self.0, secret).map_err(|e| VaultError::Unavailable(e.to_string()))
+    }
+    fn delete(&self) -> Result<(), VaultError> {
+        let _ = std::fs::remove_file(&self.0);
+        Ok(())
+    }
+}
+
+fn pump(cx: &mut HeadlessAppContext, mut done: impl FnMut(&mut HeadlessAppContext) -> bool) {
+    for _ in 0..4000 {
+        cx.run_until_parked();
+        if done(cx) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    eprintln!("journey: timed out waiting");
+    std::process::exit(2);
+}
+
+fn main() {
+    let step = std::env::args().nth(1).unwrap_or_default();
+    let shot = std::env::args().nth(2);
+    let runtime = Arc::new(Runtime::start().expect("runtime"));
+    let dir = std::env::temp_dir().join("nx-journey");
+    std::fs::create_dir_all(&dir).expect("dir");
+    let vault = match std::env::var("NOTRELIX_VAULT").as_deref() {
+        Ok("file") => Vault::new(Box::new(FileStore(dir.join("refresh-token")))),
+        Ok("memory") => Vault::new(Box::new(MemoryStore::default())),
+        _ => Vault::keychain(),
+    };
+    let api = Api::new(
+        &config::api_url(),
+        runtime.handle().clone(),
+        Arc::new(vault),
+        Arc::new(FileMarker(dir.join("launched"))),
+    )
+    .expect("api");
+
+    let mut cx = HeadlessAppContext::with_platform(
+        current_platform(true).text_system(),
+        Arc::new(nx_ui::NxAssets),
+        current_headless_renderer,
+    );
+    cx.update(nx_ui::init);
+    cx.update(|cx| nx_ui::theme::set_dark(false, cx));
+    let session_api = api.clone();
+    let (handle, root) = cx
+        .update(|cx: &mut App| {
+            gpui_kit::open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(Bounds {
+                        origin: point(px(0.), px(0.)),
+                        size: size(px(960.), px(640.)),
+                    })),
+                    focus: false,
+                    show: false,
+                    ..Default::default()
+                },
+                cx,
+                move |window, cx| cx.new(|cx| AppRoot::new(api, window, cx)),
+            )
+        })
+        .expect("window");
+    let root: Entity<AppRoot> = root;
+
+    let on_sign_in =
+        |cx: &mut HeadlessAppContext| root.read_with(cx, |r, _| r.sign_in_view().is_some());
+    let account_ready = |cx: &mut HeadlessAppContext| {
+        root.read_with(cx, |r, _| matches!(r.account, Some(Account::Ready(_))))
+    };
+
+    match step.as_str() {
+        "signin" => {
+            pump(&mut cx, on_sign_in);
+            let view = root
+                .read_with(&cx, |r, _| r.sign_in_view())
+                .expect("sign-in view");
+            let (email, password) = (
+                std::env::var("NX_EMAIL").unwrap_or_else(|_| "demo@notrelix.com".into()),
+                std::env::var("NX_PASSWORD").unwrap_or_else(|_| "Notrelix@123".into()),
+            );
+            cx.update_window(handle, |_, window, cx| {
+                view.update(cx, |v, cx| {
+                    v.fill(&email, &password, window, cx);
+                    v.submit(window, cx);
+                });
+            })
+            .expect("window");
+            pump(&mut cx, |cx| {
+                view.read_with(cx, |v, _| {
+                    v.form.step == Step::Password || v.form.failure.is_some()
+                })
+            });
+            cx.update_window(handle, |_, window, cx| {
+                view.update(cx, |v, cx| v.submit(window, cx))
+            })
+            .expect("window");
+            pump(&mut cx, account_ready);
+        }
+        "reopen" => pump(&mut cx, account_ready),
+        "expire" => {
+            pump(&mut cx, account_ready);
+            session_api.session().expire_access_token();
+            root.update(&mut cx, |r, cx| r.load_account(cx));
+            pump(&mut cx, |cx| {
+                root.read_with(cx, |r, _| {
+                    matches!(r.account, Some(Account::Loading)) || r.account.is_none()
+                })
+            });
+            pump(&mut cx, account_ready);
+        }
+        "drop" => {
+            pump(&mut cx, account_ready);
+            session_api.session().forget_access_token();
+            root.update(&mut cx, |r, cx| r.load_account(cx));
+            pump(&mut cx, |cx| {
+                root.read_with(cx, |r, _| {
+                    matches!(r.account, Some(Account::Loading)) || r.account.is_none()
+                })
+            });
+            pump(&mut cx, account_ready);
+        }
+        "signout" => {
+            pump(&mut cx, account_ready);
+            root.update(&mut cx, |r, cx| r.sign_out(cx));
+            pump(&mut cx, on_sign_in);
+        }
+        "after-revoke" => pump(&mut cx, on_sign_in),
+        other => {
+            eprintln!("unknown step {other:?}");
+            std::process::exit(64);
+        }
+    }
+
+    let (screen, who) = root.read_with(&cx, |r, _| {
+        (
+            if r.sign_in_view().is_some() {
+                "Sign-In"
+            } else {
+                "signed-in"
+            },
+            match &r.account {
+                Some(Account::Ready(scope)) => format!(
+                    "account ready: {} <{}>, {} workspace(s)",
+                    scope.user.name,
+                    scope.user.email,
+                    scope.workspaces.len()
+                ),
+                Some(Account::Loading) => "account loading".into(),
+                Some(Account::Failed(e)) => format!("account failed: {e}"),
+                None => "no account".into(),
+            },
+        )
+    });
+    println!(
+        "step={step} screen={screen} session={:?} {who}",
+        session_api.session().snapshot().status
+    );
+    println!("snapshot={:?}", session_api.session().snapshot());
+    for _ in 0..3 {
+        cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+            .expect("frame");
+        cx.run_until_parked();
+    }
+    if let Some(path) = shot {
+        let image = cx.capture_screenshot(handle).expect("screenshot");
+        image.save(&path).expect("write");
+        println!("screenshot={path}");
+    }
+}

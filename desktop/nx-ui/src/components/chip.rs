@@ -68,7 +68,7 @@ impl RenderOnce for Chip {
             .whitespace_nowrap()
             .flex_none()
             .cursor_pointer()
-            .focusable()
+            .tab_index(0)
             .focus_visible(move |s| s.shadow(vec![focus_ring(t.ring())]))
             .child(self.label)
             .when_some(self.on_click, |d, h| {
