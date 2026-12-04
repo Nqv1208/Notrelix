@@ -1,3 +1,5 @@
+using Notrelix.API.Endpoints.Identity.Auth.Commands;
+using Notrelix.Application.Features.Identity.OAuth;
 using Notrelix.Application.Features.Identity.OAuth.Native;
 using Notrelix.Infrastructure.Auth;
 
@@ -18,5 +20,24 @@ internal static class NativeFlowRequest
     {
         var code = await store.IssueAsync(new NativeAuthCodeGrant(native.Kind, native.CodeChallenge, auth), CancellationToken.None);
         return Results.Redirect(NativeAuthHandoff.CodeRedirect(code, native.FlowId));
+    }
+
+    /// <summary>
+    /// The flow, only when the form's secret and the cookie both belong to the browser that was shown the page. The flow is used up
+    /// either way, and the cookie goes with it.
+    /// </summary>
+    public static async ValueTask<NativeFlow?> ConfirmedAsync(string flowId, HttpContext http, INativeFlowStore store)
+    {
+        var cookie = http.Request.Cookies[NativeFlowEndpoints.FlowCookie];
+        http.Response.Cookies.Delete(NativeFlowEndpoints.FlowCookie, new CookieOptions { Path = NativeFlowEndpoints.FlowPath });
+
+        var form = http.Request.HasFormContentType ? await http.Request.ReadFormAsync() : null;
+        var flow = await store.ConsumeAsync(flowId, CancellationToken.None);
+        if (flow is not { Rendered: true } || form is null)
+            return null;
+
+        return StateBinding.Matches(form["confirm"].ToString(), flow.ConfirmHash) && StateBinding.Matches(cookie, flow.BindingHash)
+            ? flow
+            : null;
     }
 }

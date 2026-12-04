@@ -28,8 +28,8 @@ public sealed record NativeStartResponse(string AuthorizeUrl, string FlowId);
 public static class NativeFlowEndpoints
 {
     internal const string SsoProvider = StartNativeFlowCommandHandler.Sso;
-    private const string FlowCookie = "nativeFlow";
-    private const string FlowPath = "/api/v1/auth/native/flow";
+    internal const string FlowCookie = "nativeFlow";
+    internal const string FlowPath = "/api/v1/auth/native/flow";
 
     public static IEndpointRouteBuilder MapNativeFlow(this IEndpointRouteBuilder group)
     {
@@ -108,7 +108,7 @@ public static class NativeFlowEndpoints
     private static async Task<IResult> CancelAsync(string flowId, HttpContext http, INativeFlowStore store)
     {
         Harden(http);
-        var flow = await ConfirmedAsync(flowId, http, store);
+        var flow = await NativeFlowRequest.ConfirmedAsync(flowId, http, store);
         return flow is null
             ? Page(StatusCodes.Status400BadRequest, ExpiredBody)
             : Results.Redirect(NativeAuthHandoff.ErrorRedirect(NativeAuthErrorCodes.Cancelled, flowId));
@@ -123,7 +123,7 @@ public static class NativeFlowEndpoints
         IOptions<SsoRedirectOptions> redirectOptions)
     {
         Harden(http);
-        var flow = await ConfirmedAsync(flowId, http, store);
+        var flow = await NativeFlowRequest.ConfirmedAsync(flowId, http, store);
         if (flow is null)
             return Page(StatusCodes.Status400BadRequest, ExpiredBody);
 
@@ -157,25 +157,6 @@ public static class NativeFlowEndpoints
 
         cookies.SetOAuthBindingCookie(binding);
         return Results.Redirect(started.Data.AuthorizationUrl);
-    }
-
-    /// <summary>
-    /// The flow, only when the form's secret and the cookie both belong to the browser that was shown the page. The flow is used up
-    /// either way, and the cookie goes with it.
-    /// </summary>
-    private static async Task<NativeFlow?> ConfirmedAsync(string flowId, HttpContext http, INativeFlowStore store)
-    {
-        var cookie = http.Request.Cookies[FlowCookie];
-        http.Response.Cookies.Delete(FlowCookie, new CookieOptions { Path = FlowPath });
-
-        var form = http.Request.HasFormContentType ? await http.Request.ReadFormAsync() : null;
-        var flow = await store.ConsumeAsync(flowId, CancellationToken.None);
-        if (flow is not { Rendered: true } || form is null)
-            return null;
-
-        return StateBinding.Matches(form["confirm"].ToString(), flow.ConfirmHash) && StateBinding.Matches(cookie, flow.BindingHash)
-            ? flow
-            : null;
     }
 
     /// <summary>The page is never framed (clickjacking), cached or leaked through a referrer.</summary>
