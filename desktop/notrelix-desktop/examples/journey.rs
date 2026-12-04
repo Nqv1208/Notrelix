@@ -1,5 +1,6 @@
 //! Drives the real app code against a real backend, offscreen, one step per process so a "quit" is a real exit:
-//! `journey <step> [out.png]` with the step `signin`, `reopen`, `expire`, `drop` or `signout`.
+//! `journey <step> [out.png]` with the step `signin`, `mfa`, `reopen`, `expire`, `drop` or `signout`. `mfa` signs in
+//! with a password and, on the second step, types `NX_CODE` (when set) the way the code field takes it.
 //!
 //! The steps run `AppRoot` with the real `Api`, the real Keychain vault (`NOTRELIX_VAULT=file` swaps in a temp file
 //! for machines where the Keychain would prompt) and the API at `NOTRELIX_API_URL`. Sign-in goes through the
@@ -129,6 +130,50 @@ fn main() {
             .expect("window");
             pump(&mut cx, account_ready);
         }
+        "mfa" => {
+            pump(&mut cx, on_sign_in);
+            let view = root
+                .read_with(&cx, |r, _| r.sign_in_view())
+                .expect("sign-in view");
+            let (email, password) = (
+                std::env::var("NX_EMAIL").expect("NX_EMAIL"),
+                std::env::var("NX_PASSWORD").expect("NX_PASSWORD"),
+            );
+            cx.update_window(handle, |_, window, cx| {
+                view.update(cx, |v, cx| {
+                    v.fill(&email, &password, window, cx);
+                    v.submit(window, cx);
+                });
+            })
+            .expect("window");
+            pump(&mut cx, |cx| {
+                view.read_with(cx, |v, _| {
+                    v.form.step == Step::Password || v.form.failure.is_some()
+                })
+            });
+            cx.update_window(handle, |_, window, cx| {
+                view.update(cx, |v, cx| v.submit(window, cx))
+            })
+            .expect("window");
+            pump(&mut cx, |cx| {
+                view.read_with(cx, |v, _| {
+                    v.form.step == Step::Mfa || v.form.failure.is_some()
+                })
+            });
+            if let Ok(code) = std::env::var("NX_CODE") {
+                cx.update_window(handle, |_, window, cx| {
+                    view.update(cx, |v, cx| {
+                        v.fill_code(&code, window, cx);
+                        v.submit(window, cx);
+                    })
+                })
+                .expect("window");
+                pump(&mut cx, |cx| {
+                    account_ready(cx)
+                        || view.read_with(cx, |v, _| v.form.failure.is_some() && !v.form.loading)
+                });
+            }
+        }
         "reopen" => pump(&mut cx, account_ready),
         "expire" => {
             pump(&mut cx, account_ready);
@@ -188,6 +233,10 @@ fn main() {
         "step={step} screen={screen} session={:?} {who}",
         session_api.session().snapshot().status
     );
+    if let Some(view) = root.read_with(&cx, |r, _| r.sign_in_view()) {
+        let (step, failure) = view.read_with(&cx, |v, _| (v.form.step, v.form.failure.clone()));
+        println!("sign-in step={step:?} failure={failure:?}");
+    }
     println!("snapshot={:?}", session_api.session().snapshot());
     for _ in 0..3 {
         cx.update_window(handle, |_, window, cx| window.render_frame(cx))

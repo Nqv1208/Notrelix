@@ -1,7 +1,7 @@
 //! The root view: Sign-In until a session exists, then the signed-in placeholder (the real shell is built next).
 //! It owns the account scope the app works inside, and drops it the moment the session ends.
 use crate::{
-    copy,
+    catalog, copy,
     sign_in::{SignInBackend, SignInView, shell},
 };
 use gpui_kit::{
@@ -75,7 +75,7 @@ impl AppRoot {
                 let already_there = matches!(self.screen, Screen::SignIn(_));
                 if !already_there || snapshot.reason == Some(SignedOutReason::Expired) {
                     let notice = (snapshot.reason == Some(SignedOutReason::Expired))
-                        .then_some(copy::SESSION_EXPIRED);
+                        .then_some(catalog::EMAIL_SESSION_ENDED);
                     let backend: Rc<dyn SignInBackend> = Rc::new(self.api.clone());
                     let view = cx.new(|cx| SignInView::new(backend, notice, window, cx));
                     self.screen = Screen::SignIn(view);
@@ -124,6 +124,14 @@ impl AppRoot {
         }
     }
 
+    /// A `notrelix://` link arrived. Only the Sign-In screen waiting for the browser acts on it; with any other
+    /// screen showing, the link is dropped.
+    pub fn open_url(&mut self, url: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(view) = self.sign_in_view() {
+            view.update(cx, |view, cx| view.open_url(url, window, cx));
+        }
+    }
+
     /// "Đăng xuất" in the app menu.
     pub fn sign_out(&mut self, cx: &mut Context<Self>) {
         let api = self.api.clone();
@@ -133,8 +141,8 @@ impl AppRoot {
 
 fn failed_line(error: &ApiError) -> &'static str {
     match error.kind {
-        ErrorKind::Network => "Không kết nối được. Kiểm tra mạng rồi thử lại.",
-        _ => "Có lỗi ở máy chủ. Thử lại sau ít phút.",
+        ErrorKind::Network => catalog::EMAIL_UNREACHABLE,
+        _ => copy::SERVER,
     }
 }
 

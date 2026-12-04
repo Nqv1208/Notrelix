@@ -10,11 +10,12 @@ use gpui_kit::{
     size, test::TestWindowExt,
 };
 use notrelix_desktop::{
-    copy,
+    catalog,
     fixtures::Scripted,
     gallery::Gallery,
-    sign_in::{Failure, SignInForm, SignInView, Step},
+    sign_in::{Failure, SignInForm, SignInView, SsoOrg, Step, Via},
 };
+use nx_api::Provider;
 use std::{path::PathBuf, rc::Rc, sync::Arc};
 
 fn main() {
@@ -84,9 +85,67 @@ fn sign_in_states() -> Vec<(&'static str, Setup)> {
             v.fill("nguyenthuha@minhan.vn", "", w, cx);
             v.form = failed(Failure::Network);
         }),
-        ("email-sso", |v, w, cx| {
+        ("email-provider-denied", |v, w, cx| {
+            v.fill("", "", w, cx);
+            v.form = failed(Failure::Browser(catalog::EMAIL_PROVIDER_DENIED));
+        }),
+        ("email-provider-error", |v, w, cx| {
+            v.fill("", "", w, cx);
+            v.form = failed(Failure::Browser(catalog::EMAIL_PROVIDER_EMAIL_IN_USE));
+        }),
+        ("email-timed-out", |v, w, cx| {
+            v.fill("", "", w, cx);
+            v.form = failed(Failure::TimedOut);
+        }),
+        ("sso", |v, w, cx| {
             v.fill("an@minhan.vn", "", w, cx);
-            v.form = failed(Failure::SsoRequired);
+            v.form.step = Step::Sso;
+            v.form.sso = Some(SsoOrg {
+                org: "Minh An".to_owned(),
+                provider: Some("Okta".to_owned()),
+                enforced: true,
+            });
+        }),
+        ("waiting-github", |v, w, cx| {
+            v.fill("", "", w, cx);
+            v.form.waiting(Via::Provider(Provider::GitHub));
+        }),
+        ("waiting-exchange", |v, w, cx| {
+            v.fill("", "", w, cx);
+            v.form.waiting(Via::Provider(Provider::Google));
+            v.form.begin_exchange();
+        }),
+        ("mfa", |v, w, cx| {
+            v.fill("nguyenthuha@minhan.vn", "", w, cx);
+            v.form.step = Step::Mfa;
+            v.fill_code("482", w, cx);
+        }),
+        ("mfa-wrong", |v, w, cx| {
+            v.fill("nguyenthuha@minhan.vn", "", w, cx);
+            v.form = SignInForm {
+                step: Step::Mfa,
+                ..failed(Failure::CodeWrong)
+            };
+        }),
+        ("mfa-locked", |v, w, cx| {
+            v.fill("nguyenthuha@minhan.vn", "", w, cx);
+            v.form = SignInForm {
+                step: Step::Mfa,
+                ..failed(Failure::CodeLocked(Some(45)))
+            };
+        }),
+        ("mfa-expired", |v, w, cx| {
+            v.fill("nguyenthuha@minhan.vn", "", w, cx);
+            v.form = SignInForm {
+                step: Step::Mfa,
+                ..failed(Failure::CodeExpired)
+            };
+        }),
+        ("mfa-recovery", |v, w, cx| {
+            v.fill("nguyenthuha@minhan.vn", "", w, cx);
+            v.form.step = Step::Mfa;
+            v.form.recovery = true;
+            v.fill_code("ABCD-EFGH", w, cx);
         }),
         ("password", |v, w, cx| {
             v.fill("nguyenthuha@minhan.vn", "matkhau", w, cx);
@@ -116,7 +175,7 @@ fn sign_in_states() -> Vec<(&'static str, Setup)> {
         }),
         ("expired", |v, w, cx| {
             v.fill("nguyenthuha@minhan.vn", "", w, cx);
-            v.form.notice = Some(copy::SESSION_EXPIRED);
+            v.form.notice = Some(catalog::EMAIL_SESSION_ENDED);
         }),
     ]
 }

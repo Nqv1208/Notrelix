@@ -100,6 +100,87 @@ fn generate_client() -> Result<String> {
     Ok(prettyplease::unparse(&file))
 }
 
+/// `Info.plist` of the dev bundle. The only thing the app needs from a bundle today is the `notrelix://` scheme:
+/// macOS hands a link to the app that registered it, and only a bundle can register.
+const DEV_INFO_PLIST: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>me.notrelix.desktop</string>
+    <key>CFBundleName</key><string>Notrelix</string>
+    <key>CFBundleDisplayName</key><string>Notrelix</string>
+    <key>CFBundleExecutable</key><string>notrelix-desktop</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.0.0</string>
+    <key>CFBundleVersion</key><string>0</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key><string>me.notrelix.desktop</string>
+            <key>CFBundleURLSchemes</key>
+            <array><string>notrelix</string></array>
+        </dict>
+    </array>
+</dict>
+</plist>
+"#;
+
+/// Builds the app, wraps it in `target/bundle/Notrelix.app` with the URL scheme, signs it ad hoc and registers it
+/// with LaunchServices, so `open notrelix://auth/callback?...` reaches it. Signing for distribution is a later phase.
+fn bundle(release: bool) -> Result<PathBuf> {
+    let desktop = repo_root().join("desktop");
+    let mut build =
+        std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()));
+    build.args([
+        "build",
+        "--locked",
+        "-p",
+        "notrelix-desktop",
+        "--bin",
+        "notrelix-desktop",
+    ]);
+    if release {
+        build.arg("--release");
+    }
+    if !build
+        .current_dir(&desktop)
+        .status()
+        .context("cargo build")?
+        .success()
+    {
+        bail!("the build failed");
+    }
+    let binary = desktop
+        .join("target")
+        .join(if release { "release" } else { "debug" })
+        .join("notrelix-desktop");
+    let app = desktop.join("target/bundle/Notrelix.app");
+    let macos = app.join("Contents/MacOS");
+    fs::create_dir_all(&macos)?;
+    fs::write(app.join("Contents/Info.plist"), DEV_INFO_PLIST)?;
+    fs::copy(&binary, macos.join("notrelix-desktop"))
+        .with_context(|| binary.display().to_string())?;
+    let sign = std::process::Command::new("codesign")
+        .args(["--force", "--sign", "-"])
+        .arg(&app)
+        .status()
+        .context("codesign")?;
+    if !sign.success() {
+        bail!("codesign failed");
+    }
+    let lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
+    let registered = std::process::Command::new(lsregister)
+        .arg("-f")
+        .arg(&app)
+        .status();
+    if !registered.is_ok_and(|s| s.success()) {
+        bail!("lsregister failed: the notrelix:// scheme is not registered");
+    }
+    Ok(app)
+}
+
 fn main() -> Result<()> {
     match std::env::args().nth(1).as_deref() {
         Some("openapi") => {
@@ -146,6 +227,16 @@ fn main() -> Result<()> {
             }
             Ok(())
         }
-        other => bail!("unknown command {other:?}; expected: openapi [--check] | shots [out_dir]"),
+        Some("bundle") => {
+            let app = bundle(std::env::args().any(|a| a == "--release"))?;
+            println!("{}", app.display());
+            println!(
+                "registered the notrelix:// scheme; try: open 'notrelix://auth/callback?error=identity.oauth.denied'"
+            );
+            Ok(())
+        }
+        other => bail!(
+            "unknown command {other:?}; expected: openapi [--check] | shots [out_dir] | bundle [--release]"
+        ),
     }
 }

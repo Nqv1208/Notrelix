@@ -1,6 +1,8 @@
 //! The Notrelix desktop app: windows, menus and app lifecycle. Screens come from the feature crates and
 //! components from `nx-ui`.
 pub mod app;
+#[rustfmt::skip]
+pub mod catalog;
 pub mod config;
 pub mod copy;
 pub mod fixtures;
@@ -43,63 +45,92 @@ pub fn run() {
             std::process::exit(1);
         }
     };
-    gpui_kit::application()
-        .with_assets(nx_ui::NxAssets)
-        .run(move |cx| {
-            nx_ui::init(cx);
-            let marker = window_state::support_dir().map(|dir| dir.join("launched"));
-            let api = Api::new(
-                &config::api_url(),
-                runtime.handle().clone(),
-                Arc::new(Vault::keychain()),
-                match marker {
-                    Some(path) => Arc::new(FileMarker(path)),
-                    None => Arc::new(nx_api::vault::AlwaysLaunched),
-                },
-            );
-            let api = match api {
-                Ok(api) => api,
-                Err(error) => {
-                    eprintln!("notrelix: cannot start the HTTP client: {error}");
-                    std::process::exit(1);
-                }
-            };
-            cx.set_global(Bridge(runtime));
-            cx.bind_keys([
-                KeyBinding::new("cmd-q", Quit, None),
-                KeyBinding::new("cmd-w", CloseWindow, None),
-            ]);
-            cx.on_action(|_: &Quit, cx| cx.quit());
-            cx.on_action(|_: &CloseWindow, cx| {
-                if let Some(window) = cx.active_window() {
-                    window
-                        .update(cx, |_, window, _| window.remove_window())
-                        .ok();
-                }
-            });
-            cx.on_action(|_: &SignOut, cx| {
-                if let Some(root) = cx.try_global::<RootHandle>().map(|h| h.0.clone()) {
-                    root.update(cx, |root, cx| root.sign_out(cx));
-                }
-            });
-            cx.set_menus(vec![Menu {
-                name: "Notrelix".into(),
-                items: vec![
-                    MenuItem::action(copy::MENU_SIGN_OUT, SignOut),
-                    MenuItem::separator(),
-                    MenuItem::action(copy::MENU_QUIT, Quit),
-                ],
-                disabled: false,
-            }]);
-            cx.on_window_closed(|cx, _| {
-                if cx.windows().is_empty() {
-                    cx.quit();
-                }
-            })
-            .detach();
-            open_main_window(api, cx);
-            cx.activate(true);
+    // The system hands `notrelix://` links over on its own thread of control, without an app context: they queue
+    // here and the window drains them.
+    let (links, link_queue) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let app = gpui_kit::application().with_assets(nx_ui::NxAssets);
+    app.on_open_urls(move |urls| {
+        for url in urls {
+            links.send(url).ok();
+        }
+    });
+    app.run(move |cx| {
+        nx_ui::init(cx);
+        let marker = window_state::support_dir().map(|dir| dir.join("launched"));
+        let api = Api::new(
+            &config::api_url(),
+            runtime.handle().clone(),
+            Arc::new(Vault::keychain()),
+            match marker {
+                Some(path) => Arc::new(FileMarker(path)),
+                None => Arc::new(nx_api::vault::AlwaysLaunched),
+            },
+        );
+        let api = match api {
+            Ok(api) => api,
+            Err(error) => {
+                eprintln!("notrelix: cannot start the HTTP client: {error}");
+                std::process::exit(1);
+            }
+        };
+        cx.set_global(Bridge(runtime));
+        cx.bind_keys([
+            KeyBinding::new("cmd-q", Quit, None),
+            KeyBinding::new("cmd-w", CloseWindow, None),
+        ]);
+        cx.on_action(|_: &Quit, cx| cx.quit());
+        cx.on_action(|_: &CloseWindow, cx| {
+            if let Some(window) = cx.active_window() {
+                window
+                    .update(cx, |_, window, _| window.remove_window())
+                    .ok();
+            }
         });
+        cx.on_action(|_: &SignOut, cx| {
+            if let Some(root) = cx.try_global::<RootHandle>().map(|h| h.0.clone()) {
+                root.update(cx, |root, cx| root.sign_out(cx));
+            }
+        });
+        cx.set_menus(vec![Menu {
+            name: "Notrelix".into(),
+            items: vec![
+                MenuItem::action(copy::MENU_SIGN_OUT, SignOut),
+                MenuItem::separator(),
+                MenuItem::action(copy::MENU_QUIT, Quit),
+            ],
+            disabled: false,
+        }]);
+        cx.on_window_closed(|cx, _| {
+            if cx.windows().is_empty() {
+                cx.quit();
+            }
+        })
+        .detach();
+        open_main_window(api, cx);
+        cx.spawn(async move |cx| {
+            let mut queue = link_queue;
+            while let Some(url) = queue.recv().await {
+                cx.update(|cx| deliver_link(&url, cx));
+            }
+        })
+        .detach();
+        cx.activate(true);
+    });
+}
+
+/// Hands a `notrelix://` link to the root view. It acts only if the Sign-In screen is waiting for the browser.
+fn deliver_link(url: &str, cx: &mut App) {
+    let Some(root) = cx.try_global::<RootHandle>().map(|h| h.0.clone()) else {
+        return;
+    };
+    let Some(window) = cx.windows().into_iter().next() else {
+        return;
+    };
+    window
+        .update(cx, |_, window, cx| {
+            root.update(cx, |root, cx| root.open_url(url, window, cx))
+        })
+        .ok();
 }
 
 fn open_main_window(api: Api, cx: &mut App) {

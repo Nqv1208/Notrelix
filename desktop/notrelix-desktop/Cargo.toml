@@ -11,8 +11,10 @@ doctest = false
 nx-ui = { path = "../nx-ui" }
 nx-api = { path = "../nx-api" }
 gpui-kit.workspace = true
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
