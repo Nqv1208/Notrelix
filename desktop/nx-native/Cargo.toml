@@ -1,0 +1,31 @@
+[package]
+name = "nx-native"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+tray-icon = { version = "0.28", default-features = false }
+global-hotkey = "0.11"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", features = ["exception"] }
+block2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSBundle", "NSString", "NSError", "NSDate"] }
+objc2-user-notifications = { version = "0.3", features = [
+    "UNUserNotificationCenter",
+    "UNNotificationContent",
+    "UNNotificationRequest",
+    "UNNotificationSettings",
+    "UNNotificationTrigger",
+    "block2",
+] }
+
+[dev-dependencies]
+gpui-kit.workspace = true
+
+[lints]
+workspace = true
