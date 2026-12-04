@@ -35,7 +35,9 @@ public sealed class NativeProviderHost : CsrfEnabledApiFactory
     public Result<AuthResult> OAuthOutcome { get; set; } = Result<AuthResult>.Failure("not set");
     public Result<SsoSignInResult> SsoOutcome { get; set; } = Result<SsoSignInResult>.Failure("not set");
     public InMemoryNativeAuthCodeStore Codes { get; } = new();
-    public StartOAuthLoginCommand? LastStart { get; private set; }
+    public InMemoryNativeFlowStore Flows { get; } = new();
+    public StartSsoSignInCommand? LastSsoStart { get; set; }
+    public StartOAuthLoginCommand? LastStart { get; set; }
 
     public NativeLoginContext? Native { get; set; } = new("desktop", NativeProviderSignInTests.Challenge);
 
@@ -77,6 +79,7 @@ public sealed class NativeProviderHost : CsrfEnabledApiFactory
             {
                 var handler = new Mock<IRequestHandler<StartSsoSignInCommand, Result<SsoStartResult>>>();
                 handler.Setup(h => h.Handle(It.IsAny<StartSsoSignInCommand>(), It.IsAny<CancellationToken>()))
+                    .Callback<StartSsoSignInCommand, CancellationToken>((c, _) => LastSsoStart = c)
                     .ReturnsAsync(Result<SsoStartResult>.Success(new SsoStartResult("https://idp.example/authorize")));
                 return handler.Object;
             });
@@ -102,6 +105,9 @@ public sealed class NativeProviderHost : CsrfEnabledApiFactory
                 return store.Object;
             });
 
+            services.RemoveAll<INativeFlowStore>();
+            services.AddSingleton<INativeFlowStore>(Flows);
+
             services.RemoveAll<INativeAuthCodeStore>();
             services.AddSingleton<INativeAuthCodeStore>(Codes);
         });
@@ -117,7 +123,6 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
     private const string OAuthCallback = "/api/v1/auth/oauth/github/callback?code=c&state=s";
     private const string SsoCallback = "/api/v1/auth/sso/callback?code=c&state=s";
     private const string Exchange = "/api/v1/auth/native/exchange";
-    private static readonly string StartQuery = $"client=desktop&codeChallenge={Challenge}&returnUri={Uri.EscapeDataString(NativeAuthHandoff.ReturnUri)}";
 
     private readonly NativeProviderHost _host;
 
@@ -125,6 +130,8 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
     {
         _host = host;
         _host.Native = new NativeLoginContext("desktop", Challenge);
+        _host.LastStart = null;
+        _host.LastSsoStart = null;
         _host.OAuthOutcome = Result<AuthResult>.Success(new AuthResult
         {
             AccessToken = "access-1",
@@ -290,104 +297,237 @@ public class NativeProviderSignInTests : IClassFixture<NativeProviderHost>
         response.StatusCode.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.Forbidden);
     }
 
-    [Theory]
-    [InlineData("https://evil.example/cb")]
-    [InlineData("notrelix://auth/callback/")]
-    [InlineData("notrelix://other")]
-    [InlineData("")]
-    public async Task AReturnUriOffTheAllowlist_IsRefused_AndNoProviderIsContacted(string returnUri)
+    // ---- the start: only the app asks, and the person confirms before any provider is contacted ----
+
+    [Fact]
+    public async Task APlainWebLinkWithClientInTheQuery_StaysAWebFlow()
     {
         using var client = Client();
 
         var response = await client.GetAsync(
-            $"/api/v1/auth/oauth/github/start?client=desktop&codeChallenge={Challenge}&returnUri={Uri.EscapeDataString(returnUri)}");
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        response.Headers.Location.Should().BeNull();
-        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString().Should().Be(NativeAuthErrorCodes.InvalidRequest);
-    }
-
-    [Fact]
-    public async Task ANativeStartWithoutAValidChallenge_IsRefused()
-    {
-        using var client = Client();
-
-        var response = await client.GetAsync(
-            $"/api/v1/auth/oauth/github/start?client=desktop&codeChallenge=short&returnUri={Uri.EscapeDataString(NativeAuthHandoff.ReturnUri)}");
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-    }
-
-    [Fact]
-    public async Task ANativeStart_RedirectsToTheProvider_SetsNoBindingCookie_AndCarriesTheChallengeToTheState()
-    {
-        using var client = Client();
-
-        var response = await client.GetAsync($"/api/v1/auth/oauth/github/start?{StartQuery}");
-
-        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
-        response.Headers.Location!.Host.Should().Be("provider.example");
-        SetCookies(response).Should().BeEmpty();
-        _host.LastStart!.Native.Should().Be(new NativeLoginContext("desktop", Challenge));
-        _host.LastStart.BrowserBinding.Should().BeNull();
-    }
-
-    [Fact]
-    public async Task ABrowserStart_IsUnchanged_ItSetsTheBindingCookie()
-    {
-        using var client = Client();
-
-        var response = await client.GetAsync("/api/v1/auth/oauth/github/start");
+            $"/api/v1/auth/oauth/github/start?client=desktop&codeChallenge={Challenge}&returnUri={Uri.EscapeDataString(NativeAuthHandoff.ReturnUri)}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
         SetCookies(response).Should().Contain(c => c.StartsWith("oauthBinding=", StringComparison.Ordinal));
-        _host.LastStart!.Native.Should().BeNull();
+        _host.LastStart!.Native.Should().BeNull("a link can never turn into a native flow");
     }
 
     [Fact]
-    public async Task ANativeHeaderStart_IsTreatedLikeTheQuery()
+    public async Task AGetWithTheNativeHeader_StaysAWebFlow()
     {
         using var client = Client();
-        var request = new HttpRequestMessage(HttpMethod.Get,
-            $"/api/v1/auth/oauth/github/start?codeChallenge={Challenge}&returnUri={Uri.EscapeDataString(NativeAuthHandoff.ReturnUri)}");
-        request.Headers.Add(NativeClientRequest.ClientHeader, "mobile");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/oauth/github/start");
+        request.Headers.Add(NativeClientRequest.ClientHeader, "desktop");
 
         var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
-        _host.LastStart!.Native!.Kind.Should().Be("mobile");
+        _host.LastStart!.Native.Should().BeNull();
+    }
+
+    private static HttpRequestMessage NativeStart(object body, string? kind = "desktop")
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/native/start") { Content = JsonContent.Create(body) };
+        if (kind is not null)
+            request.Headers.Add(NativeClientRequest.ClientHeader, kind);
+        return request;
+    }
+
+    private async Task<string> StartedFlowIdAsync(HttpClient client, string provider = "github")
+    {
+        var response = await client.SendAsync(NativeStart(new { provider, codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri }));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var url = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("authorizeUrl").GetString()!;
+        url.Should().Contain("/api/v1/auth/native/flow/").And.NotContain("provider.example").And.NotContain(Challenge);
+        return url[(url.LastIndexOf('/') + 1)..];
     }
 
     [Fact]
-    public async Task TheSsoStart_RefusesAReturnUriOffTheAllowlist()
+    public async Task TheAppsStart_AnswersAConfirmationPage_NotAProviderAddress_AndSetsNoCookie()
     {
         using var client = Client();
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/sso/start")
-        {
-            Content = JsonContent.Create(new { email = "a@b.c", codeChallenge = Challenge, returnUri = "https://evil.example/cb" }),
-        };
-        request.Headers.Add(NativeClientRequest.ClientHeader, "desktop");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(NativeStart(new { provider = "github", codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri }));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        SetCookies(response).Should().BeEmpty();
+        _host.LastStart.Should().BeNull("no provider flow exists before the person confirms");
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("authorizeUrl").GetString()
+            .Should().StartWith("https://api.example/api/v1/auth/native/flow/");
+    }
+
+    [Theory]
+    [InlineData("https://evil.example/cb")]
+    [InlineData("notrelix://auth/callback/")]
+    [InlineData("")]
+    public async Task AReturnUriOffTheAllowlist_IsRefused(string returnUri)
+    {
+        using var client = Client();
+
+        var response = await client.SendAsync(NativeStart(new { provider = "github", codeChallenge = Challenge, returnUri }));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString().Should().Be(NativeAuthErrorCodes.InvalidRequest);
     }
 
     [Fact]
-    public async Task TheSsoStart_ForANativeApp_SetsNoBindingCookie()
+    public async Task AStartWithoutTheClientHeader_IsRefused()
     {
         using var client = Client();
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/sso/start")
+
+        var response = await client.SendAsync(NativeStart(new { provider = "github", codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri }, kind: null));
+
+        response.StatusCode.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.Forbidden);
+        _host.LastStart.Should().BeNull();
+    }
+
+    // ---- the confirmation page ----
+
+    private static (string Cookie, string Confirm) Proofs(HttpResponseMessage page, string html)
+    {
+        var cookie = SetCookies(page).Single(c => c.StartsWith("nativeFlow=", StringComparison.Ordinal));
+        var confirm = System.Text.RegularExpressions.Regex.Match(html, "name=\"confirm\" value=\"([^\"]+)\"").Groups[1].Value;
+        return (cookie.Split(';')[0], confirm);
+    }
+
+    private static HttpRequestMessage Form(string path, string confirm, string? cookie)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, path)
         {
-            Content = JsonContent.Create(new { email = "a@b.c", codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri }),
+            Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["confirm"] = confirm }),
         };
-        request.Headers.Add(NativeClientRequest.ClientHeader, "desktop");
+        if (cookie is not null)
+            request.Headers.Add("Cookie", cookie);
+        return request;
+    }
 
-        var response = await client.SendAsync(request);
+    [Fact]
+    public async Task TheConfirmationPage_AsksInVietnamese_SetsTheBrowserCookie_AndIsNeverFramed()
+    {
+        using var client = Client();
+        var id = await StartedFlowIdAsync(client);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        SetCookies(response).Should().BeEmpty();
+        var page = await client.GetAsync($"/api/v1/auth/native/flow/{id}");
+        var html = await page.Content.ReadAsStringAsync();
+
+        page.StatusCode.Should().Be(HttpStatusCode.OK);
+        html.Should().Contain("Đăng nhập vào ứng dụng Notrelix trên máy tính này?").And.Contain("Tiếp tục").And.Contain("Huỷ");
+        var cookie = SetCookies(page).Single(c => c.StartsWith("nativeFlow=", StringComparison.Ordinal));
+        cookie.Should().ContainEquivalentOf("httponly").And.ContainEquivalentOf("samesite=lax");
+        page.Headers.GetValues("X-Frame-Options").Should().Contain("DENY");
+        page.Headers.CacheControl!.NoStore.Should().BeTrue();
+        _host.LastStart.Should().BeNull("showing the page contacts no provider");
+    }
+
+    [Fact]
+    public async Task AFlowIdThatWasAlreadyShown_FailsTheSecondTime()
+    {
+        using var client = Client();
+        var id = await StartedFlowIdAsync(client);
+        (await client.GetAsync($"/api/v1/auth/native/flow/{id}")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var again = await client.GetAsync($"/api/v1/auth/native/flow/{id}");
+
+        again.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        SetCookies(again).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Continue_SetsTheBindingCookie_AndSendsTheBrowserToTheProviderAsANativeFlow()
+    {
+        using var client = Client();
+        var id = await StartedFlowIdAsync(client);
+        var page = await client.GetAsync($"/api/v1/auth/native/flow/{id}");
+        var (cookie, confirm) = Proofs(page, await page.Content.ReadAsStringAsync());
+
+        var response = await client.SendAsync(Form($"/api/v1/auth/native/flow/{id}/continue", confirm, cookie));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.Host.Should().Be("provider.example");
+        SetCookies(response).Should().Contain(c => c.StartsWith("oauthBinding=", StringComparison.Ordinal));
+        _host.LastStart!.Native.Should().Be(new NativeLoginContext("desktop", Challenge));
+        _host.LastStart.BrowserBinding.Should().Be(cookie["nativeFlow=".Length..], "the callback checks the binding of the browser that confirmed");
+    }
+
+    [Fact]
+    public async Task Continue_AFlowIdIsUsedOnce()
+    {
+        using var client = Client();
+        var id = await StartedFlowIdAsync(client);
+        var page = await client.GetAsync($"/api/v1/auth/native/flow/{id}");
+        var (cookie, confirm) = Proofs(page, await page.Content.ReadAsStringAsync());
+        (await client.SendAsync(Form($"/api/v1/auth/native/flow/{id}/continue", confirm, cookie))).StatusCode.Should().Be(HttpStatusCode.Redirect);
+
+        var again = await client.SendAsync(Form($"/api/v1/auth/native/flow/{id}/continue", confirm, cookie));
+
+        again.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Continue_FromAnotherBrowser_IsRefused_AndBurnsTheFlow()
+    {
+        using var client = Client();
+        var id = await StartedFlowIdAsync(client);
+        var page = await client.GetAsync($"/api/v1/auth/native/flow/{id}");
+        var (cookie, confirm) = Proofs(page, await page.Content.ReadAsStringAsync());
+
+        using var anotherBrowser = Client();
+        var noCookie = await anotherBrowser.SendAsync(Form($"/api/v1/auth/native/flow/{id}/continue", confirm, cookie: null));
+        var afterwards = await client.SendAsync(Form($"/api/v1/auth/native/flow/{id}/continue", confirm, cookie));
+
+        noCookie.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        afterwards.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        _host.LastStart.Should().BeNull("no provider was ever contacted");
+    }
+
+    [Fact]
+    public async Task Continue_WithAWrongFormSecret_IsRefused()
+    {
+        using var client = Client();
+        var id = await StartedFlowIdAsync(client);
+        var page = await client.GetAsync($"/api/v1/auth/native/flow/{id}");
+        var (cookie, _) = Proofs(page, await page.Content.ReadAsStringAsync());
+
+        var response = await client.SendAsync(Form($"/api/v1/auth/native/flow/{id}/continue", "guess", cookie));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        _host.LastStart.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Cancel_EndsTheFlow_AndTheAppIsToldSo()
+    {
+        using var client = Client();
+        var id = await StartedFlowIdAsync(client);
+        var page = await client.GetAsync($"/api/v1/auth/native/flow/{id}");
+        var (cookie, confirm) = Proofs(page, await page.Content.ReadAsStringAsync());
+
+        var cancelled = await client.SendAsync(Form($"/api/v1/auth/native/flow/{id}/cancel", confirm, cookie));
+        var afterwards = await client.SendAsync(Form($"/api/v1/auth/native/flow/{id}/continue", confirm, cookie));
+
+        cancelled.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        cancelled.Headers.Location!.OriginalString.Should().Be("notrelix://auth/callback?error=identity.native.cancelled");
+        afterwards.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        _host.LastStart.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ACompanySignIn_ContinuesIntoTheCompanyStart_WithTheSameBinding()
+    {
+        using var client = Client();
+        var request = NativeStart(new { provider = "sso", email = "ha@minhan.vn", codeChallenge = Challenge, returnUri = NativeAuthHandoff.ReturnUri });
+        var started = await client.SendAsync(request);
+        var url = (await started.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("authorizeUrl").GetString()!;
+        var id = url[(url.LastIndexOf('/') + 1)..];
+        var page = await client.GetAsync($"/api/v1/auth/native/flow/{id}");
+        var (cookie, confirm) = Proofs(page, await page.Content.ReadAsStringAsync());
+
+        var response = await client.SendAsync(Form($"/api/v1/auth/native/flow/{id}/continue", confirm, cookie));
+
+        response.Headers.Location!.Host.Should().Be("idp.example");
+        SetCookies(response).Should().Contain(c => c.StartsWith("ssoBinding=", StringComparison.Ordinal));
+        _host.LastSsoStart!.Native.Should().Be(new NativeLoginContext("desktop", Challenge));
+        _host.LastSsoStart.Email.Should().Be("ha@minhan.vn");
     }
 
     [Fact]

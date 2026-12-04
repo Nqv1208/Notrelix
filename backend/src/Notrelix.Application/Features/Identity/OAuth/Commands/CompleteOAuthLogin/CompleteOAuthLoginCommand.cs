@@ -102,8 +102,7 @@ public sealed class CompleteOAuthLoginCommandHandler
         }
 
         // Same refusal as an unknown state, so nothing tells which check failed. The state is already used up.
-        // A native flow has no browser cookie to check: its one-time code is only worth something to the app that holds the PKCE verifier.
-        if (storedState.Native is null && !StateBinding.Matches(request.BrowserBinding, storedState.BindingHash))
+        if (!StateBinding.Matches(request.BrowserBinding, storedState.BindingHash))
         {
             _logger.LogWarning("OAuth callback state is not bound to this browser");
             return Fail(OAuthLoginErrorCodes.StateInvalid, "Invalid or expired OAuth state.");

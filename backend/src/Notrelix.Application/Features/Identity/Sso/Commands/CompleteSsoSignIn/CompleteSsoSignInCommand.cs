@@ -97,7 +97,7 @@ public sealed class CompleteSsoSignInCommandHandler : IRequestHandler<CompleteSs
 
         // The state belongs to the browser that started it: a callback opened by anyone else (login CSRF) is refused
         // exactly like an unknown state, and the state is already used up.
-        if (state.Native is null && !SsoBinding.Matches(request.BrowserBinding, state.BindingHash))
+        if (!SsoBinding.Matches(request.BrowserBinding, state.BindingHash))
         {
             _logger.LogWarning("SSO callback refused: the browser is not the one that started the sign-in");
             return Fail(SsoErrorCodes.StateInvalid);

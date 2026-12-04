@@ -17,6 +17,9 @@ public static partial class NativeAuthHandoff
     public const string ReturnUri = "notrelix://auth/callback";
     public static readonly TimeSpan CodeLifetime = TimeSpan.FromSeconds(60);
 
+    /// <summary>How long the person has to confirm a native sign-in the app started.</summary>
+    public static readonly TimeSpan FlowLifetime = TimeSpan.FromMinutes(10);
+
     [GeneratedRegex("^[A-Za-z0-9_-]{43}$")]
     private static partial Regex ChallengeShape();
 
@@ -61,4 +64,7 @@ public static class NativeAuthErrorCodes
 
     /// <summary>The code was issued to another kind of client.</summary>
     public const string ClientMismatch = "identity.native.client-mismatch";
+
+    /// <summary>The person chose Huỷ on the confirmation page.</summary>
+    public const string Cancelled = "identity.native.cancelled";
 }

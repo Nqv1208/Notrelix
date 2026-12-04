@@ -79,14 +79,22 @@ public class MicrosoftSignInTests : IdentityHandlerTestBase
     }
 
     [Fact]
-    public async Task ANativeFlow_NeedsNoBrowserCookie()
+    public async Task ANativeFlow_StillNeedsTheBrowserBindingTheConfirmationSet()
     {
-        StateIs(OAuthProvider.GitHub, native: new NativeLoginContext("desktop", new string('a', 43)));
+        var native = new NativeLoginContext("desktop", new string('a', 43));
+        StateIs(OAuthProvider.GitHub, native: native, bindingHash: StateBinding.Hash("binding"));
 
-        var result = await CreateSut().Handle(
+        var elsewhere = await CreateSut().Handle(
             Callback(OAuthProvider.GitHub) with { Error = "access_denied" }, CancellationToken.None);
 
-        result.TypedErrors.Single().Code.Should().Be(OAuthLoginErrorCodes.Denied, "the binding check is skipped, so the provider's answer is read");
+        elsewhere.TypedErrors.Single().Code.Should().Be(
+            OAuthLoginErrorCodes.StateInvalid, "a callback from a browser that did not confirm the flow is refused");
+
+        StateIs(OAuthProvider.GitHub, native: native, bindingHash: StateBinding.Hash("binding"));
+        var confirmed = await CreateSut().Handle(
+            Callback(OAuthProvider.GitHub, "binding") with { Error = "access_denied" }, CancellationToken.None);
+
+        confirmed.TypedErrors.Single().Code.Should().Be(OAuthLoginErrorCodes.Denied, "the confirming browser reads the provider's answer");
     }
 
     [Fact]

@@ -25,6 +25,7 @@ public static class OAuthRegistration
 
         services.AddScoped<IOAuthStateStore, OAuthStateStore>();
         services.AddScoped<INativeAuthCodeStore, NativeAuthCodeStore>();
+        services.AddScoped<INativeFlowStore, NativeFlowStore>();
         services.AddScoped<IOAuthOptionsProvider, OAuthOptionsProvider>();
 
         return services;

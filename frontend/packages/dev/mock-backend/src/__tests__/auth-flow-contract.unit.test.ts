@@ -442,15 +442,25 @@ describe("native sign-in", () => {
       .replace(/=+$/, "");
   }
 
+  const NATIVE = { "X-Notrelix-Client": "desktop" };
+
+  /** The app's start answers the confirmation page; the host plays the person's Tiếp tục by starting the provider with that flow. */
   async function nativeWorld(provider = "google", kind = "desktop") {
     const w = world();
     w.store.logoutCurrentUser();
     const challenge = await challengeOf(VERIFIER);
+    const flow = await w.call(
+      "POST",
+      "/auth/native/start",
+      { provider, codeChallenge: challenge, returnUri: RETURN_URI },
+      { "X-Notrelix-Client": kind },
+    );
+    const flowId = String(flow.body?.authorizeUrl).split("/").pop();
     const start = await w.call(
       "GET",
-      `/auth/oauth/${provider}/start?client=${kind}&codeChallenge=${challenge}&returnUri=${encodeURIComponent(RETURN_URI)}`,
+      `/auth/oauth/${provider}/start?nativeFlow=${flowId}`,
     );
-    return { ...w, start, challenge };
+    return { ...w, flow, flowId, start, challenge };
   }
 
   const codeOf = (redirectTo: string) =>
@@ -529,17 +539,23 @@ describe("native sign-in", () => {
   it("carries a company sign-in through the system browser to the same one-time code", async () => {
     const { call, store } = world();
     store.logoutCurrentUser();
-    const challenge = await challengeOf(VERIFIER);
-    const start = await call(
+    const flow = await call(
       "POST",
-      "/auth/sso/start",
+      "/auth/native/start",
       {
+        provider: "sso",
         email: "ha@minhan.vn",
-        codeChallenge: challenge,
+        codeChallenge: await challengeOf(VERIFIER),
         returnUri: RETURN_URI,
       },
-      { "X-Notrelix-Client": "desktop" },
+      NATIVE,
     );
+    expect(flow.status).toBe(200);
+    const flowId = String(flow.body?.authorizeUrl).split("/").pop();
+    const start = await call("POST", "/auth/sso/start", {
+      email: "ha@minhan.vn",
+      nativeFlow: flowId,
+    });
     expect(start.status).toBe(200);
     const state = new URL(start.body?.authorizationUrl).searchParams.get(
       "state",
@@ -557,32 +573,71 @@ describe("native sign-in", () => {
     expect(done.body?.accessToken).toBeTruthy();
   });
 
-  it("refuses a company start with a return address off the allowlist", async () => {
-    const { call } = world();
-    const refused = await call(
-      "POST",
-      "/auth/sso/start",
-      {
-        email: "ha@minhan.vn",
-        codeChallenge: await challengeOf(VERIFIER),
-        returnUri: "https://evil.example/cb",
-      },
-      { "X-Notrelix-Client": "desktop" },
+  it("answers the confirmation page, not a provider address, and contacts no provider before the person confirms", async () => {
+    const { flow, call } = await nativeWorld();
+    expect(flow.status).toBe(200);
+    expect(flow.body?.authorizeUrl).toMatch(
+      /\/auth\/native\/flow\/native-flow-/,
     );
-    expect(refused.status).toBe(400);
-    expect(refused.body?.errorCode).toBe("identity.native.invalid-request");
+    expect(JSON.stringify(flow.body)).not.toContain("codeChallenge");
+    expect((await call("GET", "/auth/me")).status).toBe(401);
   });
 
-  it("refuses a return address off the allowlist with 400", async () => {
+  it("ends the flow when the person chooses Huỷ, and a flow is used once", async () => {
+    const w = world();
+    const challenge = await challengeOf(VERIFIER);
+    const flow = await w.call(
+      "POST",
+      "/auth/native/start",
+      { provider: "github", codeChallenge: challenge, returnUri: RETURN_URI },
+      NATIVE,
+    );
+    const flowId = String(flow.body?.authorizeUrl).split("/").pop();
+    const cancelled = await w.call(
+      "GET",
+      `/auth/oauth/github/start?nativeFlow=${flowId}&cancel=1`,
+    );
+    expect(cancelled.body?.redirectTo).toBe(
+      `${RETURN_URI}?error=identity.native.cancelled`,
+    );
+    const reused = await w.call(
+      "GET",
+      `/auth/oauth/github/start?nativeFlow=${flowId}`,
+    );
+    expect(reused.status).toBe(400);
+    expect(reused.body?.errorCode).toBe("identity.native.invalid-request");
+  });
+
+  it("keeps a plain link with client in the query a web flow", async () => {
+    const { call, store } = world();
+    store.logoutCurrentUser();
+    const challenge = await challengeOf(VERIFIER);
+    const start = await call(
+      "GET",
+      `/auth/oauth/google/start?client=desktop&codeChallenge=${challenge}&returnUri=${encodeURIComponent(RETURN_URI)}`,
+    );
+    expect(start.body?.redirectTo).toBe("/auth/callback");
+    expect((await call("GET", "/auth/me")).status).toBe(200);
+  });
+
+  it("refuses a native start with a return address off the allowlist, or without the header, with 400", async () => {
     const { call } = world();
     const challenge = await challengeOf(VERIFIER);
     for (const returnUri of ["https://evil.example/cb", `${RETURN_URI}/`, ""]) {
       const refused = await call(
-        "GET",
-        `/auth/oauth/google/start?client=desktop&codeChallenge=${challenge}&returnUri=${encodeURIComponent(returnUri)}`,
+        "POST",
+        "/auth/native/start",
+        { provider: "github", codeChallenge: challenge, returnUri },
+        NATIVE,
       );
       expect(refused.status).toBe(400);
       expect(refused.body?.errorCode).toBe("identity.native.invalid-request");
     }
+    const noHeader = await call("POST", "/auth/native/start", {
+      provider: "github",
+      codeChallenge: challenge,
+      returnUri: RETURN_URI,
+    });
+    expect(noHeader.status).toBe(400);
   });
 });

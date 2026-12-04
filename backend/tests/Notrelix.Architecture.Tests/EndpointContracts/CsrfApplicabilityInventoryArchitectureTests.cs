@@ -68,6 +68,8 @@ public class CsrfApplicabilityInventoryArchitectureTests : ArchitectureTestBase
             "pre-login start of a company sign-in; answers the provider address, sets no cookie and consumes no ambient session (the one-time state is bound server-side)"),
         ["NativeExchangeEndpoint.cs"] = new(false, "CSRF_NOT_REQUIRED",
             "native app trades a one-time, PKCE-bound code for body tokens; sets no cookie and consumes no ambient session (the header only selects the transport, a browser cookie request stays inside the CSRF gate)"),
+        ["NativeFlowEndpoints.cs"] = new(false, "CSRF_NOT_REQUIRED",
+            "the app's start sets no cookie and reads no session; the confirm and cancel forms are answered only with a per-view form secret and a SameSite cookie bound to the browser that showed the page (NativeFlowConfirmationAttribute), and set the provider binding cookie, never a session"),
         ["OperatorEndpointMappings.cs"] = new(false, "CSRF_NOT_REQUIRED",
             "operator password sign-in returns a bearer token in the body; sets no cookie and consumes no ambient session"),
         ["DeclineInvitationByTokenEndpoint.cs"] = new(false, "CSRF_NOT_REQUIRED",

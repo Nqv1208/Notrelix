@@ -50,7 +50,7 @@ public class StartOAuthLoginProviderTests : IdentityHandlerTestBase
     }
 
     [Fact]
-    public async Task ANativeStart_KeepsTheAppAndItsChallengeWithTheState_AndNoBrowserBinding()
+    public async Task ANativeStart_KeepsTheAppAndItsChallengeWithTheState_AndTheBrowserBinding()
     {
         OAuthLoginState? stored = null;
         _store.Setup(s => s.StoreAsync(It.IsAny<OAuthLoginState>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
@@ -59,10 +59,10 @@ public class StartOAuthLoginProviderTests : IdentityHandlerTestBase
         var native = new NativeLoginContext("mobile", new string('c', 43));
 
         await Sut().Handle(
-            new StartOAuthLoginCommand { Provider = OAuthProvider.Google, Native = native }, CancellationToken.None);
+            new StartOAuthLoginCommand { Provider = OAuthProvider.Google, BrowserBinding = "binding", Native = native }, CancellationToken.None);
 
         stored!.Native.Should().Be(native);
-        stored.BindingHash.Should().BeNull();
+        stored.BindingHash.Should().Be(StateBinding.Hash("binding"));
     }
 
     [Fact]

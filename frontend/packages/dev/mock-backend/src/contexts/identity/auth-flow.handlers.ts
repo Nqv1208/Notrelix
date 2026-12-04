@@ -38,32 +38,26 @@ const PKCE_CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
 const PKCE_VERIFIER = /^[A-Za-z0-9_-]{43,128}$/;
 
 /**
- * Whether a start comes from a native app: the `X-Notrelix-Client` header or the `client` query value, with a
- * PKCE challenge and exactly the registered return address. `"invalid"` is a start that asked for native and got
- * either wrong: the backend refuses it with 400 before any provider is contacted.
+ * A native flow the person confirmed: the host plays the confirmation page by calling the ordinary start with
+ * `nativeFlow=<id>` (or `cancel=1` for Huỷ). A flow works once; an unknown or used one is refused like the backend's
+ * "link no longer valid" page.
  */
-function nativeStartOf(
-  request: NormalizedMockRequest,
-  query: Record<string, string>,
-  body?: { codeChallenge?: string; returnUri?: string } | null,
+function confirmedNativeFlow(
+  store: MockStore,
+  flowId: string | undefined,
+  provider: string,
 ): MockNativeStart | "invalid" | null {
-  const asked = (request.headers.get("x-notrelix-client") ?? query.client ?? "")
-    .trim()
-    .toLowerCase();
-  if (!asked) return null;
-  if (asked !== "desktop" && asked !== "mobile") return "invalid";
-  const challenge = query.codeChallenge ?? body?.codeChallenge ?? "";
-  const returnUri = query.returnUri ?? body?.returnUri ?? "";
-  if (!PKCE_CHALLENGE.test(challenge) || returnUri !== NATIVE_RETURN_URI)
-    return "invalid";
-  return { kind: asked, challenge };
+  if (!flowId) return null;
+  const flow = store.auth.takeNativeFlow(flowId);
+  if (!flow || flow.provider !== provider) return "invalid";
+  return { kind: flow.kind, challenge: flow.challenge };
 }
 
 const nativeStartRefused = () =>
   identityProblem(
     400,
     "identity.native.invalid-request",
-    "A native sign-in needs client=desktop|mobile, a PKCE S256 codeChallenge and the registered returnUri.",
+    "A native sign-in needs the X-Notrelix-Client header, a known provider, a PKCE S256 codeChallenge and the registered returnUri.",
   );
 
 /** Microsoft cannot create accounts: only an identity linked from Account settings signs in. */
@@ -402,7 +396,7 @@ export const authFlowOperations = [
     contract: { kind: "openapi", operationId: "Identity.Auth.OAuth.Start" },
     method: "GET",
     route: "/auth/oauth/:provider/start",
-    async handle({ params, query, store, request }) {
+    async handle({ params, query, store }) {
       // The real call redirects the browser to the provider and back to the
       // backend callback, which answers with a redirect. The mock plays the
       // round trip and says where that redirect goes (`redirectTo`): the
@@ -413,8 +407,17 @@ export const authFlowOperations = [
       // A native app gets no cookie and no session here: its redirect is
       // `notrelix://auth/callback?code=` (or `?error=`), and the session opens
       // at `POST /auth/native/exchange`.
-      const native = nativeStartOf(request, query);
-      if (native === "invalid") return nativeStartRefused();
+      const confirmed = confirmedNativeFlow(
+        store,
+        query.nativeFlow,
+        params.provider,
+      );
+      if (confirmed === "invalid") return nativeStartRefused();
+      if (confirmed && query.cancel)
+        return ok({
+          redirectTo: `${NATIVE_RETURN_URI}?error=identity.native.cancelled`,
+        });
+      const native = confirmed === "invalid" ? null : confirmed;
       const fail = (code: string) =>
         ok({
           redirectTo: native
@@ -476,8 +479,7 @@ export const authFlowOperations = [
     {
       email?: string;
       returnUrl?: string;
-      codeChallenge?: string;
-      returnUri?: string;
+      nativeFlow?: string;
     },
     unknown
   >({
@@ -485,9 +487,10 @@ export const authFlowOperations = [
     contract: { kind: "openapi", operationId: "Identity.Auth.Sso.Start" },
     method: "POST",
     route: "/auth/sso/start",
-    async handle({ body, store, query, request }) {
-      const native = nativeStartOf(request, query, body);
-      if (native === "invalid") return nativeStartRefused();
+    async handle({ body, store }) {
+      const confirmed = confirmedNativeFlow(store, body?.nativeFlow, "sso");
+      if (confirmed === "invalid") return nativeStartRefused();
+      const native = confirmed === "invalid" ? null : confirmed;
       const email = body?.email?.trim() ?? "";
       const returnTo = isInternalPath(body?.returnUrl) ? body.returnUrl : null;
       const state = EMAIL.test(email)
@@ -713,6 +716,47 @@ export const authFlowOperations = [
         workspaceId: invite.workspaceId,
         resourceKind: invite.workspaceRole ? null : "work-management.board",
         resourceId: invite.workspaceRole ? null : invite.boardId,
+      });
+    },
+  }),
+
+  defineMockOperation<
+    Record<string, never>,
+    {
+      provider?: string;
+      email?: string;
+      codeChallenge?: string;
+      returnUri?: string;
+    },
+    unknown
+  >({
+    id: "auth.native.start",
+    contract: { kind: "openapi", operationId: "Identity.Auth.Native.Start" },
+    method: "POST",
+    route: "/auth/native/start",
+    async handle({ body, store, request }) {
+      const kind = (request.headers.get("x-notrelix-client") ?? "")
+        .trim()
+        .toLowerCase();
+      const provider = body?.provider?.trim().toLowerCase() ?? "";
+      const email = body?.email?.trim().toLowerCase() ?? "";
+      if (
+        (kind !== "desktop" && kind !== "mobile") ||
+        ![...MOCK_PROVIDERS, "sso"].includes(provider) ||
+        !PKCE_CHALLENGE.test(body?.codeChallenge ?? "") ||
+        body?.returnUri !== NATIVE_RETURN_URI ||
+        (provider === "sso" && !EMAIL.test(email))
+      )
+        return nativeStartRefused();
+      // No provider is contacted yet: the answer is the confirmation page the system browser opens.
+      const id = store.auth.openNativeFlow({
+        kind,
+        challenge: body.codeChallenge!,
+        provider,
+        email: provider === "sso" ? email : null,
+      });
+      return ok({
+        authorizeUrl: `http://localhost:8000/api/v1/auth/native/flow/${id}`,
       });
     },
   }),

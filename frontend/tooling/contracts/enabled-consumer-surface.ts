@@ -5680,6 +5680,17 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerFile:
       "frontend/packages/features/auth/src/core/api/auth-flow.service.ts",
     capability:
+      "A native app asks for a provider or company sign-in the person confirms in the system browser",
+    operationId: "Identity.Auth.Native.Start",
+    mutation: true,
+  },
+  {
+    context: "Identity",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAuthFlowService",
+    consumerFile:
+      "frontend/packages/features/auth/src/core/api/auth-flow.service.ts",
+    capability:
       "A native app trades its one-time provider or company sign-in code for the session",
     operationId: "Identity.Auth.Native.Exchange",
     mutation: true,

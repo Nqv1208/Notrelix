@@ -3429,7 +3429,7 @@ export interface paths {
         };
         /**
          * Start OAuth login flow
-         * @description Redirects the browser to the OAuth provider's authorization endpoint. An unknown, disabled or unconfigured provider redirects to the sign-in page with error=identity.oauth.provider-unavailable instead; no redirect to a provider is made. A native app (X-Notrelix-Client or client=desktop|mobile) opens this address in the system browser with codeChallenge (PKCE S256, base64url) and returnUri=notrelix://auth/callback; any other returnUri or a missing challenge is 400 identity.native.invalid-request, and a refusal then redirects to notrelix://auth/callback?error=<code>.
+         * @description Redirects the browser to the OAuth provider's authorization endpoint. An unknown, disabled or unconfigured provider redirects to the sign-in page with error=identity.oauth.provider-unavailable instead; no redirect to a provider is made.
          */
         get: operations["Identity.Auth.OAuth.Start"];
         put?: never;
@@ -3471,7 +3471,7 @@ export interface paths {
         put?: never;
         /**
          * Start a company sign-in for an email
-         * @description Routes the email's verified domain to its Account's identity provider and answers the provider's authorization address (authorization code with PKCE). Every email that cannot sign in through a company provider gets the same 404 identity.sso.unavailable. A native app (X-Notrelix-Client or client=desktop|mobile) also sends codeChallenge (PKCE S256, base64url) and returnUri=notrelix://auth/callback, opens the answered address in the system browser and gets a one-time code at that return address; any other returnUri is 400 identity.native.invalid-request. Rate limited per IP.
+         * @description Routes the email's verified domain to its Account's identity provider and answers the provider's authorization address (authorization code with PKCE). Every email that cannot sign in through a company provider gets the same 404 identity.sso.unavailable. Rate limited per IP.
          */
         post: operations["Identity.Auth.Sso.Start"];
         delete?: never;
@@ -3514,6 +3514,26 @@ export interface paths {
          * @description Finishes a provider or company sign-in that a native app (X-Notrelix-Client: desktop or mobile) started in the system browser. The code from notrelix://auth/callback?code= and the PKCE verifier of the challenge the flow started with are exchanged for exactly what a native password sign-in answers: tokens in the body, or the MFA-required answer that the native MFA endpoints complete. A code works once, for sixty seconds, for the client kind it was issued to; a wrong verifier, a reused or expired code or another client kind is 401 with errorCode identity.native.verifier-invalid, code-invalid or client-mismatch, and the code is burned. A missing header or malformed field is 400.
          */
         post: operations["Identity.Auth.Native.Exchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/native/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a provider or company sign-in for a native app
+         * @description Only a native app starts a native sign-in: POST with X-Notrelix-Client: desktop or mobile and { provider: github|google|microsoft|sso, email (sso only), codeChallenge (PKCE S256, base64url), returnUri: notrelix://auth/callback }. The answer is { authorizeUrl }, a Notrelix page in the system browser carrying an opaque flow id, never a provider address. The page asks the person to confirm, then sets a browser binding and sends the browser to the provider; the callback redirects to notrelix://auth/callback?code= (or ?error=) and the app finishes at POST /api/v1/auth/native/exchange. Anything else is 400 identity.native.invalid-request.
+         */
+        post: operations["Identity.Auth.Native.Start"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10302,6 +10322,15 @@ export interface components {
             code?: string | null;
             codeVerifier?: string | null;
         };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartRequest": {
+            provider?: string | null;
+            email?: string | null;
+            codeChallenge?: string | null;
+            returnUri?: string | null;
+        };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartResponse": {
+            authorizeUrl?: string | null;
+        };
         "Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest": {
             refreshToken?: string | null;
         };
@@ -10345,8 +10374,6 @@ export interface components {
         "Notrelix.API.Endpoints.Identity.Auth.Commands.StartSsoSignInRequest": {
             email?: string | null;
             returnUrl?: string | null;
-            codeChallenge?: string | null;
-            returnUri?: string | null;
         };
         "Notrelix.API.Endpoints.Identity.Auth.Commands.UnlinkOAuthRequest": {
             stepUpToken?: string | null;
@@ -23502,9 +23529,6 @@ export interface operations {
         parameters: {
             query?: {
                 returnUrl?: string;
-                client?: string;
-                codeChallenge?: string;
-                returnUri?: string;
             };
             header?: never;
             path: {
@@ -23520,15 +23544,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
-                };
             };
             /** @description Too Many Requests */
             429: {
@@ -23577,9 +23592,7 @@ export interface operations {
     };
     "Identity.Auth.Sso.Start": {
         parameters: {
-            query?: {
-                client?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -23693,6 +23706,48 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Identity.Auth.Native.Start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
