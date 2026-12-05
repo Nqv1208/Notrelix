@@ -312,6 +312,60 @@ describe("the role editor", () => {
     expect(onNavigate).toHaveBeenCalledWith("/w/admin/roles");
   });
 
+  it("keeps the page busy while the role loads, offers a retry after a failed load and turns people without access away", () => {
+    const loading = renderEditor({ status: "loading" });
+    expect(screen.getByRole("status").textContent).toBe(
+      loading.props.copy.roles.loading,
+    );
+    expect(screen.queryByLabelText(loading.e.name)).toBeNull();
+    loading.view.unmount();
+
+    const onRetry = vi.fn();
+    const failed = renderEditor({ status: "error" }, { onRetry });
+    fireEvent.click(
+      within(screen.getByRole("alert")).getByRole("button", {
+        name: failed.props.copy.roles.retry,
+      }),
+    );
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    failed.view.unmount();
+
+    const onHome = vi.fn();
+    const forbidden = renderEditor({ status: "forbidden" }, { onHome });
+    expect(screen.queryByLabelText(forbidden.e.name)).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: forbidden.props.copy.forbidden.home,
+      }),
+    );
+    expect(onHome).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the save as pending and sends nothing twice while it is in flight", async () => {
+    let finish: () => void = () => undefined;
+    const onSave = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const onNavigate = vi.fn();
+    const { e } = renderEditor(fresh, { onSave, onNavigate });
+    fireEvent.change(screen.getByLabelText(e.name), {
+      target: { value: "Kiểm soát chi phí" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: /Thành viên/ }));
+    fireEvent.click(screen.getByRole("switch", { name: "word:ReadAudit" }));
+    fireEvent.click(screen.getByRole("button", { name: e.create }));
+
+    const pending = await screen.findByRole("button", { name: e.saving });
+    expect(pending).toHaveProperty("disabled", true);
+    fireEvent.click(pending);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    finish();
+    await waitFor(() => expect(onNavigate).toHaveBeenCalled());
+  });
+
   it("shows a frozen role read-only after a downgrade", () => {
     const { e } = renderEditor(
       { status: "ready", roles: [audit], catalog, role: audit },
