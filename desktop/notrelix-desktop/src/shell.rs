@@ -3,14 +3,17 @@
 //! workspace; switching workspace builds the scoped reads again under the new workspace's keys.
 use crate::{
     board::{BoardEvent, BoardScreen},
+    chat::{ChatEvent, ChatView},
     config, copy,
     deps::Deps,
     format,
     home::{self, HomeEvent, HomeView},
     home_catalog as cat,
     item_popup::{self, ItemPopup, PopupEvent},
+    inbox::{self, InboxEvent, InboxView},
     palette::{Palette, PaletteEvent},
     queries,
+    realtime::Realtime,
     route::Route,
     search::{Row, Target},
     shell_state::ShellState,
@@ -84,6 +87,9 @@ pub struct Shell {
     popup: Option<Entity<ItemPopup>>,
     popup_subscription: Option<Subscription>,
     popup_return: Option<FocusHandle>,
+    inbox_view: Option<Entity<InboxView>>,
+    chat_view: Option<Entity<ChatView>>,
+    realtime: Option<Entity<Realtime>>,
     online: Entity<Online>,
     menu_focus: FocusHandle,
     avatar_focus: FocusHandle,
@@ -177,6 +183,9 @@ impl Shell {
             popup: None,
             popup_subscription: None,
             popup_return: None,
+            inbox_view: None,
+            chat_view: None,
+            realtime: None,
             online,
             menu_focus: cx.focus_handle(),
             avatar_focus: cx.focus_handle(),
@@ -201,7 +210,60 @@ impl Shell {
         if let Some(id) = remembered.or_else(|| listed.first().copied()) {
             shell.enter_workspace(id, cx);
         }
+        // The real app has a network runtime; tests and the screenshot harness have none and feed frames themselves.
+        if let (Some(id), true) = (shell.workspace, cx.try_global::<crate::Bridge>().is_some()) {
+            let user = shell.scope.user.id.parse().ok();
+            let account = shell.scope.account_id;
+            shell.realtime = Some(Realtime::start(
+                &shell.api,
+                &config::api_url(),
+                user,
+                account,
+                id,
+                cx,
+            ));
+        }
         shell
+    }
+
+    /// The socket's end of this window, when it has one.
+    pub fn realtime(&self) -> Option<&Entity<Realtime>> {
+        self.realtime.as_ref()
+    }
+
+    /// Gives the shell a realtime end to follow its workspace with (tests and the screenshot harness).
+    pub fn set_realtime(&mut self, realtime: Entity<Realtime>) {
+        self.realtime = Some(realtime);
+    }
+
+    pub fn inbox_view(&self) -> Option<&Entity<InboxView>> {
+        self.inbox_view.as_ref()
+    }
+
+    pub fn chat_view(&self) -> Option<&Entity<ChatView>> {
+        self.chat_view.as_ref()
+    }
+
+    /// Chat needs a window for its text fields, so it is made the first time the route draws.
+    pub fn ensure_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (Some(workspace), None) = (self.workspace, &self.chat_view) else {
+            return;
+        };
+        let me = self.scope.user.id.parse().unwrap_or_default();
+        let realtime = self.realtime.clone();
+        let (api, deps) = (self.api.clone(), self.deps.clone());
+        let view = cx.new(|cx| ChatView::new(api, workspace, me, realtime, deps, window, cx));
+        self._subscriptions.push(cx.subscribe(
+            &view,
+            |this, _, event: &ChatEvent, cx| match event {
+                ChatEvent::Opened(space) => {
+                    if let Some(realtime) = &this.realtime {
+                        realtime.update(cx, |r, cx| r.set_channel(*space, cx));
+                    }
+                }
+            },
+        ));
+        self.chat_view = Some(view);
     }
 
     // ─── State the tests and the app read ───────────────────────────────────────────────────────────────────
@@ -301,6 +363,13 @@ impl Shell {
         self.home = None;
         self.board = None;
         self.popup = None;
+    }
+
+        self.inbox_view = None;
+        self.chat_view = None;
+        if let Some(realtime) = &self.realtime {
+            realtime.update(cx, |r, cx| r.set_workspace(id, cx));
+        }
         self.ensure_home(cx);
         self.state.workspace.insert(self.scope.user.id.clone(), id);
         self.persist(cx);
@@ -471,6 +540,27 @@ impl Shell {
         self.menu = None;
         self.route = route;
         cx.notify();
+    fn ensure_inbox(&mut self, cx: &mut Context<Self>) {
+        let Some(workspace) = self.workspace else {
+            return;
+        };
+        if self.inbox_view.is_some() {
+            return;
+        }
+        let view = inbox::new_view(
+            self.api.clone(),
+            workspace,
+            self.scope.account_id,
+            self.deps.clone(),
+            cx,
+        );
+        self._subscriptions.push(cx.subscribe(
+            &view,
+            |this, _, event: &InboxEvent, cx| match event {
+                InboxEvent::Open(route) => this.go(route.clone(), cx),
+            },
+        ));
+        self.inbox_view = Some(view);
     }
 
     pub fn switch_workspace(&mut self, id: Uuid, cx: &mut Context<Self>) {
@@ -491,6 +581,9 @@ impl Shell {
         }
         if self.route == Route::Home {
             self.ensure_home(cx);
+        }
+        if self.route == Route::Inbox {
+            self.ensure_inbox(cx);
         }
         cx.notify();
     }
@@ -1616,6 +1709,12 @@ impl Render for Shell {
         self.window.get_or_insert_with(|| window.window_handle());
         self.sync_screens(window, cx);
         let offline = self.online.read(cx).offline;
+        if self.route == Route::Chat {
+            self.ensure_chat(window, cx);
+        } else if let Some(realtime) = &self.realtime {
+            // Nothing is on screen to keep a conversation's stream for.
+            realtime.update(cx, |r, cx| r.set_channel(None, cx));
+        }
         let content: AnyElement = match (&self.route, &self.home) {
             (_, None) => self.landing(t, cx),
             (Route::Home, Some(home)) => home.clone().into_any_element(),
@@ -1623,6 +1722,14 @@ impl Render for Shell {
                 .board
                 .clone()
                 .map_or_else(|| self.soon(t, cx), |board| board.into_any_element()),
+            (Route::Chat, Some(_)) if self.chat_view.is_some() => self
+                .chat_view
+                .clone()
+                .map_or_else(|| self.soon(t, cx), |view| view.into_any_element()),
+            (Route::Inbox, Some(_)) if self.inbox_view.is_some() => self
+                .inbox_view
+                .clone()
+                .map_or_else(|| self.soon(t, cx), |view| view.into_any_element()),
             _ => self.soon(t, cx),
         };
         div()

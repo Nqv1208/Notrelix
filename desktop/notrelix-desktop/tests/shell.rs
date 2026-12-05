@@ -559,8 +559,6 @@ fn screens_of_later_phases_show_a_placeholder_and_open_the_web_page(cx: &mut Tes
     let ids = main_board::ids();
     for (click_id, title, route) in [
         ("nav-my-work".to_owned(), cat::NAV_MY_WORK, Route::MyWork),
-        ("nav-inbox".to_owned(), cat::NAV_INBOX, Route::Inbox),
-        ("nav-chat".to_owned(), copy::NAV_CHAT, Route::Chat),
         (
             "rail-all".to_owned(),
             copy::SOON_ALL_WORKSPACES,
