@@ -204,7 +204,6 @@ export const endpoints = {
     commentsPage: (pageId: string) => `/pages/${pageId}/comments/page`,
     mentionSuggestions: (pageId: string) =>
       `/pages/${pageId}/mention-suggestions`,
-    history: (pageId: string) => `/pages/${pageId}/history`,
     activity: (pageId: string) => `/pages/${pageId}/activity`,
     search: (workspaceId: string) => `/workspaces/${workspaceId}/pages/search`,
     move: (pageId: string) => `/pages/${pageId}/move`,

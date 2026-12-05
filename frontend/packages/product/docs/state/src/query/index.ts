@@ -14,7 +14,6 @@ export {
   newestPageComment,
   type PageCommentReadState,
 } from "./hooks/use-page-comment-read-state";
-export { createUsePageHistory } from "./hooks/use-page-history";
 export { createUsePageActivity } from "./hooks/use-page-activity";
 export {
   createUsePageBacklinks,

@@ -4425,31 +4425,6 @@
     ]
   },
   {
-    "requestType": "Notrelix.Application.Features.Documents.Pages.Queries.GetPageHistory.GetPageHistoryQuery",
-    "kind": "Query",
-    "principalMarkers": [
-      "IAuthenticatedRequest"
-    ],
-    "scopeMarkers": [
-      "IResourceScopedRequest"
-    ],
-    "dataMarkers": [
-      "IReadRequest"
-    ],
-    "requiresPermission": true,
-    "requiresVerifiedEmail": false,
-    "requiresSubscription": false,
-    "requiresFeature": false,
-    "expectedVersion": false,
-    "idempotent": false,
-    "realtime": false,
-    "authorizedCache": false,
-    "publicCache": false,
-    "handlerTypes": [
-      "Notrelix.Application.Features.Documents.Pages.Queries.GetPageHistory.GetPageHistoryQueryHandler"
-    ]
-  },
-  {
     "requestType": "Notrelix.Application.Features.Documents.Pages.Queries.GetPageTree.GetPageTreeQuery",
     "kind": "Query",
     "principalMarkers": [

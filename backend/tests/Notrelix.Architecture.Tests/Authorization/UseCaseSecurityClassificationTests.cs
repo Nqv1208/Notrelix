@@ -236,7 +236,6 @@ public class UseCaseSecurityClassificationTests
 
         // Documents — Pages (use PageId)
         ["GetWorkspacePagesQuery"] = new("GetWorkspacePagesQuery", AllowlistClassification.LegacyGap, LegacyGapReason, LegacyGapTarget, Feature: "Documents"),
-        ["GetPageHistoryQuery"] = new("GetPageHistoryQuery", AllowlistClassification.LegacyGap, LegacyGapReason, LegacyGapTarget, Feature: "Documents"),
         ["SearchPagesQuery"] = new("SearchPagesQuery", AllowlistClassification.LegacyGap, LegacyGapReason, LegacyGapTarget, Feature: "Documents"),
         ["GetPageBreadcrumbQuery"] = new("GetPageBreadcrumbQuery", AllowlistClassification.LegacyGap, LegacyGapReason, LegacyGapTarget, Feature: "Documents"),
         ["GetPageQuery"] = new("GetPageQuery", AllowlistClassification.LegacyGap, LegacyGapReason, LegacyGapTarget, Feature: "Documents"),

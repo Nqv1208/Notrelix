@@ -41,7 +41,6 @@ export type {
   PageDtoApi,
   BreadcrumbDtoApi,
   CommentDtoApi,
-  HistoryDtoApi,
   BlockDtoApi,
   PageVersionDtoApi,
   PageVersionDetailDtoApi,
@@ -53,7 +52,7 @@ export type {
   PageActivityPageDtoApi,
 } from "./dto";
 
-export { mapPage, mapBreadcrumb, mapHistory } from "./model/page.mapper";
+export { mapPage, mapBreadcrumb } from "./model/page.mapper";
 export {
   CREATABLE_BLOCK_TYPES,
   mapBlock,
@@ -85,7 +84,6 @@ export { createAttachmentApi, mapPageAttachment } from "./api/attachment.api";
 export type { PageAttachmentDtoApi } from "./api/attachment.api";
 export { createBlockApi } from "./api/block.api";
 export { createCommentApi } from "./api/comment.api";
-export { createHistoryApi } from "./api/history.api";
 export { createVersionApi } from "./api/version.api";
 export type { RestoredPageVersion, SeenBlockVersion } from "./api/version.api";
 export { createTemplateApi } from "./api/template.api";

@@ -132,11 +132,7 @@ export function createPageExtrasApi(
       );
       return { docs: dto?.docs ?? [] };
     },
-    /**
-     * The page's own grants (`Governance.ResourcePermissions.Get`, readable by
-     * an owner or manager of the page). Where the producer has no grants to
-     * show, the page-scoped read (gap `CTR-GAP-DOCS-PAGE-EXT`) is tried.
-     */
+    /** The page's own grants (`Governance.ResourcePermissions.Get`, readable by an owner or manager of the page). */
     async getPermissions(pageId: string): Promise<PagePermissionsDto> {
       const rows = await api
         .get<ResourcePermissionDto[] | null>(
@@ -144,10 +140,10 @@ export function createPageExtrasApi(
           QUIET,
         )
         .catch(() => null);
-      const granted = (rows ?? []).filter((row) => !row.isRevoked);
-      if (granted.length > 0) {
-        return {
-          members: granted.map((row) => ({
+      return {
+        members: (rows ?? [])
+          .filter((row) => !row.isRevoked)
+          .map((row) => ({
             id: row.id,
             kind:
               row.subjectType === "Team"
@@ -161,15 +157,7 @@ export function createPageExtrasApi(
             creator: false,
             level: FROM_LEVEL[row.level] ?? "view",
           })),
-        };
-      }
-      const dto = await api
-        .get<Partial<PagePermissionsDto> | null>(
-          `${endpoints.pages.detail(pageId)}/permissions`,
-          QUIET,
-        )
-        .catch(() => null);
-      return { members: dto?.members ?? [] };
+      };
     },
     /** Gives a workspace member a permission on the page (`Governance.ResourcePermissions.Grant`). */
     async grantPermission(

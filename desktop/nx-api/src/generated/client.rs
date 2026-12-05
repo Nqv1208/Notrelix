@@ -11306,6 +11306,11 @@ pub mod types {
         )]
         pub can_edit: ::std::option::Option<bool>,
         #[serde(
+            rename = "canRestore",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_restore: ::std::option::Option<bool>,
+        #[serde(
             rename = "coverImage",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
@@ -11336,6 +11341,11 @@ pub mod types {
         pub space_id: ::std::option::Option<::uuid::Uuid>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub title: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "trashedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub trashed_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
         #[serde(
             rename = "updatedAt",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -11371,35 +11381,6 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesDocumentsDtOsPageFromTemplateDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesDocumentsDtOsPageFromTemplateDto {
-            Default::default()
-        }
-    }
-    ///`NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
-    #[serde(deny_unknown_fields)]
-    pub struct NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub action: ::std::option::Option<::std::string::String>,
-        #[serde(
-            rename = "actorId",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub actor_id: ::std::option::Option<::uuid::Uuid>,
-        #[serde(
-            rename = "createdAt",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub id: ::std::option::Option<::uuid::Uuid>,
-        #[serde(
-            rename = "resourceTitle",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub resource_title: ::std::option::Option<::std::string::String>,
-    }
-    impl NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-        pub fn builder() -> builder::NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
             Default::default()
         }
     }
@@ -68054,6 +68035,10 @@ pub mod types {
                 ::std::option::Option<bool>,
                 ::std::string::String,
             >,
+            can_restore: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             cover_image: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -68086,6 +68071,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            trashed_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
             updated_at: ::std::result::Result<
                 ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
                 ::std::string::String,
@@ -68104,6 +68093,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     can_edit: Ok(Default::default()),
+                    can_restore: Ok(Default::default()),
                     cover_image: Ok(Default::default()),
                     created_at: Ok(Default::default()),
                     icon: Ok(Default::default()),
@@ -68112,6 +68102,7 @@ pub mod types {
                     parent_title: Ok(Default::default()),
                     space_id: Ok(Default::default()),
                     title: Ok(Default::default()),
+                    trashed_at: Ok(Default::default()),
                     updated_at: Ok(Default::default()),
                     version: Ok(Default::default()),
                     workspace_id: Ok(Default::default()),
@@ -68128,6 +68119,18 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for can_edit: {e}")
+                    });
+                self
+            }
+            pub fn can_restore<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_restore = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_restore: {e}")
                     });
                 self
             }
@@ -68227,6 +68230,20 @@ pub mod types {
                     });
                 self
             }
+            pub fn trashed_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.trashed_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for trashed_at: {e}")
+                    });
+                self
+            }
             pub fn updated_at<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<
@@ -68274,6 +68291,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     can_edit: value.can_edit?,
+                    can_restore: value.can_restore?,
                     cover_image: value.cover_image?,
                     created_at: value.created_at?,
                     icon: value.icon?,
@@ -68282,6 +68300,7 @@ pub mod types {
                     parent_title: value.parent_title?,
                     space_id: value.space_id?,
                     title: value.title?,
+                    trashed_at: value.trashed_at?,
                     updated_at: value.updated_at?,
                     version: value.version?,
                     workspace_id: value.workspace_id?,
@@ -68295,6 +68314,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     can_edit: Ok(value.can_edit),
+                    can_restore: Ok(value.can_restore),
                     cover_image: Ok(value.cover_image),
                     created_at: Ok(value.created_at),
                     icon: Ok(value.icon),
@@ -68303,6 +68323,7 @@ pub mod types {
                     parent_title: Ok(value.parent_title),
                     space_id: Ok(value.space_id),
                     title: Ok(value.title),
+                    trashed_at: Ok(value.trashed_at),
                     updated_at: Ok(value.updated_at),
                     version: Ok(value.version),
                     workspace_id: Ok(value.workspace_id),
@@ -68379,136 +68400,6 @@ pub mod types {
                 Self {
                     dropped_block_count: Ok(value.dropped_block_count),
                     page_id: Ok(value.page_id),
-                }
-            }
-        }
-        #[derive(Clone, Debug)]
-        pub struct NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-            action: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-            actor_id: ::std::result::Result<
-                ::std::option::Option<::uuid::Uuid>,
-                ::std::string::String,
-            >,
-            created_at: ::std::result::Result<
-                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
-                ::std::string::String,
-            >,
-            id: ::std::result::Result<
-                ::std::option::Option<::uuid::Uuid>,
-                ::std::string::String,
-            >,
-            resource_title: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-        }
-        impl ::std::default::Default
-        for NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-            fn default() -> Self {
-                Self {
-                    action: Ok(Default::default()),
-                    actor_id: Ok(Default::default()),
-                    created_at: Ok(Default::default()),
-                    id: Ok(Default::default()),
-                    resource_title: Ok(Default::default()),
-                }
-            }
-        }
-        impl NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-            pub fn action<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.action = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for action: {e}")
-                    });
-                self
-            }
-            pub fn actor_id<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.actor_id = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for actor_id: {e}")
-                    });
-                self
-            }
-            pub fn created_at<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<
-                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
-                >,
-                T::Error: ::std::fmt::Display,
-            {
-                self.created_at = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for created_at: {e}")
-                    });
-                self
-            }
-            pub fn id<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.id = value
-                    .try_into()
-                    .map_err(|e| format!("error converting supplied value for id: {e}"));
-                self
-            }
-            pub fn resource_title<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.resource_title = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!(
-                            "error converting supplied value for resource_title: {e}"
-                        )
-                    });
-                self
-            }
-        }
-        impl ::std::convert::TryFrom<
-            NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto,
-        > for super::NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-            type Error = super::error::ConversionError;
-            fn try_from(
-                value: NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto,
-            ) -> ::std::result::Result<Self, super::error::ConversionError> {
-                Ok(Self {
-                    action: value.action?,
-                    actor_id: value.actor_id?,
-                    created_at: value.created_at?,
-                    id: value.id?,
-                    resource_title: value.resource_title?,
-                })
-            }
-        }
-        impl ::std::convert::From<
-            super::NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto,
-        > for NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-            fn from(
-                value: super::NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto,
-            ) -> Self {
-                Self {
-                    action: Ok(value.action),
-                    actor_id: Ok(value.actor_id),
-                    created_at: Ok(value.created_at),
-                    id: Ok(value.id),
-                    resource_title: Ok(value.resource_title),
                 }
             }
         }
@@ -107098,21 +106989,6 @@ let response = client.collaboration_watchers_unfollow_page()
     ) -> builder::CollaborationWatchersUnfollowPage<'_> {
         builder::CollaborationWatchersUnfollowPage::new(self)
     }
-    /**Get page history
-
-Sends a `GET` request to `/api/v1/pages/{pageId}/history`
-
-```ignore
-let response = client.documents_pages_get_page_history()
-    .page_id(page_id)
-    .send()
-    .await;
-```*/
-    pub fn documents_pages_get_page_history(
-        &self,
-    ) -> builder::DocumentsPagesGetPageHistory<'_> {
-        builder::DocumentsPagesGetPageHistory::new(self)
-    }
     /**List the board items linked to a Documents page that the caller may open
 
 Items the caller cannot see, or that were deleted, are not named; they are counted in hiddenCount.
@@ -142257,80 +142133,6 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "collaboration_watchers_unfollow_page",
-            };
-            client.pre(&mut request, &info).await?;
-            let result = client.exec(request, &info).await;
-            client.post(&result, &info).await?;
-            let response = result?;
-            match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
-                _ => Err(Error::UnexpectedResponse(response)),
-            }
-        }
-    }
-    /**Builder for [`Client::documents_pages_get_page_history`]
-
-[`Client::documents_pages_get_page_history`]: super::Client::documents_pages_get_page_history*/
-    #[derive(Debug, Clone)]
-    pub struct DocumentsPagesGetPageHistory<'a> {
-        client: &'a super::Client,
-        page_id: Result<::uuid::Uuid, String>,
-    }
-    impl<'a> DocumentsPagesGetPageHistory<'a> {
-        pub fn new(client: &'a super::Client) -> Self {
-            Self {
-                client: client,
-                page_id: Err("page_id was not initialized".to_string()),
-            }
-        }
-        pub fn page_id<V>(mut self, value: V) -> Self
-        where
-            V: std::convert::TryInto<::uuid::Uuid>,
-        {
-            self.page_id = value
-                .try_into()
-                .map_err(|_| {
-                    "conversion to `:: uuid :: Uuid` for page_id failed".to_string()
-                });
-            self
-        }
-        ///Sends a `GET` request to `/api/v1/pages/{pageId}/history`
-        pub async fn send(
-            self,
-        ) -> Result<
-            ResponseValue<
-                ::std::vec::Vec<
-                    types::NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto,
-                >,
-            >,
-            Error<()>,
-        > {
-            let Self { client, page_id } = self;
-            let page_id = page_id.map_err(Error::InvalidRequest)?;
-            let url = format!(
-                "{}/api/v1/pages/{}/history", client.baseurl, encode_path(& page_id
-                .to_string()),
-            );
-            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-            header_map
-                .append(
-                    ::reqwest::header::HeaderName::from_static("api-version"),
-                    ::reqwest::header::HeaderValue::from_static(
-                        super::Client::api_version(),
-                    ),
-                );
-            #[allow(unused_mut)]
-            let mut request = client
-                .client
-                .get(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
-                .headers(header_map)
-                .build()?;
-            let info = OperationInfo {
-                operation_id: "documents_pages_get_page_history",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

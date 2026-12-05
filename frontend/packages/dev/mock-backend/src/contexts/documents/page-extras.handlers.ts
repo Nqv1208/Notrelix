@@ -4,7 +4,7 @@
  * "BE requirement from FE: Docs").
  *
  * Operations:
- *   docs.pages.permissions   GET  /pages/:pageId/permissions
+ *   docs.pages.permissions   GET  /resources/documents.page/:pageId/permissions
  *
  * Backlinks (`Documents.Pages.GetPageBacklinks`) are served by the pages
  * handlers' neighbour below: they follow the producer's contract.
@@ -22,7 +22,12 @@ import {
   INVOICE_PERMISSIONS,
 } from "../../state/mock-docs-invoice";
 
-const GAP = { kind: "gap", gapId: "CTR-GAP-DOCS-PAGE-EXT" } as const;
+const LEVEL_NAME = {
+  manage: "Manager",
+  edit: "Editor",
+  comment: "Commenter",
+  view: "Viewer",
+} as const;
 
 export const pageExtrasOperations = [
   // GET /pages/:pageId/mention-suggestions: who a page can mention (only people who see the page).
@@ -46,29 +51,50 @@ export const pageExtrasOperations = [
     },
   }),
 
-  defineMockOperation<{ pageId: string }, never, unknown>({
+  // `Governance.ResourcePermissions.Get` of a page: the grants the share dialog lists. The invoice page has the
+  // mockup's rows; any other page has its creator as Manager (the producer grants it on create).
+  defineMockOperation<
+    { resourceType: string; resourceId: string },
+    never,
+    unknown
+  >({
     id: "docs.pages.permissions",
-    contract: GAP,
+    contract: {
+      kind: "openapi",
+      operationId: "Governance.ResourcePermissions.Get",
+    } as any,
     method: "GET",
-    route: "/pages/:pageId/permissions",
+    route: "/resources/:resourceType/:resourceId/permissions",
     async handle({ params, store }) {
-      const page = store.getPage(params.pageId);
+      if (params.resourceType !== "documents.page") return notFound();
+      const page = store.getPage(params.resourceId);
       if (!page) return notFound("Page not found");
-      if (page.id !== INVOICE_DOC_ID) return ok({ members: [] });
-      return ok({
-        members: INVOICE_PERMISSIONS.map((entry) => ({
-          id: entry.id,
-          kind: entry.kind,
-          userId: entry.userId ?? null,
-          name: entry.userId
-            ? (store.getUser(entry.userId)?.name ?? entry.name ?? "")
-            : (entry.name ?? ""),
-          detail: entry.detail,
-          outside: entry.outside ?? false,
-          creator: entry.creator ?? false,
-          level: entry.level,
-        })),
-      });
+      if (page.id === INVOICE_DOC_ID)
+        return ok(
+          INVOICE_PERMISSIONS.map((entry) => ({
+            id: entry.id,
+            subjectType: entry.kind === "team" ? "Team" : "User",
+            subjectId: entry.userId ?? entry.id,
+            level: LEVEL_NAME[entry.level],
+            isRevoked: false,
+          })),
+        );
+      const creator = store
+        .getPageHistory(page.id)
+        .find((entry) => entry.action === "created_page");
+      return ok(
+        creator
+          ? [
+              {
+                id: `perm-${page.id}`,
+                subjectType: "User",
+                subjectId: creator.actorId,
+                level: "Manager",
+                isRevoked: false,
+              },
+            ]
+          : [],
+      );
     },
   }),
 

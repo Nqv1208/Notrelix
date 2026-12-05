@@ -13567,50 +13567,6 @@
         ]
       }
     },
-    "/api/v1/pages/{pageId}/history": {
-      "get": {
-        "tags": [
-          "Documents.Pages",
-          "Documents.Pages"
-        ],
-        "summary": "Get page history",
-        "operationId": "Documents.Pages.GetPageHistory",
-        "parameters": [
-          {
-            "name": "pageId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Notrelix.Application.Features.Documents.DTOs.PageHistoryDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          },
-          {
-            "Cookie": [ ]
-          }
-        ]
-      }
-    },
     "/api/v1/pages/{pageId}/activity": {
       "get": {
         "tags": [
@@ -48787,6 +48743,15 @@
           "canEdit": {
             "type": "boolean",
             "nullable": true
+          },
+          "trashedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "canRestore": {
+            "type": "boolean",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -48801,32 +48766,6 @@
           "droppedBlockCount": {
             "type": "integer",
             "format": "int32"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Notrelix.Application.Features.Documents.DTOs.PageHistoryDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "actorId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "action": {
-            "type": "string",
-            "nullable": true
-          },
-          "resourceTitle": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
           }
         },
         "additionalProperties": false

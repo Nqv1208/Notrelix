@@ -1,6 +1,6 @@
-import { Eye, Lock } from "lucide-react";
-import type { DocPageCopy } from "./doc-page.copy";
-import type { DocPageCallbacks } from "./doc-page-models";
+import { Eye, Lock, Trash2 } from "lucide-react";
+import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
+import type { DocPageCallbacks, DocTrashedView } from "./doc-page-models";
 
 export interface DocAccessNoticeSurfaceProps {
   readonly copy: DocPageCopy;
@@ -9,6 +9,8 @@ export interface DocAccessNoticeSurfaceProps {
     readonly text: string;
     readonly copied: boolean;
   };
+  /** The page is in the trash: the note and, for who may, Restore. */
+  readonly trashed?: DocTrashedView;
   /** The viewer reads the page but may not edit it. */
   readonly readOnly: boolean;
   readonly callbacks?: DocPageCallbacks;
@@ -25,6 +27,7 @@ const ACTION =
 export function DocAccessNoticeSurface({
   copy,
   accessLost,
+  trashed,
   readOnly,
   callbacks,
 }: DocAccessNoticeSurfaceProps) {
@@ -66,6 +69,35 @@ export function DocAccessNoticeSurface({
           >
             {accessLost.text}
           </blockquote>
+        ) : null}
+      </section>
+    );
+  }
+  if (trashed) {
+    return (
+      <section
+        role="status"
+        className="flex items-center gap-2 bg-warning-subtle px-5 py-2.5 text-compact text-warning-subtle-foreground"
+      >
+        <Trash2 aria-hidden="true" className="size-[14px] shrink-0" />
+        <span className="min-w-0 flex-1">
+          <b className="font-semibold">{n.trashedTitle}</b>{" "}
+          {fillDocCopy(n.trashedBody, { when: trashed.when })}
+          {trashed.failed ? (
+            <span role="alert" className="ml-1 font-semibold">
+              {n.restoreFailed}
+            </span>
+          ) : null}
+        </span>
+        {trashed.canRestore && callbacks?.onRestoreOpenPage ? (
+          <button
+            type="button"
+            className={ACTION}
+            disabled={trashed.busy}
+            onClick={callbacks.onRestoreOpenPage}
+          >
+            {n.restore}
+          </button>
         ) : null}
       </section>
     );

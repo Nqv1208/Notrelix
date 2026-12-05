@@ -31,7 +31,6 @@ Features/Documents/Pages/Commands/DeletePage/DeletePage.cs
 Features/Documents/Pages/Commands/UpdatePage/UpdatePage.cs
 Features/Documents/Pages/Queries/GetPage/GetPage.cs
 Features/Documents/Pages/Queries/GetPageBreadcrumb/GetPageBreadcrumb.cs
-Features/Documents/Pages/Queries/GetPageHistory/GetPageHistory.cs
 Features/Documents/Pages/Queries/GetPageTree/GetPageTree.cs
 Features/Documents/Pages/Queries/GetWorkspacePages/GetWorkspacePages.cs
 Features/Documents/Pages/Queries/SearchPages/SearchPages.cs

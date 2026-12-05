@@ -1,6 +1,6 @@
 import type { PageActivityEntryDtoApi } from "@notrelix/docs-state";
 import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
-import { dayMonth } from "./doc-page-mapping";
+import { dayMonth, editedAtLabel } from "./doc-page-mapping";
 import type { DocActivityEntry, DocActivityPanel } from "./doc-page-models";
 
 /** The phrase for a fact in the reader's language; an unknown type falls back to the server's English phrase. */
@@ -63,4 +63,30 @@ export function activityStatusOf(query: {
   if (query.hasData) return "ready";
   if (query.isError) return "error";
   return query.isLoading ? "loading" : "ready";
+}
+
+/**
+ * The header's "edited by / edited at": the newest entry of the page's activity feed, else the page's own
+ * `updatedAt` with no name (the feed is empty or failed).
+ */
+export function editedLineOf(
+  entries: readonly PageActivityEntryDtoApi[],
+  updatedAt: string,
+  copy: DocPageCopy,
+  now: Date,
+  nameOf: (actorId: string) => string,
+): { readonly by: string | null; readonly at: string | null } {
+  const newest = entries.reduce<PageActivityEntryDtoApi | undefined>(
+    (best, entry) => (!best || entry.createdAt > best.createdAt ? entry : best),
+    undefined,
+  );
+  if (newest)
+    return {
+      by: newest.actorName?.trim() || nameOf(newest.actorId),
+      at: editedAtLabel(copy, newest.createdAt, now),
+    };
+  return {
+    by: null,
+    at: updatedAt ? editedAtLabel(copy, updatedAt, now) : null,
+  };
 }

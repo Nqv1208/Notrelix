@@ -390,6 +390,16 @@ export interface DocConvertView {
   readonly failedStep?: "item" | "link" | "line" | null;
 }
 
+/** The open page is in the trash: readable, never editable (UC-DCT-I06). */
+export interface DocTrashedView {
+  /** When it went to the trash, worded for the reader. */
+  readonly when: string;
+  /** The viewer may take it out of the trash (ArchivePage); anyone else only reads the note. */
+  readonly canRestore: boolean;
+  readonly busy: boolean;
+  readonly failed: boolean;
+}
+
 /** What the history dialogs show while a write runs or after it failed. */
 export interface DocHistoryActionView {
   /** The compared version can be restored (the viewer may edit). */
@@ -612,6 +622,8 @@ export interface DocPageCallbacks {
   readonly onLoadMoreTrash?: () => void;
   readonly onRetryTrash?: () => void;
   readonly onRestorePage?: (pageId: string) => void;
+  /** Takes the open (trashed) page out of the trash, from the notice above it. */
+  readonly onRestoreOpenPage?: () => void;
   readonly onDeletePage?: (pageId: string) => void;
   readonly onOpenPagePicker?: (blockId: string) => void;
   readonly onPickPage?: (blockId: string, pageId: string) => void;

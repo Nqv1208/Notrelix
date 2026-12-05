@@ -27,6 +27,7 @@ import type {
   DocPickerPageView,
   DocMovePageView,
   DocTrashConfirmView,
+  DocTrashedView,
   DocTrashView,
   DocHeaderView,
   DocExportView,
@@ -158,6 +159,8 @@ export interface DocPageScreenSurfaceProps {
   readonly copiedRecoveryId?: string | null;
   /** The right to edit was lost while the page was open (see `DocAccessNoticeSurface`). */
   readonly accessLost?: { readonly text: string; readonly copied: boolean };
+  /** The page is in the trash (see `DocAccessNoticeSurface`). */
+  readonly trashed?: DocTrashedView;
   readonly versions?: DocVersionsState;
   /** The history dialogs' write state (save version, restore). */
   readonly history?: DocHistoryActionView;
@@ -303,6 +306,7 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
     recoveries,
     copiedRecoveryId,
     accessLost,
+    trashed,
     versions,
     history,
     templateAction,
@@ -424,6 +428,7 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
           <DocAccessNoticeSurface
             copy={copy}
             accessLost={accessLost}
+            trashed={trashed}
             readOnly={readOnly}
             callbacks={callbacks}
           />

@@ -256,18 +256,10 @@ test.describe("Document page (owner)", () => {
     await expect(dialog).toContainText("Trang trong Không gian Kế toán");
     await expect(dialog).toContainText("Theo Không gian Kế toán");
     await expect(dialog).toContainText("Quyền riêng trên trang này · 4");
-    for (const name of [
-      "Đỗ Khánh Linh",
-      "Nguyễn Thu Hà",
-      "Nhóm Kỹ sư ERP",
-      "Lâm Gia Bảo",
-    ]) {
+    // The grants come as ids and levels; names are the workspace's own (the wire carries no detail line).
+    for (const name of ["Đỗ Khánh Linh", "Nguyễn Thu Hà"]) {
       await expect(dialog.getByText(name)).toBeVisible();
     }
-    await expect(dialog.getByText("Ngoài công ty")).toBeVisible();
-    await expect(
-      dialog.getByText("Người tạo trang · Quản trị Phòng Kế toán"),
-    ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });

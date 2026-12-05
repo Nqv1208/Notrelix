@@ -2719,23 +2719,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pages/{pageId}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get page history */
-        get: operations["Documents.Pages.GetPageHistory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/pages/{pageId}/activity": {
         parameters: {
             query?: never;
@@ -11636,22 +11619,15 @@ export interface components {
             spaceId?: string | null;
             parentTitle?: string | null;
             canEdit?: boolean | null;
+            /** Format: date-time */
+            trashedAt?: string | null;
+            canRestore?: boolean | null;
         };
         "Notrelix.Application.Features.Documents.DTOs.PageFromTemplateDto": {
             /** Format: uuid */
             pageId?: string;
             /** Format: int32 */
             droppedBlockCount?: number;
-        };
-        "Notrelix.Application.Features.Documents.DTOs.PageHistoryDto": {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            actorId?: string;
-            action?: string | null;
-            resourceTitle?: string | null;
-            /** Format: date-time */
-            createdAt?: string;
         };
         "Notrelix.Application.Features.Documents.DTOs.PageTemplateDto": {
             /** Format: uuid */
@@ -21903,28 +21879,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Documents.DTOs.PageBreadcrumbDto"][];
-                };
-            };
-        };
-    };
-    "Documents.Pages.GetPageHistory": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Notrelix.Application.Features.Documents.DTOs.PageHistoryDto"][];
                 };
             };
         };
