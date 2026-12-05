@@ -15,18 +15,25 @@ namespace Notrelix.Application.Features.Collaboration.Preferences.Commands.Updat
 /// has no row before its first change, which the pipeline's tracked-aggregate version binding cannot
 /// express, so the handler compares the version itself and the aggregate's concurrency token closes the
 /// race at the database (the same shape as account preferences). <see cref="QuietHours"/>, when given, replaces the daily quiet hours
-/// in the same change.
+/// in the same change. <see cref="Pause"/>, when given, sets or clears the pause (email held until a time).
 /// </summary>
 public record UpdateNotificationPreferencesCommand(
     long ExpectedVersion,
     IReadOnlyList<NotificationPreferenceRowChange> Rows,
-    NotificationQuietHoursChange? QuietHours = null)
+    NotificationQuietHoursChange? QuietHours = null,
+    NotificationPauseChange? Pause = null)
     : ICommand<Result<NotificationPreferencesDto>>, IWriteRequest, IAuthenticatedRequest, IGlobalRequest;
 
 /// <summary>The daily quiet hours a save sets: times in the caller's profile time zone, days <c>weekdays</c> or <c>every-day</c>.</summary>
 public sealed record NotificationQuietHoursChange(bool Enabled, TimeOnly From, TimeOnly To, string Days)
 {
     internal NotificationQuietHours ToDomain() => new(Enabled, From, To, Days);
+}
+
+/// <summary>The pause a save sets: email is held until <paramref name="Until"/>, a future time within 90 days; null clears it.</summary>
+public sealed record NotificationPauseChange(DateTimeOffset? Until)
+{
+    internal NotificationPause ToDomain() => new(Until);
 }
 
 public sealed class UpdateNotificationPreferencesCommandValidator : AbstractValidator<UpdateNotificationPreferencesCommand>
@@ -40,8 +47,8 @@ public sealed class UpdateNotificationPreferencesCommandValidator : AbstractVali
             .WithMessage("ExpectedVersion must be the version from the last read (0 when nothing was saved).");
         RuleFor(x => x.Rows)
             .NotNull()
-            .Must((command, rows) => rows is { Count: <= MaxRows } && (rows.Count > 0 || command.QuietHours is not null))
-            .WithMessage($"Provide between 1 and {MaxRows} rows, or quiet hours.");
+            .Must((command, rows) => rows is { Count: <= MaxRows } && (rows.Count > 0 || command.QuietHours is not null || command.Pause is not null))
+            .WithMessage($"Provide between 1 and {MaxRows} rows, quiet hours or a pause.");
         RuleForEach(x => x.Rows).ChildRules(row =>
             row.RuleFor(r => r.Type).NotEmpty().MaximumLength(64));
     }
@@ -80,16 +87,16 @@ public class UpdateNotificationPreferencesCommandHandler : IRequestHandler<Updat
 
         if (set is null)
         {
-            set = NotificationPreferenceSet.Create(userId, changes, now, request.QuietHours?.ToDomain());
+            set = NotificationPreferenceSet.Create(userId, changes, now, request.QuietHours?.ToDomain(), request.Pause?.ToDomain());
             if (set is not null)
                 _context.NotificationPreferenceSets.Add(set);
         }
         else
         {
-            set.Apply(changes, now, request.QuietHours?.ToDomain());
+            set.Apply(changes, now, request.QuietHours?.ToDomain(), request.Pause?.ToDomain());
         }
 
-        return Result<NotificationPreferencesDto>.Success(NotificationPreferencesDto.From(set));
+        return Result<NotificationPreferencesDto>.Success(NotificationPreferencesDto.From(set, now));
     }
 
     private static IEnumerable<NotificationPreferenceChange> Cells(NotificationPreferenceRowChange row)

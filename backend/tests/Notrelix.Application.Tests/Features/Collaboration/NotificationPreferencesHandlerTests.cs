@@ -30,7 +30,7 @@ public sealed class NotificationPreferencesHandlerTests
         _request.Tenant.SetWorkspace(AccountId, WorkspaceId, UserId);
     }
 
-    private GetNotificationPreferencesQueryHandler Reader() => new(_db.Object, _request);
+    private GetNotificationPreferencesQueryHandler Reader() => new(_db.Object, _request, FakeDateTimeProvider.WithFixedTime(Now));
 
     private UpdateNotificationPreferencesCommandHandler Writer() =>
         new(_db.Object, _request, FakeDateTimeProvider.WithFixedTime(Now));
@@ -150,5 +150,43 @@ public sealed class NotificationPreferencesHandlerTests
         validator.Validate(new UpdateNotificationPreferencesCommand(0, Array.Empty<NotificationPreferenceRowChange>())).IsValid.Should().BeFalse();
         validator.Validate(new UpdateNotificationPreferencesCommand(-1, [R("mention", true, null)])).IsValid.Should().BeFalse();
         validator.Validate(new UpdateNotificationPreferencesCommand(0, [R("mention", true, null)])).IsValid.Should().BeTrue();
+    }
+    [Fact]
+    public async Task Update_APause_IsSetReadBackAndCleared_UCCOLG13()
+    {
+        var until = Now.AddHours(8);
+        var set = (await Writer().Handle(new UpdateNotificationPreferencesCommand(0, [], null, new NotificationPauseChange(until)), CancellationToken.None)).Data!;
+        set.Version.Should().Be(1);
+        set.PausedUntil.Should().Be(until);
+        (await Reader().Handle(new GetNotificationPreferencesQuery(), CancellationToken.None)).Data!.PausedUntil.Should().Be(until);
+
+        var same = (await Writer().Handle(new UpdateNotificationPreferencesCommand(1, [], null, new NotificationPauseChange(until)), CancellationToken.None)).Data!;
+        same.Version.Should().Be(1, "the same pause is a no-op");
+
+        var cleared = (await Writer().Handle(new UpdateNotificationPreferencesCommand(1, [], null, new NotificationPauseChange(null)), CancellationToken.None)).Data!;
+        cleared.PausedUntil.Should().BeNull();
+        cleared.Version.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(91 * 24)]
+    public async Task Update_APauseThatIsPastOrBeyondNinetyDays_IsRefused_UCCOLG13(int hours)
+    {
+        var act = () => Writer().Handle(
+            new UpdateNotificationPreferencesCommand(0, [], null, new NotificationPauseChange(Now.AddHours(hours))), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>())
+            .Which.RuleCode.Should().Be(Notrelix.Domain.Collaboration.CollaborationRuleCodes.Collaboration_NotificationPreference_InvalidPause);
+        _rows.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Get_AnExpiredPause_ReadsAsNoPause_UCCOLG13()
+    {
+        _rows.Add(NotificationPreferenceSet.Create(UserId, [], Now.AddDays(-3), pause: new NotificationPause(Now.AddDays(-2).AddHours(1)))!);
+        var dto = (await Reader().Handle(new GetNotificationPreferencesQuery(), CancellationToken.None)).Data!;
+        dto.PausedUntil.Should().BeNull();
     }
 }

@@ -11736,7 +11736,7 @@
           "Collaboration.Preferences"
         ],
         "summary": "Change the caller's notification preferences (every workspace)",
-        "description": "Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.",
+        "description": "Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day) and pause, when given, sets email held until a future time within 90 days, or clears it with a null until (UC-COL-G13). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.",
         "operationId": "Collaboration.Preferences.UpdateNotificationPreferences",
         "requestBody": {
           "content": {
@@ -41625,6 +41625,17 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationPauseRequest": {
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationPreferenceRowRequest": {
         "type": "object",
         "properties": {
@@ -41682,6 +41693,9 @@
           },
           "quietHours": {
             "$ref": "#/components/schemas/Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationQuietHoursRequest"
+          },
+          "pause": {
+            "$ref": "#/components/schemas/Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationPauseRequest"
           }
         },
         "additionalProperties": false
@@ -48480,6 +48494,11 @@
           },
           "quietHours": {
             "$ref": "#/components/schemas/Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationQuietHoursDto"
+          },
+          "pausedUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false

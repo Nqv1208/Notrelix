@@ -33,6 +33,7 @@ export function notificationValuesFixture(
       digest: choice(false, false),
     },
     quietHours: { enabled: true, from: "21:00", to: "07:00", days: "weekdays" },
+    pausedUntil: null,
     ...overrides,
   };
 }
@@ -91,6 +92,15 @@ export function notificationsSaveErrorScenario(
   locale: "en" | "vi" = "en",
 ): NotificationsScenario {
   return { ...notificationsDefaultScenario(locale), save: { state: "error" } };
+}
+
+export function notificationsConflictScenario(
+  locale: "en" | "vi" = "en",
+): NotificationsScenario {
+  return {
+    ...notificationsDefaultScenario(locale),
+    save: { state: "conflict" },
+  };
 }
 
 /** Every channel off for one event, a long Vietnamese name. */

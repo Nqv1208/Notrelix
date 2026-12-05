@@ -222,7 +222,8 @@ export const en = {
   loadMore: "Load older notifications",
   loadingMore: "Loading…",
   toasts: {
-    allRead: "All notifications are marked as read.",
+    allReadCount: "Marked {{count}} notifications as read.",
+    allReadNone: "There was nothing unread.",
     markFailed: "The notification couldn't be marked as read.",
   },
 };
@@ -446,7 +447,8 @@ export const vi: WorkspaceInboxCopy = {
   loadMore: "Tải thông báo cũ hơn",
   loadingMore: "Đang tải…",
   toasts: {
-    allRead: "Đã đánh dấu đã đọc mọi thông báo.",
+    allReadCount: "Đã đánh dấu đã đọc {{count}} thông báo.",
+    allReadNone: "Không có thông báo nào chưa đọc.",
     markFailed: "Không đánh dấu đã đọc được thông báo.",
   },
 };

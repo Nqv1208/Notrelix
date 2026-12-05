@@ -647,8 +647,7 @@ export const workFeedOperations = [
     route: "/workspaces/:workspaceId/inbox/read-all",
     async handle({ params, store }) {
       if (!store.isCurrentMemberOf(params.workspaceId)) return notFound();
-      markAllInboxRead(store);
-      return ok({ marked: 0 });
+      return ok({ marked: markAllInboxRead(store) });
     },
   }),
 ];

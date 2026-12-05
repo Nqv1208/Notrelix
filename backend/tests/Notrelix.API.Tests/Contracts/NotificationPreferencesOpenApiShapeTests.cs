@@ -63,6 +63,14 @@ public class NotificationPreferencesOpenApiShapeTests
         }
     }
 
+    [Fact]
+    public void APause_IsReadAsPausedUntil_AndSetWithPauseUntil_UCCOLG13()
+    {
+        Schema(".NotificationPreferencesDto").GetProperty("properties").TryGetProperty("pausedUntil", out _).Should().BeTrue();
+        Schema(".UpdateNotificationPreferencesRequest").GetProperty("properties").TryGetProperty("pause", out _).Should().BeTrue();
+        Schema(".NotificationPauseRequest").GetProperty("properties").TryGetProperty("until", out _).Should().BeTrue();
+    }
+
     private static JsonElement Schema(string suffix) =>
         Document.GetProperty("components").GetProperty("schemas").EnumerateObject()
             .Single(s => s.Name.EndsWith(suffix, StringComparison.Ordinal) && s.Name.Contains("Preferences", StringComparison.Ordinal)).Value;

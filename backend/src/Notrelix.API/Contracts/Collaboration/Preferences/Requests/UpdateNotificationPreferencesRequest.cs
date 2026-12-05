@@ -11,8 +11,13 @@ public record NotificationPreferenceRowRequest(string Type, bool? InApp, bool? E
 /// <param name="Days">"weekdays" or "every-day": the days a window starts on; required.</param>
 public record NotificationQuietHoursRequest(bool? Enabled, string? From, string? To, string? Days);
 
+/// <param name="Until">When the pause ends, an ISO 8601 instant in the future and within 90 days; null clears the pause.</param>
+public record NotificationPauseRequest(DateTimeOffset? Until);
+
 /// <param name="ExpectedVersion">The <c>version</c> of the last read (0 when nothing was saved); required.</param>
-/// <param name="Rows">The types to change, each with the channels to set; at least one row unless quiet hours are given.</param>
+/// <param name="Rows">The types to change, each with the channels to set; at least one row unless quiet hours or a pause are given.</param>
 /// <param name="QuietHours">The daily quiet hours to set; omitted keeps them.</param>
+/// <param name="Pause">The pause to set (a null until clears it); omitted keeps it.</param>
 public record UpdateNotificationPreferencesRequest(
-    long? ExpectedVersion, IReadOnlyList<NotificationPreferenceRowRequest>? Rows, NotificationQuietHoursRequest? QuietHours = null);
+    long? ExpectedVersion, IReadOnlyList<NotificationPreferenceRowRequest>? Rows, NotificationQuietHoursRequest? QuietHours = null,
+    NotificationPauseRequest? Pause = null);

@@ -32,11 +32,17 @@ const CHANNELS = ["inApp", "email"] as const;
 /** The wire shape `NotificationPreferencesDto`: rows in the order a client shows them. */
 function preferencesBody(
   set: ReturnType<MockStore["accountPages"]["notificationsOf"]>,
+  nowMs: number,
 ) {
   return {
     version: set.version,
     rows: NOTIFICATION_EVENTS.map((type) => ({ type, ...set.rows[type] })),
     quietHours: { ...set.quietHours },
+    // A pause that is over reads as none, as the producer does.
+    pausedUntil:
+      set.pausedUntil && Date.parse(set.pausedUntil) > nowMs
+        ? set.pausedUntil
+        : null,
   };
 }
 
@@ -101,6 +107,7 @@ export const notificationsOperations = [
       return ok(
         preferencesBody(
           store.accountPages.notificationsOf(store.getCurrentUser().id),
+          store.getClock().now().getTime(),
         ),
       );
     },
@@ -119,6 +126,7 @@ export const notificationsOperations = [
         to?: string;
         days?: string;
       };
+      pause?: { until?: string | null };
     }
   >({
     id: "notifications.preferences.update",
@@ -148,8 +156,16 @@ export const notificationsOperations = [
         errors.quietHours = [
           "Quiet hours start and end on a quarter hour, are not the same time, and apply on weekdays or every-day.",
         ];
-      if (rows.length === 0 && !quiet)
-        errors.rows = ["Provide at least one row, or quiet hours."];
+      const pause = body?.pause;
+      const pauseUntil = pause?.until ?? null;
+      // The producer also caps a pause at 90 days; the mock world's clock is fixed, so only "in the future" is mirrored.
+      if (
+        pauseUntil !== null &&
+        !(Date.parse(pauseUntil) > store.getClock().now().getTime())
+      )
+        errors.pause = ["A pause ends in the future."];
+      if (rows.length === 0 && !quiet && !pause)
+        errors.rows = ["Provide at least one row, quiet hours or a pause."];
       if (typeof body?.expectedVersion !== "number")
         errors.expectedVersion = [
           "Quote the version the choices were read at.",
@@ -195,9 +211,13 @@ export const notificationsOperations = [
           changed = true;
         }
       }
+      if (pause && pauseUntil !== set.pausedUntil) {
+        set.pausedUntil = pauseUntil;
+        changed = true;
+      }
       // An unchanged save is a no-op that keeps the version.
       if (changed) set.version += 1;
-      return ok(preferencesBody(set));
+      return ok(preferencesBody(set, store.getClock().now().getTime()));
     },
   }),
 ];

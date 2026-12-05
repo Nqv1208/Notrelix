@@ -8,7 +8,10 @@ import {
   type AccountNotificationValues,
   type AccountSaveStatus,
 } from "@notrelix/features-account";
-import { createUseNotificationPreferences } from "@notrelix/features-notifications";
+import {
+  createUseNotificationPreferences,
+  isVersionConflict,
+} from "@notrelix/features-notifications";
 import { useAppRuntime } from "@notrelix/runtime-web";
 
 /**
@@ -87,9 +90,9 @@ export function AccountNotificationsPage() {
       try {
         await persist(values);
         setSave({ state: "saved" });
-      } catch {
-        // A stale version has already refetched the choices; the page says it failed.
-        setSave({ state: "error" });
+      } catch (error) {
+        // A stale version has already refetched the choices; the page says they changed elsewhere.
+        setSave({ state: isVersionConflict(error) ? "conflict" : "error" });
       }
     },
     [persist],

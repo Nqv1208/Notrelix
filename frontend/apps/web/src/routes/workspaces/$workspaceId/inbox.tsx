@@ -43,6 +43,7 @@ export function InboxPage() {
   const [listView, setListView] = useState<InboxListView>("inbox");
   const query = useWorkspaceInbox(workspaceId, listView);
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  const [markingAll, setMarkingAll] = useState(false);
   const departments = useDepartmentsById(workspaceId);
   const writes = useWorkFeedWrites(workspaceId);
   const state = useMemo<SectionState<readonly InboxItemView[]>>(() => {
@@ -261,11 +262,26 @@ export function InboxPage() {
       settingsHref={settingsHref}
       onOpenSettings={openSettings}
       onMarkRead={markRead}
-      onMarkAllRead={() =>
-        void writes.inbox
-          .readAll()
-          .then(() => toast.success(copy.toasts.allRead))
-          .catch(() => toast.error(copy.toasts.markFailed))
+      // Pending: the control is inert until the request answers, so a second click sends nothing.
+      onMarkAllRead={
+        markingAll
+          ? null
+          : () => {
+              setMarkingAll(true);
+              void writes.inbox
+                .readAll()
+                .then((marked) =>
+                  toast.success(
+                    marked > 0
+                      ? formatCopy(copy.toasts.allReadCount, {
+                          count: String(marked),
+                        })
+                      : copy.toasts.allReadNone,
+                  ),
+                )
+                .catch(() => toast.error(copy.toasts.markFailed))
+                .finally(() => setMarkingAll(false));
+            }
       }
       onRetry={() => void query.refetch()}
       loadMore={
