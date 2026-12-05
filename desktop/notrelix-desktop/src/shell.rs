@@ -198,7 +198,7 @@ impl Shell {
         }
     }
 
-    fn workspace_name(&self, id: Uuid, cx: &App) -> String {
+    pub fn workspace_name(&self, id: Uuid, cx: &App) -> String {
         self.rail_workspaces(cx)
             .into_iter()
             .find(|w| w.id == id)

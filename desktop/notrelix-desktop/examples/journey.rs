@@ -1,5 +1,6 @@
 //! Drives the real app code against a real backend, offscreen, one step per process so a "quit" is a real exit:
-//! `journey <step> [out.png]` with the step `signin`, `mfa`, `reopen`, `expire`, `drop` or `signout`. `mfa` signs in
+//! `journey <step> [out.png]` with the step `signin`, `mfa`, `reopen`, `expire`, `drop`, `signout`, `main` (load Main), `switch` (then switch workspace)
+//! or `approve` (approve the first waiting request and confirm it on the API). `mfa` signs in
 //! with a password and, on the second step, types `NX_CODE` (when set) the way the code field takes it.
 //!
 //! The steps run `AppRoot` with the real `Api`, the real Keychain vault (`NOTRELIX_VAULT=file` swaps in a temp file
@@ -14,13 +15,17 @@ use gpui_kit::{
 use notrelix_desktop::{
     app::{Account, AppRoot},
     config,
+    deps::Deps,
     sign_in::Step,
 };
 use nx_api::{
     Api, Runtime,
+    cache::QueryCache,
+    home::Decision,
     vault::{FileMarker, MemoryStore, SecretStore, Vault, VaultError},
 };
 use std::{path::PathBuf, sync::Arc, time::Duration};
+use uuid::Uuid;
 
 /// A file-backed slot, so a "quit and reopen" survives between processes without the Keychain.
 struct FileStore(PathBuf);
@@ -146,22 +151,37 @@ fn main() {
         current_headless_renderer,
     );
     cx.update(nx_ui::init);
-    cx.update(|cx| nx_ui::theme::set_dark(false, cx));
+    cx.update(QueryCache::install);
+    cx.update(|cx| nx_ui::theme::set_dark(std::env::var("NX_DARK").is_ok(), cx));
+    // The shell steps open the shell-sized window, nothing is read from or written to the app's own state file.
+    let shell_step = matches!(step.as_str(), "main" | "switch" | "approve");
+    let (width, height) = if shell_step {
+        (1440., 900.)
+    } else {
+        (960., 640.)
+    };
     let session_api = api.clone();
+    let api_for_check = api.clone();
     let (handle, root) = cx
         .update(|cx: &mut App| {
             gpui_kit::open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(Bounds {
                         origin: point(px(0.), px(0.)),
-                        size: size(px(960.), px(640.)),
+                        size: size(px(width), px(height)),
                     })),
                     focus: false,
                     show: false,
                     ..Default::default()
                 },
                 cx,
-                move |window, cx| cx.new(|cx| AppRoot::new(api, window, cx)),
+                move |window, cx| {
+                    let deps = Deps {
+                        state_dir: None,
+                        ..Deps::system()
+                    };
+                    cx.new(|cx| AppRoot::with_deps(api, deps, window, cx))
+                },
             )
         })
         .expect("window");
@@ -245,6 +265,110 @@ fn main() {
                 });
             }
         }
+        "main" | "switch" | "approve" => {
+            pump(&mut cx, account_ready);
+            let shell = root.read_with(&cx, |r, _| r.shell.clone()).expect("shell");
+            let loaded = |cx: &mut HeadlessAppContext| {
+                shell.read_with(cx, |s, cx| s.home().and_then(|h| h.read(cx).digest(cx)))
+            };
+            pump(&mut cx, |cx| loaded(cx).is_some());
+            let report = |label: &str, cx: &mut HeadlessAppContext| {
+                let (workspace, name) = shell.read_with(cx, |s, cx| {
+                    let id = s.workspace().expect("workspace");
+                    (id, s.workspace_name(id, cx))
+                });
+                let (overdue, today, approvals) = loaded(cx).expect("digest");
+                println!(
+                    "{label}: workspace={name} ({workspace}) overdue={overdue} today={today} approvals={}",
+                    approvals.len()
+                );
+                (workspace, approvals)
+            };
+            let (first, mut approvals) = report("main", &mut cx);
+            match step.as_str() {
+                "switch" => {
+                    let other = root
+                        .read_with(&cx, |r, _| match &r.account {
+                            Some(Account::Ready(scope)) => scope
+                                .workspaces
+                                .iter()
+                                .map(|w| w.id)
+                                .find(|id| *id != first),
+                            _ => None,
+                        })
+                        .expect("a second workspace");
+                    shell.update(&mut cx, |s, cx| s.switch_workspace(other, cx));
+                    pump(&mut cx, |cx| {
+                        shell.read_with(cx, |s, _| s.workspace()) == Some(other)
+                            && loaded(cx).is_some()
+                    });
+                    report("after switch", &mut cx);
+                }
+                "approve" => {
+                    // The first workspace with something waiting for an answer.
+                    let all: Vec<Uuid> = root.read_with(&cx, |r, _| match &r.account {
+                        Some(Account::Ready(scope)) => {
+                            scope.workspaces.iter().map(|w| w.id).collect()
+                        }
+                        _ => Vec::new(),
+                    });
+                    let mut current = first;
+                    for id in all {
+                        if !approvals.is_empty() {
+                            break;
+                        }
+                        shell.update(&mut cx, |s, cx| s.switch_workspace(id, cx));
+                        pump(&mut cx, |cx| {
+                            shell.read_with(cx, |s, _| s.workspace()) == Some(id)
+                                && loaded(cx).is_some()
+                        });
+                        (current, approvals) = report("looking", &mut cx);
+                    }
+                    let request = *approvals
+                        .first()
+                        .expect("an approval waiting for an answer");
+                    let before = runtime
+                        .handle()
+                        .block_on(api_for_check.home_feed(current))
+                        .expect("feed before");
+                    println!(
+                        "API before: approvals_pending={} request {request} listed={}",
+                        before.approvals_pending,
+                        before.replies.iter().any(|r| r.id == request)
+                    );
+                    let home = shell
+                        .read_with(&cx, |s, _| s.home().cloned())
+                        .expect("home view");
+                    home.update(&mut cx, |h, cx| h.decide(request, Decision::Approve, cx));
+                    // Optimistic: the card leaves the list before the server answers.
+                    let gone = loaded(&mut cx).is_some_and(|(_, _, a)| !a.contains(&request));
+                    println!("optimistic update removed the card at once: {gone}");
+                    // The mutation settles and refetches; wait for the API to agree.
+                    let mut after = None;
+                    for _ in 0..200 {
+                        cx.run_until_parked();
+                        let feed = runtime
+                            .handle()
+                            .block_on(api_for_check.home_feed(current))
+                            .expect("feed after");
+                        if !feed.replies.iter().any(|r| r.id == request) {
+                            after = Some(feed);
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_millis(100));
+                    }
+                    let after = after.expect("the API still lists the request after the decision");
+                    pump(&mut cx, |cx| {
+                        loaded(cx).is_some_and(|(_, _, a)| !a.contains(&request))
+                    });
+                    println!(
+                        "API after: approvals_pending={} request {request} listed=false; the card stays gone after the refetch",
+                        after.approvals_pending
+                    );
+                }
+                _ => {}
+            }
+        }
         "reopen" => pump(&mut cx, account_ready),
         "expire" => {
             pump(&mut cx, account_ready);
@@ -318,5 +442,10 @@ fn main() {
         let image = cx.capture_screenshot(handle).expect("screenshot");
         image.save(&path).expect("write");
         println!("screenshot={path}");
+    }
+    // `NX_HOLD=<seconds>` keeps the loaded shell alive so its memory can be read from outside.
+    if let Some(seconds) = std::env::var("NX_HOLD").ok().and_then(|s| s.parse().ok()) {
+        println!("holding pid={}", std::process::id());
+        std::thread::sleep(Duration::from_secs(seconds));
     }
 }

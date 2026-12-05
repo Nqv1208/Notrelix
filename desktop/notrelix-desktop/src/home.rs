@@ -142,6 +142,22 @@ impl HomeView {
         }
     }
 
+    /// What the cards show once My work and the feed have loaded: the overdue and today counts and the ids of the
+    /// approval requests waiting for an answer. The journey example reads it to report what the real backend gave.
+    pub fn digest(&self, cx: &App) -> Option<(usize, usize, Vec<Uuid>)> {
+        let agenda = self.agenda(cx)?;
+        let Phase::Ready { data: feed, .. } = self.feed.read(cx).phase() else {
+            return None;
+        };
+        let approvals = feed
+            .replies
+            .iter()
+            .filter(|r| r.kind == ReplyKind::Approval)
+            .map(|r| r.id)
+            .collect();
+        Some((agenda.overdue.len(), agenda.today.len(), approvals))
+    }
+
     /// The Hôm nay list's focus: Tab reaches it, and so can a test.
     pub fn list_focus_handle(&self) -> FocusHandle {
         self.list_focus.clone()
