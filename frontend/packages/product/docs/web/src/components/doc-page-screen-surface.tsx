@@ -448,6 +448,7 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
               shareOpen={shareOpen}
               canShare={share !== undefined}
               panelOpen={versions ? undefined : panelOpen}
+              commentCount={comments.filter((c) => !c.resolved).length}
               callbacks={callbacks}
             />
           </div>

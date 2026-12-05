@@ -23740,6 +23740,48 @@
         ]
       }
     },
+    "/api/v1/pages/{pageId}/linked-items": {
+      "get": {
+        "tags": [
+          "WorkManagement.BoardItems",
+          "WorkManagement.BoardItems"
+        ],
+        "summary": "List the board items linked to a Documents page that the caller may open",
+        "description": "Items the caller cannot see, or that were deleted, are not named; they are counted in hiddenCount.",
+        "operationId": "WorkManagement.BoardItems.ListPageLinkedItems",
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/board-items/{itemId}": {
       "get": {
         "tags": [
@@ -51272,6 +51314,41 @@
             "format": "int32"
           },
           "filteredCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "boardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemDto"
+            },
+            "nullable": true
+          },
+          "hiddenCount": {
             "type": "integer",
             "format": "int32"
           }

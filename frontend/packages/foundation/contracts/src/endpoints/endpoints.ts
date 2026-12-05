@@ -213,6 +213,8 @@ export const endpoints = {
     restore: (pageId: string) => `/pages/${pageId}/restore`,
     trash: (workspaceId: string) => `/workspaces/${workspaceId}/pages/trash`,
     backlinks: (pageId: string) => `/pages/${pageId}/backlinks`,
+    // WorkManagement.BoardItems.ListPageLinkedItems: the page's "Related work".
+    linkedItems: (pageId: string) => `/pages/${pageId}/linked-items`,
     // Documents.Versions.*: the page's history entries.
     versions: (pageId: string) => `/pages/${pageId}/versions`,
     version: (pageId: string, versionId: string) =>

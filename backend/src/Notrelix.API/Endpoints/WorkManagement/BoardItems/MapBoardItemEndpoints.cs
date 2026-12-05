@@ -23,6 +23,12 @@ public static class MapBoardItemEndpoints
         boardItems.MapListArchivedBoardItems();
         boardItems.MapResolveBoardItemKey();
 
+        // The "Related work" card of a page: Work Management owns the links, the page reads them.
+        app.MapGroup("/api/v1/pages/{pageId:guid}")
+            .WithTags("WorkManagement.BoardItems")
+            .WithOpenApi()
+            .MapListPageLinkedItems();
+
         var itemGroup = app
             .MapGroup("/api/v1/board-items/{itemId:guid}")
             .WithTags("WorkManagement.BoardItems")

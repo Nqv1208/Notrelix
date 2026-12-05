@@ -14214,6 +14214,52 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+        #[serde(
+            rename = "boardId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub board_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "itemId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub item_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "linkedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub linked_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    }
+    impl NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+        #[serde(
+            rename = "hiddenCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub hidden_count: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+            >,
+        >,
+    }
+    impl NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesResolveBoardItemKeyResolvedBoardItemKeyDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -80777,6 +80823,183 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            board_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            item_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            linked_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            fn default() -> Self {
+                Self {
+                    board_id: Ok(Default::default()),
+                    item_id: Ok(Default::default()),
+                    linked_at: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            pub fn board_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.board_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for board_id: {e}")
+                    });
+                self
+            }
+            pub fn item_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.item_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for item_id: {e}")
+                    });
+                self
+            }
+            pub fn linked_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.linked_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for linked_at: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+        >
+        for super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    board_id: value.board_id?,
+                    item_id: value.item_id?,
+                    linked_at: value.linked_at?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+        >
+        for NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+            ) -> Self {
+                Self {
+                    board_id: Ok(value.board_id),
+                    item_id: Ok(value.item_id),
+                    linked_at: Ok(value.linked_at),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            hidden_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            fn default() -> Self {
+                Self {
+                    hidden_count: Ok(Default::default()),
+                    items: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            pub fn hidden_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.hidden_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for hidden_count: {e}")
+                    });
+                self
+            }
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto,
+        >
+        for super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    hidden_count: value.hidden_count?,
+                    items: value.items?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto,
+        >
+        for NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto,
+            ) -> Self {
+                Self {
+                    hidden_count: Ok(value.hidden_count),
+                    items: Ok(value.items),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesResolveBoardItemKeyResolvedBoardItemKeyDto {
             board_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
@@ -106889,6 +107112,23 @@ let response = client.documents_pages_get_page_history()
         &self,
     ) -> builder::DocumentsPagesGetPageHistory<'_> {
         builder::DocumentsPagesGetPageHistory::new(self)
+    }
+    /**List the board items linked to a Documents page that the caller may open
+
+Items the caller cannot see, or that were deleted, are not named; they are counted in hiddenCount.
+
+Sends a `GET` request to `/api/v1/pages/{pageId}/linked-items`
+
+```ignore
+let response = client.work_management_board_items_list_page_linked_items()
+    .page_id(page_id)
+    .send()
+    .await;
+```*/
+    pub fn work_management_board_items_list_page_linked_items(
+        &self,
+    ) -> builder::WorkManagementBoardItemsListPageLinkedItems<'_> {
+        builder::WorkManagementBoardItemsListPageLinkedItems::new(self)
     }
     /**Suggest people to mention on a page
 
@@ -142091,6 +142331,78 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "documents_pages_get_page_history",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::work_management_board_items_list_page_linked_items`]
+
+[`Client::work_management_board_items_list_page_linked_items`]: super::Client::work_management_board_items_list_page_linked_items*/
+    #[derive(Debug, Clone)]
+    pub struct WorkManagementBoardItemsListPageLinkedItems<'a> {
+        client: &'a super::Client,
+        page_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> WorkManagementBoardItemsListPageLinkedItems<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                page_id: Err("page_id was not initialized".to_string()),
+            }
+        }
+        pub fn page_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.page_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for page_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/pages/{pageId}/linked-items`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, page_id } = self;
+            let page_id = page_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/pages/{}/linked-items", client.baseurl, encode_path(& page_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "work_management_board_items_list_page_linked_items",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

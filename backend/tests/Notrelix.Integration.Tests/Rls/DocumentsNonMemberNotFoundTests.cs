@@ -107,6 +107,7 @@ public sealed class DocumentsNonMemberNotFoundTests : IAsyncLifetime
         yield return ("breadcrumb", HttpMethod.Get, i => $"/api/v1/pages/{i.Page}/breadcrumb", null);
         yield return ("page history", HttpMethod.Get, i => $"/api/v1/pages/{i.Page}/history", null);
         yield return ("backlinks", HttpMethod.Get, i => $"/api/v1/pages/{i.Page}/backlinks", null);
+        yield return ("related work", HttpMethod.Get, i => $"/api/v1/pages/{i.Page}/linked-items", null);
         yield return ("move a page", HttpMethod.Post, i => $"/api/v1/pages/{i.Page}/move", i => "{\"parentId\":null,\"expectedVersion\":1}");
         yield return ("move a page to a space", HttpMethod.Post, i => $"/api/v1/pages/{i.Page}/move-to-space", i => "{\"spaceId\":null,\"expectedVersion\":1}");
         yield return ("list blocks", HttpMethod.Get, i => $"/api/v1/pages/{i.Page}/blocks", null);
@@ -188,6 +189,17 @@ public sealed class DocumentsNonMemberNotFoundTests : IAsyncLifetime
     [Fact]
     public async Task SameAccountOutsider_GetsTheSameRefusal_ForAnotherTenantAndMadeUpIds() =>
         await AssertSameRefusalAsync(_sameAccountOutsider, "a person of the same account outside the Workspace learns nothing about its pages, blocks, versions or templates");
+
+    [Fact]
+    public async Task PageReader_ReadsTheRelatedWorkOfThePage()
+    {
+        // The Work Management read of a page's links resolves on the production graph and asks ViewPage, not ViewBoard.
+        var (status, body) = await SendAsync(_a.User, HttpMethod.Get, $"/api/v1/pages/{_pageId}/linked-items", null);
+
+        status.Should().Be(HttpStatusCode.OK);
+        JsonNode.Parse(body)!["hiddenCount"]!.GetValue<int>().Should().Be(0);
+        JsonNode.Parse(body)!["items"]!.AsArray().Should().BeEmpty();
+    }
 
     [Fact]
     public async Task EveryDocumentsRoute_IsCoveredByThisTest()

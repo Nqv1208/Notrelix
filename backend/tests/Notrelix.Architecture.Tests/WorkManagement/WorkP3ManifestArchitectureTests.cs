@@ -48,6 +48,7 @@ public sealed class WorkP3ManifestArchitectureTests
     {
         "BoardItems.ListBoardItemLinksQuery",
         "BoardItems.ListBoardItemPageLinksQuery",
+        "BoardItems.ListPageLinkedItemsQuery",
         "BoardItems.LinkPageToBoardItemCommand",
         "BoardItems.UnlinkPageFromBoardItemCommand",
         // Platform realtime gateway (PF-09): authorizes a Board stream subscription with the

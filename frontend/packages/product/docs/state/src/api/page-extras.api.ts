@@ -7,6 +7,15 @@ import { readAllCursorPages } from "./read-all-pages";
  * reference block or a page mention), already filtered to what the caller may
  * see. The Space is masked when the caller cannot see it.
  */
+/** Board items Work Management linked to the page; the ones the reader may not see are only counted. */
+export interface PageLinkedItemsDto {
+  readonly items: readonly {
+    readonly itemId: string;
+    readonly boardId: string;
+  }[];
+  readonly hiddenCount: number;
+}
+
 export interface PageBacklinksDto {
   readonly docs: readonly {
     readonly id: string;
@@ -108,6 +117,14 @@ export function createPageExtrasApi(
   endpoints: PageApiEndpoints,
 ) {
   return {
+    async getLinkedItems(pageId: string): Promise<PageLinkedItemsDto> {
+      if (!endpoints.pages.linkedItems) return { items: [], hiddenCount: 0 };
+      const dto = await api.get<Partial<PageLinkedItemsDto> | null>(
+        endpoints.pages.linkedItems(pageId),
+        QUIET,
+      );
+      return { items: dto?.items ?? [], hiddenCount: dto?.hiddenCount ?? 0 };
+    },
     async getBacklinks(pageId: string): Promise<PageBacklinksDto> {
       const dto = await api.get<Partial<PageBacklinksDto> | null>(
         endpoints.pages.backlinks(pageId),
