@@ -1,4 +1,6 @@
+using Notrelix.Application.Common.Messaging;
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Common.Realtime;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.CreateComment;
 using Notrelix.Application.Features.Collaboration.RateLimits;
@@ -29,6 +31,7 @@ public class PageCommentReactionTests
     private readonly Mock<ICurrentUser> _user = new();
     private readonly Mock<IDateTimeProvider> _clock = new();
     private readonly Mock<IReactionWriteLock> _reactionLock = new();
+    private readonly Mock<IIntegrationEventCollector> _events = new();
 
     public PageCommentReactionTests()
     {
@@ -55,11 +58,11 @@ public class PageCommentReactionTests
             ResourceRef.Create(ResourceKind.Create("collaboration.comment"), comment.Id, _workspace), user, Emoji.Create(emoji), Now));
 
     private Task<Result> Add(Guid commentId, string emoji, ICollaborationRateLimiter? limits = null) =>
-        new AddPageCommentReactionCommandHandler(_context.Object, _request.Object, _clock.Object, _reactionLock.Object, limits)
+        new AddPageCommentReactionCommandHandler(_context.Object, _request.Object, _clock.Object, _reactionLock.Object, limits, _events.Object)
             .Handle(new AddPageCommentReactionCommand(_page, commentId, emoji), CancellationToken.None);
 
     private Task<Result> Remove(Guid commentId, string emoji) =>
-        new RemovePageCommentReactionCommandHandler(_context.Object, _user.Object, _clock.Object)
+        new RemovePageCommentReactionCommandHandler(_context.Object, _user.Object, _clock.Object, _events.Object)
             .Handle(new RemovePageCommentReactionCommand(_page, commentId, emoji), CancellationToken.None);
 
     [Fact]
@@ -86,6 +89,22 @@ public class PageCommentReactionTests
         (await Remove(comment.Id, "👀")).Succeeded.Should().BeTrue();
 
         _reactions.Should().ContainSingle().Which.UserId.Should().Be(_other);
+    }
+
+    [Fact]
+    public async Task A_change_of_reactions_tells_the_open_page_and_a_no_op_does_not()
+    {
+        var comment = OnPage();
+        Holds(comment, _me, "👍");
+
+        await Add(comment.Id, "👍");
+        await Remove(comment.Id, "👀");
+        _events.Verify(e => e.Add(It.IsAny<IIntegrationEvent>()), Times.Never, "a repeat and a missing reaction change nothing");
+
+        await Add(comment.Id, "🎉");
+        await Remove(comment.Id, "👍");
+        _events.Invocations.Select(i => i.Arguments[0]).Should().HaveCount(2)
+            .And.AllSatisfy(e => e.Should().BeOfType<RealtimeResourceChangedV1>().Which.Should().Match<RealtimeResourceChangedV1>(f => f.ResourceId == _page && f.ChangeKind == "page.changed"));
     }
 
     [Fact]

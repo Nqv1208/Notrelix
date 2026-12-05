@@ -453,6 +453,22 @@ describe("file block", () => {
         screen.getByRole("button", { name: "Xoá bao-cao.pdf khỏi trang" }),
       );
     });
+    // The row asks in place first; nothing is deleted until the member confirms.
+    expect(screen.getByText("Xoá bao-cao.pdf khỏi trang?")).toBeTruthy();
+    expect(editor.remove).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Giữ lại" }));
+    });
+    expect(screen.queryByText("Xoá bao-cao.pdf khỏi trang?")).toBeNull();
+    expect(editor.remove).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Xoá bao-cao.pdf khỏi trang" }),
+      );
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Xoá" }));
+    });
     expect(editor.remove).toHaveBeenCalledWith(REPORT);
   });
 

@@ -442,6 +442,8 @@ Watching is not automatically equivalent to recently opening a resource, Workspa
 
 If users auto-watch after assignment/comment/mention, the rule is explicit and explainable.
 
+The rule today (owner decision 78.1, Lead decision L31): creating an Item or being assigned to it follows it, and commenting on a page follows the page. Commenting on an Item, being mentioned and opening a resource never follow. The Item's follow toggle states the rule, and a person stops following at any time (section 51).
+
 # 51. Unwatch
 
 Unwatch stops watch-driven future attention.
