@@ -240,6 +240,79 @@ public sealed class ItemFollowerNotificationRuntimeChainIntegrationTests : IAsyn
             .Should().Be(1, "UC-COL-B17: a page commenter follows the page");
     }
 
+    [Fact]
+    public async Task AnApprovalRequestTellsTheApprover_AndTheDecisionTheRequester_OnceEvenWhenRedelivered()
+    {
+        var graph = await SeedAsync();
+        await using var provider = BuildProvider(graph);
+        var hosted = provider.GetServices<IHostedService>().ToArray();
+        foreach (var service in hosted) await service.StartAsync(CancellationToken.None);
+
+        try
+        {
+            var bus = provider.GetRequiredService<IIntegrationEventBus>();
+            var requestId = Guid.NewGuid();
+            var requested = new ApprovalRequestedIntegrationEvent(
+                Guid.NewGuid(), graph.AccountId, graph.WorkspaceId, requestId, "work-management.board-item", graph.ItemId,
+                graph.FollowerId, graph.AuthorId, "Launch plan", "Please look", Guid.NewGuid(), OccurredAt: DateTimeOffset.UtcNow);
+            await bus.PublishAsync(requested);
+            (await WaitForAsync(() => CountAsync(graph, NotificationTypes.ApprovalRequestedProducedType, graph.FollowerId), 1))
+                .Should().BeTrue("UC-COL-D06: the named approver is told they were asked");
+            await bus.PublishAsync(requested);
+
+            var decided = new ApprovalDecidedIntegrationEvent(
+                Guid.NewGuid(), graph.AccountId, graph.WorkspaceId, requestId, "work-management.board-item", graph.ItemId,
+                graph.AuthorId, graph.FollowerId, true, "Looks good", Guid.NewGuid(), OccurredAt: DateTimeOffset.UtcNow);
+            await bus.PublishAsync(decided);
+            (await WaitForAsync(() => CountAsync(graph, NotificationTypes.ApprovalApprovedProducedType, graph.AuthorId), 1))
+                .Should().BeTrue("the requester is told the decision");
+            await bus.PublishAsync(decided);
+            await Task.Delay(1500);
+        }
+        finally
+        {
+            foreach (var service in hosted.Reverse()) await service.StopAsync(CancellationToken.None);
+        }
+
+        (await CountAsync(graph, NotificationTypes.ApprovalRequestedProducedType, graph.FollowerId)).Should().Be(1, "a redelivery adds nothing");
+        (await CountAsync(graph, NotificationTypes.ApprovalRequestedProducedType, graph.AuthorId)).Should().Be(0, "the requester is not asked");
+        (await CountAsync(graph, NotificationTypes.ApprovalApprovedProducedType, graph.AuthorId)).Should().Be(1);
+        (await CountAsync(graph, NotificationTypes.ApprovalApprovedProducedType, graph.FollowerId)).Should().Be(0, "the decider is not told of their own decision");
+    }
+
+    [Fact]
+    public async Task ANudgeTellsEachAssignee_NeverTheSender_AndOnceWhenRedelivered()
+    {
+        var graph = await SeedAsync();
+        await using var provider = BuildProvider(graph);
+        var hosted = provider.GetServices<IHostedService>().ToArray();
+        foreach (var service in hosted) await service.StartAsync(CancellationToken.None);
+
+        try
+        {
+            var bus = provider.GetRequiredService<IIntegrationEventBus>();
+            var reminded = new BoardItemOwnersRemindedIntegrationEvent(
+                Guid.NewGuid(), graph.AccountId, graph.WorkspaceId, graph.ItemId, Guid.NewGuid(), graph.FollowerId,
+                [graph.AssigneeId, graph.FollowerId], Guid.NewGuid(), OccurredAt: DateTimeOffset.UtcNow);
+            await bus.PublishAsync(reminded);
+            (await WaitForAsync(() => CountAsync(graph, NotificationTypes.ItemReminderProducedType, graph.AssigneeId), 1))
+                .Should().BeTrue("UC-COL-D08: the assignee is told who waits on them");
+            await bus.PublishAsync(reminded);
+            await Task.Delay(1500);
+        }
+        finally
+        {
+            foreach (var service in hosted.Reverse()) await service.StopAsync(CancellationToken.None);
+        }
+
+        (await CountAsync(graph, NotificationTypes.ItemReminderProducedType, graph.AssigneeId)).Should().Be(1, "a redelivery adds nothing");
+        (await CountAsync(graph, NotificationTypes.ItemReminderProducedType, graph.FollowerId)).Should().Be(0, "the sender never hears their own nudge");
+        await using var probe = _db.CreateOwnerContext(SystemTenant());
+        (await probe.Set<NotificationItemRecord>().IgnoreQueryFilters()
+            .Where(n => n.WorkspaceId == graph.WorkspaceId && n.NotificationType == NotificationTypes.ItemReminderProducedType)
+            .Select(n => n.ActorUserId).SingleAsync()).Should().Be(graph.FollowerId, "the entry names the sender");
+    }
+
     private static async Task<Guid> CommentAsAsync(ServiceProvider provider, Guid userId, CreateCommentCommand command)
     {
         await using var scope = provider.CreateAsyncScope();

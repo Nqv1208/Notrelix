@@ -98,6 +98,8 @@ public sealed class CommentCreatedScopedTenantRuntimeChainIntegrationTests : IAs
             activity.Should().NotBeNull();
             activity!.TargetId.Should().Be(graph.ItemId);
             activity.TargetType.Should().Be("work-management.board-item");
+            activity.ResourceKind.Should().Be("work-management.board", "UC-COL-D03: the row names the Item's Board so the workspace feed shows it to readers of that Board");
+            activity.ResourceId.Should().Be(graph.BoardId);
 
             var dispatcherCompleted = await WaitForOutboxProcessedAsync(outbox.Id);
             dispatcherCompleted.Should().BeTrue();
@@ -295,7 +297,8 @@ public sealed class CommentCreatedScopedTenantRuntimeChainIntegrationTests : IAs
         Guid WorkspaceId,
         Guid AuthorId,
         Guid ItemId,
-        string Content);
+        string Content,
+        Guid BoardId);
 
     private async Task<CommentGraph> SeedBoardItemStackAsync()
     {
@@ -323,7 +326,7 @@ public sealed class CommentCreatedScopedTenantRuntimeChainIntegrationTests : IAs
         await AccessGrantSeed.WorkspaceMemberAsync(
             _db, accountId, workspace.Id, ownerId, Domain.Workspaces.Members.WorkspaceRole.Owner);
 
-        return new CommentGraph(accountId, workspace.Id, ownerId, item.Id, content);
+        return new CommentGraph(accountId, workspace.Id, ownerId, item.Id, content, board.Id);
     }
 
     private static async Task CreateCommentAsync(ServiceProvider provider, CommentGraph graph)

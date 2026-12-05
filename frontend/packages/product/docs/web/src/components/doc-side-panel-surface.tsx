@@ -885,7 +885,7 @@ export function DocSidePanelSurface({
         <div
           role="tablist"
           aria-label={p.tabs}
-          className="flex gap-0.5 border-b border-border px-3"
+          className="flex gap-0.5 border-b border-border px-3 max-sm:overflow-x-auto max-sm:pr-12"
         >
           {tabs.map((entry) => (
             <button
