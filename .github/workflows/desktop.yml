@@ -19,6 +19,10 @@ on:
       - "frontend/packages/product/work-management/web/scripts/**"
       - "frontend/packages/product/work-management/web/src/components/views/kanban/kanban-lane.copy.ts"
       - "frontend/packages/product/work-management/web/src/components/card-popup/copy/**"
+      - "frontend/packages/features/workspace/src/web/inbox/workspace-inbox.copy.ts"
+      - "frontend/packages/features/chat/src/web/components/chat.copy.ts"
+      - "frontend/packages/features/chat/src/rust/**"
+      - "frontend/packages/features/chat/scripts/**"
       - "frontend/packages/features/workspace/scripts/**"
       - ".github/workflows/desktop.yml"
   push:
@@ -36,6 +40,10 @@ on:
       - "frontend/packages/product/work-management/web/scripts/**"
       - "frontend/packages/product/work-management/web/src/components/views/kanban/kanban-lane.copy.ts"
       - "frontend/packages/product/work-management/web/src/components/card-popup/copy/**"
+      - "frontend/packages/features/workspace/src/web/inbox/workspace-inbox.copy.ts"
+      - "frontend/packages/features/chat/src/web/components/chat.copy.ts"
+      - "frontend/packages/features/chat/src/rust/**"
+      - "frontend/packages/features/chat/scripts/**"
       - "frontend/packages/features/workspace/scripts/**"
       - ".github/workflows/desktop.yml"
 
@@ -91,3 +99,11 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: frontend
         run: pnpm --filter @notrelix/work-management-web generate:rust-copy --check
+      - name: Inbox copy drift
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm --filter @notrelix/features-workspace generate:rust-copy:inbox --check
+      - name: Chat copy drift
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm --filter @notrelix/features-chat generate:rust-copy --check
