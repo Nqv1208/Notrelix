@@ -54,6 +54,10 @@ export const IDENTITY_ERROR = {
   ssoDomainMismatch: "identity.sso.domain-mismatch",
   ssoIdentityConflict: "identity.sso.identity-conflict",
   ssoNotProvisioned: "identity.sso.not-provisioned",
+  /** A native sign-in: the person pressed Huỷ on the Notrelix confirmation page. */
+  nativeCancelled: "identity.native.cancelled",
+  /** A native sign-in: the one-time code is wrong, used or expired. */
+  nativeCodeInvalid: "identity.native.code-invalid",
   /** A confirmation link that was valid and has run out (an unknown or used one answers no code). */
   emailVerificationExpired: "identity.email-verification.token-expired",
 } as const;

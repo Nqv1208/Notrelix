@@ -1,6 +1,7 @@
 import React from "react";
 import { act } from "react-test-renderer";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { authCopy } from "@notrelix/features-auth/copy";
 import { themes } from "@notrelix/ui-mobile";
 import { SIGN_IN_COPY as copy } from "../sign-in-copy";
 import { SignInScreen, type SignInScreenProps } from "../sign-in-screen";
@@ -70,7 +71,7 @@ describe("sign-in: email step (Login-Pro)", () => {
     expect(text).toContain(copy.subtitles.email);
     expect(text).toContain(copy.or);
     for (const label of [
-      copy.apple,
+      copy.github,
       copy.google,
       copy.microsoft,
       copy.sso,
@@ -80,6 +81,7 @@ describe("sign-in: email step (Login-Pro)", () => {
     ]) {
       expect(byLabel(root, label), label).toHaveLength(1);
     }
+    expect(allText(root)).not.toContain("Apple");
     expect(input(root, copy.email).props.keyboardType).toBe("email-address");
     expect(input(root, copy.email).props.placeholder).toBe(
       copy.emailPlaceholder,
@@ -96,27 +98,28 @@ describe("sign-in: email step (Login-Pro)", () => {
     expect(styleOf(google).minHeight).toBe(48);
     expect(styleOf(google).borderColor).toBe(themes.lam.colors.lineStrong);
     expect(styleOf(google).backgroundColor).toBe(themes.lam.colors.panel);
-    const apple = byLabel(root, copy.apple)[0]!;
-    expect(styleOf(apple).backgroundColor).toBe(themes.lam.colors.inverse);
+    // GitHub is outlined like the others, not the old inverse Apple button.
+    const github = byLabel(root, copy.github)[0]!;
+    expect(styleOf(github).minHeight).toBe(48);
+    expect(styleOf(github).borderColor).toBe(themes.lam.colors.lineStrong);
+    expect(styleOf(github).backgroundColor).toBe(themes.lam.colors.panel);
   });
 
-  it("opens the web flows in the in-app browser", async () => {
+  it("lists GitHub, Google, Microsoft and the company SSO in the board's order", () => {
+    const { root } = screen();
+    const order = byRole(root, "button")
+      .map((b) => b.props.accessibilityLabel)
+      .filter((label) =>
+        [copy.github, copy.google, copy.microsoft, copy.sso].includes(label),
+      );
+    expect(order).toEqual([copy.github, copy.google, copy.microsoft, copy.sso]);
+  });
+
+  it("opens the pages without a native screen in the in-app browser", async () => {
     const ui = screen();
-    for (const label of [
-      copy.apple,
-      copy.google,
-      copy.microsoft,
-      copy.sso,
-      copy.signUp,
-      copy.terms,
-      copy.privacy,
-    ])
+    for (const label of [copy.signUp, copy.terms, copy.privacy])
       await press(byLabel(ui.root, label)[0]!);
     expect(ui.onOpenWeb.mock.calls.map((c) => c[0])).toEqual([
-      "apple",
-      "google",
-      "microsoft",
-      "sso",
       "sign-up",
       "terms",
       "privacy",
@@ -167,6 +170,135 @@ describe("sign-in: email step (Login-Pro)", () => {
     await type(input(ui.root, copy.email), "an@minhan.vn");
     await press(byLabel(ui.root, copy.continue)[0]!);
     expect(allText(ui.root)).toContain(copy.errors.sso_required);
+  });
+});
+
+describe("sign-in: provider and company sign-in", () => {
+  /** A gateway whose provider sign-in stays pending until the test settles it. */
+  function pending() {
+    const gateway = createFakeGateway();
+    let settle!: (
+      value: Awaited<ReturnType<SignInGateway["signInWithProvider"]>>,
+    ) => void;
+    let fail!: (failure: ConstructorParameters<typeof SignInError>[0]) => void;
+    gateway.signInWithProvider = (provider, email) => {
+      gateway.calls.push(`provider:${provider}:${email}`);
+      return new Promise((resolve, reject) => {
+        settle = resolve;
+        fail = (failure) => reject(new SignInError(failure));
+      });
+    };
+    return {
+      gateway,
+      settle: (v: Parameters<typeof settle>[0]) => settle(v),
+      fail: (f: Parameters<typeof fail>[0]) => fail(f),
+    };
+  }
+
+  it.each([
+    ["github", copy.github],
+    ["google", copy.google],
+    ["microsoft", copy.microsoft],
+  ] as const)(
+    "%s starts its browser sign-in without an email",
+    async (provider, label) => {
+      const ui = screen({ gateway: createFakeGateway({ provider: "closed" }) });
+      await press(byLabel(ui.root, label)[0]!);
+      expect(ui.gateway.calls).toEqual([`provider:${provider}:`]);
+    },
+  );
+
+  it("the company SSO needs an email first, then starts with it", async () => {
+    const ui = screen({ gateway: createFakeGateway({ provider: "closed" }) });
+    await press(byLabel(ui.root, copy.sso)[0]!);
+    expect(allText(ui.root)).toContain(copy.errors.invalid_email);
+    expect(ui.gateway.calls).toEqual([]);
+    await type(input(ui.root, copy.email), "an@minhan.vn");
+    await press(byLabel(ui.root, copy.sso)[0]!);
+    expect(ui.gateway.calls).toEqual(["provider:sso:an@minhan.vn"]);
+  });
+
+  it("waits: says where it is going, and every other button is off", async () => {
+    const wait = pending();
+    const ui = screen({ gateway: wait.gateway });
+    await press(byLabel(ui.root, copy.github)[0]!);
+    expect(allText(ui.root)).toContain("Đang chuyển đến GitHub");
+    const google = byLabel(ui.root, copy.google)[0]!;
+    expect(google.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(
+      byLabel(ui.root, copy.github)[0]!.props.accessibilityState,
+    ).toMatchObject({ busy: true });
+    // A second press while waiting starts nothing.
+    await press(google);
+    expect(wait.gateway.calls).toEqual(["provider:github:"]);
+  });
+
+  it("a closed browser goes back to the form with no message", async () => {
+    const ui = screen({ gateway: createFakeGateway({ provider: "closed" }) });
+    await press(byLabel(ui.root, copy.github)[0]!);
+    expect(allText(ui.root)).not.toContain("Đang chuyển đến");
+    expect(byRole(ui.root, "alert")).toHaveLength(0);
+    expect(
+      byLabel(ui.root, copy.github)[0]!.props.accessibilityState,
+    ).toMatchObject({ disabled: false });
+  });
+
+  it("Huỷ on the confirmation page shows the stopped-sign-in sentence of the web catalog", async () => {
+    const ui = screen({
+      gateway: createFakeGateway({ provider: "provider:providerDenied" }),
+    });
+    await press(byLabel(ui.root, copy.github)[0]!);
+    expect(allText(ui.root)).toContain(authCopy("vi").email.providerDenied);
+    expect(__haptics).toContain("notification:error");
+    // The pressed button is usable again.
+    expect(
+      byLabel(ui.root, copy.github)[0]!.props.accessibilityState,
+    ).toMatchObject({ disabled: false });
+  });
+
+  it("an unlinked Microsoft identity shows the not-linked sentence", async () => {
+    const ui = screen({
+      gateway: createFakeGateway({ provider: "provider:providerNotLinked" }),
+    });
+    await press(byLabel(ui.root, copy.microsoft)[0]!);
+    expect(allText(ui.root)).toContain(authCopy("vi").email.providerNotLinked);
+  });
+
+  it("typing again clears the provider message", async () => {
+    const ui = screen({
+      gateway: createFakeGateway({ provider: "provider:providerFailed" }),
+    });
+    await press(byLabel(ui.root, copy.google)[0]!);
+    expect(byRole(ui.root, "alert")).toHaveLength(1);
+    await type(input(ui.root, copy.email), "a");
+    expect(byRole(ui.root, "alert")).toHaveLength(0);
+  });
+
+  it("goes on to the second step when the account has one, and back returns to the email", async () => {
+    const ui = screen({ gateway: createFakeGateway({ provider: "code" }) });
+    await press(byLabel(ui.root, copy.github)[0]!);
+    expect(allText(ui.root)).toContain(copy.titles.code);
+    await press(byLabel(ui.root, copy.useRecovery)[0]!);
+    await press(byLabel(ui.root, copy.useCode)[0]!);
+    await press(byLabel(ui.root, copy.back.code)[0]!);
+    expect(allText(ui.root)).toContain(copy.titles.email);
+    expect(byLabel(ui.root, copy.github)).toHaveLength(1);
+  });
+
+  it("the second step after a provider sign-in verifies the code and lists the workspaces", async () => {
+    const ui = screen({ gateway: createFakeGateway({ provider: "code" }) });
+    await press(byLabel(ui.root, copy.github)[0]!);
+    await type(input(ui.root, copy.codeLabel), "482193");
+    expect(ui.gateway.calls).toContain("verify:482193:false");
+    expect(allText(ui.root)).toContain(copy.titles.workspaces);
+  });
+
+  it("opens the app when the provider sign-in has one workspace", async () => {
+    const ui = screen({
+      gateway: createFakeGateway({ workspaces: [WORKSPACES[0]!] }),
+    });
+    await press(byLabel(ui.root, copy.google)[0]!);
+    expect(ui.onDone).toHaveBeenCalledWith(WORKSPACES[0]);
   });
 });
 
