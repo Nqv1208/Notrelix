@@ -27,15 +27,15 @@ stateful = false
 [images.postgres]
 class = "runtime"
 source = "derived from postgres:16.16-bookworm with a rebuilt gosu (infra/postgres/Dockerfile)"
-ref = "ghcr.io/nqv1208/notrelix-postgres@sha256:8fdd5cf67004aee25b6d1e8a6c1fbefad73ed51ec8956ae041345bc86f129381"
+ref = "ghcr.io/nqv1208/notrelix-postgres@sha256:7384a06bc19825f4355ddf58b0c3502d2656acf9899f0e2e35bb2047ba6d3cca"
 compose_service = "postgres"
 deploy_env_var = "NOTRELIX_POSTGRES_IMAGE"
 stateful = true
 
 [images.redis]
 class = "runtime"
-source = "redis:7-bookworm"
-ref = "redis@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738"
+source = "derived from redis:7-bookworm with patched debian packages (infra/redis/Dockerfile)"
+ref = "ghcr.io/nqv1208/notrelix-redis@sha256:211d36552b4f2781db1f60d3483c73452171cc79d444554f9fc640cf3fc20a6f"
 compose_service = "redis"
 deploy_env_var = "NOTRELIX_REDIS_IMAGE"
 stateful = true
@@ -51,15 +51,15 @@ stateful = true
 [images.pgbouncer]
 class = "runtime"
 source = "derived from edoburu/pgbouncer:v1.25.2-p0 with patched alpine packages (infra/pgbouncer/Dockerfile)"
-ref = "ghcr.io/nqv1208/notrelix-pgbouncer@sha256:ead09ca2872dedd3396586fea1f469b9ae392c46c15cb6776ff1acd793853480"
+ref = "ghcr.io/nqv1208/notrelix-pgbouncer@sha256:c7cb2eeffa3b488a75f30bc9da397dd6f3a2cdcabc17a1cc9c8b70afea182403"
 compose_service = "pgbouncer"
 deploy_env_var = "NOTRELIX_PGBOUNCER_IMAGE"
 stateful = false
 
 [images.nginx]
 class = "runtime"
-source = "nginx:1.30.8-alpine-slim"
-ref = "nginx@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900"
+source = "derived from nginx:1.30.8-alpine-slim with patched alpine packages (infra/nginx/Dockerfile)"
+ref = "ghcr.io/nqv1208/notrelix-nginx@sha256:a9eff8414f823b87a49db709df66873d7b6d066c230956420bd72bef8ac6bd33"
 compose_service = "nginx"
 deploy_env_var = "NOTRELIX_NGINX_IMAGE"
 stateful = false
