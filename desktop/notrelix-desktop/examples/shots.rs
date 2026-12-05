@@ -152,8 +152,12 @@ fn board_state_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, name: &
         (
             "board-error",
             false,
-            |cx, ids| main_board::seed(cx, ids),
-            None,
+            // The cache outlives a shot: forget the board an earlier one seeded, so this one is read from the dead address.
+            |cx, ids| {
+                QueryCache::clear(cx);
+                main_board::seed(cx, ids)
+            },
+            Some("board-fetch"),
         ),
         (
             "board-moving",
@@ -229,6 +233,11 @@ fn board_state_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, name: &
                 shell
             },
             move |cx| {
+                // The read of the board fails on the runtime: give it a moment, then draw what it said.
+                if extra == Some("board-fetch") {
+                    std::thread::sleep(std::time::Duration::from_millis(600));
+                    cx.run_until_parked();
+                }
                 // The popup is made while the shell draws: draw once, then say what went wrong.
                 if extra == Some("popup-notice") {
                     let shell = held.borrow().clone().expect("the shell");

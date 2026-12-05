@@ -292,7 +292,7 @@ mod tests {
         );
         assert_eq!(
             day(" 5/1 ").as_deref(),
-            Some("2025-12-31T17:00:00+00:00"),
+            Some("2026-01-04T17:00:00+00:00"),
             "this year when none is typed"
         );
         assert_eq!(day("31/02/2026"), None, "not a day");
