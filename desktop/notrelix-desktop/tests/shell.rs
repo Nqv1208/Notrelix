@@ -562,11 +562,6 @@ fn screens_of_later_phases_show_a_placeholder_and_open_the_web_page(cx: &mut Tes
         ("nav-inbox".to_owned(), cat::NAV_INBOX, Route::Inbox),
         ("nav-chat".to_owned(), copy::NAV_CHAT, Route::Chat),
         (
-            format!("board-{}", ids.erp),
-            copy::SOON_BOARD,
-            Route::Board(ids.erp),
-        ),
-        (
             "rail-all".to_owned(),
             copy::SOON_ALL_WORKSPACES,
             Route::AllWorkspaces,
@@ -588,10 +583,7 @@ fn screens_of_later_phases_show_a_placeholder_and_open_the_web_page(cx: &mut Tes
     }
     // Back walks the history, forward replays it.
     click(cx, handle, "nav-back");
-    assert_eq!(
-        shell.read_with(cx, |s, _| s.route().clone()),
-        Route::Board(ids.erp)
-    );
+    assert_eq!(shell.read_with(cx, |s, _| s.route().clone()), Route::Chat);
     click(cx, handle, "nav-forward");
     assert_eq!(
         shell.read_with(cx, |s, _| s.route().clone()),
@@ -1029,7 +1021,7 @@ fn arrow_keys_move_the_selection_and_enter_opens_the_target(cx: &mut TestAppCont
         count - 1,
         "up from the first wraps to the last"
     );
-    // Enter on the recent board: the desktop has no board screen, so the web page opens.
+    // Enter on the recent board: the desktop has a board screen, so the board opens in the shell.
     press(cx, "down");
     assert_eq!(palette.read_with(cx, |p, _| p.selected()), 0);
     press(cx, "enter");
@@ -1038,14 +1030,10 @@ fn arrow_keys_move_the_selection_and_enter_opens_the_target(cx: &mut TestAppCont
         "opening closes the palette"
     );
     assert_eq!(
-        *rig.opened.borrow(),
-        [format!(
-            "{}/workspaces/{}/boards/{}",
-            config::web_url(),
-            ids.active,
-            ids.erp
-        )]
+        shell.read_with(cx, |s, _| s.route().clone()),
+        Route::Board(ids.erp)
     );
+    assert!(rig.opened.borrow().is_empty(), "nothing opens on the web");
 }
 
 #[gpui_kit::test]

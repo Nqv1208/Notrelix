@@ -3,8 +3,8 @@
 use gpui_kit::App;
 use nx_api::{
     Api,
-    cache::{Fetch, Query, QueryCache},
     board::{Board as FullBoard, Comment, Item},
+    cache::{Fetch, Query, QueryCache},
     home::{Board, Doc, HomeFeed, InboxSummary, MyWork, Space, SpaceProgress, WorkspaceRow},
     keys,
     search::{BoardForm, Member, SearchResults},

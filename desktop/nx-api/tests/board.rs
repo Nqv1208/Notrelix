@@ -287,9 +287,16 @@ async fn a_due_date_is_set_or_cleared() {
 
     let set = bodies(&server, "PATCH", "/due-date").await;
     assert_eq!(set[0]["expectedVersion"], 7);
-    assert!(set[0]["dueDate"].as_str().is_some_and(|d| d.starts_with("2026-10-20")));
+    assert!(
+        set[0]["dueDate"]
+            .as_str()
+            .is_some_and(|d| d.starts_with("2026-10-20"))
+    );
     let cleared = bodies(&server, "PATCH", &ITEM.to_string()).await;
-    assert_eq!(cleared, [json!({ "expectedVersion": 8, "clearDueDate": true })]);
+    assert_eq!(
+        cleared,
+        [json!({ "expectedVersion": 8, "clearDueDate": true })]
+    );
 }
 
 #[tokio::test]
@@ -302,15 +309,28 @@ async fn a_person_is_assigned_and_unassigned_with_the_version() {
         .mount(&server)
         .await;
     Mock::given(method("DELETE"))
-        .and(path(format!("/api/v1/board-items/{ITEM}/assignees/{}", id(5))))
+        .and(path(format!(
+            "/api/v1/board-items/{ITEM}/assignees/{}",
+            id(5)
+        )))
         .and(query_param("expectedVersion", "8"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "version": 9 })))
         .expect(1)
         .mount(&server)
         .await;
 
-    assert_eq!(api.set_assigned(ITEM, 7, id(5), true).await.expect("assigned"), 8);
-    assert_eq!(api.set_assigned(ITEM, 8, id(5), false).await.expect("removed"), 9);
+    assert_eq!(
+        api.set_assigned(ITEM, 7, id(5), true)
+            .await
+            .expect("assigned"),
+        8
+    );
+    assert_eq!(
+        api.set_assigned(ITEM, 8, id(5), false)
+            .await
+            .expect("removed"),
+        9
+    );
     assert_eq!(
         bodies(&server, "POST", "/assignees").await,
         [json!({ "userId": id(5), "expectedVersion": 7 })]
@@ -352,7 +372,10 @@ async fn comments_are_read_page_by_page_and_added_with_a_key() {
         .await
         .expect("sent");
 
-    assert_eq!(all.iter().map(|c| c.text.as_str()).collect::<Vec<_>>(), ["Một", "Hai"]);
+    assert_eq!(
+        all.iter().map(|c| c.text.as_str()).collect::<Vec<_>>(),
+        ["Một", "Hai"]
+    );
     assert_eq!(
         bodies(&server, "POST", "/comments").await,
         [json!({ "contentMd": "Ba" })]

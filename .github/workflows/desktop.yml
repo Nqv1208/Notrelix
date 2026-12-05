@@ -15,6 +15,10 @@ on:
       - "frontend/packages/features/workspace/src/web/home/workspace-home.copy.ts"
       - "frontend/packages/features/workspace/src/web/shell/workspace-shell.copy.ts"
       - "frontend/packages/features/workspace/src/rust/**"
+      - "frontend/packages/product/work-management/web/src/rust/**"
+      - "frontend/packages/product/work-management/web/scripts/**"
+      - "frontend/packages/product/work-management/web/src/components/views/kanban/kanban-lane.copy.ts"
+      - "frontend/packages/product/work-management/web/src/components/card-popup/copy/**"
       - "frontend/packages/features/workspace/scripts/**"
       - ".github/workflows/desktop.yml"
   push:
@@ -28,6 +32,10 @@ on:
       - "frontend/packages/features/workspace/src/web/home/workspace-home.copy.ts"
       - "frontend/packages/features/workspace/src/web/shell/workspace-shell.copy.ts"
       - "frontend/packages/features/workspace/src/rust/**"
+      - "frontend/packages/product/work-management/web/src/rust/**"
+      - "frontend/packages/product/work-management/web/scripts/**"
+      - "frontend/packages/product/work-management/web/src/components/views/kanban/kanban-lane.copy.ts"
+      - "frontend/packages/product/work-management/web/src/components/card-popup/copy/**"
       - "frontend/packages/features/workspace/scripts/**"
       - ".github/workflows/desktop.yml"
 
@@ -79,3 +87,7 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: frontend
         run: pnpm --filter @notrelix/features-workspace generate:rust-copy --check
+      - name: Board and item copy drift
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm --filter @notrelix/work-management-web generate:rust-copy --check

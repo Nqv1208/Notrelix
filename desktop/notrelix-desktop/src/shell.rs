@@ -2,11 +2,13 @@
 //! and the screen of the current route. Everything it shows reads through the query cache, scoped to the active
 //! workspace; switching workspace builds the scoped reads again under the new workspace's keys.
 use crate::{
+    board::{BoardEvent, BoardScreen},
     config, copy,
     deps::Deps,
     format,
     home::{self, HomeEvent, HomeView},
     home_catalog as cat,
+    item_popup::{self, ItemPopup, PopupEvent},
     palette::{Palette, PaletteEvent},
     queries,
     route::Route,
@@ -76,6 +78,12 @@ pub struct Shell {
     inbox: Query<InboxSummary>,
     scoped: Option<Scoped>,
     home: Option<Entity<HomeView>>,
+    /// The board on screen and the item popup over it, made by [`Shell::sync_screens`] from the route.
+    board: Option<Entity<BoardScreen>>,
+    board_subscription: Option<Subscription>,
+    popup: Option<Entity<ItemPopup>>,
+    popup_subscription: Option<Subscription>,
+    popup_return: Option<FocusHandle>,
     online: Entity<Online>,
     menu_focus: FocusHandle,
     avatar_focus: FocusHandle,
@@ -164,6 +172,11 @@ impl Shell {
             inbox,
             scoped: None,
             home: None,
+            board: None,
+            board_subscription: None,
+            popup: None,
+            popup_subscription: None,
+            popup_return: None,
             online,
             menu_focus: cx.focus_handle(),
             avatar_focus: cx.focus_handle(),
@@ -286,6 +299,8 @@ impl Shell {
         self.forward.clear();
         self.menu = None;
         self.home = None;
+        self.board = None;
+        self.popup = None;
         self.ensure_home(cx);
         self.state.workspace.insert(self.scope.user.id.clone(), id);
         self.persist(cx);
@@ -317,6 +332,145 @@ impl Shell {
             },
         ));
         self.home = Some(view);
+    }
+
+    /// The board on screen, when the route is on one.
+    pub fn board(&self) -> Option<&Entity<BoardScreen>> {
+        self.board.as_ref()
+    }
+
+    /// The item popup, when one is open.
+    pub fn popup(&self) -> Option<&Entity<ItemPopup>> {
+        self.popup.as_ref()
+    }
+
+    /// Makes the board and the popup the route asks for: a board view per board, a popup per item, and neither when
+    /// the route is elsewhere. Runs while drawing, which is where a window is at hand for the popup's text fields.
+    fn sync_screens(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(workspace) = self.workspace else {
+            return;
+        };
+        let wanted = self.route.board();
+        if wanted != self.board.as_ref().map(|b| b.read(cx).board_id()) {
+            self.board = wanted.map(|board| {
+                let space = self
+                    .scoped
+                    .as_ref()
+                    .and_then(|s| match s.boards.read(cx).phase() {
+                        Phase::Ready { data, .. } => data
+                            .iter()
+                            .find(|b| b.id == board)
+                            .and_then(|b| b.space_name.clone()),
+                        _ => None,
+                    });
+                let view = cx.new(|cx| {
+                    BoardScreen::new(
+                        self.api.clone(),
+                        workspace,
+                        self.scope.account_id,
+                        board,
+                        space,
+                        self.deps.clone(),
+                        cx,
+                    )
+                });
+                self.board_subscription =
+                    Some(cx.subscribe(&view, |this, board, event: &BoardEvent, cx| {
+                        let id = board.read(cx).board_id();
+                        match event {
+                            BoardEvent::OpenItem(item) => this.go(
+                                Route::Item {
+                                    board: id,
+                                    item: *item,
+                                },
+                                cx,
+                            ),
+                            BoardEvent::AddItem => this.add_item_on(Some(id), cx),
+                            BoardEvent::OpenWeb => this.open_on_web(cx),
+                        }
+                    }));
+                view
+            });
+            if self.board.is_none() {
+                self.board_subscription = None;
+            }
+        }
+        let item = match &self.route {
+            Route::Item { item, .. } => Some(*item),
+            _ => None,
+        };
+        if item != self.popup.as_ref().map(|p| p.read(cx).item_id()) {
+            let closing = self.popup.take().is_some();
+            self.popup_subscription = None;
+            match (item, wanted) {
+                (Some(item), Some(board)) => {
+                    // A card or a row opened it with the pointer or the keyboard: closing gives its focus back.
+                    if !closing {
+                        self.popup_return = window.focused(cx);
+                    }
+                    let siblings = self
+                        .board
+                        .as_ref()
+                        .map(|b| b.read(cx).lane_of(item, cx))
+                        .unwrap_or_default();
+                    let space_name = self
+                        .board
+                        .as_ref()
+                        .and_then(|b| b.read(cx).space_name().map(str::to_owned));
+                    let args = item_popup::Args {
+                        api: self.api.clone(),
+                        workspace,
+                        account: self.scope.account_id,
+                        board,
+                        item,
+                        siblings,
+                        space_name,
+                        me: nx_api::board::Person {
+                            id: self.scope.user.id.parse().ok(),
+                            name: self.scope.user.name.clone(),
+                        },
+                        deps: self.deps.clone(),
+                    };
+                    let popup = cx.new(|cx| ItemPopup::new(args, window, cx));
+                    self.popup_subscription = Some(cx.subscribe_in(
+                        &popup,
+                        window,
+                        |this, _, event: &PopupEvent, window, cx| match event {
+                            PopupEvent::Close => this.close_popup(window, cx),
+                            PopupEvent::Open(item) => {
+                                if let Some(board) = this.route.board() {
+                                    this.replace(Route::Item { board, item: *item }, cx);
+                                }
+                            }
+                            PopupEvent::OpenWeb => this.open_on_web(cx),
+                        },
+                    ));
+                    self.popup = Some(popup);
+                }
+                _ => {
+                    if let Some(previous) = self.popup_return.take() {
+                        previous.focus(window, cx);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Closes the item popup, back to its board, and gives the focus back to what opened it.
+    pub fn close_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Route::Item { board, .. } = self.route {
+            self.replace(Route::Board(board), cx);
+            if let Some(previous) = self.popup_return.take() {
+                previous.focus(window, cx);
+            }
+        }
+    }
+
+    /// Goes to `route` without a step in the history (the popup's arrows, closing the popup).
+    pub fn replace(&mut self, route: Route, cx: &mut Context<Self>) {
+        self.menu = None;
+        self.route = route;
+        cx.notify();
     }
 
     pub fn switch_workspace(&mut self, id: Uuid, cx: &mut Context<Self>) {
@@ -986,7 +1140,7 @@ impl Shell {
                             )
                             .icon_size(15.)
                             .indent(indent)
-                            .selected(self.route == Route::Board(id))
+                            .selected(self.route.board() == Some(id))
                             .on_click(
                                 cx.listener(move |this, _, _, cx| this.go(Route::Board(id), cx)),
                             )
@@ -1460,10 +1614,15 @@ impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Theme::of(cx);
         self.window.get_or_insert_with(|| window.window_handle());
+        self.sync_screens(window, cx);
         let offline = self.online.read(cx).offline;
         let content: AnyElement = match (&self.route, &self.home) {
             (_, None) => self.landing(t, cx),
             (Route::Home, Some(home)) => home.clone().into_any_element(),
+            (Route::Board(_) | Route::Item { .. }, Some(_)) if self.board.is_some() => self
+                .board
+                .clone()
+                .map_or_else(|| self.soon(t, cx), |board| board.into_any_element()),
             _ => self.soon(t, cx),
         };
         div()
@@ -1492,6 +1651,7 @@ impl Render for Shell {
                     .child(content),
             )
             .children(self.menu_panel(t, cx))
+            .children(self.popup.clone())
             .children(self.palette.clone())
     }
 }

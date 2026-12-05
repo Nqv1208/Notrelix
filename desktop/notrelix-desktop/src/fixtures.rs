@@ -447,3 +447,406 @@ pub mod main_board {
         );
     }
 }
+
+/// Board-Kanban and Item-Popup: the Triển khai ERP Q4 board and the item ERP-142, as the boards draw them.
+pub mod kanban_board {
+    use super::main_board;
+    use crate::{deps::Deps, format};
+    use chrono::{DateTime, Utc};
+    use gpui_kit::App;
+    use nx_api::{
+        board::{
+            Board, Card, Checklist, ChecklistItem, Comment, Field, Group, Item, Person, Status,
+        },
+        cache::QueryCache,
+        home::Bucket,
+        keys,
+    };
+    use nx_ui::AvatarTone;
+    use std::collections::HashMap;
+    use uuid::Uuid;
+
+    /// Monday 12 October 2026, 11:30 in Vietnam: after the comments the popup shows.
+    pub fn now() -> DateTime<Utc> {
+        "2026-10-12T04:30:00Z".parse().expect("a timestamp")
+    }
+
+    pub fn deps() -> Deps {
+        Deps {
+            clock: std::rc::Rc::new(now),
+            ..main_board::deps(None)
+        }
+    }
+
+    fn id(n: u128) -> Uuid {
+        Uuid::from_u128(0xb000 + n)
+    }
+
+    fn with_tone(seed: u128, tone: AvatarTone) -> Uuid {
+        (seed..)
+            .map(Uuid::from_u128)
+            .find(|id| format::person_tone(Some(*id)) == tone)
+            .expect("a tone is hit within a few tries")
+    }
+
+    /// The people of the board, in the order its avatars stack: TQ, NH, LP, PH, then the rest.
+    pub fn people() -> Vec<Person> {
+        let named = |seed: u128, name: &str, tone: AvatarTone| Person {
+            id: Some(with_tone(seed, tone)),
+            name: name.into(),
+        };
+        let mut people = vec![
+            named(0x1000, "Trần Minh Quân", AvatarTone::Blue),
+            named(0x2000, "Nguyễn Thu Hà", AvatarTone::Green),
+            named(0x3000, "Lê Hoài Phương", AvatarTone::Amber),
+            named(0x4000, "Phạm Văn Hùng", AvatarTone::Violet),
+            named(0x5000, "Vũ Thanh Tùng", AvatarTone::Teal),
+            named(0x6000, "Đỗ Thị Lan", AvatarTone::Rose),
+            named(0x7000, "Hoàng Việt Anh", AvatarTone::Green),
+            named(0x8000, "Lương Văn Tài", AvatarTone::Teal),
+        ];
+        for n in 0..4u128 {
+            people.push(Person {
+                id: Some(Uuid::from_u128(0x9000 + n)),
+                name: format!("Thành viên {}", n + 1),
+            });
+        }
+        people
+    }
+
+    fn who(initials: &str) -> Person {
+        let people = people();
+        let at = match initials {
+            "TQ" => 0,
+            "NH" => 1,
+            "LP" => 2,
+            "PH" => 3,
+            "VT" => 4,
+            "ĐL" => 5,
+            "HA" => 6,
+            _ => 7,
+        };
+        people[at].clone()
+    }
+
+    pub const STATUS_TODO: Uuid = Uuid::from_u128(0xb100);
+    pub const STATUS_DOING: Uuid = Uuid::from_u128(0xb101);
+    pub const STATUS_REVIEW: Uuid = Uuid::from_u128(0xb102);
+    pub const STATUS_DONE: Uuid = Uuid::from_u128(0xb103);
+    pub const GROUP: Uuid = Uuid::from_u128(0xb200);
+    /// The item the popup shows.
+    pub const ITEM: Uuid = Uuid::from_u128(0xb00e);
+    const PRIORITY_URGENT: Uuid = Uuid::from_u128(0xb300);
+    const FIELD_MODULE: Uuid = Uuid::from_u128(0xb401);
+    const FIELD_ESTIMATE: Uuid = Uuid::from_u128(0xb402);
+    const MODULE_ACCOUNTING: Uuid = Uuid::from_u128(0xb501);
+
+    #[allow(clippy::too_many_arguments)]
+    fn card(
+        n: u128,
+        key: &str,
+        title: &str,
+        status: Uuid,
+        due: &str,
+        label: Option<&str>,
+        checklist: (i32, i32),
+        assignee: Option<&str>,
+    ) -> Card {
+        Card {
+            id: if key == "ERP-142" { ITEM } else { id(n) },
+            key: Some(key.into()),
+            title: title.into(),
+            version: 3,
+            group: GROUP,
+            status: Some(status),
+            due: Some(due.parse().expect("a timestamp")),
+            assignees: assignee.map(who).into_iter().collect(),
+            labels: label.map(str::to_owned).into_iter().collect(),
+            checklist,
+            pending: false,
+        }
+    }
+
+    pub fn board(ids: &main_board::Ids) -> Board {
+        let status = |id: Uuid, name: &str, bucket: Bucket| Status {
+            id,
+            name: name.into(),
+            bucket,
+        };
+        // The card's due dates are local days at 00:00 +07, which is 17:00 UTC the day before.
+        let d = |day: u32| format!("2026-10-{:02}T17:00:00Z", day - 1);
+        let cards = vec![
+            card(
+                150,
+                "ERP-150",
+                "Cấu hình máy in hoá đơn cho chi nhánh Đà Nẵng",
+                STATUS_TODO,
+                &d(20),
+                None,
+                (0, 0),
+                Some("VT"),
+            ),
+            card(
+                142,
+                "ERP-142",
+                "Chuyển dữ liệu khách hàng từ hệ thống cũ sang ERP",
+                STATUS_DOING,
+                &d(9),
+                Some("Dữ liệu"),
+                (2, 5),
+                Some("TQ"),
+            ),
+            card(
+                138,
+                "ERP-138",
+                "Thiết lập đăng nhập một lần (SSO) cho toàn công ty",
+                STATUS_REVIEW,
+                &d(12),
+                Some("Bảo mật"),
+                (0, 0),
+                Some("TQ"),
+            ),
+            card(
+                130,
+                "ERP-130",
+                "Khảo sát quy trình mua hàng",
+                STATUS_DONE,
+                &d(2),
+                None,
+                (0, 0),
+                Some("NH"),
+            ),
+            card(
+                151,
+                "ERP-151",
+                "Soạn tài liệu hướng dẫn cho phòng Kế toán",
+                STATUS_TODO,
+                &d(22),
+                Some("Tài liệu"),
+                (0, 0),
+                Some("NH"),
+            ),
+            card(
+                149,
+                "ERP-149",
+                "Tối ưu truy vấn báo cáo công nợ",
+                STATUS_DOING,
+                &d(15),
+                None,
+                (1, 4),
+                Some("LP"),
+            ),
+            card(
+                140,
+                "ERP-140",
+                "Ký hợp đồng bảo trì với nhà cung cấp",
+                STATUS_REVIEW,
+                &d(14),
+                None,
+                (0, 0),
+                Some("LT"),
+            ),
+            card(
+                131,
+                "ERP-131",
+                "Chốt phạm vi giai đoạn 1",
+                STATUS_DONE,
+                &d(3),
+                None,
+                (0, 0),
+                Some("HA"),
+            ),
+            card(
+                152,
+                "ERP-152",
+                "Thiết lập phân quyền theo chức danh",
+                STATUS_TODO,
+                &d(24),
+                None,
+                (0, 0),
+                None,
+            ),
+            card(
+                146,
+                "ERP-146",
+                "Đồng bộ danh mục sản phẩm sang kho",
+                STATUS_DOING,
+                &d(16),
+                None,
+                (0, 0),
+                Some("PH"),
+            ),
+            card(
+                141,
+                "ERP-141",
+                "Báo cáo rủi ro dữ liệu giai đoạn 1",
+                STATUS_REVIEW,
+                &d(15),
+                None,
+                (0, 0),
+                Some("VT"),
+            ),
+            card(
+                135,
+                "ERP-135",
+                "Cài đặt môi trường UAT",
+                STATUS_DONE,
+                &d(6),
+                None,
+                (0, 0),
+                Some("LP"),
+            ),
+            card(
+                153,
+                "ERP-153",
+                "Lên kế hoạch đào tạo người dùng cuối",
+                STATUS_TODO,
+                &d(27),
+                None,
+                (0, 0),
+                Some("PH"),
+            ),
+            card(
+                147,
+                "ERP-147",
+                "Kiểm thử tích hợp cổng thanh toán",
+                STATUS_DOING,
+                &d(18),
+                None,
+                (0, 0),
+                Some("ĐL"),
+            ),
+            card(
+                136,
+                "ERP-136",
+                "Họp khởi động với nhà cung cấp",
+                STATUS_DONE,
+                &d(7),
+                None,
+                (0, 0),
+                Some("PH"),
+            ),
+            card(
+                148,
+                "ERP-148",
+                "Chuẩn hoá danh mục tài khoản kế toán",
+                STATUS_DOING,
+                &d(19),
+                None,
+                (0, 0),
+                Some("NH"),
+            ),
+        ];
+        let _ = ids;
+        Board {
+            id: ids.erp,
+            title: "Triển khai ERP Q4".into(),
+            description: Some("Go-live 01/11".into()),
+            space_id: Some(ids.tech),
+            status_field: Some(id(0x10)),
+            statuses: vec![
+                status(STATUS_TODO, "Cần làm", Bucket::Todo),
+                status(STATUS_DOING, "Đang làm", Bucket::Doing),
+                status(STATUS_REVIEW, "Chờ duyệt", Bucket::Review),
+                status(STATUS_DONE, "Hoàn thành", Bucket::Done),
+            ],
+            option_names: HashMap::from([(PRIORITY_URGENT, "Khẩn".to_owned())]),
+            fields: vec![
+                Field {
+                    id: FIELD_MODULE,
+                    name: "Phân hệ".into(),
+                    kind: "select".into(),
+                    system: false,
+                    options: vec![(MODULE_ACCOUNTING, "Kế toán".into())],
+                },
+                Field {
+                    id: FIELD_ESTIMATE,
+                    name: "Ước lượng".into(),
+                    kind: "text".into(),
+                    system: false,
+                    options: vec![],
+                },
+            ],
+            groups: vec![Group {
+                id: GROUP,
+                title: "Việc".into(),
+                cards,
+            }],
+            members: people(),
+            total: 16,
+        }
+    }
+
+    pub fn item() -> Item {
+        let sub = |title: &str, done: bool| ChecklistItem {
+            title: title.into(),
+            done,
+        };
+        Item {
+            id: ITEM,
+            board: Uuid::from_u128(0x601),
+            group: GROUP,
+            key: Some("ERP-142".into()),
+            title: "Chuyển dữ liệu khách hàng từ hệ thống cũ sang ERP".into(),
+            description: "Chuyển 48.200 hồ sơ khách hàng từ phần mềm bán hàng cũ. Giữ nguyên mã khách hàng, gộp bản ghi trùng theo mã số thuế, đối chiếu công nợ đầu kỳ với phòng Kế toán trước khi chốt.".into(),
+            version: 3,
+            status: Some(STATUS_DOING),
+            priority: Some(PRIORITY_URGENT),
+            due: Some("2026-10-08T17:00:00Z".parse().expect("a timestamp")),
+            created: Some("2026-09-28T03:00:00Z".parse().expect("a timestamp")),
+            assignees: vec![who("TQ")],
+            labels: vec!["Dữ liệu".into(), "Chuyển đổi".into()],
+            checklists: vec![Checklist {
+                title: "Việc con".into(),
+                items: vec![
+                    sub("Xuất dữ liệu từ hệ thống cũ", true),
+                    sub("Làm sạch mã số thuế trùng", true),
+                    sub("Nhập thử 500 hồ sơ lên UAT", false),
+                    sub("Đối chiếu công nợ đầu kỳ với Kế toán", false),
+                ],
+            }],
+            completed: false,
+            archived: false,
+            field_values: HashMap::from([
+                (FIELD_MODULE, serde_json::json!(MODULE_ACCOUNTING.to_string())),
+                (FIELD_ESTIMATE, serde_json::json!("40 giờ")),
+            ]),
+        }
+    }
+
+    pub fn comments() -> Vec<Comment> {
+        let comment = |n: u128, who_: &str, at: &str, text: &str| Comment {
+            id: Some(id(0x700 + n)),
+            author: who(who_),
+            text: text.into(),
+            at: Some(at.parse().expect("a timestamp")),
+            pending: false,
+        };
+        vec![
+            comment(
+                1,
+                "NH",
+                "2026-10-12T03:12:00Z",
+                "Chiều nay mình họp với Kế toán để chốt bước gộp bản ghi. Quân cập nhật tiến độ UAT trước 15:00 giúp mình nhé.",
+            ),
+            comment(
+                2,
+                "TQ",
+                "2026-10-12T03:05:00Z",
+                "Đã nhập xong 48.200 hồ sơ lên UAT, còn lệch 2 khách do trùng mã số thuế.",
+            ),
+        ]
+    }
+
+    /// Everything the shell, the board and the popup read, as if it had just been fetched.
+    pub fn seed(cx: &mut App, ids: &main_board::Ids) {
+        main_board::seed(cx, ids);
+        let w = ids.active;
+        let board = board(ids);
+        let mut item = item();
+        item.board = ids.erp;
+        QueryCache::seed(cx, keys::board_full(w, ids.erp), board);
+        QueryCache::seed(cx, keys::item(w, ITEM), item);
+        QueryCache::seed(cx, keys::item_comments(w, ITEM), comments());
+    }
+}

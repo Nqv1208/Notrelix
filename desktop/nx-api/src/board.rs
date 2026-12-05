@@ -10,9 +10,9 @@ use crate::{
     Api, ApiError,
     api::settle,
     generated::types::{
+        NotrelixApiContractsCollaborationCommentsRequestsCreateCommentRequest as CommentBody,
         NotrelixApiContractsWorkManagementBoardItemsRequestsAssignBoardItemMemberRequest as AssignBody,
         NotrelixApiContractsWorkManagementBoardItemsRequestsCompleteBoardItemRequest as CompleteBody,
-        NotrelixApiContractsCollaborationCommentsRequestsCreateCommentRequest as CommentBody,
         NotrelixApiContractsWorkManagementBoardItemsRequestsMoveBoardItemRequest as MoveBody,
         NotrelixApiContractsWorkManagementBoardItemsRequestsSetBoardItemDueDateRequest as DueBody,
         NotrelixApiContractsWorkManagementBoardItemsRequestsUpdateBoardItemRequest as UpdateBody,
@@ -80,9 +80,21 @@ pub struct Board {
     pub statuses: Vec<Status>,
     /// Every option of every field of the board, by id: the names of priorities and the like.
     pub option_names: HashMap<Uuid, String>,
+    pub fields: Vec<Field>,
     pub groups: Vec<Group>,
     pub members: Vec<Person>,
     pub total: i32,
+}
+
+/// A custom field of the board.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Field {
+    pub id: Uuid,
+    pub name: String,
+    /// `text`, `number`, `select` and the rest, as the server names the type.
+    pub kind: String,
+    pub system: bool,
+    pub options: Vec<(Uuid, String)>,
 }
 
 /// One lane as drawn: its status (`None`: the cards without a known status) and its cards in lane order.
@@ -208,6 +220,27 @@ impl Board {
             .flat_map(|c| c.options.iter().flatten())
             .filter_map(|o| Some((o.id?, o.name.clone().filter(|n| !n.is_empty())?)))
             .collect();
+        let fields = columns
+            .iter()
+            .filter_map(|c| {
+                Some(Field {
+                    id: c.id?,
+                    name: c.name.clone().filter(|n| !n.is_empty())?,
+                    kind: c
+                        .field_type
+                        .clone()
+                        .unwrap_or_default()
+                        .to_ascii_lowercase(),
+                    system: c.is_system == Some(true),
+                    options: c
+                        .options
+                        .iter()
+                        .flatten()
+                        .filter_map(|o| Some((o.id?, o.name.clone().filter(|n| !n.is_empty())?)))
+                        .collect(),
+                })
+            })
+            .collect();
         let mut lists: Vec<_> = dto
             .lists
             .unwrap_or_default()
@@ -241,6 +274,7 @@ impl Board {
             status_field,
             statuses,
             option_names,
+            fields,
             groups,
             members: dto
                 .members
@@ -259,7 +293,7 @@ impl Board {
             .find(|c| c.id == id)
     }
 
-    fn card_mut(&mut self, id: Uuid) -> Option<&mut Card> {
+    pub fn card_mut(&mut self, id: Uuid) -> Option<&mut Card> {
         self.groups
             .iter_mut()
             .flat_map(|g| &mut g.cards)
@@ -294,6 +328,40 @@ impl Board {
             });
         }
         lanes
+    }
+
+    /// The custom fields of the board that have a value on `item`, as name and text: what the popup lists under the
+    /// fixed rows. Only the plain kinds (text, number, one choice, links) are listed; the status and the priority
+    /// have rows of their own.
+    pub fn extra_fields(&self, item: &Item) -> Vec<(String, String)> {
+        let skip: Vec<Uuid> = item
+            .status
+            .iter()
+            .chain(item.priority.iter())
+            .copied()
+            .collect();
+        self.fields
+            .iter()
+            .filter(|f| {
+                !f.system
+                    && matches!(f.kind.as_str(), "text" | "number" | "select" | "link")
+                    && !f.options.iter().any(|(id, _)| skip.contains(id))
+            })
+            .filter_map(|f| {
+                let value = item.field_values.get(&f.id)?;
+                let text = match value {
+                    serde_json::Value::String(s) if f.kind == "select" => f
+                        .options
+                        .iter()
+                        .find(|(id, _)| id.to_string().eq_ignore_ascii_case(s))
+                        .map(|(_, name)| name.clone())?,
+                    serde_json::Value::String(s) => s.clone(),
+                    serde_json::Value::Number(n) => n.to_string(),
+                    _ => return None,
+                };
+                (!text.trim().is_empty()).then(|| (f.name.clone(), text))
+            })
+            .collect()
     }
 
     pub fn status(&self, id: Uuid) -> Option<&Status> {
@@ -478,6 +546,8 @@ pub struct Item {
     pub checklists: Vec<Checklist>,
     pub completed: bool,
     pub archived: bool,
+    /// The values of the board's custom fields, by field.
+    pub field_values: HashMap<Uuid, serde_json::Value>,
 }
 
 impl Item {
@@ -528,16 +598,19 @@ impl Item {
                 .collect(),
             completed: dto.completed_at.is_some(),
             archived: dto.is_archived == Some(true),
+            field_values: dto
+                .field_values
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(|(k, v)| Some((k.parse().ok()?, v)))
+                .collect(),
         })
     }
 
     /// Checklist items done and in all, across the checklists.
     pub fn progress(&self) -> (usize, usize) {
         let all = self.checklists.iter().flat_map(|c| &c.items);
-        (
-            all.clone().filter(|i| i.done).count(),
-            all.count(),
-        )
+        (all.clone().filter(|i| i.done).count(), all.count())
     }
 }
 
@@ -614,8 +687,13 @@ impl Api {
     /// `GET /board-items/{id}`.
     pub async fn item(&self, item: Uuid) -> Result<Item, ApiError> {
         self.read(move |c| async move {
-            let dto = settle(c.work_management_board_items_get().item_id(item).send().await)
-                .await?;
+            let dto = settle(
+                c.work_management_board_items_get()
+                    .item_id(item)
+                    .send()
+                    .await,
+            )
+            .await?;
             Item::from_dto(dto).ok_or_else(|| ApiError::unexpected("the item has no id"))
         })
         .await
@@ -677,7 +755,11 @@ impl Api {
 
     /// Carries out a plan: the status call for a drop that only changes the value, the move call otherwise. Returns
     /// the card's new version.
-    pub async fn move_card(&self, status_field: Option<Uuid>, plan: MovePlan) -> Result<i64, ApiError> {
+    pub async fn move_card(
+        &self,
+        status_field: Option<Uuid>,
+        plan: MovePlan,
+    ) -> Result<i64, ApiError> {
         let key = Uuid::new_v4().to_string();
         let version = plan.version;
         self.read(move |c| async move {
@@ -794,7 +876,12 @@ impl Api {
     }
 
     /// `PATCH /board-items/{id}/status`. Returns the new version.
-    pub async fn set_status(&self, item: Uuid, version: i64, status: Uuid) -> Result<i64, ApiError> {
+    pub async fn set_status(
+        &self,
+        item: Uuid,
+        version: i64,
+        status: Uuid,
+    ) -> Result<i64, ApiError> {
         let key = Uuid::new_v4().to_string();
         self.read(move |c| async move {
             let answer = settle(
@@ -927,6 +1014,7 @@ mod tests {
                 status(DONE, "Hoàn thành", Bucket::Done),
             ],
             option_names: HashMap::new(),
+            fields: vec![],
             groups: vec![Group {
                 id: id(10),
                 title: "Việc".into(),
@@ -1119,13 +1207,20 @@ mod tests {
         assert_eq!(board.statuses[1].bucket, Bucket::Doing);
         let groups: Vec<_> = board.groups.iter().map(|g| g.title.as_str()).collect();
         assert_eq!(groups, ["A", "B"], "ordered by position, archived dropped");
-        assert_eq!(order(&board, 0), [1, 2], "child and id-less items are no cards");
+        assert_eq!(
+            order(&board, 0),
+            [1, 2],
+            "child and id-less items are no cards"
+        );
         let first = board.card(id(1)).expect("card");
         assert_eq!(
             (first.key.as_deref(), first.version, first.checklist),
             (Some("ERP-1"), 2, (1, 3))
         );
-        assert_eq!(board.option_names.get(&id(950)).map(String::as_str), Some("Khẩn"));
+        assert_eq!(
+            board.option_names.get(&id(950)).map(String::as_str),
+            Some("Khẩn")
+        );
     }
 
     #[test]
@@ -1158,9 +1253,10 @@ mod tests {
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].text, "Xong rồi");
         assert_eq!(next.as_deref(), Some("c2"));
-        let last: CommentsPage =
-            serde_json::from_value(json!({ "hasNextPage": false, "nextCursor": "stale", "items": [] }))
-                .expect("a page");
+        let last: CommentsPage = serde_json::from_value(
+            json!({ "hasNextPage": false, "nextCursor": "stale", "items": [] }),
+        )
+        .expect("a page");
         assert_eq!(comments(last).1, None);
     }
 }

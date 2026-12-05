@@ -893,13 +893,18 @@ mod tests {
     #[test]
     fn places_without_a_desktop_screen_say_so() {
         assert!(Route::Home.has_screen());
-        for target in [
-            Target::MyWork,
-            Target::Inbox,
-            Target::Chat,
-            Target::Board(Uuid::nil()),
-        ] {
+        for target in [Target::MyWork, Target::Inbox, Target::Chat] {
             assert!(!target.route().is_some_and(|r| r.has_screen()));
+        }
+        // A board and an item open the desktop's own screens.
+        for target in [
+            Target::Board(Uuid::nil()),
+            Target::Item {
+                board: Uuid::nil(),
+                item: Uuid::nil(),
+            },
+        ] {
+            assert!(target.route().is_some_and(|r| r.has_screen()));
         }
         assert_eq!(
             Target::People.web_path(Uuid::from_u128(7)),
