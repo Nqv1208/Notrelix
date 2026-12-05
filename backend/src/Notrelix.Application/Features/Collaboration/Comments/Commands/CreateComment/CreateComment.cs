@@ -1,6 +1,7 @@
 using global::Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 using Notrelix.Application.Features.Collaboration.Comments.DTOs;
+using Notrelix.Application.Features.Collaboration.Comments.Services;
 using Notrelix.Application.Features.Collaboration.Notifications;
 using Notrelix.Application.Features.Documents.Public.PageBlocks;
 using Notrelix.Application.Features.Governance.Public.Visibility;
@@ -39,6 +40,7 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
     private readonly IBoardRealtimeNotifier? _realtime;
     private readonly ICollaborationRateLimiter? _rateLimits;
     private readonly ITeamMembershipFacts? _teams;
+    private readonly ICollaborationTargetAvailability? _availability;
 
     public CreateCommentCommandHandler(
         ICollaborationDbContext context,
@@ -49,8 +51,10 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
         IResourceVisibility visibility,
         IBoardRealtimeNotifier? realtime = null,
         ICollaborationRateLimiter? rateLimits = null,
-        ITeamMembershipFacts? teams = null)
+        ITeamMembershipFacts? teams = null,
+        ICollaborationTargetAvailability? availability = null)
     {
+        _availability = availability;
         _realtime = realtime;
         _rateLimits = rateLimits;
         _teams = teams;
@@ -67,6 +71,8 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
         // 30 comments a minute for one person in one Workspace (UC-COL-H05); a keyed replay never reaches here.
         if (_rateLimits is not null)
             await _rateLimits.RequireAsync(CollaborationRateLimitPolicy.Comment, _requestContext.RequireWorkspaceId(), _requestContext.UserId, ct);
+        // No comment is written on a target that is in the trash (UC-COL-F01).
+        if (_availability is not null) await _availability.RequireAsync(request.Resource, true, ct);
         var response = await HandleCore(request, ct);
         if (_realtime is not null) await _realtime.NotifyAsync(request, response, ct);
         return response;

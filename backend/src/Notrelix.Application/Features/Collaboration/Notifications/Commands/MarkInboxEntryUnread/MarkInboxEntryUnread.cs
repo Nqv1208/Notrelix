@@ -1,6 +1,7 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Public.Notifications;
 using Notrelix.Application.Features.Workspaces.Public.Lifecycle;
+using Notrelix.Application.Features.Collaboration.Notifications.Realtime;
 
 namespace Notrelix.Application.Features.Collaboration.Notifications.Commands.MarkInboxEntryUnread;
 
@@ -19,12 +20,14 @@ public record MarkInboxEntryUnreadCommand(Guid WorkspaceId, Guid NotificationId)
 public class MarkInboxEntryUnreadCommandHandler(
     INotificationInbox inbox,
     ICurrentRequestContext requestContext,
-    IDateTimeProvider clock) : IRequestHandler<MarkInboxEntryUnreadCommand, Result>
+    IDateTimeProvider clock,
+    IIntegrationEventCollector events) : IRequestHandler<MarkInboxEntryUnreadCommand, Result>
 {
     public async Task<Result> Handle(MarkInboxEntryUnreadCommand request, CancellationToken cancellationToken)
     {
-        await inbox.MarkUnreadAsync(
+        var changed = await inbox.MarkUnreadAsync(
             request.WorkspaceId, requestContext.UserId, request.NotificationId, clock.UtcNow, cancellationToken);
+        if (changed) InboxRealtime.Announce(events, requestContext.RequireAccountId(), request.WorkspaceId, requestContext.UserId, clock.UtcNow);
         return Result.Success();
     }
 }

@@ -3,6 +3,8 @@ using Notrelix.Application.Features.Collaboration.Abstractions;
 using Notrelix.Application.Features.WorkManagement.Public.Authorization;
 using Notrelix.Domain.Collaboration.Watchers;
 
+using Notrelix.Application.Features.Collaboration.Comments.Services;
+
 namespace Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowBoardItem;
 
 /// <summary>
@@ -26,12 +28,16 @@ public class FollowBoardItemCommandHandler : IRequestHandler<FollowBoardItemComm
     private readonly IDateTimeProvider _timeProvider;
     private readonly IWatcherWriteLock _watcherLock;
 
+    private readonly ICollaborationTargetAvailability? _availability;
+
     public FollowBoardItemCommandHandler(
         ICollaborationDbContext context,
         ICurrentRequestContext requestContext,
         IDateTimeProvider timeProvider,
-        IWatcherWriteLock watcherLock)
+        IWatcherWriteLock watcherLock,
+        ICollaborationTargetAvailability? availability = null)
     {
+        _availability = availability;
         _context = context;
         _requestContext = requestContext;
         _timeProvider = timeProvider;
@@ -40,6 +46,8 @@ public class FollowBoardItemCommandHandler : IRequestHandler<FollowBoardItemComm
 
     public async Task<Result> Handle(FollowBoardItemCommand request, CancellationToken ct)
     {
+        if (_availability is not null)
+            await _availability.RequireAsync(ResourceRef.Create(ResourceKind.Create("work-management.board-item"), request.BoardItemId), true, ct);
         var userId = _requestContext.UserId;
         var kind = ResourceKind.Create(FollowBoardItemCommand.BoardItemKind);
 

@@ -2,6 +2,7 @@ using global::Notrelix.Application.Common.Models;
 using global::Notrelix.Application.Features.Collaboration.Comments.DTOs;
 using global::Notrelix.Application.Features.Collaboration.Comments.Ports;
 using Notrelix.Application.Features.Collaboration.Abstractions;
+using Notrelix.Application.Features.Collaboration.Comments.Services;
 
 namespace Notrelix.Application.Features.Collaboration.Comments.Queries.GetComments;
 
@@ -29,13 +30,16 @@ public class GetCommentsQueryHandler : IRequestHandler<GetCommentsQuery, Result<
     private readonly IActorLookupService _actorLookup;
     private readonly ICurrentUser _currentUser;
     private readonly ICommentTombstoneReader _tombstones;
+    private readonly ICollaborationTargetAvailability? _availability;
 
     public GetCommentsQueryHandler(
         ICollaborationDbContext context,
         IActorLookupService actorLookup,
         ICurrentUser currentUser,
-        ICommentTombstoneReader tombstones)
+        ICommentTombstoneReader tombstones,
+        ICollaborationTargetAvailability? availability = null)
     {
+        _availability = availability;
         _context = context;
         _actorLookup = actorLookup;
         _currentUser = currentUser;
@@ -44,6 +48,7 @@ public class GetCommentsQueryHandler : IRequestHandler<GetCommentsQuery, Result<
 
     public async Task<Result<List<CommentDto>>> Handle(GetCommentsQuery request, CancellationToken ct)
     {
+        if (_availability is not null) await _availability.RequireAsync(request.Resource, false, ct);
         var thread = _context.Comments.AsNoTracking()
             .Where(c => c.Target.Kind == request.ResourceKind && c.Target.ResourceId == request.ResourceId && c.DeletedAt == null);
         if (request.After is { } after)
@@ -84,7 +89,7 @@ public class GetCommentsQueryHandler : IRequestHandler<GetCommentsQuery, Result<
             if (c.CreatedBy.HasValue)
                 actorMap.TryGetValue(c.CreatedBy.Value, out actor);
             return new CommentDto(
-                c.Id, actor?.UserId ?? Guid.Empty, actor?.Name ?? "Unknown", actor?.AvatarUrl,
+                c.Id, actor?.UserId ?? Guid.Empty, actor?.Name ?? ErasedAuthorName, actor?.AvatarUrl,
                 c.Content, c.ParentId, c.UpdatedAt != null,
                 // The thread's status is the fact; resolving is a change to it, so the last change while resolved is when.
                 c.CommentStatus == CommentStatus.Resolved ? (c.UpdatedAt ?? c.CreatedAt).UtcDateTime : null,
@@ -93,7 +98,7 @@ public class GetCommentsQueryHandler : IRequestHandler<GetCommentsQuery, Result<
                     .GroupBy(r => r.Emoji.Code)
                     .Select(g => new ReactionSummaryDto(
                         g.Key, g.Count(), g.Any(r => r.UserId == me),
-                        g.Select(r => new ReactionUserDto(r.UserId, actorMap.TryGetValue(r.UserId, out var who) ? who.Name : "Unknown")).ToList()))
+                        g.Select(r => new ReactionUserDto(r.UserId, actorMap.TryGetValue(r.UserId, out var who) ? who.Name : ErasedAuthorName)).ToList()))
                     .ToList(),
                 // A comment without an anchor has no owned anchor row data at all.
                 c.Anchor is { IsTextRange: true } anchor
@@ -104,6 +109,13 @@ public class GetCommentsQueryHandler : IRequestHandler<GetCommentsQuery, Result<
 
         return Result<List<CommentDto>>.Success(result);
     }
+
+    /// <summary>
+    /// The author of a comment or reaction whose identity row no longer resolves (UC-COL-F04). Collaboration keeps only the
+    /// user id and reads the name live: a person who left still resolves by name, an anonymized one shows the name Identity
+    /// holds, and an id with no row at all shows this placeholder. No profile data is copied here.
+    /// </summary>
+    internal const string ErasedAuthorName = "Deleted user";
 
     /// <summary>What a deleted comment still shows: its id, its place in time and the deleted flag. No author, body, reaction or anchor.</summary>
     private static CommentDto Tombstone(Comment comment) =>

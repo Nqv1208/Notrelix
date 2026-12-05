@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Notrelix.API.Tests.Contracts;
+using Notrelix.Application.Features.WorkManagement.Public.ItemNotifications;
 using Notrelix.Application.Common.Requests.Execution;
 using Notrelix.Application.Common.Requests.Security;
 using Notrelix.Application.Common.Storage;
@@ -498,6 +499,10 @@ public sealed class PageAttachmentEndpointTests : IClassFixture<PageAttachmentEn
                     services.RemoveAll<IResourceLocator>();
                     services.AddScoped<IResourceLocator>(_ => new FakeResourceLocator(pages));
 
+                    // An item attachment asks Work Management whether the item still exists; every fake item does.
+                    services.RemoveAll<IWorkItemNotificationFacts>();
+                    services.AddScoped<IWorkItemNotificationFacts, FakeItemFacts>();
+
                     services.RemoveAll<IAccessFactsProvider>();
                     services.AddSingleton<IAccessFactsProvider>(new FakeAccessFacts(pages));
 
@@ -581,6 +586,12 @@ public sealed class PageAttachmentEndpointTests : IClassFixture<PageAttachmentEn
             _factory.Dispose();
             _baseFactory.Dispose();
         }
+    }
+
+    private sealed class FakeItemFacts : IWorkItemNotificationFacts
+    {
+        public Task<WorkItemNotificationFacts?> FindAsync(Guid workspaceId, Guid itemId, Guid? changedFieldId, CancellationToken cancellationToken) =>
+            Task.FromResult<WorkItemNotificationFacts?>(new WorkItemNotificationFacts(Guid.Empty, "item", false, null));
     }
 
     private sealed class FakeResourceLocator(Dictionary<Guid, (PageAccess Access, Guid Tenant)> pages) : IResourceLocator

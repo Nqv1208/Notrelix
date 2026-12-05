@@ -1,6 +1,7 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Public.Notifications;
 using Notrelix.Application.Features.Workspaces.Public.Lifecycle;
+using Notrelix.Application.Features.Collaboration.Notifications.Realtime;
 
 namespace Notrelix.Application.Features.Collaboration.Notifications.Commands.SnoozeInboxEntry;
 
@@ -23,7 +24,8 @@ public record SnoozeInboxEntryCommand(Guid WorkspaceId, Guid NotificationId, Dat
 public class SnoozeInboxEntryCommandHandler(
     INotificationInbox inbox,
     ICurrentRequestContext requestContext,
-    IDateTimeProvider clock) : IRequestHandler<SnoozeInboxEntryCommand, Result>
+    IDateTimeProvider clock,
+    IIntegrationEventCollector events) : IRequestHandler<SnoozeInboxEntryCommand, Result>
 {
     public async Task<Result> Handle(SnoozeInboxEntryCommand request, CancellationToken cancellationToken)
     {
@@ -38,8 +40,9 @@ public class SnoozeInboxEntryCommandHandler(
             return Result.Failure($"A snooze can last at most {SnoozeInboxEntryCommand.MaxSnoozeDays} days.");
         }
 
-        await inbox.SnoozeAsync(
+        var changed = await inbox.SnoozeAsync(
             request.WorkspaceId, requestContext.UserId, request.NotificationId, request.Until.ToUniversalTime(), now, cancellationToken);
+        if (changed) InboxRealtime.Announce(events, requestContext.RequireAccountId(), request.WorkspaceId, requestContext.UserId, now);
         return Result.Success();
     }
 }

@@ -4,6 +4,8 @@ using global::Notrelix.Application.Features.Collaboration.Attachments.DTOs;
 using global::Notrelix.Application.Features.Collaboration.Attachments.Services;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 
+using Notrelix.Application.Features.Collaboration.Comments.Services;
+
 namespace Notrelix.Application.Features.Collaboration.Attachments.Queries.GetBoardItemAttachmentContent;
 
 /// <summary>
@@ -25,12 +27,16 @@ public class GetBoardItemAttachmentContentQueryHandler : IRequestHandler<GetBoar
     private readonly IStorageService _storage;
     private readonly ILogger<GetBoardItemAttachmentContentQueryHandler> _logger;
 
+    private readonly ICollaborationTargetAvailability? _availability;
+
     public GetBoardItemAttachmentContentQueryHandler(
         ICollaborationDbContext context,
         ICurrentRequestContext requestContext,
         IStorageService storage,
-        ILogger<GetBoardItemAttachmentContentQueryHandler> logger)
+        ILogger<GetBoardItemAttachmentContentQueryHandler> logger,
+        ICollaborationTargetAvailability? availability = null)
     {
+        _availability = availability;
         _context = context;
         _requestContext = requestContext;
         _storage = storage;
@@ -39,6 +45,8 @@ public class GetBoardItemAttachmentContentQueryHandler : IRequestHandler<GetBoar
 
     public async Task<Result<AttachmentContentDto>> Handle(GetBoardItemAttachmentContentQuery request, CancellationToken ct)
     {
+        if (_availability is not null)
+            await _availability.RequireAsync(ResourceRef.Create(ResourceKind.Create("work-management.board-item"), request.BoardItemId), false, ct);
         var content = await AttachmentTargetOperations.OpenContentAsync(
             _context, _requestContext, _storage, _logger, AttachmentTargets.BoardItem, request.BoardItemId, request.AttachmentId, ct);
         return Result<AttachmentContentDto>.Success(content);
