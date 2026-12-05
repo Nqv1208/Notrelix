@@ -43,6 +43,94 @@ export const en = {
     noChange: "Their permissions stay the same.",
     cancel: "Cancel",
     working: "Saving…",
+    access: {
+      title: "Access check",
+      intro:
+        "Find out why a person can or cannot do something in {{workspace}}, and where that permission comes from. Only the workspace Owner and Admins can open this.",
+      person: "Person",
+      personPlaceholder: "Choose a person",
+      action: "Action",
+      actionPlaceholder: "Choose an action",
+      object: "Object",
+      wholeWorkspace: "The whole workspace",
+      boards: "Boards",
+      check: "Check",
+      checking: "Checking…",
+      readOnly:
+        "Read only: nobody's permissions change. Every check is written to the audit trail, because the result shows one person's permissions.",
+      emptyTitle: "Choose a person, an action and an object",
+      emptyBody:
+        "The result shows here with the steps that led to it. You can also open it from a member's row: ⋯ › Why can this person…",
+      allowed: "Allowed",
+      denied: "Not allowed",
+      headlineAllowed: "{{name}} can “{{action}}” in {{object}}",
+      headlineDenied: "{{name}} cannot “{{action}}” in {{object}}",
+      sourcesLabel: "Where it comes from",
+      stepsLabel: "Steps, in the order they decide",
+      decisive: "Decides",
+      allows: "Allows",
+      denies: "Denies",
+      applies: "Considered",
+      failed: "The check did not run. Try again.",
+      gone: "This person is no longer in the workspace.",
+      why: "Why can this person…",
+      source: {
+        "workspace-owner": "Workspace Owner",
+        "custom-role": "Custom role: {{role}}",
+        "deny-rule": "Deny rule",
+        "allow-rule": "Allow rule",
+        "role-baseline": "Role {{role}}",
+        "resource-grant": "Own grant",
+        "board-membership": "Board member",
+        space: "Space role",
+        "workspace-default": "Open to the workspace",
+      },
+      step: {
+        membership: "Workspace member",
+        owner: "Workspace Owner",
+        "custom-role": "Custom role",
+        rule: "Explicit rules",
+        baseline: "Role in this workspace",
+        "role-removes": "Removed by the custom role",
+        "role-adds": "Added by the custom role",
+        "resource-grant": "Own grant",
+        "board-membership": "Board membership",
+        space: "Space",
+        "workspace-default": "Open to the workspace",
+        private: "Private",
+      },
+      stepBody: {
+        membership: "Active, with the built-in role {{stored}}.",
+        owner: "An Owner passes every check except a resource out of reach.",
+        "custom-role":
+          "“{{custom}}” replaces the built-in role and is based on {{base}}.",
+        ruleAllows: "An explicit Allow rule applies.",
+        ruleDenies:
+          "An explicit Deny rule applies; it wins over every other source.",
+        baselineAllows: "{{base}} holds this action.",
+        baselineDenies: "{{base}} does not hold this action.",
+        "role-removes":
+          "The custom role removes this action; only an own grant on the object still counts.",
+        "role-adds": "The custom role adds this action.",
+        "resource-grant": "Has an own grant on this object.",
+        "board-membership": "Is a member of the board.",
+        space: "Has a role in the space that holds the object.",
+        "workspace-default":
+          "The object is open to the workspace, so the role gives the default level.",
+        private:
+          "The object is Private: a role never reaches it by itself, only membership or an own grant.",
+      },
+      hint: {
+        "deny-rule":
+          "To change this, edit or remove the rule; changing the role will not help.",
+        "role-removes":
+          "To change this, choose another role or give an own grant on the object.",
+        private:
+          "To open it, give an own grant on the board (Share › Add people).",
+        baseline:
+          "To change this, change this person's role or give an own grant on the object.",
+      },
+    },
     profile: {
       open: "Roles and profile",
       rolesIn: "Roles in {{workspace}}",
@@ -385,6 +473,93 @@ export const vi: WorkspaceMembersCopy = {
     noChange: "Quyền của họ giữ nguyên.",
     cancel: "Huỷ",
     working: "Đang lưu…",
+    access: {
+      title: "Kiểm tra quyền",
+      intro:
+        "Biết vì sao một người làm được hoặc không làm được một việc ở {{workspace}}, và quyền đó đến từ đâu. Chỉ Chủ sở hữu và Quản trị của workspace mở được.",
+      person: "Người",
+      personPlaceholder: "Chọn người",
+      action: "Hành động",
+      actionPlaceholder: "Chọn hành động",
+      object: "Đối tượng",
+      wholeWorkspace: "Cả workspace",
+      boards: "Board",
+      check: "Kiểm tra",
+      checking: "Đang kiểm tra…",
+      readOnly:
+        "Chỉ đọc: không đổi quyền của ai. Mỗi lần kiểm tra được ghi vào nhật ký kiểm toán, vì kết quả cho thấy quyền của một người cụ thể.",
+      emptyTitle: "Chọn người, hành động và đối tượng",
+      emptyBody:
+        "Kết quả hiện ra ở đây cùng các bước dẫn tới nó. Cũng mở được từ dòng thành viên: menu ⋯ › Vì sao người này làm được…",
+      allowed: "Được phép",
+      denied: "Không được phép",
+      headlineAllowed: "{{name}} được “{{action}}” ở {{object}}",
+      headlineDenied: "{{name}} không được “{{action}}” ở {{object}}",
+      sourcesLabel: "Quyền đến từ",
+      stepsLabel: "Các bước, theo thứ tự quyết định",
+      decisive: "Quyết định",
+      allows: "Cho phép",
+      denies: "Từ chối",
+      applies: "Đã xét",
+      failed: "Chưa kiểm tra được. Thử lại.",
+      gone: "Người này không còn ở workspace.",
+      why: "Vì sao người này làm được…",
+      source: {
+        "workspace-owner": "Chủ sở hữu workspace",
+        "custom-role": "Vai trò tuỳ chỉnh: {{role}}",
+        "deny-rule": "Quy tắc Từ chối",
+        "allow-rule": "Quy tắc Cho phép",
+        "role-baseline": "Vai trò {{role}}",
+        "resource-grant": "Quyền cấp riêng",
+        "board-membership": "Thành viên board",
+        space: "Vai trò ở không gian",
+        "workspace-default": "Mở cho cả workspace",
+      },
+      step: {
+        membership: "Thành viên workspace",
+        owner: "Chủ sở hữu workspace",
+        "custom-role": "Vai trò tuỳ chỉnh",
+        rule: "Quy tắc rõ ràng",
+        baseline: "Vai trò ở workspace này",
+        "role-removes": "Vai trò tuỳ chỉnh gỡ",
+        "role-adds": "Vai trò tuỳ chỉnh thêm",
+        "resource-grant": "Quyền cấp riêng",
+        "board-membership": "Thành viên board",
+        space: "Cấp không gian",
+        "workspace-default": "Mở cho cả workspace",
+        private: "Riêng tư",
+      },
+      stepBody: {
+        membership: "Đang hoạt động, vai trò có sẵn {{stored}}.",
+        owner: "Chủ sở hữu qua mọi kiểm tra, trừ tài nguyên không với tới.",
+        "custom-role": "“{{custom}}” thay vai trò có sẵn, dựa trên {{base}}.",
+        ruleAllows: "Một quy tắc Cho phép rõ ràng áp dụng.",
+        ruleDenies:
+          "Một quy tắc Từ chối rõ ràng áp dụng; nó thắng mọi nguồn khác.",
+        baselineAllows: "{{base}} giữ hành động này.",
+        baselineDenies: "{{base}} không giữ hành động này.",
+        "role-removes":
+          "Vai trò tuỳ chỉnh gỡ hành động này; chỉ quyền cấp riêng trên đối tượng còn tác dụng.",
+        "role-adds": "Vai trò tuỳ chỉnh thêm hành động này.",
+        "resource-grant": "Có quyền cấp riêng trên đối tượng này.",
+        "board-membership": "Là thành viên của board.",
+        space: "Có vai trò ở không gian chứa đối tượng.",
+        "workspace-default":
+          "Đối tượng mở cho cả workspace nên vai trò cho mức mặc định.",
+        private:
+          "Đối tượng Riêng tư: vai trò không tự tới, chỉ thành viên hoặc quyền cấp riêng.",
+      },
+      hint: {
+        "deny-rule":
+          "Muốn đổi kết quả thì sửa hoặc gỡ quy tắc, không phải đổi vai trò.",
+        "role-removes":
+          "Muốn đổi kết quả: chọn vai trò khác hoặc cấp quyền riêng trên đối tượng.",
+        private:
+          "Muốn mở quyền: cấp quyền riêng trên board (Chia sẻ › Thêm người).",
+        baseline:
+          "Muốn đổi kết quả: đổi vai trò của người này hoặc cấp quyền riêng trên đối tượng.",
+      },
+    },
     profile: {
       open: "Hồ sơ và vai trò",
       rolesIn: "Vai trò ở {{workspace}}",

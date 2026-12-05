@@ -167,6 +167,8 @@ export interface WorkspaceMembersSurfaceProps {
   readonly onRetryInvitations: () => void;
   /** Custom roles the role menu offers and the ones members hold; absent shows built-in roles only. */
   readonly customRoles?: MemberCustomRoles | null;
+  /** Opens the access check for this member; absent for whoever cannot run it. */
+  readonly onExplain?: ((member: WorkspaceMember) => void) | null;
 }
 
 type Confirmation =
@@ -290,6 +292,7 @@ function MemberRow({
   customRoles,
   onCustomRole,
   onOpenProfile,
+  onExplain,
 }: {
   member: WorkspaceMember;
   copy: WorkspaceMembersCopy;
@@ -306,6 +309,7 @@ function MemberRow({
   onCustomRole: (request: CustomRoleRequest) => void;
   /** Opens the member's roles; null while custom roles are not shown. */
   onOpenProfile: ((member: WorkspaceMember) => void) | null;
+  onExplain: ((member: WorkspaceMember) => void) | null;
 }) {
   const caps = memberCapabilities(member, viewer, ownerCount);
   const held = customRoles?.held.get(member.userId) ?? null;
@@ -326,7 +330,8 @@ function MemberRow({
     caps.canActivate ||
     canEditTitle ||
     canTakeOffCustom ||
-    onOpenProfile !== null;
+    onOpenProfile !== null ||
+    onExplain !== null;
 
   return (
     <>
@@ -496,6 +501,11 @@ function MemberRow({
                 {onOpenProfile ? (
                   <DropdownMenuItem onSelect={() => onOpenProfile(member)}>
                     {copy.customRoles.profile.open}
+                  </DropdownMenuItem>
+                ) : null}
+                {onExplain ? (
+                  <DropdownMenuItem onSelect={() => onExplain(member)}>
+                    {copy.customRoles.access.why}
                   </DropdownMenuItem>
                 ) : null}
                 {canEditTitle ? (
@@ -1256,6 +1266,7 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
                           ? (target) => setProfileFor(target.userId)
                           : null
                       }
+                      onExplain={props.onExplain ?? null}
                     />
                   ))}
                 </tbody>

@@ -4,11 +4,15 @@ import type {
   SetupFrameProps,
   SetupSection,
 } from "@notrelix/features-workspace/web";
-import { buildSpaceIndex } from "@notrelix/features-workspace/core";
+import {
+  buildSpaceIndex,
+  isWorkspaceAdmin,
+} from "@notrelix/features-workspace/core";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useShellNavigation } from "./use-shell-navigation";
 import { useTeamHooks } from "./use-workspace-teams";
 import { useSpaceHooks } from "./use-workspace-spaces";
+import { useWorkspaceViewer } from "./use-workspace-viewer";
 
 /**
  * The frame of "Thiết lập workspace" for a page: the workspace, the active
@@ -22,6 +26,8 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
   const navigate = useNavigate();
   const teams = useTeamHooks().useTeams(workspaceId);
   const tree = useSpaceHooks().useSpaceTree(workspaceId);
+  // The access check is open to the workspace Owner and Admin only.
+  const admin = isWorkspaceAdmin(useWorkspaceViewer(workspaceId).role);
   return useMemo(() => {
     const link = (
       destination: Parameters<typeof navigation.getHref>[0],
@@ -48,6 +54,16 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
         members: link({ section: "members" }),
         teams: link({ section: "teams" }),
         departments: null,
+        access: admin
+          ? {
+              href: `/workspaces/${encodeURIComponent(workspaceId)}/access`,
+              onNavigate: () =>
+                void navigate({
+                  to: "/workspaces/$workspaceId/access",
+                  params: { workspaceId },
+                } as never),
+            }
+          : null,
         sharing: link({ section: "security" }),
         integrations: {
           href: `/workspaces/${encodeURIComponent(workspaceId)}/integrations`,
@@ -62,6 +78,7 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
     };
   }, [
     active,
+    admin,
     navigate,
     navigation,
     teams.data,

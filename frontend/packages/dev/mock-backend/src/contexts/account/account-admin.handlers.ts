@@ -687,6 +687,117 @@ export const accountAdminOperations = [
   }),
 
   defineMockOperation<{ workspaceId: string }, never, unknown>({
+    id: "governance.access.explain",
+    contract: { kind: "openapi", operationId: "Governance.Access.Explain" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/access-explanations",
+    async handle({ store, params, request }) {
+      const userId = request.searchParams.get("userId") ?? "";
+      const action = request.searchParams.get("action") ?? "";
+      const resourceKind = request.searchParams.get("resourceKind");
+      const resourceId = request.searchParams.get("resourceId");
+      const member = store
+        .getWorkspaceMembers(params.workspaceId)
+        .find((m) => m.userId === userId);
+      if (!member)
+        return {
+          status: 404,
+          body: { title: "Not Found", status: 404, detail: "No such member." },
+        };
+      const stored = (member.role.charAt(0).toUpperCase() +
+        member.role.slice(1)) as "Owner" | "Admin" | "Member" | "Guest";
+      const roleId = holdersOf(store, params.workspaceId).get(userId);
+      const custom = roleId
+        ? rolesOf(store).find((r) => r.id === roleId)
+        : undefined;
+      const effective = custom ? (custom.baseRole as typeof stored) : stored;
+      const steps: {
+        order: number;
+        code: string;
+        outcome: string;
+        detail: string;
+      }[] = [];
+      const sources: string[] = [];
+      const step = (code: string, outcome: string, detail: string) =>
+        steps.push({ order: steps.length + 1, code, outcome, detail });
+      step(
+        "membership",
+        "applies",
+        `Active member with the built-in role ${stored}.`,
+      );
+      let allowed: boolean;
+      if (stored === "Owner") {
+        sources.push("workspace-owner");
+        step(
+          "owner",
+          "allows",
+          "A workspace Owner passes every check except an unreachable resource.",
+        );
+        allowed = true;
+      } else {
+        if (custom) {
+          sources.push("custom-role");
+          step(
+            "custom-role",
+            "applies",
+            `Custom role '${custom.name}' replaces the built-in role.`,
+          );
+        }
+        // The mock's baseline: Admin holds every action, a Member all but the Manage ones, a Guest only views.
+        const base =
+          effective === "Admin" ||
+          (effective === "Member" && !action.startsWith("Manage")) ||
+          (effective === "Guest" && action.startsWith("View"));
+        if (base) sources.push("role-baseline");
+        step(
+          "baseline",
+          base ? "allows" : "denies",
+          `The ${effective} baseline for ${action}.`,
+        );
+        allowed = base;
+        if (custom?.removedActions.includes(action)) {
+          step("role-removes", "denies", `The custom role removes ${action}.`);
+          allowed = false;
+        } else if (custom?.addedActions.includes(action)) {
+          step("role-adds", "allows", `The custom role adds ${action}.`);
+          allowed = true;
+        }
+        if (resourceKind && resourceId) {
+          const boardRole = store
+            .getBoardMembers(resourceId)
+            .find((m) => m.userId === userId)?.role;
+          if (boardRole) {
+            sources.push("board-membership");
+            step(
+              "board-membership",
+              "allows",
+              `Board member with the role ${boardRole}.`,
+            );
+          }
+        }
+      }
+      step(
+        "result",
+        allowed ? "allows" : "denies",
+        allowed ? "Allowed." : "Not allowed (Denied).",
+      );
+      return ok({
+        userId,
+        action,
+        resourceKind,
+        resourceId,
+        allowed,
+        decision: allowed ? "Allowed" : "Denied",
+        storedRole: stored,
+        effectiveRole: effective,
+        customRoleName: custom?.name ?? null,
+        sources,
+        steps,
+      });
+    },
+  }),
+
+  defineMockOperation<{ workspaceId: string }, never, unknown>({
     id: "governance.roles.list-for-workspace",
     contract: {
       kind: "openapi",

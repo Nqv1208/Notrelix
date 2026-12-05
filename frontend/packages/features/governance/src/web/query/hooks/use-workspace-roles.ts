@@ -4,6 +4,7 @@ import { workspaceQueryKey } from "@notrelix/query";
 import type { GovernanceApiClient } from "../../../core/api/governance.service";
 import {
   createWorkspaceRolesService,
+  type AccessQuestion,
   type WorkspaceRolesEndpoints,
 } from "../../../core/api/workspace-roles.service";
 
@@ -52,6 +53,21 @@ export interface CustomRoleChangeInput {
   readonly userId: string;
   /** Null removes the member's custom role. */
   readonly roleId: string | null;
+}
+
+/**
+ * Asks the server why a person can or cannot do one thing. A mutation, not a query: every ask is written
+ * to the audit trail, so it runs only when the admin presses Check.
+ */
+export function createUseAccessExplanation(deps: UseWorkspaceRolesDeps) {
+  const service = createWorkspaceRolesService(deps.api, deps.endpoints);
+
+  return function useAccessExplanation(workspaceId: string) {
+    return useMutation({
+      mutationFn: (question: AccessQuestion) =>
+        service.explain(workspaceId, question),
+    });
+  };
 }
 
 export function createUseCustomRoleChange(deps: UseWorkspaceRolesDeps) {

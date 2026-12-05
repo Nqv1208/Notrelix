@@ -65,6 +65,9 @@ export const endpoints = {
     // Governance.Roles.Assign (PUT) and Governance.Roles.Remove (DELETE).
     memberCustomRole: (workspaceId: string, userId: string) =>
       `/workspaces/${workspaceId}/members/${userId}/custom-role`,
+    // Governance.Access.Explain: why one person can or cannot do one action (each read is audited).
+    accessExplanations: (workspaceId: string) =>
+      `/workspaces/${workspaceId}/access-explanations`,
     // Workspaces.Workspaces.GetWorkspaceDashboard: the figures for Owner and Admin.
     dashboard: (workspaceId: string) => `/workspaces/${workspaceId}/dashboard`,
     invitationByToken: (token: string) =>
