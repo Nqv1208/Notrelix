@@ -1,7 +1,7 @@
 //! The session against a mock server: sign-in, restore, refresh, replay, single flight, and the ways a session ends.
 //! No assertion depends on elapsed time; every wait is on a response or a count.
 use nx_api::{
-    Api, ApiError, ErrorKind, LoginOutcome, SignInMethod, SignedOutReason, Status,
+    Api, ApiError, ErrorKind, LoginOutcome, Secret, SignInMethod, SignedOutReason, Status,
     vault::{AlwaysLaunched, FirstLaunch, MemoryStore, Vault},
 };
 use serde_json::{Value, json};
@@ -134,7 +134,9 @@ async fn identify_tells_password_from_company_sso() {
     assert_eq!(
         api.identify("an@minhan.vn").await.unwrap(),
         SignInMethod::Sso {
-            org_name: Some("Minh An".into())
+            org_name: Some("Minh An".into()),
+            provider_label: None,
+            enforced: true,
         }
     );
 }
@@ -199,7 +201,9 @@ async fn a_second_step_is_reported_and_no_session_exists_yet() {
     let api = api(&server, &store);
     assert_eq!(
         api.login("a@b.vn", "pw").await.unwrap(),
-        LoginOutcome::MfaRequired
+        LoginOutcome::MfaRequired {
+            challenge: Secret::new("challenge")
+        }
     );
     assert_ne!(api.session().snapshot().status, Status::SignedIn);
     assert_eq!(store.peek(), None);

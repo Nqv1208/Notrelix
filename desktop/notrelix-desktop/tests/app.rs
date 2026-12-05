@@ -11,6 +11,7 @@ use notrelix_desktop::{
 };
 use nx_api::{
     Api, ErrorKind, Runtime,
+    native_flow::Pkce,
     vault::{AlwaysLaunched, MemoryStore, Vault},
 };
 use serde_json::{Value, json};
@@ -67,6 +68,20 @@ impl Rig {
                     ResponseTemplate::new(200).set_body_json(session_body("access-2", "refresh-2")),
                 ),
         );
+    }
+
+    /// The JSON bodies of the requests the mock server received at `path`.
+    fn requests(&self, path: &str) -> Vec<Value> {
+        let received = self
+            .runtime
+            .handle()
+            .block_on(self.server.received_requests())
+            .unwrap_or_default();
+        received
+            .iter()
+            .filter(|r| r.url.path() == path)
+            .filter_map(|r| serde_json::from_slice(&r.body).ok())
+            .collect()
     }
 
     fn bootstrap_ok(&self) {
@@ -240,4 +255,121 @@ fn offline_at_launch_stays_signed_in_and_offers_a_retry(cx: &mut TestAppContext)
         window.find_by_label(copy::RETRY);
     })
     .expect("window");
+}
+
+const CODE: &str = "k3Jd9sLq0xVbN7aT2uYwEoPz5mCrHg1iFhXtQ4yBeKs";
+
+/// The whole desktop chain with only the browser missing: the button asks the backend to start (a POST by the app),
+/// the browser opens what the backend answered, the link the browser would send back is delivered to the root view,
+/// the code is traded at the real endpoint path with the verifier of the challenge the start carried, and the
+/// account scope loads.
+#[gpui_kit::test]
+fn a_github_sign_in_runs_from_the_button_through_the_callback_to_the_account(
+    cx: &mut TestAppContext,
+) {
+    let rig = Rig::new();
+    rig.mount(
+        Mock::given(method("POST"))
+            .and(path("/api/v1/auth/oauth/github/start"))
+            .and(header("X-Notrelix-Client", "desktop"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(
+                json!({ "authorizeUrl": "https://api.example.test/confirm/github", "flowId": "flow-app" }),
+            )),
+    );
+    rig.mount(
+        Mock::given(method("POST"))
+            .and(path("/api/v1/auth/native/exchange"))
+            .and(header("X-Notrelix-Client", "desktop"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(session_body("access-2", "refresh-2")),
+            ),
+    );
+    rig.bootstrap_ok();
+    let (handle, root, _) = rig.open(cx, &rig.server.uri());
+    wait_until(cx, handle, |cx, h| shows(cx, h, "sign-in-github"));
+
+    cx.update_window(handle, |_, window, cx| window.click("sign-in-github", cx))
+        .expect("window");
+    wait_until(cx, handle, |cx, _| cx.opened_url().is_some());
+    assert_eq!(
+        cx.opened_url().as_deref(),
+        Some("https://api.example.test/confirm/github"),
+        "the browser opens what the backend answered"
+    );
+    let start = rig.requests("/api/v1/auth/oauth/github/start");
+    assert_eq!(start.len(), 1);
+    assert_eq!(start[0]["returnUri"], "notrelix://auth/callback");
+    let challenge = start[0]["codeChallenge"]
+        .as_str()
+        .expect("a challenge")
+        .to_owned();
+
+    cx.update_window(handle, |_, window, cx| {
+        root.update(cx, |root, cx| {
+            root.open_url(
+                &format!("notrelix://auth/callback?code={CODE}&flow=flow-app"),
+                window,
+                cx,
+            )
+        })
+    })
+    .expect("window");
+    wait_until(cx, handle, |cx, h| shows(cx, h, "account-ready"));
+
+    let sent = rig.requests("/api/v1/auth/native/exchange");
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0]["code"], CODE);
+    let verifier = sent[0]["codeVerifier"].as_str().expect("a verifier");
+    assert_eq!(
+        Pkce::from_verifier(verifier).challenge(),
+        challenge,
+        "the verifier belongs to the challenge the start carried"
+    );
+    assert_eq!(rig.store.peek().as_deref(), Some("refresh-2"));
+}
+
+/// A deep link is never an action by itself: with no flow started in this process nothing is sent anywhere.
+#[gpui_kit::test]
+fn a_link_with_no_flow_started_here_sends_nothing(cx: &mut TestAppContext) {
+    let rig = Rig::new();
+    let (handle, root, _) = rig.open(cx, &rig.server.uri());
+    wait_until(cx, handle, |cx, h| shows(cx, h, "sign-in-email"));
+    cx.update_window(handle, |_, window, cx| {
+        root.update(cx, |root, cx| {
+            root.open_url(&format!("notrelix://auth/callback?code={CODE}"), window, cx);
+            root.open_url(
+                "notrelix://auth/callback?error=identity.oauth.denied",
+                window,
+                cx,
+            );
+        })
+    })
+    .expect("window");
+    cx.run_until_parked();
+    assert!(rig.requests("/api/v1/auth/native/exchange").is_empty());
+    assert!(shows(cx, handle, "sign-in-email"));
+    assert!(
+        !shows(cx, handle, "sign-in-error"),
+        "no error is shown for a link nobody asked for"
+    );
+}
+
+/// With a session already open the link is dropped, whatever it carries.
+#[gpui_kit::test]
+fn a_link_while_signed_in_does_nothing(cx: &mut TestAppContext) {
+    let rig = Rig::new();
+    rig.store.set_for_test("stored");
+    rig.refresh_ok();
+    rig.bootstrap_ok();
+    let (handle, root, _) = rig.open(cx, &rig.server.uri());
+    wait_until(cx, handle, |cx, h| shows(cx, h, "account-ready"));
+    cx.update_window(handle, |_, window, cx| {
+        root.update(cx, |root, cx| {
+            root.open_url(&format!("notrelix://auth/callback?code={CODE}"), window, cx)
+        })
+    })
+    .expect("window");
+    cx.run_until_parked();
+    assert!(rig.requests("/api/v1/auth/native/exchange").is_empty());
+    assert!(shows(cx, handle, "account-ready"));
 }

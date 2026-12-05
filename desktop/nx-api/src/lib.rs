@@ -3,12 +3,13 @@
 pub mod api;
 pub mod error;
 pub mod generated;
+pub mod native_flow;
 pub mod runtime;
 pub mod secret;
 pub mod session;
 pub mod vault;
 
-pub use api::{AccountScope, Api, LoginOutcome, SignInMethod, Workspace};
+pub use api::{AccountScope, Api, LoginOutcome, NativeStart, Provider, SignInMethod, Workspace};
 pub use error::{ApiError, ErrorKind};
 pub use runtime::Runtime;
 pub use secret::Secret;

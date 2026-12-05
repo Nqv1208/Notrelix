@@ -3,7 +3,7 @@ use crate::{Theme, icon};
 use gpui_kit::{
     App, ClickEvent, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
     RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window,
-    base::TestSupportExt, div, prelude::FluentBuilder, px,
+    base::TestSupportExt, div, img, prelude::FluentBuilder, px,
 };
 use std::rc::Rc;
 
@@ -27,6 +27,10 @@ pub struct Button {
     full_width: bool,
     disabled: bool,
     leading_icon: Option<&'static str>,
+    /// A coloured brand mark (a picture, never tinted), for the sign-in providers.
+    brand_icon: Option<&'static str>,
+    /// Provider button of the Sign-In board: 500 weight, 18px mark, 10px between mark and label.
+    social: bool,
     on_click: Option<ClickHandler>,
 }
 
@@ -41,6 +45,8 @@ impl Button {
             full_width: false,
             disabled: false,
             leading_icon: None,
+            brand_icon: None,
+            social: false,
             on_click: None,
         }
     }
@@ -78,6 +84,17 @@ impl Button {
         self.leading_icon = Some(name);
         self
     }
+    /// A coloured brand mark by asset path, for a provider button.
+    pub fn brand_icon(mut self, path: &'static str) -> Self {
+        self.brand_icon = Some(path);
+        self.social = true;
+        self
+    }
+    /// The Sign-In board's provider button style (see [`Button::brand_icon`]).
+    pub fn social(mut self) -> Self {
+        self.social = true;
+        self
+    }
     pub fn on_click(mut self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
         self.on_click = Some(Rc::new(f));
         self
@@ -101,7 +118,7 @@ impl RenderOnce for Button {
             .flex()
             .items_center()
             .justify_center()
-            .gap(px(6.))
+            .gap(px(if self.social { 10. } else { 6. }))
             .h(px(if self.large {
                 42.
             } else if self.small {
@@ -119,7 +136,11 @@ impl RenderOnce for Button {
                 13.
             }))
             .when(self.full_width, |d| d.w_full())
-            .font_weight(FontWeight::SEMIBOLD)
+            .font_weight(if self.social {
+                FontWeight::MEDIUM
+            } else {
+                FontWeight::SEMIBOLD
+            })
             .whitespace_nowrap()
             .flex_none()
             .text_color(fg)
@@ -134,7 +155,12 @@ impl RenderOnce for Button {
                     .when_some(hover_bg, |d, h| d.hover(move |s| s.bg(h)))
                     .focus_visible(move |s| s.shadow(vec![focus_ring(t.ring())]))
             })
-            .when_some(self.leading_icon, |d, name| d.child(icon(name, 16., fg)))
+            .when_some(self.leading_icon, |d, name| {
+                d.child(icon(name, if self.social { 18. } else { 16. }, fg))
+            })
+            .when_some(self.brand_icon, |d, path| {
+                d.child(img(path).size(px(18.)).flex_none())
+            })
             .child(self.label)
             .when_some(handler, |d, h| {
                 d.on_click(move |ev, window, cx| h(ev, window, cx))
