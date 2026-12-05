@@ -559,8 +559,6 @@ fn screens_of_later_phases_show_a_placeholder_and_open_the_web_page(cx: &mut Tes
     let ids = main_board::ids();
     for (click_id, title, route) in [
         ("nav-my-work".to_owned(), cat::NAV_MY_WORK, Route::MyWork),
-        ("nav-inbox".to_owned(), cat::NAV_INBOX, Route::Inbox),
-        ("nav-chat".to_owned(), copy::NAV_CHAT, Route::Chat),
         (
             "rail-all".to_owned(),
             copy::SOON_ALL_WORKSPACES,
@@ -583,7 +581,7 @@ fn screens_of_later_phases_show_a_placeholder_and_open_the_web_page(cx: &mut Tes
     }
     // Back walks the history, forward replays it.
     click(cx, handle, "nav-back");
-    assert_eq!(shell.read_with(cx, |s, _| s.route().clone()), Route::Chat);
+    assert_eq!(shell.read_with(cx, |s, _| s.route().clone()), Route::MyWork);
     click(cx, handle, "nav-forward");
     assert_eq!(
         shell.read_with(cx, |s, _| s.route().clone()),

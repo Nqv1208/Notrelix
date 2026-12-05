@@ -39,7 +39,10 @@ impl Route {
 
     /// Whether the desktop has a screen of its own for it. The rest show a placeholder with a way to the web.
     pub fn has_screen(&self) -> bool {
-        matches!(self, Self::Home | Self::Board(_) | Self::Item { .. })
+        matches!(
+            self,
+            Self::Home | Self::Board(_) | Self::Item { .. } | Self::Inbox | Self::Chat
+        )
     }
 
     /// The board a route is on: the board itself, or the board an item popup opens over.

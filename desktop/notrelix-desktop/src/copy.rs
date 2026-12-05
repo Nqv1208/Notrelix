@@ -261,6 +261,22 @@ pub fn fill(template: &str, values: &[(&str, &str)]) -> String {
         })
 }
 
+// Inbox and Chat: the lines the boards word differently from the web catalogs, or that only the desktop has.
+pub const INBOX_TAB_UNREAD: &str = "Chưa đọc";
+pub const INBOX_TAB_APPROVAL: &str = "Chờ duyệt";
+pub const INBOX_PREVIEW_LABEL: &str = "Xem trước";
+pub const INBOX_SELECT_PROMPT: &str = "Chọn một thông báo để xem";
+pub const CHAT_NEW_MESSAGE: &str = "Tin nhắn mới";
+pub const CHAT_MEMBERS: &str = "{{count}} thành viên";
+pub const CHAT_CHANNEL_PLACEHOLDER: &str = "Nhắn tới #{{channel}}";
+pub const CHAT_THREAD_PLACEHOLDER: &str = "Trả lời…";
+pub const CHAT_PICK_PROMPT: &str = "Chọn một kênh hoặc cuộc trò chuyện";
+pub const CHAT_SENDING_STATE: &str = "Đang gửi…";
+pub const CHAT_SPACES_LABEL: &str = "Kênh và tin nhắn";
+pub const CHAT_CONVERSATION_LABEL: &str = "Kênh {{name}}";
+pub const CHAT_REPLIES_LINE: &str = "{{count}} trả lời";
+pub const CHAT_LATEST_REPLY: &str = "Mới nhất {{time}}";
+
 #[cfg(test)]
 mod tests {
     use super::*;

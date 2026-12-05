@@ -5,7 +5,9 @@ use nx_api::{
     Api,
     board::{Board as FullBoard, Comment, Item},
     cache::{Fetch, Query, QueryCache},
+    chat::{Channel, Conversation, MessagePage, Thread, Unread, Window},
     home::{Board, Doc, HomeFeed, InboxSummary, MyWork, Space, SpaceProgress, WorkspaceRow},
+    inbox::{Inbox, View},
     keys,
     search::{BoardForm, Member, SearchResults},
 };
@@ -198,5 +200,76 @@ pub fn item_comments(cx: &mut App, api: &Api, workspace: Uuid, item: Uuid) -> Qu
         keys::item_comments(workspace, item),
         STALE,
         fetch(api, move |api| async move { api.comments(item).await }),
+    )
+}
+
+/// The workspace's inbox (the newest page of the default list). The key is the web's `inboxQueryKey`, so a feed
+/// write and a realtime `inbox.changed` both refresh it.
+pub fn inbox(cx: &mut App, api: &Api, workspace: Uuid) -> Query<Inbox> {
+    QueryCache::query(
+        cx,
+        keys::inbox(workspace),
+        STALE,
+        fetch(api, move |api| async move {
+            api.inbox(workspace, View::Inbox).await
+        }),
+    )
+}
+
+pub fn chat_channels(cx: &mut App, api: &Api, workspace: Uuid) -> Query<Vec<Channel>> {
+    QueryCache::query(
+        cx,
+        keys::chat_channels(workspace),
+        STALE,
+        fetch(
+            api,
+            move |api| async move { api.chat_channels(workspace).await },
+        ),
+    )
+}
+
+pub fn chat_conversations(cx: &mut App, api: &Api, workspace: Uuid) -> Query<Vec<Conversation>> {
+    QueryCache::query(
+        cx,
+        keys::chat_conversations(workspace),
+        STALE,
+        fetch(api, move |api| async move {
+            api.chat_conversations(workspace).await
+        }),
+    )
+}
+
+/// The newest page of one conversation's history.
+pub fn chat_messages(cx: &mut App, api: &Api, workspace: Uuid, space: Uuid) -> Query<MessagePage> {
+    QueryCache::query(
+        cx,
+        keys::chat_messages(workspace, space),
+        STALE,
+        fetch(api, move |api| async move {
+            api.chat_messages(workspace, space, Window::Newest).await
+        }),
+    )
+}
+
+pub fn chat_thread(cx: &mut App, api: &Api, workspace: Uuid, root: Uuid) -> Query<Thread> {
+    QueryCache::query(
+        cx,
+        keys::chat_thread(workspace, root),
+        STALE,
+        fetch(api, move |api| async move {
+            api.chat_thread(workspace, root).await
+        }),
+    )
+}
+
+/// The unread counters of every space (the sidebar rows' badges).
+pub fn chat_unread_summary(cx: &mut App, api: &Api, workspace: Uuid) -> Query<Unread> {
+    QueryCache::query(
+        cx,
+        keys::chat_unread_summary(workspace),
+        STALE_BADGE,
+        fetch(api, move |api| async move {
+            api.chat_unread_summary(workspace).await
+        }),
     )
 }

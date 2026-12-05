@@ -3,9 +3,11 @@
 pub mod api;
 pub mod board;
 pub mod cache;
+pub mod chat;
 pub mod error;
 pub mod generated;
 pub mod home;
+pub mod inbox;
 pub mod keys;
 pub mod native_flow;
 pub mod runtime;

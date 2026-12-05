@@ -31,6 +31,8 @@ pub struct Button {
     brand_icon: Option<&'static str>,
     /// Provider button of the Sign-In board: 500 weight, 18px mark, 10px between mark and label.
     social: bool,
+    /// A ghost button whose text is the accent ink ("Đánh dấu tất cả đã đọc", "Mở công việc").
+    accent_text: bool,
     on_click: Option<ClickHandler>,
 }
 
@@ -47,6 +49,7 @@ impl Button {
             leading_icon: None,
             brand_icon: None,
             social: false,
+            accent_text: false,
             on_click: None,
         }
     }
@@ -95,6 +98,10 @@ impl Button {
         self.social = true;
         self
     }
+    pub fn accent_text(mut self) -> Self {
+        self.accent_text = true;
+        self
+    }
     pub fn on_click(mut self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
         self.on_click = Some(Rc::new(f));
         self
@@ -107,6 +114,7 @@ impl RenderOnce for Button {
         let (bg, fg, hover_bg) = match self.variant {
             ButtonVariant::Primary => (Some(t.accent()), t.on_accent(), Some(t.accent_ink())),
             ButtonVariant::Secondary => (Some(t.surface()), t.text(), Some(t.hover())),
+            ButtonVariant::Ghost if self.accent_text => (None, t.accent_ink(), Some(t.hover())),
             ButtonVariant::Ghost => (None, t.muted(), Some(t.hover())),
             ButtonVariant::Danger => (Some(t.danger()), t.surface(), None),
         };

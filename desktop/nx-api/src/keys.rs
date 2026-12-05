@@ -86,6 +86,48 @@ pub fn chat_unread(workspace_id: Uuid) -> Key {
     workspace(workspace_id, &["chat", "unread"])
 }
 
+/// `chatQueryKeys.all`: every chat read of a workspace.
+pub fn chat_all(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["chat"])
+}
+
+/// `chatQueryKeys.channels`.
+pub fn chat_channels(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["chat", "channels"])
+}
+
+/// `chatQueryKeys.conversations`: the direct and group conversations.
+pub fn chat_conversations(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["chat", "conversations"])
+}
+
+/// `chatQueryKeys.messages`: the history of one channel or conversation.
+pub fn chat_messages(workspace_id: Uuid, space_id: Uuid) -> Key {
+    let space = space_id.to_string();
+    workspace(workspace_id, &["chat", "messages", space.as_str()])
+}
+
+/// `chatQueryKeys.thread`: the replies of one thread (its root message id).
+pub fn chat_thread(workspace_id: Uuid, root_id: Uuid) -> Key {
+    let root = root_id.to_string();
+    workspace(workspace_id, &["chat", "thread", root.as_str()])
+}
+
+/// `chatQueryKeys.unread` with the per-space counters: one read serves the sidebar total and each row's badge.
+pub fn chat_unread_summary(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["chat", "unread", "summary"])
+}
+
+/// The root of every read of a workspace (`["workspace", id]`): what a workspace-wide recovery refreshes.
+pub fn workspace_root(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &[])
+}
+
+/// Every Work Management read of a workspace: a board change makes them stale.
+pub fn work_management(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["work-management"])
+}
+
 /// `command-search`: what a typed word finds in a workspace (one entry per word).
 pub fn command_search(workspace_id: Uuid, term: &str) -> Key {
     workspace(workspace_id, &["command-search", term])

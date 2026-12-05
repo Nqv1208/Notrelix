@@ -14,7 +14,7 @@ use gpui_kit::{
 };
 use notrelix_desktop::{
     catalog,
-    fixtures::{Scripted, kanban_board, main_board},
+    fixtures::{Scripted, kanban_board, main_board, messaging_board},
     gallery::Gallery,
     preferences::{Pane, Prefs},
     quick_add::{self, Choice, Due, QuickAdd},
@@ -83,6 +83,7 @@ fn main() {
         board_shots(&mut cx, &out, name, &api);
         board_state_shots(&mut cx, &out, name, &api);
         palette_shots(&mut cx, &out, name, &api);
+        messaging_shots(&mut cx, &out, name, &api);
         quick_add_shots(&mut cx, &out, name, &api);
         prefs_shots(&mut cx, &out, name);
         for (state, shot) in sign_in_states() {
@@ -420,6 +421,9 @@ fn capture_with<V: Render>(
         cx.update_window(handle, |_, window, cx| window.render_frame(cx))
             .expect("render a frame");
         cx.run_until_parked();
+        // Answers from the runtime thread (a refused connection) land between frames.
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        cx.run_until_parked();
     }
     after(cx);
     for _ in 0..3 {
@@ -750,6 +754,174 @@ fn prefs_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, theme: &str) 
                 let view = cx.new(|cx| Prefs::new(Pane::Shortcuts, None, window, cx));
                 view.update(cx, setup);
                 view
+            },
+        );
+    }
+}
+
+// ─── Inbox and Chat ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// The Inbox board, the Chat board (with the typing line and the thread open), and the states they also draw: a
+/// failed send, the jump-to-latest control, loading and empty.
+fn messaging_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, theme: &str, api: &Api) {
+    use notrelix_desktop::{realtime::Realtime, route::Route};
+    use nx_realtime::Incoming;
+    let board = |name: &'static str,
+                 build: fn(
+        &mut Shell,
+        &mut Window,
+        &mut gpui_kit::Context<Shell>,
+        &main_board::Ids,
+    )| { (name, build) };
+    let shots = [
+        board("inbox", |shell, _, cx, _| {
+            shell.go(Route::Inbox, cx);
+            if let Some(view) = shell.inbox_view().cloned() {
+                let first = messaging_board::inbox(&main_board::ids()).items[0].id;
+                view.update(cx, |view, cx| view.show(first, cx));
+            }
+        }),
+        board("chat", |shell, window, cx, ids| {
+            let p = messaging_board::people();
+            let rt = Realtime::offline(Some(p.me), Some(main_board::ACCOUNT), ids.active, cx);
+            let chat = messaging_board::chat_ids();
+            rt.update(cx, |r, cx| {
+                r.apply(
+                    Incoming::Typing {
+                        channel: chat.erp_q4,
+                        user: p.anh,
+                        expires_in: std::time::Duration::from_secs(600),
+                    },
+                    cx,
+                )
+            });
+            shell.set_realtime(rt);
+            shell.go(Route::Chat, cx);
+            shell.ensure_chat(window, cx);
+            if let Some(view) = shell.chat_view().cloned() {
+                view.update(cx, |view, cx| {
+                    view.open(chat.erp_q4, cx);
+                    view.open_thread(chat.root, window, cx);
+                });
+            }
+        }),
+    ];
+    // `None` seeds nothing for that part, so the screen asks the server: a connection that never answers is loading,
+    // one that refuses is the error.
+    let states = [
+        board("inbox-empty", |shell, _, cx, _| shell.go(Route::Inbox, cx)),
+        board("inbox-loading", |shell, _, cx, _| {
+            shell.go(Route::Inbox, cx)
+        }),
+        board("inbox-error", |shell, _, cx, _| shell.go(Route::Inbox, cx)),
+        board("chat-failed", |shell, window, cx, ids| {
+            let p = messaging_board::people();
+            shell.set_realtime(Realtime::offline(
+                Some(p.me),
+                Some(main_board::ACCOUNT),
+                ids.active,
+                cx,
+            ));
+            shell.go(Route::Chat, cx);
+            shell.ensure_chat(window, cx);
+            if let Some(view) = shell.chat_view().cloned() {
+                let composer = view.read(cx).composer();
+                composer.update(cx, |input, cx| {
+                    input.set_value("Em gửi bản đối chiếu lúc 15:00 nhé", window, cx)
+                });
+                view.update(cx, |view, cx| view.send(window, cx));
+            }
+        }),
+        board("chat-jump", |shell, window, cx, ids| {
+            let chat = messaging_board::chat_ids();
+            shell.go(Route::Chat, cx);
+            shell.ensure_chat(window, cx);
+            if let Some(view) = shell.chat_view().cloned() {
+                view.update(cx, |view, cx| view.reader_scrolled(false, cx));
+                let mut latest = messaging_board::conversation().0.items.remove(0);
+                latest.id = Uuid::from_u128(0xdd01);
+                latest.sequence = 99;
+                latest.text = Some("Mình vừa cập nhật lại bảng đối chiếu.".into());
+                QueryCache::update::<nx_api::chat::MessagePage>(
+                    cx,
+                    &nx_api::keys::chat_messages(ids.active, chat.erp_q4),
+                    |page| page.items.push(latest),
+                );
+            }
+        }),
+        board("chat-empty", |shell, window, cx, _| {
+            shell.go(Route::Chat, cx);
+            shell.ensure_chat(window, cx);
+        }),
+    ];
+    // A signed-in session that cannot reach its server: a send fails as "offline", which can be retried. The shared
+    // api is signed out, where a send is refused outright.
+    let offline = Api::new(
+        "http://127.0.0.1:9",
+        api.handle().clone(),
+        Arc::new(Vault::new(Box::new(MemoryStore::default()))),
+        Arc::new(AlwaysLaunched),
+    )
+    .expect("the HTTP client builds");
+    api.handle()
+        .block_on(offline.session().start(nx_api::session::Tokens {
+            access: nx_api::Secret::new("shot"),
+            refresh: nx_api::Secret::new("shot"),
+            user: None,
+        }));
+    for (name, build) in shots.into_iter().chain(states) {
+        let api = if name == "chat-failed" {
+            offline.clone()
+        } else {
+            api.clone()
+        };
+        let name = name.to_owned();
+        capture(
+            cx,
+            &out.join(format!("{name}-{theme}.png")),
+            (1440., 900.),
+            move |window, cx| {
+                // Each shot starts from an empty cache: what an earlier shot seeded must not leak into this one.
+                QueryCache::clear(cx);
+                let ids = main_board::ids();
+                main_board::seed(cx, &ids);
+                match name.as_str() {
+                    "inbox-empty" => QueryCache::seed(
+                        cx,
+                        nx_api::keys::inbox(ids.active),
+                        nx_api::inbox::Inbox::default(),
+                    ),
+                    // The first holder of a key owns its fetcher: one that never answers is "loading" for good.
+                    "inbox-loading" => std::mem::forget(QueryCache::query::<nx_api::inbox::Inbox>(
+                        cx,
+                        nx_api::keys::inbox(ids.active),
+                        std::time::Duration::ZERO,
+                        Rc::new(|| Box::pin(std::future::pending())),
+                    )),
+                    "inbox-error" => {}
+                    "chat-empty" => {
+                        messaging_board::seed_inbox(cx, &ids);
+                        messaging_board::seed_chat(cx, &ids);
+                        QueryCache::seed(
+                            cx,
+                            nx_api::keys::chat_messages(
+                                ids.active,
+                                messaging_board::chat_ids().erp_q4,
+                            ),
+                            nx_api::chat::MessagePage::default(),
+                        );
+                    }
+                    _ => {
+                        messaging_board::seed_inbox(cx, &ids);
+                        messaging_board::seed_chat(cx, &ids);
+                    }
+                }
+                let scope = main_board::scope(&ids);
+                cx.new(|cx| {
+                    let mut shell = Shell::new(api, scope, main_board::deps(None), cx);
+                    build(&mut shell, window, cx, &ids);
+                    shell
+                })
             },
         );
     }

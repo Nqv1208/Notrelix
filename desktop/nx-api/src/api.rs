@@ -149,6 +149,11 @@ impl Api {
         &self.session
     }
 
+    /// The runtime every call runs on; the realtime socket runs there too.
+    pub fn handle(&self) -> &Handle {
+        &self.handle
+    }
+
     /// Runs `work` on the runtime thread; the caller can be on any executor.
     pub(crate) async fn run<T, F>(&self, work: F) -> Result<T, ApiError>
     where

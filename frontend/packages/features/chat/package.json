@@ -16,6 +16,7 @@
     "test": "vitest run",
     "clean": "rm -rf node_modules dist",
     "typecheck": "tsc --noEmit",
+    "generate:rust-copy": "tsx scripts/generate-rust-copy.ts",
     "lint": "eslint ."
   },
   "dependencies": {
