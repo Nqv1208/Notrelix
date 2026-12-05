@@ -258,7 +258,8 @@ jobs:
           path: release-image-backend-api-${{ matrix.arch }}.tar
           if-no-files-found: error
           retention-days: 1
-      - if: inputs.source_sha != '' && matrix.arch == 'amd64'
+      # Evidence binds to the run's own commit; a publish_mode=false run (nightly) scans another commit's source, so it emits none.
+      - if: inputs.source_sha != '' && matrix.arch == 'amd64' && needs.changes.outputs.publish_mode == 'true'
         uses: ./.github/actions/emit-evidence
         with:
           proof_id: 'container:backend-api'
@@ -336,7 +337,8 @@ jobs:
           path: release-image-web-${{ matrix.arch }}.tar
           if-no-files-found: error
           retention-days: 1
-      - if: inputs.source_sha != '' && matrix.arch == 'amd64'
+      # Evidence binds to the run's own commit; a publish_mode=false run (nightly) scans another commit's source, so it emits none.
+      - if: inputs.source_sha != '' && matrix.arch == 'amd64' && needs.changes.outputs.publish_mode == 'true'
         uses: ./.github/actions/emit-evidence
         with:
           proof_id: 'container:web'
@@ -414,7 +416,8 @@ jobs:
           path: release-image-marketing-${{ matrix.arch }}.tar
           if-no-files-found: error
           retention-days: 1
-      - if: inputs.source_sha != '' && matrix.arch == 'amd64'
+      # Evidence binds to the run's own commit; a publish_mode=false run (nightly) scans another commit's source, so it emits none.
+      - if: inputs.source_sha != '' && matrix.arch == 'amd64' && needs.changes.outputs.publish_mode == 'true'
         uses: ./.github/actions/emit-evidence
         with:
           proof_id: 'container:marketing'
