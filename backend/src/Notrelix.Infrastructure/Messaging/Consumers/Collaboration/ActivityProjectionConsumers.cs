@@ -4,6 +4,7 @@ using Notrelix.Application.Events.Collaboration;
 using Notrelix.Application.Events.WorkManagement;
 using Notrelix.Application.Events.Workspaces;
 using Notrelix.Application.Features.Collaboration.Activity;
+using Notrelix.Application.Features.WorkManagement.Public.ItemNotifications;
 using Notrelix.Infrastructure.Data.Abstractions;
 using Notrelix.Infrastructure.Data.Projections.Activity;
 
@@ -49,11 +50,14 @@ public sealed class BoardCreatedActivityConsumer : IConsumer<BoardCreatedIntegra
 public sealed class CommentCreatedActivityConsumer : IConsumer<CommentCreatedIntegrationEvent>
 {
     private readonly IActivityProjectionDbContext _context;
+    private readonly IWorkItemNotificationFacts _work;
     private readonly ILogger<CommentCreatedActivityConsumer> _logger;
 
-    public CommentCreatedActivityConsumer(IActivityProjectionDbContext context, ILogger<CommentCreatedActivityConsumer> logger)
+    public CommentCreatedActivityConsumer(
+        IActivityProjectionDbContext context, IWorkItemNotificationFacts work, ILogger<CommentCreatedActivityConsumer> logger)
     {
         _context = context;
+        _work = work;
         _logger = logger;
     }
 
@@ -61,6 +65,11 @@ public sealed class CommentCreatedActivityConsumer : IConsumer<CommentCreatedInt
     {
         var msg = context.Message;
         if (msg.WorkspaceId is null) return;
+
+        // The workspace feed shows a row only to a reader of the Board or Page it is about: a comment on an Item names its Board.
+        var board = msg.TargetType == ItemFollowerNotifier.BoardItemKind
+            ? (await _work.FindAsync(msg.WorkspaceId.Value, msg.TargetId, null, context.CancellationToken))?.BoardId
+            : null;
 
         var record = WorkspaceActivityLogRecord.Create(
             workspaceId: msg.WorkspaceId.Value,
@@ -73,6 +82,8 @@ public sealed class CommentCreatedActivityConsumer : IConsumer<CommentCreatedInt
             actorUserId: msg.AuthorId,
             targetType: msg.TargetType,
             targetId: msg.TargetId,
+            resourceType: board is null ? null : WorkspaceActivityScopes.BoardKind,
+            resourceId: board,
             title: CommentActivity.CommentCreated,
             dataJson: JsonDocument.Parse(CommentActivity.ParametersJson(CommentActivity.CommentCreated, msg.TargetType.ToLowerInvariant())));
 

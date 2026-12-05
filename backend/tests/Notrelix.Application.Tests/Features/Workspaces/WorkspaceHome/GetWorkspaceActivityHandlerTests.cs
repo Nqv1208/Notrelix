@@ -167,10 +167,12 @@ public sealed class GetWorkspaceActivityHandlerTests : WorkspaceHandlerTestBase
             .Should().Be(new WorkspaceActivityScope(WorkspaceActivityScopeKind.Page, page));
         WorkspaceActivityScopes.Of("collaboration", "Comment", Guid.CreateVersion7(), "documents.page", page, null, null)
             .Should().Be(new WorkspaceActivityScope(WorkspaceActivityScopeKind.Page, page));
+        WorkspaceActivityScopes.Of("collaboration", "Comment", Guid.CreateVersion7(), "work-management.board-item", item, WorkspaceActivityScopes.BoardKind, board)
+            .Should().Be(new WorkspaceActivityScope(WorkspaceActivityScopeKind.Board, board), "a comment row on an Item names the Item's Board");
         WorkspaceActivityScopes.Of("workspace", "WorkspaceMember", Guid.CreateVersion7(), null, null, null, null)
             .Kind.Should().Be(WorkspaceActivityScopeKind.Workspace);
 
-        // An Item row without its Board, and a comment or mention on an Item, cannot be tied to a Board: never shown.
+        // An Item row without its Board, and a comment (recorded before it named the Board) or mention on an Item, cannot be tied to a Board: never shown.
         WorkspaceActivityScopes.Of("work", "BoardItem", item, null, null, ItemActivityTypes.ResourceKind, item)
             .Kind.Should().Be(WorkspaceActivityScopeKind.Unresolved);
         WorkspaceActivityScopes.Of("collaboration", "Comment", Guid.CreateVersion7(), "work-management.board-item", item, null, null)
