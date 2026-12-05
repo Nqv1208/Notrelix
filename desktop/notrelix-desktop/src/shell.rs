@@ -28,6 +28,9 @@ use uuid::Uuid;
 /// The most an unread badge prints.
 const BADGE_MAX: i32 = 99;
 
+/// Starts a new item in the given workspace.
+pub type AddItem = Rc<dyn Fn(Uuid, &mut App)>;
+
 /// What later phases plug into. The defaults are what the app does today.
 #[derive(Clone)]
 pub struct Hooks {
@@ -35,7 +38,7 @@ pub struct Hooks {
     pub on_search: Rc<dyn Fn(&mut App)>,
     /// "Thêm việc" and the header's plus: gets the active workspace. Opens the web app's My work page, where an item
     /// is created, until the desktop has its own Quick-Add.
-    pub on_add_item: Rc<dyn Fn(Uuid, &mut App)>,
+    pub on_add_item: AddItem,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

@@ -4,13 +4,16 @@ use chrono::{DateTime, FixedOffset, Utc};
 use gpui_kit::App;
 use std::{path::PathBuf, rc::Rc};
 
+/// Opens a web address.
+pub type OpenUrl = Rc<dyn Fn(&str, &mut App)>;
+
 #[derive(Clone)]
 pub struct Deps {
     /// Where `shell.json` lives; `None` keeps nothing between launches.
     pub state_dir: Option<PathBuf>,
     pub clock: Rc<dyn Fn() -> DateTime<Utc>>,
     pub offset: FixedOffset,
-    pub open_url: Rc<dyn Fn(&str, &mut App)>,
+    pub open_url: OpenUrl,
 }
 
 impl Deps {

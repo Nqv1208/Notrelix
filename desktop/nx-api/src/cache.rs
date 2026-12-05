@@ -138,10 +138,13 @@ impl Drop for Lease {
     }
 }
 
+/// Re-runs a key's fetcher; the flag forces a fetch even when the data is fresh.
+type Revalidate = Rc<dyn Fn(&mut App, bool)>;
+
 /// A view's hold on one resource. Keep it as long as the view shows the resource.
 pub struct Query<T: 'static> {
     pub entity: Entity<QueryState<T>>,
-    revalidate: Rc<dyn Fn(&mut App, bool)>,
+    revalidate: Revalidate,
     _lease: Lease,
 }
 
@@ -160,7 +163,7 @@ impl<T: 'static> Query<T> {
 struct Entry {
     entity: AnyEntity,
     active: Rc<Cell<usize>>,
-    revalidate: Rc<dyn Fn(&mut App, bool)>,
+    revalidate: Revalidate,
     mark_dirty: Rc<dyn Fn(&mut App)>,
 }
 
@@ -218,7 +221,7 @@ impl QueryCache {
                 let entity = cx.new(|_| QueryState::<T>::default());
                 let epoch = cx.global::<Self>().epoch;
                 let handle = entity.clone();
-                let revalidate: Rc<dyn Fn(&mut App, bool)> = Rc::new(move |cx, force| {
+                let revalidate: Revalidate = Rc::new(move |cx, force| {
                     let due = handle.read(cx).is_stale(stale_time);
                     if force || due {
                         start(&handle, &fetch, epoch, cx);
