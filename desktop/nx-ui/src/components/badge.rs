@@ -20,6 +20,8 @@ pub struct Badge {
     text: SharedString,
     label: SharedString,
     tone: BadgeTone,
+    /// A 2px ring in the colour of what the badge sits on: it cuts the badge out of a tile it overlaps.
+    ring: Option<gpui_kit::Hsla>,
 }
 
 impl Badge {
@@ -33,10 +35,15 @@ impl Badge {
             text: text.into(),
             label: label.into(),
             tone: BadgeTone::Danger,
+            ring: None,
         }
     }
     pub fn tone(mut self, tone: BadgeTone) -> Self {
         self.tone = tone;
+        self
+    }
+    pub fn ring(mut self, color: gpui_kit::Hsla) -> Self {
+        self.ring = Some(color);
         self
     }
 }
@@ -61,6 +68,7 @@ impl RenderOnce for Badge {
             .h(px(20.))
             .rounded(px(10.))
             .when(!single, |d| d.px(px(6.)))
+            .when_some(self.ring, |d, ring| d.border_2().border_color(ring))
             .bg(bg)
             .text_color(fg)
             .text_size(px(11.))
