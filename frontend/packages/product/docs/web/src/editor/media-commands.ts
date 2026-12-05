@@ -106,7 +106,11 @@ export function completeUpload(
   const node = editor.state.doc.nodeAt(pos);
   if (!node) return false;
   const next = editor.schema.nodes[
-    upload.kind === "image" ? "imageBlock" : "fileBlock"
+    upload.kind === "image"
+      ? "imageBlock"
+      : upload.kind === "video"
+        ? "videoBlock"
+        : "fileBlock"
   ]!.create({
     blockId: node.attrs.blockId,
     attachmentId: attachment.id,
@@ -127,7 +131,11 @@ export function removePlaceholder(editor: Editor, uploadId: string): void {
   editor.view.dispatch(editor.state.tr.delete(pos, pos + node.nodeSize));
 }
 
-const IMAGE_ACCEPT = "image/png,image/jpeg,image/gif,image/webp";
+const ACCEPT = {
+  image: "image/png,image/jpeg,image/gif,image/webp",
+  video: "video/mp4,video/webm",
+  file: "",
+} as const;
 
 /** Opens the device's file chooser; resolves with the chosen files. */
 export function chooseFiles(
@@ -151,12 +159,12 @@ export function chooseFiles(
   });
 }
 
-/** The chooser for an image or a file block, then the upload of what was chosen. */
+/** The chooser for an image, video or file block, then the upload of what was chosen. */
 export async function pickMedia(
   editor: Editor,
-  kind: "image" | "file",
+  kind: "image" | "file" | "video",
 ): Promise<number> {
-  const files = await chooseFiles(kind === "image" ? IMAGE_ACCEPT : "", true);
+  const files = await chooseFiles(ACCEPT[kind], true);
   if (files.length === 0 || editor.isDestroyed) return 0;
   return insertMediaFiles(editor, files);
 }

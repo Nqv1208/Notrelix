@@ -40,7 +40,7 @@ const OWN_KEYS: Record<string, readonly string[]> = {
   toggle: ["collapsed", ...ALIGN],
   image: ["attachmentId", "width", "alt", "caption"],
   file: ["attachmentId"],
-  video: ["attachmentId"],
+  video: ["attachmentId", "caption"],
   board_reference: ["boardId", "viewId"],
   page_reference: ["pageId"],
   table: ["rows", "headerRow", "colWidths"],

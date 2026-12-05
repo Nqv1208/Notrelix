@@ -1429,6 +1429,10 @@ importers:
         version: 5.9.3
 
   packages/product/docs/core:
+    dependencies:
+      jszip:
+        specifier: 3.10.2
+        version: 3.10.2
     devDependencies:
       '@notrelix/eslint-config':
         specifier: workspace:*

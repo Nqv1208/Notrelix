@@ -17,7 +17,6 @@ describe("docsQueryKeys Q7 purity tests", () => {
       docsQueryKeys.comments(wsId, pageId),
       docsQueryKeys.history(wsId, pageId),
       docsQueryKeys.search(wsId, "test"),
-      docsQueryKeys.favorites(wsId),
     ];
 
     for (const key of keys) {

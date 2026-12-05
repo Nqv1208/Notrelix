@@ -142,7 +142,12 @@ export function useCreateResource(
           } as never);
         }
       };
-      const failed = () => setError(copy.create.error);
+      const failed = (cause: unknown) =>
+        setError(
+          (cause as { status?: unknown } | null)?.status === 403
+            ? copy.create.forbidden
+            : copy.create.error,
+        );
       if (resource === "board" && templateId) {
         createBoardFromTemplate.mutate(
           { templateId, name, spaceId: space?.id ?? null },
@@ -212,6 +217,14 @@ export function useCreateResource(
         id: entry.id,
         name: entry.name,
       }))}
+      templatesStatus={
+        templatesQuery.isError
+          ? "error"
+          : templatesQuery.isPending && kind === "doc"
+            ? "loading"
+            : "ready"
+      }
+      onRetryTemplates={() => void templatesQuery.refetch()}
       boardTemplates={boardTemplates}
       boardTemplatesStatus={
         boardTemplatesQuery.isError

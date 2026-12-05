@@ -74,6 +74,15 @@ describe("AttachmentUploads", () => {
     expect(revoked).toEqual(["blob:preview"]);
   });
 
+  it("makes a video block of an mp4 or webm file, with no preview", () => {
+    const { uploads } = setup(vi.fn(() => new Promise(() => undefined)));
+    const result = uploads.add(
+      new File([new Uint8Array(4)], "demo.mp4", { type: "video/mp4" }),
+    );
+    expect(result.ok && uploads.get(result.id)?.kind).toBe("video");
+    expect(result.ok && uploads.get(result.id)?.previewUrl).toBeNull();
+  });
+
   it("treats any other file as a file block with no preview", () => {
     const { uploads } = setup(vi.fn(() => new Promise(() => undefined)));
     const result = uploads.add(

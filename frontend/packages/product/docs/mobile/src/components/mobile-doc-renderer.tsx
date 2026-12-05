@@ -243,8 +243,16 @@ function BlockBody({
         <TableView table={block.properties.table} env={env} />
       ) : null;
     case "image":
+    case "video":
     case "file":
       return <AttachmentView node={node} env={env} />;
+    case "unsupported":
+      // A type this client does not know: a read-only note, never drawn as text.
+      return (
+        <View style={[styles.block, styles.reference]}>
+          <Text style={styles.referenceText}>{env.labels.unsupported}</Text>
+        </View>
+      );
     case "page_reference":
       return (
         <View style={[styles.block, styles.reference]}>
@@ -338,20 +346,21 @@ function AttachmentView({
   const { styles } = env;
   const custom = env.renderAttachment?.(block);
   if (custom) return <View style={styles.block}>{custom}</View>;
-  const isImage = block.type === "image";
+  const kindLabel =
+    block.type === "image"
+      ? env.labels.image
+      : block.type === "video"
+        ? env.labels.video
+        : env.labels.file;
   const caption = block.properties.captionRuns ?? [];
   const description = block.properties.alt || block.properties.caption || "";
   return (
     <View
       style={[styles.block, styles.attachment]}
       accessible
-      accessibilityLabel={
-        description || (isImage ? env.labels.image : env.labels.file)
-      }
+      accessibilityLabel={description || kindLabel}
     >
-      <Text style={styles.referenceText}>
-        {isImage ? env.labels.image : env.labels.file}
-      </Text>
+      <Text style={styles.referenceText}>{kindLabel}</Text>
       {caption.length ? (
         <Runs runs={caption} env={env} style={styles.caption} />
       ) : description ? (

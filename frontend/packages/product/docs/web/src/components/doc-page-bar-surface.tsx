@@ -7,6 +7,7 @@ import {
   MoreHorizontal,
   Plus,
   PanelRight,
+  Star,
   WifiOff,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -204,6 +205,28 @@ export function DocPageBarSurface({
             />
           )}
           {callbacks.subpagePending ? h.addingSubpage : h.addSubpage}
+        </button>
+      ) : null}
+      {callbacks?.onTogglePin ? (
+        <button
+          type="button"
+          aria-label={callbacks.pinned ? h.unpin : h.pin}
+          aria-pressed={callbacks.pinned === true}
+          aria-disabled={callbacks.pinPending || undefined}
+          title={callbacks.pinned ? h.unpin : h.pin}
+          onClick={callbacks.pinPending ? undefined : callbacks.onTogglePin}
+          className={cn(
+            "grid size-8 shrink-0 place-items-center rounded-[7px] text-meta-foreground outline-none hover:bg-state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-default",
+            callbacks.pinned && "text-foreground",
+          )}
+        >
+          <Star
+            aria-hidden="true"
+            className={cn(
+              "size-4 stroke-[1.8]",
+              callbacks.pinned && "fill-current",
+            )}
+          />
         </button>
       ) : null}
       {callbacks?.onToggleFollow ? (

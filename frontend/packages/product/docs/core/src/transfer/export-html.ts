@@ -152,6 +152,7 @@ export function exportHtml(
         break;
       }
       case "image":
+      case "video":
       case "file": {
         const caption = block.properties.caption?.trim();
         if (caption) body.push(`<p><em>${escapeHtml(caption)}</em></p>`);

@@ -303,6 +303,113 @@ function ImageContent({
   );
 }
 
+// ─── Video ─────────────────────────────────────────────────────────────────
+
+function VideoContent({
+  media,
+  context,
+  node,
+  editor,
+  updateAttributes,
+  deleteNode,
+}: NodeViewProps & { media: DocMediaHost; context: ContextHolder }) {
+  const copy = context.current.copy.media.video;
+  const attachmentId = (node.attrs.attachmentId as string | null) ?? null;
+  const caption = (node.attrs.caption as string | null) ?? "";
+  const captionRuns = captionRunsOf(
+    node.attrs.captionRuns as Run[] | null,
+    caption,
+  );
+  const editable = editor.isEditable;
+  // The bytes come through the authorised content read, never a public address.
+  const content = media.useContent(attachmentId);
+  const url = useObjectUrl(content.blob);
+
+  let body;
+  if (!attachmentId) {
+    body = <Unavailable>{copy.unavailable}</Unavailable>;
+  } else if (content.status === "error") {
+    body = (
+      <div
+        role="alert"
+        className="flex items-center gap-3 rounded-[9px] border border-line-strong px-3 py-3 text-compact text-meta-foreground"
+      >
+        <span className="min-w-0 flex-1">{copy.error}</span>
+        <button type="button" className={ACTION} onClick={content.retry}>
+          {copy.retry}
+        </button>
+      </div>
+    );
+  } else if (!url) {
+    body = (
+      <div
+        role="status"
+        aria-label={copy.loading}
+        className="aspect-video w-full rounded-[9px] bg-state-hover motion-safe:animate-pulse"
+      />
+    );
+  } else {
+    body = (
+      <video
+        src={url}
+        controls
+        preload="metadata"
+        className="block h-auto w-full rounded-[9px] bg-black"
+      />
+    );
+  }
+
+  return (
+    <NodeViewWrapper
+      data-block={String(node.attrs.blockId)}
+      contentEditable={false}
+      className="my-3"
+    >
+      <figure className="m-0 max-w-[68ch]">
+        {body}
+        {editable || caption ? (
+          <figcaption className="mt-1.5 flex items-start gap-1.5">
+            {editable ? (
+              <CaptionEditor
+                runs={captionRuns}
+                copy={context.current.copy}
+                label={copy.caption}
+                onCommit={(runs) =>
+                  updateAttributes({
+                    caption: plainTextOfRuns(runs) || null,
+                    captionRuns: runs.some((run) => run.marks.length > 0)
+                      ? runs
+                      : null,
+                  })
+                }
+              />
+            ) : (
+              <span className="text-compact text-meta-foreground">
+                {captionRuns.map((run, index) => (
+                  <Fragment key={index}>
+                    {renderMarked(run.text, run.marks)}
+                  </Fragment>
+                ))}
+              </span>
+            )}
+            {editable ? (
+              <button
+                type="button"
+                aria-label={copy.remove}
+                title={copy.remove}
+                onClick={() => deleteNode()}
+                className={ICON_ACTION}
+              >
+                <Trash2 aria-hidden="true" className="size-4" />
+              </button>
+            ) : null}
+          </figcaption>
+        ) : null}
+      </figure>
+    </NodeViewWrapper>
+  );
+}
+
 function MediaBlockView({
   props,
   context,
@@ -602,6 +709,11 @@ export const ImageBlock = mediaNode(
   ImageContent,
 );
 export const FileBlock = mediaNode("fileBlock", ["attachmentId"], FileContent);
+export const VideoBlock = mediaNode(
+  "videoBlock",
+  ["attachmentId", "caption", "captionRuns"],
+  VideoContent,
+);
 export const UploadPlaceholder = mediaNode(
   UPLOAD_PLACEHOLDER,
   ["uploadId", "kind", "fileName"],
