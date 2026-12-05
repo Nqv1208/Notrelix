@@ -196,7 +196,7 @@ export function BlockHandle({
 
   // The block-menu shortcut: open the menu for the block the caret is in.
   useEffect(() => {
-    const dom = editor.view.dom;
+    let detach: (() => void) | undefined;
     const onShortcut = () => {
       if (!editor.isEditable) return;
       const { doc, selection } = editor.state;
@@ -218,8 +218,23 @@ export function BlockHandle({
       });
       setMenuOpen(true);
     };
-    dom.addEventListener(BLOCK_MENU_EVENT, onShortcut);
-    return () => dom.removeEventListener(BLOCK_MENU_EVENT, onShortcut);
+    const attach = () => {
+      if (detach || editor.isDestroyed) return;
+      let dom: HTMLElement;
+      try {
+        dom = editor.view.dom;
+      } catch {
+        return; // not mounted yet: the create event attaches it
+      }
+      dom.addEventListener(BLOCK_MENU_EVENT, onShortcut);
+      detach = () => dom.removeEventListener(BLOCK_MENU_EVENT, onShortcut);
+    };
+    editor.on("create", attach);
+    attach();
+    return () => {
+      editor.off("create", attach);
+      detach?.();
+    };
   }, [editor, surface]);
 
   return (
