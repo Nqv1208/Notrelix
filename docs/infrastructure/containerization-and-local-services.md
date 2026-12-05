@@ -844,32 +844,27 @@ They do not transfer authoritative data ownership to Redis.
 
 # 67. RabbitMQ local service
 
-RabbitMQ is currently optional via:
-
-```text
-profile: messaging
-```
+RabbitMQ starts with the default dev stack (no Compose profile), because the dev backend uses `Messaging:Transport=RabbitMQ`.
 
 and includes management UI in local/base image.
 
 ---
 
-# 68. INFRA-CTR-033 — Messaging profile is opt-in for work that needs broker protocol
+# 68. INFRA-CTR-033 — RabbitMQ starts with the default dev stack
 
-Pure Domain/frontend work should not require RabbitMQ merely because it exists.
+The dev backend uses the RabbitMQ transport, so the dev Compose stack MUST start RabbitMQ without a profile and the backend MUST wait for it to be healthy.
 
-Messaging/Platform integration work SHOULD enable realistic broker behavior as required by test strategy.
+Without the broker, realtime (chat messages, typing, inbox badges) silently never reaches clients.
 
 ---
 
 # 69. Optional profiles
 
-Compose profiles keep auxiliary dependencies/tools out of the default stack.
+Compose profiles keep auxiliary tools out of the default stack.
 
 Current profiles include:
 
 ```text
-messaging
 tools
 ```
 

@@ -2044,7 +2044,7 @@ Rule count: 2733
 | `INFRA-CTR-030` | `INFRA-CTR` | Local database uses the production database class | [`docs/infrastructure/containerization-and-local-services.md`](../infrastructure/containerization-and-local-services.md) |
 | `INFRA-CTR-031` | `INFRA-CTR` | Container init scripts do not replace application migrations | [`docs/infrastructure/containerization-and-local-services.md`](../infrastructure/containerization-and-local-services.md) |
 | `INFRA-CTR-032` | `INFRA-CTR` | Redis local durability does not make cache product truth | [`docs/infrastructure/containerization-and-local-services.md`](../infrastructure/containerization-and-local-services.md) |
-| `INFRA-CTR-033` | `INFRA-CTR` | Messaging profile is opt-in for work that needs broker protocol | [`docs/infrastructure/containerization-and-local-services.md`](../infrastructure/containerization-and-local-services.md) |
+| `INFRA-CTR-033` | `INFRA-CTR` | RabbitMQ starts with the default dev stack | [`docs/infrastructure/containerization-and-local-services.md`](../infrastructure/containerization-and-local-services.md) |
 | `INFRA-CTR-034` | `INFRA-CTR` | Optional tool/profile does not become application dependency accidentally | [`docs/infrastructure/containerization-and-local-services.md`](../infrastructure/containerization-and-local-services.md) |
 | `INFRA-CTR-035` | `INFRA-CTR` | Admin tooling is local/restricted by default | [`docs/infrastructure/containerization-and-local-services.md`](../infrastructure/containerization-and-local-services.md) |
 | `INFRA-CTR-036` | `INFRA-CTR` | Local network boundaries model connectivity intent | [`docs/infrastructure/containerization-and-local-services.md`](../infrastructure/containerization-and-local-services.md) |
