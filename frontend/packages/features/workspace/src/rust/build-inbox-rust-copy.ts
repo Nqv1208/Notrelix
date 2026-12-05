@@ -124,7 +124,10 @@ export function verbOf(template: string): string {
     .replace(/^\{\{title\}\}\s*/, "");
   const upToTitle = afterActor.split(/\s*\{\{title\}\}/)[0] ?? afterActor;
   // "nhắc tên bạn trong {{title}}": the linking word belongs to the second line.
-  return upToTitle.replace(/\s+(trong|ở|của|vào board)$/, "").replace(/:.*$/, "").trim();
+  return upToTitle
+    .replace(/\s+(trong|ở|của|vào board)$/, "")
+    .replace(/:.*$/, "")
+    .trim();
 }
 
 const scream = (v: string) =>
