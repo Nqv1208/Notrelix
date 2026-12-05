@@ -24,11 +24,12 @@ public sealed record CustomRoleActivityEntryDto(
 public sealed record CustomRoleActivityPageDto(IReadOnlyList<CustomRoleActivityEntryDto> Items, bool HasMore);
 
 /// <summary>
-/// The Account administration trail of custom role changes (UC-ACC-H19, first slice), newest first, at most
+/// The Account administration trail of custom role changes (first slice), newest first, at most
 /// <see cref="MaxLimit"/> rows a page. <see cref="Before"/> is the <c>occurredAt</c> of the last row of the
 /// previous page. Readers are the people who manage the Account's roles (Account Owner or Admin).
 /// </summary>
-public sealed record ListCustomRoleActivityQuery(DateTimeOffset? Before = null, int Limit = 20)
+public sealed record ListCustomRoleActivityQuery(
+    DateTimeOffset? Before = null, int Limit = 20, DateTimeOffset? From = null, DateTimeOffset? To = null)
     : IQuery<Result<CustomRoleActivityPageDto>>, IAuthenticatedRequest, IAccountRequest, IReadRequest, IRequirePermission
 {
     public const int MaxLimit = 50;
@@ -39,8 +40,13 @@ public sealed record ListCustomRoleActivityQuery(DateTimeOffset? Before = null, 
 
 public sealed class ListCustomRoleActivityQueryValidator : AbstractValidator<ListCustomRoleActivityQuery>
 {
-    public ListCustomRoleActivityQueryValidator() =>
+    public ListCustomRoleActivityQueryValidator()
+    {
         RuleFor(x => x.Limit).InclusiveBetween(1, ListCustomRoleActivityQuery.MaxLimit);
+        RuleFor(x => x.To)
+            .GreaterThanOrEqualTo(x => x.From)
+            .When(x => x.From is not null && x.To is not null);
+    }
 }
 
 public sealed class ListCustomRoleActivityQueryHandler
@@ -63,6 +69,10 @@ public sealed class ListCustomRoleActivityQueryHandler
     {
         var accountId = _request.RequireAccountId();
         var changes = _context.CustomRoleChanges.AsNoTracking().Where(c => c.AccountId == accountId);
+        if (query.From is { } from)
+            changes = changes.Where(c => c.OccurredAt >= from);
+        if (query.To is { } to)
+            changes = changes.Where(c => c.OccurredAt <= to);
         if (query.Before is { } before)
             changes = changes.Where(c => c.OccurredAt < before);
 

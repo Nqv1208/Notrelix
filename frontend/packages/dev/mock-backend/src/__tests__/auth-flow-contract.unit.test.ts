@@ -7,10 +7,15 @@ import { createMockFetch } from "../transport/create-mock-fetch";
 function world() {
   const store = new MockStore();
   const fetchImpl = createMockFetch(store);
-  const call = async (method: string, path: string, body?: unknown) => {
+  const call = async (
+    method: string,
+    path: string,
+    body?: unknown,
+    headers: Record<string, string> = {},
+  ) => {
     const response = await fetchImpl(`http://localhost:8000/api/v1${path}`, {
       method,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await response.text();
@@ -387,5 +392,252 @@ describe("required two-step enrolment and the Account policy", () => {
     const workspace = store.getWorkspaces()[0]!;
     const settings = await call("GET", `/workspaces/${workspace.id}/settings`);
     expect(settings.body?.enforceMfa).toBe(true);
+  });
+});
+
+describe("Microsoft sign-in", () => {
+  it("never creates an account: an identity that is not linked is refused with its own code", async () => {
+    const { call, store } = world();
+    store.logoutCurrentUser();
+    const start = await call("GET", "/auth/oauth/microsoft/start");
+    expect(start.body?.redirectTo).toBe(
+      "/sign-in?error=identity.oauth.not-linked",
+    );
+    expect((await call("GET", "/auth/me")).status).toBe(401);
+  });
+
+  it("signs in the identity that was linked from Account settings", async () => {
+    const { call, store } = world();
+    const user = store.getCurrentUser();
+    store.accountPages
+      .securityOf(user.id, (minutes) => store.getClock().offsetMinutes(minutes))
+      .linkedProviders.push("Microsoft");
+    store.logoutCurrentUser();
+    const start = await call("GET", "/auth/oauth/microsoft/start");
+    expect(start.body?.redirectTo).toBe("/auth/callback");
+    expect((await call("GET", "/auth/me")).status).toBe(200);
+  });
+
+  it("does not offer Apple any more", async () => {
+    const { call } = world();
+    const start = await call("GET", "/auth/oauth/apple/start");
+    expect(start.body?.redirectTo).toBe(
+      "/sign-in?error=identity.oauth.provider-unavailable",
+    );
+  });
+});
+
+describe("native sign-in", () => {
+  const VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk-abc";
+  const RETURN_URI = "notrelix://auth/callback";
+
+  async function challengeOf(verifier: string): Promise<string> {
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(verifier),
+    );
+    return btoa(String.fromCharCode(...new Uint8Array(digest)))
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replace(/=+$/, "");
+  }
+
+  const NATIVE = { "X-Notrelix-Client": "desktop" };
+
+  /** The app's start answers the confirmation page; the host plays the person's Tiếp tục by starting the provider with that flow. */
+  async function nativeWorld(provider = "google", kind = "desktop") {
+    const w = world();
+    w.store.logoutCurrentUser();
+    const challenge = await challengeOf(VERIFIER);
+    const flow = await w.call(
+      "POST",
+      `/auth/oauth/${provider}/start`,
+      { codeChallenge: challenge, returnUri: RETURN_URI },
+      { "X-Notrelix-Client": kind },
+    );
+    const flowId = String(flow.body?.flowId);
+    const start = await w.call(
+      "GET",
+      `/auth/oauth/${provider}/start?nativeFlow=${flowId}`,
+    );
+    return { ...w, flow, flowId, start, challenge };
+  }
+
+  const codeOf = (redirectTo: string) =>
+    decodeURIComponent(
+      (redirectTo.split("?code=")[1] ?? "").split("&flow=")[0] ?? "",
+    );
+
+  const exchange = (
+    call: ReturnType<typeof world>["call"],
+    code: string,
+    verifier = VERIFIER,
+    kind = "desktop",
+  ) =>
+    call(
+      "POST",
+      "/auth/native/exchange",
+      { code, codeVerifier: verifier },
+      {
+        "X-Notrelix-Client": kind,
+      },
+    );
+
+  it("hands the app a one-time code and opens no session before the exchange", async () => {
+    const { start, call } = await nativeWorld();
+    expect(start.body?.redirectTo).toMatch(
+      /^notrelix:\/\/auth\/callback\?code=.+&flow=native-flow-\d+$/,
+    );
+    expect((await call("GET", "/auth/me")).status).toBe(401);
+  });
+
+  it("trades the code and the verifier for the tokens, once", async () => {
+    const { start, call } = await nativeWorld();
+    const code = codeOf(start.body?.redirectTo);
+    const first = await exchange(call, code);
+    expect(first.status).toBe(200);
+    expect(first.body?.accessToken).toBeTruthy();
+    expect(first.body?.refreshToken).toBeTruthy();
+    const again = await exchange(call, code);
+    expect(again.status).toBe(401);
+    expect(again.body?.errorCode).toBe("identity.native.code-invalid");
+  });
+
+  it("refuses a wrong verifier and burns the code", async () => {
+    const { start, call } = await nativeWorld();
+    const code = codeOf(start.body?.redirectTo);
+    const wrong = await exchange(call, code, "x".repeat(43));
+    expect(wrong.status).toBe(401);
+    expect(wrong.body?.errorCode).toBe("identity.native.verifier-invalid");
+    expect((await exchange(call, code)).body?.errorCode).toBe(
+      "identity.native.code-invalid",
+    );
+  });
+
+  it("refuses another client kind and burns the code", async () => {
+    const { start, call } = await nativeWorld();
+    const code = codeOf(start.body?.redirectTo);
+    const wrong = await exchange(call, code, VERIFIER, "mobile");
+    expect(wrong.status).toBe(401);
+    expect(wrong.body?.errorCode).toBe("identity.native.client-mismatch");
+    expect((await exchange(call, code)).status).toBe(401);
+  });
+
+  it("answers the second step in the body for the account that has an authenticator", async () => {
+    const { start, call } = await nativeWorld("github");
+    const answer = await exchange(call, codeOf(start.body?.redirectTo));
+    expect(answer.status).toBe(200);
+    expect(answer.body?.mfaRequired).toBe(true);
+    expect(answer.body?.mfaChallengeToken).toBeTruthy();
+  });
+
+  it("redirects a refusal to the app with the error code", async () => {
+    const { start, flowId } = await nativeWorld("microsoft");
+    expect(start.body?.redirectTo).toBe(
+      `${RETURN_URI}?error=identity.oauth.not-linked&flow=${flowId}`,
+    );
+  });
+
+  it("carries a company sign-in through the system browser to the same one-time code", async () => {
+    const { call, store } = world();
+    store.logoutCurrentUser();
+    const flow = await call(
+      "POST",
+      "/auth/sso/start",
+      {
+        email: "ha@minhan.vn",
+        codeChallenge: await challengeOf(VERIFIER),
+        returnUri: RETURN_URI,
+      },
+      NATIVE,
+    );
+    expect(flow.status).toBe(200);
+    const flowId = String(flow.body?.flowId);
+    const start = await call("POST", "/auth/sso/start", {
+      email: "ha@minhan.vn",
+      nativeFlow: flowId,
+    });
+    expect(start.status).toBe(200);
+    const state = new URL(start.body?.authorizationUrl).searchParams.get(
+      "state",
+    );
+    const callback = await call(
+      "GET",
+      `/auth/sso/callback?code=mock-code&state=${state}`,
+    );
+    expect(callback.body?.redirectTo).toMatch(
+      /^notrelix:\/\/auth\/callback\?code=/,
+    );
+    expect((await call("GET", "/auth/me")).status).toBe(401);
+    const done = await exchange(call, codeOf(callback.body?.redirectTo));
+    expect(done.status).toBe(200);
+    expect(done.body?.accessToken).toBeTruthy();
+  });
+
+  it("answers the confirmation page, not a provider address, and contacts no provider before the person confirms", async () => {
+    const { flow, call } = await nativeWorld();
+    expect(flow.status).toBe(200);
+    expect(flow.body?.authorizeUrl).toMatch(
+      /\/auth\/native\/flow\/native-flow-/,
+    );
+    expect(JSON.stringify(flow.body)).not.toContain("codeChallenge");
+    expect((await call("GET", "/auth/me")).status).toBe(401);
+  });
+
+  it("ends the flow when the person chooses Huỷ, and a flow is used once", async () => {
+    const w = world();
+    const challenge = await challengeOf(VERIFIER);
+    const flow = await w.call(
+      "POST",
+      "/auth/oauth/github/start",
+      { codeChallenge: challenge, returnUri: RETURN_URI },
+      NATIVE,
+    );
+    const flowId = String(flow.body?.flowId);
+    const cancelled = await w.call(
+      "GET",
+      `/auth/oauth/github/start?nativeFlow=${flowId}&cancel=1`,
+    );
+    expect(cancelled.body?.redirectTo).toBe(
+      `${RETURN_URI}?error=identity.native.cancelled&flow=${flowId}`,
+    );
+    const reused = await w.call(
+      "GET",
+      `/auth/oauth/github/start?nativeFlow=${flowId}`,
+    );
+    expect(reused.status).toBe(400);
+    expect(reused.body?.errorCode).toBe("identity.native.invalid-request");
+  });
+
+  it("keeps a plain link with client in the query a web flow", async () => {
+    const { call, store } = world();
+    store.logoutCurrentUser();
+    const challenge = await challengeOf(VERIFIER);
+    const start = await call(
+      "GET",
+      `/auth/oauth/google/start?client=desktop&codeChallenge=${challenge}&returnUri=${encodeURIComponent(RETURN_URI)}`,
+    );
+    expect(start.body?.redirectTo).toBe("/auth/callback");
+    expect((await call("GET", "/auth/me")).status).toBe(200);
+  });
+
+  it("refuses a native start with a return address off the allowlist, or without the header, with 400", async () => {
+    const { call } = world();
+    const challenge = await challengeOf(VERIFIER);
+    for (const returnUri of ["https://evil.example/cb", `${RETURN_URI}/`, ""]) {
+      const refused = await call(
+        "POST",
+        "/auth/oauth/github/start",
+        { codeChallenge: challenge, returnUri },
+        NATIVE,
+      );
+      expect(refused.status).toBe(400);
+      expect(refused.body?.errorCode).toBe("identity.native.invalid-request");
+    }
+    const noHeader = await call("POST", "/auth/oauth/github/start", {
+      codeChallenge: challenge,
+      returnUri: RETURN_URI,
+    });
+    expect(noHeader.status).toBe(400);
   });
 });

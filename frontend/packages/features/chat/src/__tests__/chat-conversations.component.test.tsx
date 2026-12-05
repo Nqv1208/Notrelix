@@ -427,7 +427,7 @@ describe("ChatWorkspace with a conversation", () => {
   it("opens a direct conversation: intro for an empty history, details, hide with show again, and block with confirmation", async () => {
     const { deps, viewerId, people, others, wrapper } = workspaceSetup();
     const service = (
-      await import("../web/query/create-chat-hooks")
+      await import("../state/query/create-chat-hooks")
     ).createChatHooks(deps).service;
     const started = await service.startConversation(
       WORKSPACE,
@@ -538,7 +538,7 @@ describe("ChatWorkspace with a conversation", () => {
     const { deps, viewerId, people, others, wrapper } =
       workspaceSetup(noChannels);
     const service = (
-      await import("../web/query/create-chat-hooks")
+      await import("../state/query/create-chat-hooks")
     ).createChatHooks(deps).service;
     await service.startConversation(
       WORKSPACE,

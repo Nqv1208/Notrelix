@@ -4,6 +4,7 @@ export { resolveErrorDisplay } from "./resolve-error-display";
 export {
   EMAIL_NOT_CONFIRMED_ERROR,
   IDENTITY_ERROR,
+  PROVIDER_ERROR_KIND,
   RATE_LIMIT_ERROR_CODE,
   isThrottled,
   readFlowError,

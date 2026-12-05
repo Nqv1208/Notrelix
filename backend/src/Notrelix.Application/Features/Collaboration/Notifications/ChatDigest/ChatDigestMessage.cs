@@ -12,7 +12,7 @@ public sealed record ChatDigestLine(string? SpaceName, string Reason, string? Ex
 public sealed record ChatDigestEmail(string Subject, string BodyHtml, string BodyText);
 
 /// <summary>
-/// Renders the missed-mention digest (UC-CHT-H09): a short list of excerpts the recipient may still see, each with a link to the space, and
+/// Renders the missed-mention digest: a short list of excerpts the recipient may still see, each with a link to the space, and
 /// "and N more" when the person has more than the digest shows. Plain text and HTML (everything encoded), in the person's language (vi or en;
 /// any other language reads English). It carries no author name and no attachment; excerpts are the notification excerpt (links, markup and
 /// emphasis removed, at most 200 characters).

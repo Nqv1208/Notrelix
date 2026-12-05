@@ -11,7 +11,8 @@ public static class PermissionLevels
 /// <summary>
 /// One product-defined permission action as a tenant sees it when composing a role: its area, its label
 /// key (the vi/en catalogs own the words), where it is decided, whether a role may add it (workspace-level
-/// actions only) or remove it, and whether it is locked to the Owner (a role never carries it).
+/// actions only) or remove it, whether it is locked to the Owner (a role never carries it), and what each
+/// built-in workspace role holds by default, which is the set a custom role starts from.
 /// </summary>
 public sealed record PermissionCatalogEntry(
     string Action,
@@ -20,7 +21,14 @@ public sealed record PermissionCatalogEntry(
     string Level,
     bool CanAdd,
     bool CanRemove,
-    bool Locked);
+    bool Locked,
+    PermissionBaseline Baseline);
+
+/// <summary>
+/// The built-in workspace roles' default for one action: <c>allow</c>, <c>deny</c>, or <c>level</c> when the
+/// board, page or Space level decides it.
+/// </summary>
+public sealed record PermissionBaseline(string Owner, string Admin, string Member, string Guest);
 
 /// <summary>
 /// The permission catalog is product-defined in code; tenants compose roles from it and never invent a
@@ -142,6 +150,19 @@ public static class PermissionCatalog
             level,
             CanAdd: level == PermissionLevels.Workspace && !locked,
             CanRemove: !locked && !NotRemovable.Contains(action),
-            Locked: locked);
+            Locked: locked,
+            new PermissionBaseline(
+                BaselineOf("Owner", action),
+                BaselineOf("Admin", action),
+                BaselineOf("Member", action),
+                BaselineOf("Guest", action)));
     }
+
+    private static string BaselineOf(string role, PermissionAction action) =>
+        WorkspaceRoleBaseline.Decide(role, action) switch
+        {
+            BaselineDecision.Allow => "allow",
+            BaselineDecision.LevelBased => "level",
+            _ => "deny",
+        };
 }

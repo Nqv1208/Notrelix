@@ -1,0 +1,26 @@
+diff --git a/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift b/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
+index de76b9762d8f3cdd05a68fca7a01e8f1b0af973f..1d1c17b0d215573459d76c44d3900604705bf8e3 100644
+--- a/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
++++ b/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
+@@ -934,16 +934,19 @@ private func withEncodedValue(
+ ) rethrows {
+   try withUnsafeTemporaryAllocation(of: facebook.jsi.Value.self, capacity: 1) { buffer in
+     // The isolated closure below runs synchronously on this thread.
+-    nonisolated(unsafe) let slot = buffer.baseAddress!
++    let slot = buffer.baseAddress!
+     expo.emplaceUndefined(slot)
+     defer {
+       expo.destroyValues(slot, 1)
+     }
++    // Xcode 26.3 (Swift 6.2.4) rejects capturing the task-isolated pointer in the isolated closure
++    // ("sending 'slot' risks causing data races"); carry its address across as a Sendable integer.
++    let slotAddress = UInt(bitPattern: slot)
+     // The runtime can't be deallocated during a call on its JavaScript thread, so it's borrowed without
+     // a retain.
+     try runtime._withUnsafeGuaranteedRef { runtime in
+       try JavaScriptActor.assumeIsolated {
+-        try encode(JavaScriptValue.Slot(slot), runtime)
++        try encode(JavaScriptValue.Slot(UnsafeMutablePointer<facebook.jsi.Value>(bitPattern: slotAddress)!), runtime)
+       }
+     }
+     body(slot.pointee)

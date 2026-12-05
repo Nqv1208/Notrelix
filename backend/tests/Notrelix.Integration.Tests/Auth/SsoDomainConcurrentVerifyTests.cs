@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Sso;
 using Notrelix.Application.Features.Accounts.Sso.Commands.VerifySsoDomain;
@@ -59,7 +60,8 @@ public class SsoDomainConcurrentVerifyTests : IAsyncLifetime
             await other.SaveChangesAsync();
         });
         var handler = new VerifySsoDomainCommandHandler(
-            context, request, FakeDateTimeProvider.WithFixedTime(now), encryptor, resolver, new SsoDomainClaims(context));
+            context, request, FakeDateTimeProvider.WithFixedTime(now), encryptor, resolver, new SsoDomainClaims(context),
+            new AccountAdminChangeLog(context, request, FakeDateTimeProvider.WithFixedTime(now)));
 
         var loser = await FluentActions.Invoking(() => handler.Handle(new VerifySsoDomainCommand(rowA.Id), CancellationToken.None))
             .Should().ThrowAsync<ConflictException>();

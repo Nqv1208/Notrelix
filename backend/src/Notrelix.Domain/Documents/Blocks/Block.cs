@@ -22,7 +22,7 @@ public class Block : SoftDeletableAggregateRoot, IWorkspaceScoped
         }
     }
 
-    /// <summary>The plain words of the content that body search matches (UC-DCT-G07).</summary>
+    /// <summary>The plain words of the content that body search matches.</summary>
     public string SearchText { get; private set; } = string.Empty;
     public BlockProperties Properties { get; private set; } = null!;
     public FractionalIndex Position { get; private set; } = null!;

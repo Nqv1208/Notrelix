@@ -11,6 +11,7 @@ public static class MapAccountEndpoints
             .WithTags("Accounts");
 
         group.MapGetCurrentAccount();
+        group.MapListAccountAudit();
         group.MapRenameAccount();
         group.MapAccountSecurityPolicy();
 

@@ -2,7 +2,7 @@ import type { VersionComparison } from "@notrelix/docs-core";
 import type { DocVersionView } from "./doc-page-models";
 import type { DocVersionsCompareState } from "./doc-page-screen-surface";
 
-/** What the viewer chose in the history panel's Compare mode (UC-DCT-J07). */
+/** What the viewer chose in the history panel's Compare mode. */
 export interface VersionCompareChoice {
   readonly on: boolean;
   readonly picked: readonly string[];

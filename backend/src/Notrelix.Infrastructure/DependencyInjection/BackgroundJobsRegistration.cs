@@ -56,7 +56,7 @@ public static class BackgroundJobsRegistration
         services.AddScoped<SecurityActivityRetentionSweeper>();
         AddWorker<SecurityActivityRetentionService>();
 
-        // Collaboration (UC-COL-F06): Inbox entries read or done 180 days ago, any entry after 365 days.
+        // Collaboration: Inbox entries read or done 180 days ago, any entry after 365 days.
         services.AddOptions<NotificationRetentionOptions>()
             .Bind(configuration.GetSection(NotificationRetentionOptions.SectionName))
             .ValidateOnStart();
@@ -97,7 +97,7 @@ public static class BackgroundJobsRegistration
         AddWorker<DeletedSpacePurgeService>();
 
         // Work Management: purge the boards deleted more than 30 days ago (restore is over by then). Off by default.
-        // Documents (UC-DCT-A17): pages trashed or deleted more than 30 days ago. Off by default.
+        // Documents: pages trashed or deleted more than 30 days ago. Off by default.
         services.AddOptions<DeletedPagePurgeOptions>()
             .Bind(configuration.GetSection(DeletedPagePurgeOptions.SectionName))
             .ValidateOnStart();
@@ -140,7 +140,7 @@ public static class BackgroundJobsRegistration
         services.AddScoped<BoardTransferRunner>();
         AddWorker<BoardTransferService>();
 
-        // Chat: apply each Workspace's retention rule (UC-CHT-H05, Chat.Retention.Apply) and build the exports of a person's chat data (UC-CHT-H06).
+        // Chat: apply each Workspace's retention rule (Chat.Retention.Apply) and build the exports of a person's chat data.
         services.AddOptions<ChatRetentionOptions>()
             .Bind(configuration.GetSection(ChatRetentionOptions.SectionName))
             .ValidateOnStart();
@@ -166,7 +166,7 @@ public static class BackgroundJobsRegistration
         services.AddScoped<Notrelix.Infrastructure.Notifications.ChatDigest.ChatDigestComposer>();
         services.AddScoped<ChatDigestRunner>();
         AddWorker<ChatDigestService>();
-        // Collaboration: email each new notification whose email cell is on (UC-COL-D13).
+        // Collaboration: email each new notification whose email cell is on.
         services.AddOptions<NotificationEmailOptions>()
             .Bind(configuration.GetSection(NotificationEmailOptions.SectionName))
             .ValidateOnStart();
@@ -175,7 +175,7 @@ public static class BackgroundJobsRegistration
         services.AddScoped<Notrelix.Infrastructure.Notifications.NotificationEmail.NotificationEmailComposer>();
         services.AddScoped<NotificationEmailRunner>();
         AddWorker<NotificationEmailService>();
-        // Collaboration: the daily notification digest for people who turned it on (UC-COL-D14).
+        // Collaboration: the daily notification digest for people who turned it on.
         services.AddOptions<NotificationDigestOptions>()
             .Bind(configuration.GetSection(NotificationDigestOptions.SectionName))
             .ValidateOnStart();

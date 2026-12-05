@@ -93,7 +93,7 @@ public static class DependencyInjection
             IValidateOptions<Notrelix.Application.Features.Collaboration.Attachments.AttachmentUploadOptions>,
             Notrelix.Application.Features.Collaboration.Attachments.AttachmentUploadOptionsValidator>();
 
-        // Voice message limits (UC-CHT-I04): the length and the byte ceiling per second.
+        // Voice message limits: the length and the byte ceiling per second.
         services.AddOptions<Notrelix.Application.Features.Chat.Voice.ChatVoiceOptions>()
             .Bind(builder.Configuration.GetSection(Notrelix.Application.Features.Chat.Voice.ChatVoiceOptions.SectionName))
             .ValidateOnStart();
@@ -112,7 +112,7 @@ public static class DependencyInjection
         services.AddScoped<Notrelix.Application.Features.Chat.Calls.Services.ChatCallMediaEventApplier>();
         services.AddScoped<Notrelix.Application.Features.Chat.Calls.Services.ChatCallSweeper>();
 
-        // Chat rate limits (UC-CHT-H08): per person and per space, on the shared limiter store.
+        // Chat rate limits: per person and per space, on the shared limiter store.
         services.AddOptions<Notrelix.Application.Features.Chat.RateLimits.ChatRateLimitOptions>()
             .Bind(builder.Configuration.GetSection(Notrelix.Application.Features.Chat.RateLimits.ChatRateLimitOptions.SectionName))
             .ValidateOnStart();
@@ -123,7 +123,7 @@ public static class DependencyInjection
             Notrelix.Application.Features.Chat.RateLimits.IChatRateLimiter,
             Notrelix.Application.Features.Chat.RateLimits.ChatRateLimiter>();
 
-        // Collaboration write limits (UC-COL-H05, L15): one person in one Workspace, on the shared limiter store.
+        // Collaboration write limits: one person in one Workspace, on the shared limiter store.
         services.AddOptions<Notrelix.Application.Features.Collaboration.RateLimits.CollaborationRateLimitOptions>()
             .Bind(builder.Configuration.GetSection(Notrelix.Application.Features.Collaboration.RateLimits.CollaborationRateLimitOptions.SectionName));
         services.AddScoped<
@@ -201,6 +201,7 @@ public static class DependencyInjection
         services.AddScoped<Notrelix.Application.Features.Accounts.Public.Sso.IAccountSsoFacts,
             Notrelix.Application.Features.Accounts.Sso.AccountSsoFactsProvider>();
         services.AddScoped<Notrelix.Application.Features.Accounts.Sso.SsoDomainClaims>();
+        services.AddScoped<Notrelix.Application.Features.Accounts.Audit.AccountAdminChangeLog>();
         services.AddScoped<Notrelix.Application.Features.Identity.Sso.SsoPendingWrites>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Members.IMemberEmailDisclosure,
             Notrelix.Application.Features.Workspaces.Members.Services.MemberEmailDisclosure>();

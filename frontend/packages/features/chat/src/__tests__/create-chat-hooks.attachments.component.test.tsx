@@ -11,7 +11,10 @@ import {
   mockIds,
 } from "@notrelix/dev-mock-backend";
 import { createChatService } from "../core/api/chat.service";
-import { createChatHooks, flattenPages } from "../web/query/create-chat-hooks";
+import {
+  createChatHooks,
+  flattenPages,
+} from "../state/query/create-chat-hooks";
 
 import { installBlobReaders } from "./blob-shim";
 

@@ -9,6 +9,7 @@ using Notrelix.Application.Features.Accounts.Sso.Commands.SaveSsoProvider;
 using Notrelix.Application.Features.Accounts.Sso.Commands.SetSsoRequired;
 using Notrelix.Application.Features.Accounts.Sso.Commands.VerifySsoDomain;
 using Notrelix.Application.Features.Accounts.Sso.Queries.GetAccountSso;
+using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Accounts.Domains;
 
 namespace Notrelix.Application.Tests.Features.Accounts.Sso;
@@ -20,13 +21,13 @@ public sealed class AccountSsoAdminTests
 
     private readonly AccountSsoTestKit _k = new();
 
-    private AddSsoDomainCommandHandler Add() => new(_k.Context, _k.Request, _k.Clock, _k.Encryptor, _k.Claims);
+    private AddSsoDomainCommandHandler Add() => new(_k.Context, _k.Request, _k.Clock, _k.Encryptor, _k.Claims, _k.Changes);
 
-    private VerifySsoDomainCommandHandler Verify() => new(_k.Context, _k.Request, _k.Clock, _k.Encryptor, _k.Dns, _k.Claims);
+    private VerifySsoDomainCommandHandler Verify() => new(_k.Context, _k.Request, _k.Clock, _k.Encryptor, _k.Dns, _k.Claims, _k.Changes);
 
-    private SaveSsoProviderCommandHandler Save() => new(_k.Context, _k.Request, _k.Clock, _k.Encryptor, _k.Discovery);
+    private SaveSsoProviderCommandHandler Save() => new(_k.Context, _k.Request, _k.Clock, _k.Encryptor, _k.Discovery, _k.Changes);
 
-    private SetSsoRequiredCommandHandler Require() => new(_k.Context, _k.Request, _k.Clock);
+    private SetSsoRequiredCommandHandler Require() => new(_k.Context, _k.Request, _k.Clock, _k.Changes);
 
     private async Task<SsoDomainDto> AddDomainAsync(string domain)
     {
@@ -196,6 +197,8 @@ public sealed class AccountSsoAdminTests
 
         result.Data!.Status.Should().Be("Verified");
         _k.Dns.Lookups.Should().Be(0);
+        await _k.Context.SaveChangesAsync();
+        (await _k.Context.AccountAdminChanges.AnyAsync()).Should().BeFalse();
     }
 
     // ── provider ───────────────────────────────────────────────────────────
@@ -214,6 +217,10 @@ public sealed class AccountSsoAdminTests
         stored.ClientSecretProtected.Should().NotBeNullOrEmpty().And.NotContain(PlainSecret);
         _k.Encryptor.Unprotect(stored.ClientSecretProtected!, AccountSsoSupport.ClientSecretPurpose).Should().Be(PlainSecret);
         stored.SsoUrl.Should().Be(Issuer + "/authorize");
+        var change = await _k.Context.AccountAdminChanges.SingleAsync();
+        change.Kind.Should().Be(AccountAdminChangeKinds.SsoProviderSaved);
+        change.ActorUserId.Should().Be(_k.OwnerId);
+        change.Summary.Should().Be($"Acme SSO · {Issuer}").And.NotContain(PlainSecret).And.NotContain("client-1");
     }
 
     [Fact]
@@ -293,7 +300,7 @@ public sealed class AccountSsoAdminTests
     public async Task RemoveProvider_RemovesIt_ButNotWhileSsoIsRequired()
     {
         _k.AddProvider(_k.AccountId);
-        var handler = new RemoveSsoProviderCommandHandler(_k.Context, _k.Request);
+        var handler = new RemoveSsoProviderCommandHandler(_k.Context, _k.Request, _k.Changes);
 
         _k.AddDomain(_k.AccountId, "acme.com", verified: true);
         _k.SetRequired(_k.AccountId, true);
@@ -345,12 +352,16 @@ public sealed class AccountSsoAdminTests
         (await Require().Handle(new SetSsoRequiredCommand(false), default)).Succeeded.Should().BeTrue();
         await _k.Context.SaveChangesAsync();
         (await _k.Context.AccountSettingsEntities.SingleAsync()).SettingValue.Should().Be("false");
+        (await _k.Context.AccountAdminChanges.OrderBy(c => c.Summary).Select(c => c.Summary).ToListAsync())
+            .Should().Equal("Off", "On");
     }
 
     [Fact]
     public async Task Require_TurningOff_NeedsNothing()
     {
         (await Require().Handle(new SetSsoRequiredCommand(false), default)).Succeeded.Should().BeTrue();
+        await _k.Context.SaveChangesAsync();
+        (await _k.Context.AccountAdminChanges.AnyAsync()).Should().BeFalse();
     }
 
     [Fact]
@@ -361,7 +372,7 @@ public sealed class AccountSsoAdminTests
         var pending = _k.AddDomain(_k.AccountId, "acme.net", verified: false);
         _k.AddProvider(_k.AccountId);
         _k.SetRequired(_k.AccountId, true);
-        var handler = new RemoveSsoDomainCommandHandler(_k.Context, _k.Request);
+        var handler = new RemoveSsoDomainCommandHandler(_k.Context, _k.Request, _k.Changes);
 
         (await handler.Handle(new RemoveSsoDomainCommand(second.Id), default)).Succeeded.Should().BeTrue("another verified domain remains");
         await _k.Context.SaveChangesAsync();
@@ -376,7 +387,7 @@ public sealed class AccountSsoAdminTests
     public async Task RemoveDomain_OfAnotherAccount_RemovesNothing()
     {
         var foreign = _k.AddDomain(_k.OtherAccountId, "other.com", verified: true);
-        var handler = new RemoveSsoDomainCommandHandler(_k.Context, _k.Request);
+        var handler = new RemoveSsoDomainCommandHandler(_k.Context, _k.Request, _k.Changes);
 
         (await handler.Handle(new RemoveSsoDomainCommand(foreign.Id), default)).Succeeded.Should().BeTrue();
         await _k.Context.SaveChangesAsync();

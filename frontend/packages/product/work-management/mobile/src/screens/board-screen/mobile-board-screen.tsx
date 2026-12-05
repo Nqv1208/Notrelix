@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { Screen, Text } from "@notrelix/ui-mobile";
 
 export interface MobileBoardScreenProps {
   boardId: string;
@@ -11,16 +11,12 @@ export function MobileBoardScreen({
   workspaceId,
 }: MobileBoardScreenProps) {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Board: {boardId}</Text>
-      <Text style={styles.subtitle}>Workspace: {workspaceId}</Text>
+    <Screen>
+      <Text variant="section-heading">Board: {boardId}</Text>
+      <Text variant="body" tone="muted">
+        Workspace: {workspaceId}
+      </Text>
       {/* TODO: Implement mobile board list view */}
-    </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  title: { fontSize: 18, fontWeight: "bold" },
-  subtitle: { fontSize: 14, color: "#6b7280", marginTop: 4 },
-});

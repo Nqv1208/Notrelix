@@ -1,7 +1,7 @@
 namespace Notrelix.Application.Features.Collaboration.Public.CommentSearch;
 
 /// <summary>
-/// Collaboration-published search over comments for the Workspaces command search (UC-COL-G16, Lead decision L20).
+/// Collaboration-published search over comments for the Workspaces command search (Lead decision L20).
 /// The caller passes the Page ids and Board ids it already filtered with the Governance collection visibility; a
 /// comment is returned only when its target is a live, active Page in that set or a live, active Item of a Board in
 /// that set, so a comment on something the caller cannot open is never returned. Deleted comments are left out;

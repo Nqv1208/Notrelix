@@ -26,4 +26,21 @@ export const accountQueryKeys = {
   /** The member's job title is a workspace fact of the person's own row. */
   memberProfile: (accountId: string, workspaceId: string) =>
     accountQueryKey(accountId, "account", "member-profile", workspaceId),
+  /** The current Account and the caller's Account role. */
+  current: (accountId: string) =>
+    accountQueryKey(accountId, "account", "current"),
+  /** The Account administration overview, read from the open workspace. */
+  adminOverview: (accountId: string, workspaceId: string) =>
+    accountQueryKey(accountId, "account", "admin-overview", workspaceId),
+  /** The Account administration audit trail, one key per filter. */
+  audit: (accountId: string, area: string, window: string) =>
+    accountQueryKey(accountId, "account", "audit", area, window),
+  /** The Account's custom roles, active and archived. */
+  roles: (accountId: string) => accountQueryKey(accountId, "account", "roles"),
+  /** Who holds one custom role in each workspace; under roles so a role change refreshes it. */
+  roleUsage: (accountId: string, roleId: string) =>
+    accountQueryKey(accountId, "account", "roles", "usage", roleId),
+  /** The product-defined permission catalog; the same for every Account. */
+  permissionCatalog: (accountId: string) =>
+    accountQueryKey(accountId, "account", "permission-catalog"),
 } as const;

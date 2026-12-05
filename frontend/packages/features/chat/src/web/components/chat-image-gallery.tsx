@@ -31,7 +31,7 @@ import {
   wheelZoom,
 } from "../../core/model/image-zoom-model";
 import type { ChatAttachment } from "../../core/types/chat";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import { fillCopy } from "./use-chat-copy";
 

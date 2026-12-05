@@ -1,3 +1,5 @@
+using Notrelix.Domain.Accounts.Audit;
+using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Common.Oidc;
 using Notrelix.Application.Features.Accounts.Abstractions;
@@ -34,6 +36,7 @@ public sealed class SaveSsoProviderCommandValidator : AbstractValidator<SaveSsoP
 public sealed class SaveSsoProviderCommandHandler : IRequestHandler<SaveSsoProviderCommand, Result<SsoProviderSaveDto>>
 {
     private readonly IAccountDbContext _context;
+    private readonly AccountAdminChangeLog _changes;
     private readonly ICurrentRequestContext _currentUser;
     private readonly IDateTimeProvider _clock;
     private readonly ISecretEncryptor _encryptor;
@@ -44,9 +47,11 @@ public sealed class SaveSsoProviderCommandHandler : IRequestHandler<SaveSsoProvi
         ICurrentRequestContext currentUser,
         IDateTimeProvider clock,
         ISecretEncryptor encryptor,
-        IOidcDiscoveryClient discovery)
+        IOidcDiscoveryClient discovery,
+        AccountAdminChangeLog changes)
     {
         _context = context;
+        _changes = changes;
         _currentUser = currentUser;
         _clock = clock;
         _encryptor = encryptor;
@@ -96,6 +101,8 @@ public sealed class SaveSsoProviderCommandHandler : IRequestHandler<SaveSsoProvi
         else
             provider.MarkValidationFailed(discovery.Failure ?? OidcDiscoveryFailure.DocumentInvalid, userId, now);
 
+        // The name and the public issuer only: the client id and secret stay out of the trail.
+        _changes.Record(accountId, AccountAdminChangeKinds.SsoProviderSaved, $"{name} · {issuer}");
         return Result<SsoProviderSaveDto>.Success(new SsoProviderSaveDto(provider.Status, provider.ValidationError));
     }
 

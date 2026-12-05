@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   IDENTITY_ERROR,
+  PROVIDER_ERROR_KIND,
   isThrottled,
   readFlowError,
   safeReturnPath,
@@ -12,6 +13,7 @@ import { authQueryKeys } from "../../core/query/keys";
 import { useAuthCopy } from "../copy/use-auth-copy";
 import {
   AuthSignInSurface,
+  PROVIDER_BUTTONS,
   type AuthSignInStep,
   type SsoErrorKind,
 } from "../components/auth-sign-in-surface";
@@ -53,30 +55,15 @@ type EmailError =
   | "provider-denied"
   | "provider-email-in-use"
   | "provider-email-unverified"
+  | "provider-not-linked"
   | SsoErrorKind
   | "session-ended"
   | "password-reset"
   | "mfa-enrollment";
 
 /** What the sign-in page says for each code the backend puts on `?error=`; any other code reads as a plain failure. */
-const PROVIDER_ERROR: Readonly<Record<string, EmailError>> = {
-  [IDENTITY_ERROR.oauthMfaRequired]: "mfa-required",
-  [IDENTITY_ERROR.oauthProviderUnavailable]: "provider-unavailable",
-  [IDENTITY_ERROR.oauthStateInvalid]: "provider-expired",
-  [IDENTITY_ERROR.oauthDenied]: "provider-denied",
-  [IDENTITY_ERROR.oauthEmailInUse]: "provider-email-in-use",
-  [IDENTITY_ERROR.oauthEmailUnverified]: "provider-email-unverified",
-  // The company sign-in. None of these says whether an account exists for the person.
-  [IDENTITY_ERROR.oauthSsoRequired]: "sso-required-social",
-  [IDENTITY_ERROR.ssoStateInvalid]: "sso-state",
-  [IDENTITY_ERROR.ssoDenied]: "sso-denied",
-  [IDENTITY_ERROR.ssoFailed]: "sso-failed",
-  [IDENTITY_ERROR.ssoEmailUnverified]: "sso-email-unverified",
-  [IDENTITY_ERROR.ssoDomainMismatch]: "sso-domain-mismatch",
-  [IDENTITY_ERROR.ssoIdentityConflict]: "sso-identity-conflict",
-  [IDENTITY_ERROR.ssoNotProvisioned]: "sso-not-provisioned",
-  [IDENTITY_ERROR.ssoUnavailable]: "sso-unavailable",
-};
+const PROVIDER_ERROR: Readonly<Record<string, EmailError>> =
+  PROVIDER_ERROR_KIND;
 
 type Phase =
   | { kind: "email"; error: EmailError | null }
@@ -466,9 +453,7 @@ export function SignInFlow({
       step={step}
       pending={pending}
       redirecting={
-        redirecting === "google" || redirecting === "github"
-          ? redirecting
-          : null
+        PROVIDER_BUTTONS.find((p) => p.id === redirecting)?.id ?? null
       }
       initialEmail={typedEmail}
       onContinue={(email) => identify.mutate(email)}

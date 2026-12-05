@@ -16,7 +16,7 @@ using Notrelix.Testing.Application.Fakes;
 namespace Notrelix.Infrastructure.Tests.Notifications;
 
 /// <summary>
-/// UC-COL-D13: one email per notification when the recipient's email cell for its type is on. A repeated pass queues nothing more, the
+/// one email per notification when the recipient's email cell for its type is on. A repeated pass queues nothing more, the
 /// preference decides (mention on by default, watching off by default, a person's own choice wins), and nothing goes for a notification that
 /// was read first, a chat notification (it has its own digest), a person without an address, or a notification older than the maximum age.
 /// Every row ends settled, so a later pass looks at none of them again.

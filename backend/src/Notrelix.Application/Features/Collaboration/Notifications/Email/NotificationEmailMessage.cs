@@ -8,7 +8,7 @@ namespace Notrelix.Application.Features.Collaboration.Notifications.Email;
 /// <summary>What one notification is about: an Item (with its key), a Doc or a Board, by name.</summary>
 public sealed record NotificationEmailTarget(string? Key, string Title);
 
-/// <summary>Everything the email of one notification shows (UC-COL-D13).</summary>
+/// <summary>Everything the email of one notification shows.</summary>
 public sealed record NotificationEmailContent(
     string ProducedType,
     string? ActorName,
@@ -22,10 +22,10 @@ public sealed record NotificationEmailContent(
 public sealed record NotificationEmail(string Subject, string BodyHtml, string BodyText);
 
 /// <summary>
-/// Renders the email of one notification (UC-COL-D13, artboard Col-Email-Notification): the Workspace, one sentence that says who did
+/// Renders the email of one notification: the Workspace, one sentence that says who did
 /// what, the Item, Doc or Board it is about, the excerpt the notification carries, one button that opens it, and a footer that names the
 /// preference the person turned on and links to the notification settings. Plain text and HTML (everything encoded), in the person's language
-/// (vi or en; any other language reads English). Chat notifications are not rendered: they have their own digest (UC-CHT-H09).
+/// (vi or en; any other language reads English). Chat notifications are not rendered: they have their own digest.
 /// <see cref="Render"/> returns null for any type it does not describe.
 /// </summary>
 public static class NotificationEmailMessage
@@ -97,7 +97,7 @@ public static class NotificationEmailMessage
         return new NotificationEmail(subject, html.ToString(), text.ToString());
     }
 
-    /// <summary>The one sentence of a notification ("Trần Minh Quân nhắc đến bạn"), or null for a type without email; the daily digest reuses it (UC-COL-D14).</summary>
+    /// <summary>The one sentence of a notification ("Trần Minh Quân nhắc đến bạn"), or null for a type without email; the daily digest reuses it.</summary>
     public static string? Headline(string? locale, string producedType, string? actorName)
     {
         if (NotificationTypes.FromProducedType(producedType) is null)

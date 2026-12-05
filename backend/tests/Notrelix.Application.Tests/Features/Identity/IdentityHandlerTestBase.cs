@@ -16,6 +16,7 @@ using Notrelix.Application.Features.Identity.Abstractions;
 using Notrelix.Application.Features.Identity.Verification.Abstractions;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 using Notrelix.Domain.Accounts.Accounts;
+using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Accounts.Members;
 using Notrelix.Domain.Identity.OAuth;
 using Notrelix.Domain.Identity.Mfa;
@@ -38,6 +39,7 @@ public abstract class IdentityHandlerTestBase
 {
     protected readonly Mock<IIdentityDbContext> IdentityContextMock = new();
     protected readonly Mock<IAccountDbContext> AccountContextMock = new();
+    protected readonly List<AccountAdminChange> AccountAdminChanges = [];
     protected readonly Mock<IWorkspaceDbContext> WorkspaceContextMock = new();
     protected readonly Mock<IPasswordHasher> PasswordHasherMock = new();
     protected readonly Mock<IAuthSessionIssuer> SessionIssuerMock = new();
@@ -93,6 +95,7 @@ public abstract class IdentityHandlerTestBase
 
         AccountContextMock.Setup(c => c.Accounts).Returns(CreateAsyncDbSet(new List<Account>()));
         AccountContextMock.Setup(c => c.AccountMembers).Returns(CreateAsyncDbSet(new List<AccountMember>()));
+        AccountContextMock.Setup(c => c.AccountAdminChanges).Returns(CreateAsyncDbSet(AccountAdminChanges));
 
         WorkspaceContextMock.Setup(c => c.Workspaces).Returns(CreateAsyncDbSet(new List<Workspace>()));
         WorkspaceContextMock.Setup(c => c.WorkspaceMembers).Returns(CreateAsyncDbSet(new List<WorkspaceMember>()));

@@ -9,8 +9,8 @@ import {
   enqueueUploads,
   retryUpload,
   type UploadContext,
-} from "../web/query/attachment-uploads";
-import { putObjectWithProgress } from "../web/query/put-object";
+} from "../state/query/attachment-uploads";
+import { putObjectWithProgress } from "../state/query/put-object";
 
 const WORKSPACE = "ws-1";
 const message = { id: "m-1", spaceId: "s-1", content: "see", version: 1 };

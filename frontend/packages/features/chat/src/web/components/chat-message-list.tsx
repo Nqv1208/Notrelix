@@ -27,8 +27,8 @@ import {
   cn,
 } from "@notrelix/ui-web";
 import { isThreadInactive, type ChatMessage } from "../../core/types/chat";
-import type { ChatHooks } from "../query/create-chat-hooks";
-import type { ThreadCounts } from "../query/interaction-cache";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
+import type { ThreadCounts } from "../../state/query/interaction-cache";
 import {
   dayKeyOf,
   previousDayKey,

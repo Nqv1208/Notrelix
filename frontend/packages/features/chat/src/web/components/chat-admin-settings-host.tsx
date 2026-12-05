@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { chatFailureOf } from "../../core/api/chat-failure";
 import type { ChatExport } from "../../core/types/chat";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import type { ChatViewerRole } from "./chat-workspace";
 import { saveBlobAs } from "./chat-attachments";

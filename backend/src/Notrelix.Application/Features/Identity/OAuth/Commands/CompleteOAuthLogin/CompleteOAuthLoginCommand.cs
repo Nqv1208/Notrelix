@@ -164,6 +164,14 @@ public sealed class CompleteOAuthLoginCommandHandler
             return await LoginExistingOAuthAccount(existingAccount.UserId, now, cancellationToken);
         }
 
+        // Microsoft carries no verified-email claim, so it never creates an account: only an identity already
+        // linked to one signs in, and it is linked from the signed-in account.
+        if (profile.Provider == OAuthProvider.Microsoft)
+        {
+            _logger.LogInformation("Microsoft sign-in refused: identity is not linked to an account");
+            return Fail(OAuthLoginErrorCodes.NotLinked, "This Microsoft account is not linked to a Notrelix account. Sign in another way and link it from Account settings.");
+        }
+
         if (!profile.EmailVerified || string.IsNullOrWhiteSpace(profile.Email))
         {
             _logger.LogInformation("OAuth email not verified for subject {Subject}", profile.Subject);

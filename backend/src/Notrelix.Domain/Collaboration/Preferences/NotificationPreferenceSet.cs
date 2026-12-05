@@ -16,7 +16,7 @@ public sealed class NotificationPreferenceSet : AggregateRoot
 
     public IReadOnlyCollection<NotificationPreferenceEntry> Entries => _entries;
 
-    /// <summary>The person's daily quiet hours (UC-COL-G13); off until they choose.</summary>
+    /// <summary>The person's daily quiet hours; off until they choose.</summary>
     public NotificationQuietHours QuietHours { get; private set; } = NotificationQuietHours.Default;
 
     private NotificationPreferenceSet() : base() { }

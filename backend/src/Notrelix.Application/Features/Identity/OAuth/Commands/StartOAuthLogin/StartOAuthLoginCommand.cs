@@ -1,6 +1,7 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.OAuth.Abstractions;
 using Notrelix.Application.Features.Identity.OAuth.DTOs;
+using Notrelix.Application.Features.Identity.OAuth.Native;
 using Notrelix.Application.Common.Requests.Scoping;
 
 namespace Notrelix.Application.Features.Identity.OAuth.Commands.StartOAuthLogin;
@@ -15,6 +16,9 @@ public sealed record StartOAuthLoginCommand
 
     /// <summary>The random value the starting browser holds in a cookie; only its hash is kept with the state.</summary>
     public required string BrowserBinding { get; init; }
+
+    /// <summary>Set when the person confirmed a flow their native app started: the callback hands a one-time code to the app instead of setting cookies.</summary>
+    public NativeLoginContext? Native { get; init; }
 }
 
 public sealed class StartOAuthLoginCommandHandler
@@ -75,7 +79,8 @@ public sealed class StartOAuthLoginCommandHandler
         var expiresAt = _dateTimeProvider.UtcNow.AddMinutes(10);
         var loginState = new OAuthLoginState(
             state, nonce, codeVerifier, request.Provider, SafeReturnPath.OrNull(request.ReturnUrl), expiresAt,
-            BindingHash: StateBinding.Hash(request.BrowserBinding));
+            BindingHash: StateBinding.Hash(request.BrowserBinding),
+            Native: request.Native);
 
         await _stateStore.StoreAsync(loginState, TimeSpan.FromMinutes(10), cancellationToken);
 

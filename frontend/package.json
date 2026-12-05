@@ -96,7 +96,8 @@
       "js-yaml@4": "^4.3.2",
       "systeminformation@5": "^5.33.18",
       "browserslist@4": "4.28.7",
-      "@xmldom/xmldom": "^0.9.12",
+      "@xmldom/xmldom@0": "^0.9.12",
+      "@expo/plist>@xmldom/xmldom": "^0.8.15",
       "sharp": "^0.35.5",
       "svgo@>=3.0.0 <3.3.5": "^3.3.5",
       "seroval": "^1.6.3",
@@ -110,6 +111,9 @@
       "vite@8": "~8.2.4",
       "zod@4": "^4.6.6",
       "body-parser@2": "^2.4.0",
+      "cross-spawn@7": "^7.1.2",
+      "ws@7": "^7.5.14",
+      "ws@8": "^8.23.1",
       "node-forge@1": "^1.4.1"
     },
     "auditConfig": {
@@ -121,6 +125,9 @@
         "GHSA-mrhx-c7xc-m3w5",
         "GHSA-fc5q-39xc-vjpf"
       ]
+    },
+    "patchedDependencies": {
+      "expo-modules-jsi@58.0.21": "patches/expo-modules-jsi@58.0.21.patch"
     }
   },
   "engines": {

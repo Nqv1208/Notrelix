@@ -42,7 +42,7 @@ describe("auth sign-in surface", () => {
     expect(onContinue).toHaveBeenCalledWith("ten@congty.vn");
   });
 
-  it("FUI[auth.sign-in:providers] offers Google and GitHub and a way to create a workspace", () => {
+  it("FUI[auth.sign-in:providers] offers GitHub, Google and Microsoft, in that order, and a way to create a workspace", () => {
     const onProvider = vi.fn();
     const onCreateWorkspace = vi.fn();
     renderPureUi(
@@ -50,9 +50,27 @@ describe("auth sign-in surface", () => {
         {...authSignInScenario({ onProvider, onCreateWorkspace })}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: copy.email.google }));
+    const offered = screen
+      .getAllByRole("button")
+      .map((button) => button.textContent)
+      .filter((text) =>
+        [copy.email.github, copy.email.google, copy.email.microsoft].includes(
+          text ?? "",
+        ),
+      );
+    expect(offered).toEqual([
+      copy.email.github,
+      copy.email.google,
+      copy.email.microsoft,
+    ]);
     fireEvent.click(screen.getByRole("button", { name: copy.email.github }));
-    expect(onProvider.mock.calls).toEqual([["google"], ["github"]]);
+    fireEvent.click(screen.getByRole("button", { name: copy.email.google }));
+    fireEvent.click(screen.getByRole("button", { name: copy.email.microsoft }));
+    expect(onProvider.mock.calls).toEqual([
+      ["github"],
+      ["google"],
+      ["microsoft"],
+    ]);
     fireEvent.click(
       screen.getByRole("button", { name: copy.email.createWorkspace }),
     );

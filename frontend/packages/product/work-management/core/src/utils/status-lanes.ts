@@ -226,6 +226,25 @@ export function laneSizes(
   };
 }
 
+/**
+ * A paged read plus cards another read put in the cache (the tray of undated items beside a date window): those
+ * cards were already in the cache when the lane was counted for sizing, so they must not move the lane's size.
+ */
+export function withLoadedBeside(
+  paging: BoardPaging,
+  counts: ReadonlyMap<string, number>,
+): BoardPaging {
+  return {
+    ...paging,
+    lanes: Object.fromEntries(
+      Object.entries(paging.lanes).map(([key, lane]) => [
+        key,
+        { ...lane, baseLoaded: lane.baseLoaded + (counts.get(key) ?? 0) },
+      ]),
+    ),
+  };
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**

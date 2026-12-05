@@ -20,7 +20,11 @@ public sealed record CustomRoleDto(
 
 public sealed record CustomRoleListDto(IReadOnlyList<CustomRoleDto> Roles);
 
-/// <summary>A built-in or custom role as the workspace Roles page lists it.</summary>
+/// <summary>
+/// A built-in or custom role as the workspace Roles page lists it. <see cref="HolderUserIds"/> names the
+/// members holding a custom role here, so the Members page can show it on their row; it is empty for a
+/// built-in role, which Workspaces stores on the membership.
+/// </summary>
 public sealed record WorkspaceRoleDto(
     string Kind,
     Guid? Id,
@@ -31,9 +35,11 @@ public sealed record WorkspaceRoleDto(
     string Status,
     IReadOnlyList<string> AddedActions,
     IReadOnlyList<string> RemovedActions,
-    int MemberCount);
+    int MemberCount,
+    IReadOnlyList<Guid> HolderUserIds);
 
-public sealed record WorkspaceRoleListDto(IReadOnlyList<WorkspaceRoleDto> Roles);
+/// <param name="CustomRolesEnabled">False when the plan no longer includes custom roles: held ones stay, none can be given.</param>
+public sealed record WorkspaceRoleListDto(IReadOnlyList<WorkspaceRoleDto> Roles, bool CustomRolesEnabled);
 
 public sealed record PermissionCatalogDto(IReadOnlyList<PermissionCatalogEntry> Actions);
 

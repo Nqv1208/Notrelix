@@ -14,7 +14,7 @@ import { useAppRuntime } from "@notrelix/runtime-web";
 /**
  * The person's notification choices (`Collaboration.Preferences.*`: one matrix
  * for the account, applied in every workspace, saved with the version they
- * were read at) and daily quiet hours (UC-COL-G13) read in the profile time
+ * were read at) and daily quiet hours read in the profile time
  * zone. Mobile has no producer and is not offered.
  */
 /** "GMT+7" for an IANA zone, the way the quiet hours hint names it; the id itself when the browser does not know it. */

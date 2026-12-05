@@ -1,3 +1,4 @@
+using Notrelix.Domain.Accounts.Audit;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Abstractions.Records;
@@ -24,6 +25,7 @@ public sealed class TestAccountDbContext(DbContextOptions<TestAccountDbContext> 
     public DbSet<AccountMember> AccountMembers { get; set; } = null!;
     public DbSet<AccountInvitation> AccountInvitations { get; set; } = null!;
     public DbSet<AccountDomain> AccountDomains { get; set; } = null!;
+    public DbSet<AccountAdminChange> AccountAdminChanges { get; set; } = null!;
     public DbSet<AccountSettingRecord> AccountSettingsEntities { get; set; } = null!;
     public DbSet<AccountRegion> AccountRegions { get; set; } = null!;
     public DbSet<AccountIdentityProvider> AccountIdentityProviders { get; set; } = null!;

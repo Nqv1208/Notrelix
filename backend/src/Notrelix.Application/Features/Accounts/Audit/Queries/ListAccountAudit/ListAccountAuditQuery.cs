@@ -1,0 +1,102 @@
+using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Accounts.Abstractions;
+using Notrelix.Domain.Accounts.Audit;
+
+namespace Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit;
+
+public sealed record AccountAuditEntryDto(
+    Guid Id,
+    string Kind,
+    Guid? ActorUserId,
+    string? ActorName,
+    string Summary,
+    DateTimeOffset OccurredAt);
+
+public sealed record AccountAuditPageDto(IReadOnlyList<AccountAuditEntryDto> Items, bool HasMore);
+
+/// <summary><see cref="Before"/> is the <c>occurredAt</c> of the previous page's last row.</summary>
+public sealed record ListAccountAuditQuery(
+    IReadOnlyList<string>? Kinds = null,
+    Guid? ActorUserId = null,
+    DateTimeOffset? From = null,
+    DateTimeOffset? To = null,
+    DateTimeOffset? Before = null,
+    int Limit = 20)
+    : IQuery<Result<AccountAuditPageDto>>, IAuthenticatedRequest, IAccountRequest, IReadRequest, IRequirePermission
+{
+    public const int MaxLimit = 50;
+
+    public PermissionAction Action => PermissionAction.ManageAccount;
+    public ResourceRef? Resource => null;
+}
+
+public sealed class ListAccountAuditQueryValidator : AbstractValidator<ListAccountAuditQuery>
+{
+    public ListAccountAuditQueryValidator()
+    {
+        RuleFor(x => x.Limit).InclusiveBetween(1, ListAccountAuditQuery.MaxLimit);
+        RuleFor(x => x.Kinds!)
+            .Must(kinds => kinds.Count <= AccountAdminChangeKinds.All.Count && kinds.All(AccountAdminChangeKinds.IsKnown))
+            .When(x => x.Kinds is { Count: > 0 })
+            .WithMessage("Unknown kind.");
+        RuleFor(x => x.To)
+            .GreaterThanOrEqualTo(x => x.From)
+            .When(x => x.From is not null && x.To is not null);
+    }
+}
+
+public sealed class ListAccountAuditQueryHandler
+    : IRequestHandler<ListAccountAuditQuery, Result<AccountAuditPageDto>>
+{
+    private readonly IAccountDbContext _context;
+    private readonly ICurrentRequestContext _request;
+    private readonly IActorLookupService _actors;
+
+    public ListAccountAuditQueryHandler(
+        IAccountDbContext context, ICurrentRequestContext request, IActorLookupService actors)
+    {
+        _context = context;
+        _request = request;
+        _actors = actors;
+    }
+
+    public async Task<Result<AccountAuditPageDto>> Handle(
+        ListAccountAuditQuery query, CancellationToken cancellationToken)
+    {
+        var accountId = _request.RequireAccountId();
+        var changes = _context.AccountAdminChanges.AsNoTracking().Where(c => c.AccountId == accountId);
+        if (query.Kinds is { Count: > 0 } kinds)
+            changes = changes.Where(c => kinds.Contains(c.Kind));
+        if (query.ActorUserId is { } actorId)
+            changes = changes.Where(c => c.ActorUserId == actorId);
+        if (query.From is { } from)
+            changes = changes.Where(c => c.OccurredAt >= from);
+        if (query.To is { } to)
+            changes = changes.Where(c => c.OccurredAt <= to);
+        if (query.Before is { } before)
+            changes = changes.Where(c => c.OccurredAt < before);
+
+        var rows = await changes
+            .OrderByDescending(c => c.OccurredAt).ThenByDescending(c => c.Id)
+            .Take(query.Limit + 1)
+            .ToListAsync(cancellationToken);
+        var hasMore = rows.Count > query.Limit;
+        if (hasMore)
+            rows.RemoveAt(rows.Count - 1);
+
+        var people = rows.Select(r => r.ActorUserId).OfType<Guid>().Distinct().ToList();
+        var names = people.Count == 0
+            ? new Dictionary<Guid, string>()
+            : (await _actors.FindManyAsync(people, cancellationToken)).ToDictionary(a => a.UserId, a => a.Name);
+
+        return Result<AccountAuditPageDto>.Success(new AccountAuditPageDto(
+            rows.Select(r => new AccountAuditEntryDto(
+                r.Id,
+                r.Kind,
+                r.ActorUserId,
+                r.ActorUserId is { } actor ? names.GetValueOrDefault(actor) : null,
+                r.Summary,
+                r.OccurredAt)).ToList(),
+            hasMore));
+    }
+}

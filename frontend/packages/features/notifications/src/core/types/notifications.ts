@@ -55,7 +55,7 @@ export const QUIET_HOURS_DAYS = ["weekdays", "every-day"] as const;
 export type NotificationQuietHoursDays = (typeof QUIET_HOURS_DAYS)[number];
 
 /**
- * Daily quiet hours (UC-COL-G13): while on, no email is sent from `from` to
+ * Daily quiet hours: while on, no email is sent from `from` to
  * `to` ("HH:mm", the person's profile time zone) on the days the window
  * starts; in-app notifications still arrive.
  */

@@ -6,7 +6,7 @@ using Notrelix.Infrastructure.Notifications.NotificationEmail;
 namespace Notrelix.Infrastructure.BackgroundJobs;
 
 /// <summary>
-/// The notification email job (UC-COL-D13): Collaboration.Notifications.Email. Bound from <c>Collaboration:NotificationEmail</c> and validated
+/// The notification email job: Collaboration.Notifications.Email. Bound from <c>Collaboration:NotificationEmail</c> and validated
 /// on start. It runs on the one hosted-service pattern of the other jobs and the one mail path (the shared email outbox and its dispatcher).
 /// See <c>backend/docs/operations/configuration-and-runtime.md</c>.
 /// </summary>
@@ -131,7 +131,7 @@ internal sealed class NotificationEmailService(
 }
 
 /// <summary>
-/// The daily digest of notifications (UC-COL-D14): Collaboration.Notifications.Digest. Bound from <c>Collaboration:NotificationDigest</c> and
+/// The daily digest of notifications: Collaboration.Notifications.Digest. Bound from <c>Collaboration:NotificationDigest</c> and
 /// validated on start. The window is the same 24-hour UTC window as the chat digest, so both digests arrive together.
 /// </summary>
 public sealed class NotificationDigestOptions

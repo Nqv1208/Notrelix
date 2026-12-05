@@ -206,3 +206,82 @@ export type AccountPhotoFailure = "unsupported" | "too-large" | "failed";
 
 /** Why leaving a workspace did not happen. */
 export type AccountLeaveFailure = "last-owner" | "failed";
+
+/** The Account roles (`AccountRole`); `null` reaches the Account only through a workspace. */
+export type AccountRoleName =
+  "Owner" | "Admin" | "Member" | "BillingAdmin" | "SecurityAdmin";
+
+/** One change to the Account's custom roles (`Governance.Roles.Activity`). */
+export interface AccountRoleActivity {
+  readonly id: string;
+  readonly kind: "Created" | "Updated" | "Archived" | "Assigned" | "Removed";
+  readonly actorName: string | null;
+  readonly roleName: string;
+  readonly workspaceId: string | null;
+  readonly subjectName: string | null;
+  readonly occurredAt: string;
+}
+
+/** `plan` is null for anyone but the Owner, and when it cannot be read. */
+export interface AccountAdminOverview {
+  readonly account: {
+    readonly id: string;
+    readonly name: string;
+    readonly myRole: AccountRoleName | null;
+    readonly people: number;
+  };
+  readonly workspaces: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly memberCount: number | null;
+  }[];
+  readonly roles: {
+    readonly builtIn: number;
+    readonly customActive: number;
+    readonly archived: number;
+  };
+  readonly plan: {
+    readonly name: string;
+    readonly customRoles: boolean;
+  } | null;
+  readonly activity: readonly AccountRoleActivity[];
+}
+
+/** The kinds of `account.account_admin_changes` (`Accounts.Audit.List`). */
+export type AccountAdminChangeKind =
+  | "AccountRenamed"
+  | "MfaRequirementChanged"
+  | "SsoRequirementChanged"
+  | "SsoProviderSaved"
+  | "SsoProviderRemoved"
+  | "SsoDomainAdded"
+  | "SsoDomainVerified"
+  | "SsoDomainRemoved";
+
+export type AccountAuditArea = "all" | "account" | "security" | "roles";
+
+export type AccountAuditWindow = "7d" | "30d" | "90d" | "all";
+
+/** `summary` is "On" or "Off" for a requirement switch, a name or a domain otherwise. */
+export interface AccountAdminChange {
+  readonly source: "account";
+  readonly id: string;
+  readonly kind: AccountAdminChangeKind;
+  readonly actorName: string | null;
+  readonly summary: string;
+  readonly occurredAt: string;
+}
+
+export type AccountAuditEntry =
+  AccountAdminChange | ({ readonly source: "role" } & AccountRoleActivity);
+
+/** `null` once that trail has nothing older; `before: null` starts it from the newest. */
+export interface AccountAuditCursor {
+  readonly account: { readonly before: string | null } | null;
+  readonly role: { readonly before: string | null } | null;
+}
+
+export interface AccountAuditPage {
+  readonly entries: readonly AccountAuditEntry[];
+  readonly next: AccountAuditCursor | null;
+}

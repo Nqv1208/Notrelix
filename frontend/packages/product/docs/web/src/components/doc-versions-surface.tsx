@@ -97,7 +97,7 @@ export interface DocVersionPanelSurfaceProps {
   readonly onNamedOnlyChange?: (value: boolean) => void;
   readonly status?: "ready" | "loading" | "error";
   readonly onRetry?: () => void;
-  /** Present when two entries can be compared (UC-DCT-J07). */
+  /** Present when two entries can be compared. */
   readonly compare?: DocVersionPanelCompare;
   /** While a comparison shows, the panel steps aside where it would cover it (a tablet or phone). */
   readonly besideComparison?: boolean;

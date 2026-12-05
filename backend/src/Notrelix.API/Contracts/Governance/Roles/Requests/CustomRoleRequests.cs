@@ -14,6 +14,7 @@ public record UpdateCustomRoleRequest(
     IReadOnlyList<string>? AddedActions = null,
     IReadOnlyList<string>? RemovedActions = null);
 
-public record ArchiveCustomRoleRequest(long ExpectedVersion, Guid? MoveToRoleId = null);
+/// <param name="MoveToBase">Holders leave the custom role and return to their built-in role; excludes MoveToRoleId.</param>
+public record ArchiveCustomRoleRequest(long ExpectedVersion, Guid? MoveToRoleId = null, bool MoveToBase = false);
 
 public record AssignCustomRoleRequest(Guid RoleId);

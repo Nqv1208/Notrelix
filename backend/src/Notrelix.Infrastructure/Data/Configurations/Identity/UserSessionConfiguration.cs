@@ -15,6 +15,8 @@ public class UserSessionConfiguration : IEntityTypeConfiguration<UserSession>
         builder.Property(x => x.Status).HasColumnName("status").HasConversion<string>().IsRequired().HasMaxLength(50);
         builder.Property(x => x.IpAddress).HasColumnName("ip_address").HasMaxLength(45);
         builder.Property(x => x.UserAgent).HasColumnName("user_agent").HasMaxLength(512);
+        builder.Property(x => x.ClientKind).HasColumnName("client_kind").HasMaxLength(16).IsRequired().HasDefaultValue(SessionClientKinds.Web);
+        builder.Property(x => x.DeviceName).HasColumnName("device_name").HasMaxLength(64);
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at").IsRequired();
 
         builder.OwnsOne(x => x.RefreshTokenHash, token =>

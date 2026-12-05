@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Features.Accounts.Sso;
 using Notrelix.Application.Features.Accounts.Members;
 using Notrelix.Application.Tests.Features.Accounts.Members;
@@ -36,6 +37,7 @@ public sealed class AccountSsoTestKit
     }
 
     public SsoDomainClaims Claims => new(Context);
+    public AccountAdminChangeLog Changes => new(Context, Request, Clock);
 
     public AccountSsoFactsProvider Facts => new(Context, Encryptor, new Mock<IAccountGrantProjectionService>().Object);
 

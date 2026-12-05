@@ -8,7 +8,7 @@ import {
   patchMessageInData,
   patchThreadSummary,
   toggleReaction,
-} from "../web/query/interaction-cache";
+} from "../state/query/interaction-cache";
 
 function message(
   id: string,

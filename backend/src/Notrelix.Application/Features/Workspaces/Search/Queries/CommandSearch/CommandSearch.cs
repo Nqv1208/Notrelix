@@ -44,7 +44,7 @@ public sealed record CommandSearchDocDto(
 /// <param name="MatchedItems">Readable matching Items of the Board.</param>
 public sealed record CommandSearchBoardDto(Guid Id, string Name, Guid? SpaceId, int MatchedItems);
 
-/// <summary>A comment whose text matches (UC-COL-G16), on an Item or a Page the caller can read.</summary>
+/// <summary>A comment whose text matches, on an Item or a Page the caller can read.</summary>
 /// <param name="AuthorName">Who wrote it; null when the account is gone.</param>
 /// <param name="Snippet">The comment as plain text from the match on, "…" at a cut end.</param>
 /// <param name="TargetKind"><c>item</c> or <c>page</c>.</param>

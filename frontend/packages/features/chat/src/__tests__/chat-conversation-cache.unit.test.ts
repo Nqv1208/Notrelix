@@ -3,7 +3,7 @@ import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import {
   setConversationUnread,
   touchConversation,
-} from "../web/query/conversation-cache";
+} from "../state/query/conversation-cache";
 import { chatQueryKeys } from "../query/keys";
 import type {
   ChatConversation,

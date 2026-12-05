@@ -31,6 +31,22 @@ export const logoHex = {
   red: "#FF1E56",
 } as const;
 
+/** Third-party marks drawn on the sign-in buttons: their own brand colours, never themed. */
+export const providerHex = {
+  google: {
+    blue: "#4285F4",
+    green: "#34A853",
+    yellow: "#FBBC05",
+    red: "#EA4335",
+  },
+  microsoft: {
+    red: "#F25022",
+    green: "#7FBA00",
+    blue: "#00A4EF",
+    yellow: "#FFB900",
+  },
+} as const;
+
 /**
  * Brand gradient: the logo's red → coral → blue. Fixed on purpose (it carries
  * the Notrelix identity on sign-in, independent of the user's accent). Emitted

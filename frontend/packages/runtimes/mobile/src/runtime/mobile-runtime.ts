@@ -8,13 +8,32 @@ import {
   type TelemetryPort,
 } from "@notrelix/observability";
 import { RealtimeClient, type RealtimeTransport } from "@notrelix/realtime";
+import { createNotrelixClient, type NotrelixClient } from "@notrelix/contracts";
 import type { ClockPort } from "@notrelix/platform";
 import { createNativeWebSocketFactory } from "../realtime/native-websocket-factory";
+import {
+  alwaysLaunched,
+  createMemoryVault,
+  createSessionStore,
+  type FirstLaunchMarker,
+  type RefreshTokenVault,
+  type SessionStore,
+} from "../session/session-store";
+import {
+  createRefreshExecutor,
+  createRevokeExecutor,
+} from "../session/session-store";
 
 export interface MobileRuntimeFactories {
   clock?: ClockPort;
   telemetry?: TelemetryPort;
   createRealtimeClient?: (url: string) => RealtimeTransport;
+  /** Where the refresh token lives. The app passes the Keychain; the default keeps it in memory only. */
+  vault?: RefreshTokenVault;
+  firstLaunch?: FirstLaunchMarker;
+  /** Extra headers of this device (`X-Notrelix-Device`). `X-Notrelix-Client: mobile` is always sent. */
+  clientHeaders?: Record<string, string>;
+  fetchImpl?: typeof fetch;
 }
 
 export interface MobileRuntime {
@@ -22,6 +41,9 @@ export interface MobileRuntime {
   readonly clock: ClockPort;
   readonly telemetry: TelemetryPort;
   readonly env: ResolvedRuntimeEnvironment;
+  readonly session: SessionStore;
+  /** The API client, signed with the session's bearer token. */
+  readonly client: NotrelixClient;
   dispose(): Promise<void>;
 }
 
@@ -43,10 +65,38 @@ export function createMobileRuntime(
       environment: resolvedEnv.mode,
     });
 
+  const clientHeaders = {
+    ...factories.clientHeaders,
+    "X-Notrelix-Client": "mobile",
+  };
+  const http = {
+    baseUrl: resolvedEnv.apiUrl,
+    headers: clientHeaders,
+    ...(factories.fetchImpl ? { fetchImpl: factories.fetchImpl } : {}),
+  };
+  const session = createSessionStore({
+    vault: factories.vault ?? createMemoryVault(),
+    firstLaunch: factories.firstLaunch ?? alwaysLaunched,
+    refresh: createRefreshExecutor(http),
+    revoke: createRevokeExecutor(http),
+  });
+  const client = createNotrelixClient({
+    baseUrl: resolvedEnv.apiUrl,
+    transport: "bearer",
+    bearer: session.bearerTransport(clientHeaders),
+    ...(factories.fetchImpl ? { fetchImpl: factories.fetchImpl } : {}),
+  });
+
   const realtimeClient = factories.createRealtimeClient
     ? factories.createRealtimeClient(resolvedEnv.realtimeUrl)
     : new RealtimeClient(resolvedEnv.realtimeUrl, {
-        socketFactory: createNativeWebSocketFactory(),
+        socketFactory: createNativeWebSocketFactory(() => ({
+          ...clientHeaders,
+          ...(session.getAccessToken()
+            ? { Authorization: `Bearer ${session.getAccessToken()}` }
+            : {}),
+        })),
+        refreshSession: () => session.refresh(),
         telemetry,
       });
 
@@ -57,6 +107,8 @@ export function createMobileRuntime(
     clock,
     telemetry,
     env: resolvedEnv,
+    session,
+    client,
     async dispose(): Promise<void> {
       if (disposed) return;
       disposed = true;

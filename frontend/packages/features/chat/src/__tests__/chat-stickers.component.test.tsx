@@ -30,7 +30,7 @@ import { StickerPickerButton } from "../web/components/chat-sticker-picker";
 import { chatCatalog } from "../web/components/chat.catalog";
 import { ChatWorkspace } from "../web/components/chat-workspace";
 import { en, vi as viCopy } from "../web/components/chat.copy";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import type { ChatMessage } from "../core/types/chat";
 import type { PendingMessage } from "../core/model/chat-model";
 

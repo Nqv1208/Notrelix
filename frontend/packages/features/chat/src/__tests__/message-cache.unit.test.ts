@@ -4,7 +4,7 @@ import {
   replaceMessage,
   tombstoneMessage,
   type ChatMessagesCache,
-} from "../web/query/message-cache";
+} from "../state/query/message-cache";
 import type { ChatMessage } from "../core/types/chat";
 
 function message(

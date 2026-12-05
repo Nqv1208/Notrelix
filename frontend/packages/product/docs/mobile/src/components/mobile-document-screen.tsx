@@ -1,28 +1,40 @@
 import React from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-} from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text, fontFamilyFor, useTheme } from "@notrelix/ui-mobile";
 import type { Block } from "@notrelix/docs-core";
 import {
   MobileDocRenderer,
   type MobileDocRendererProps,
 } from "./mobile-doc-renderer";
+import {
+  MobileDocumentStatusView,
+  type MobileDocumentStatus,
+} from "./doc-status-view";
 import { DEFAULT_DOC_LABELS, type MobileDocLabels } from "../render/doc-labels";
-import { DOC_COLORS } from "../render/doc-theme";
+import { useDocColors } from "../render/doc-theme";
 
-/**
- * Where the host's read of the page stands. `forbidden` covers both a page the
- * viewer may not see and a page that does not exist: the screen never says
- * which (the producer answers both the same way).
- */
-export type MobileDocumentStatus =
-  | { readonly kind: "loading" }
-  | { readonly kind: "forbidden" }
-  | { readonly kind: "error"; readonly onRetry?: () => void };
+export type { MobileDocumentStatus } from "./doc-status-view";
+
+/** The page title in the reader's display style (the title block of the page). */
+export function DocTitle({ children }: { children: string }): React.ReactNode {
+  const colors = useDocColors();
+  return (
+    <Text
+      accessibilityRole="header"
+      style={{
+        color: colors.text,
+        fontFamily: fontFamilyFor("sans", "700"),
+        fontSize: 30,
+        lineHeight: 38,
+        letterSpacing: -0.6,
+        marginTop: 8,
+        marginBottom: 12,
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
 
 export interface MobileDocumentScreenProps {
   readonly workspaceId: string;
@@ -47,107 +59,40 @@ export function MobileDocumentScreen({
   reader,
   status,
 }: MobileDocumentScreenProps): React.ReactNode {
+  const colors = useDocColors();
+  const theme = useTheme();
   const labels: MobileDocLabels = { ...DEFAULT_DOC_LABELS, ...reader?.labels };
   if (status)
     return <MobileDocumentStatusView status={status} labels={labels} />;
   if (blocks) {
     return (
-      <ScrollView style={styles.container}>
-        <Text style={styles.title} accessibilityRole="header">
-          {title || labels.untitled}
-        </Text>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: colors.surface }}
+        contentContainerStyle={{
+          paddingHorizontal: theme.spacing[5],
+          paddingTop: theme.spacing[4],
+        }}
+      >
+        <DocTitle>{title || labels.untitled}</DocTitle>
         <MobileDocRenderer blocks={blocks} {...reader} />
       </ScrollView>
     );
   }
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Document View</Text>
-      <Text style={styles.detail}>Workspace: {workspaceId}</Text>
-      <Text style={styles.detail}>Document: {documentId}</Text>
-    </View>
-  );
-}
-
-function MobileDocumentStatusView({
-  status,
-  labels,
-}: {
-  status: MobileDocumentStatus;
-  labels: MobileDocLabels;
-}): React.ReactNode {
-  if (status.kind === "loading") {
-    return (
-      <View
-        style={styles.centered}
-        accessibilityRole="progressbar"
-        accessibilityLabel={labels.loading}
-      >
-        <Text style={styles.detail}>{labels.loading}</Text>
-      </View>
-    );
-  }
-  if (status.kind === "forbidden") {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.detail} accessibilityRole="alert">
-          {labels.noAccess}
-        </Text>
-      </View>
-    );
-  }
-  return (
-    <View style={styles.centered}>
-      <Text style={styles.detail} accessibilityRole="alert">
-        {labels.loadError}
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.surface,
+        padding: theme.spacing[4],
+      }}
+    >
+      <DocTitle>{labels.untitled}</DocTitle>
+      <Text variant="body" tone="muted">
+        {workspaceId}
       </Text>
-      {status.onRetry ? (
-        <TouchableOpacity
-          style={styles.retry}
-          onPress={status.onRetry}
-          accessibilityRole="button"
-        >
-          <Text style={styles.retryText}>{labels.retry}</Text>
-        </TouchableOpacity>
-      ) : null}
+      <Text variant="body" tone="muted">
+        {documentId}
+      </Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 16,
-    backgroundColor: "#ffffff",
-  },
-  centered: {
-    flex: 1,
-    padding: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#ffffff",
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 8,
-  },
-  detail: {
-    fontSize: 14,
-    color: DOC_COLORS.muted,
-    marginTop: 4,
-    textAlign: "center",
-  },
-  retry: {
-    marginTop: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: DOC_COLORS.line,
-  },
-  retryText: {
-    fontSize: 14,
-    color: DOC_COLORS.link,
-  },
-});

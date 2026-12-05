@@ -1,7 +1,7 @@
 import { Pin } from "lucide-react";
 import { Avatar, AvatarFallback, Button, Skeleton, cn } from "@notrelix/ui-web";
 import type { ChatMessage, ChatPin } from "../../core/types/chat";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import { avatarToneOf, initialsOf } from "./chat-initials";
 import { formatClock } from "./chat-message-row";

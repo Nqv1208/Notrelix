@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createChatRealtimeAdapter,
   type ChatRealtimeEnvelope,
-} from "../web/realtime/chat-realtime-adapter";
+} from "../state/realtime/chat-realtime-adapter";
 import { chatQueryKeys } from "../query/keys";
 import type {
   ChatMessage,
@@ -13,7 +13,7 @@ import type {
 import {
   appendToNewest,
   type ChatMessagesCache,
-} from "../web/query/message-cache";
+} from "../state/query/message-cache";
 import type { PendingMessage } from "../core/model/chat-model";
 
 const WS = "ws-1";

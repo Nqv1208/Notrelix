@@ -91,7 +91,7 @@ export interface DocVersionsState {
   /** The list read: `loading` and `error` replace the entries. */
   readonly status?: "ready" | "loading" | "error";
   readonly onRetry?: () => void;
-  /** Compare two entries (UC-DCT-J07): the panel's picking, then the comparison in the page area. */
+  /** Compare two entries: the panel's picking, then the comparison in the page area. */
   readonly compare?: DocVersionsCompareState;
 }
 
@@ -142,7 +142,7 @@ export interface DocPageScreenSurfaceProps {
   readonly mentionPeople?: DocMentionPeople;
   /** Members "@" may mention in a comment field of the side panel. */
   readonly commentMentionPeople?: DocMentionPeople;
-  /** Where the viewer had read the comments when the page opened (UC-COL-G14). */
+  /** Where the viewer had read the comments when the page opened. */
   readonly commentsReadBoundary?: string | null;
   /** New comments from someone else wait in the Comments tab. */
   readonly commentsUnread?: boolean;

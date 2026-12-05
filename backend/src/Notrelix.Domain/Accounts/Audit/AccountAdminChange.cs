@@ -1,0 +1,54 @@
+namespace Notrelix.Domain.Accounts.Audit;
+
+/// <summary>Append-only. The summary never holds a secret: names, domains and on/off only.</summary>
+public sealed class AccountAdminChange : Entity, IAccountScoped
+{
+    public const int MaxSummaryLength = 500;
+
+    public Guid AccountId { get; private set; }
+    public string Kind { get; private set; } = null!;
+    public Guid? ActorUserId { get; private set; }
+    public string Summary { get; private set; } = null!;
+    public DateTimeOffset OccurredAt { get; private set; }
+
+    private AccountAdminChange() : base() { }
+
+    public static AccountAdminChange Record(
+        Guid accountId, string kind, Guid? actorUserId, string summary, DateTimeOffset occurredAt)
+    {
+        Guard.NotEmpty(accountId);
+        Guard.NotNullOrWhiteSpace(kind);
+        if (!AccountAdminChangeKinds.IsKnown(kind))
+            throw new ArgumentException($"'{kind}' is not an Account administration change.", nameof(kind));
+
+        var text = summary ?? string.Empty;
+        return new AccountAdminChange
+        {
+            AccountId = accountId,
+            Kind = kind,
+            ActorUserId = actorUserId,
+            Summary = text.Length > MaxSummaryLength ? text[..MaxSummaryLength] : text,
+            OccurredAt = occurredAt,
+        };
+    }
+}
+
+public static class AccountAdminChangeKinds
+{
+    public const string AccountRenamed = "AccountRenamed";
+    public const string MfaRequirementChanged = "MfaRequirementChanged";
+    public const string SsoRequirementChanged = "SsoRequirementChanged";
+    public const string SsoProviderSaved = "SsoProviderSaved";
+    public const string SsoProviderRemoved = "SsoProviderRemoved";
+    public const string SsoDomainAdded = "SsoDomainAdded";
+    public const string SsoDomainVerified = "SsoDomainVerified";
+    public const string SsoDomainRemoved = "SsoDomainRemoved";
+
+    public static readonly IReadOnlyList<string> All =
+    [
+        AccountRenamed, MfaRequirementChanged, SsoRequirementChanged, SsoProviderSaved, SsoProviderRemoved,
+        SsoDomainAdded, SsoDomainVerified, SsoDomainRemoved,
+    ];
+
+    public static bool IsKnown(string kind) => All.Contains(kind, StringComparer.Ordinal);
+}

@@ -24,6 +24,7 @@ import {
   teamsRoute,
   teamRoute,
   securityRoute,
+  accessRoute,
   myWorkRoute,
   inboxRoute,
   reportsRoute,
@@ -42,6 +43,14 @@ import {
 } from "./routes/work-management.routes";
 import { docRoute, docsIndexRoute } from "./routes/documents.routes";
 import { billingRoute } from "./routes/billing.routes";
+import {
+  accountAdminRoute,
+  accountAuditRoute,
+  accountRolesRoute,
+  accountRoleNewRoute,
+  accountRoleEditRoute,
+  accountRoleUsageRoute,
+} from "./routes/admin.routes";
 import { integrationsRoute } from "./routes/integrations.routes";
 import { searchRoute } from "./routes/search.routes";
 import {
@@ -94,6 +103,7 @@ export const routeTree = rootRoute.addChildren([
     teamsRoute,
     teamRoute,
     securityRoute,
+    accessRoute,
     myWorkRoute,
     inboxRoute,
     reportsRoute,
@@ -102,6 +112,12 @@ export const routeTree = rootRoute.addChildren([
     deletedSpacesRoute,
     spaceRoute,
     billingRoute,
+    accountAdminRoute,
+    accountAuditRoute,
+    accountRolesRoute,
+    accountRoleNewRoute,
+    accountRoleEditRoute,
+    accountRoleUsageRoute,
     integrationsRoute,
     searchRoute,
     chatRoute,

@@ -47,12 +47,14 @@ public static class MapTemplateEndpoints
             .WithName("Documents.Templates.ArchivePageTemplate")
             .WithSummary("Archive a template")
             .WithDescription("It leaves the gallery; pages already made from it are unchanged. Archiving an archived template is a no-op. A stale expectedVersion is 412.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status412PreconditionFailed);
 
         group.MapWorkspaceDelete("/{templateId:guid}", DeleteAsync)
             .WithName("Documents.Templates.DeletePageTemplate")
             .WithSummary("Delete a template")
             .WithDescription("Pages made from it stay. Pass expectedVersion as a query parameter; 412 when it is stale.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status412PreconditionFailed);
 
         return app;

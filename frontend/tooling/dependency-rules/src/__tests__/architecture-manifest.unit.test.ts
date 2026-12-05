@@ -320,8 +320,12 @@ describe("closed-world architecture manifest", () => {
       "@notrelix/app-mobile",
     );
     expect(appMobile).toBeDefined();
+    // The feature edges (auth, account, notifications) read the host-neutral `/core` subpath only.
     expect([...appMobile!.allowedInternalImports].sort()).toEqual(
       [
+        "@notrelix/features-account",
+        "@notrelix/features-auth",
+        "@notrelix/features-notifications",
         "@notrelix/runtime-mobile",
         "@notrelix/query",
         "@notrelix/ui-mobile",
@@ -329,6 +333,8 @@ describe("closed-world architecture manifest", () => {
         "@notrelix/work-management-mobile",
         "@notrelix/docs-mobile",
         "@notrelix/automation-mobile",
+        "@notrelix/features-workspace",
+        "@notrelix/features-chat",
       ].sort(),
     );
   });

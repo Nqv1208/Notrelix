@@ -86,7 +86,10 @@ import {
 } from "./chat-channel-members";
 import { ChatMentionProvider } from "./chat-mention-context";
 import type { QuoteView } from "./chat-message-row";
-import { createChatHooks, type ChatHookDeps } from "../query/create-chat-hooks";
+import {
+  createChatHooks,
+  type ChatHookDeps,
+} from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import {
   ChatComposer,
@@ -165,7 +168,7 @@ import {
   useChatEphemeral,
   useTypingPeople,
   useTypingSignal,
-} from "../realtime/use-ephemeral";
+} from "../../state/realtime/use-ephemeral";
 
 export type ChatViewerRole = "owner" | "admin" | "member" | "guest";
 

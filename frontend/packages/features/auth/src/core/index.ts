@@ -42,6 +42,7 @@ export type { ParsedAuthError } from "./utils/parse-auth-error";
 // Sign-in flow (gap CTR-GAP-AUTH-FLOW)
 export {
   createAuthFlowService,
+  toLoginResult,
   AUTH_FLOW_PATHS,
 } from "./api/auth-flow.service";
 export type {
@@ -57,6 +58,7 @@ export type {
 export {
   EMAIL_NOT_CONFIRMED_ERROR,
   IDENTITY_ERROR,
+  PROVIDER_ERROR_KIND,
   RATE_LIMIT_ERROR_CODE,
   isThrottled,
   readFlowError,

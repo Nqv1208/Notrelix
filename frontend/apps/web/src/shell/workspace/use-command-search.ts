@@ -12,7 +12,7 @@ type CommandSearchResponse =
  * (`Workspaces.Search.CommandSearch`): Items the member can read whether or not
  * they are assigned (by name, key or a sub-item), Docs by their title or
  * text, Boards by name or by how many Items match, and comments on what the
- * member can read (UC-COL-G16). The server decides what the
+ * member can read. The server decides what the
  * member may see; rows without an id are dropped.
  */
 export interface CommandSearchDto {

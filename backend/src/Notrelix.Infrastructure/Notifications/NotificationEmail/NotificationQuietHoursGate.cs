@@ -4,7 +4,7 @@ using Notrelix.Infrastructure.Data;
 namespace Notrelix.Infrastructure.Notifications.NotificationEmail;
 
 /// <summary>
-/// Who is inside their daily quiet hours right now (UC-COL-G13). The notification email (D13) and the daily digest (D14) hold their mail for
+/// Who is inside their daily quiet hours right now. The notification email and the daily digest hold their mail for
 /// these people: the email is not settled, so the first pass after the window sends it. The window is read in the person's profile time zone
 /// (UTC when it is unset or unknown). In-app notifications are not affected.
 /// </summary>

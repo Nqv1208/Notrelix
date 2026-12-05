@@ -3,7 +3,7 @@ using Notrelix.Domain.Documents.Blocks;
 
 namespace Notrelix.Domain.Tests.Documents;
 
-/// <summary>The plain words body search matches (UC-DCT-G07), kept in step with the content.</summary>
+/// <summary>The plain words body search matches, kept in step with the content.</summary>
 public class BlockSearchTextTests
 {
     private static BlockContent Content(string json) => BlockContent.Create(JsonValue.Create(json));

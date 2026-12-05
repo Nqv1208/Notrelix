@@ -291,6 +291,7 @@ export const FRAME: SetupFrameProps = {
     members: { href: "/w/minhan/members", onNavigate: () => undefined },
     teams: { href: "/w/minhan/teams", onNavigate: () => undefined },
     departments: null,
+    access: null,
     sharing: { href: "/w/minhan/security", onNavigate: () => undefined },
     integrations: null,
     billing: { href: "/w/minhan/billing", onNavigate: () => undefined },
