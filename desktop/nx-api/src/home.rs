@@ -440,10 +440,11 @@ pub fn docs(page: PagePage) -> Vec<Doc> {
 pub fn recent_boards(dtos: Vec<RecentDto>) -> Vec<Uuid> {
     let mut rows: Vec<(DateTime<Utc>, Uuid)> = dtos
         .into_iter()
+        // The backend names the kind `work-management.board` (the web's `NAVIGATION_RESOURCE_KIND.board`).
         .filter(|r| {
             r.kind
                 .as_deref()
-                .is_some_and(|k| k.eq_ignore_ascii_case("board"))
+                .is_some_and(|k| k.eq_ignore_ascii_case("work-management.board"))
         })
         .filter_map(|r| Some((r.last_opened_at?, r.resource_id?)))
         .collect();
@@ -518,7 +519,7 @@ pub enum Decision {
 
 impl Api {
     /// Runs `call` with the generated client once an access token is held.
-    async fn read<T, F, Fut>(&self, call: F) -> Result<T, ApiError>
+    pub(crate) async fn read<T, F, Fut>(&self, call: F) -> Result<T, ApiError>
     where
         T: Send + 'static,
         F: FnOnce(Client) -> Fut + Send + 'static,
@@ -952,9 +953,9 @@ mod tests {
         assert_eq!(d[1].parent, Some(Uuid::from_u128(5)));
 
         let recents: Vec<RecentDto> = serde_json::from_value(json!([
-            { "kind": "board", "resourceId": id(1), "lastOpenedAt": "2026-12-01T00:00:00Z" },
-            { "kind": "doc", "resourceId": id(5), "lastOpenedAt": "2026-12-04T00:00:00Z" },
-            { "kind": "Board", "resourceId": id(2), "lastOpenedAt": "2026-12-03T00:00:00Z" }
+            { "kind": "work-management.board", "resourceId": id(1), "lastOpenedAt": "2026-12-01T00:00:00Z" },
+            { "kind": "documents.page", "resourceId": id(5), "lastOpenedAt": "2026-12-04T00:00:00Z" },
+            { "kind": "Work-Management.Board", "resourceId": id(2), "lastOpenedAt": "2026-12-03T00:00:00Z" }
         ]))
         .expect("dto");
         assert_eq!(

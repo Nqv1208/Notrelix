@@ -8,6 +8,7 @@ pub mod home;
 pub mod keys;
 pub mod native_flow;
 pub mod runtime;
+pub mod search;
 pub mod secret;
 pub mod session;
 pub mod vault;

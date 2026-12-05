@@ -292,6 +292,94 @@ fn cmd_k_reaches_the_search_hook_through_the_root(cx: &mut TestAppContext) {
     assert_eq!(hits.get(), 1);
 }
 
+/// Every shortcut of the menus, pressed in a signed-in window: it reaches its action and the action does its work.
+#[gpui_kit::test]
+fn every_menu_shortcut_does_its_work_in_a_signed_in_window(cx: &mut TestAppContext) {
+    use notrelix_desktop::{ApiHandle, RootHandle, route::Route};
+    let rig = Rig::new();
+    rig.store.set_for_test("stored");
+    let (first, second) = (
+        "7d3b2f0e-0c1a-4a6e-8f0d-1f6f5d0f3b11",
+        "7d3b2f0e-0c1a-4a6e-8f0d-1f6f5d0f3b12",
+    );
+    rig.mount(
+        Mock::given(method("GET"))
+            .and(path("/api/v1/auth/bootstrap"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "user": { "id": USER_ID, "email": "demo@notrelix.com", "name": "demo", "emailConfirmed": true },
+                "workspaces": [
+                    { "id": first, "name": "Minh An Group", "slug": "minh-an", "accountId": "c0a8a6f2-3f4b-4d57-9d3e-6f1c6f0c9a22" },
+                    { "id": second, "name": "Minh An Retail", "slug": "retail", "accountId": "c0a8a6f2-3f4b-4d57-9d3e-6f1c6f0c9a22" }
+                ],
+                "personalWorkspace": { "status": "ready" }
+            }))),
+    );
+    rig.refresh_ok();
+    let (handle, view, api) = rig.open(cx, &rig.server.uri());
+    wait_until(cx, handle, |cx, h| shows(cx, h, "shell"));
+    let shell = view.read_with(cx, |v, _| v.shell.clone().expect("shell"));
+    cx.update(|cx| {
+        notrelix_desktop::register_actions(cx);
+        cx.set_global(ApiHandle(api));
+        cx.set_global(RootHandle(view.clone()));
+    });
+    shell.update(cx, |s, cx| s.sync_menus(cx));
+    let press = |cx: &mut TestAppContext, key: &'static str| {
+        cx.update_window(handle, |_, window, cx| window.press(key, cx))
+            .expect("window");
+        cx.run_until_parked();
+    };
+    let route = |cx: &mut TestAppContext| shell.read_with(cx, |s, _| s.route().clone());
+    let adds = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = adds.clone();
+    shell.update(cx, |s, _| {
+        s.hooks.on_add_item = std::rc::Rc::new(move |_, _, _| seen.set(seen.get() + 1))
+    });
+
+    press(cx, "cmd-k");
+    wait_until(cx, handle, |cx, h| shows(cx, h, "palette"));
+    press(cx, "escape");
+    wait_until(cx, handle, |cx, h| !shows(cx, h, "palette"));
+
+    press(cx, "cmd-n");
+    assert_eq!(adds.get(), 1, "cmd-n asks to add an item");
+
+    press(cx, "alt-cmd-i");
+    assert_eq!(route(cx), Route::Inbox);
+    press(cx, "cmd-0");
+    assert_eq!(route(cx), Route::AllWorkspaces);
+
+    press(cx, "cmd-2");
+    let active = shell.read_with(cx, |s, _| s.workspace());
+    assert_eq!(
+        active,
+        Some(second.parse().expect("uuid")),
+        "cmd-2 opens the second workspace"
+    );
+    press(cx, "cmd-1");
+    let active = shell.read_with(cx, |s, _| s.workspace());
+    assert_eq!(
+        active,
+        Some(first.parse().expect("uuid")),
+        "cmd-1 opens the first workspace"
+    );
+
+    let windows = cx.update(|cx| cx.windows().len());
+    press(cx, "shift-cmd-n");
+    assert_eq!(
+        cx.update(|cx| cx.windows().len()),
+        windows + 1,
+        "shift-cmd-n opens a second window"
+    );
+    let windows = windows + 1;
+    press(cx, "cmd-,");
+    assert_eq!(
+        cx.update(|cx| cx.windows().len()),
+        windows + 1,
+        "cmd-, opens Preferences"
+    );
+}
+
 #[gpui_kit::test]
 fn offline_at_launch_stays_signed_in_and_offers_a_retry(cx: &mut TestAppContext) {
     let rig = Rig::new();

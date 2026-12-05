@@ -55,6 +55,12 @@ pub fn date_line(now: DateTime<Utc>, offset: FixedOffset) -> String {
     )
 }
 
+/// "Thứ Sáu, 16/10": the day a due-date choice stands for.
+pub fn day_label(at: DateTime<Utc>, offset: FixedOffset) -> String {
+    let local = at.with_timezone(&offset);
+    format!("{}, {}/{}", weekday(&local), local.day(), local.month())
+}
+
 /// "12 phút trước".
 pub fn ago_label(at: DateTime<Utc>, now: DateTime<Utc>) -> String {
     match ago(at, now) {

@@ -1,5 +1,5 @@
 /**
- * Writes desktop/notrelix-desktop/src/home_catalog.rs from the web `vi` Home and shell catalogs, or with --check
+ * Writes desktop/notrelix-desktop/src/home_catalog.rs from the web `vi` Home, shell and command catalogs, or with --check
  * fails when it has drifted. Usage: pnpm --filter @notrelix/features-workspace generate:rust-copy [--check]
  */
 import { readFileSync, writeFileSync } from "node:fs";

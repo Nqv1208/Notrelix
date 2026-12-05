@@ -1,4 +1,4 @@
-use super::{ClickHandler, focus_ring};
+use super::{ClickHandler, focus_ring, inset_line};
 use crate::{Theme, theme::hsla};
 use gpui_kit::{
     App, ClickEvent, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement,
@@ -13,6 +13,7 @@ pub struct Chip {
     id: ElementId,
     label: SharedString,
     selected: bool,
+    outlined: bool,
     on_click: Option<ClickHandler>,
 }
 
@@ -22,11 +23,17 @@ impl Chip {
             id: id.into(),
             label: label.into(),
             selected: false,
+            outlined: false,
             on_click: None,
         }
     }
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
+        self
+    }
+    /// The Command Palette's chip: 28px, a 1px outline when off, the selected tint when on.
+    pub fn outlined(mut self) -> Self {
+        self.outlined = true;
         self
     }
     pub fn on_click(mut self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
@@ -38,11 +45,13 @@ impl Chip {
 impl RenderOnce for Chip {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = Theme::of(cx);
-        let (bg, fg) = if self.selected {
-            (t.selected(), t.accent_ink())
-        } else {
-            (t.hover(), hsla(t.c.muted_foreground))
+        let outlined = self.outlined;
+        let (bg, fg) = match (self.selected, outlined) {
+            (true, _) => (t.selected(), t.accent_ink()),
+            (false, true) => (gpui_kit::transparent_black(), t.muted()),
+            (false, false) => (t.hover(), hsla(t.c.muted_foreground)),
         };
+        let ring = (outlined && !self.selected).then(|| inset_line(t.line_strong()));
         div()
             .id(self.id)
             .role(Role::Button)
@@ -54,10 +63,11 @@ impl RenderOnce for Chip {
             })
             .flex()
             .items_center()
-            .h(px(26.))
-            .px(px(10.))
-            .rounded(px(13.))
+            .h(px(if outlined { 28. } else { 26. }))
+            .px(px(if outlined { 12. } else { 10. }))
+            .rounded(px(if outlined { 14. } else { 13. }))
             .bg(bg)
+            .when_some(ring, |d, ring| d.shadow(vec![ring]))
             .text_color(fg)
             .text_size(px(12.5))
             .font_weight(if self.selected {

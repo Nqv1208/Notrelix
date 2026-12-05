@@ -86,6 +86,25 @@ pub fn chat_unread(workspace_id: Uuid) -> Key {
     workspace(workspace_id, &["chat", "unread"])
 }
 
+/// `command-search`: what a typed word finds in a workspace (one entry per word).
+pub fn command_search(workspace_id: Uuid, term: &str) -> Key {
+    workspace(workspace_id, &["command-search", term])
+}
+
+/// The workspace's people.
+pub fn members(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["workspace", "members"])
+}
+
+/// What Quick-Add offers on one board (lists, statuses, people).
+pub fn board_form(workspace_id: Uuid, board_id: Uuid) -> Key {
+    let board = board_id.to_string();
+    workspace(
+        workspace_id,
+        &["work-management", "board-form", board.as_str()],
+    )
+}
+
 /// Every key the work feed's writes refresh in a workspace (`invalidateFeed` on the web): My work, Home, the inbox
 /// and the account's feed badges. The board's own cache is not held by the desktop yet.
 pub fn feed_write_scope(account_id: Option<Uuid>, workspace_id: Uuid) -> Vec<Key> {
