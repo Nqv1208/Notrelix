@@ -58,7 +58,6 @@ pub const INBOX_LOADING: &str = "Đang tải thông báo…";
 pub const INBOX_ERROR: &str = "Không tải được thông báo. Dữ liệu của bạn không thay đổi.";
 pub const INBOX_RETRY: &str = "Thử lại";
 pub const INBOX_LOAD_MORE: &str = "Tải thông báo cũ hơn";
-pub const INBOX_TOASTS_ALL_READ: &str = "Đã đánh dấu đã đọc mọi thông báo.";
 pub const INBOX_TOASTS_MARK_FAILED: &str = "Không đánh dấu đã đọc được thông báo.";
 pub const INBOX_TOASTS2_APPROVED: &str = "Đã duyệt {{name}}.";
 pub const INBOX_TOASTS2_CHANGES_REQUESTED: &str = "Đã yêu cầu sửa {{name}}.";
