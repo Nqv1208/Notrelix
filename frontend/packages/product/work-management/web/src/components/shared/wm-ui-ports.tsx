@@ -22,6 +22,15 @@ export interface MentionSuggestionsView {
     readonly name: string;
     readonly avatarUrl: string | null;
   }[];
+  /**
+   * Teams of the Workspace whose name matches what was typed (UC-COL-B04). Picking one tells each
+   * member who can open the item, once; absent offers none.
+   */
+  readonly teams?: readonly {
+    readonly teamId: string;
+    readonly name: string;
+    readonly memberCount: number;
+  }[];
   /** `loading`: no answer yet for this item; `error`: the read failed and `retry` repeats it. */
   readonly status: "loading" | "error" | "success";
   readonly retry: () => void;

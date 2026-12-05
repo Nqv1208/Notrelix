@@ -52,29 +52,29 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | COL-001 Comment lifecycle | 11 | 1 | 0 | 0 | 5 | 5 | 0 |
-| B | COL-002 Comment target contract | 18 | 2 | 0 | 2 | 14 | 0 | 0 |
-| C | COL-003 Comment authorization | 6 | 0 | 0 | 2 | 1 | 2 | 1 |
-| D | COL-004 Comment activity/events | 14 | 5 | 1 | 2 | 6 | 0 | 0 |
-| E | COL-005 Collaboration realtime | 5 | 3 | 1 | 0 | 0 | 0 | 1 |
-| F | COL-006 Target deletion/retention | 7 | 3 | 2 | 1 | 0 | 0 | 1 |
-| G | COL-007 Collaboration query/state | 16 | 2 | 1 | 2 | 11 | 0 | 0 |
-| H | COL-008 Collaboration hardening | 8 | 3 | 0 | 0 | 3 | 0 | 2 |
-| | Total | 85 | 19 | 5 | 9 | 40 | 7 | 5 |
+| A | COL-001 Comment lifecycle | 11 | 0 | 0 | 0 | 1 | 10 | 0 |
+| B | COL-002 Comment target contract | 18 | 0 | 0 | 2 | 7 | 9 | 0 |
+| C | COL-003 Comment authorization | 6 | 0 | 0 | 0 | 2 | 3 | 1 |
+| D | COL-004 Comment activity/events | 14 | 0 | 0 | 0 | 12 | 2 | 0 |
+| E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
+| F | COL-006 Target deletion/retention | 7 | 1 | 0 | 1 | 4 | 0 | 1 |
+| G | COL-007 Collaboration query/state | 16 | 0 | 0 | 2 | 9 | 5 | 0 |
+| H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
+| | Total | 85 | 1 | 0 | 6 | 44 | 29 | 5 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
 ### 1.2 The ten most important gaps
 
 1. Fixed: edit, delete, resolve and reopen of a comment, and delete of an attachment, were authorized as `UpdateItem` on the kinds `collaboration.comment` and `collaboration.attachment`, which Governance does not resolve, so only the workspace Owner passed. They now pass a membership gate and the handler decides from the target: author for edit and delete, thread starter or editor for resolve and reopen, editor of the target for attachment delete. Still open: expected version, moderator delete (UC-COL-C02), a real e2e.
-2. No Collaboration fact is published to realtime: comments, reactions, Inbox counts and presence all need a manual refetch (UC-COL-E01 to E03).
+2. Mostly fixed: an Inbox change is announced on its recipient's own stream (UC-COL-E02); item comments reach an open card through the Board stream and page comments an open page through the page stream (UC-COL-E01); who has a page open is shown live (UC-COL-E03, pages). Presence on an open item is still missing (UC-COL-E03, items).
 3. Competing writes: comment create has no idempotency key, and resolve and reopen have no expected version (UC-COL-H01, H02). Edit and delete now carry an expected version (UC-COL-A05, A06). Reactions and watchers have unique indexes (UC-COL-H03).
 4. Pages are second-class: no page reactions, no page followers, no page notifications, no page activity (UC-COL-A11, B17, D09, D12).
 5. Target deletion has no Collaboration rule: no purge, no restore link, no test (UC-COL-F01, F02, F05).
 6. Fixed: page comments have cursor paging and are authorized under ViewPage (UC-COL-G01); the unpaged GET routes remain.
 7. Mention privacy is incomplete: page-comment mentions skip the view check, and no mention re-checks access at delivery (UC-COL-B02, D04).
 8. Email, digest, quiet hours do not exist; the preference matrix is read by only one producer (UC-COL-D13, D14, G12, G13).
-9. Presence, read state and unread markers are Domain-only classes with no use case (UC-COL-E03, G14).
+9. Read state and unread markers are Domain-only classes with no use case (UC-COL-G14). Presence is the gateway's, in memory, on the page stream (UC-COL-E03); the Domain PresenceSession class stays unused.
 10. Identity anonymization, Workspace deletion and moderator delete wait for owner or sibling-context decisions (UC-COL-F04, F05, C02).
 
 ### 1.3 Defects in shipped code
@@ -95,7 +95,7 @@ Collaboration has no dedicated capability for inbox, preferences, attachments, w
 | Dead backend code: `PresenceSession`, `ResourceReadState`, `MentionType.Team/Page/Board`, `Comment.Restore`, `Comment.Delete(reason)`, stored `ArchivedAt` and `DismissedAt` on notification recipients have no use case. | `backend/src/Notrelix.Domain/Collaboration/`, `ICollaborationDbContext.cs` |
 | The Inbox list handler sits in the Work Management feature while Collaboration owns the Inbox. | `backend/src/Notrelix.Application/Features/WorkManagement/BoardItems/Queries/GetWorkspaceInbox/GetWorkspaceInbox.cs` |
 | No rate limit on any Collaboration route. | `backend/src/Notrelix.API/Endpoints/Collaboration/` |
-| Only two of nine fact kinds reach the outbox as integration events (comment-created, mention-created). | `backend/src/Notrelix.Application/EventMappers/Collaboration/CommentEventMapper.cs` |
+| Resolved (UC-COL-D10): all nine fact kinds reach the outbox as versioned integration events; attachment removal and comment restore stay local. | `backend/src/Notrelix.Application/EventMappers/Collaboration/CollaborationFactEventMapper.cs` |
 | Fixed: the workspace activity row for a comment carries an event key and structured parameters, not an English title (UC-COL-D03). | `.../Messaging/Consumers/Collaboration/ActivityProjectionConsumers.cs` |
 | Mock-only frontend paths with no real e2e: comment edit, delete, reactions, resolve, reopen, attachments, preferences, Inbox read-all, activity tab. | `frontend/e2e/mock/comment-replies-reactions.mock.e2e.spec.ts` is the only mock spec; `frontend/e2e/real/` has none for these |
 
@@ -111,19 +111,19 @@ Products compared and what they show:
 |---|---|---|
 | Edit and delete own comment | Built; author-only rule enforced | UC-COL-A05, A06, C01 |
 | Resolve and reopen threads | Built (pages) | UC-COL-A07, A08 |
-| Reactions on comments | Items only | UC-COL-A09 to A11 |
+| Reactions on comments | Built on items and pages | UC-COL-A09 to A11 |
 | Mention notifies only people who can open the source | Items: yes; pages: no | UC-COL-B01, B02 |
 | Reply from the Inbox | Built | UC-COL-G10 |
 | Mark done, snooze, mute thread | Built | UC-COL-G07 to G09 |
 | Archive all, clear batch | Read all only | UC-COL-G06 |
-| Pause or quiet hours | Missing | UC-COL-G13 |
+| Pause or quiet hours | Partial: quiet hours built; pause not built | UC-COL-G13 |
 | Snooze cancelled by new activity | Not done (decision L12) | UC-COL-G08 |
-| Notify on reply to my comment | Missing | UC-COL-D11 |
-| Follow a page | Missing | UC-COL-B17 |
-| Email and digest for notifications | Missing | UC-COL-D13, D14 |
-| Live comment updates and presence | Missing | UC-COL-E01, E03 |
+| Notify on reply to my comment | Built: the thread's author and earlier repliers, once each | UC-COL-D11 |
+| Follow a page | Built: Follow toggle in the page bar; commenters follow automatically | UC-COL-B17 |
+| Email and digest for notifications | Built | UC-COL-D13, D14 |
+| Live comment updates and presence | Partial: comments live on items and pages, presence on pages only | UC-COL-E01, E03 |
 | Per-type, per-channel preferences | Built (one producer reads it) | UC-COL-G11, G12 |
-| Search comments | Missing | UC-COL-G16 |
+| Search comments | Built | UC-COL-G16 |
 
 Added as "(enterprise baseline)" with state DEFINED: UC-COL-A11, B17, D09, D11, D12, D13, D14, G13, G16.
 
@@ -143,11 +143,11 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-A08 | Reopen a thread | A | Same rule as UC-COL-A07 | yes | yes | yes | yes | DONE | DONE — Reopen in the item UI, outsider NotFound; component tests comment-resolve (6). Real e2e frontend/e2e/real/comment-lifecycle.real.e2e.spec.ts (2 passed on the real stack, 2026-11-14). design-fidelity-card-popup-comments (1440, light and dark, with axe; 17 passed, the loading-skeleton case is timing-flaky under load and fails the same on the commit before). frontend/e2e/mock/comment-touch-targets.mock.e2e.spec.ts (390 px: each action hit in a 44 px band; the glyph and layout stay as drawn). Screenshot review 2026-11-14 at 1024 and 390, light and dark, Vietnamese: no overflow. |
 | UC-COL-A09 | React to a comment on a board item | A | Anyone with CreateComment on the item | yes | yes | yes | yes | DONE | DONE — palette check 400, comment of another item NotFound, add and withdraw on the palette emoji, withdrawing an absent reaction is a no-op; Viewer 403. Real e2e frontend/e2e/real/comment-rejections.real.e2e.spec.ts (3 passed, 2026-11-15) plus comment-lifecycle (2 passed). |
 | UC-COL-A10 | Withdraw a reaction | A | The person who reacted (only their own reaction) | yes | yes | yes | yes | DONE | DONE — withdraw of the caller's own reaction drops the count, a repeat is a no-op, another item's comment NotFound. Real e2e comment-lifecycle (2 passed) and frontend/e2e/real/comment-rejections.real.e2e.spec.ts (2026-11-15). |
-| UC-COL-A11 | React to a comment on a page (enterprise baseline) | A | Anyone with CreateComment on the page | no | no | no | no | DEFINED | Add page routes and a target-generic reaction command; design the chips for the docs panel. |
+| UC-COL-A11 | React to a comment on a page (enterprise baseline) | A | Anyone with CreateComment on the page | yes | yes | no | no | HARDENING | Built: PUT/DELETE /pages/{id}/comments/{commentId}/reactions/{emoji} with the item's rules (shared ReactionCommentLookup), chips and palette in the docs comments panel. Remains: no artboard draws the chips, other readers see a reaction on the next read (no page realtime push), owner check, real e2e. |
 | UC-COL-B01 | Mention a person in an item comment | B | Any commenter | yes | yes | yes | yes | DONE | DONE — the composer and the reply box offer only people who can view the item; a mention of someone who cannot is kept as text and creates nothing; delivery re-checks the view. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
 | UC-COL-B02 | Mention a person in a page comment | B | Any page commenter | yes | yes | yes | partial | DONE | DONE — the page comment composer and reply field offer only people who can view the page and send the picked ids; a mention of someone who cannot view the page creates no Mention. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
 | UC-COL-B03 | Mention a person inside a page block | B | A page editor (Documents UC) | yes | yes | yes | yes | HARDENING | No recorded owner check or design diff. |
-| UC-COL-B04 | Mention a team | B | Any commenter | no | no | no | no | DEFINED | Add a team mention field, fan-out at delivery and the suggestion list. |
+| UC-COL-B04 | Mention a team | B | Any commenter | yes | partial | no | no | INTEGRATING | Built: `mentionedTeamIds` on comment create; each current member who can open the source gets one mention (never the author, once even if also named), a Team outside the Workspace refuses the comment; both FE comment APIs send it. UI (2026-11-30): both composers list matching Teams under "Nhóm" with their member count after the people (artboards Col-Mention-Team-Kanban, Col-Mention-Team-Page); a picked Team goes out as `mentionedTeamIds` while its "@name" stays in the text. Remains: owner check. |
 | UC-COL-B05 | Suggest people to mention without leaking others | B | Any commenter | yes | yes | yes | no | DONE | DONE — Collaboration-owned read returns only people who can view the target; app-role HTTP proof for page and item; refused to API tokens. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). Next: reply composer and page comment panels have no mention picker yet. |
 | UC-COL-B06 | Attach a file to a board item | B | Anyone with UpdateItem on the item | yes | yes | yes | no | DONE | DONE — app-role proof of every route and rejection; item sheet progress, Cancel and error states. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
 | UC-COL-B07 | Attach a link to a board item | B | Anyone with UpdateItem on the item | yes | yes | yes | no | DONE | DONE — idempotent link create, server-owned fields, distinct refusal messages, safe rendering. Accepted by the lead under the 2026-11-19 DoD (no e2e, no pixel proof). |
@@ -160,44 +160,44 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-B14 | Unfollow a board item | B | The follower | yes | yes | yes | yes | HARDENING | No recorded owner check or design diff. |
 | UC-COL-B15 | See whether I follow an item | B | Anyone who can view the item | yes | yes | yes | yes | HARDENING | No recorded owner check or design diff. |
 | UC-COL-B16 | Follow automatically after creating, being assigned or commenting | B | System, acting for the person | yes | partial | no | yes | HARDENING | No unit test of the follow consumers found; reason for following is not shown. |
-| UC-COL-B17 | Follow a page (enterprise baseline) | B | Anyone who can view the page | no | no | no | no | DEFINED | Add page watcher routes, auto-follow for page commenters and the docs UI. |
-| UC-COL-B18 | Add a new collaboration target kind | B | A team that owns a resource kind (system change, not an end-user flow) | yes | no | no | no | INTEGRATING | Built: a kind with no contract resolves to nothing (ResourceLocatorUnknownKindTests). Remains: no target-contract registry; a new kind still needs an owner contract. |
+| UC-COL-B17 | Follow a page (enterprise baseline) | B | Anyone who can view the page | yes | yes | no | no | HARDENING | Built: GET/PUT/DELETE /pages/{id}/following, a page commenter follows the page, Follow toggle in the doc bar. Remains: no artboard draws the toggle, owner check, real e2e. |
+| UC-COL-B18 | Add a new collaboration target kind | B | A team that owns a resource kind (system change, not an end-user flow) | yes | no | no | no | INTEGRATING | Built: a kind with no contract resolves to nothing (ResourceLocatorUnknownKindTests). Decided L29 (2026-11-29): no registry; a new kind is a code change with its contract and a locator test. |
 | UC-COL-C01 | Author-only edit and delete of a comment | C | The comment's author (Lead decision L1) | yes | yes | yes | yes | DONE | DONE — non-author edit 403 and the UI offers Edit only to the author (comment-author-actions, 1 passed). Real e2e frontend/e2e/real/comment-lifecycle.real.e2e.spec.ts (2 passed on the real stack, 2026-11-14). design-fidelity-card-popup-comments (1440, light and dark, with axe; 17 passed, the loading-skeleton case is timing-flaky under load and fails the same on the commit before). frontend/e2e/mock/comment-touch-targets.mock.e2e.spec.ts (390 px: each action hit in a 44 px band; the glyph and layout stay as drawn). Screenshot review 2026-11-14 at 1024 and 390, light and dark, Vietnamese: no overflow. |
 | UC-COL-C02 | Moderator removes another person's comment | C | A person Governance names as moderator of the target (not yet decided) | no | no | no | no | BLOCKED | Decide in Governance which permission (for example a new Moderate action held by Board Manager, Page Manager and workspace Admin and Owner)  |
 | UC-COL-C03 | Viewer reads comments but cannot write | C | Viewer level on the target (ViewBoard or ViewPage only) | yes | yes | yes | yes | DONE | DONE — a Viewer grant on a board and on a page reads comments and gets 403 on comment, reply, resolve and react; nothing stored; page panel shows the read-only note and no field. Real e2e frontend/e2e/real/comment-rejections.real.e2e.spec.ts (3 passed, 2026-11-15). |
-| UC-COL-C04 | Guest collaborates only where explicitly shared | C | A Guest with explicit access to the item or page | yes | no | no | partial | INTEGRATING | Owner question: GOV-030 caps a Guest at Viewer and says a Guest never comments on a Board or Page; this use case says a Guest with access can comment up to Editor. The engine follows GOV-030 (Page_Guest test). Which rule stands? |
+| UC-COL-C04 | Guest reads only where explicitly shared, never comments (GOV-030) | C | A Guest with explicit access to the item or page | yes | no | no | partial | HARDENING | Built (L26): a Guest without access gets NotFound and a Guest with access gets Forbidden when commenting on an item or a page; the UI never offers the composer because the Guest level is capped at Viewer. |
 | UC-COL-C05 | Identical NotFound across tenants and targets | C | Any caller | yes | yes | yes | yes | DONE | DONE — outsider with no membership gets the identical 404 as for a made-up id on item comment create, edit, resolve, delete and on page comment create. Real e2e frontend/e2e/real/comment-lifecycle.real.e2e.spec.ts (2 passed on the real stack, 2026-11-14). design-fidelity-card-popup-comments (1440, light and dark, with axe; 17 passed, the loading-skeleton case is timing-flaky under load and fails the same on the commit before). frontend/e2e/mock/comment-touch-targets.mock.e2e.spec.ts (390 px: each action hit in a 44 px band; the glyph and layout stay as drawn). Screenshot review 2026-11-14 at 1024 and 390, light and dark, Vietnamese: no overflow. |
-| UC-COL-C06 | Upload refused by file policy | C | A person allowed to upload (UC-COL-B06, B08) | yes | partial | yes | no | INTEGRATING | Owner question: no malware scan (L23 keeps it out of this cut); confirm C06 can close without it; no real e2e. |
-| UC-COL-D01 | Read an item's activity history | D | Anyone with ViewBoard on the item | yes | yes | yes | no | INTEGRATING | History UI not found: cited task-activity-tab.tsx and item-page-activity.tsx do not exist; no real e2e. |
-| UC-COL-D02 | Item facts become activity rows | D | System (consumers) | yes | no | no | no | INTEGRATING | No integration test through the real outbox for every fact kind; events before release have no rows (decision 56). |
+| UC-COL-C06 | Upload refused by file policy | C | A person allowed to upload (UC-COL-B06, B08) | yes | yes | yes | no | HARDENING | Decided L27 (2026-11-29): C06 is the size and type policy; the malware scan is a separate future use case. Checked 2026-11-30: item and page uploads refuse too large and blocked types before sending and name the server's 413 and 415 refusals. Owner check, no real e2e. |
+| UC-COL-D01 | Read an item's activity history | D | Anyone with ViewBoard on the item | yes | yes | yes | no | HARDENING | Built: the card popup's comment column lists the recorded changes among the comments, newest first, with loading, error and retry; no real e2e. |
+| UC-COL-D02 | Item facts become activity rows | D | System (consumers) | yes | no | no | no | HARDENING | Every item fact kind but a checklist rename proven once each through the real outbox, one line each even when delivered twice; unassigning now raises its fact. |
 | UC-COL-D03 | A comment becomes a workspace activity row | D | System | yes | partial | no | no | HARDENING | Built: the Activity title is the event key collab.comment-created; the label key and target type are structured parameters (tests cover both). Edit and delete add no rows (product section 88). Real e2e: owner tests by hand; the workspace feed still shows no entries (WX-HOME-001). |
 | UC-COL-D04 | A mention becomes an Inbox notification | D | System | yes | yes | yes | yes | DONE | Real stack 2026-11-15: collab-inbox-notifications.real.e2e.spec.ts 2 of 2 passed (a mention reaches the Inbox only while the in-app mention preference is on; the preference is saved with PATCH). Backend and design lines hold as above. |
 | UC-COL-D05 | Followers are told about changes | D | System | yes | yes | yes | yes | DONE | Real stack 2026-11-15: collab-inbox-notifications.real.e2e.spec.ts 2 of 2 passed (an assignee follower gets one entry per comment, none while the thread is muted, and the Following tab draws it). Backend and design lines hold as above. |
 | UC-COL-D06 | Approval requested and decided notify the right person | D | System | yes | yes | yes | yes | HARDENING | Built: the approval consumers go through ItemFollowerNotifier, which reads the approval in-app cell (the earlier text said they did not). Email is D13. |
 | UC-COL-D07 | Due-soon notification | D | System (daily job) | yes | yes | yes | no | HARDENING | Built (verified by reading code 2026-11-09, not run): ItemFollowerNotifier.cs, DueDateNotificationsIntegrationTests.cs, inbox-list.tsx. Remaining: owner tests by hand. |
 | UC-COL-D08 | Nudge an assignee | D | A person with view access, never to self (decision 35); Work Management owns the action | yes | yes | yes | no | HARDENING | Built: the reminder consumer sends to each assignee and never to the sender, even when listed. The 24-hour limit is tested in Work Management. Owner tests by hand. |
-| UC-COL-D09 | Read a page's activity (enterprise baseline) | D | Anyone with ViewPage | no | no | no | no | DEFINED | Needs Documents to publish page facts and an activity reader for kind documents.page; version history stays a Documents feature. |
-| UC-COL-D10 | Publish comment, reaction and attachment facts for other contexts | D | System | partial | no | no | no | IMPLEMENTING | Seven of nine fact kinds have no integration event; add them with schema versions. |
-| UC-COL-D11 | A reply notifies the thread's author (enterprise baseline) | D | System | no | no | no | no | DEFINED | Build the consumer and Inbox wording; add the `reply` kind to the Inbox DTO copy. |
-| UC-COL-D12 | A page comment notifies page followers (enterprise baseline) | D | System | no | partial | partial | no | DEFINED | Needs page watchers. |
-| UC-COL-D13 | Email a notification (enterprise baseline) | D | System | no | partial | yes | no | DEFINED | Needs a Platform or Integrations provider decision; Lead decision L14 keeps it out of the current cut. |
-| UC-COL-D14 | Daily digest (enterprise baseline) | D | System | no | partial | yes | no | DEFINED | Depends on UC-COL-D13. |
-| UC-COL-E01 | See new comments live on an open item or page | E | Anyone with view access to the open target | no | no | partial | no | DEFINED | Add mappers for comment create, edit, delete, resolve and reaction; the client refetches on notify. |
-| UC-COL-E02 | Inbox unread count updates live | E | The recipient | no | no | yes | no | DEFINED | Publisher missing. |
-| UC-COL-E03 | See who else is viewing a page or item (presence) | E | Anyone with view access | partial | partial | no | no | IMPLEMENTING | Decide storage (Lead decision L16: gateway memory or Redis, not the PresenceSession table); build the topic, authorization and client. |
+| UC-COL-D09 | Read a page's activity (enterprise baseline) | D | Anyone with ViewPage | yes | yes | no | no | HARDENING | Built: page created, renamed, moved, trashed, restored, commented and comment resolved in the page Activity tab, newest first; proven once each through the real outbox. |
+| UC-COL-D10 | Publish comment, reaction and attachment facts for other contexts | D | System | yes | n/a | n/a | no | HARDENING | Built: `comment.updated`, `comment.resolved`, `comment.reopened`, `comment.deleted`, `reaction.added`, `reaction.removed`, `attachment.added` (v1, Workspace scope, target and actor), pinned and proven once each through the real outbox. No consumer yet; attachment removal and comment restore stay local. |
+| UC-COL-D11 | A reply notifies the thread's author (enterprise baseline) | D | System | yes | yes | no | no | HARDENING | Built: the thread's author and earlier repliers get one `collaboration.comment.replied` entry each, never the replier; they are not told again as followers. Remains: owner check, real e2e. |
+| UC-COL-D12 | A page comment notifies page followers (enterprise baseline) | D | System | yes | yes | partial | no | HARDENING | Built: page followers who can open the page get one `documents.page.commented` entry, except the author and the reply recipients. Remains: owner check, real e2e. |
+| UC-COL-D13 | Email a notification (enterprise baseline) | D | System | yes | yes | yes | yes | HARDENING | Built: the `NotificationEmail` worker queues one email per notification on the shared email outbox (the existing Smtp/Resend provider, which settles L14) when the person's email cell is on; read-first, chat, Guest and stale rows are settled without mail; the outbox key makes it exactly once. Artboard Col-Email-Notification. Evidence: NotificationEmailMessageTests, NotificationEmailComposerTests, NotificationEmailIntegrationTests. |
+| UC-COL-D14 | Daily digest (enterprise baseline) | D | System | yes | yes | yes | yes | HARDENING | Built: the `NotificationDigest` worker queues one email per person and Workspace per 24-hour UTC window (same window as the chat digest) listing the non-chat notifications still unread, for people who turned the digest email on (off by default); the key per window makes it once. Artboard Col-Email-Digest. Evidence: NotificationDigestMessageTests, NotificationDigestIntegrationTests. |
+| UC-COL-E01 | See new comments live on an open item or page | E | Anyone with view access to the open target | yes | yes | partial | no | HARDENING | Items through the Board stream, pages through the page stream (`page:<id>`, ViewPage); no e2e run.  |
+| UC-COL-E02 | Inbox unread count updates live | E | The recipient | yes | yes | yes | no | HARDENING | inbox.changed on the per-user stream; badge and list refetch. No real e2e. |
+| UC-COL-E03 | See who else is viewing a page or item (presence) | E | Anyone with view access | partial | partial | no | no | INTEGRATING | Pages: presence on the page stream, in gateway memory (L16); items: not built. No e2e run.  |
 | UC-COL-E04 | Typing and cursor indicators | E | Editors of a page | no | no | no | no | BLOCKED | Waits for the live co-editing ADR that decision 3 leaves open (Documents owns it). |
-| UC-COL-E05 | Recover after reconnect, gap or revoked access | E | Any connected client | partial | partial | yes | no | DEFINED | Gateway exists for board streams; no Collaboration stream to recover. |
-| UC-COL-F01 | Item deleted or archived: comments follow the item | F | System | partial | no | partial | no | IMPLEMENTING | Owner question: no purge event exists (the delete event fires at trash time, when comments must stay); which event should the purge consumer use? Not built. |
-| UC-COL-F02 | Page removed or block deleted: comments stay as history | F | System | partial | yes | yes | no | IMPLEMENTING | Owner question: no page purge event and no block-deleted event exist (page.archived fires at archive time); which Documents event should the lifecycle consumer use? Not built. |
-| UC-COL-F03 | Purge attachment objects after retention | F | System (background job) | yes | no | no | no | INTEGRATING | Owner question: retention default is 30 days in code (AttachmentRetentionOptions) and product section 90 gives no number; operator doc not checked. |
+| UC-COL-E05 | Recover after reconnect, gap or revoked access | E | Any connected client | yes | yes | yes | no | HARDENING | Board and page streams refetch on ack, gap, reset, reconnect and revocation; a lost page shows no access. No e2e run.  |
+| UC-COL-F01 | Item deleted or archived: comments follow the item | F | System | yes | no | yes | no | HARDENING | Built (L25): trash and archive hide comments through item visibility and restore brings them back; the item and board purge removes the item's comments, reactions, mentions, watchers, read states and pending uploads in its transaction and queues its attachments for the reaper. |
+| UC-COL-F02 | Page removed or block deleted: comments stay as history | F | System | partial | yes | yes | no | HARDENING | Built (L25): the page purge removes the page's comments, reactions, mentions, watchers, read states and pending uploads in its transaction and queues its attachments; a deleted block needs no event, its comments show detached. |
+| UC-COL-F03 | Purge attachment objects after retention | F | System (background job) | yes | no | no | no | HARDENING | 30 days after deletion, the one rule of owner decision 3; code default and operator doc agree. |
 | UC-COL-F04 | A person is anonymized or leaves: history stays | F | System, on an Identity event | partial | partial | no | no | DEFINED | decided 2026-11-01, not built (owner decision 3, §9 of the README): Identity deletion anonymizes the person (name "Deleted user", email replaced by a non-reversible hash); comments and audit keep the user id. |
-| UC-COL-F05 | Workspace deleted or archived: retention, export and purge | F | System | no | no | no | no | DEFINED | decided 2026-11-01, not built (owner decision 3, §9 of the README): A deleted workspace follows the workspace rule (30-day recoverable window, then purge); comments are trashed 30 days, then purged. |
-| UC-COL-F06 | Notification retention | F | System (daily job) | no | no | no | no | DEFINED | Job missing; the table grows without bound. |
+| UC-COL-F05 | Workspace deleted or archived: retention, export and purge | F | System | yes | no | no | no | INTEGRATING | A deleted workspace keeps its comments, pages and Inbox for 30 days, then the workspace purge removes them (proven); export of Collaboration data during the window is not checked. |
+| UC-COL-F06 | Notification retention | F | System (daily job) | yes | no | no | no | HARDENING | Daily sweep: read or done after 180 days, any entry after 365 days; proven on the worker login. |
 | UC-COL-F07 | Restore a deleted comment | F | A moderator or the author within a window (undecided) | partial | no | no | no | BLOCKED | Depends on UC-COL-C02 (who may restore). |
 | UC-COL-G01 | List the comments of an item or page | G | ViewBoard on the item or view on the page | yes | yes | yes | partial | HARDENING | Built: page comments have cursor paging (default 50, max 200) under the ViewPage action; the page view follows nextCursor until done. The unpaged GET routes remain without a UI caller. Real e2e: owner tests by hand. |
-| UC-COL-G02 | Comment counts on cards and lists | G | Anyone who can see the card | yes | yes | yes | no | INTEGRATING | Owner question: which comments does the card count? Code counts live comments (replies and resolved threads included, deleted ones not); proposed: keep that rule and write it into the product text. Not changed. |
+| UC-COL-G02 | Comment counts on cards and lists | G | Anyone who can see the card | yes | yes | yes | no | HARDENING | Decided L28 (2026-11-29): live comments, replies and resolved included, deleted not. Proven on real Postgres (2026-11-30): GetCountsAsync_CountsRepliesAndResolvedThreads_L28. Owner check. |
 | UC-COL-G03 | Open the Inbox list | G | Any active member | yes | yes | yes | yes | HARDENING | Design line holds: design-fidelity-inbox mock spec (2 passed). Remaining: the list handler still lives in the Work Management feature (a move, no behaviour change); real e2e not run. |
-| UC-COL-G04 | Unread count per workspace (bell) | G | Any signed-in person | yes | yes | yes | no | INTEGRATING | Count is not live (depends on UC-COL-E02, DEFINED); no real e2e. |
+| UC-COL-G04 | Unread count per workspace (bell) | G | Any signed-in person | yes | yes | yes | no | INTEGRATING | Count is live through UC-COL-E02 (HARDENING); no real e2e. |
 | UC-COL-G05 | Mark one notification read | G | The recipient | yes | yes | yes | yes | DONE | Design line holds 2026-11-15: frontend/e2e/mock/design-fidelity-inbox.mock.e2e.spec.ts (2 passed, 1440 light and dark, boxes within 1 px of Final-Inbox) and the Inbox copy follows Col-Inbox (Đã xử lý, Đưa về Hộp thư). Real line holds: collab-inbox-notifications.real.e2e.spec.ts third test 1 of 1 passed on the real stack 2026-11-15 (3 of 3 in the file), each step checked in the screen and after a reload (mark read). |
 | UC-COL-G06 | Mark every notification read | G | The recipient | yes | yes | yes | no | HARDENING | Built (verified by reading code 2026-11-09, not run): MapInboxEndpoints.cs, InboxStatesIntegrationTests.cs, the inbox route. Remaining: owner tests by hand. |
 | UC-COL-G07 | Mark done and take back into the Inbox | G | The recipient | yes | yes | yes | yes | DONE | Design line holds 2026-11-15: frontend/e2e/mock/design-fidelity-inbox.mock.e2e.spec.ts (2 passed, 1440 light and dark, boxes within 1 px of Final-Inbox) and the Inbox copy follows Col-Inbox (Đã xử lý, Đưa về Hộp thư). Real line holds: collab-inbox-notifications.real.e2e.spec.ts third test 1 of 1 passed on the real stack 2026-11-15 (3 of 3 in the file), each step checked in the screen and after a reload (done, Done filter, move back). |
@@ -205,16 +205,16 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-G09 | Mute and unmute a thread | G | The recipient | yes | yes | yes | yes | DONE | Real stack 2026-11-15: collab-inbox-notifications.real.e2e.spec.ts 2 of 2 passed (mute stops follower entries, unmute resumes them). Backend and design lines hold as above. |
 | UC-COL-G10 | Reply to a mention from the Inbox | G | The recipient with CreateComment on the target | yes | yes | yes | yes | DONE | Design line holds 2026-11-15: frontend/e2e/mock/design-fidelity-inbox.mock.e2e.spec.ts (2 passed, 1440 light and dark, boxes within 1 px of Final-Inbox) and the Inbox copy follows Col-Inbox (Đã xử lý, Đưa về Hộp thư). Real line holds: collab-inbox-notifications.real.e2e.spec.ts third test 1 of 1 passed on the real stack 2026-11-15 (3 of 3 in the file), each step checked in the screen and after a reload (reply, comment on the item, entry stops needing a reply). |
 | UC-COL-G11 | Read my notification preferences | G | The person, only for themself; one matrix for every workspace | yes | yes | partial | no | HARDENING | Built per person (owner decision 2026-11-15, GET /profile/notification-preferences). Design: the Col-Prefs board shows switches, email delivery, pause and quiet hours; the page keeps the checkbox matrix, and the other three sections have no producer. |
-| UC-COL-G12 | Save my notification preferences | G | The person, only their own matrix | yes | yes | partial | no | HARDENING | Built per person: a switched-off approval, assigned, mention or follow in-app cell suppresses that kind in every workspace. Email cells are saved but not sent (D13). Design gap as G11. |
-| UC-COL-G13 | Quiet hours and pause (enterprise baseline) | G | The person | no | no | no | no | DEFINED | Meaningful only after UC-COL-D13. |
-| UC-COL-G14 | Unread comment markers (read state) | G | Any viewer | partial | no | no | no | IMPLEMENTING | No Application or API; decide before building (Lead decision L17). |
+| UC-COL-G12 | Save my notification preferences | G | The person, only their own matrix | yes | yes | partial | no | HARDENING | Built per person: a switched-off approval, assigned, mention or follow in-app cell suppresses that kind in every workspace. Email cells are honoured by the notification email (D13). Design gap as G11. |
+| UC-COL-G13 | Quiet hours and pause (enterprise baseline) | G | The person | yes | yes | yes | yes | HARDENING | Built: daily quiet hours (on/off, from, to, weekdays or every day, profile time zone) saved with the preference set and edited on the notifications page (Final-Account "Giờ yên lặng"); the notification email (D13) and the digest (D14) hold mail inside the window and send it after. Pause has no design yet and is not built. Evidence: NotificationQuietHoursTests, NotificationEmailComposerTests, NotificationPreferencesIntegrationTests, NotificationPreferencesOpenApiShapeTests, account-notifications interaction test. |
+| UC-COL-G14 | Unread comment markers (read state) | G | Any viewer | yes | partial | no | no | INTEGRATING | Built: GET/PUT `/board-items/{id}/read-state` and `/pages/{id}/read-state` (forward-only boundary, derived unread count, L17); docs API client and mock. Items (2026-11-29): the board read carries each card's unread count (one grouped query), the Kanban card shows a dot and "4 bình luận, 2 chưa đọc", opening the item reads it once, marks it read and clears the dot in the board cache, and the popup's comment feed draws "Đã đọc đến đây" (artboards Col-Unread-Kanban-Board, Col-Unread-Kanban-Popup). Pages (2026-11-30): the Comments tab gets a dot while new comments wait, showing the tab marks them read, and the panel draws "Đã đọc đến đây" above the first thread with something new (artboard Col-Unread-Page-Comments). Remains: owner check. |
 | UC-COL-G15 | Switch workspace or account without leaking collaboration state | G | Any signed-in person | no | yes | no | no | HARDENING | Built: the collaboration comment keys carry the workspace, so a late response for the old one lands under its own key (unit test). The docs and Work Management comment keys already carried it. Owner tests by hand. |
-| UC-COL-G16 | Search comments (enterprise baseline) | G | Anyone, limited to targets they can view | no | no | partial | no | DEFINED | Owned together with Search; not built. |
-| UC-COL-H01 | Duplicate comment submit has one effect | H | Any commenter | no | no | no | no | DEFINED | Backend and client both missing. |
-| UC-COL-H02 | Competing edits carry an expected version | H | Author, resolver | no | no | no | no | DEFINED | Add version to the DTO, commands and UI conflict state. |
+| UC-COL-G16 | Search comments (enterprise baseline) | G | Anyone, limited to targets they can view | yes | yes | yes | no | HARDENING | Built 2026-11-30: ⌘K search answers `comments` (five newest, on readable Items of readable Boards and readable Docs, matched without diacritics through the trigram expression index `ix_comments_content_trgm`); the palette lists them after Boards (three on Tất cả, all on the Bình luận tab) and opens the Item on its Board or the Doc (artboards Col-Search-Comments, Col-Search-Comments-Tab). Remains: owner check, real e2e. |
+| UC-COL-H01 | Duplicate comment submit has one effect | H | Any commenter | yes | yes | no | no | HARDENING | Create routes take an Idempotency-Key; items and pages send one key per comment the person posts. No e2e run. |
+| UC-COL-H02 | Competing edits carry an expected version | H | Author, resolver | yes | yes | no | no | HARDENING | Edit, delete, resolve and reopen carry ExpectedVersion; a stale one is 412 and the list is read again. No e2e run. |
 | UC-COL-H03 | Concurrent reactions and follows do not duplicate | H | Any person | yes | no | no | no | HARDENING | Built: unique indexes exist for reactions and watchers (no migration needed); a watcher lock makes a racing follow a no-op, as the reaction lock does. Remains: owner tests by hand. |
 | UC-COL-H04 | Comment content is safe to render | H | Any reader | yes | partial | no | no | HARDENING | Built: one limit (Comment.MaxContentLength, 10,000) for the Domain and both validators (the validators allowed 50,000); XSS and URL-scheme tests on the renderers. Remains: comments render as plain text, so no link chips; owner tests by hand. |
-| UC-COL-H05 | Rate limits and abuse controls | H | Any caller | no | no | no | no | DEFINED | Policies not attached. |
+| UC-COL-H05 | Rate limits and abuse controls | H | Any caller | yes | none | no | no | HARDENING | Comment, reaction and upload handlers count one person in one Workspace (30, 60, 20 a minute) and answer 429 with Retry-After. No e2e run. |
 | UC-COL-H06 | A mention retry notifies once | H | System | yes | no | no | no | HARDENING | Built: a delivery that loses the insert race on the deduplication key is a no-op; unique index in baseline. Remains: owner tests by hand. |
 | UC-COL-H07 | Provider comment sync maps through Collaboration operations | H | An integration (provider adapter) | no | no | no | no | BLOCKED | Needs the integration execution principal ([automation-integrations.md](automation-integrations.md)); a security-principal decision. |
 | UC-COL-H08 | Guest and public comments | H | Anonymous or public-link visitors | no | no | no | no | BLOCKED | Anonymous principal and abuse controls are an owner decision. |
@@ -242,7 +242,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Actors and permission: Workspace Owner, Admin, Member with Commenter level on the page; Guest with explicit access. Permission CreateComment on the page.
 - Preconditions: The page exists in the caller's Workspace, is not in the trash and the caller can view it.
 - Input: As UC-COL-A01; optional Anchor (UC-COL-A04); MentionedUserIds.
-- Output: A Comment on the page; comment-created fact; activity row. No follower notification exists for pages (UC-COL-B17).
+- Output: A Comment on the page; comment-created fact; activity row. The page's followers are told (UC-COL-D12) and the commenter follows the page (UC-COL-B17).
 - Main flow: 1. Caller opens the comments panel of the page and sends. 2. POST /pages/{id}/comments. 3. Authorization on the page. 4. Comment saved. 5. Panel refetches.
 - No-op / rejection / concurrency / retry: As UC-COL-A01. A page in the trash is NotFound for comment writes. Mentions of people who cannot view the page are not filtered (defect, UC-COL-B02).
 - UI states: loading, empty, success, validation error, permission denied, read-only, pending, offline.
@@ -374,8 +374,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: As UC-COL-A09.
 - Rules: Product COL-009; Lead decision L6; spec DCREQ158 to DCREQ161.
 - Acceptance: Given a page comment, when a commenter picks an emoji, then the chip shows for all page readers.
-- Evidence: BE none: reaction routes exist only under board-items; AddReactionCommand carries BoardItemId · FE none · Design none (Final-Docs-2 shows no reaction chips) · Tests none · Real e2e none
-- State: DEFINED — Add page routes and a target-generic reaction command; design the chips for the docs panel.
+- Evidence: BE backend/src/Notrelix.Application/Features/Collaboration/Reactions/Commands/AddPageCommentReaction/AddPageCommentReaction.cs, RemovePageCommentReaction/RemovePageCommentReaction.cs, ReactionCommentLookup.cs (RequireOnPageAsync and the add/remove shared with items), ReactionEndpoints.MapPageCommentReactions · FE frontend/packages/product/docs/state/src/api/comment.api.ts (setReaction), use-react-to-comment.ts (shows at once, reads again), frontend/packages/product/docs/web/src/components/doc-reaction-bar.tsx · Design none (Final-Docs-2 shows no reaction chips) · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/PageCommentReactionTests.cs; GovernanceResourcePermissionFlowTests.APageCommentReaction_IsStoredOnce_WithdrawnByItsOwner_AndRefusedWhenThePageIsDenied (real Postgres, RLS); page-comment-reactions.unit.test.ts; docs-comment-reactions.unit.test.ts (mock); doc-page-surfaces.interaction.component.test.tsx · Real e2e none
+- State: HARDENING — Remains: an artboard for the chips, a live push to other page readers, owner check, real e2e.
 
 ### Capability B: COL-002 Comment target contract
 
@@ -432,8 +432,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: suggestion list with Teams, success.
 - Rules: Product Mention, COL-030 (Team mention); Lead decision L18; Teams live in [workspaces.md](workspaces.md).
 - Acceptance: Given a Team of three where one cannot view the item, when the Team is mentioned, then two notifications exist.
-- Evidence: BE none: MentionType.Team exists in Domain; the request has only MentionedUserIds · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Add a team mention field, fan-out at delivery and the suggestion list.
+- Evidence: BE CreateComment.cs (MentionedPeopleAsync: Team expanded at write into one User mention per current member, then the per-person view filter; delivery re-checks access as for any mention), CreateCommentCommandValidator (at most 10 Teams), ITeamMembershipFacts.ActiveTeamIdsAsync, CreateCommentRequest.MentionedTeamIds · FE docs comment.api.ts and work-management item-comments.api.ts send `mentionedTeamIds` · Design none · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/TeamMentionTests.cs; GovernanceResourcePermissionFlowTests.MentioningATeam_MentionsEachMemberWhoCanOpenThePage_NeverTheAuthor_AndAForeignTeamIsRefused (real Postgres, RLS); item-comment-team-mention.unit.test.ts; page-comment-team-mention.unit.test.ts · Real e2e none
+- State: INTEGRATING — The Team is expanded when the comment is written: a person who joins the Team after that is not told. UI (2026-11-30): the host matches the Workspace's active Teams against the typed text (`matchTeamMentions` in apps/web `team-mentions.ts`: start of any word, case and marks ignored, at most 5) once an "@" opens; the card popup composer, its reply box and the page comment and reply fields list them under "Nhóm" after the people ("Người"), with a square mark and "N thành viên"; a pick inserts "@Team name" and the Team's id is sent as `mentionedTeamIds` only while that name stays in the text. In the card popup the list now opens below the composer, which sits at the top of the column. Design Col-Mention-Team-Kanban, Col-Mention-Team-Page. Tests team-mentions.unit, mention-composer.component (Teams heading, sent id, dropped id, placement), doc-comment-mention.interaction (Teams in page and reply fields). Remains: owner check, real e2e.
 
 ### UC-COL-B05 Suggest people to mention without leaking others
 - Capability: B, COL-002 Comment target contract
@@ -614,8 +614,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: success, optimistic toggle, permission denied.
 - Rules: Product COL-016; Lead decision L7; Notion and Asana let people follow pages and tasks.
 - Acceptance: Given a page reader, when they follow, then a later page comment notifies them.
-- Evidence: BE none: watcher routes exist only for board items · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Add page watcher routes, auto-follow for page commenters and the docs UI.
+- Evidence: BE backend/src/Notrelix.Application/Features/Collaboration/Watchers/Commands/FollowPage/FollowPage.cs, UnfollowPage/UnfollowPage.cs, Queries/GetPageFollowing/GetPageFollowing.cs, backend/src/Notrelix.API/Endpoints/Collaboration/Watchers/MapPageWatcherEndpoints.cs, CommentThreadNotifier.EnsureFollowingPageAsync (auto-follow) · FE frontend/packages/product/docs/state/src/api/page-following.api.ts, use-page-following.ts, doc-page-bar-surface.tsx (Follow toggle) · Design none · Tests GovernanceResourcePermissionFlowTests.FollowPage_TwiceIsOneFollow_UnfollowEndsIt_AndADeniedPageIsRefused; ItemFollowerNotificationRuntimeChainIntegrationTests.APageCommentTellsTheFollowersWhoCanOpenThePage_AndTheCommenterFollowsIt; page-following.unit.test.ts; doc-page-surfaces.interaction.component.test.tsx (toggle) · Real e2e none
+- State: HARDENING — An explicit ViewPage deny refuses with Forbidden (the engine's answer), not NotFound. Remains: no artboard draws the toggle, owner check, real e2e.
 
 ### UC-COL-B18 Add a new collaboration target kind
 - Capability: B, COL-002 Comment target contract
@@ -629,7 +629,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Rules: Product COL-001, COL-021; spec DCREQ041.
 - Acceptance: Given a new kind without a contract, then no route accepts it.
 - Evidence: BE backend/src/Notrelix.Application/Features/Collaboration/Comments/.. ResourceKind factories (CreateCommentCommand.ForBoardItem, ForPage); AttachmentTargets; ResourceLocator (unknown kinds resolve to null, so every route fails closed) · FE none · Design none · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/ResourceKindFactoriesTests.cs; backend/tests/Notrelix.Architecture.Tests/Contracts/CollaborationReadBoundaryArchitectureTests.cs; backend/tests/Notrelix.Infrastructure.Tests/Services/ResourceLocatorUnknownKindTests.cs · Real e2e none
-- State: INTEGRATING — Built: a kind with no contract resolves to no resource, whatever the id (ResourceLocatorUnknownKindTests). Remains: no target-contract registry, and a new kind needs an owner-written contract (a system change). Owner question: should a target-contract registry replace the fixed kinds?
+- State: INTEGRATING — Built: a kind with no contract resolves to no resource, whatever the id (ResourceLocatorUnknownKindTests). Remains: no target-contract registry, and a new kind needs an owner-written contract (a system change). Decided L29 (2026-11-29): no registry; fixed kinds.
 
 ### Capability C: COL-003 Comment authorization
 
@@ -680,14 +680,14 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Actors and permission: A Guest with explicit access to the item or page.
 - Preconditions: Guest has a resource permission on the target.
 - Input: Comment or read request.
-- Output: A Guest without explicit access on an item gets NotFound; with access can comment up to Editor level.
+- Output: A Guest without explicit access gets NotFound; with access they read the target and a comment is Forbidden (GOV-030, L26).
 - Main flow: AccessPolicyEngine: guest without explicit resource permission is NotFound for CreateComment on items.
 - No-op / rejection / concurrency / retry: NotFound (never 403) so existence is not revealed.
 - UI states: as C03.
 - Rules: Product Target authorization; [governance.md](../../product/governance.md) guests and sharing; spec DCREQ044.
-- Acceptance: Given a Guest without access, then NotFound; given shared access, then they can comment.
+- Acceptance: Given a Guest without access, then NotFound; given shared access, then they read and a comment is Forbidden.
 - Evidence: BE backend/src/Notrelix.Application/Features/Governance/Authorization/AccessPolicyEngine.cs (CreateComment branch); Guest cap, GOV-030 (docs/product/governance.md) · FE none specific · Design none · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/CreateCommentTargetPolicyMatrixTests.cs (Page_Guest_WithExplicitResourcePermission_IsForbidden_GOV030, Page_Guest_WithoutExplicitAccess_IsNotFound); frontend/e2e/real/guest-permission.real.e2e.spec.ts · Real e2e frontend/e2e/real/guest-permission.real.e2e.spec.ts (guest sees shared page only)
-- State: INTEGRATING — Owner question: GOV-030 (docs/product/governance.md) caps a Guest at Viewer and says a Guest never comments on a Board or Page, until a catalog flag allows comments for outside people. This use case says a Guest with explicit access can comment up to Editor. Which rule stands? Until the owner answers, the engine refuses a Guest's comment on a page (pinned by a test), so no test is added for the Editor reading.
+- State: HARDENING — Built under L26 (2026-11-29, revised 2026-11-30): GOV-030 stands, a Guest never comments. The board-item branch of the engine now refuses a Guest who can see the item with Forbidden, as the page branch already did (tests `BoardItem_Guest_WithExplicitResourcePermission_IsForbidden_GOV030`, `Page_Guest_WithExplicitResourcePermission_IsForbidden_GOV030`, and the two NotFound tests). Owner test: sign in as a Guest on a shared board; the item opens read-only with no comment box.
 
 ### UC-COL-C05 Identical NotFound across tenants and targets
 - Capability: C, COL-003 Comment authorization
@@ -715,7 +715,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Rules: Product COL-010, Attachment authorization (file policy); spec DCREQ162, DCREQ164.
 - Acceptance: Given an .exe renamed .pdf, then 415; given a 101 MB file, then 413 and no object remains.
 - Evidence: BE UploadBoardItemAttachment and UploadPageAttachment handlers, AttachmentContentClassifier, AttachmentUploadOptions (Collaboration:Attachments) · FE upload client (frontend/packages/foundation/contracts/src/client) · Design WM-Sheet-Files · Tests backend/tests/Notrelix.API.Tests/ProblemDetails/AttachmentProblemDetailsTests.cs; backend/tests/Notrelix.Application.Tests/Features/Collaboration/AttachmentFileAuthorizationTests.cs · Real e2e none
-- State: INTEGRATING — Owner question: no malware scan (L23 keeps it out of this cut); confirm C06 can close without it; no real e2e.
+- State: HARDENING — Decided L27 (2026-11-29): C06 is the size and type policy; the malware scan is a separate future use case. Checked 2026-11-30: the FE side is built for both targets: `refuseItemFile` (work-management-core `item-file-rules.ts`) and `refusePageFile` (docs-core `attachment-rules.ts`) refuse an empty, too large or blocked file before it is sent, and `use-item-file-uploads.ts` names the server's 413 `attachment.payload_too_large` and 415 `attachment.unsupported_media_type` as tooBig and blockedType in the file row ("lớn hơn 100 MB…", "Không thể tải lên tệp loại này…"). Tests item-file-rules.unit, item-file-upload.unit, AttachmentProblemDetailsTests, AttachmentFileAuthorizationTests. Owner check, no real e2e.
 
 ### Capability D: COL-004 Comment activity/events
 
@@ -730,8 +730,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: loading, empty, success, permission denied, load more.
 - Rules: Product COL-019, COL-020 (Activity is not Audit); decision 56; spec DCREQ185 to DCREQ187.
 - Acceptance: Given an item with edits, then the tab lists them newest first with the actor; given no access, then NotFound.
-- Evidence: BE GET /api/v1/board-items/{boardItemId}/activity (Collaboration.Activity.GetResourceActivity), GetResourceActivityQueryHandler, ResourceActivityReader · FE frontend/packages/product/work-management/web/src/components/card-detail/task-activity-tab.tsx, item-page/item-page-activity.tsx · Design Final-Detail, Final-T-Detail · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/GetResourceActivityTests.cs, ItemChangeWordsTests.cs; backend/tests/Notrelix.API.Tests/Contracts/ItemActivityContractOpenApiTests.cs; backend/tests/Notrelix.Infrastructure.Tests/CrossContext/WorkItemActivityFactsAdapterTests.cs; frontend task-activity-tab.component.test.tsx · Real e2e none
-- State: INTEGRATING — History UI not found: cited task-activity-tab.tsx and item-page-activity.tsx do not exist; no real e2e.
+- Evidence: BE GET /api/v1/board-items/{boardItemId}/activity (Collaboration.Activity.GetResourceActivity), GetResourceActivityQueryHandler, ResourceActivityReader · FE frontend/packages/product/work-management/web/src/components/card-popup/comments/comments-column.tsx (EventEntry, the feed merged with comments; Show details for the diff), card-detail/activity-words.ts, state use-card-activity · Design Final-Detail, Final-T-Detail · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/GetResourceActivityTests.cs, ItemChangeWordsTests.cs; backend/tests/Notrelix.API.Tests/Contracts/ItemActivityContractOpenApiTests.cs; backend/tests/Notrelix.Infrastructure.Tests/CrossContext/WorkItemActivityFactsAdapterTests.cs; frontend comments-column.component.test.tsx ("item activity history": newest first among comments, failure with retry, loading), activity-words.unit.test.ts, activity-mapper.unit.test.ts, card-activity-page.unit.test.ts · Real e2e none
+- State: HARDENING — Built: the history UI, which is the card popup's comment column rather than a separate tab. No real e2e.
 
 ### UC-COL-D02 Item facts become activity rows
 - Capability: D, COL-004 Comment activity/events
@@ -744,8 +744,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: none (read in D01).
 - Rules: Product COL-020; decision 56; spec DCREQ186, DCREQ190.
 - Acceptance: Given a redelivered event, then one row exists.
-- Evidence: BE backend/src/Notrelix.Infrastructure/Messaging/Consumers/Collaboration/ItemActivityConsumers.cs, ItemActivityRecorder.cs · FE none · Design none · Tests backend/tests/Notrelix.Infrastructure.Tests/Messaging/Consumers/ItemActivityConsumersTests.cs · Real e2e none
-- State: INTEGRATING — No integration test through the real outbox for every fact kind; events before release have no rows (decision 56).
+- Evidence: BE backend/src/Notrelix.Infrastructure/Messaging/Consumers/Collaboration/ItemActivityConsumers.cs, ItemActivityRecorder.cs · FE none · Design none · Tests backend/tests/Notrelix.Infrastructure.Tests/Messaging/Consumers/ItemActivityConsumersTests.cs; the recorder's once-per-event rule on real Postgres in WorkChecklistIntegrationTests (checklist facts) and PageActivityChainIntegrationTests (page facts); backend/tests/Notrelix.Integration.Tests/Collaboration/ItemActivityChainIntegrationTests.cs (real Postgres outbox: created, renamed, moved to a group, dates, field changed, assigned, unassigned, label added and removed, archived, unarchived, deleted, restored, moved to a board; each staged once, one line each in order, group, field and board names read from Work Management, a second delivery adds nothing); BoardItemMemberUnassignmentTests · Real e2e none
+- State: HARDENING — Fixed 2026-11-29: unassigning raised no fact (the mapper and consumer existed, nothing raised `BoardItemMemberUnassignedDomainEvent`), so the history never said who was taken off; the unassign, field-values and bulk paths now record it. A checklist rename is not in a real-outbox chain. Events before release have no rows (decision 56).
 
 ### UC-COL-D03 A comment becomes a workspace activity row
 - Capability: D, COL-004 Comment activity/events
@@ -842,8 +842,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: loading, empty, success, permission denied.
 - Rules: Product Activity source (section 62); Notion and Confluence show page history of actions; spec DCREQ187 (query must be real or explicitly unsupported).
 - Acceptance: Given a page with edits, then the panel lists them newest first.
-- Evidence: BE none: the activity route supports board items only · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Needs Documents to publish page facts and an activity reader for kind documents.page; version history stays a Documents feature.
+- Evidence: BE GET /api/v1/pages/{pageId}/activity (GetPageActivityQueryHandler), PageActivityConsumers.cs (created, renamed, moved, trashed, restored; PageCommentedActivityConsumer and PageCommentResolvedActivityConsumer read comment.created and comment.resolved for page targets only, never the comment text) · FE docs doc-activity-panel-surface.tsx, doc-activity-mapping.ts (vi and en for every type) · Design none · Tests backend/tests/Notrelix.Integration.Tests/Collaboration/PageActivityChainIntegrationTests.cs (real Postgres: each fact staged once, one row each in order, a second delivery adds nothing); doc-activity-panel.component.test.tsx; doc-activity-mapping.unit.test.ts · Real e2e none
+- State: HARDENING — Built. Rows start from this release: earlier page changes have no line (as decision 56 for items).
 
 ### UC-COL-D10 Publish comment, reaction and attachment facts for other contexts
 - Capability: D, COL-004 Comment activity/events
@@ -856,8 +856,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: none.
 - Rules: Product Automation, Integrations (sections 102, 103); spec DCREQ055 to DCREQ058; team DCX-03 and DCX-04.
 - Acceptance: Given a resolved comment, then a comment-resolved integration event exists once.
-- Evidence: BE backend/src/Notrelix.Application/EventMappers/Collaboration/CommentEventMapper.cs · FE none · Design none · Tests backend/tests/Notrelix.Infrastructure.Tests/Messaging/CommentEventMapperTests.cs; backend/tests/Notrelix.Architecture.Tests/Events/DocumentsCollaborationEventPinningArchitectureTests.cs · Real e2e none
-- State: IMPLEMENTING — Seven of nine fact kinds have no integration event; add them with schema versions.
+- Evidence: BE CommentEventMapper.cs (created, mention) and CollaborationFactEventMapper.cs (the seven others; the comment lifecycle domain events now carry their target, an older targetless one maps to nothing); contracts in backend/contracts/events/notrelix.events.json · FE none · Design none · Tests CommentEventMapperTests.cs; CollaborationFactEventMapperTests.cs; backend/tests/Notrelix.Integration.Tests/Collaboration/CollaborationFactsOutboxEvidenceTests.cs (real Postgres: each fact staged once with its change, no-op resolve and same-text edit stage nothing, account envelope kept); DocumentsCollaborationEventPinningArchitectureTests.cs · Real e2e none
+- State: HARDENING — Built: the nine fact kinds are versioned outbox events. No consumer reads the seven new ones yet (Automation 0.4, Analytics 1.0); an attachment on a chat message is announced too, with its target type.
 
 ### UC-COL-D11 A reply notifies the thread's author (enterprise baseline)
 - Capability: D, COL-004 Comment activity/events
@@ -870,8 +870,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: Inbox entry "replied to your comment".
 - Rules: Product Audience fan-out; Asana, Notion and Linear notify participants of a thread.
 - Acceptance: Given Anna's comment and Ben's reply, then Anna has one entry.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Build the consumer and Inbox wording; add the `reply` kind to the Inbox DTO copy.
+- Evidence: BE backend/src/Notrelix.Infrastructure/Messaging/Consumers/Collaboration/CommentThreadNotifier.cs (ReplyRecipientsAsync), ItemFollowerConsumers.cs (CommentCreatedFollowConsumer), NotificationTypes.CommentRepliedProducedType (Watching) · FE apps/web/src/shell/workspace/work-feed-bridge.ts (`comment_reply`), inbox-view.ts, workspace-inbox.copy.ts (en, vi) · Design none · Tests ItemFollowerNotificationRuntimeChainIntegrationTests.AReplyTellsTheThreadsAuthorOnce_AndNotAgainAsAFollower (real Postgres, worker role, RLS); inbox-view.unit.test.ts · Real e2e none
+- State: HARDENING — Remains: owner check, real e2e.
 
 ### UC-COL-D12 A page comment notifies page followers (enterprise baseline)
 - Capability: D, COL-004 Comment activity/events
@@ -884,8 +884,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: Inbox entry naming the page.
 - Rules: Product Notification source (section 55); Lead decision L7.
 - Acceptance: Given a page follower, when another member comments, then they have one entry.
-- Evidence: BE none: CommentCreatedFollowConsumer exits when the target is not a board item · FE Inbox already names pages (GetWorkspaceInbox page titles) · Design Final-Inbox · Tests none · Real e2e none
-- State: DEFINED — Needs page watchers.
+- Evidence: BE CommentCreatedFollowConsumer handles page targets; CommentThreadNotifier.NotifyOnPageAsync checks IPageViewAccess per recipient; NotificationFanOut.cs (shared writer: dedup by event and person, mutes, preferences) · FE Inbox names pages (GetWorkspaceInbox page titles); `documents.page.commented` draws as a followed comment · Design Final-Inbox · Tests ItemFollowerNotificationRuntimeChainIntegrationTests.APageCommentTellsTheFollowersWhoCanOpenThePage_AndTheCommenterFollowsIt; inbox-view.unit.test.ts · Real e2e none
+- State: HARDENING — Remains: owner check, real e2e.
 
 ### UC-COL-D13 Email a notification (enterprise baseline)
 - Capability: D, COL-004 Comment activity/events
@@ -928,8 +928,9 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: live update, offline, reconnect, conflict free.
 - Rules: Product COL-024, Realtime (sections 76 to 79); decision 59 (no push in the first cut); spec DCREQ059 to DCREQ065, DCREQ061.
 - Acceptance: Given two members on one item, when one comments, then the other sees it within seconds without reload.
-- Evidence: BE none: no Collaboration command implements IRealtimeChangeMapper; channel names exist in RealtimeChannelResolver (Item, Page) · FE frontend/packages/foundation/realtime (no comment events) · Design BC-Realtime-1440 (board realtime only) · Tests none · Real e2e none
-- State: DEFINED — Add mappers for comment create, edit, delete, resolve and reaction; the client refetches on notify.
+- Evidence: BE items: CreateComment, UpdateComment, DeleteComment, ResolveComment, ReopenComment, AddReaction, RemoveReaction and the attachment commands call IBoardRealtimeNotifier, so an item comment notifies its Board stream (a page comment notifies nothing) · FE work-management-realtime-adapter.ts invalidates the "cards" query family on a board frame, which holds cardComments; every item route sits under /boards/$boardId, so the open card is subscribed · Design BC-Realtime-1440 (board realtime only) · Tests none specific to comments · Real e2e none
+- Evidence (pages, 2026-11-27): BE `PageRealtimeInterceptor` enrolls one `page.changed` fact per page when a save writes the page, one of its blocks or a comment whose target is `documents.page`; the gateway grants `page:<id>` only with ViewPage (`AuthorizePageRealtimeSubscriptionQuery`) · FE `watchDocumentChanges` subscribes `{ workspaceId, pageId }`; `useRefreshPageBlocks` rereads blocks, detail and comments · Tests `PageRealtimeInterceptorTests`, `MediatorRealtimeSubscriptionAuthorizerTests`, `NonMemberDisclosureTests` (page scope), `realtime-gateway.unit.test.ts`, `docs-collaboration.unit.test.ts`
+- State: HARDENING — Items converge through the Board stream, pages through the page stream; built and unit-proved, no e2e run. Owner check pending: two browsers on one item and on one page.
 
 ### UC-COL-E02 Inbox unread count updates live
 - Capability: E, COL-005 Collaboration realtime
@@ -942,8 +943,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: badge, list.
 - Rules: Product COL-024; spec DCREQ061.
 - Acceptance: Given a new mention, then the badge rises without reload.
-- Evidence: BE none: RealtimeChannelResolver.UserNotifications is defined and unused · FE InboxBell (polling by query) · Design Final-Inbox · Tests none · Real e2e none
-- State: DEFINED — Publisher missing.
+- Evidence: BE backend/src/Notrelix.Infrastructure/Data/Interceptors/InboxRealtimeInterceptor.cs enrolls one InboxRealtime.Changed fact (inbox.changed, contract inbox.changed.v1, payload workspaceId) per recipient and Workspace whenever a NotificationRecipientRecord is added or changed; it runs ahead of DomainEventInterceptor, so the fact is written to the outbox in the same transaction as the entry and covers every producer (mention, followed item, form response, chat handoff, board transfer) · Contract artifacts/contracts/realtime.v1.json user/{userId} InboxChanged · FE apps/web/src/realtime/inbox-realtime-adapter.ts invalidates the account Inbox summary (badges) and, for the open Workspace, its Inbox lists; registered in providers/realtime-lifecycle.tsx on the per-user subscription · Design Final-Inbox · Tests backend/tests/Notrelix.Infrastructure.Tests/Data/InboxRealtimeInterceptorTests.cs (one frame per recipient on their own stream, one per person and Workspace, a tracked change announces, nothing without entries); apps/web/src/realtime/__tests__/inbox-realtime-adapter.unit.test.ts (only inbox.changed, badge plus open list, another Workspace refreshes only the badge, no person no work) · Real e2e none
+- State: HARDENING — Built and unit-proved for new entries. Read, unread, done, reopen and snooze are written by PostgresNotificationInbox with ExecuteUpdate, which no interceptor sees: the tab that acted refetches itself, the person's other tabs catch up on their next read. Owner check pending.
 
 ### UC-COL-E03 See who else is viewing a page or item (presence)
 - Capability: E, COL-005 Collaboration realtime
@@ -956,8 +957,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: avatar stack, away, offline, reconnect.
 - Rules: Product COL-012, COL-013, Presence scope, status and cleanup; spec DCREQ167 to DCREQ170; decision 19 (auto-snapshot waits for this signal).
 - Acceptance: Given two members on a page, then each sees the other; given one closes the tab, then the avatar is gone within 45 seconds; presence never grants access.
-- Evidence: BE Domain only: PresenceSession and PresenceUpdatedDomainEvent, table configured; no use case, endpoint or gateway topic · FE foundation realtime has a board.presence event type only; docs and item panels use a local placeholder · Design none for the stack; docs toolbar shows collaborators · Tests backend/tests/Notrelix.Domain.Tests/Collaboration/Presence/PresenceExperimentalTests.cs, PresenceIsolationTests.cs · Real e2e none
-- State: IMPLEMENTING — Decide storage (Lead decision L16: gateway memory or Redis, not the PresenceSession table); build the topic, authorization and client.
+- Evidence: BE `RealtimeConnection` carries presence (not typing) on page subscriptions over the ephemeral bus, in gateway memory (L16: no table); a page subscription is authorized by ViewPage; leaving the page announces offline to its other readers at once, a silent person expires after the TTL; the Domain PresenceSession class is not used · FE `RealtimeTransport.subscribePagePresence`; `useDocPresence` reports online, idle after a minute or a hidden tab, a heartbeat every 30 s, and lists the others; the docs toolbar shows them · Design docs toolbar collaborators · Tests `RealtimeTypingPresenceTests` (page presence reaches page readers, closing announces offline, no typing on a page, never reaches a chat channel), `realtime-ephemeral.unit.test.ts` (page presence routing, stop on leave), `use-doc-presence.component.test.tsx` · Real e2e none
+- State: INTEGRATING — Pages built and unit-proved on 2026-11-27. Items: no presence yet (an item has no stream of its own; the Board stream would show the board, not the item).
 
 ### UC-COL-E04 Typing and cursor indicators
 - Capability: E, COL-005 Collaboration realtime
@@ -984,8 +985,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: offline banner, reconnecting, permission denied.
 - Rules: Product COL-024, sections 78 and 79; spec DCREQ063 to DCREQ065, DCREQ190.
 - Acceptance: Given a dropped connection, then after reconnect the comment list equals the server list.
-- Evidence: BE backend/src/Notrelix.API/Realtime/ (gateway, RealtimeAuthorization.cs) · FE frontend/packages/foundation/realtime · Design BC-Realtime-1440, BC-Realtime-768-320 · Tests backend/tests/Notrelix.API.Tests (gateway tests, not specific to Collaboration) · Real e2e none
-- State: DEFINED — Gateway exists for board streams; no Collaboration stream to recover.
+- Evidence: BE gateway versions each stream and re-authorizes subscriptions (periodic and on access signals), revoking with `subscription_revoked` · FE the client emits recovery on ack, gap, duplicate, reset and permission loss; board and workspace scopes revalidate `["workspace", id]` (item comments included); an open page rereads its blocks, detail and comments (`watchDocumentChanges`) and its recovery never revalidates the whole workspace; a page whose reread is 404 or 403 shows the no-access state and stops its live and presence subscriptions · Design BC-Realtime-1440, BC-Realtime-768-320 · Tests `realtime-lifecycle.component.test.tsx` (gap, revocation, page recovery stays on the page), `doc-page-lost-while-open.component.test.tsx`, gateway tests in `Notrelix.API.Tests` · Real e2e none
+- State: HARDENING — Built and unit-proved on 2026-11-27; no e2e run. Owner check pending: drop the network on an open card and an open page, come back, and see the stored comments.
 
 ### Capability F: COL-006 Target deletion/retention
 
@@ -1000,8 +1001,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: NotFound or archived notice; trash restore brings comments back.
 - Rules: Product COL-026, Item deletion (87), Target deletion (84); spec DCREQ048, DCREQ049, DCREQ189; decision 50 (comments stay with a moved item).
 - Acceptance: Given a deleted item, then its comments are unreachable; after restore they return; after purge they are gone.
-- Evidence: BE partial: reads fail with NotFound because the item is not visible; only ItemDeletedActivityConsumer reacts; no purge of comments, reactions, watchers or attachments · FE none · Design Final-States · Tests none · Real e2e none
-- State: IMPLEMENTING — Owner question: no purge integration event exists. The only delete event, work-management.board-item-deleted, fires when an item goes to trash, when its comments must stay (restore brings them back), so it cannot drive a purge; board_item.archived is not a purge either. Which event should the Collaboration purge consumer subscribe to (a Work Management purge event is needed)? Not built; no test.
+- Evidence: BE reads fail with NotFound while the item is not visible; `ICollaborationTargetPurge` (`PostgresCollaborationTargetPurge`) called by `DeletedBoardPurger` for a purged item or every item of a purged board · FE none needed · Design Final-States · Tests `DeletedBoardsIntegrationTests.Purge_RemovesItemsAndFieldsDeletedMoreThanThirtyDaysAgo_AndKeepsTheRest` (comments and followers of the purged item gone, kept items keep theirs) · Real e2e none
+- State: HARDENING — Built under L25 (2026-11-29): purge jobs call Collaboration's purge port in their transaction; no event is needed. Owner test: an item trashed more than 30 days ago is purged with its comments. No real e2e.
 
 ### UC-COL-F02 Page removed or block deleted: comments stay as history
 - Capability: F, COL-006 Target deletion/retention
@@ -1014,8 +1015,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: detached comment with quote, trash notice.
 - Rules: Product Page/Block deletion (86), COL-005, COL-026; spec DCREQ189, DCREQ220; team DCX-01.
 - Acceptance: Given a deleted block, then its comment shows detached; given a restored page, then comments return.
-- Evidence: BE partial: no consumer for page deletion · FE frontend/packages/product/docs/web/src/editor/comment-anchors.ts (detached) · Design Final-Docs-2 · Tests frontend comment-anchor unit tests · Real e2e none
-- State: IMPLEMENTING — Owner question: which Documents event signals a page purge or a block deletion? page.archived fires at archive time (comments stay as history); page.blocks-saved carries the page title and mentions, not deleted blocks; no page purge or block-deleted event exists. Not built; no real e2e.
+- Evidence: BE `DeletedPagePurger` calls `ICollaborationTargetPurge` in its transaction · FE frontend/packages/product/docs/web/src/editor/comment-anchors.ts (detached) · Design Final-Docs-2 · Tests frontend comment-anchor unit tests, `DeletedPagePurgeIntegrationTests` (the purged page's comments and followers go, the active page keeps its own) · Real e2e none
+- State: HARDENING — Built under L25 (2026-11-29): the page purge job calls Collaboration's purge port; a deleted block needs no event. Earlier question: which Documents event signals a page purge or a block deletion? page.archived fires at archive time (comments stay as history); page.blocks-saved carries the page title and mentions, not deleted blocks; no page purge or block-deleted event exists. Not built; no real e2e.
 
 ### UC-COL-F03 Purge attachment objects after retention
 - Capability: F, COL-006 Target deletion/retention
@@ -1029,7 +1030,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Rules: Product COL-010, Attachment retention (90), Attachment deletion; spec DCREQ166.
 - Acceptance: Given a deleted attachment past retention, then the object is gone and the row says purged.
 - Evidence: BE backend/src/Notrelix.Infrastructure/BackgroundJobs/AttachmentObjectReaper.cs, AttachmentObjectReaperService.cs · FE none · Design none · Tests backend/tests/Notrelix.Infrastructure.Tests/Storage/AttachmentObjectReaperTests.cs; backend/tests/Notrelix.Integration.Tests/Collaboration/AttachmentObjectLifecycleIntegrationTests.cs · Real e2e none
-- State: INTEGRATING — Owner question: retention default is 30 days in code (AttachmentRetentionOptions) and product section 90 gives no number; operator doc not checked.
+- State: HARDENING — The number is settled by owner decision 3 (one 30-day rule): `DeletedFileRetention` defaults to 30 days in AttachmentRetentionOptions and backend/docs/operations/configuration-and-runtime.md says the same.
 
 ### UC-COL-F04 A person is anonymized or leaves: history stays
 - Capability: F, COL-006 Target deletion/retention
@@ -1051,13 +1052,13 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Preconditions: Workspace deletion or archive.
 - Input: Workspace lifecycle fact.
 - Output: Explicit retention, export and purge of all Collaboration data of the Workspace.
-- Main flow: To be defined with Workspaces.
+- Main flow: DeletedWorkspacePurger removes every table with a `workspace_id` column (all Collaboration, Documents and Inbox tables) for a workspace deleted more than 30 days ago.
 - No-op / rejection / concurrency / retry: Not applicable.
 - UI states: none.
 - Rules: Product Workspace deletion (93); spec DCREQ213.
-- Acceptance: Not defined.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — decided 2026-11-01, not built (owner decision 3, §9 of the README): A deleted workspace follows the workspace rule (30-day recoverable window, then purge); comments are trashed 30 days, then purged.
+- Acceptance: Given a workspace deleted 31 days ago, then its comments, pages and Inbox entries are gone; an active workspace keeps its own.
+- Evidence: BE backend/src/Notrelix.Infrastructure/BackgroundJobs/DeletedWorkspacePurge.cs · FE none · Design none · Tests backend/tests/Notrelix.Integration.Tests/Workspaces/DeletedWorkspaceIntegrationTests.cs (Purge_RemovesTheDataOfAnExpiredWorkspaceOnly: collab.comments, docs.pages and both Inbox tables emptied for the expired workspace, kept for the active one) · Real e2e none
+- State: INTEGRATING — Retention and purge follow the workspace rule (owner decision 3) and are proven. Remaining: export of Collaboration data during the 30-day window.
 
 ### UC-COL-F06 Notification retention
 - Capability: F, COL-006 Target deletion/retention
@@ -1070,8 +1071,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: Older entries vanish.
 - Rules: Product Activity retention (65), COL-028; spec DCREQ189.
 - Acceptance: Given a notification read 181 days ago, then it no longer lists.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Job missing; the table grows without bound.
+- Evidence: BE backend/src/Notrelix.Infrastructure/BackgroundJobs/NotificationRetention.cs (NotificationRetentionSweeper, NotificationRetentionService; options `Collaboration:Notifications:Retention`, documented in backend/docs/operations/configuration-and-runtime.md) · FE none (the Inbox simply no longer lists the entry) · Design none · Tests backend/tests/Notrelix.Integration.Tests/Rls/NotificationRetentionWorkerTests.cs (real Postgres, worker login: read 181 days ago and arrived 366 days ago go with their notifications; unread at 200 days and read yesterday stay; a second pass removes nothing) · Real e2e none
+- State: HARDENING — Built. Only Inbox tables are touched; Activity and Audit keep their own retention.
 
 ### UC-COL-F07 Restore a deleted comment
 - Capability: F, COL-006 Target deletion/retention
@@ -1115,7 +1116,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Rules: Decision 39; team DCX-02.
 - Acceptance: Given an item with two comments, then the card shows 2.
 - Evidence: BE backend/src/Notrelix.Application/Features/Collaboration/Public/ResourceSummary/, Infrastructure/CrossContext/Collaboration/ResourceSummary/PostgresCollaborationResourceSummary.cs · FE kanban-card.tsx · Design Kanban-Card-States · Tests backend/tests/Notrelix.Application.Tests/Features/WorkManagement/Boards/GetFullBoardCommentCountTests.cs · Real e2e none
-- State: INTEGRATING — Owner question: the counting rule for deleted and resolved comments is not documented. Code today counts live comments only (DeletedAt is null): a deleted comment, including a tombstone that keeps its replies, is not counted; resolved threads and replies are counted. Proposed rule: the same, written into the product text, so the badge means comments still on the item. Owner to confirm, or say the badge should count open threads only. State left INTEGRATING until decided.
+- State: HARDENING — Decided L28 (2026-11-29); proven 2026-11-30 by WorkManagementCollaborationReadAdapterTests.GetCountsAsync_CountsRepliesAndResolvedThreads_L28 (real Postgres: an open comment, a resolved one and a reply count 3, a deleted reply does not) next to GetCountsAsync_ExcludesSoftDeletedComments. Owner check, real e2e. Earlier: the counting rule for deleted and resolved comments was not documented. Code today counts live comments only (DeletedAt is null): a deleted comment, including a tombstone that keeps its replies, is not counted; resolved threads and replies are counted. Proposed rule: the same, written into the product text, so the badge means comments still on the item. Owner to confirm, or say the badge should count open threads only. State left INTEGRATING until decided.
 
 ### UC-COL-G03 Open the Inbox list
 - Capability: G, COL-007 Collaboration query/state
@@ -1143,7 +1144,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Rules: Product COL-014, COL-015 (count derived from recipient rows).
 - Acceptance: Given 3 unread in one Workspace, then the summary says 3.
 - Evidence: BE GET /api/v1/inbox/summary (Collaboration.Notifications.GetInboxSummary), GetInboxSummaryQueryHandler, PostgresNotificationInbox · FE frontend/packages/features/notifications/src/web/components/inbox-bell.tsx; apps/web/src/shell/workspace/workspace-shell.tsx · Design Final-Inbox, Final-M-Inbox · Tests backend/tests/Notrelix.Application.Tests/Features/Collaboration/GetInboxSummaryTests.cs; frontend inbox-bell.component.test.tsx · Real e2e none
-- State: INTEGRATING — Count is not live (depends on UC-COL-E02, DEFINED); no real e2e.
+- State: INTEGRATING — Count is live through UC-COL-E02 (HARDENING); no real e2e.
 
 ### UC-COL-G05 Mark one notification read
 - Capability: G, COL-007 Collaboration query/state
@@ -1268,8 +1269,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: pause toggle and hours editor.
 - Rules: Product Preferences (later decision), COL-018 last line; Asana pauses notifications by hours and days.
 - Acceptance: Given quiet hours, then no email is sent in the window.
-- Evidence: BE none · FE none (the page says mobile and quiet hours are not offered) · Design none · Tests none · Real e2e none
-- State: DEFINED — Meaningful only after UC-COL-D13.
+- Evidence: BE NotificationQuietHours, NotificationQuietHoursGate · FE account notifications page · Design Final-Account "Giờ yên lặng" · Tests domain, composer, PostgreSQL integration, OpenAPI shape, interaction · Real e2e none
+- State: HARDENING — Quiet hours built (domain, API `quietHours` on the preferences, D13/D14 hold mail, notifications page); pause is not built (no design).
 
 ### UC-COL-G14 Unread comment markers (read state)
 - Capability: G, COL-007 Collaboration query/state
@@ -1282,8 +1283,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: New comments divider, unread dot on cards.
 - Rules: Product COL-014, COL-015, Mark read (47); spec DCREQ171 to DCREQ174; Lead decision L17.
 - Acceptance: Given 3 comments after the boundary, then the marker says 3; given an older mark, then it stays 3.
-- Evidence: BE Domain only: ResourceReadState (monotonic); no use case or endpoint · FE none · Design none · Tests backend/tests/Notrelix.Domain.Tests/Collaboration/ReadStates/ReadStateMonotonicityTests.cs · Real e2e none
-- State: IMPLEMENTING — No Application or API; decide before building (Lead decision L17).
+- Evidence: BE ResourceReadState.AdvanceTo (boundary = the read comment's creation time, forward only); MarkCommentsReadCommand (the comment must be on the authorized target; serialized per person and target by IWatcherWriteLock) and GetCommentReadStateQuery (unread = live comments by someone else after the boundary), each under ViewPage or ViewBoard; MapCommentReadStateEndpoints; refused to API tokens like following · FE docs page-read-state.api.ts; mock page-read-state.handlers.ts · Design none · Tests ReadStateMonotonicityTests.AdvanceTo_MovesForwardOnly; GovernanceResourcePermissionFlowTests.ReadState_CountsOthersCommentsAfterTheBoundary_AnOlderMarkNeverMovesItBack_AndADeniedPageIsRefused (real Postgres, RLS: 3 after the boundary say 3, an older mark stays 3, own comments never count, a denied page is Forbidden); page-read-state.unit.test.ts · Real e2e none
+- State: INTEGRATING — Items, UI (2026-11-29): `GetSummariesAsync` in PostgresCollaborationResourceSummary adds `UnreadCommentCount` per resource for the calling person (others' live comments after the boundary; none for a system or anonymous caller), carried as `unreadCommentCount` on BoardItemSummaryDto; `kanban-card.tsx` draws the dot (`data-unread-dot`) and the count; `useItemCommentReadState` reads the boundary once per opening (gcTime 0), marks read up to the newest live comment and patches the full-board cache; `readUpToHere` in `comments-column.tsx` places the line above the first entry already read when a comment by someone else above it is new. Design Col-Unread-Kanban-Board, Col-Unread-Kanban-Popup. Tests WorkManagementCollaborationReadAdapterTests.GetCountsAsync_CountsUnread_AsOthersLiveCommentsAfterTheViewersBoundary (real Postgres), kanban-card.interaction (dot, vi and en wording, cap), read-up-to-here.unit, item-comment-read-state.unit. Pages, UI (2026-11-30): `usePageCommentReadState` (docs-state) reads the boundary once per page opening (gcTime 0), and once the Comments tab shows marks read up to the newest comment or reply; until then the tab carries a dot (`data-unread-dot`, label "Bình luận N, có bình luận mới"); `pageReadUpToHere` in `doc-side-panel-surface.tsx` puts the line above the first thread whose starter or a reply by someone else came after the boundary. Design Col-Unread-Page-Comments. Tests page-read-up-to-here.unit, page-read-up-to-here.component, page-read-state.unit. Remains: owner check, real e2e. Earlier: `createItemReadStateApi` (frontend/packages/product/work-management/state/src/api/item-read-state.api.ts, `item-read-state.unit.test.ts`) and its mock `cards.readState` / `cards.markRead` are built (2026-11-29). Two comments created at the very same instant cannot be told apart by the boundary; marking one read also reads the other. Remains: the new-comments divider and the unread dot on cards, owner check, real e2e.
 
 ### UC-COL-G15 Switch workspace or account without leaking collaboration state
 - Capability: G, COL-007 Collaboration query/state
@@ -1310,8 +1311,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: command palette group.
 - Rules: Product Search (100); spec DCREQ217.
 - Acceptance: Given a hidden board, then its comments never appear.
-- Evidence: BE none · FE none · Design Final-Command · Tests none · Real e2e none
-- State: DEFINED — Owned together with Search; not built.
+- Evidence: BE `ICommentSearchFacts` / `CommentSearchFactsAdapter` (a parameterized `(content #>> '{}') ~ pattern` match on live comments of the workspace, joined to live, unarchived pages the caller can read and to live items of unarchived Boards the caller can read; newest first, at most five; excerpt `SearchExcerpt.Around` on the comment's plain text), `CommandSearch` returns `comments` with the author, target key and title, Board and Space, migration `AddCommentContentSearchIndex` (GIN trigram on the expression, created CONCURRENTLY) · FE `buildPalette` comment group and filter tab (`PALETTE_ALL_COMMENT_LIMIT` 3 on Tất cả), `commentRow` (author: “excerpt”, “trên KEY title” or “trên trang title”, time at the end, “↵ Mở bình luận”), `toSearchComments` destinations, mock `commandSearch` comments · Design Col-Search-Comments, Col-Search-Comments-Tab (canvas v267) · Tests `CommandSearchQueryHandlerTests.CommentsAreMapped_…_UCCOLG16`, Integration `ACommentOnAHiddenBoardsItem_NeverAppears_…_UCCOLG16` (member, owner and guest; index definition; excerpt), `command-build.unit.test.ts`, `command-palette-view.unit.test.ts`, `use-command-search.unit.test.ts`, mock `command-search.unit.test.ts` · Real e2e none
+- State: HARDENING — Remains: owner check, real e2e.
 
 ### Capability H: COL-008 Collaboration hardening
 
@@ -1326,8 +1327,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: pending state disables Send; offline retry is safe.
 - Rules: Product COL-008, COL-025; team COL-008; spec DCREQ159, DCREQ219.
 - Acceptance: Given a double click, then one comment exists.
-- Evidence: BE none: CreateCommentEndpoint has no WithIdempotencyKey; the command is not IIdempotentRequest · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Backend and client both missing.
+- Evidence: BE `CreateCommentEndpoint` maps both create routes `.WithIdempotencyKey()` and `CreateCommentCommand` is `IIdempotentRequest`, so a key replays the first result · FE items: `update-composer.tsx` keeps one key per draft for two minutes; pages: `useCreateComment` takes its key from `createCommentActionKeys` (one key per text, place, reply target and mentions until a success) · Design none · Tests `comment-draft.component.test.tsx` (items), `comment-action-keys.unit.test.ts` (pages: a repeat reuses the key, a success forgets it, another text is another action, the key is sent) · Real e2e none
+- State: HARDENING — Built on both targets (pages on 2026-11-28); no e2e run. Owner check: double-click Send on a page comment and see one comment.
 
 ### UC-COL-H02 Competing edits carry an expected version
 - Capability: H, COL-008 Collaboration hardening
@@ -1340,8 +1341,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: conflict state with the current text.
 - Rules: Product Comment edit; RULE concurrency (NRX); team COL-008.
 - Acceptance: Given two edits from version 3, then the second gets 412.
-- Evidence: BE none: UpdateCommentCommand has no ExpectedVersion; Comment has a version that is incremented only · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Add version to the DTO, commands and UI conflict state.
+- Evidence: BE `UpdateCommentCommand`, `DeleteCommentCommand`, `ResolveCommentCommand` and `ReopenCommentCommand` are `IExpectedVersionRequest` (resolve and reopen take `expectedVersion` in the query since 2026-11-28; `ExpectedVersionTargetMap` binds all four to `collaboration.comment`); `CommentDto.Version` is read by the clients · FE docs (`comment.api.ts`, `use-resolve-comment`, `use-reopen-comment`, read again on settle) and items (`setCardUpdateResolved`, `comments-column.tsx` passes `update.version`) send the version they read · Design none · Tests `CommentExpectedVersionTests`, `ExpectedVersionArchitectureTests`, `GovernanceResourcePermissionFlowTests.ResolveThenReopen_FromTheSameVersion_TheSecondIsRefusedAsStale_AndTheThreadStaysResolved` (PostgreSQL), `page-comment-resolve.unit.test.ts`, `item-comment-resolve.unit.test.ts`, `comment-resolve.component.test.tsx` · Real e2e none
+- State: HARDENING — All four writes refuse a stale version with 412; no e2e run. Owner check: resolve a thread in one tab, reopen it from a second tab that has not refreshed, and see the refusal and the current state.
 
 ### UC-COL-H03 Concurrent reactions and follows do not duplicate
 - Capability: H, COL-008 Collaboration hardening
@@ -1382,8 +1383,8 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - UI states: toast with wait time.
 - Rules: Product Abuse controls (97); spec DCREQ216.
 - Acceptance: Given 31 comments in a minute, then the 31st gets 429.
-- Evidence: BE none: the API has a rate limit framework (backend/src/Notrelix.API/RateLimiting/) but no Collaboration route uses it · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Policies not attached.
+- Evidence: BE `CollaborationRateLimiter` (`Features/Collaboration/RateLimits/`) on the shared `IRateLimitService`, partition `person:{user}:workspace:{workspace}`, defaults bound from `RateLimiting:Collaboration` (Comment 30, React 60, Upload 20 per 60 s), fail open when the store cannot answer; called first in `CreateCommentCommandHandler`, `AddReactionCommandHandler`, `UploadBoardItemAttachmentCommandHandler` and `UploadPageAttachmentCommandHandler` (a keyed replay is answered by the pipeline and not counted); `TooManyRequestsException` maps to 429 with Retry-After and rule code `rate-limited` · FE none: the composers keep the text on a failed send · Design none · Tests `CollaborationRateLimiterTests` (policy names, L15 limits, partition, refusal with the store's wait, fail open), `CommentReactionTests` (a refused comment or reaction stores nothing; an allowed one is counted once), `CollaborationRateLimitWiringTests` (the API container builds all four handlers with the limiter); the API suite raises the limits through `RateLimitTestSettings.Generous` after the shipped 20-upload limit refused the 21st upload of `AttachmentFileEndpointTests` · Real e2e none
+- State: HARDENING — Built 2026-11-28; no e2e run. Owner check: post 31 comments in a minute on one item and see the 31st refused with a wait.
 
 ### UC-COL-H06 A mention retry notifies once
 - Capability: H, COL-008 Collaboration hardening
@@ -1472,6 +1473,11 @@ Design ids are file names of artboards on the owner's canvas (`18L4jUXGfdXh7Wn9Y
 - Lead decision (2026-10-30) L22: comment content is Markdown text; raw HTML is never rendered; links allow http, https and mailto and open with noopener.
 - Lead decision (2026-10-30) L23: attachments stay attached to the item or page, not to a single comment; no malware scan in this cut; link attachments accept only http and https.
 - Lead decision (2026-10-30) L24: archive and dismiss of a notification are the same as Done; the stored ArchivedAt and DismissedAt columns stay unused.
+- Lead decision (2026-11-29) L25 (closes the UC-COL-F01 and F02 questions): the purge, not the trash, removes collaboration data. Each purge job (items, boards, pages) calls Collaboration's published purge port for the targets it hard-deletes, inside its own transaction, so a purge can never leave orphans or be lost; the port deletes the targets' comments with their reactions, their attachments (stored objects queued for deletion), watchers and read states, idempotently. Soft-deleted items get their own purge job on the same 30-day window (owner decision 3). No purge integration event is published. A deleted block needs no event: its comments stay on the page as history, without the block anchor.
+- Lead decision (2026-11-29, revised 2026-11-30) L26 (closes the UC-COL-C04 question): GOV-030 stands as the owner tightened it on 2026-10-31 (security first). A Guest reads what was explicitly shared with them and never comments, on an item or a page alike: without access the target is NotFound, with access a comment is Forbidden. Comments by outside people come only with the future catalog flag GOV-030 names, as its own use case.
+- Lead decision (2026-11-29) L27 (closes the UC-COL-C06 question): C06 is the size and type policy only; a malware scan is a separate future use case and does not hold C06.
+- Lead decision (2026-11-29) L28 (closes the UC-COL-G02 question): a card or list counts live comments, replies and resolved threads included; a deleted comment, a placeholder kept for its replies included, is not counted. Unread (L17) uses the same live set minus the viewer's own.
+- Lead decision (2026-11-29) L29 (closes the UC-COL-B18 question): no target-contract registry. Collaboration keeps its fixed kinds; a new kind is a code change that adds its contract and a locator test (YAGNI until a third kind exists).
 
 ## 5. Canonical updates required
 

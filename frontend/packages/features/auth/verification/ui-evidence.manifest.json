@@ -29,6 +29,11 @@
         "reason": "Vendor brand mark (GitHub Invertocat, one solid colour from currentColor) rendered inside the sign-in surface; covered by its stories."
       },
       {
+        "path": "src/web/components/microsoft-mark.tsx",
+        "category": "nonvisual-composition",
+        "reason": "Vendor brand mark (Microsoft four squares, fixed brand colours) rendered inside the sign-in surface; covered by its stories and exempt from the token gate through VENDOR_MARK_FILES."
+      },
+      {
         "path": "src/web/containers/register-flow.tsx",
         "category": "container",
         "reason": "Container sending the registration and holding the neutral check-your-email step, composing AuthRegisterFormSurface."

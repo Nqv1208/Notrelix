@@ -4,6 +4,43 @@
  */
 
 export interface paths {
+    "/api/v1/accounts/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the current account, the caller's account role and its workspace and people counts */
+        get: operations["Accounts.GetCurrentAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's administration changes, newest first
+         * @description Renames, MFA and single sign-on requirement switches, sign-in providers and organization domains. Filters: kind (repeatable), actorUserId, from, to. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.
+         */
+        get: operations["Accounts.Audit.List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/rename": {
         parameters: {
             query?: never;
@@ -1961,6 +1998,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/{pageId}/comments/{commentId}/reactions/{emoji}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** React to a comment on a page */
+        put: operations["Collaboration.Comments.AddPageCommentReaction"];
+        post?: never;
+        /** Withdraw the caller's reaction to a comment on a page */
+        delete: operations["Collaboration.Comments.RemovePageCommentReaction"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/comments/{commentId}": {
         parameters: {
             query?: never;
@@ -1994,7 +2049,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Resolve a comment thread */
+        /**
+         * Resolve a comment thread
+         * @description Pass expectedVersion as a query parameter; 412 when it is stale.
+         */
         post: operations["Collaboration.Comments.Resolve"];
         delete?: never;
         options?: never;
@@ -2011,7 +2069,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reopen a resolved comment thread */
+        /**
+         * Reopen a resolved comment thread
+         * @description Pass expectedVersion as a query parameter; 412 when it is stale.
+         */
         post: operations["Collaboration.Comments.Reopen"];
         delete?: never;
         options?: never;
@@ -2347,9 +2408,45 @@ export interface paths {
         head?: never;
         /**
          * Change the caller's notification preferences (every workspace)
-         * @description Partial and all-or-nothing: only the named channels of the named types change. Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.
+         * @description Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.
          */
         patch: operations["Collaboration.Preferences.UpdateNotificationPreferences"];
+        trace?: never;
+    };
+    "/api/v1/board-items/{itemId}/read-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's read boundary on an item's comments and the unread count */
+        get: operations["Collaboration.ReadStates.GetBoardItemReadState"];
+        /** Mark an item's comments read up to one of them */
+        put: operations["Collaboration.ReadStates.MarkBoardItemCommentsRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{pageId}/read-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's read boundary on a page's comments and the unread count */
+        get: operations["Collaboration.ReadStates.GetPageReadState"];
+        /** Mark a page's comments read up to one of them */
+        put: operations["Collaboration.ReadStates.MarkPageCommentsRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/board-items/{boardItemId}/following": {
@@ -2366,6 +2463,25 @@ export interface paths {
         post?: never;
         /** Stop following a board item */
         delete: operations["Collaboration.Watchers.UnfollowBoardItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{pageId}/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the caller follows a page, and who does */
+        get: operations["Collaboration.Watchers.GetPageFollowing"];
+        /** Follow a page */
+        put: operations["Collaboration.Watchers.FollowPage"];
+        post?: never;
+        /** Stop following a page */
+        delete: operations["Collaboration.Watchers.UnfollowPage"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2895,6 +3011,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/roles/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's custom role changes, newest first (UC-ACC-H19)
+         * @description Who created, changed, archived, assigned or removed a custom role, and when. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row; from and to bound the time.
+         */
+        get: operations["Governance.Roles.Activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/roles/{roleId}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which workspaces use a custom role, and who holds it in each
+         * @description Only workspaces with a holder are listed; names come from the account's workspace list.
+         */
+        get: operations["Governance.Roles.Usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/roles/{roleId}": {
         parameters: {
             query?: never;
@@ -2921,7 +3077,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Archive a custom role, moving its holders to another role */
+        /**
+         * Archive a custom role, moving its holders to another role
+         * @description A role with holders needs a destination: moveToRoleId names another active custom role of the account whose base is not above this one, or moveToBase returns every holder to their built-in role. Naming both, or neither while people hold the role, is refused with a ruleCode. Archiving an archived role is a no-op.
+         */
         post: operations["Governance.Roles.Archive"];
         delete?: never;
         options?: never;
@@ -3250,7 +3409,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refresh the access token */
+        /**
+         * Refresh the access token
+         * @description A browser sends no body: the refresh token is the httpOnly cookie and the new tokens are cookies. A native client sends X-Notrelix-Client: mobile or desktop and the refresh token in the body, and gets the rotated tokens in the body with no cookie. A refresh token that was already rotated is refused and, outside the grace window, ends the session.
+         */
         post: operations["Identity.Auth.RefreshToken"];
         delete?: never;
         options?: never;
@@ -3271,7 +3433,11 @@ export interface paths {
          */
         get: operations["Identity.Auth.OAuth.Start"];
         put?: never;
-        post?: never;
+        /**
+         * Start a provider sign-in for a native app
+         * @description Only a native app starts a native sign-in: POST with X-Notrelix-Client: desktop or mobile and { codeChallenge (PKCE S256, base64url), returnUri: notrelix://auth/callback }; the provider (github, google, microsoft) is in the path. The company sign-in is POST /api/v1/auth/sso/start with the same header and fields plus email. The answer is { authorizeUrl, flowId }: a Notrelix page in the system browser carrying an opaque flow id, never a provider address. The page asks the person to confirm, then sets a browser binding and sends the browser to the provider; the callback redirects to notrelix://auth/callback?code=<one-time code>&flow=<flowId> (or ?error=<errorCode>&flow=<flowId>) and the app finishes at POST /api/v1/auth/native/exchange. Errors: identity.native.invalid-request (400: no native header, another returnUri, a bad challenge, an unknown provider), identity.native.cancelled (the person chose Huỷ), then identity.oauth.* and identity.sso.* codes. The browser sign-in is GET on this path.
+         */
+        post: operations["Identity.Auth.OAuth.NativeStart"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3309,7 +3475,7 @@ export interface paths {
         put?: never;
         /**
          * Start a company sign-in for an email
-         * @description Routes the email's verified domain to its Account's identity provider and answers the provider's authorization address (authorization code with PKCE). Every email that cannot sign in through a company provider gets the same 404 identity.sso.unavailable. Rate limited per IP.
+         * @description Routes the email's verified domain to its Account's identity provider and answers the provider's authorization address (authorization code with PKCE). Every email that cannot sign in through a company provider gets the same 404 identity.sso.unavailable. A native app (X-Notrelix-Client: desktop or mobile) also sends codeChallenge (PKCE S256, base64url) and returnUri=notrelix://auth/callback and gets { authorizeUrl, flowId } instead: a Notrelix confirmation page, never the provider address (see POST /api/v1/auth/oauth/{provider}/start); an invalid native start is 400 identity.native.invalid-request. Rate limited per IP.
          */
         post: operations["Identity.Auth.Sso.Start"];
         delete?: never;
@@ -3332,6 +3498,26 @@ export interface paths {
         get: operations["Identity.Auth.Sso.Callback"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/native/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trade a native sign-in code for the session
+         * @description Finishes a provider or company sign-in that a native app (X-Notrelix-Client: desktop or mobile) started in the system browser. The code from notrelix://auth/callback?code= and the PKCE verifier of the challenge the flow started with are exchanged for exactly what a native password sign-in answers: tokens in the body, or the MFA-required answer that the native MFA endpoints complete. A code works once, for sixty seconds, for the client kind it was issued to; a wrong verifier, a reused or expired code or another client kind is 401 with errorCode identity.native.verifier-invalid, code-invalid or client-mismatch, and the code is burned. A missing header or malformed field is 400.
+         */
+        post: operations["Identity.Auth.Native.Exchange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3398,7 +3584,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Logout and revoke refresh token */
+        /**
+         * Logout and revoke refresh token
+         * @description A browser sends no body. A native client sends X-Notrelix-Client: mobile or desktop with its bearer access token and, optionally, its refresh token in the body; the session either names is ended and no cookie is touched.
+         */
         post: operations["Identity.Auth.Logout"];
         delete?: never;
         options?: never;
@@ -9032,6 +9221,7 @@ export interface components {
             parentCommentId?: string | null;
             mentionedUserIds?: string[] | null;
             anchor?: components["schemas"]["Notrelix.API.Contracts.Collaboration.Comments.Requests.CommentAnchorRequest"];
+            mentionedTeamIds?: string[] | null;
         };
         "Notrelix.API.Contracts.Collaboration.Comments.Requests.UpdateCommentRequest": {
             contentMd?: string | null;
@@ -9047,10 +9237,21 @@ export interface components {
             inApp?: boolean | null;
             email?: boolean | null;
         };
+        "Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationQuietHoursRequest": {
+            enabled?: boolean | null;
+            from?: string | null;
+            to?: string | null;
+            days?: string | null;
+        };
         "Notrelix.API.Contracts.Collaboration.Preferences.Requests.UpdateNotificationPreferencesRequest": {
             /** Format: int64 */
             expectedVersion?: number | null;
             rows?: components["schemas"]["Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationPreferenceRowRequest"][] | null;
+            quietHours?: components["schemas"]["Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationQuietHoursRequest"];
+        };
+        "Notrelix.API.Contracts.Collaboration.ReadStates.MarkCommentsReadRequest": {
+            /** Format: uuid */
+            upToCommentId?: string;
         };
         "Notrelix.API.Contracts.Documents.Blocks.Requests.BatchUpdateBlockItemRequest": {
             /** Format: uuid */
@@ -9184,6 +9385,7 @@ export interface components {
             expectedVersion?: number;
             /** Format: uuid */
             moveToRoleId?: string | null;
+            moveToBase?: boolean;
         };
         "Notrelix.API.Contracts.Governance.Roles.Requests.AssignCustomRoleRequest": {
             /** Format: uuid */
@@ -9212,6 +9414,12 @@ export interface components {
         "Notrelix.API.Contracts.Identity.AuthSessionResponse": {
             /** Format: date-time */
             expiresAt?: string | null;
+            accessToken?: string | null;
+            /** Format: date-time */
+            accessTokenExpiresAt?: string | null;
+            refreshToken?: string | null;
+            /** Format: date-time */
+            refreshTokenExpiresAt?: string | null;
             user?: components["schemas"]["Notrelix.Application.Common.Security.Auth.UserDto"];
             workspaceProvisioning?: string | null;
             mfaRequired?: boolean;
@@ -10094,6 +10302,21 @@ export interface components {
             email?: string | null;
             password?: string | null;
         };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.NativeExchangeRequest": {
+            code?: string | null;
+            codeVerifier?: string | null;
+        };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartRequest": {
+            codeChallenge?: string | null;
+            returnUri?: string | null;
+        };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartResponse": {
+            authorizeUrl?: string | null;
+            flowId?: string | null;
+        };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest": {
+            refreshToken?: string | null;
+        };
         "Notrelix.API.Endpoints.Identity.Auth.Commands.RegenerateRecoveryCodesRequest": {
             stepUpToken?: string | null;
         };
@@ -10118,6 +10341,11 @@ export interface components {
             newPassword?: string | null;
             stepUpToken?: string | null;
         };
+        "Notrelix.API.Endpoints.Identity.Auth.Commands.SsoStartResponse": {
+            authorizationUrl?: string | null;
+            authorizeUrl?: string | null;
+            flowId?: string | null;
+        };
         "Notrelix.API.Endpoints.Identity.Auth.Commands.StartMfaEnrollmentRequest": {
             stepUpToken?: string | null;
         };
@@ -10134,6 +10362,8 @@ export interface components {
         "Notrelix.API.Endpoints.Identity.Auth.Commands.StartSsoSignInRequest": {
             email?: string | null;
             returnUrl?: string | null;
+            codeChallenge?: string | null;
+            returnUri?: string | null;
         };
         "Notrelix.API.Endpoints.Identity.Auth.Commands.UnlinkOAuthRequest": {
             stepUpToken?: string | null;
@@ -10292,6 +10522,36 @@ export interface components {
             name: string | null;
             avatarUrl?: string | null;
             emailConfirmed?: boolean;
+        };
+        "Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.CurrentAccountDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            slug?: string | null;
+            legalName?: string | null;
+            type?: string | null;
+            status?: string | null;
+            defaultRegionCode?: string | null;
+            myRole?: string | null;
+            /** Format: int64 */
+            version?: number;
+            /** Format: int32 */
+            people?: number;
+        };
+        "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditEntryDto": {
+            /** Format: uuid */
+            id?: string;
+            kind?: string | null;
+            /** Format: uuid */
+            actorUserId?: string | null;
+            actorName?: string | null;
+            summary?: string | null;
+            /** Format: date-time */
+            occurredAt?: string;
+        };
+        "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditEntryDto"][] | null;
+            hasMore?: boolean;
         };
         "Notrelix.Application.Features.Accounts.Operator.OperatorAccountDetailDto": {
             account?: components["schemas"]["Notrelix.Application.Features.Accounts.Operator.OperatorAccountDto"];
@@ -10690,6 +10950,67 @@ export interface components {
             videoOn?: boolean;
             sharingScreen?: boolean;
         };
+        "Notrelix.Application.Features.Chat.Channels.DTOs.AddChannelMembersResultDto": {
+            added?: string[] | null;
+            skipped?: string[] | null;
+        };
+        "Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDetailDto": {
+            channel?: components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDto"];
+            members?: components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelMemberDto"][] | null;
+        };
+        "Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            topic?: string | null;
+            kind?: string | null;
+            /** Format: uuid */
+            groupId?: string | null;
+            /** Format: double */
+            position?: number;
+            isArchived?: boolean;
+            isMember?: boolean;
+            role?: string | null;
+            notificationLevel?: string | null;
+            /** Format: int64 */
+            version?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            capabilities?: components["schemas"]["Notrelix.Application.Features.Chat.Permissions.DTOs.ChannelCapabilitiesDto"];
+            /** Format: int32 */
+            slowModeSeconds?: number;
+            link?: components["schemas"]["Notrelix.Application.Features.Chat.Links.DTOs.ChannelLinkDto"];
+        };
+        "Notrelix.Application.Features.Chat.Channels.DTOs.ChannelGroupDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            /** Format: double */
+            position?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        "Notrelix.Application.Features.Chat.Channels.DTOs.ChannelMemberDto": {
+            /** Format: uuid */
+            userId?: string;
+            role?: string | null;
+            /** Format: date-time */
+            joinedAt?: string;
+        };
+        "Notrelix.Application.Features.Chat.Channels.Queries.ListDeletedChannels.DeletedChannelDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            kind?: string | null;
+            /** Format: date-time */
+            deletedAt?: string;
+            /** Format: uuid */
+            deletedBy?: string | null;
+            /** Format: date-time */
+            restorableUntil?: string;
+            /** Format: int64 */
+            version?: number;
+        };
         "Notrelix.Application.Features.Chat.Conversations.DTOs.AddConversationParticipantsResultDto": {
             added?: string[] | null;
             skipped?: string[] | null;
@@ -10739,6 +11060,42 @@ export interface components {
             created?: boolean;
             skipped?: string[] | null;
         };
+        "Notrelix.Application.Features.Chat.Exports.DTOs.ChatExportDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            subjectUserId?: string;
+            /** Format: date-time */
+            rangeFrom?: string | null;
+            /** Format: date-time */
+            rangeTo?: string | null;
+            status?: string | null;
+            /** Format: int32 */
+            messageCount?: number;
+            /** Format: int32 */
+            spaceCount?: number;
+            /** Format: int32 */
+            excludedSpaceCount?: number;
+            /** Format: int32 */
+            tombstoneCount?: number;
+            /** Format: int64 */
+            sizeBytes?: number;
+            failureCode?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            downloadPath?: string | null;
+        };
+        "Notrelix.Application.Features.Chat.Links.DTOs.ChannelLinkDto": {
+            kind?: string | null;
+            /** Format: uuid */
+            resourceId?: string;
+            accessible?: boolean;
+            title?: string | null;
+        };
         "Notrelix.Application.Features.Chat.Links.DTOs.LinkPreviewDto": {
             kind?: string | null;
             /** Format: uuid */
@@ -10754,6 +11111,26 @@ export interface components {
             isMember?: boolean;
             isArchived?: boolean;
         };
+        "Notrelix.Application.Features.Chat.Mentions.DTOs.MentionDto": {
+            kind?: string | null;
+            /** Format: int32 */
+            start?: number;
+            /** Format: int32 */
+            length?: number;
+            /** Format: uuid */
+            userId?: string | null;
+            /** Format: uuid */
+            spaceId?: string | null;
+        };
+        "Notrelix.Application.Features.Chat.Mentions.DTOs.MentionNoticeDto": {
+            code?: string | null;
+            /** Format: int32 */
+            start?: number;
+            /** Format: int32 */
+            length?: number;
+            /** Format: uuid */
+            userId?: string | null;
+        };
         "Notrelix.Application.Features.Chat.Mentions.DTOs.MentionableDto": {
             /** Format: uuid */
             userId?: string;
@@ -10766,6 +11143,103 @@ export interface components {
             broadcastConfirmAbove?: number;
             /** Format: int32 */
             memberCount?: number;
+        };
+        "Notrelix.Application.Features.Chat.Messages.DTOs.MessageDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            spaceId?: string;
+            /** Format: int64 */
+            sequence?: number;
+            kind?: string | null;
+            /** Format: uuid */
+            authorId?: string;
+            content?: string | null;
+            clientMessageId?: string | null;
+            /** Format: uuid */
+            replyToId?: string | null;
+            /** Format: uuid */
+            threadRootId?: string | null;
+            /** Format: int64 */
+            threadSequence?: number | null;
+            alsoSentToChannel?: boolean;
+            edited?: boolean;
+            deleted?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            editedAt?: string | null;
+            /** Format: date-time */
+            deletedAt?: string | null;
+            /** Format: int64 */
+            version?: number;
+            removedByModerator?: boolean;
+            replyPreview?: components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.ReplyPreviewDto"];
+            reactions?: components["schemas"]["Notrelix.Application.Features.Chat.Reactions.DTOs.ReactionSummaryDto"][] | null;
+            mentions?: components["schemas"]["Notrelix.Application.Features.Chat.Mentions.DTOs.MentionDto"][] | null;
+            mentionNotices?: components["schemas"]["Notrelix.Application.Features.Chat.Mentions.DTOs.MentionNoticeDto"][] | null;
+            attachments?: components["schemas"]["Notrelix.Application.Features.Chat.Attachments.DTOs.MessageAttachmentDto"][] | null;
+            /** Format: int64 */
+            threadReplyCount?: number;
+            /** Format: date-time */
+            threadLastReplyAt?: string | null;
+            stickerId?: string | null;
+        };
+        "Notrelix.Application.Features.Chat.Messages.DTOs.MessagePageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.MessageDto"][] | null;
+            hasOlder?: boolean;
+            hasNewer?: boolean;
+        };
+        "Notrelix.Application.Features.Chat.Messages.DTOs.ReplyPreviewDto": {
+            /** Format: uuid */
+            messageId?: string;
+            /** Format: int64 */
+            sequence?: number;
+            /** Format: uuid */
+            authorId?: string;
+            content?: string | null;
+            deleted?: boolean;
+        };
+        "Notrelix.Application.Features.Chat.Messages.DTOs.SendMessageResultDto": {
+            message?: components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.MessageDto"];
+            created?: boolean;
+        };
+        "Notrelix.Application.Features.Chat.Permissions.DTOs.ChannelCapabilitiesDto": {
+            canPost?: boolean;
+            canReact?: boolean;
+            canAttach?: boolean;
+            canPin?: boolean;
+            canBroadcast?: boolean;
+            canInvite?: boolean;
+            canModerate?: boolean;
+            canManagePermissions?: boolean;
+        };
+        "Notrelix.Application.Features.Chat.Permissions.DTOs.ChannelPermissionEntryDto": {
+            subject?: string | null;
+            action?: string | null;
+            effect?: string | null;
+        };
+        "Notrelix.Application.Features.Chat.Permissions.DTOs.ChannelPermissionsDto": {
+            /** Format: uuid */
+            channelId?: string;
+            entries?: components["schemas"]["Notrelix.Application.Features.Chat.Permissions.DTOs.ChannelPermissionEntryDto"][] | null;
+            /** Format: int64 */
+            version?: number;
+        };
+        "Notrelix.Application.Features.Chat.Pins.DTOs.PinDto": {
+            message?: components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.MessageDto"];
+            /** Format: uuid */
+            pinnedBy?: string;
+            /** Format: date-time */
+            pinnedAt?: string;
+        };
+        "Notrelix.Application.Features.Chat.Pins.DTOs.PinPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Chat.Pins.DTOs.PinDto"][] | null;
+            nextCursor?: string | null;
+        };
+        "Notrelix.Application.Features.Chat.Pins.DTOs.PinResultDto": {
+            pin?: components["schemas"]["Notrelix.Application.Features.Chat.Pins.DTOs.PinDto"];
+            created?: boolean;
         };
         "Notrelix.Application.Features.Chat.Reactions.DTOs.MessageReactionsDto": {
             /** Format: uuid */
@@ -10788,6 +11262,132 @@ export interface components {
         "Notrelix.Application.Features.Chat.Reactions.DTOs.ReactorPageDto": {
             items?: components["schemas"]["Notrelix.Application.Features.Chat.Reactions.DTOs.ReactorDto"][] | null;
             nextCursor?: string | null;
+        };
+        "Notrelix.Application.Features.Chat.ReadState.DTOs.NotificationSettingsDto": {
+            /** Format: uuid */
+            spaceId?: string;
+            notificationLevel?: string | null;
+            muted?: boolean;
+            /** Format: date-time */
+            mutedUntil?: string | null;
+        };
+        "Notrelix.Application.Features.Chat.ReadState.DTOs.ReadBoundaryDto": {
+            /** Format: uuid */
+            spaceId?: string;
+            /** Format: int64 */
+            readSequence?: number;
+            /** Format: int64 */
+            lastSequence?: number;
+        };
+        "Notrelix.Application.Features.Chat.ReadState.DTOs.SpaceUnreadDto": {
+            /** Format: uuid */
+            spaceId?: string;
+            name?: string | null;
+            /** Format: int64 */
+            readSequence?: number;
+            /** Format: int64 */
+            lastSequence?: number;
+            /** Format: int32 */
+            unreadCount?: number;
+            /** Format: int64 */
+            firstUnreadSequence?: number | null;
+            /** Format: int32 */
+            mentionCount?: number;
+            notificationLevel?: string | null;
+            muted?: boolean;
+        };
+        "Notrelix.Application.Features.Chat.ReadState.DTOs.UnreadSummaryDto": {
+            spaces?: components["schemas"]["Notrelix.Application.Features.Chat.ReadState.DTOs.SpaceUnreadDto"][] | null;
+            /** Format: int32 */
+            totalUnread?: number;
+            /** Format: int32 */
+            totalMentions?: number;
+        };
+        "Notrelix.Application.Features.Chat.Retention.DTOs.RetentionPolicyDto": {
+            /** Format: int32 */
+            retentionDays?: number | null;
+            mode?: string | null;
+            /** Format: int64 */
+            version?: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            canChange?: boolean;
+        };
+        "Notrelix.Application.Features.Chat.Search.DTOs.ChatSearchHitDto": {
+            /** Format: uuid */
+            messageId?: string;
+            /** Format: uuid */
+            spaceId?: string;
+            spaceName?: string | null;
+            spaceKind?: string | null;
+            spaceArchived?: boolean;
+            /** Format: uuid */
+            authorId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            sequence?: number;
+            /** Format: uuid */
+            threadRootId?: string | null;
+            alsoSentToChannel?: boolean;
+            snippet?: components["schemas"]["Notrelix.Application.Features.Chat.Search.DTOs.ChatSearchSnippetDto"];
+        };
+        "Notrelix.Application.Features.Chat.Search.DTOs.ChatSearchPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Chat.Search.DTOs.ChatSearchHitDto"][] | null;
+            nextCursor?: string | null;
+        };
+        "Notrelix.Application.Features.Chat.Search.DTOs.ChatSearchRangeDto": {
+            /** Format: int32 */
+            start?: number;
+            /** Format: int32 */
+            length?: number;
+        };
+        "Notrelix.Application.Features.Chat.Search.DTOs.ChatSearchSnippetDto": {
+            text?: string | null;
+            ranges?: components["schemas"]["Notrelix.Application.Features.Chat.Search.DTOs.ChatSearchRangeDto"][] | null;
+            cutBefore?: boolean;
+            cutAfter?: boolean;
+        };
+        "Notrelix.Application.Features.Chat.Threads.DTOs.FollowedThreadDto": {
+            root?: components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.MessageDto"];
+            thread?: components["schemas"]["Notrelix.Application.Features.Chat.Threads.DTOs.ThreadSummaryDto"];
+        };
+        "Notrelix.Application.Features.Chat.Threads.DTOs.FollowedThreadPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Chat.Threads.DTOs.FollowedThreadDto"][] | null;
+            nextCursor?: string | null;
+        };
+        "Notrelix.Application.Features.Chat.Threads.DTOs.ThreadFollowDto": {
+            /** Format: uuid */
+            rootMessageId?: string;
+            following?: boolean;
+            muted?: boolean;
+        };
+        "Notrelix.Application.Features.Chat.Threads.DTOs.ThreadReadDto": {
+            /** Format: uuid */
+            rootMessageId?: string;
+            /** Format: int64 */
+            unreadReplies?: number;
+        };
+        "Notrelix.Application.Features.Chat.Threads.DTOs.ThreadRepliesPageDto": {
+            root?: components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.MessageDto"];
+            thread?: components["schemas"]["Notrelix.Application.Features.Chat.Threads.DTOs.ThreadSummaryDto"];
+            items?: components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.MessageDto"][] | null;
+            hasNewer?: boolean;
+        };
+        "Notrelix.Application.Features.Chat.Threads.DTOs.ThreadSummaryDto": {
+            /** Format: uuid */
+            rootMessageId?: string;
+            /** Format: uuid */
+            spaceId?: string;
+            /** Format: int64 */
+            replyCount?: number;
+            /** Format: date-time */
+            lastReplyAt?: string | null;
+            archived?: boolean;
+            following?: boolean;
+            muted?: boolean;
+            /** Format: int64 */
+            unreadReplies?: number;
         };
         "Notrelix.Application.Features.Collaboration.Activity.DTOs.ActivityChangeDto": {
             fieldName?: string | null;
@@ -10910,6 +11510,7 @@ export interface components {
             workspaceId?: string;
             /** Format: int32 */
             unread?: number;
+            hasMention?: boolean;
         };
         "Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationPreferenceRowDto": {
             type?: string | null;
@@ -10920,6 +11521,21 @@ export interface components {
             /** Format: int64 */
             version?: number;
             rows?: components["schemas"]["Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationPreferenceRowDto"][] | null;
+            quietHours?: components["schemas"]["Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationQuietHoursDto"];
+        };
+        "Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationQuietHoursDto": {
+            enabled?: boolean;
+            from?: string | null;
+            to?: string | null;
+            days?: string | null;
+        };
+        "Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto": {
+            /** Format: uuid */
+            lastReadCommentId?: string | null;
+            /** Format: date-time */
+            lastReadAt?: string | null;
+            /** Format: int32 */
+            unreadCount?: number;
         };
         "Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing.BoardItemFollowerDto": {
             /** Format: uuid */
@@ -11074,6 +11690,12 @@ export interface components {
             version?: components["schemas"]["Notrelix.Application.Features.Documents.DTOs.PageVersionDto"];
             blocks?: components["schemas"]["Notrelix.Application.Features.Documents.DTOs.BlockDto"][] | null;
         };
+        "Notrelix.Application.Features.Governance.Authorization.PermissionBaseline": {
+            owner?: string | null;
+            admin?: string | null;
+            member?: string | null;
+            guest?: string | null;
+        };
         "Notrelix.Application.Features.Governance.Authorization.PermissionCatalogEntry": {
             action?: string | null;
             area?: string | null;
@@ -11082,6 +11704,7 @@ export interface components {
             canAdd?: boolean;
             canRemove?: boolean;
             locked?: boolean;
+            baseline?: components["schemas"]["Notrelix.Application.Features.Governance.Authorization.PermissionBaseline"];
         };
         "Notrelix.Application.Features.Governance.DTOs.ResourcePermissionDto": {
             /** Format: uuid */
@@ -11153,6 +11776,43 @@ export interface components {
             outcome?: string | null;
             detail?: string | null;
         };
+        "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleHolderDto": {
+            /** Format: uuid */
+            userId?: string;
+            name?: string | null;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleUsageDto": {
+            /** Format: uuid */
+            roleId?: string;
+            workspaces?: components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleWorkspaceUsageDto"][] | null;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleWorkspaceUsageDto": {
+            /** Format: uuid */
+            workspaceId?: string;
+            holders?: components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleHolderDto"][] | null;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityEntryDto": {
+            /** Format: uuid */
+            id?: string;
+            kind?: string | null;
+            /** Format: uuid */
+            actorUserId?: string | null;
+            actorName?: string | null;
+            /** Format: uuid */
+            roleId?: string;
+            roleName?: string | null;
+            /** Format: uuid */
+            workspaceId?: string | null;
+            /** Format: uuid */
+            subjectUserId?: string | null;
+            subjectName?: string | null;
+            /** Format: date-time */
+            occurredAt?: string;
+        };
+        "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityEntryDto"][] | null;
+            hasMore?: boolean;
+        };
         "Notrelix.Application.Features.Governance.Roles.WorkspaceRoleDto": {
             kind?: string | null;
             /** Format: uuid */
@@ -11166,9 +11826,11 @@ export interface components {
             removedActions?: string[] | null;
             /** Format: int32 */
             memberCount?: number;
+            holderUserIds?: string[] | null;
         };
         "Notrelix.Application.Features.Governance.Roles.WorkspaceRoleListDto": {
             roles?: components["schemas"]["Notrelix.Application.Features.Governance.Roles.WorkspaceRoleDto"][] | null;
+            customRolesEnabled?: boolean;
         };
         "Notrelix.Application.Features.Identity.ApiTokens.DTOs.ApiTokenSummaryDto": {
             /** Format: uuid */
@@ -11344,9 +12006,6 @@ export interface components {
             ipAddress?: string | null;
             userAgent?: string | null;
             isCurrent?: boolean;
-        };
-        "Notrelix.Application.Features.Identity.Sso.Commands.StartSsoSignIn.SsoStartResult": {
-            authorizationUrl?: string | null;
         };
         "Notrelix.Application.Features.Identity.Verification.Commands.ConfirmEmail.ConfirmEmailResultDto": {
             emailConfirmed?: boolean;
@@ -12157,6 +12816,8 @@ export interface components {
             relationLinks?: {
                 [key: string]: components["schemas"]["Notrelix.Application.Features.WorkManagement.Common.DTOs.RelationLinkDto"][];
             } | null;
+            /** Format: int32 */
+            unreadCommentCount?: number;
         };
         "Notrelix.Application.Features.WorkManagement.Common.DTOs.BoardItemVersionDto": {
             /** Format: int64 */
@@ -12782,6 +13443,23 @@ export interface components {
             /** Format: int32 */
             matchedItems?: number;
         };
+        "Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchCommentDto": {
+            /** Format: uuid */
+            id?: string;
+            authorName?: string | null;
+            snippet?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            targetKind?: string | null;
+            /** Format: uuid */
+            targetId?: string;
+            targetKey?: string | null;
+            targetTitle?: string | null;
+            /** Format: uuid */
+            boardId?: string | null;
+            /** Format: uuid */
+            spaceId?: string | null;
+        };
         "Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchDocDto": {
             /** Format: uuid */
             id?: string;
@@ -12798,6 +13476,7 @@ export interface components {
             work?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchWorkDto"][] | null;
             docs?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchDocDto"][] | null;
             boards?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchBoardDto"][] | null;
+            comments?: components["schemas"]["Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchCommentDto"][] | null;
         };
         "Notrelix.Application.Features.Workspaces.Search.Queries.CommandSearch.CommandSearchMatchDto": {
             kind?: string | null;
@@ -13238,6 +13917,53 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "Accounts.GetCurrentAccount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.CurrentAccountDto"];
+                };
+            };
+        };
+    };
+    "Accounts.Audit.List": {
+        parameters: {
+            query?: {
+                kind?: string[];
+                actorUserId?: string;
+                from?: string;
+                to?: string;
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditPageDto"];
+                };
+            };
+        };
+    };
     "Accounts.RenameAccount": {
         parameters: {
             query?: never;
@@ -13697,14 +14423,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -13914,14 +14644,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -13937,6 +14671,7 @@ export interface operations {
             path: {
                 automationId: string;
                 executionId: string;
+                workspaceId: string;
             };
             cookie?: never;
         };
@@ -13958,14 +14693,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -14053,14 +14792,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -14070,6 +14813,7 @@ export interface operations {
             header?: never;
             path: {
                 automationId: string;
+                workspaceId: string;
             };
             cookie?: never;
         };
@@ -14079,14 +14823,12 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -14094,7 +14836,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Notrelix.API.Contracts.Automation.Rules.Responses.AutomationEnableRefusalResponse"];
+                    "application/problem+json": components["schemas"]["Notrelix.API.Contracts.Automation.Rules.Responses.AutomationEnableRefusalResponse"];
                 };
             };
         };
@@ -14108,6 +14850,7 @@ export interface operations {
             };
             path: {
                 automationId: string;
+                workspaceId: string;
             };
             cookie?: never;
         };
@@ -14133,14 +14876,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -14155,6 +14902,7 @@ export interface operations {
             };
             path: {
                 automationId: string;
+                workspaceId: string;
             };
             cookie?: never;
         };
@@ -14176,14 +14924,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -14198,6 +14950,7 @@ export interface operations {
             };
             path: {
                 automationId: string;
+                workspaceId: string;
             };
             cookie?: never;
         };
@@ -14219,14 +14972,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -14413,7 +15170,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -14691,14 +15450,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Forbidden */
             403: {
@@ -15566,7 +16323,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelGroupDto"][];
                 };
             };
             /** @description Forbidden */
@@ -15598,15 +16355,15 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     /** @description true when this response is a replay of a stored result */
                     "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelGroupDto"];
                 };
             };
             /** @description Bad Request */
@@ -15641,7 +16398,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -15659,14 +16418,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -15728,7 +16485,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelGroupDto"];
                 };
             };
             /** @description Bad Request */
@@ -15797,7 +16554,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDto"][];
                 };
             };
             /** @description Bad Request */
@@ -15838,15 +16595,15 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     /** @description true when this response is a replay of a stored result */
                     "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDto"];
                 };
             };
             /** @description Bad Request */
@@ -15881,7 +16638,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -15902,7 +16661,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.Queries.ListDeletedChannels.DeletedChannelDto"][];
                 };
             };
             /** @description Forbidden */
@@ -15934,7 +16693,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDetailDto"];
                 };
             };
             /** @description Not Found */
@@ -15962,14 +16721,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -16031,7 +16788,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDto"];
                 };
             };
             /** @description Bad Request */
@@ -16101,9 +16858,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -16156,7 +16911,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDto"];
                 };
             };
             /** @description Bad Request */
@@ -16226,7 +16981,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDto"];
                 };
             };
             /** @description Bad Request */
@@ -16298,7 +17053,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDto"];
                 };
             };
             /** @description Bad Request */
@@ -16364,14 +17119,12 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -16523,7 +17276,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Unprocessable Entity */
             422: {
@@ -16539,7 +17294,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -16618,14 +17375,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -16725,13 +17480,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Exports.DTOs.ChatExportDto"];
                 };
             };
             /** @description Bad Request */
@@ -16790,7 +17545,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Exports.DTOs.ChatExportDto"];
                 };
             };
             /** @description Forbidden */
@@ -16963,7 +17718,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.AddChannelMembersResultDto"];
                 };
             };
             /** @description Bad Request */
@@ -17013,7 +17768,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Channels.DTOs.ChannelDto"];
                 };
             };
             /** @description Forbidden */
@@ -17049,14 +17804,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -17113,14 +17866,12 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -17224,7 +17975,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.MessagePageDto"];
                 };
             };
             /** @description Bad Request */
@@ -17283,7 +18034,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.SendMessageResultDto"];
                 };
             };
             /** @description Bad Request */
@@ -17336,7 +18087,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -17354,14 +18107,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -17432,7 +18183,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.MessageDto"];
                 };
             };
             /** @description Bad Request */
@@ -17498,14 +18249,12 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -17572,7 +18321,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Permissions.DTOs.ChannelPermissionsDto"];
                 };
             };
             /** @description Forbidden */
@@ -17617,7 +18366,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Permissions.DTOs.ChannelPermissionsDto"];
                 };
             };
             /** @description Bad Request */
@@ -17696,7 +18445,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Permissions.DTOs.ChannelPermissionsDto"];
                 };
             };
             /** @description Bad Request */
@@ -17764,7 +18513,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Pins.DTOs.PinResultDto"];
                 };
             };
             /** @description Bad Request */
@@ -17826,14 +18575,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -17894,7 +18641,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Pins.DTOs.PinPageDto"];
                 };
             };
             /** @description Bad Request */
@@ -18135,7 +18882,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.ReadState.DTOs.UnreadSummaryDto"];
                 };
             };
             /** @description Forbidden */
@@ -18180,7 +18927,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.ReadState.DTOs.ReadBoundaryDto"];
                 };
             };
             /** @description Bad Request */
@@ -18234,7 +18981,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.ReadState.DTOs.ReadBoundaryDto"];
                 };
             };
             /** @description Bad Request */
@@ -18283,7 +19030,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.ReadState.DTOs.UnreadSummaryDto"];
                 };
             };
             /** @description Forbidden */
@@ -18328,7 +19075,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.ReadState.DTOs.NotificationSettingsDto"];
                 };
             };
             /** @description Bad Request */
@@ -18377,7 +19124,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Retention.DTOs.RetentionPolicyDto"];
                 };
             };
             /** @description Forbidden */
@@ -18421,7 +19168,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Retention.DTOs.RetentionPolicyDto"];
                 };
             };
             /** @description Bad Request */
@@ -18489,7 +19236,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Search.DTOs.ChatSearchPageDto"];
                 };
             };
             /** @description Bad Request */
@@ -18542,7 +19289,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Threads.DTOs.ThreadRepliesPageDto"];
                 };
             };
             /** @description Bad Request */
@@ -18601,7 +19348,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Messages.DTOs.SendMessageResultDto"];
                 };
             };
             /** @description Bad Request */
@@ -18654,7 +19401,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -18680,7 +19429,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Threads.DTOs.ThreadFollowDto"];
                 };
             };
             /** @description Bad Request */
@@ -18734,7 +19483,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Threads.DTOs.ThreadReadDto"];
                 };
             };
             /** @description Bad Request */
@@ -18786,7 +19535,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Chat.Threads.DTOs.FollowedThreadPageDto"];
                 };
             };
             /** @description Bad Request */
@@ -18890,14 +19639,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -18980,7 +19733,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -19095,14 +19850,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -19235,14 +19994,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -19271,6 +20034,54 @@ export interface operations {
             };
         };
     };
+    "Collaboration.Comments.AddPageCommentReaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+                commentId: string;
+                emoji: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+        };
+    };
+    "Collaboration.Comments.RemovePageCommentReaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+                commentId: string;
+                emoji: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+        };
+    };
     "Collaboration.Comments.Delete": {
         parameters: {
             query: {
@@ -19284,14 +20095,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -19351,9 +20160,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -19395,7 +20202,9 @@ export interface operations {
     };
     "Collaboration.Comments.Resolve": {
         parameters: {
-            query?: never;
+            query: {
+                expectedVersion: number;
+            };
             header?: never;
             path: {
                 commentId: string;
@@ -19404,20 +20213,56 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["System.Void"];
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
         };
     };
     "Collaboration.Comments.Reopen": {
         parameters: {
-            query?: never;
+            query: {
+                expectedVersion: number;
+            };
             header?: never;
             path: {
                 commentId: string;
@@ -19426,13 +20271,47 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["System.Void"];
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
         };
@@ -19777,14 +20656,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -19867,7 +20750,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -19988,6 +20873,148 @@ export interface operations {
             };
         };
     };
+    "Collaboration.ReadStates.GetBoardItemReadState": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto"];
+                };
+            };
+        };
+    };
+    "Collaboration.ReadStates.MarkBoardItemCommentsRead": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Collaboration.ReadStates.MarkCommentsReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Collaboration.ReadStates.GetPageReadState": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto"];
+                };
+            };
+        };
+    };
+    "Collaboration.ReadStates.MarkPageCommentsRead": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Collaboration.ReadStates.MarkCommentsReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
     "Collaboration.Watchers.GetBoardItemFollowing": {
         parameters: {
             query?: never;
@@ -20040,14 +21067,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -20081,14 +21112,130 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Collaboration.Watchers.GetPageFollowing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing.BoardItemFollowingDto"];
+                };
+            };
+        };
+    };
+    "Collaboration.Watchers.FollowPage": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Collaboration.Watchers.UnfollowPage": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -20246,14 +21393,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -20448,14 +21593,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -20567,14 +21716,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -20891,14 +22044,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -20937,14 +22094,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -20962,14 +22123,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -21088,14 +22247,12 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -21194,14 +22351,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -21272,7 +22433,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Precondition Failed */
             412: {
@@ -21288,7 +22451,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -21447,14 +22612,65 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Governance.Roles.Activity": {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.CustomRoleActivityPageDto"];
+                };
+            };
+        };
+    };
+    "Governance.Roles.Usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.CustomRoleUsageDto"];
+                };
             };
         };
     };
@@ -21492,14 +22708,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -21537,14 +22757,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -21654,14 +22878,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -21696,14 +22924,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -22245,7 +23477,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -22289,21 +23525,56 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Identity.Auth.OAuth.NativeStart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.NativeStartResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Too Many Requests */
             429: {
@@ -22332,15 +23603,6 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
@@ -22378,7 +23640,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Notrelix.Application.Features.Identity.Sso.Commands.StartSsoSignIn.SsoStartResult"];
+                    "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.SsoStartResponse"];
                 };
             };
             /** @description Bad Request */
@@ -22424,21 +23686,63 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Identity.Auth.Native.Exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.NativeExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.API.Contracts.Identity.AuthSessionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Too Many Requests */
             429: {
@@ -22585,7 +23889,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Endpoints.Identity.Auth.Commands.RefreshTokenRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -22802,15 +24110,6 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
@@ -22872,15 +24171,6 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
@@ -22986,15 +24276,6 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
@@ -24326,15 +25607,6 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
             /** @description Found */
             302: {
                 headers: {
@@ -25126,14 +26398,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25193,14 +26469,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25263,14 +26543,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25308,14 +26592,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25353,14 +26641,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25396,14 +26688,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25437,14 +26733,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25483,14 +26783,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25528,14 +26832,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25572,14 +26880,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25618,14 +26930,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25660,14 +26976,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25728,14 +27048,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25801,14 +27125,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25847,14 +27175,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25894,14 +27226,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -25941,14 +27277,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26008,14 +27348,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26052,14 +27396,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26097,14 +27445,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26142,14 +27494,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26187,14 +27543,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26232,14 +27592,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26277,14 +27641,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26344,14 +27712,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26442,14 +27814,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26582,14 +27958,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26627,14 +28007,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26672,14 +28056,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26715,14 +28103,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26760,14 +28152,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26801,14 +28197,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26846,14 +28246,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26891,14 +28295,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26936,14 +28344,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -26981,14 +28393,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27023,14 +28439,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27090,14 +28510,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27134,14 +28558,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27179,14 +28607,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27221,14 +28653,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27265,14 +28701,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27311,14 +28751,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27352,14 +28796,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27397,14 +28845,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27440,14 +28892,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27485,14 +28941,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27530,14 +28990,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27597,14 +29061,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27638,14 +29106,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27680,14 +29152,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27725,14 +29201,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27770,14 +29250,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27815,14 +29299,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27884,14 +29372,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -27995,14 +29487,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28040,14 +29536,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28226,14 +29726,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28337,14 +29841,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28382,14 +29890,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28592,14 +30104,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28637,14 +30153,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28682,14 +30202,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28727,14 +30251,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28772,14 +30300,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28817,14 +30349,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28862,14 +30398,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28929,14 +30469,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28970,14 +30514,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29014,14 +30562,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29060,14 +30612,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29127,14 +30683,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29172,14 +30732,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29241,14 +30805,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29287,14 +30855,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29333,14 +30905,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29379,14 +30955,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29425,14 +31005,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29471,14 +31055,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29517,14 +31105,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29563,14 +31155,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29630,14 +31226,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29675,14 +31275,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29740,14 +31344,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29785,14 +31393,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29830,14 +31442,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29875,14 +31491,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29918,14 +31538,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -29963,14 +31587,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30006,14 +31634,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30051,14 +31683,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30096,14 +31732,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30141,14 +31781,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30208,14 +31852,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30273,14 +31921,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30318,14 +31970,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30361,14 +32017,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30404,14 +32064,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30445,14 +32109,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30490,14 +32158,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30534,14 +32206,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30580,14 +32256,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30647,14 +32327,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30787,14 +32471,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30832,14 +32520,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30873,14 +32565,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30916,14 +32612,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -30957,14 +32657,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31024,14 +32728,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31067,14 +32775,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31112,14 +32824,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31256,14 +32972,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31297,14 +33017,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31338,14 +33062,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31379,14 +33107,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31446,14 +33178,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31491,14 +33227,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31536,14 +33276,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31581,14 +33325,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31626,14 +33374,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31671,14 +33423,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31714,14 +33470,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31755,14 +33515,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31800,14 +33564,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31841,14 +33609,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31882,14 +33654,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31923,14 +33699,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -31968,14 +33748,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -32098,14 +33882,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -32211,14 +33999,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -32837,7 +34629,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -32897,14 +34691,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -33281,14 +35079,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -33613,14 +35415,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -34149,14 +35955,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -34779,7 +36589,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -34829,14 +36641,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -34844,7 +36660,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                accountId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

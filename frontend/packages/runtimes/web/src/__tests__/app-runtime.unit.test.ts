@@ -35,6 +35,27 @@ describe("AppRuntime", () => {
     expect(runtime.clock.isoNow()).toBe("2026-01-01T00:00:00Z");
   });
 
+  it("keeps the browser transport unless a host supplies a bearer token source", () => {
+    const createApiClient = vi.fn().mockReturnValue({ api: {} });
+    createAppRuntime({ apiUrl: "http://api.test" }, { createApiClient });
+    expect(createApiClient.mock.calls[0]![0]).not.toHaveProperty("transport");
+    expect(createApiClient.mock.calls[0]![0]).not.toHaveProperty("bearer");
+
+    const bearer = {
+      getAccessToken: () => "access-1",
+      refresh: async () => {},
+      headers: { "X-Notrelix-Client": "desktop" },
+    };
+    createAppRuntime(
+      { apiUrl: "http://api.test" },
+      { createApiClient, bearer },
+    );
+    expect(createApiClient.mock.calls[1]![0]).toMatchObject({
+      transport: "bearer",
+      bearer,
+    });
+  });
+
   it("executes dispose idempotently and cleans up session events and realtime connection", async () => {
     const mockRealtime = {
       dispose: vi.fn(),

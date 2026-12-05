@@ -49,18 +49,33 @@ public static class EmailRegistration
             .GetSection("Email")
             .Get<EmailOptions>() ?? new EmailOptions();
 
+        Type transport;
         if (smtpOptions.Enabled)
         {
-            services.AddTransient<IEmailService, SmtpEmailService>();
+            transport = typeof(SmtpEmailService);
         }
         else if (emailOptions.Enabled)
         {
-            services.AddTransient<IEmailService, ResendEmailService>();
+            // ResendEmailService takes IResend, which the SDK does not register on its own (SDK 0.4.0 registration:
+            // AddOptions + typed HttpClient + ResendClientOptions + IResend). The key comes from the bound Email options.
+            services.AddOptions();
+            services.AddHttpClient<ResendClient>();
+            services
+                .AddOptions<ResendClientOptions>()
+                .Configure<IOptions<EmailOptions>>((client, email) => client.ApiToken = email.Value.ApiKey);
+            services.AddTransient<IResend, ResendClient>();
+            transport = typeof(ResendEmailService);
         }
         else
         {
-            services.AddTransient<IEmailService, NoopEmailService>();
+            transport = typeof(NoopEmailService);
         }
+
+        // Every transport sits behind the decorator that wraps each body in the shared shell once.
+        services.AddTransient(transport);
+        services.AddTransient<IEmailService>(sp => new BrandedEmailService(
+            (IEmailService)sp.GetRequiredService(transport),
+            sp.GetRequiredService<IOptions<FrontendOptions>>()));
 
         services.AddScoped<IEmailOutboxWriter, EmailOutboxWriter>();
         services.AddScoped<IWorkspaceInvitationLinkBuilder, WorkspaceInvitationLinkBuilder>();

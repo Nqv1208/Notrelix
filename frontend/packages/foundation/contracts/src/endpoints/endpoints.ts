@@ -60,6 +60,14 @@ export const endpoints = {
     apiToken: (workspaceId: string, tokenId: string) =>
       `/workspaces/${workspaceId}/api-tokens/${tokenId}`,
     detail: (workspaceId: string) => `/workspaces/${workspaceId}`,
+    // Governance.Roles.ListForWorkspace: built-in and custom roles, who holds each custom one, whether the plan gives them.
+    roles: (workspaceId: string) => `/workspaces/${workspaceId}/roles`,
+    // Governance.Roles.Assign (PUT) and Governance.Roles.Remove (DELETE).
+    memberCustomRole: (workspaceId: string, userId: string) =>
+      `/workspaces/${workspaceId}/members/${userId}/custom-role`,
+    // Governance.Access.Explain: why one person can or cannot do one action (each read is audited).
+    accessExplanations: (workspaceId: string) =>
+      `/workspaces/${workspaceId}/access-explanations`,
     // Workspaces.Workspaces.GetWorkspaceDashboard: the figures for Owner and Admin.
     dashboard: (workspaceId: string) => `/workspaces/${workspaceId}/dashboard`,
     invitationByToken: (token: string) =>
@@ -83,6 +91,9 @@ export const endpoints = {
     // The signed-in member's own job title (Workspaces.Members.UpdateMyJobTitle).
     myJobTitle: (workspaceId: string) =>
       `/workspaces/${workspaceId}/members/me/job-title`,
+    // Billing.Plan.Get: the plan the workspace's account is on (Account administration overview, Owner).
+    billingPlan: (workspaceId: string) =>
+      `/workspaces/${workspaceId}/billing/plan`,
     myMembership: (workspaceId: string) =>
       `/workspaces/${workspaceId}/members/me`,
     settings: (workspaceId: string) => `/workspaces/${workspaceId}/settings`,
@@ -181,6 +192,10 @@ export const endpoints = {
     list: (workspaceId: string) => `/workspaces/${workspaceId}/pages`,
     tree: (workspaceId: string) => `/workspaces/${workspaceId}/pages/tree`,
     detail: (pageId: string) => `/pages/${pageId}`,
+    // Collaboration.Watchers.GetPageFollowing / FollowPage / UnfollowPage.
+    following: (pageId: string) => `/pages/${pageId}/following`,
+    // Collaboration.ReadStates.GetPageReadState / MarkPageCommentsRead.
+    readState: (pageId: string) => `/pages/${pageId}/read-state`,
     duplicate: (workspaceId: string, pageId: string) =>
       `/workspaces/${workspaceId}/pages/${pageId}/duplicate`,
     breadcrumb: (pageId: string) => `/pages/${pageId}/breadcrumb`,
@@ -252,7 +267,7 @@ export const endpoints = {
     deletedByWorkspaceId: (workspaceId: string, spaceId?: string | null) =>
       `/workspaces/${workspaceId}/boards/deleted${spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : ""}`,
     detail: (boardId: string) => `/boards/${boardId}`,
-    // WorkManagement.Boards.GetPeople: the people who can see the board (the pickers a Guest reads, UC-WM-A23).
+    // WorkManagement.Boards.GetPeople: the people who can see the board (the pickers a Guest reads).
     people: (boardId: string) => `/boards/${boardId}/people`,
     // WorkManagement.Boards.Archive / Unarchive / Restore carry the board version the person saw.
     archive: (boardId: string) => `/boards/${boardId}/archive`,
@@ -310,6 +325,18 @@ export const endpoints = {
     // Workspaces.Workspaces.GetDeletedWorkspaces: the "Recently deleted" list of the Owner.
     deletedWorkspaces: (accountId: string) =>
       `/accounts/${accountId}/workspaces/deleted`,
+    // Accounts.GetCurrentAccount: the current Account, the caller's Account role and its people.
+    current: "/accounts/current",
+    // Governance.Roles.List and Governance.Roles.Activity: custom roles and their changes.
+    roles: "/accounts/roles",
+    role: (roleId: string) => `/accounts/roles/${roleId}`,
+    roleArchive: (roleId: string) => `/accounts/roles/${roleId}/archive`,
+    roleUsage: (roleId: string) => `/accounts/roles/${roleId}/usage`,
+    roleActivity: "/accounts/roles/activity",
+    // Governance.Permissions.Catalog: every action a role can carry, with the built-in roles' defaults.
+    permissionCatalog: "/permissions/catalog",
+    // Accounts.Audit.List: renames, sign-in security and domain changes of the Account.
+    audit: "/accounts/audit",
     // Accounts.GetSecurityPolicy / Accounts.SetMfaPolicy: the Account's MFA requirement (the X-Account-Id header names it).
     securityPolicy: "/accounts/security-policy",
     mfaPolicy: "/accounts/security-policy/mfa",
@@ -337,7 +364,7 @@ export const endpoints = {
     detail: (resourceType: string, resourceId: string, permissionId: string) =>
       `/resources/${resourceType}/${resourceId}/permissions/${permissionId}`,
   },
-  // Resource invitations by email (Workspaces.Invitations.*): a guest of one Board or Page (UC-WM-A19, A20).
+  // Resource invitations by email (Workspaces.Invitations.*): a guest of one Board or Page.
   resourceInvitations: {
     list: (resourceType: string, resourceId: string) =>
       `/resources/${resourceType}/${resourceId}/invitations`,
@@ -561,6 +588,8 @@ export const endpoints = {
     unlinkPage: (itemId: string, pageId: string) =>
       `/board-items/${itemId}/link-page/${pageId}`,
     linkedPages: (itemId: string) => `/board-items/${itemId}/linked-pages`,
+    // Collaboration.ReadStates.GetBoardItemReadState / MarkBoardItemCommentsRead.
+    readState: (itemId: string) => `/board-items/${itemId}/read-state`,
     duplicate: (itemId: string) => `/board-items/${itemId}/duplicate`,
     archive: (itemId: string) => `/board-items/${itemId}/archive`,
     unarchive: (itemId: string) => `/board-items/${itemId}/unarchive`,

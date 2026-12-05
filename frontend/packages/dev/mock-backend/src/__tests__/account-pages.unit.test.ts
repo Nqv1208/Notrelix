@@ -320,12 +320,37 @@ describe("notification preferences", () => {
   it("refuses a stale version with 412 and an unknown type", async () => {
     const { api } = client();
     await expect(
-      api.patch(url, { expectedVersion: 5, rows: [] }),
+      api.patch(url, {
+        expectedVersion: 5,
+        rows: [{ type: "digest", email: true }],
+      }),
     ).rejects.toMatchObject({ status: 412 });
     await expect(
       api.patch(url, {
         expectedVersion: 0,
         rows: [{ type: "mobile-push", email: true }],
+      }),
+    ).rejects.toBeDefined();
+  });
+
+  it("saves quiet hours alone and refuses a window that starts where it ends (UC-COL-G13)", async () => {
+    const { api } = client();
+    const quietHours = {
+      enabled: true,
+      from: "22:00",
+      to: "06:30",
+      days: "every-day",
+    };
+    const saved = (await api.patch(url, {
+      expectedVersion: 0,
+      quietHours,
+    })) as { version: number; quietHours: typeof quietHours };
+    expect(saved.version).toBe(1);
+    expect(saved.quietHours).toEqual(quietHours);
+    await expect(
+      api.patch(url, {
+        expectedVersion: 1,
+        quietHours: { ...quietHours, to: "22:00" },
       }),
     ).rejects.toBeDefined();
   });

@@ -17,6 +17,13 @@ using Notrelix.Application.Features.Collaboration.Comments.Commands.CreateCommen
 using Notrelix.Application.Features.Collaboration.Attachments.Commands.DeleteAttachment;
 using Notrelix.Application.Features.Collaboration.Attachments.Commands.DeletePageAttachment;
 using Notrelix.Application.Features.Collaboration.Attachments.Services;
+using Notrelix.Application.Features.Collaboration.Comments.Commands.ReopenComment;
+using Notrelix.Application.Features.Collaboration.Reactions.Commands.AddPageCommentReaction;
+using Notrelix.Application.Features.Collaboration.Reactions.Commands.RemovePageCommentReaction;
+using Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowPage;
+using Notrelix.Application.Features.Collaboration.Watchers.Commands.UnfollowPage;
+using Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing;
+using Notrelix.Application.Features.Collaboration.Watchers.Queries.GetPageFollowing;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.ResolveComment;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.UpdateComment;
 using Notrelix.Application.Features.Collaboration.Comments.Services;
@@ -899,7 +906,160 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
         var commentId = (await SendAsync<Result<Guid>>(ownerProvider, CreateCommentCommand.ForPage(pageId, "Owner's thread", null))).Data;
 
         using var memberProvider = CreateProvider(accountId, memberId);
-        (await SendAsync<Result>(memberProvider, new ResolveCommentCommand(commentId))).Succeeded.Should().BeTrue();
+        (await SendAsync<Result>(memberProvider, new ResolveCommentCommand(commentId, 1))).Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ReadState_CountsOthersCommentsAfterTheBoundary_AnOlderMarkNeverMovesItBack_AndADeniedPageIsRefused()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        using var ownerProvider = CreateProvider(accountId, ownerId);
+        using var memberProvider = CreateProvider(accountId, memberId);
+        // The host's clock is fixed per provider: a fresh one per comment gives each its own creation time.
+        async Task<Guid> Comment(Guid authorId, string text)
+        {
+            using var author = CreateProvider(accountId, authorId);
+            return (await SendAsync<Result<Guid>>(author, CreateCommentCommand.ForPage(pageId, text, null))).Data;
+        }
+        async Task<int> Unread(ServiceProvider provider) =>
+            (await SendAsync<Result<global::Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto>>(provider,
+                global::Notrelix.Application.Features.Collaboration.ReadStates.Queries.GetCommentReadState.GetCommentReadStateQuery.ForPage(pageId))).Data!.UnreadCount;
+        Task<Result> MarkRead(ServiceProvider provider, Guid upTo) =>
+            SendAsync<Result>(provider,
+                global::Notrelix.Application.Features.Collaboration.ReadStates.Commands.MarkCommentsRead.MarkCommentsReadCommand.ForPage(pageId, upTo));
+
+        var first = await Comment(ownerId, "one");
+        (await Unread(memberProvider)).Should().Be(1, "with no boundary every comment by someone else is unread");
+        (await MarkRead(memberProvider, first)).Succeeded.Should().BeTrue();
+        (await Unread(memberProvider)).Should().Be(0);
+
+        // UC-COL-G14 acceptance: 3 comments after the boundary say 3; an older mark leaves it at 3.
+        await Comment(ownerId, "two");
+        await Comment(ownerId, "three");
+        var last = await Comment(ownerId, "four");
+        (await Unread(memberProvider)).Should().Be(3);
+        (await MarkRead(memberProvider, first)).Succeeded.Should().BeTrue();
+        (await Unread(memberProvider)).Should().Be(3, "the boundary never moves back");
+
+        await Comment(memberId, "mine");
+        (await Unread(memberProvider)).Should().Be(3, "the reader's own comments are never unread");
+        (await MarkRead(memberProvider, last)).Succeeded.Should().BeTrue();
+        (await Unread(memberProvider)).Should().Be(0);
+        (await Unread(ownerProvider)).Should().Be(1, "the boundary is per person: the owner has read nothing");
+
+        var foreign = () => MarkRead(memberProvider, Guid.NewGuid());
+        await foreign.Should().ThrowAsync<Notrelix.Application.Common.Exceptions.NotFoundException>();
+
+        await SeedPermissionRuleAsync(accountId, workspaceId, memberId, PermissionAction.ViewPage, "documents.page", pageId, PermissionEffect.Deny);
+        var denied = () => Unread(memberProvider);
+        await denied.Should().ThrowAsync<AppForbidden>();
+    }
+
+    [Fact]
+    public async Task FollowPage_TwiceIsOneFollow_UnfollowEndsIt_AndADeniedPageIsRefused()
+    {
+        var (accountId, _, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        using var memberProvider = CreateProvider(accountId, memberId);
+
+        // UC-COL-B17: a page reader follows; a second follow changes nothing.
+        (await SendAsync<Result>(memberProvider, new FollowPageCommand(pageId))).Succeeded.Should().BeTrue();
+        (await SendAsync<Result>(memberProvider, new FollowPageCommand(pageId))).Succeeded.Should().BeTrue();
+        var following = (await SendAsync<Result<BoardItemFollowingDto>>(memberProvider, new GetPageFollowingQuery(pageId))).Data!;
+        following.Following.Should().BeTrue();
+        following.Followers.Select(f => f.UserId).Should().Equal(memberId);
+
+        (await SendAsync<Result>(memberProvider, new UnfollowPageCommand(pageId))).Succeeded.Should().BeTrue();
+        (await SendAsync<Result<BoardItemFollowingDto>>(memberProvider, new GetPageFollowingQuery(pageId))).Data!.Following.Should().BeFalse();
+
+        await SeedPermissionRuleAsync(accountId, workspaceId, memberId, PermissionAction.ViewPage, "documents.page", pageId, PermissionEffect.Deny);
+        var hidden = () => SendAsync<Result>(memberProvider, new FollowPageCommand(pageId));
+        await hidden.Should().ThrowAsync<AppForbidden>("an explicit ViewPage deny refuses the follow before the handler runs");
+    }
+
+    [Fact]
+    public async Task APageCommentReaction_IsStoredOnce_WithdrawnByItsOwner_AndRefusedWhenThePageIsDenied()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        using var ownerProvider = CreateProvider(accountId, ownerId);
+        using var memberProvider = CreateProvider(accountId, memberId);
+        var commentId = (await SendAsync<Result<Guid>>(ownerProvider, CreateCommentCommand.ForPage(pageId, "Plan", null))).Data;
+
+        // UC-COL-A11: a page commenter reacts; a second click is the same reaction.
+        (await SendAsync<Result>(memberProvider, new AddPageCommentReactionCommand(pageId, commentId, "🎉"))).Succeeded.Should().BeTrue();
+        (await SendAsync<Result>(memberProvider, new AddPageCommentReactionCommand(pageId, commentId, "🎉"))).Succeeded.Should().BeTrue();
+        (await ReactionCountAsync(commentId, memberId)).Should().Be(1);
+
+        (await SendAsync<Result>(memberProvider, new RemovePageCommentReactionCommand(pageId, commentId, "🎉"))).Succeeded.Should().BeTrue();
+        (await ReactionCountAsync(commentId, memberId)).Should().Be(0);
+
+        await SeedPermissionRuleAsync(accountId, workspaceId, memberId, PermissionAction.CreateComment, "documents.page", pageId, PermissionEffect.Deny);
+        var comment = () => SendAsync<Result<Guid>>(memberProvider, CreateCommentCommand.ForPage(pageId, "Mine", null));
+        var denied = () => SendAsync<Result>(memberProvider, new AddPageCommentReactionCommand(pageId, commentId, "👍"));
+        await comment.Should().ThrowAsync<AppForbidden>();
+        await denied.Should().ThrowAsync<AppForbidden>("reacting needs what commenting on the page needs");
+        (await ReactionCountAsync(commentId, memberId)).Should().Be(0);
+    }
+
+    private async Task<int> ReactionCountAsync(Guid commentId, Guid userId)
+    {
+        await using var probe = _db.CreateOwnerContext(SystemTenant());
+        return await probe.Reactions.IgnoreQueryFilters().CountAsync(r => r.Target.ResourceId == commentId && r.UserId == userId);
+    }
+
+    [Fact]
+    public async Task MentioningATeam_MentionsEachMemberWhoCanOpenThePage_NeverTheAuthor_AndAForeignTeamIsRefused()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        var blockedId = Guid.NewGuid();
+        await SeedWorkspaceMemberAsync(accountId, workspaceId, blockedId, WorkspaceRole.Member);
+        await SyncAccessGrantsAsync(accountId, workspaceId, (blockedId, WorkspaceRole.Member));
+        await SeedPermissionRuleAsync(accountId, workspaceId, blockedId, PermissionAction.ViewPage, "documents.page", pageId, PermissionEffect.Deny);
+
+        var team = global::Notrelix.Domain.Workspaces.Teams.Team.Create(accountId, workspaceId, "Design", ownerId, DateTimeOffset.UtcNow);
+        foreach (var userId in new[] { ownerId, memberId, blockedId })
+            team.AddMember(userId, global::Notrelix.Domain.Workspaces.Teams.TeamMemberRole.Member, ownerId, DateTimeOffset.UtcNow);
+        await using (var seed = _db.CreateOwnerContext(SystemTenant()))
+        {
+            seed.Teams.Add(team);
+            await seed.SaveChangesAsync();
+        }
+
+        using var ownerProvider = CreateProvider(accountId, ownerId);
+        // UC-COL-B04: a Team of three where one cannot open the page; the author is in the Team too.
+        var commentId = (await SendAsync<Result<Guid>>(ownerProvider,
+            CreateCommentCommand.ForPage(pageId, "@Design please review", null, mentionedTeamIds: [team.Id]))).Data;
+
+        await using (var probe = _db.CreateOwnerContext(SystemTenant()))
+        {
+            var mentioned = await probe.PageMentions.IgnoreQueryFilters()
+                .Where(m => m.Source.ResourceId == pageId)
+                .Select(m => m.MentionedId)
+                .ToListAsync();
+            mentioned.Should().Equal(memberId);
+        }
+
+        var foreign = () => SendAsync<Result<Guid>>(ownerProvider,
+            CreateCommentCommand.ForPage(pageId, "@Elsewhere", null, mentionedTeamIds: [Guid.NewGuid()]));
+        await foreign.Should().ThrowAsync<Notrelix.Application.Common.Exceptions.ValidationException>();
+        commentId.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task ResolveThenReopen_FromTheSameVersion_TheSecondIsRefusedAsStale_AndTheThreadStaysResolved()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        await SeedResourcePermissionAsync(accountId, workspaceId, "documents.page", pageId, memberId, PermissionLevel.Editor);
+        using var ownerProvider = CreateProvider(accountId, ownerId);
+        var commentId = (await SendAsync<Result<Guid>>(ownerProvider, CreateCommentCommand.ForPage(pageId, "Owner's thread", null))).Data;
+        using var memberProvider = CreateProvider(accountId, memberId);
+
+        // Both read version 1: the owner resolves, then the member's reopen from that same read is stale (UC-COL-H02).
+        (await SendAsync<Result>(ownerProvider, new ResolveCommentCommand(commentId, 1))).Succeeded.Should().BeTrue();
+        var stale = () => SendAsync<Result>(memberProvider, new ReopenCommentCommand(commentId, 1));
+
+        await stale.Should().ThrowAsync<Notrelix.Application.Common.Exceptions.PreconditionFailedException>();
+        // The refused reopen changed nothing: the resolve made version 2, and a reopen that names it goes through.
+        (await SendAsync<Result>(memberProvider, new ReopenCommentCommand(commentId, 2))).Succeeded.Should().BeTrue();
     }
 
     [Fact]
@@ -912,7 +1072,7 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
         var commentId = (await SendAsync<Result<Guid>>(ownerProvider, CreateCommentCommand.ForPage(pageId, "Owner's thread", null))).Data;
 
         using var memberProvider = CreateProvider(accountId, memberId);
-        var act = () => SendAsync<Result>(memberProvider, new ResolveCommentCommand(commentId));
+        var act = () => SendAsync<Result>(memberProvider, new ResolveCommentCommand(commentId, 1));
 
         (await act.Should().ThrowAsync<AppForbidden>()).Which.Code.Should().Be(CommentAccessRules.ThreadStarterOrEditorCode);
     }
@@ -2065,12 +2225,36 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
         services.AddScoped<
             IRequestHandler<CreateCommentCommand, Result<Guid>>,
             CreateCommentCommandHandler>();
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<
+            global::Notrelix.Application.Features.Workspaces.Public.Teams.ITeamMembershipFacts,
+            global::Notrelix.Application.Features.Workspaces.Teams.Services.TeamMembershipFacts>(services);
         services.AddScoped<
             IRequestHandler<UpdateCommentCommand, Result>,
             UpdateCommentCommandHandler>();
         services.AddScoped<
             IRequestHandler<ResolveCommentCommand, Result>,
             ResolveCommentCommandHandler>();
+        services.AddScoped<
+            IRequestHandler<ReopenCommentCommand, Result>,
+            ReopenCommentCommandHandler>();
+        services.AddScoped<IRequestHandler<AddPageCommentReactionCommand, Result>, AddPageCommentReactionCommandHandler>();
+        services.AddScoped<IRequestHandler<RemovePageCommentReactionCommand, Result>, RemovePageCommentReactionCommandHandler>();
+        services.AddScoped<global::Notrelix.Application.Features.Collaboration.Abstractions.IReactionWriteLock,
+            global::Notrelix.Infrastructure.Data.Collaboration.PostgresReactionWriteLock>();
+        services.AddScoped<IRequestHandler<FollowPageCommand, Result>, FollowPageCommandHandler>();
+        services.AddScoped<IRequestHandler<global::Notrelix.Application.Features.Collaboration.ReadStates.Commands.MarkCommentsRead.MarkCommentsReadCommand, Result>,
+            global::Notrelix.Application.Features.Collaboration.ReadStates.Commands.MarkCommentsRead.MarkCommentsReadCommandHandler>();
+        services.AddScoped<IRequestHandler<global::Notrelix.Application.Features.Collaboration.ReadStates.Queries.GetCommentReadState.GetCommentReadStateQuery,
+                Result<global::Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto>>,
+            global::Notrelix.Application.Features.Collaboration.ReadStates.Queries.GetCommentReadState.GetCommentReadStateQueryHandler>();
+        services.AddScoped<IRequestHandler<UnfollowPageCommand, Result>, UnfollowPageCommandHandler>();
+        services.AddScoped<IRequestHandler<GetPageFollowingQuery, Result<BoardItemFollowingDto>>, GetPageFollowingQueryHandler>();
+        services.AddScoped<global::Notrelix.Application.Features.Collaboration.Abstractions.IWatcherWriteLock,
+            global::Notrelix.Infrastructure.Data.Collaboration.PostgresWatcherWriteLock>();
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<global::Notrelix.Application.Features.Collaboration.Public.Watchers.IResourceFollowers,
+            global::Notrelix.Infrastructure.CrossContext.Collaboration.Watchers.PostgresResourceFollowers>(services);
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<global::Notrelix.Application.Common.Tenancy.IActorLookupService,
+            global::Notrelix.Infrastructure.Services.ActorLookupService>(services);
         services.AddScoped<
             IRequestHandler<DeletePageAttachmentCommand, Result>,
             DeletePageAttachmentCommandHandler>();

@@ -59,6 +59,8 @@ public static class PersistenceRegistration
 
         // Interceptors (resolved inside AddDbContext below).
         services.AddScoped<AuditableEntityInterceptor>();
+        services.AddScoped<InboxRealtimeInterceptor>();
+        services.AddScoped<PageRealtimeInterceptor>();
         services.AddScoped<DomainEventInterceptor>();
 
         // The application login (ConnectionStrings:NotrelixDb) serves requests; the background login
@@ -73,6 +75,9 @@ public static class PersistenceRegistration
         services.AddDbContext<ApplicationDbContext>((sp, options) =>
         {
             options.AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>());
+            // Ahead of the domain event interceptor, which writes what they enroll to the outbox in the same save.
+            options.AddInterceptors(sp.GetRequiredService<InboxRealtimeInterceptor>());
+            options.AddInterceptors(sp.GetRequiredService<PageRealtimeInterceptor>());
             options.AddInterceptors(sp.GetRequiredService<DomainEventInterceptor>());
             ConfigureNpgsql(options, sp.GetRequiredService<DatabasePrincipal>().ResolveConnectionString());
         });
@@ -153,6 +158,8 @@ public static class PersistenceRegistration
             global::Notrelix.Infrastructure.CrossContext.Collaboration.ResourceSummary.PostgresCollaborationResourceSummary>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Public.Attachments.IBoardItemImageAttachments,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.Attachments.PostgresBoardItemImageAttachments>();
+        services.AddScoped<global::Notrelix.Application.Features.Collaboration.Public.Purge.ICollaborationTargetPurge,
+            global::Notrelix.Infrastructure.CrossContext.Collaboration.Purge.PostgresCollaborationTargetPurge>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Public.Watchers.IResourceFollowers,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.Watchers.PostgresResourceFollowers>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Public.Notifications.INotificationInbox,
@@ -214,6 +221,8 @@ public static class PersistenceRegistration
             global::Notrelix.Infrastructure.CrossContext.Workspaces.WorkManagement.WorkSearchFactsAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.Documents.Public.PageSearch.IPageSearchFacts,
             global::Notrelix.Infrastructure.CrossContext.Workspaces.Documents.PageSearchFactsAdapter>();
+        services.AddScoped<global::Notrelix.Application.Features.Collaboration.Public.CommentSearch.ICommentSearchFacts,
+            global::Notrelix.Infrastructure.CrossContext.Workspaces.Collaboration.CommentSearchFactsAdapter>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Ordering.IWorkOrderingScopeLock,
             Notrelix.Infrastructure.Data.WorkManagement.PostgresWorkOrderingScopeLock>();
         services.AddScoped<Notrelix.Application.Features.Collaboration.Abstractions.IAttachmentTargetLock,

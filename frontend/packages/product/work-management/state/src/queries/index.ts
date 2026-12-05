@@ -9,6 +9,7 @@ export * from "./use-card";
 export * from "./use-item-by-key";
 export * from "./use-card-activity";
 export * from "./use-card-comments";
+export * from "./use-item-comment-read-state";
 export * from "./use-card-detail";
 export * from "./use-card-files";
 export * from "./use-full-board";

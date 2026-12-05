@@ -10,7 +10,8 @@
     "./permissions-core": "./src/permissions/core.ts",
     "./config": "./src/config/index.ts",
     "./forms": "./src/forms/index.ts",
-    "./ports": "./src/ports/index.ts"
+    "./ports": "./src/ports/index.ts",
+    "./session": "./src/session/index.ts"
   },
   "scripts": {
     "clean": "rm -rf node_modules dist",
@@ -18,7 +19,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@notrelix/kernel": "workspace:*"
+    "@notrelix/kernel": "workspace:*",
+    "@notrelix/contracts": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.0.0",

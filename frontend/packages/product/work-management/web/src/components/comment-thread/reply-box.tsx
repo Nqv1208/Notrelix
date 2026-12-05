@@ -37,20 +37,23 @@ export function ReplyBox({
 }) {
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
-  const [mentions, setMentions] = useState<{ id: string; name: string }[]>([]);
+  const [mentions, setMentions] = useState<
+    { id: string; name: string; team: boolean }[]
+  >([]);
   const canSend = body.trim().length > 0 && !sending;
   const mention = useMentionField({
     draft: {
       body,
       changeBody: setBody,
-      insertMention: (range, label, userIds) => {
+      insertMention: (range, label, userIds, teamIds = []) => {
         setBody(
           (current) =>
             `${current.slice(0, range.from)}@${label} ${current.slice(range.to)}`,
         );
         setMentions((current) => [
           ...current,
-          ...userIds.map((id) => ({ id, name: label })),
+          ...userIds.map((id) => ({ id, name: label, team: false })),
+          ...teamIds.map((id) => ({ id, name: label, team: true })),
         ]);
       },
     },
@@ -63,18 +66,21 @@ export function ReplyBox({
   function send() {
     if (!canSend) return;
     setSending(true);
+    // Only people and Teams whose "@name" is still in the text are reached.
+    const kept = mentions.filter((entry) => body.includes(`@${entry.name}`));
+    const mentionTeamIds = [
+      ...new Set(kept.filter((entry) => entry.team).map((entry) => entry.id)),
+    ];
     onCreateUpdate(
       {
         cardId,
         body: body.trim(),
-        // Only people whose "@name" is still in the text are reached.
         mentionUserIds: [
           ...new Set(
-            mentions
-              .filter((entry) => body.includes(`@${entry.name}`))
-              .map((entry) => entry.id),
+            kept.filter((entry) => !entry.team).map((entry) => entry.id),
           ),
         ],
+        ...(mentionTeamIds.length > 0 ? { mentionTeamIds } : {}),
         attachmentIds: [],
         parentCommentId,
       },

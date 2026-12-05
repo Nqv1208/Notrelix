@@ -46,6 +46,16 @@ public class BoardItemMember : Entity, IWorkspaceScoped
     }
 
     /// <summary>The assignment follows its Item to the board the Item moved to.</summary>
+    /// <summary>
+    /// Records that <paramref name="unassignedBy"/> took this person off the Item, just before the row is removed:
+    /// the fact the Item's history and followers react to. A system removal has no one to name and raises nothing.
+    /// </summary>
+    public void RecordUnassignment(Guid? unassignedBy, DateTimeOffset unassignedAt)
+    {
+        if (unassignedBy is not { } by || by == Guid.Empty) return;
+        RaiseDomainEvent(new Events.BoardItemMemberUnassignedDomainEvent(AccountId, WorkspaceId, ItemId, UserId, by, unassignedAt));
+    }
+
     public void FollowItemToBoard(Guid boardId)
     {
         Guard.NotEmpty(boardId);

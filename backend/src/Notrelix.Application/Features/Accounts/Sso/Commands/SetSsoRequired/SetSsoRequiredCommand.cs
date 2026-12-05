@@ -1,3 +1,5 @@
+using Notrelix.Domain.Accounts.Audit;
+using Notrelix.Application.Features.Accounts.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Accounts.Abstractions.Records;
@@ -21,12 +23,14 @@ public sealed record SetSsoRequiredCommand(bool Required)
 public sealed class SetSsoRequiredCommandHandler : IRequestHandler<SetSsoRequiredCommand, Result>
 {
     private readonly IAccountDbContext _context;
+    private readonly AccountAdminChangeLog _changes;
     private readonly ICurrentRequestContext _currentUser;
     private readonly IDateTimeProvider _clock;
 
-    public SetSsoRequiredCommandHandler(IAccountDbContext context, ICurrentRequestContext currentUser, IDateTimeProvider clock)
+    public SetSsoRequiredCommandHandler(IAccountDbContext context, ICurrentRequestContext currentUser, IDateTimeProvider clock, AccountAdminChangeLog changes)
     {
         _context = context;
+        _changes = changes;
         _currentUser = currentUser;
         _clock = clock;
     }
@@ -48,6 +52,10 @@ public sealed class SetSsoRequiredCommandHandler : IRequestHandler<SetSsoRequire
         var value = request.Required ? AccountSecuritySettingKeys.True : AccountSecuritySettingKeys.False;
         var setting = await _context.AccountSettingsEntities.FirstOrDefaultAsync(
             s => s.AccountId == accountId && s.SettingKey == AccountSecuritySettingKeys.RequireSso, cancellationToken);
+
+        var before = setting?.SettingValue ?? AccountSecuritySettingKeys.False;
+        if (before != value)
+            _changes.Record(accountId, AccountAdminChangeKinds.SsoRequirementChanged, AccountAdminChangeLog.OnOff(request.Required));
 
         if (setting is null)
         {

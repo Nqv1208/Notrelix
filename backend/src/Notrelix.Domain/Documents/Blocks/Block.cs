@@ -9,7 +9,21 @@ public class Block : SoftDeletableAggregateRoot, IWorkspaceScoped
     public Guid PageId { get; private set; }
     public Guid? ParentId { get; private set; }
     public BlockType Type { get; private set; }
-    public BlockContent Content { get; private set; } = null!;
+    private BlockContent _content = null!;
+
+    /// <summary>The content; setting it keeps <see cref="SearchText"/> in step.</summary>
+    public BlockContent Content
+    {
+        get => _content;
+        private set
+        {
+            _content = value;
+            SearchText = BlockSearchText.Of(value);
+        }
+    }
+
+    /// <summary>The plain words of the content that body search matches.</summary>
+    public string SearchText { get; private set; } = string.Empty;
     public BlockProperties Properties { get; private set; } = null!;
     public FractionalIndex Position { get; private set; } = null!;
 

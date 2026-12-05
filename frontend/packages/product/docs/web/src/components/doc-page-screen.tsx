@@ -1,4 +1,5 @@
 import { useDocLive } from "./use-doc-live";
+import { useDocPresence } from "./use-doc-presence";
 import { useOnline } from "./use-online";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -9,12 +10,15 @@ import {
   createUseDeletePageAttachment,
   classifyPageFilesFailure,
   createUsePageAttachments,
+  createUsePageActivity,
   useRememberPageAttachment,
   type DocsFileClient,
   createUseCreateComment,
   createUseDeleteComment,
   createUseReopenComment,
   createUseResolveComment,
+  createUseReactToComment,
+  createUsePageFollowing,
   createUseCreatePage,
   createUseDocEditor,
   createUseDocSaver,
@@ -41,6 +45,7 @@ import {
   createUseTrashedPages,
   createUsePageBreadcrumb,
   createUsePageComments,
+  createUsePageCommentReadState,
   createUsePageHistory,
   type Block,
   type BlockType,
@@ -54,11 +59,13 @@ import {
   type BlockDraft,
   type CommentAnchor,
   type PageAttachment,
+  compareVersions,
 } from "@notrelix/docs-core";
 import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import { useLocale } from "@notrelix/i18n";
 import { useDocPageCopy } from "./use-doc-page-copy";
 import { filesStatusOf, linkHost, toFileEntries } from "./doc-files-mapping";
+import { activityStatusOf, toActivityEntries } from "./doc-activity-mapping";
 import type { UseDocPageHost } from "./doc-page-host";
 import {
   blockText,
@@ -80,6 +87,7 @@ import type {
   DocImportView,
   DocOverlay,
   DocPageCallbacks,
+  DocActivityPanel,
   DocFilesPanel,
   DocPanelTab,
   DocRelatedDoc,
@@ -107,6 +115,11 @@ import {
 } from "../editor/use-comment-anchors";
 import { useDocRichEditor } from "../editor/use-doc-rich-editor";
 import { draftRecoveryText, taskToken } from "./doc-page-text";
+import {
+  NO_COMPARE,
+  compareStateFor,
+  type VersionCompareChoice,
+} from "./doc-version-compare-state";
 
 interface CreateDocPageScreenDeps {
   api: DocsApiClient & DocsFileClient;
@@ -265,6 +278,7 @@ export function createDocPageScreen({
 }: CreateDocPageScreenDeps) {
   const attachmentApi = createAttachmentApi(api, endpoints);
   const usePageAttachments = createUsePageAttachments(api, endpoints);
+  const usePageActivity = createUsePageActivity(api, endpoints);
   const useDeletePageAttachment = createUseDeletePageAttachment(api, endpoints);
   const useCreatePageLink = createUseCreatePageLink(api, endpoints);
   const useAttachmentContent = createUseAttachmentContent(api, endpoints);
@@ -272,6 +286,7 @@ export function createDocPageScreen({
   const usePageBlocks = createUsePageBlocks(api, endpoints);
   const usePageBreadcrumb = createUsePageBreadcrumb(api, endpoints);
   const usePageComments = createUsePageComments(api, endpoints);
+  const usePageCommentReadState = createUsePageCommentReadState(api, endpoints);
   const usePageHistory = createUsePageHistory(api, endpoints);
   const useDocEditor = createUseDocEditor(api, endpoints);
   const useDocSaver = createUseDocSaver(api, endpoints);
@@ -279,6 +294,8 @@ export function createDocPageScreen({
   const useDeleteComment = createUseDeleteComment(api, endpoints);
   const useResolveComment = createUseResolveComment(api, endpoints);
   const useReopenComment = createUseReopenComment(api, endpoints);
+  const useReactToComment = createUseReactToComment(api, endpoints);
+  const usePageFollowing = createUsePageFollowing(api, endpoints);
   const useCreatePage = createUseCreatePage(api, endpoints);
   const usePageBacklinks = createUsePageBacklinks(api, endpoints);
   const useConvertTodo = createUseConvertTodo(api, endpoints);
@@ -323,6 +340,8 @@ export function createDocPageScreen({
     const deleteComment = useDeleteComment(workspaceId, pageId);
     const resolveComment = useResolveComment(workspaceId, pageId);
     const reopenComment = useReopenComment(workspaceId, pageId);
+    const reactToComment = useReactToComment(workspaceId, pageId);
+    const pageFollowing = usePageFollowing(workspaceId, pageId);
     const createPage = useCreatePage(workspaceId);
     const backlinksQuery = usePageBacklinks(workspaceId, pageId);
     const convertTodo = useConvertTodo(workspaceId, pageId);
@@ -370,6 +389,8 @@ export function createDocPageScreen({
     const [versions, setVersions] = useState<{
       selectedId: string | null;
       namedOnly: boolean;
+      /** the entries picked to compare, and whether the comparison shows. */
+      compare: VersionCompareChoice;
     } | null>(null);
     const [activeTocId, setActiveTocId] = useState<string | null>(null);
     // A heading picked in the contents stays the current one while the page
@@ -401,11 +422,21 @@ export function createDocPageScreen({
       convertBoardId: overlay.kind === "convertTask" ? overlay.boardId : null,
     });
     const refreshBlocks = useRefreshPageBlocks(workspaceId, pageId);
+    // A reread refused with 404 or 403 after the page was shown: the person lost
+    // the page while it was open. Live updates stop.
+    const pageGone =
+      (pageQuery.isError && isGone(pageQuery.error)) ||
+      (blocksQuery.isError && isGone(blocksQuery.error));
     useDocLive({
-      realtime: host.realtime,
+      realtime: pageGone ? undefined : host.realtime,
       workspaceId,
       pageId,
       refresh: refreshBlocks,
+    });
+    const livePresence = useDocPresence({
+      realtime: pageGone ? undefined : host.realtime,
+      workspaceId,
+      pageId,
     });
     const [panelOpen, setPanelOpen] = useDocPanelOpen(host.viewerId ?? null);
     const viewPrefs = useDocViewPrefs(host.viewerId ?? null);
@@ -492,6 +523,33 @@ export function createDocPageScreen({
       workspaceId,
       pageId,
       selectedVersionId,
+    );
+    // the two picked entries, the older first, read once the comparison shows.
+    const comparePicked = useMemo(() => {
+      const numberOf = (id: string) =>
+        versionList.find((entry) => entry.id === id)?.number ?? 0;
+      return [...(versions?.compare.picked ?? [])].sort(
+        (x, y) => numberOf(x) - numberOf(y),
+      );
+    }, [versionList, versions?.compare.picked]);
+    const compareShowing =
+      versions?.compare.showing === true && comparePicked.length === 2;
+    const olderSnapshot = useVersionSnapshot(
+      workspaceId,
+      pageId,
+      compareShowing ? (comparePicked[0] ?? null) : null,
+    );
+    const newerSnapshot = useVersionSnapshot(
+      workspaceId,
+      pageId,
+      compareShowing ? (comparePicked[1] ?? null) : null,
+    );
+    const comparison = useMemo(
+      () =>
+        olderSnapshot.data && newerSnapshot.data
+          ? compareVersions(olderSnapshot.data, newerSnapshot.data)
+          : null,
+      [olderSnapshot.data, newerSnapshot.data],
     );
 
     // The pages the viewer can read (a page reference to any other reads as unavailable).
@@ -822,6 +880,32 @@ export function createDocPageScreen({
         createLinkAsync,
       ],
     );
+    // The page's activity: read only while its tab is open.
+    const activityQuery = usePageActivity(
+      workspaceId,
+      pageId,
+      1,
+      panelTab === "activity",
+    );
+    const refetchActivity = activityQuery.refetch;
+    const activityPanel = useMemo<DocActivityPanel>(
+      () => ({
+        status: activityStatusOf({
+          isLoading: activityQuery.isLoading,
+          isError: activityQuery.isError,
+          hasData: activityQuery.data !== undefined,
+        }),
+        entries: toActivityEntries(activityQuery.data?.data ?? [], copy),
+        onRetry: () => void refetchActivity(),
+      }),
+      [
+        activityQuery.isLoading,
+        activityQuery.isError,
+        activityQuery.data,
+        copy,
+        refetchActivity,
+      ],
+    );
     const richEditor = useDocRichEditor({
       pageId,
       ready: !pageQuery.isLoading && !blocksQuery.isLoading && page !== null,
@@ -971,6 +1055,13 @@ export function createDocPageScreen({
     // history, the shortcut sheet and leaving focus mode.
     const focusMode = viewPrefs.focusMode;
     const setFocusMode = viewPrefs.setFocusMode;
+    // the Comments tab reads the page's comments once it shows them.
+    const commentRead = usePageCommentReadState({
+      workspaceId,
+      pageId,
+      comments: commentsQuery.data,
+      showing: panelOpen && !focusMode && !versions && panelTab === "comments",
+    });
     useEffect(() => {
       const onKey = (event: KeyboardEvent) => {
         // The editor's own key map already handled this one.
@@ -1048,7 +1139,13 @@ export function createDocPageScreen({
         />
       );
     }
-    if (!page || (blocksQuery.isError && !blocksQuery.data)) {
+    // Lost while open: the stored copy on screen is no longer the person's to
+    // read. Unsent text keeps the page up, read-only, until it is copied.
+    if (
+      !page ||
+      (blocksQuery.isError && !blocksQuery.data) ||
+      (pageGone && !accessLost && !unsavedRef.current)
+    ) {
       return (
         <DocPageScreenSurface
           status="notFound"
@@ -1084,7 +1181,7 @@ export function createDocPageScreen({
         : latest
           ? latest.time
           : null,
-      presence: page.metadata.activeUserIds
+      presence: [...new Set([...livePresence, ...page.metadata.activeUserIds])]
         .filter((id) => id !== host.viewerId)
         .map(host.personFor),
     };
@@ -1606,6 +1703,20 @@ export function createDocPageScreen({
         : undefined,
       subpagePending: createPage.isPending,
       onOpenShare: host.share ? () => setOverlay({ kind: "share" }) : undefined,
+      ...(pageFollowing.query.data
+        ? {
+            following: pageFollowing.query.data.following,
+            onToggleFollow: () => {
+              if (pageFollowing.toggle.isPending) return;
+              pageFollowing.toggle.mutate(
+                !pageFollowing.query.data?.following,
+                {
+                  onError: () => host.notify?.(copy.header.followFailed),
+                },
+              );
+            },
+          }
+        : {}),
       onShareInvite: host.onShareInvite,
       onPanelTab: setPanelTab,
       onPanelOpenChange: setPanelOpen,
@@ -1652,7 +1763,11 @@ export function createDocPageScreen({
       onOpenVersions: () => {
         void saver.flush();
         setOverlay(NONE);
-        setVersions({ selectedId: null, namedOnly: false });
+        setVersions({
+          selectedId: null,
+          namedOnly: false,
+          compare: NO_COMPARE,
+        });
       },
       onCloseVersions: () => setVersions(null),
       onCloseVersionView: () => {
@@ -1831,23 +1946,45 @@ export function createDocPageScreen({
           ?.scrollIntoView?.({ block: "nearest" });
       },
       onCommentResolve: (id) => {
-        resolveComment.mutate(id);
+        const version = commentsQuery.data?.find((c) => c.id === id)?.version;
+        resolveComment.mutate({ commentId: id, expectedVersion: version ?? 0 });
         if (id === activeCommentId) setActiveCommentId(null);
       },
       onCommentReopen: (id) => {
-        reopenComment.mutate(id);
+        const version = commentsQuery.data?.find((c) => c.id === id)?.version;
+        reopenComment.mutate({ commentId: id, expectedVersion: version ?? 0 });
       },
+      onCommentReact: host.viewerId
+        ? (id, emoji, on) => {
+            const viewerId = host.viewerId ?? "";
+            reactToComment.mutate(
+              {
+                commentId: id,
+                emoji,
+                on,
+                viewer: {
+                  userId: viewerId,
+                  name: host.personFor(viewerId).name,
+                },
+              },
+              { onError: () => host.notify?.(copy.comments.reactionFailed) },
+            );
+          }
+        : undefined,
       onCommentDelete: (id) => {
         const version = commentsQuery.data?.find((c) => c.id === id)?.version;
         deleteComment.mutate({ commentId: id, expectedVersion: version ?? 0 });
         if (id === activeCommentId) setActiveCommentId(null);
       },
       onCommentMentionQuery: setCommentMentionQuery,
-      onCommentCreate: (body, parentId, mentionIds) => {
+      onCommentCreate: (body, parentId, mentionIds, mentionTeamIds) => {
         const anchor = parentId ? null : pendingAnchor;
-        const mentions = mentionIds?.length
-          ? { mentionIds: [...mentionIds] }
-          : {};
+        const mentions = {
+          ...(mentionIds?.length ? { mentionIds: [...mentionIds] } : {}),
+          ...(mentionTeamIds?.length
+            ? { mentionTeamIds: [...mentionTeamIds] }
+            : {}),
+        };
         if (!anchor) {
           createComment.mutate({
             pageId,
@@ -1923,9 +2060,12 @@ export function createDocPageScreen({
         stats={summary?.stats}
         headerAction={host.headerAction}
         comments={commentViews}
+        commentsReadBoundary={commentRead.boundary}
+        commentsUnread={commentRead.hasUnread}
         pendingQuote={pendingAnchor?.quote ?? null}
         panelTab={panelTab}
         files={filesPanel}
+        activity={activityPanel}
         panelOpen={panelOpen}
         overlay={overlay}
         mentionTasks={mentionTasks}
@@ -1963,6 +2103,27 @@ export function createDocPageScreen({
                   setVersions((current) =>
                     current ? { ...current, namedOnly } : current,
                   ),
+                compare: {
+                  // A task the text mentions reads as its key and title.
+                  taskLabel: (taskId: string) => {
+                    const task = resolveTask(taskId);
+                    return isRestrictedTask(task)
+                      ? copy.panel.restrictedTask
+                      : `${task.key} ${task.title}`;
+                  },
+                  ...compareStateFor({
+                    choice: versions.compare,
+                    picked: comparePicked,
+                    list: versionList,
+                    older: olderSnapshot,
+                    newer: newerSnapshot,
+                    comparison,
+                    update: (next) =>
+                      setVersions((current) =>
+                        current ? next(current) : current,
+                      ),
+                  }),
+                },
               }
             : undefined
         }

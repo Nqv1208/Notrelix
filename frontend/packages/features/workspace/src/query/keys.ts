@@ -65,3 +65,28 @@ export const workspaceQueryKeys = {
   teamMembers: (workspaceId: string, teamId: string) =>
     workspaceQueryKey(workspaceId, "workspace", "teams", teamId, "members"),
 } as const;
+
+export const inboxQueryKey = (workspaceId: string) =>
+  workspaceQueryKey(workspaceId, "workspace-feed", "inbox");
+/** Unread Inbox entries of the signed-in person per workspace and in total. */
+export const inboxSummaryQueryKey = (accountId: string) =>
+  accountQueryKey(accountId, "workspace-feed", "inbox-summary");
+
+/**
+ * The queries an "Inbox changed" frame says are stale: every workspace's badge
+ * counts (one account-wide read) and, when the frame is about the open
+ * workspace, its Inbox lists. Frames carry no payload, so nothing is patched;
+ * the mounted reads refetch over REST, where the recipient check runs again. A
+ * frame of another workspace leaves the open workspace's lists alone.
+ */
+export function inboxChangedInvalidation(input: {
+  readonly accountId: string | null;
+  readonly frameWorkspaceId: string;
+  readonly openWorkspaceId: string;
+}): unknown[][] {
+  if (!input.accountId) return [];
+  const keys: unknown[][] = [[...inboxSummaryQueryKey(input.accountId)]];
+  if (input.frameWorkspaceId === input.openWorkspaceId)
+    keys.push([...inboxQueryKey(input.openWorkspaceId)]);
+  return keys;
+}

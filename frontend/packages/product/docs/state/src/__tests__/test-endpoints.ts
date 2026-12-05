@@ -24,6 +24,8 @@ export const testEndpoints: PageApiEndpoints = {
     version: (pageId, versionId) => `/pages/${pageId}/versions/${versionId}`,
     restoreVersion: (pageId, versionId) =>
       `/pages/${pageId}/versions/${versionId}/restore`,
+    following: (pageId) => `/pages/${pageId}/following`,
+    readState: (pageId) => `/pages/${pageId}/read-state`,
   },
   pageTemplates: {
     list: (workspaceId) => `/workspaces/${workspaceId}/page-templates`,

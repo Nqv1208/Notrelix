@@ -14,12 +14,20 @@ namespace Notrelix.Application.Features.Collaboration.Preferences.Commands.Updat
 /// <see cref="ExpectedVersion"/> is the <c>version</c> of the last read (0 when none was saved). The matrix
 /// has no row before its first change, which the pipeline's tracked-aggregate version binding cannot
 /// express, so the handler compares the version itself and the aggregate's concurrency token closes the
-/// race at the database (the same shape as account preferences).
+/// race at the database (the same shape as account preferences). <see cref="QuietHours"/>, when given, replaces the daily quiet hours
+/// in the same change.
 /// </summary>
 public record UpdateNotificationPreferencesCommand(
     long ExpectedVersion,
-    IReadOnlyList<NotificationPreferenceRowChange> Rows)
+    IReadOnlyList<NotificationPreferenceRowChange> Rows,
+    NotificationQuietHoursChange? QuietHours = null)
     : ICommand<Result<NotificationPreferencesDto>>, IWriteRequest, IAuthenticatedRequest, IGlobalRequest;
+
+/// <summary>The daily quiet hours a save sets: times in the caller's profile time zone, days <c>weekdays</c> or <c>every-day</c>.</summary>
+public sealed record NotificationQuietHoursChange(bool Enabled, TimeOnly From, TimeOnly To, string Days)
+{
+    internal NotificationQuietHours ToDomain() => new(Enabled, From, To, Days);
+}
 
 public sealed class UpdateNotificationPreferencesCommandValidator : AbstractValidator<UpdateNotificationPreferencesCommand>
 {
@@ -32,8 +40,8 @@ public sealed class UpdateNotificationPreferencesCommandValidator : AbstractVali
             .WithMessage("ExpectedVersion must be the version from the last read (0 when nothing was saved).");
         RuleFor(x => x.Rows)
             .NotNull()
-            .Must(rows => rows is { Count: > 0 and <= MaxRows })
-            .WithMessage($"Provide between 1 and {MaxRows} rows.");
+            .Must((command, rows) => rows is { Count: <= MaxRows } && (rows.Count > 0 || command.QuietHours is not null))
+            .WithMessage($"Provide between 1 and {MaxRows} rows, or quiet hours.");
         RuleForEach(x => x.Rows).ChildRules(row =>
             row.RuleFor(r => r.Type).NotEmpty().MaximumLength(64));
     }
@@ -72,13 +80,13 @@ public class UpdateNotificationPreferencesCommandHandler : IRequestHandler<Updat
 
         if (set is null)
         {
-            set = NotificationPreferenceSet.Create(userId, changes, now);
+            set = NotificationPreferenceSet.Create(userId, changes, now, request.QuietHours?.ToDomain());
             if (set is not null)
                 _context.NotificationPreferenceSets.Add(set);
         }
         else
         {
-            set.Apply(changes, now);
+            set.Apply(changes, now, request.QuietHours?.ToDomain());
         }
 
         return Result<NotificationPreferencesDto>.Success(NotificationPreferencesDto.From(set));

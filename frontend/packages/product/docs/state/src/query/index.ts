@@ -9,6 +9,11 @@ export { createUseDeletePageAttachment } from "./hooks/use-delete-page-attachmen
 export { useRememberPageAttachment } from "./hooks/use-remember-page-attachment";
 export { createUseAttachmentContent } from "./hooks/use-attachment-content";
 export { createUsePageComments } from "./hooks/use-page-comments";
+export {
+  createUsePageCommentReadState,
+  newestPageComment,
+  type PageCommentReadState,
+} from "./hooks/use-page-comment-read-state";
 export { createUsePageHistory } from "./hooks/use-page-history";
 export { createUsePageActivity } from "./hooks/use-page-activity";
 export { createUsePageBacklinks } from "./hooks/use-page-backlinks";
@@ -49,6 +54,12 @@ export { createUseReorderBlocks } from "./hooks/use-reorder-blocks";
 export { createUseCreateComment } from "./hooks/use-create-comment";
 export { createUseDeleteComment } from "./hooks/use-delete-comment";
 export { createUseResolveComment } from "./hooks/use-resolve-comment";
+export {
+  applyReaction,
+  createUseReactToComment,
+  type ReactToCommentInput,
+} from "./hooks/use-react-to-comment";
+export { createUsePageFollowing } from "./hooks/use-page-following";
 export { createUseReopenComment } from "./hooks/use-reopen-comment";
 export { createUseToggleFavorite } from "./hooks/use-toggle-favorite";
 export { createUseDocEditor } from "./hooks/use-doc-editor";

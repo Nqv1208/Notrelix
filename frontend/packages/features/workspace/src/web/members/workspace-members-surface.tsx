@@ -79,6 +79,17 @@ import {
   type JobTitleOutcome,
 } from "./edit-job-title-dialog";
 import type { WorkspaceMembersCopy } from "./workspace-members.copy";
+import { CustomRoleBulkDialog } from "./member-custom-role-bulk";
+import { MemberRoleProfile } from "./member-role-profile";
+import {
+  CUSTOM_VALUE_PREFIX,
+  CustomRoleChangeDialog,
+  CustomRoleOptions,
+  customRoleValue,
+  type CustomRoleChoice,
+  type CustomRoleRequest,
+  type MemberCustomRoles,
+} from "./member-custom-role";
 
 /** A Team or Space the inviter may put an invited person into. */
 export interface InvitationEntryTarget {
@@ -154,6 +165,10 @@ export interface WorkspaceMembersSurfaceProps {
   readonly onRevoke: (invitation: WorkspaceInvitation) => void;
   readonly onRetryMembers: () => void;
   readonly onRetryInvitations: () => void;
+  /** Custom roles the role menu offers and the ones members hold; absent shows built-in roles only. */
+  readonly customRoles?: MemberCustomRoles | null;
+  /** Opens the access check for this member; absent for whoever cannot run it. */
+  readonly onExplain?: ((member: WorkspaceMember) => void) | null;
 }
 
 type Confirmation =
@@ -221,6 +236,46 @@ function RowsSkeleton({ label, rows = 5 }: { label: string; rows?: number }) {
   );
 }
 
+/**
+ * Routes a choice from a member's role menu: a custom role, or leaving one, confirms with gains and losses;
+ * a built-in role that gives fewer permissions confirms first; raising one applies at once.
+ */
+function chooseRole(
+  value: string,
+  {
+    member,
+    held,
+    customRoles,
+    onCustomRole,
+    onConfirm,
+    onChangeRole,
+  }: {
+    member: WorkspaceMember;
+    held: CustomRoleChoice | null;
+    customRoles: MemberCustomRoles | null;
+    onCustomRole: (request: CustomRoleRequest) => void;
+    onConfirm: (confirmation: Confirmation) => void;
+    onChangeRole: WorkspaceMembersSurfaceProps["onChangeRole"];
+  },
+) {
+  if (value.startsWith(CUSTOM_VALUE_PREFIX)) {
+    const id = value.slice(CUSTOM_VALUE_PREFIX.length);
+    const role = customRoles?.choices.find((c) => c.id === id);
+    if (role && role.id !== held?.id)
+      onCustomRole({ member, target: { kind: "custom", role }, from: held });
+    return;
+  }
+  const role = value as WorkspaceRole;
+  if (held) {
+    onCustomRole({ member, target: { kind: "builtin", role }, from: held });
+    return;
+  }
+  if (role === member.role) return;
+  if (ROLE_RANK[role] < ROLE_RANK[member.role])
+    onConfirm({ type: "demote", member, role });
+  else onChangeRole(member, role);
+}
+
 // The row menu is not modal: a modal menu hides the page with aria-hidden while the row's own controls stay
 // focusable, which axe reports as aria-hidden-focus.
 function MemberRow({
@@ -234,6 +289,10 @@ function MemberRow({
   onActivate,
   onEditJobTitle,
   onConfirm,
+  customRoles,
+  onCustomRole,
+  onOpenProfile,
+  onExplain,
 }: {
   member: WorkspaceMember;
   copy: WorkspaceMembersCopy;
@@ -246,8 +305,15 @@ function MemberRow({
   /** Set only when the viewer may edit job titles (Owner and Admin). */
   onEditJobTitle: ((member: WorkspaceMember) => void) | null;
   onConfirm: (confirmation: Confirmation) => void;
+  customRoles: MemberCustomRoles | null;
+  onCustomRole: (request: CustomRoleRequest) => void;
+  /** Opens the member's roles; null while custom roles are not shown. */
+  onOpenProfile: ((member: WorkspaceMember) => void) | null;
+  onExplain: ((member: WorkspaceMember) => void) | null;
 }) {
   const caps = memberCapabilities(member, viewer, ownerCount);
+  const held = customRoles?.held.get(member.userId) ?? null;
+  const canGiveCustom = customRoles !== null && caps.assignableRoles.length > 0;
   const isSelf = viewer.userId !== null && viewer.userId === member.userId;
   const reasonId = React.useId();
   const blockedReason =
@@ -257,8 +323,15 @@ function MemberRow({
   // A job title is a profile fact, not a role change: it does not follow the actor-versus-target guard.
   // Everyone else's title is edited here; your own title has its own profile page.
   const canEditTitle = onEditJobTitle !== null && !isSelf;
+  const canTakeOffCustom = held !== null && canGiveCustom;
   const hasActions =
-    caps.canRemove || caps.canSuspend || caps.canActivate || canEditTitle;
+    caps.canRemove ||
+    caps.canSuspend ||
+    caps.canActivate ||
+    canEditTitle ||
+    canTakeOffCustom ||
+    onOpenProfile !== null ||
+    onExplain !== null;
 
   return (
     <>
@@ -314,15 +387,18 @@ function MemberRow({
         >
           {caps.assignableRoles.length > 0 ? (
             <Select
-              value={member.role}
+              value={held ? customRoleValue(held.id) : member.role}
               disabled={pending}
-              onValueChange={(value) => {
-                const role = value as WorkspaceRole;
-                if (role === member.role) return;
-                if (ROLE_RANK[role] < ROLE_RANK[member.role])
-                  onConfirm({ type: "demote", member, role });
-                else onChangeRole(member, role);
-              }}
+              onValueChange={(value) =>
+                chooseRole(value, {
+                  member,
+                  held,
+                  customRoles,
+                  onCustomRole,
+                  onConfirm,
+                  onChangeRole,
+                })
+              }
             >
               <SelectTrigger
                 size="sm"
@@ -344,6 +420,9 @@ function MemberRow({
                     {copy.roles[role]}
                   </SelectItem>
                 ))}
+                {canGiveCustom && customRoles ? (
+                  <CustomRoleOptions copy={copy} roles={customRoles} />
+                ) : null}
               </SelectContent>
             </Select>
           ) : (
@@ -351,9 +430,16 @@ function MemberRow({
               className="text-body text-foreground"
               aria-describedby={blockedReason ? reasonId : undefined}
             >
-              {copy.roles[member.role]}
+              {held ? held.name : copy.roles[member.role]}
             </span>
           )}
+          {held ? (
+            <span className="block text-metadata text-muted-foreground">
+              {formatCopy(copy.customRoles.heldBase, {
+                base: copy.roles[held.base],
+              })}
+            </span>
+          ) : null}
         </td>
         <td
           role="cell"
@@ -412,10 +498,33 @@ function MemberRow({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
+                {onOpenProfile ? (
+                  <DropdownMenuItem onSelect={() => onOpenProfile(member)}>
+                    {copy.customRoles.profile.open}
+                  </DropdownMenuItem>
+                ) : null}
+                {onExplain ? (
+                  <DropdownMenuItem onSelect={() => onExplain(member)}>
+                    {copy.customRoles.access.why}
+                  </DropdownMenuItem>
+                ) : null}
                 {canEditTitle ? (
                   <DropdownMenuItem onSelect={() => onEditJobTitle?.(member)}>
                     <Pencil aria-hidden="true" />
                     {copy.actions.editJobTitle}
+                  </DropdownMenuItem>
+                ) : null}
+                {canTakeOffCustom ? (
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      onCustomRole({
+                        member,
+                        target: { kind: "builtin", role: member.role },
+                        from: held,
+                      })
+                    }
+                  >
+                    {copy.customRoles.removeAction}
                   </DropdownMenuItem>
                 ) : null}
                 {caps.canActivate ? (
@@ -963,6 +1072,10 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
   const [confirmation, setConfirmation] = React.useState<Confirmation | null>(
     null,
   );
+  const [bulkOpen, setBulkOpen] = React.useState(false);
+  const [profileFor, setProfileFor] = React.useState<string | null>(null);
+  const [customRequest, setCustomRequest] =
+    React.useState<CustomRoleRequest | null>(null);
   const filterId = React.useId();
   const admin = isWorkspaceAdmin(viewer.role);
   const workspace = workspaceName ?? "";
@@ -1146,6 +1259,14 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
                           : null
                       }
                       onConfirm={setConfirmation}
+                      customRoles={props.customRoles ?? null}
+                      onCustomRole={setCustomRequest}
+                      onOpenProfile={
+                        props.customRoles
+                          ? (target) => setProfileFor(target.userId)
+                          : null
+                      }
+                      onExplain={props.onExplain ?? null}
                     />
                   ))}
                 </tbody>
@@ -1164,31 +1285,6 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
 
   const invitationsPanel = invitations ? (
     <div className="flex flex-col gap-6">
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          className="max-md:h-touch"
-          onClick={() => setInviteOpen(true)}
-        >
-          <Mail aria-hidden="true" />
-          {copy.invitations.invitePeople}
-        </Button>
-      </div>
-      <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-          <InviteForm
-            copy={copy}
-            inviting={props.inviting}
-            inviteError={props.inviteError}
-            inviteResetKey={props.inviteResetKey}
-            onInvite={props.onInvite}
-            onInviteMany={props.onInviteMany}
-            entryOptions={props.entryOptions}
-            entryRefusals={props.entryRefusals}
-            onCancel={() => setInviteOpen(false)}
-          />
-        </DialogContent>
-      </Dialog>
       <section
         aria-labelledby="pending-invitations"
         className="flex flex-col gap-3"
@@ -1410,16 +1506,31 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
               : copy.descriptionLoading}
           </p>
         </div>
-        {invitations && activeTab === "members" ? (
-          <Button
-            size="sm"
-            onClick={() => onTabChange("invitations")}
-            className="hover:bg-primary/90 max-md:h-touch"
-          >
-            <UserPlus aria-hidden="true" />
-            {copy.invite}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {props.customRoles &&
+          !props.customRoles.frozen &&
+          props.customRoles.choices.length > 0 &&
+          members.status === "ready" ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setBulkOpen(true)}
+              className="max-md:h-touch"
+            >
+              {copy.customRoles.bulk.open}
+            </Button>
+          ) : null}
+          {invitations ? (
+            <Button
+              size="sm"
+              onClick={() => setInviteOpen(true)}
+              className="hover:bg-primary/90 max-md:h-touch"
+            >
+              <UserPlus aria-hidden="true" />
+              {copy.invite}
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       {invitations ? (
@@ -1464,11 +1575,86 @@ export function WorkspaceMembersSurface(props: WorkspaceMembersSurfaceProps) {
         membersPanel
       )}
 
+      {invitations ? (
+        // One invite dialog for both tabs: the header button opens it from either one.
+        <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+          <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+            <InviteForm
+              copy={copy}
+              inviting={props.inviting}
+              inviteError={props.inviteError}
+              inviteResetKey={props.inviteResetKey}
+              onInvite={props.onInvite}
+              onInviteMany={props.onInviteMany}
+              entryOptions={props.entryOptions}
+              entryRefusals={props.entryRefusals}
+              onCancel={() => setInviteOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
+      ) : null}
+
       <InviteResultsDialog
         copy={copy}
         results={props.inviteResults ?? null}
         onClose={props.onDismissInviteResults ?? (() => undefined)}
       />
+
+      {props.customRoles ? (
+        <MemberRoleProfile
+          copy={copy}
+          member={memberList.find((m) => m.userId === profileFor) ?? null}
+          roles={props.customRoles}
+          workspaceName={workspace}
+          assignableRoles={(() => {
+            const target = memberList.find((m) => m.userId === profileFor);
+            return target
+              ? memberCapabilities(target, viewer, ownerCount).assignableRoles
+              : [];
+          })()}
+          onChoose={(target, value) =>
+            chooseRole(value, {
+              member: target,
+              held: props.customRoles?.held.get(target.userId) ?? null,
+              customRoles: props.customRoles ?? null,
+              onCustomRole: setCustomRequest,
+              onConfirm: setConfirmation,
+              onChangeRole: props.onChangeRole,
+            })
+          }
+          onTakeOff={(target) =>
+            setCustomRequest({
+              member: target,
+              target: { kind: "builtin", role: target.role },
+              from: props.customRoles?.held.get(target.userId) ?? null,
+            })
+          }
+          onClose={() => setProfileFor(null)}
+        />
+      ) : null}
+
+      {props.customRoles && bulkOpen ? (
+        <CustomRoleBulkDialog
+          copy={copy}
+          roles={props.customRoles}
+          members={memberList}
+          workspaceName={workspace}
+          onClose={() => setBulkOpen(false)}
+        />
+      ) : null}
+
+      {props.customRoles ? (
+        <CustomRoleChangeDialog
+          copy={copy}
+          roles={props.customRoles}
+          request={customRequest}
+          workspaceName={workspace}
+          managers={memberList
+            .filter((m) => m.role === "owner")
+            .map((m) => m.name)}
+          onClose={() => setCustomRequest(null)}
+        />
+      ) : null}
 
       {props.onSaveJobTitle ? (
         <EditJobTitleDialog

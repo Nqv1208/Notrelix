@@ -43,8 +43,27 @@ export interface SessionExpiredEvent {
   readonly error: AppError;
 }
 
+/**
+ * How a native client carries its session: an access token in memory sent as `Authorization: Bearer`, a refresh
+ * token it keeps itself, no cookie and no CSRF token. The client owns the single-flight; the executor owns the call.
+ */
+export interface BearerTransport {
+  /** The access token held in memory; null before sign-in or after sign-out. */
+  getAccessToken(): string | null;
+  /**
+   * Rotates the session once and stores the new tokens. Rejects with an `auth` AppError when the server refuses the
+   * refresh token (the session is over) and with anything else when it could not be asked (the session stays).
+   */
+  refresh(): Promise<void>;
+  /** Fixed headers of the native client (`X-Notrelix-Client: mobile`, the device name). */
+  headers?: Readonly<Record<string, string>>;
+}
+
 export interface NotrelixClientConfig {
   baseUrl: string;
+  /** `cookie` (the default, the browser: httpOnly cookies plus CSRF) or `bearer` (a native app; needs `bearer`). */
+  transport?: "cookie" | "bearer";
+  bearer?: BearerTransport;
   fetchImpl?: typeof fetch;
   createCorrelationId?: () => string;
   clock?: { now(): Date };
@@ -98,6 +117,10 @@ export function createNotrelixClient(config: NotrelixClientConfig) {
   const clock = config.clock ?? { now: () => new Date() };
   const onSessionExpired = config.onSessionExpired;
   const onAccountSuspended = config.onAccountSuspended;
+  const bearer = config.transport === "bearer" ? config.bearer : undefined;
+  if (config.transport === "bearer" && !bearer) {
+    throw new Error("The bearer transport needs a `bearer` token source.");
+  }
 
   // Instance-scoped CSRF transport (ADR-005): memory-only token, single-flight
   // bootstrap shared by every unsafe request of this client instance.
@@ -108,12 +131,22 @@ export function createNotrelixClient(config: NotrelixClientConfig) {
     createCorrelationId,
   });
 
+  /** The credentials of a native client: its fixed headers and the current access token. */
+  function bearerHeaders(): Record<string, string> {
+    const token = bearer?.getAccessToken();
+    return {
+      ...bearer?.headers,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  }
+
   /**
    * Shared CSRF-aware low-level request primitive.
    *
    * Every browser request path — ordinary API calls AND the single-flight
    * auth refresh — goes through this primitive so no path can bypass the
-   * canonical CSRF transport (ADR-005 / IAREQ129).
+   * canonical CSRF transport (ADR-005 / IAREQ129). A bearer client sends its
+   * token instead and neither cookies nor CSRF.
    */
   async function csrfAwareFetch(
     url: string,
@@ -127,6 +160,14 @@ export function createNotrelixClient(config: NotrelixClientConfig) {
     };
 
     const method = (init.method ?? "GET").toUpperCase();
+
+    if (bearer) {
+      return fetchImpl(url, {
+        credentials: "omit",
+        ...init,
+        headers: { ...headers, ...bearerHeaders() },
+      });
+    }
 
     if (UNSAFE_METHODS.has(method)) {
       // Bootstrap is single-flight and memory-cached; safe GETs never trigger it.
@@ -156,6 +197,26 @@ export function createNotrelixClient(config: NotrelixClientConfig) {
     if (!refreshPromise) {
       refreshPromise = (async () => {
         const correlationId = createCorrelationId();
+        if (bearer) {
+          try {
+            await bearer.refresh();
+          } catch (error) {
+            if (
+              error instanceof AppError &&
+              error.kind === "auth" &&
+              onSessionExpired
+            ) {
+              onSessionExpired({
+                eventId: createCorrelationId(),
+                occurredAt: clock.now().toISOString(),
+                reason: "refresh-rejected",
+                error,
+              });
+            }
+            throw error;
+          }
+          return;
+        }
         let refreshResponse: Response;
         try {
           refreshResponse = await csrfAwareFetch(
@@ -322,7 +383,11 @@ export function createNotrelixClient(config: NotrelixClientConfig) {
     // Bounded CSRF stale-token recovery (ADR-005 policy):
     // clear memory token → re-bootstrap once → retry the original unsafe
     // request exactly once. The retry flag guarantees no loop.
-    if (isCsrfRejection(response.status, data) && retryAfterCsrfRecovery) {
+    if (
+      !bearer &&
+      isCsrfRejection(response.status, data) &&
+      retryAfterCsrfRecovery
+    ) {
       csrf.clearToken();
       await csrf.ensureCsrfToken();
 
@@ -387,13 +452,14 @@ export function createNotrelixClient(config: NotrelixClientConfig) {
     retryAfterCsrfRecovery = true,
   ): Promise<TResponse> {
     const correlationId = options.correlationId || createCorrelationId();
-    const token = await csrf.ensureCsrfToken();
     const headers: Record<string, string> = {
       "X-Correlation-ID": correlationId,
       ...(options.idempotencyKey
         ? { "Idempotency-Key": options.idempotencyKey }
         : {}),
-      [CSRF_HEADER]: token,
+      ...(bearer
+        ? bearerHeaders()
+        : { [CSRF_HEADER]: await csrf.ensureCsrfToken() }),
     };
 
     let raw;
@@ -431,7 +497,11 @@ export function createNotrelixClient(config: NotrelixClientConfig) {
 
     const data = parseProblem(raw.bodyText);
 
-    if (isCsrfRejection(raw.status, data) && retryAfterCsrfRecovery) {
+    if (
+      !bearer &&
+      isCsrfRejection(raw.status, data) &&
+      retryAfterCsrfRecovery
+    ) {
       csrf.clearToken();
       await csrf.ensureCsrfToken();
       return apiUpload<TResponse>(url, form, options, retryAfterRefresh, false);

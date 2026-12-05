@@ -9,7 +9,10 @@ import {
   defaultConfig,
   mockIds,
 } from "@notrelix/dev-mock-backend";
-import { createChatHooks, flattenPages } from "../web/query/create-chat-hooks";
+import {
+  createChatHooks,
+  flattenPages,
+} from "../state/query/create-chat-hooks";
 import { chatQueryKeys } from "../query/keys";
 import type { ChatMessage } from "../core/types/chat";
 

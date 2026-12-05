@@ -1,5 +1,6 @@
 using global::Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Abstractions;
+using Notrelix.Application.Features.Collaboration.RateLimits;
 
 namespace Notrelix.Application.Features.Collaboration.Reactions.Commands.AddReaction;
 
@@ -27,15 +28,18 @@ public class AddReactionCommandHandler : IRequestHandler<AddReactionCommand, Res
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IReactionWriteLock _reactionLock;
     private readonly IBoardRealtimeNotifier? _realtime;
+    private readonly ICollaborationRateLimiter? _rateLimits;
 
     public AddReactionCommandHandler(
         ICollaborationDbContext context,
         ICurrentRequestContext requestContext,
         IDateTimeProvider dateTimeProvider,
         IReactionWriteLock reactionLock,
-        IBoardRealtimeNotifier? realtime = null)
+        IBoardRealtimeNotifier? realtime = null,
+        ICollaborationRateLimiter? rateLimits = null)
     {
         _realtime = realtime;
+        _rateLimits = rateLimits;
         _context = context;
         _requestContext = requestContext;
         _dateTimeProvider = dateTimeProvider;
@@ -44,6 +48,9 @@ public class AddReactionCommandHandler : IRequestHandler<AddReactionCommand, Res
 
     public async Task<Result> Handle(AddReactionCommand request, CancellationToken ct)
     {
+        // 60 reactions a minute for one person in one Workspace (UC-COL-H05).
+        if (_rateLimits is not null)
+            await _rateLimits.RequireAsync(CollaborationRateLimitPolicy.React, _requestContext.RequireWorkspaceId(), _requestContext.UserId, ct);
         var response = await HandleCore(request, ct);
         if (_realtime is not null) await _realtime.NotifyAsync(request, response, ct);
         return response;
@@ -56,19 +63,9 @@ public class AddReactionCommandHandler : IRequestHandler<AddReactionCommand, Res
         var userId = _requestContext.UserId;
 
         var comment = await ReactionCommentLookup.RequireOnItemAsync(_context, request.BoardItemId, request.CommentId, ct);
-        var target = ResourceRef.Create(ResourceKind.Create(ReactionCommentLookup.CommentKind), comment.Id, workspaceId);
-        var emoji = Emoji.Create(request.Emoji);
-
-        // Concurrent adds of the same reaction serialize on this lock; the check below then sees the committed row,
-        // so a racing duplicate is the same no-op as a repeat click (UC-COL-A09).
-        await _reactionLock.AcquireAsync(comment.Id, userId, emoji.Code, ct);
-
-        // Adding a reaction the person already holds is a semantic no-op.
-        var exists = await _context.Reactions.AsNoTracking()
-            .AnyAsync(r => r.Target.Kind == target.Kind && r.Target.ResourceId == comment.Id && r.UserId == userId && r.Emoji.Code == emoji.Code, ct);
-        if (exists) return Result.Success();
-
-        _context.Reactions.Add(Reaction.Create(accountId, workspaceId, target, userId, emoji, _dateTimeProvider.UtcNow));
+        // Concurrent adds serialize on the lock, so a racing duplicate is the same no-op as a repeat click (UC-COL-A09).
+        await ReactionCommentLookup.AddAsync(
+            _context, _reactionLock, accountId, workspaceId, userId, comment, request.Emoji, _dateTimeProvider.UtcNow, ct);
         return Result.Success();
     }
 }

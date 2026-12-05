@@ -19,7 +19,7 @@ import {
 import { ChatComposer } from "../web/components/chat-composer";
 import { ReactionPicker } from "../web/components/chat-reactions";
 import { resetRecentEmoji } from "../web/components/chat-emoji-recent";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import { en, vi as viCopy } from "../web/components/chat.copy";
 
 afterEach(() => resetRecentEmoji());

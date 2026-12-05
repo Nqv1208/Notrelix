@@ -25,6 +25,56 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.GetCurrentAccountQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.GetCurrentAccountQueryHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.ListAccountAuditQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.ListAccountAuditQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Accounts.Security.Commands.SetAccountMfaPolicy.SetAccountMfaPolicyCommand",
     "kind": "Command",
     "principalMarkers": [
@@ -3215,7 +3265,7 @@
     "requiresVerifiedEmail": false,
     "requiresSubscription": false,
     "requiresFeature": false,
-    "expectedVersion": false,
+    "expectedVersion": true,
     "idempotent": false,
     "realtime": false,
     "authorizedCache": false,
@@ -3240,7 +3290,7 @@
     "requiresVerifiedEmail": false,
     "requiresSubscription": false,
     "requiresFeature": false,
-    "expectedVersion": false,
+    "expectedVersion": true,
     "idempotent": false,
     "realtime": false,
     "authorizedCache": false,
@@ -3575,6 +3625,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Collaboration.Reactions.Commands.AddPageCommentReaction.AddPageCommentReactionCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Collaboration.Reactions.Commands.AddPageCommentReaction.AddPageCommentReactionCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Collaboration.Reactions.Commands.AddReaction.AddReactionCommand",
     "kind": "Command",
     "principalMarkers": [
@@ -3597,6 +3672,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Collaboration.Reactions.Commands.AddReaction.AddReactionCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Collaboration.Reactions.Commands.RemovePageCommentReaction.RemovePageCommentReactionCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Collaboration.Reactions.Commands.RemovePageCommentReaction.RemovePageCommentReactionCommandHandler"
     ]
   },
   {
@@ -3625,6 +3725,56 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Collaboration.ReadStates.Commands.MarkCommentsRead.MarkCommentsReadCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": true,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Collaboration.ReadStates.Commands.MarkCommentsRead.MarkCommentsReadCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Collaboration.ReadStates.Queries.GetCommentReadState.GetCommentReadStateQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Collaboration.ReadStates.Queries.GetCommentReadState.GetCommentReadStateQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowBoardItem.FollowBoardItemCommand",
     "kind": "Command",
     "principalMarkers": [
@@ -3647,6 +3797,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowBoardItem.FollowBoardItemCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowPage.FollowPageCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": true,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowPage.FollowPageCommandHandler"
     ]
   },
   {
@@ -3675,6 +3850,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Collaboration.Watchers.Commands.UnfollowPage.UnfollowPageCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": true,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Collaboration.Watchers.Commands.UnfollowPage.UnfollowPageCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing.GetBoardItemFollowingQuery",
     "kind": "Query",
     "principalMarkers": [
@@ -3697,6 +3897,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing.GetBoardItemFollowingQueryHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Collaboration.Watchers.Queries.GetPageFollowing.GetPageFollowingQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Collaboration.Watchers.Queries.GetPageFollowing.GetPageFollowingQueryHandler"
     ]
   },
   {
@@ -4097,6 +4322,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Documents.Pages.Commands.UpdatePage.UpdatePageCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Documents.Pages.Queries.AuthorizePageRealtimeSubscription.AuthorizePageRealtimeSubscriptionQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Documents.Pages.Queries.AuthorizePageRealtimeSubscription.AuthorizePageRealtimeSubscriptionQueryHandler"
     ]
   },
   {
@@ -4775,6 +5025,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.GetCustomRoleUsageQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Governance.Roles.Queries.GetCustomRoleUsage.GetCustomRoleUsageQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Governance.Roles.Queries.GetMyEffectiveAccess.GetMyEffectiveAccessQuery",
     "kind": "Query",
     "principalMarkers": [
@@ -4822,6 +5097,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Governance.Roles.Queries.GetPermissionCatalog.GetPermissionCatalogQueryHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.ListCustomRoleActivityQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoleActivity.ListCustomRoleActivityQueryHandler"
     ]
   },
   {
@@ -5522,6 +5822,56 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Identity.OAuth.Commands.CompleteOAuthStepUp.CompleteOAuthStepUpCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Identity.OAuth.Commands.ExchangeNativeAuthCode.ExchangeNativeAuthCodeCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAnonymousRequest"
+    ],
+    "scopeMarkers": [
+      "IGlobalRequest"
+    ],
+    "dataMarkers": [
+      "INoDataRequest"
+    ],
+    "requiresPermission": false,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Identity.OAuth.Commands.ExchangeNativeAuthCode.ExchangeNativeAuthCodeCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Identity.OAuth.Commands.StartNativeFlow.StartNativeFlowCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAnonymousRequest"
+    ],
+    "scopeMarkers": [
+      "IGlobalRequest"
+    ],
+    "dataMarkers": [
+      "INoDataRequest"
+    ],
+    "requiresPermission": false,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Identity.OAuth.Commands.StartNativeFlow.StartNativeFlowCommandHandler"
     ]
   },
   {
@@ -11387,7 +11737,7 @@
       "IWriteRequest"
     ],
     "requiresPermission": false,
-    "requiresVerifiedEmail": true,
+    "requiresVerifiedEmail": false,
     "requiresSubscription": false,
     "requiresFeature": false,
     "expectedVersion": false,

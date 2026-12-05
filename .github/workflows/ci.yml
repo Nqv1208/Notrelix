@@ -113,9 +113,9 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      # typecheck alone is ~2 min, so it gets its own runner.
+      # typecheck alone is ~2 min, so it gets its own runner; the mobile suite and its two Metro bundles get another.
       matrix:
-        check: [typecheck, rest]
+        check: [typecheck, mobile, rest]
     defaults:
       run:
         working-directory: frontend
@@ -124,6 +124,15 @@ jobs:
       - uses: ./.github/actions/setup-frontend
       - if: matrix.check == 'typecheck'
         run: pnpm typecheck
+      # Mobile: tests, native typecheck (app/** and src/**), then a Metro bundle per platform; each reports even when another fails.
+      - if: ${{ !cancelled() && matrix.check == 'mobile' }}
+        run: pnpm test:mobile:guarded
+      - if: ${{ !cancelled() && matrix.check == 'mobile' }}
+        run: pnpm --filter @notrelix/app-mobile typecheck
+      - if: ${{ !cancelled() && matrix.check == 'mobile' }}
+        run: pnpm --filter @notrelix/app-mobile exec expo export --platform ios --output-dir "$RUNNER_TEMP/export-ios"
+      - if: ${{ !cancelled() && matrix.check == 'mobile' }}
+        run: pnpm --filter @notrelix/app-mobile exec expo export --platform android --output-dir "$RUNNER_TEMP/export-android"
       # Every light check runs and reports even when an earlier one fails.
       - if: ${{ !cancelled() && matrix.check == 'rest' }}
         run: pnpm format:check
@@ -260,7 +269,7 @@ jobs:
             filter: FullyQualifiedName!~Notrelix.Integration.Tests.Workspaces.&FullyQualifiedName!~Notrelix.Integration.Tests.Auth.&FullyQualifiedName!~Notrelix.Integration.Tests.WorkManagement.&FullyQualifiedName!~Notrelix.Integration.Tests.Rls.
     services:
       redis:
-        image: redis@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+        image: redis@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s --health-timeout 5s --health-retries 5

@@ -74,7 +74,6 @@ public class DomainEventCompletenessTests
     [InlineData("Checklist")]
     [InlineData("ApprovalRequest")]
     [InlineData("Form")]
-    [InlineData("ResourceLink")]
     [InlineData("Comment")]
     [InlineData("Reaction")]
     [InlineData("IntegrationConnection")]
@@ -131,7 +130,6 @@ public class DomainEventCompletenessTests
         "Form" => "WorkManagement.Forms",
         "Comment" => "Collaboration.Comments",
         "Reaction" => "Collaboration.Reactions",
-        "ResourceLink" => "Documents.ResourceLinks",
         "ShareLink" => "Governance.ShareLinks",
         "CustomRole" => "Governance.Roles",
         "PermissionRule" => "Governance.Permissions",

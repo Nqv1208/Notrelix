@@ -10,8 +10,9 @@ type CommandSearchResponse =
 /**
  * What a typed word finds beyond the lists the shell already holds
  * (`Workspaces.Search.CommandSearch`): Items the member can read whether or not
- * they are assigned (by name, key or a sub-item), Docs by their title, and
- * Boards by name or by how many Items match. The server decides what the
+ * they are assigned (by name, key or a sub-item), Docs by their title or
+ * text, Boards by name or by how many Items match, and comments on what the
+ * member can read. The server decides what the
  * member may see; rows without an id are dropped.
  */
 export interface CommandSearchDto {
@@ -46,6 +47,22 @@ export interface CommandSearchDto {
     readonly name: string;
     readonly spaceId: string | null;
     readonly matchedItems: number;
+  }[];
+  readonly comments: readonly {
+    readonly id: string;
+    readonly authorName: string | null;
+    readonly snippet: string;
+    readonly createdAt: string;
+    readonly target:
+      | {
+          readonly kind: "item";
+          readonly id: string;
+          readonly key: string | null;
+          readonly title: string;
+          readonly boardId: string;
+        }
+      | { readonly kind: "page"; readonly id: string; readonly title: string };
+    readonly spaceId: string | null;
   }[];
 }
 
@@ -106,6 +123,37 @@ export function toCommandSearch(
           ]
         : [],
     ),
+    comments: (dto?.comments ?? []).flatMap((row) => {
+      if (!row.id || !row.targetId || !row.snippet || !row.createdAt) return [];
+      const target =
+        row.targetKind === "item" && row.boardId
+          ? {
+              kind: "item" as const,
+              id: row.targetId,
+              key: row.targetKey ?? null,
+              title: row.targetTitle ?? "",
+              boardId: row.boardId,
+            }
+          : row.targetKind === "page"
+            ? {
+                kind: "page" as const,
+                id: row.targetId,
+                title: row.targetTitle ?? "",
+              }
+            : null;
+      return target
+        ? [
+            {
+              id: row.id,
+              authorName: row.authorName ?? null,
+              snippet: row.snippet,
+              createdAt: row.createdAt,
+              target,
+              spaceId: row.spaceId ?? null,
+            },
+          ]
+        : [];
+    }),
   };
 }
 

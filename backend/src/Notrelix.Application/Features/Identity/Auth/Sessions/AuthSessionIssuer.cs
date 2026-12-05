@@ -32,7 +32,8 @@ public sealed class AuthSessionIssuer : IAuthSessionIssuer
         var tokenHash = RefreshTokenHash.Create(refreshToken);
 
         var session = UserSession.Create(user.Id, tokenHash, now + SessionLifetimePolicy.IdleLifetime, now,
-            _clientMetadata.IpAddress, _clientMetadata.UserAgent);
+            _clientMetadata.IpAddress, _clientMetadata.UserAgent,
+            _clientMetadata.ClientKind, _clientMetadata.DeviceName);
         _identityContext.Sessions.Add(session);
         _activity.Record(user.Id, SecurityActivityType.SignInSucceeded, now, session.Id);
 
@@ -43,6 +44,7 @@ public sealed class AuthSessionIssuer : IAuthSessionIssuer
             AccessToken = accessToken,
             RefreshToken = refreshToken,
             ExpiresAt = _dateTimeProvider.UtcNow.AddHours(1).UtcDateTime,
+            RefreshTokenExpiresAt = session.ExpiresAt.UtcDateTime,
             User = new UserDto
             {
                 Id = user.Id,

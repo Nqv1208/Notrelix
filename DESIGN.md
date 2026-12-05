@@ -2690,6 +2690,16 @@ The product should remain recognizable even when most of the authenticated surfa
 
 Marketing may carry more brand color.
 
+## 82.1 Email
+
+Every email uses one shell and one set of blocks; a new email must use them and must not carry its own HTML document.
+
+- Shell: `EmailLayout.Wrap` (`backend/src/Notrelix.Application/Common/Email/EmailLayout.cs`). The email sender decorator `BrandedEmailService` wraps each body once; templates return content fragments only.
+- Blocks: `EmailBlocks` (same folder): `Preheader`, `Heading`, `Paragraph`, `Button`, `Code`, `Facts`, `Callout`, `Divider`, `SmallPrint`, `Item`. They are inline-styled tables, encode every value, and link only http(s) URLs.
+- Colours (hex of the tokens in `frontend/packages/ui/tokens/src/css/index.css`): accent `#1666cc` (`--accent-tone-light-solid`), accent ink `#0f56ae`, accent subtle `#e7f0fc`; canvas `#f7f8fa`, card `#ffffff`, line `#e1e5ea`, soft panel `#eff1f4`; text strong `#161a21`, muted `#4f5866`; danger `#c42340` on `#fdecef`, warning `#8a5a00` on `#fff4d6`, success `#0b7133`. The brand gradient (`--brand-gradient`, `#ff1e56` to `#fc744c` to `#1e90ff`) is only the 4px strip at the top of the card.
+- Logo: the PNG of the real mark, `frontend/apps/marketing/public/email/notrelix-mark.png` (rendered from `frontend/packages/ui/web/src/assets/logo.svg`, 123x96, shown 32px tall), served by the gateway at `{AppBaseUrl}/email/notrelix-mark.png`. Email clients do not render SVG.
+- Preview: set `EMAIL_PREVIEW_DIR` and run `EmailPreviewTests` to write every email kind as a finished HTML file.
+
 ---
 
 # 83. Images and illustration

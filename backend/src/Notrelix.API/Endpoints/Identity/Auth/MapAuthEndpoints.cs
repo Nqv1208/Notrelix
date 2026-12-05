@@ -23,6 +23,8 @@ public static class MapAuthEndpoints
         publicGroup.MapCompleteOAuthLogin();
         publicGroup.MapStartSsoSignIn();
         publicGroup.MapCompleteSsoSignIn();
+        publicGroup.MapNativeExchange();
+        publicGroup.MapNativeFlow();
         publicGroup.MapEmailVerification();
         publicGroup.MapCompleteMfaChallenge();
         publicGroup.MapRequiredMfaEnrollment();

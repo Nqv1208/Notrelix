@@ -9,7 +9,7 @@ import { en } from "../web/components/chat.copy";
 import {
   useChatEphemeral,
   useTypingSignal,
-} from "../web/realtime/use-ephemeral";
+} from "../state/realtime/use-ephemeral";
 import type {
   ChatEphemeralEvent,
   ChatEphemeralPort,

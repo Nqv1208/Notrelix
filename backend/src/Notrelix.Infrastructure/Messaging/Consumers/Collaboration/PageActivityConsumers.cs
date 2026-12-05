@@ -1,3 +1,4 @@
+using Notrelix.Application.Events.Collaboration;
 using Notrelix.Application.Events.Documents;
 using Notrelix.Application.Features.Collaboration.Activity;
 
@@ -67,6 +68,58 @@ public sealed class PageRestoredActivityConsumer(ItemActivityRecorder recorder) 
         return PageActivityRows.Record(recorder, m.WorkspaceId, m.PageId, PageActivityTypes.Restored, m.EventId, m.ActorUserId,
             m.OccurredAt, "restored the page", null, null, context.CancellationToken);
     }
+}
+
+[OrderingNotApplicable(PageActivityRows.NotApplicable)]
+public sealed class PageCreatedActivityConsumer(ItemActivityRecorder recorder) : IConsumer<PageCreatedIntegrationEvent>
+{
+    public Task Consume(ConsumeContext<PageCreatedIntegrationEvent> context)
+    {
+        var m = context.Message;
+        return PageActivityRows.Record(recorder, m.WorkspaceId, m.PageId, PageActivityTypes.Created, m.EventId, m.ActorUserId,
+            m.OccurredAt, "created the page", ItemChangeWords.Truncate(m.Title), null, context.CancellationToken);
+    }
+}
+
+/// <summary>UC-COL-D09: a comment on a page is a line of the page's activity; the text stays in the comment.</summary>
+[OrderingNotApplicable(PageActivityRows.NotApplicable)]
+public sealed class PageCommentedActivityConsumer(ItemActivityRecorder recorder) : IConsumer<CommentCreatedIntegrationEvent>
+{
+    public Task Consume(ConsumeContext<CommentCreatedIntegrationEvent> context)
+    {
+        var m = context.Message;
+        if (m.TargetType != PageActivityTypes.ResourceKind) return Task.CompletedTask;
+        return PageActivityRows.Record(recorder, m.WorkspaceId, m.TargetId, PageActivityTypes.Commented, m.EventId, m.AuthorId,
+            m.OccurredAt, m.ParentCommentId is null ? "commented on the page" : "replied to a comment", null, null,
+            context.CancellationToken);
+    }
+}
+
+[OrderingNotApplicable(PageActivityRows.NotApplicable)]
+public sealed class PageCommentResolvedActivityConsumer(ItemActivityRecorder recorder) : IConsumer<CommentResolvedIntegrationEvent>
+{
+    public Task Consume(ConsumeContext<CommentResolvedIntegrationEvent> context)
+    {
+        var m = context.Message;
+        if (m.TargetType != PageActivityTypes.ResourceKind) return Task.CompletedTask;
+        return PageActivityRows.Record(recorder, m.WorkspaceId, m.TargetId, PageActivityTypes.CommentResolved, m.EventId, m.ActorUserId,
+            m.OccurredAt, "resolved a comment", null, null, context.CancellationToken);
+    }
+}
+
+public sealed class PageCreatedActivityConsumerDefinition : ItemActivityConsumerDefinition<PageCreatedActivityConsumer>
+{
+    public PageCreatedActivityConsumerDefinition() : base("notrelix-activity-page-created-v1") { }
+}
+
+public sealed class PageCommentedActivityConsumerDefinition : ItemActivityConsumerDefinition<PageCommentedActivityConsumer>
+{
+    public PageCommentedActivityConsumerDefinition() : base("notrelix-activity-page-commented-v1") { }
+}
+
+public sealed class PageCommentResolvedActivityConsumerDefinition : ItemActivityConsumerDefinition<PageCommentResolvedActivityConsumer>
+{
+    public PageCommentResolvedActivityConsumerDefinition() : base("notrelix-activity-page-comment-resolved-v1") { }
 }
 
 public sealed class PageRenamedActivityConsumerDefinition : ItemActivityConsumerDefinition<PageRenamedActivityConsumer>

@@ -1,5 +1,6 @@
 // Account
 using Notrelix.Domain.Accounts.Accounts;
+using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Accounts.Domains;
 using Notrelix.Domain.Accounts.IdentityProviders;
 using Notrelix.Domain.Accounts.Invitations;
@@ -29,7 +30,6 @@ using Notrelix.Domain.Workspaces.Workspaces;
 // Documents
 using Notrelix.Domain.Documents.Blocks;
 using Notrelix.Domain.Documents.Pages;
-using Notrelix.Domain.Documents.ResourceLinks;
 using Notrelix.Domain.Documents.Templates;
 using Notrelix.Domain.Documents.Versions;
 
@@ -115,6 +115,7 @@ public partial class ApplicationDbContext
     public DbSet<AccountMember> AccountMembers => Set<AccountMember>();
     public DbSet<AccountInvitation> AccountInvitations => Set<AccountInvitation>();
     public DbSet<AccountDomain> AccountDomains => Set<AccountDomain>();
+    public DbSet<AccountAdminChange> AccountAdminChanges => Set<AccountAdminChange>();
     public DbSet<AccountSettingRecord> AccountSettingsEntities => Set<AccountSettingRecord>();
     public DbSet<AccountRegion> AccountRegions => Set<AccountRegion>();
     public DbSet<AccountIdentityProvider> AccountIdentityProviders => Set<AccountIdentityProvider>();
@@ -155,7 +156,6 @@ public partial class ApplicationDbContext
     public DbSet<Page> Pages => Set<Page>();
     public DbSet<Block> Blocks => Set<Block>();
     public DbSet<DocumentVersion> DocumentVersions => Set<DocumentVersion>();
-    public DbSet<ResourceLink> ResourceLinks => Set<ResourceLink>();
     public DbSet<PageTemplate> PageTemplates => Set<PageTemplate>();
 
     // Board / WorkManagement

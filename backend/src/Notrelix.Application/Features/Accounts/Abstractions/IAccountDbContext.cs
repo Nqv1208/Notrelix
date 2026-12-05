@@ -1,5 +1,6 @@
 using Notrelix.Application.Features.Accounts.Abstractions.Records;
 using Notrelix.Domain.Accounts.Accounts;
+using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Accounts.Domains;
 using Notrelix.Domain.Accounts.IdentityProviders;
 using Notrelix.Domain.Accounts.Invitations;
@@ -16,6 +17,7 @@ public interface IAccountDbContext
     DbSet<AccountMember> AccountMembers { get; }
     DbSet<AccountInvitation> AccountInvitations { get; }
     DbSet<AccountDomain> AccountDomains { get; }
+    DbSet<AccountAdminChange> AccountAdminChanges { get; }
     DbSet<AccountSettingRecord> AccountSettingsEntities { get; }
     DbSet<AccountRegion> AccountRegions { get; }
     DbSet<AccountIdentityProvider> AccountIdentityProviders { get; }

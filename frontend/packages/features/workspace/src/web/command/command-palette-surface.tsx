@@ -1,6 +1,7 @@
 import * as React from "react";
 import {
   MessageSquareText,
+  MessageSquare,
   ArrowRight,
   BarChart3,
   ChevronDown,
@@ -60,6 +61,7 @@ import {
 } from "./command-build";
 import type {
   PaletteBoardEntry,
+  PaletteCommentEntry,
   PaletteDocEntry,
   PalettePerson,
   PaletteRecentEntry,
@@ -84,6 +86,8 @@ export interface WorkspaceCommandPaletteSurfaceProps {
   /** Authorized Docs and Boards, already loaded by the host. */
   readonly docs: readonly PaletteDocEntry[];
   readonly boards: readonly PaletteBoardEntry[];
+  /** Comments the server search matched; absent = none. */
+  readonly comments?: readonly PaletteCommentEntry[];
   readonly people: readonly PalettePerson[];
   /** The member's recently opened Boards and Docs, newest first. */
   readonly recents: readonly PaletteRecentEntry[];
@@ -133,6 +137,7 @@ const ICONS: Readonly<Record<PaletteIcon, LucideIcon>> = {
   work: SquareCheckBig,
   doc: File,
   board: BoardGlyph,
+  comment: MessageSquare,
   person: User,
   plus: Plus,
   home: House,
@@ -283,7 +288,14 @@ function RowEnd({
   copy: WorkspaceCommandCopy;
 }) {
   const hint = selected && row.openHint && !row.unavailable;
-  if (!row.status && !row.due && row.keys.length === 0 && !hint) return null;
+  if (
+    !row.status &&
+    !row.due &&
+    !row.endLabel &&
+    row.keys.length === 0 &&
+    !hint
+  )
+    return null;
   return (
     <span
       data-f="end"
@@ -319,12 +331,17 @@ function RowEnd({
           {row.due.label}
         </span>
       ) : null}
+      {row.endLabel ? (
+        <span data-f="when" className="whitespace-nowrap">
+          {row.endLabel}
+        </span>
+      ) : null}
       {hint ? (
         <span
           data-f="hintsel"
           className="font-semibold whitespace-nowrap text-state-selected-foreground"
         >
-          {copy.open}
+          {row.openHintLabel ?? copy.open}
         </span>
       ) : null}
       {row.keys.map((key) => (
@@ -350,6 +367,7 @@ export function WorkspaceCommandPaletteSurface({
   work,
   docs,
   boards,
+  comments,
   people,
   recents,
   appearance,
@@ -414,13 +432,14 @@ export function WorkspaceCommandPaletteSurface({
         copy,
         query: running ? "" : query,
         filter,
-        sources: { work, docs, boards, people, recents },
+        sources: { work, docs, boards, comments, people, recents },
         capabilities,
         workspaceName: workspace.name,
       }),
     [
       boards,
       capabilities,
+      comments,
       copy,
       docs,
       filter,

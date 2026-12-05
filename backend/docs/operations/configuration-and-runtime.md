@@ -276,6 +276,32 @@ overridable per environment. The MFA wrong-code budget per challenge (5) is a co
 | `Interval` | `01:00:00` (1 hour) | Time between sweeps. Range 10 seconds to 1 day. |
 | `BatchSize` | 1000 | Rows deleted per transaction. Range 1 to 10000. |
 
+`Collaboration:Notifications:Retention` (Infrastructure, `NotificationRetentionOptions`, validated on start by
+`NotificationRetentionOptionsValidator`) configures the Inbox sweep (`NotificationRetentionService`, a hosted
+service, UC-COL-F06). The numbers are Lead decision L10. It removes Inbox entries (`notification_recipients`), then
+notifications nobody holds any more (`notification_items`); Activity and Audit are other tables and are untouched:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `true` | When false nothing is deleted. |
+| `ReadRetention` | `180.00:00:00` (180 days) | An entry read or done this long ago is deleted. Minimum 1 day. |
+| `MaxRetention` | `365.00:00:00` (365 days) | Any entry that arrived this long ago is deleted, read or not. At least `ReadRetention`. |
+| `Interval` | `1.00:00:00` (1 day) | Time between sweeps. Range 10 seconds to 1 day. |
+| `BatchSize` | 1000 | Rows deleted per transaction. Range 1 to 10000. |
+
+`Documents:Pages:Purge` (Infrastructure, `DeletedPagePurgeOptions`, validated on start by
+`DeletedPagePurgeOptionsValidator`) configures the Documents trash purge (`DeletedPagePurgeService`, a hosted
+service, UC-DCT-A17, owner decision 3). A page trashed or deleted more than `Window` ago, with no page under it, is
+removed for good with every `docs` row naming it and one `PurgePage` audit fact. It is irreversible, so it is
+**off** by default, like the board purge:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `false` | When false nothing is purged. |
+| `Window` | `30.00:00:00` (30 days) | How long a trashed or deleted page stays recoverable. Minimum 1 day. |
+| `Interval` | `01:00:00` (1 hour) | Time between passes. Range 10 seconds to 1 day. |
+| `BatchSize` | 50 | Pages purged per pass, each in its own transaction. Range 1 to 1000. |
+
 `Governance:AccessChanges:Retention` (Infrastructure, `ResourceAccessChangeRetentionOptions`, validated on
 start by `ResourceAccessChangeRetentionOptionsValidator`) configures the sweep of the Board access-change log
 (`ResourceAccessChangeRetentionService`, a hosted service). Each row carries its own `retention_until` (90 days
@@ -412,6 +438,44 @@ Identity's `IMemberDeliveryAddresses` (a Guest has none). It runs under the syst
 | `CatchUpWindows` | 3 | Completed windows before the latest that a pass also sends when they were missed; one mail per person and window, never twice. Range 0 to 30. |
 | `MaxItems` | 10 | Message lines in one digest; the rest read "and N more". Range 1 to 50. |
 | `BatchSize` | 200 | People looked at per batch. Range 1 to 5000. |
+
+`Collaboration:NotificationEmail` (Infrastructure, `NotificationEmailOptions`, validated on start by `NotificationEmailOptionsValidator`) configures
+the per-notification email `Collaboration.Notifications.Email` (`NotificationEmailService`, a hosted service; UC-COL-D13). Each pass takes the
+notification recipient rows not yet settled (`notification_recipients.email_handled_at IS NULL`, partial index
+`ix_notifications_recipients_email_pending`), oldest first, and settles each one: it queues ONE email on the shared email outbox when the
+person's email cell for the type is on (default on for assigned, mention, approval and invitation), or stamps the row without an email when the
+notification is gone or cancelled, already read, done, archived or dismissed, is a chat notification (chat has its digest), the person has no
+delivery address (a Guest), or it is older than `MaxAge`. The deduplication key `notification-email:{recipient row}` is unique, so a repeated pass
+or a second instance queues one email at most. The email is in the person's locale (vi or en) and links to the item, Doc or board, and to the
+notification settings. It runs under the system context with the RLS worker scope. Rows that existed before this job were stamped by the migration.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `true` | When false nothing is queued or settled. |
+| `Interval` | `00:00:30` | Time between passes; a full batch runs again at once. Range 5 seconds to 1 hour. |
+| `MaxAge` | `1.00:00:00` | A notification older than this is settled without an email. Range 5 minutes to 7 days. |
+| `BatchSize` | `200` | Recipient rows per pass. Range 1 to 5000. |
+
+`Collaboration:NotificationDigest` (Infrastructure, `NotificationDigestOptions`, validated on start by `NotificationDigestOptionsValidator`)
+configures the daily notification digest `Collaboration.Notifications.Digest` (`NotificationDigestService`, a hosted service; UC-COL-D14). Each
+pass takes the latest completed 24-hour UTC window (the same window as the chat digest, so both arrive together) and the `CatchUpWindows`
+before it, finds each person and Workspace with non-chat notifications created in the window and still unread (not read, done, archived,
+dismissed or snoozed), and for each person who turned the `digest` email on (off by default) queues ONE email on the shared email outbox: the
+count, the newest `MaxItems` lines and "and N more", with a button to the Inbox. The key `notification-digest:{workspace}:{user}:{window}` makes
+a repeated pass add nothing; a Guest (no address) gets none. It runs under the system context with the RLS worker scope.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `true` | When false nothing is queued. |
+| `Interval` | `00:15:00` | Time between passes. Range 10 seconds to 6 hours. |
+| `CatchUpWindows` | `1` | Windows before the latest still sent when the job missed one. Range 0 to 7. |
+| `MaxItems` | `10` | Lines listed before "and N more". Range 1 to 50. |
+| `BatchSize` | `200` | People looked at per query. Range 1 to 5000. |
+
+Quiet hours (UC-COL-G13) hold both jobs above for a person who turned them on: a notification email is left unsettled and a digest is
+skipped while the person is inside their window, read in their profile time zone (UTC when unset); the first pass after the window sends
+them. A window over midnight belongs to the day it starts. In-app notifications are never held. A notification email still older than
+`MaxAge` when the window ends is settled without mail, so keep `MaxAge` longer than the longest window (the default 24 hours is).
 
 The chat search (UC-CHT-H07) reads `Search` (`RateLimiting:Chat:Search`, default 30 per minute per person and 300 per minute per Workspace). It has no other options: it reads the live message table, with no index and no worker.
 

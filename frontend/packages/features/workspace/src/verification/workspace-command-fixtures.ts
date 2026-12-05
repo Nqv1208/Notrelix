@@ -4,6 +4,7 @@
  */
 import type {
   PaletteBoardEntry,
+  PaletteCommentEntry,
   PaletteDocEntry,
   PalettePerson,
   PaletteRecentEntry,
@@ -103,6 +104,32 @@ export const commandBoardsFixture: readonly PaletteBoardEntry[] = [
     name: "Đóng sổ tháng 10",
     department: KT,
     matchNote: "có 4 việc khớp “đối chiếu”",
+  },
+];
+
+/** The two comments the comment search shows. */
+export const commandCommentsFixture: readonly PaletteCommentEntry[] = [
+  {
+    id: "comment-kt91",
+    author: "Lý Thu Trang",
+    snippet: "…đối chiếu xong 38/42 nhà cung cấp, còn 4 chờ xác nhận số dư…",
+    whenLabel: "2 giờ trước",
+    target: { kind: "item", key: "KT-91", title: "Công nợ nhà cung cấp" },
+    department: KT,
+    destination: {
+      section: "board",
+      boardId: "board-cong-no",
+      item: "item-kt91",
+    },
+  },
+  {
+    id: "comment-hoa-don",
+    author: "Đỗ Khánh Linh",
+    snippet: "…đối chiếu lại với mẫu phiếu nhập kho mới…",
+    whenLabel: "Hôm qua",
+    target: { kind: "page", title: "Quy trình nhập hoá đơn đầu vào" },
+    department: KT,
+    destination: { section: "doc", docId: "doc-hoa-don" },
   },
 ];
 

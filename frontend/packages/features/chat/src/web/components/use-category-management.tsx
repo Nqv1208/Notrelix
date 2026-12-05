@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { chatFailureOf } from "../../core/api/chat-failure";
 import type { ChatChannel, ChatChannelGroup } from "../../core/types/chat";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import { CategoryNameDialog } from "./chat-group-dialogs";
 import { ConfirmDialog } from "./chat-dialogs";

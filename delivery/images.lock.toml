@@ -2,8 +2,8 @@ schema_version = 5
 
 [images.dotnet-sdk]
 class = "build"
-source = "mcr.microsoft.com/dotnet/sdk:9.0.317"
-ref = "mcr.microsoft.com/dotnet/sdk:9.0.317@sha256:f190d2dd9eef2899c91ac323caa0bd2b39334a5400ba93013e5199da39dad940"
+source = "mcr.microsoft.com/dotnet/sdk:9.0.321"
+ref = "mcr.microsoft.com/dotnet/sdk:9.0.321@sha256:1dfdb27e9c2c345cb598925ccf6b13719ecfebea8467bd4745c23a3c108cdf84"
 stateful = false
 
 [images.dotnet-aspnet]
@@ -15,13 +15,13 @@ stateful = false
 [images.node-build]
 class = "build"
 source = "node:22-alpine"
-ref = "node:22-alpine@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32"
+ref = "node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694"
 stateful = false
 
 [images.nginx-build]
 class = "build"
-source = "nginx:1.30.7-alpine"
-ref = "nginx:1.30.7-alpine@sha256:bef154735288bc38d99fac41ae63730684bcc661503673a04a0f9bc526ba8598"
+source = "nginx:1.30.8-alpine"
+ref = "nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3"
 stateful = false
 
 [images.postgres]
@@ -35,7 +35,7 @@ stateful = true
 [images.redis]
 class = "runtime"
 source = "redis:7-bookworm"
-ref = "redis@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90"
+ref = "redis@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738"
 compose_service = "redis"
 deploy_env_var = "NOTRELIX_REDIS_IMAGE"
 stateful = true
@@ -43,7 +43,7 @@ stateful = true
 [images.rabbitmq]
 class = "runtime"
 source = "rabbitmq:4.3-management"
-ref = "rabbitmq@sha256:bd0c7c94bca9cad4c3eaecd82a8b5afb67e5d529e5eab52ab10a42c1622156e9"
+ref = "rabbitmq@sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc"
 compose_service = "rabbitmq"
 deploy_env_var = "NOTRELIX_RABBITMQ_IMAGE"
 stateful = true
@@ -58,8 +58,8 @@ stateful = false
 
 [images.nginx]
 class = "runtime"
-source = "nginx:1.30.7-alpine-slim"
-ref = "nginx@sha256:8c950211a641ec5b23f265450517001f6bcca533666120ebe36cb4cff3d00a55"
+source = "nginx:1.30.8-alpine-slim"
+ref = "nginx@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900"
 compose_service = "nginx"
 deploy_env_var = "NOTRELIX_NGINX_IMAGE"
 stateful = false

@@ -59,7 +59,7 @@ jobs:
           [[ "$gosu_version" =~ go1\.(2[6-9]|[3-9][0-9])\. ]] || { echo "::error::gosu is not built with Go >= 1.26"; exit 1; }
           contract='{entrypoint:.Config.Entrypoint,cmd:.Config.Cmd,user:.Config.User,workdir:.Config.WorkingDir,ports:.Config.ExposedPorts,volumes:.Config.Volumes,stopsignal:.Config.StopSignal,env:.Config.Env}'
           diff <(docker image inspect "$base" | jq -S ".[0]|$contract") <(docker image inspect "$IMAGE" | jq -S ".[0]|$contract")
-          # Only /usr/local/bin/gosu may differ in regular-file content between base and derived image.
+          # Only gosu and the upgraded Debian packages may differ in regular-file content between base and derived image.
           inventory(){ docker run --rm --entrypoint sh "$1" -c 'find / -xdev -type f -print0 | xargs -0 sha256sum 2>/dev/null' | grep -v -E '  /etc/(hostname|hosts|resolv\.conf)$' | sort -k2; }
           inventory "$base" > base.inventory
           inventory "$IMAGE" > derived.inventory
@@ -67,7 +67,13 @@ jobs:
           # diff exits 1 when the inventories differ, which they must (gosu); only exit 2 is an error.
           changed="$( { diff base.inventory derived.inventory || [[ $? -eq 1 ]]; } | { grep '^[<>]' || true; } | awk '{print $3}' | sort -u)"
           echo "files differing from base: $changed"
-          [[ "$changed" == "/usr/local/bin/gosu" ]] || { echo "::error::derived image differs from base beyond gosu"; exit 1; }
+          # Allowed: gosu, the files of the Debian packages the Dockerfile upgrades, and dpkg/apt bookkeeping.
+          pkgs="$(sed -n 's/.*--only-upgrade \(.*\) \\$/\1/p' infra/postgres/Dockerfile)"
+          [[ -n "$pkgs" ]] || { echo "::error::no --only-upgrade package list in infra/postgres/Dockerfile"; exit 1; }
+          owned="$(docker run --rm --entrypoint sh "$IMAGE" -c "dpkg -L $pkgs | xargs -r realpath -m" | sort -u)"
+          unexpected="$(comm -23 <(printf '%s\n' "$changed") <( { echo /usr/local/bin/gosu; printf '%s\n' "$owned"; } | sort -u) | grep -v -E '^/(var/lib/dpkg|var/lib/apt|var/log|var/cache)/|^/etc/ld\.so\.cache$' || true)"
+          [[ -z "$unexpected" ]] || { echo "::error::derived image differs from base beyond gosu and the upgraded packages:"; echo "$unexpected"; exit 1; }
+          grep -qx /usr/local/bin/gosu <<<"$changed" || { echo "::error::gosu was not replaced"; exit 1; }
       - name: Run Trivy vulnerability scan (no ignore file)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

@@ -11,7 +11,7 @@ import {
 } from "@notrelix/dev-mock-backend";
 import { createChatService } from "../core/api/chat.service";
 import { chatFailureOf } from "../core/api/chat-failure";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 
 const WORKSPACE = mockIds.workspaces.primary;
 

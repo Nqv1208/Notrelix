@@ -13,7 +13,7 @@ import { ChatMessageRow } from "../web/components/chat-message-row";
 import { chatCatalog } from "../web/components/chat.catalog";
 import { ChatWorkspace } from "../web/components/chat-workspace";
 import { en } from "../web/components/chat.copy";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import { TASK_TITLE_MAX, taskDraftFromMessage } from "../core/model/task-draft";
 import type { ChatMessage } from "../core/types/chat";
 

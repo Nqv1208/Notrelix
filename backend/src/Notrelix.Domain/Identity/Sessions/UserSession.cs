@@ -12,6 +12,10 @@ public sealed class UserSession : AggregateRoot
     public SessionStatus Status { get; private set; }
     public string? IpAddress { get; private set; }
     public string? UserAgent { get; private set; }
+    /// <summary>Which kind of client holds the session: <see cref="SessionClientKinds.Web"/>, <see cref="SessionClientKinds.Mobile"/> or <see cref="SessionClientKinds.Desktop"/>.</summary>
+    public string ClientKind { get; private set; } = SessionClientKinds.Web;
+    /// <summary>Name the native app gave its device (already sanitized and capped); null for a web session.</summary>
+    public string? DeviceName { get; private set; }
     public DateTimeOffset ExpiresAt { get; private set; }
     public DateTimeOffset? RevokedAt { get; private set; }
     public DateTimeOffset? ExpiredAt { get; private set; }
@@ -24,7 +28,9 @@ public sealed class UserSession : AggregateRoot
         DateTimeOffset expiresAt,
         DateTimeOffset createdAt,
         string? ipAddress = null,
-        string? userAgent = null)
+        string? userAgent = null,
+        string? clientKind = null,
+        string? deviceName = null)
     {
         Guard.NotEmpty(userId);
         Guard.NotNull(tokenHash);
@@ -41,6 +47,8 @@ public sealed class UserSession : AggregateRoot
             Status = SessionStatus.Active,
             IpAddress = ipAddress,
             UserAgent = userAgent,
+            ClientKind = clientKind ?? SessionClientKinds.Web,
+            DeviceName = deviceName,
             ExpiresAt = expiresAt
         };
 

@@ -16,6 +16,9 @@ public sealed class NotificationPreferenceSet : AggregateRoot
 
     public IReadOnlyCollection<NotificationPreferenceEntry> Entries => _entries;
 
+    /// <summary>The person's daily quiet hours; off until they choose.</summary>
+    public NotificationQuietHours QuietHours { get; private set; } = NotificationQuietHours.Default;
+
     private NotificationPreferenceSet() : base() { }
 
     /// <summary>
@@ -23,17 +26,20 @@ public sealed class NotificationPreferenceSet : AggregateRoot
     /// requested value already equals its default. Invalid input changes nothing.
     /// </summary>
     public static NotificationPreferenceSet? Create(
-        Guid userId, IReadOnlyCollection<NotificationPreferenceChange> changes, DateTimeOffset now)
+        Guid userId, IReadOnlyCollection<NotificationPreferenceChange> changes, DateTimeOffset now, NotificationQuietHours? quietHours = null)
     {
         Guard.NotEmpty(userId);
 
         var set = new NotificationPreferenceSet { UserId = userId };
-        var effective = set.Plan(changes);
-        if (effective.Count == 0)
+        var effective = set.Plan(changes, quietHours);
+        var quietChanged = quietHours is not null && quietHours != set.QuietHours;
+        if (effective.Count == 0 && !quietChanged)
             return null;
 
         set.SetAuditOnCreate(userId, now);
         set.Commit(effective, now);
+        if (quietChanged)
+            set.QuietHours = quietHours! with { };
         return set;
     }
 
@@ -49,24 +55,29 @@ public sealed class NotificationPreferenceSet : AggregateRoot
     /// Applies the requested cells all-or-nothing. A request whose every value already holds is a semantic
     /// no-op: nothing changes and the version stays. Returns whether anything changed.
     /// </summary>
-    public bool Apply(IReadOnlyCollection<NotificationPreferenceChange> changes, DateTimeOffset now)
+    public bool Apply(IReadOnlyCollection<NotificationPreferenceChange> changes, DateTimeOffset now, NotificationQuietHours? quietHours = null)
     {
-        var effective = Plan(changes);
-        if (effective.Count == 0)
+        var effective = Plan(changes, quietHours);
+        var quietChanged = quietHours is not null && quietHours != QuietHours;
+        if (effective.Count == 0 && !quietChanged)
             return false;
 
         var audit = PrepareAuditUpdate(UserId, now);
         Commit(effective, now);
+        if (quietChanged)
+            QuietHours = quietHours! with { };
         ApplyAuditUpdate(audit);
         IncrementVersion();
         return true;
     }
 
     /// <summary>Validates every change and returns, per cell, the ones that differ from the current effective value.</summary>
-    private List<NotificationPreferenceChange> Plan(IReadOnlyCollection<NotificationPreferenceChange> changes)
+    private List<NotificationPreferenceChange> Plan(IReadOnlyCollection<NotificationPreferenceChange> changes, NotificationQuietHours? quietHours)
     {
         ArgumentNullException.ThrowIfNull(changes);
-        if (changes.Count == 0)
+        if (quietHours is not null)
+            NotificationQuietHours.EnsureValid(quietHours);
+        if (changes.Count == 0 && quietHours is null)
         {
             throw new BusinessRuleException(
                 CollaborationRuleCodes.Collaboration_NotificationPreference_NoChanges,

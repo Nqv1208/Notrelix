@@ -285,7 +285,7 @@ export class MockStore {
   private membershipsById = new Map<string, MockMembershipRecord>();
   private viewsById = new Map<string, MockWorkspaceViewRecord>();
   private boardsById = new Map<string, MockBoardRecord>();
-  /** Deleted boards inside their 30-day window (UC-WM-A07), with when and by whom. */
+  /** Deleted boards inside their 30-day window, with when and by whom. */
   private deletedBoardsById = new Map<
     string,
     { board: MockBoardRecord; deletedAt: string; deletedBy: string }
@@ -294,7 +294,7 @@ export class MockStore {
   readonly settings = new MockBoardSettingsState(this);
   private listsById = new Map<string, MockListRecord>();
   private cardsById = new Map<string, MockCardRecord>();
-  /** Old item keys kept after a move to another board: `${boardId}\n${key}` to the item id (UC-WM-A10). */
+  /** Old item keys kept after a move to another board: `${boardId}\n${key}` to the item id. */
   private itemKeyAliases = new Map<string, string>();
   /** Soft-deleted cards (the 30 day trash); the mock keeps the card row only. */
   private trashedCardsById = new Map<
@@ -805,6 +805,7 @@ export class MockStore {
     seedErpForms(this);
     this.seedDepartmentBoards(primaryWsId);
     this.seedInvoiceDoc(primaryWsId);
+    this.seedCommentSearchExamples();
     this.feed.seed(this);
     seedChatWorld(this.chat, this);
 
@@ -2259,6 +2260,32 @@ export class MockStore {
       item.checklistId,
       item.id,
     );
+  }
+
+  /**
+   * The two comments the ⌘K comment search shows for "đối chiếu": one on KT-91, one on the
+   * invoice Doc.
+   */
+  private seedCommentSearchExamples(): void {
+    const kt91 = departmentItemId("KT-91");
+    if (this.cardsById.has(kt91)) {
+      this.insertComment({
+        id: this.nextId("cmt"),
+        cardId: kt91,
+        userId: "mock-user-erp-trang",
+        contentMd:
+          "Đã đối chiếu xong 38/42 nhà cung cấp, còn 4 chờ xác nhận số dư từ phía họ.",
+        createdAt: "2026-10-12T01:30:00.000Z",
+      });
+    }
+    if (this.pagesById.has(INVOICE_DOC_ID)) {
+      this.createPageComment(
+        INVOICE_DOC_ID,
+        mockIds.users.commenter,
+        "Mục 3 cần đối chiếu lại với mẫu phiếu nhập kho mới trước khi áp dụng.",
+        "2026-10-11T02:15:00.000Z",
+      );
+    }
   }
 
   private insertComment(cmt: MockCommentRecord): void {

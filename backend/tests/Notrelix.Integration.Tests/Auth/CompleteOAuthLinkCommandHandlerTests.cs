@@ -162,7 +162,7 @@ public class CompleteOAuthLinkCommandHandlerTests : IAsyncLifetime
         await using var context = _db.CreateOwnerContext();
         var currentUserId = Guid.NewGuid();
         var mocks = CreateMocks();
-        var mismatchedState = LinkState(currentUserId) with { Provider = OAuthProvider.Apple };
+        var mismatchedState = LinkState(currentUserId) with { Provider = OAuthProvider.Microsoft };
         mocks.StateStore.Setup(x => x.ConsumeAsync("link-state", It.IsAny<CancellationToken>()))
             .ReturnsAsync(mismatchedState);
         var handler = CreateHandler(mocks.StateStore, mocks.ProviderClient, mocks.OptionsProvider,

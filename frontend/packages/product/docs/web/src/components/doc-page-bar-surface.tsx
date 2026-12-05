@@ -1,4 +1,6 @@
 import {
+  Bell,
+  BellOff,
   Check,
   CircleAlert,
   LoaderCircle,
@@ -202,6 +204,28 @@ export function DocPageBarSurface({
             />
           )}
           {callbacks.subpagePending ? h.addingSubpage : h.addSubpage}
+        </button>
+      ) : null}
+      {callbacks?.onToggleFollow ? (
+        <button
+          type="button"
+          aria-pressed={callbacks.following === true}
+          title={callbacks.following ? h.unfollowHint : h.followHint}
+          onClick={callbacks.onToggleFollow}
+          className={BUTTON}
+        >
+          {callbacks.following ? (
+            <BellOff
+              aria-hidden="true"
+              className="size-[13px] shrink-0 stroke-[1.8]"
+            />
+          ) : (
+            <Bell
+              aria-hidden="true"
+              className="size-[13px] shrink-0 stroke-[1.8]"
+            />
+          )}
+          {callbacks.following ? h.following : h.follow}
         </button>
       ) : null}
       <button

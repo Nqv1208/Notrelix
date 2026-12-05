@@ -12,7 +12,7 @@ import {
 import { toast } from "sonner";
 import { chatFailureOf } from "../../core/api/chat-failure";
 import type { ChatDeletedChannel } from "../../core/types/chat";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import { fillCopy, pluralCopy } from "./use-chat-copy";
 

@@ -60,6 +60,8 @@ public static class ApiTokenScopeMap
         "Notrelix.Application.Features.Collaboration.Comments.Queries.GetComments.GetCommentsQuery",
         "Notrelix.Application.Features.Collaboration.Reactions.Commands.AddReaction.AddReactionCommand",
         "Notrelix.Application.Features.Collaboration.Reactions.Commands.RemoveReaction.RemoveReactionCommand",
+        "Notrelix.Application.Features.Collaboration.Reactions.Commands.AddPageCommentReaction.AddPageCommentReactionCommand",
+        "Notrelix.Application.Features.Collaboration.Reactions.Commands.RemovePageCommentReaction.RemovePageCommentReactionCommand",
         "Notrelix.Application.Features.Collaboration.Attachments.Queries.GetBoardItemAttachments.GetBoardItemAttachmentsQuery",
         "Notrelix.Application.Features.Collaboration.Attachments.Queries.GetBoardItemAttachmentContent.GetBoardItemAttachmentContentQuery",
         "Notrelix.Application.Features.Collaboration.Attachments.Commands.CreateBoardItemAttachment.CreateBoardItemAttachmentCommand",

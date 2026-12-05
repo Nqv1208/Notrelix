@@ -47,7 +47,9 @@ public record BoardItemSummaryDto(
     // Key of the first open blocker on this Board (lowest key); null when none, or when every open blocker is on another Board.
     string? OpenBlockerKey = null,
     // Relation links by field id: the links the viewer is shown; a locked link carries no key or title.
-    Dictionary<string, List<RelationLinkDto>>? RelationLinks = null
+    Dictionary<string, List<RelationLinkDto>>? RelationLinks = null,
+    // Comments by someone else after the viewer's read boundary (UC-COL-G14): the card's unread dot.
+    int UnreadCommentCount = 0
 );
 
 /// <summary>

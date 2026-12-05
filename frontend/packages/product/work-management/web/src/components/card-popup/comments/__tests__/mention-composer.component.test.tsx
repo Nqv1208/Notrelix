@@ -156,6 +156,67 @@ describe("comment @mention list (server read)", () => {
     );
   });
 
+  it("lists Teams under their own heading with their member count (UC-COL-B04)", () => {
+    const { type } = show({
+      people: [BINH],
+      teams: [{ teamId: "t-ar", name: "Accounts receivable", memberCount: 6 }],
+      status: "success",
+      retry: vi.fn(),
+    });
+    type("@");
+    expect(screen.getByText(copy.mentionPeople)).toBeTruthy();
+    expect(screen.getByText(copy.mentionTeams)).toBeTruthy();
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["BTBình Trần", "ARAccounts receivable6 members"]);
+  });
+
+  it("names the picked Team when the comment is sent, and only while its name stays", () => {
+    const { type, field, onCreateUpdate } = show({
+      people: [],
+      teams: [{ teamId: "t-ar", name: "Accounts receivable", memberCount: 6 }],
+      status: "success",
+      retry: vi.fn(),
+    });
+    type("Ping @acc");
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(field.value).toBe("Ping @Accounts receivable ");
+    fireEvent.keyDown(field, { key: "Enter", metaKey: true });
+    expect(onCreateUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        mentionUserIds: [],
+        mentionTeamIds: ["t-ar"],
+      }),
+      expect.anything(),
+    );
+  });
+
+  it("drops a Team whose name was deleted from the text", () => {
+    const { type, field, onCreateUpdate } = show({
+      people: [],
+      teams: [{ teamId: "t-ar", name: "Accounts receivable", memberCount: 6 }],
+      status: "success",
+      retry: vi.fn(),
+    });
+    type("Ping @acc");
+    fireEvent.keyDown(field, { key: "Enter" });
+    type("Ping everyone");
+    fireEvent.keyDown(field, { key: "Enter", metaKey: true });
+    expect(onCreateUpdate.mock.calls.at(-1)?.[0]).not.toHaveProperty(
+      "mentionTeamIds",
+    );
+  });
+
+  it("opens the list below the composer at the top of the column", () => {
+    const { type } = show({
+      people: [BINH],
+      status: "success",
+      retry: vi.fn(),
+    });
+    type("@");
+    expect(screen.getByRole("listbox").className).toContain("top-full");
+  });
+
   it("leaves Enter to the field when there is nobody to pick", () => {
     const { type, field } = show({
       people: [],

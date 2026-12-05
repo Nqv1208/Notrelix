@@ -62,7 +62,6 @@ SELECT ops.apply_scope_expression_policies('work', 'saved_filter_sort_rules',
 SELECT ops.apply_scoped_business_policies('docs', 'pages', true);
 SELECT ops.apply_scoped_business_policies('docs', 'blocks', true);
 SELECT ops.apply_scoped_business_policies('docs', 'document_versions', true);
-SELECT ops.apply_scoped_business_policies('docs', 'resource_links', true);
 SELECT ops.apply_scoped_business_policies('docs', 'page_templates', true);
 SELECT ops.apply_scoped_business_policies('collab', 'comments', true);
 SELECT ops.apply_scoped_business_policies('collab', 'reactions', true);

@@ -10,7 +10,7 @@ import {
   mockIds,
 } from "@notrelix/dev-mock-backend";
 import { createChatService } from "../core/api/chat.service";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import { MessageLinkPreviews } from "../web/components/chat-link-previews";
 import { en } from "../web/components/chat.copy";
 

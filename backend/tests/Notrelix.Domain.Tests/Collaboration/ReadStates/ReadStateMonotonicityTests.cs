@@ -91,4 +91,20 @@ public class ReadStateMonotonicityTests
 
         act.Should().Throw<BusinessRuleException>();
     }
+
+    [Fact]
+    public void AdvanceTo_MovesForwardOnly()
+    {
+        var t0 = new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero);
+        var state = ResourceReadState.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            ResourceRef.Create(ResourceKind.Create("documents.page"), Guid.NewGuid()), t0);
+        var later = Guid.NewGuid();
+
+        state.AdvanceTo(later, t0.AddMinutes(5), t0.AddMinutes(6)).Should().BeTrue();
+        state.AdvanceTo(Guid.NewGuid(), t0.AddMinutes(1), t0.AddMinutes(7)).Should().BeFalse("an older comment never moves the boundary back");
+        state.AdvanceTo(Guid.NewGuid(), t0.AddMinutes(5), t0.AddMinutes(8)).Should().BeFalse("the same instant is no move");
+
+        state.LastReadCommentId.Should().Be(later);
+        state.LastReadAt.Should().Be(t0.AddMinutes(5));
+    }
 }

@@ -21,6 +21,7 @@ export type SetupSection =
   | "members"
   | "teams"
   | "departments"
+  | "access"
   | "sharing"
   | "integrations"
   | "billing";
@@ -45,13 +46,14 @@ const ICONS: Record<SetupSection, GlyphName> = {
   members: "person",
   teams: "team",
   departments: "grid",
+  access: "shieldCheck",
   sharing: "shield",
   integrations: "plug",
   billing: "card",
 };
 
 const GROUPS: readonly (readonly SetupSection[])[] = [
-  ["general", "members", "teams", "departments"],
+  ["general", "members", "teams", "departments", "access"],
   ["sharing", "integrations", "billing"],
 ];
 

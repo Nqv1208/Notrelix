@@ -175,6 +175,18 @@ services:
       OAuth__Providers__GitHub__EmailsEndpoint: https://api.github.com/user/emails
       OAuth__Providers__GitHub__RedirectUri: ${OAUTH_GITHUB_REDIRECT_URI:-http://localhost:8000/api/v1/auth/oauth/github/callback}
       OAuth__Providers__GitHub__Scopes__0: user:email
+      OAuth__Providers__Microsoft__Enabled: ${OAUTH_MICROSOFT_ENABLED:-false}
+      OAuth__Providers__Microsoft__ClientId: ${OAUTH_MICROSOFT_CLIENT_ID:-}
+      OAuth__Providers__Microsoft__ClientSecret: ${OAUTH_MICROSOFT_CLIENT_SECRET:-}
+      OAuth__Providers__Microsoft__AuthorizationEndpoint: https://login.microsoftonline.com/${OAUTH_MICROSOFT_TENANT:-common}/oauth2/v2.0/authorize
+      OAuth__Providers__Microsoft__TokenEndpoint: https://login.microsoftonline.com/${OAUTH_MICROSOFT_TENANT:-common}/oauth2/v2.0/token
+      OAuth__Providers__Microsoft__UserInfoEndpoint: https://graph.microsoft.com/oidc/userinfo
+      OAuth__Providers__Microsoft__JwksUri: https://login.microsoftonline.com/${OAUTH_MICROSOFT_TENANT:-common}/discovery/v2.0/keys
+      OAuth__Providers__Microsoft__Issuer: https://login.microsoftonline.com/{tenantid}/v2.0
+      OAuth__Providers__Microsoft__RedirectUri: ${OAUTH_MICROSOFT_REDIRECT_URI:-http://localhost:8000/api/v1/auth/oauth/microsoft/callback}
+      OAuth__Providers__Microsoft__Scopes__0: openid
+      OAuth__Providers__Microsoft__Scopes__1: email
+      OAuth__Providers__Microsoft__Scopes__2: profile
       DOTNET_USE_POLLING_FILE_WATCHER: "true"
       DOTNET_WATCH_RESTART_ON_RUDE_EDIT: "true"
     volumes:
@@ -262,7 +274,7 @@ services:
         max-file: "3"
 
   nginx:
-    image: nginx:1.30.7-alpine-slim
+    image: nginx:1.30.8-alpine-slim
     container_name: notrelix-nginx-dev
     restart: unless-stopped
     volumes:

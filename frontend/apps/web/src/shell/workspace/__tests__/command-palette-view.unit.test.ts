@@ -8,6 +8,7 @@ import {
   toPaletteRecents,
   toPaletteWork,
   toSearchBoards,
+  toSearchComments,
   toSearchDocs,
   toSearchWork,
 } from "../command-palette-view";
@@ -273,5 +274,49 @@ describe("search result mappers", () => {
     );
     expect(board!.matchNote).toContain("4");
     expect(board!.department).toEqual(dept);
+  });
+
+  it("opens an Item comment on its Board and a Doc comment on its Doc (UC-COL-G16)", () => {
+    const [item, page] = toSearchComments(
+      [
+        {
+          id: "c1",
+          authorName: "Lý Thu Trang",
+          snippet: "…đối chiếu xong",
+          createdAt: at(15, 8),
+          target: {
+            kind: "item",
+            id: "i1",
+            key: "KT-91",
+            title: "Công nợ",
+            boardId: "b1",
+          },
+          spaceId: "s1",
+        },
+        {
+          id: "c2",
+          authorName: null,
+          snippet: "…đối chiếu lại",
+          createdAt: at(14, 9),
+          target: { kind: "page", id: "p1", title: "Quy trình" },
+          spaceId: null,
+        },
+      ],
+      (spaceId) => (spaceId === "s1" ? dept : null),
+      (value) => `rel:${value}`,
+      NOW,
+    );
+    expect(item).toEqual({
+      id: "c1",
+      author: "Lý Thu Trang",
+      snippet: "…đối chiếu xong",
+      whenLabel: `rel:${at(15, 8)}`,
+      target: { kind: "item", key: "KT-91", title: "Công nợ" },
+      department: dept,
+      destination: { section: "board", boardId: "b1", item: "i1" },
+    });
+    expect(page!.destination).toEqual({ section: "doc", docId: "p1" });
+    expect(page!.department).toBeNull();
+    expect(page!.author).toBeNull();
   });
 });

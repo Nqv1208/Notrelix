@@ -3,7 +3,7 @@ using Notrelix.Application.Features.Collaboration.Public.Notifications;
 
 namespace Notrelix.Application.Tests.Features.Chat.Notifications;
 
-/// <summary>UC-CHT-H09: the window is one fixed UTC span, and the digest says what it lists, caps its lines with "and N more" and never injects markup.</summary>
+/// <summary>The window is one fixed UTC span, and the digest says what it lists, caps its lines with "and N more" and never injects markup.</summary>
 public class ChatDigestMessageTests
 {
     private static ChatDigestLine Line(string? space = "general", string? excerpt = "ping @Ana") =>
@@ -50,7 +50,7 @@ public class ChatDigestMessageTests
         email.Subject.Should().Be("You missed 3 chat messages");
         email.BodyText.Should().Contain("#general").And.Contain("#design").And.Contain("Direct message").And.Contain("https://app.test/settings");
         email.BodyText.Should().NotContain("more");
-        email.BodyHtml.Should().Contain("<li>").And.Contain("href=\"https://app.test/workspaces/w/chat/s\"");
+        email.BodyHtml.Should().Contain("#general").And.Contain("href=\"https://app.test/workspaces/w/chat/s\"");
     }
 
     [Fact]

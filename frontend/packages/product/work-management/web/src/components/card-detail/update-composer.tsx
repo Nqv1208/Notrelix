@@ -38,6 +38,10 @@ export function useCommentDraft({
       return value;
     });
   const [mentionUserIds, setMentionUserIds] = useState<string[]>([]);
+  // Teams picked from "@" (UC-COL-B04): sent only while their "@name" is still in the text.
+  const [mentionTeams, setMentionTeams] = useState<
+    { id: string; name: string }[]
+  >([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // The key of a post sent and not answered: a retry of the same text within the window repeats it.
   const sent = useRef<{ signature: string; key: string; at: number } | null>(
@@ -49,7 +53,18 @@ export function useCommentDraft({
     const nextBody = body.trim();
     if (!nextBody || disabled || isSubmitting) return;
     setIsSubmitting(true);
-    const signature = JSON.stringify([nextBody, mentionUserIds]);
+    const mentionTeamIds = [
+      ...new Set(
+        mentionTeams
+          .filter((team) => nextBody.includes(`@${team.name}`))
+          .map((team) => team.id),
+      ),
+    ];
+    const signature = JSON.stringify([
+      nextBody,
+      mentionUserIds,
+      mentionTeamIds,
+    ]);
     const kept = sent.current;
     const key =
       kept?.signature === signature && Date.now() - kept.at < REPEAT_WINDOW_MS
@@ -61,6 +76,7 @@ export function useCommentDraft({
         cardId,
         body: nextBody,
         mentionUserIds,
+        ...(mentionTeamIds.length > 0 ? { mentionTeamIds } : {}),
         attachmentIds: [],
         idempotencyKey: key,
       },
@@ -69,6 +85,7 @@ export function useCommentDraft({
           sent.current = null;
           setBody("");
           setMentionUserIds([]);
+          setMentionTeams([]);
         },
         // Success or failure: a failed post keeps its text for a retry.
         onSettled: () => setIsSubmitting(false),
@@ -92,6 +109,7 @@ export function useCommentDraft({
     range: { readonly from: number; readonly to: number },
     label: string,
     userIds: readonly string[],
+    teamIds: readonly string[] = [],
   ) {
     setBody(
       (current) =>
@@ -100,6 +118,10 @@ export function useCommentDraft({
     setMentionUserIds((current) => [
       ...current,
       ...userIds.filter((id) => !current.includes(id)),
+    ]);
+    setMentionTeams((current) => [
+      ...current,
+      ...teamIds.map((id) => ({ id, name: label })),
     ]);
   }
 

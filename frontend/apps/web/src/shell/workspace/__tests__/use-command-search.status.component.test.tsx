@@ -64,7 +64,12 @@ describe("useCommandSearch status", () => {
     await act(async () => resolve({ work: [], docs: [], boards: [] }));
     await tick(0);
     expect(last.status).toBe("ready");
-    expect(last.data).toEqual({ work: [], docs: [], boards: [] });
+    expect(last.data).toEqual({
+      work: [],
+      docs: [],
+      boards: [],
+      comments: [],
+    });
   });
 
   it("is error, not an empty answer, when the search fails, and retry asks again", async () => {

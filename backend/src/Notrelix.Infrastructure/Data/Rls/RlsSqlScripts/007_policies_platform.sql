@@ -18,6 +18,8 @@ SELECT ops.apply_scoped_business_policies('account', 'account_members', true);
 SELECT ops.apply_scoped_business_policies('account', 'account_invitations', true);
 SELECT ops.apply_scoped_business_policies('account', 'account_domains', true);
 SELECT ops.apply_scoped_business_policies('account', 'account_settings', true);
+-- RLS lets any member of the Account read; the query itself requires ManageAccount.
+SELECT ops.apply_scoped_business_policies('account', 'account_admin_changes', true);
 SELECT ops.apply_scoped_business_policies('account', 'account_regions', true);
 SELECT ops.apply_scoped_business_policies('account', 'account_identity_providers', true);
 SELECT ops.apply_scoped_business_policies('account', 'scim_directories', true);

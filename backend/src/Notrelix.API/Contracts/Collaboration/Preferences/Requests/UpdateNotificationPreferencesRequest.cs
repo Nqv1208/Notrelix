@@ -5,6 +5,14 @@ namespace Notrelix.API.Contracts.Collaboration.Preferences.Requests;
 /// <param name="Email">The email channel for this type; omitted keeps its value.</param>
 public record NotificationPreferenceRowRequest(string Type, bool? InApp, bool? Email);
 
+/// <param name="Enabled">Whether quiet hours are on; required.</param>
+/// <param name="From">Start, "HH:mm" on a quarter hour, in the caller's profile time zone; required.</param>
+/// <param name="To">End, "HH:mm" on a quarter hour; before From runs over midnight; required.</param>
+/// <param name="Days">"weekdays" or "every-day": the days a window starts on; required.</param>
+public record NotificationQuietHoursRequest(bool? Enabled, string? From, string? To, string? Days);
+
 /// <param name="ExpectedVersion">The <c>version</c> of the last read (0 when nothing was saved); required.</param>
-/// <param name="Rows">The types to change, each with the channels to set; required, at least one channel overall.</param>
-public record UpdateNotificationPreferencesRequest(long? ExpectedVersion, IReadOnlyList<NotificationPreferenceRowRequest>? Rows);
+/// <param name="Rows">The types to change, each with the channels to set; at least one row unless quiet hours are given.</param>
+/// <param name="QuietHours">The daily quiet hours to set; omitted keeps them.</param>
+public record UpdateNotificationPreferencesRequest(
+    long? ExpectedVersion, IReadOnlyList<NotificationPreferenceRowRequest>? Rows, NotificationQuietHoursRequest? QuietHours = null);

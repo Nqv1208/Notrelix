@@ -1,0 +1,69 @@
+name: Desktop
+
+# Path-filtered on purpose so web, mobile and backend PRs never pay for a macOS runner or a Rust toolchain.
+# It also watches what the desktop is generated from (the OpenAPI document, the design tokens and the web sign-in
+# copy), so a change to any of them fails here until the generated Rust is refreshed.
+# Not wired into the "CI gate" aggregator in ci.yml; add it there when the desktop app becomes a required check.
+on:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "backend/contracts/openapi/notrelix.v1.json"
+      - "frontend/packages/ui/tokens/**"
+      - "frontend/packages/features/auth/src/**"
+      - "frontend/packages/features/auth/scripts/**"
+      - ".github/workflows/desktop.yml"
+  push:
+    branches: [develop, main]
+    paths:
+      - "desktop/**"
+      - "backend/contracts/openapi/notrelix.v1.json"
+      - "frontend/packages/ui/tokens/**"
+      - "frontend/packages/features/auth/src/**"
+      - "frontend/packages/features/auth/scripts/**"
+      - ".github/workflows/desktop.yml"
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Desktop (cargo fmt, clippy, test, drift checks)
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-frontend
+      - name: Install the pinned Rust toolchain
+        # Reads desktop/rust-toolchain.toml (version and components).
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: desktop
+      # Every check runs and reports even when an earlier one fails.
+      - run: cargo fmt --check
+      - if: ${{ !cancelled() }}
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - if: ${{ !cancelled() }}
+        run: cargo test --workspace --locked
+      - name: OpenAPI client drift
+        if: ${{ !cancelled() }}
+        run: cargo xtask openapi --check
+      - name: Design token drift
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm --filter @notrelix/ui-tokens generate:rust --check
+      - name: Sign-in copy drift
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm --filter @notrelix/features-auth generate:rust-copy --check

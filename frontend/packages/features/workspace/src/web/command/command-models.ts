@@ -62,6 +62,27 @@ export interface PaletteBoardEntry {
   readonly matchNote?: string | null;
 }
 
+/** A comment whose text matched, on an Item or a Doc the member can read. */
+export interface PaletteCommentEntry {
+  readonly id: string;
+  /** Who wrote it; null when the account is gone. */
+  readonly author: string | null;
+  /** The comment from the match on ("…đối chiếu xong 38/42…"). */
+  readonly snippet: string;
+  /** "2 giờ trước". */
+  readonly whenLabel: string | null;
+  readonly target:
+    | {
+        readonly kind: "item";
+        readonly key: string | null;
+        readonly title: string;
+      }
+    | { readonly kind: "page"; readonly title: string };
+  readonly department?: PaletteDepartment | null;
+  /** Where it opens: the Item on its Board, or the Doc. */
+  readonly destination: WorkspaceDestination;
+}
+
 /** A recently opened Board, Doc or Item. */
 export interface PaletteRecentEntry {
   readonly kind: "board" | "doc" | "work";

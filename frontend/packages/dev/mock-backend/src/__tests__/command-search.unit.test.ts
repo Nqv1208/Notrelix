@@ -40,14 +40,40 @@ describe("command search in the mock world", () => {
   });
 
   it("returns nothing for a short or unknown text", () => {
-    expect(search("a")).toEqual({ work: [], docs: [], boards: [] });
+    expect(search("a")).toEqual({
+      work: [],
+      docs: [],
+      boards: [],
+      comments: [],
+    });
     const none = search("hợp đồng bảo trì thang máy");
-    expect(none.work.length + none.docs.length + none.boards.length).toBe(0);
+    expect(
+      none.work.length +
+        none.docs.length +
+        none.boards.length +
+        none.comments.length,
+    ).toBe(0);
   });
 
   it("leaves out the Boards the member cannot read", () => {
     const found = search("đối chiếu", () => false);
     expect(found.work).toEqual([]);
     expect(found.boards).toEqual([]);
+    expect(found.comments.every((c) => c.targetKind === "page")).toBe(true);
+  });
+
+  it("finds the design's two comments, newest first, from the match on (UC-COL-G16)", () => {
+    const found = search("doi chieu");
+    const ours = found.comments.filter(
+      (c) =>
+        c.targetKey === "KT-91" ||
+        c.targetTitle === "Quy trình nhập hoá đơn đầu vào",
+    );
+    expect(ours.map((c) => [c.authorName, c.targetKind])).toEqual([
+      ["Lý Thu Trang", "item"],
+      ["Đỗ Khánh Linh", "page"],
+    ]);
+    expect(ours[0]!.snippet.startsWith("…đối chiếu xong 38/42")).toBe(true);
+    expect(found.comments.length).toBeLessThanOrEqual(5);
   });
 });

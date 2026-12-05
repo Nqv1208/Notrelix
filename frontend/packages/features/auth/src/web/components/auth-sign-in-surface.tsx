@@ -10,9 +10,11 @@ import { Building2, Clock, Loader2, Lock, Mail, Timer } from "lucide-react";
 import { cn } from "@notrelix/ui-web";
 import { fillAuthCopy } from "../copy/fill-auth-copy";
 import type { AuthCopy } from "../copy/auth.copy";
+import { PROVIDER_ERROR_COPY } from "../copy/provider-error-copy";
 import { AuthQrCode } from "./auth-qr-code";
 import { GoogleMark } from "./google-mark";
 import { GitHubMark } from "./github-mark";
+import { MicrosoftMark } from "./microsoft-mark";
 import {
   AuthHeading,
   BUTTON_CLASS,
@@ -59,6 +61,8 @@ export type AuthSignInStep =
         /** The provider's verified email belongs to an account that is not linked to it: sign in with the password. */
         | "provider-email-in-use"
         | "provider-email-unverified"
+        /** Microsoft cannot create accounts: the identity is not linked to one yet. */
+        | "provider-not-linked"
         /** The company sign-in callback failed (`identity.sso.*`), or the company asks for it (`identity.oauth.sso-required`). */
         | SsoErrorKind
         /** The session the person was using ended: this page opened by itself. */
@@ -126,11 +130,11 @@ export interface AuthSignInSurfaceProps {
   readonly step: AuthSignInStep;
   readonly pending?: boolean;
   /** The provider the browser is being sent to; its button says so while the page leaves. */
-  readonly redirecting?: "google" | "github" | null;
+  readonly redirecting?: ProviderId | null;
   /** The email typed earlier (the email step starts with it). */
   readonly initialEmail?: string;
   readonly onContinue: (email: string) => void;
-  readonly onProvider: (provider: "google" | "github") => void;
+  readonly onProvider: (provider: ProviderId) => void;
   readonly onCreateWorkspace: () => void;
   readonly onChangeEmail: () => void;
   readonly onSubmitPassword: (password: string) => void;
@@ -147,24 +151,14 @@ export interface AuthSignInSurfaceProps {
   readonly onCodesDone?: () => void;
 }
 
-/** The sentence for each way a provider sign-in can end on this page. */
-const PROVIDER_ERROR_COPY = {
-  "provider-failed": "providerFailed",
-  "provider-unavailable": "providerUnavailable",
-  "provider-expired": "providerExpired",
-  "provider-denied": "providerDenied",
-  "provider-email-in-use": "providerEmailInUse",
-  "provider-email-unverified": "providerEmailUnverified",
-  "sso-state": "ssoState",
-  "sso-denied": "ssoDenied",
-  "sso-failed": "ssoFailed",
-  "sso-email-unverified": "ssoEmailUnverified",
-  "sso-domain-mismatch": "ssoDomainMismatch",
-  "sso-identity-conflict": "ssoIdentityConflict",
-  "sso-not-provisioned": "ssoNotProvisioned",
-  "sso-unavailable": "ssoUnavailable",
-  "sso-required-social": "ssoRequiredSocial",
-} as const;
+/** The providers a person can sign in with, in the order they are offered. */
+export const PROVIDER_BUTTONS = [
+  { id: "github", label: "GitHub", Mark: GitHubMark },
+  { id: "google", label: "Google", Mark: GoogleMark },
+  { id: "microsoft", label: "Microsoft", Mark: MicrosoftMark },
+] as const;
+export type ProviderId = (typeof PROVIDER_BUTTONS)[number]["id"];
+
 type ProviderErrorKind = keyof typeof PROVIDER_ERROR_COPY;
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
@@ -475,48 +469,34 @@ function CredentialsStep({
               {te.or}
             </div>
             <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                disabled={pending}
-                aria-busy={redirecting === "google" || undefined}
-                onClick={() => onProvider("google")}
-                className={BUTTON_CLASS.outline}
-              >
-                {redirecting === "google" ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="size-4.5 shrink-0 animate-spin motion-reduce:animate-none"
-                  />
-                ) : (
-                  <GoogleMark className="size-4.5 shrink-0" />
-                )}
-                {redirecting === "google"
-                  ? fillAuthCopy(te.redirecting, { provider: "Google" })
-                  : te.google}
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                aria-busy={redirecting === "github" || undefined}
-                onClick={() => onProvider("github")}
-                className={BUTTON_CLASS.outline}
-              >
-                {redirecting === "github" ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="size-4.5 shrink-0 animate-spin motion-reduce:animate-none"
-                  />
-                ) : (
-                  <GitHubMark className="size-4.5 shrink-0" />
-                )}
-                {redirecting === "github"
-                  ? fillAuthCopy(te.redirecting, { provider: "GitHub" })
-                  : te.github}
-              </button>
+              {PROVIDER_BUTTONS.map(({ id, label, Mark }) => (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={pending}
+                  aria-busy={redirecting === id || undefined}
+                  onClick={() => onProvider(id)}
+                  className={BUTTON_CLASS.outline}
+                >
+                  {redirecting === id ? (
+                    <Loader2
+                      aria-hidden="true"
+                      className="size-4.5 shrink-0 animate-spin motion-reduce:animate-none"
+                    />
+                  ) : (
+                    <Mark className="size-4.5 shrink-0" />
+                  )}
+                  {redirecting === id
+                    ? fillAuthCopy(te.redirecting, { provider: label })
+                    : te[id]}
+                </button>
+              ))}
               <span role="status" className="sr-only">
                 {redirecting
                   ? fillAuthCopy(te.redirecting, {
-                      provider: redirecting === "google" ? "Google" : "GitHub",
+                      provider:
+                        PROVIDER_BUTTONS.find((p) => p.id === redirecting)
+                          ?.label ?? redirecting,
                     })
                   : null}
               </span>

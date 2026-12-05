@@ -60,10 +60,17 @@ describe("AccountNotificationsSurface", () => {
       expect(cell(copy, "overdue", "email").getAttribute("aria-checked")).toBe(
         "false",
       );
-      // Mobile and quiet hours have no producer yet: neither is offered.
+      // Mobile has no producer yet and is not offered; quiet hours are.
       expect(screen.queryByText("Di động")).toBeNull();
       expect(screen.queryByText("Mobile")).toBeNull();
-      expect(screen.queryByRole("switch")).toBeNull();
+      expect(
+        screen
+          .getByRole("switch", { name: copy.quietHours.title })
+          .getAttribute("aria-checked"),
+      ).toBe("true");
+      expect(
+        screen.getByText(copy.quietHours.zone.replace("{{zone}}", "GMT+7")),
+      ).toBeTruthy();
       expect(
         screen.getByText(
           copy.eventNotes.mention.replace("{{name}}", "Ada Lovelace"),
@@ -109,6 +116,37 @@ describe("AccountNotificationsSurface", () => {
       expect(saved?.rows.assigned).toEqual({ inApp: true, email: true });
       view.unmount();
     }
+  });
+
+  it("FUI[account.notifications:quiet] edits the quiet hours window, days and switch and saves them (UC-COL-G13)", () => {
+    const copy = notificationsCopyFixture("vi");
+    const { props, view } = renderNotifications(
+      notificationsDefaultScenario("vi"),
+    );
+    fireEvent.change(screen.getByLabelText(copy.quietHours.from), {
+      target: { value: "22:30" },
+    });
+    fireEvent.change(screen.getByLabelText(copy.quietHours.to), {
+      target: { value: "06:00" },
+    });
+    fireEvent.change(screen.getByLabelText(copy.quietHours.days), {
+      target: { value: "every-day" },
+    });
+    const toggle = screen.getByRole("switch", { name: copy.quietHours.title });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText(copy.quietHours.off)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: copy.save }));
+    expect(props.onSave).toHaveBeenCalledWith({
+      ...notificationValuesFixture(),
+      quietHours: {
+        enabled: false,
+        from: "22:30",
+        to: "06:00",
+        days: "every-day",
+      },
+    });
+    view.unmount();
   });
 
   it("FUI[account.notifications:saving] locks the matrix and names the pending save", () => {

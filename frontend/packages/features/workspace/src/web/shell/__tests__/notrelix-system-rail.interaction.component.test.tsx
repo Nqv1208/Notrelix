@@ -396,8 +396,42 @@ describe("NotrelixSystemRailSurface", () => {
         name: copy.settings.label,
       });
       expect(settings.getAttribute("title")).toBe(copy.settings.title);
-      fireEvent.click(settings);
+      fireEvent.keyDown(settings, { key: "Enter" });
+      const menu = screen.getByRole("menu", { name: copy.settings.menu });
+      // A member without an Account role sees only their own account.
+      expect(within(menu).getAllByRole("menuitem")).toHaveLength(1);
+      expect(within(menu).queryByText(copy.settings.admin)).toBeNull();
+      fireEvent.click(
+        within(menu).getByRole("menuitem", {
+          name: new RegExp(copy.settings.account),
+        }),
+      );
       expect(props.onOpenAccount).toHaveBeenCalledTimes(1);
+      view.unmount();
+    }
+  });
+
+  it("FUI[workspace.system-rail:account-admin] lists Account administration for its Owners and Admins (UC-ACC-H01)", () => {
+    for (const locale of LOCALES) {
+      const copy = systemRailCopyFixture(locale);
+      const onOpen = vi.fn();
+      const { view } = renderRail(systemRailOverlayScenario(locale), {
+        adminEntry: { accountName: "Minh An", onOpen },
+      });
+      fireEvent.keyDown(
+        within(rail(copy)).getByRole("button", { name: copy.settings.label }),
+        { key: "Enter" },
+      );
+      const menu = screen.getByRole("menu", { name: copy.settings.menu });
+      expect(within(menu).getByText(copy.settings.admin)).toBeTruthy();
+      const item = within(menu).getByRole("menuitem", {
+        name: new RegExp(copy.settings.adminItem),
+      });
+      expect(item.textContent).toContain(
+        copy.settings.adminNote.replace("{{account}}", "Minh An"),
+      );
+      fireEvent.click(item);
+      expect(onOpen).toHaveBeenCalledTimes(1);
       view.unmount();
     }
   });

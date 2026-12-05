@@ -32,6 +32,7 @@ export function notificationValuesFixture(
       invitation: choice(true, true),
       digest: choice(false, false),
     },
+    quietHours: { enabled: true, from: "21:00", to: "07:00", days: "weekdays" },
     ...overrides,
   };
 }
@@ -50,6 +51,7 @@ export function notificationsDefaultScenario(
       status: "ready",
       values: notificationValuesFixture(),
       personName: "Ada Lovelace",
+      timezoneLabel: "GMT+7",
     },
     save: { state: "idle" },
   };
@@ -103,6 +105,7 @@ export function notificationsEdgeDataScenario(): NotificationsScenario {
         rows: { ...values.rows, assigned: choice(false, false) },
       },
       personName: "Nguyễn Thị Phương Anh Trần Hoàng Bảo Ngọc Lê Văn Đức Minh",
+      timezoneLabel: "GMT+7",
     },
     save: { state: "error" },
   };

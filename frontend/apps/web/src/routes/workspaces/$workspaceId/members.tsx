@@ -48,6 +48,7 @@ import { useNow } from "@/shell/workspace/use-now";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
 import { useSpaceHooks } from "@/shell/workspace/use-workspace-spaces";
+import { useMemberCustomRoles } from "./use-member-custom-roles";
 
 /** The producer refuses an invitation for a person who is already an Active member. */
 const ALREADY_MEMBER_CODE = "workspaces.invitation.already-member";
@@ -214,6 +215,25 @@ export function MembersPage() {
     [copy, mutations.updateRole, run],
   );
 
+  const changeBuiltInRole = useCallback(
+    (member: WorkspaceMember, role: WorkspaceRole) =>
+      mutations.updateRole.mutateAsync({
+        userId: member.userId,
+        expectedVersion: member.version,
+        role,
+      }),
+    [mutations.updateRole],
+  );
+  const customRoles = useMemberCustomRoles({
+    workspaceId,
+    enabled: admin,
+    copy,
+    // The roles themselves are managed in Account administration, which the workspace Owner opens.
+    manageHref:
+      viewer.role === "owner" ? `/workspaces/${workspaceId}/admin/roles` : null,
+    changeBuiltInRole,
+  });
+
   const onInvite = useCallback(
     (input: CreateWorkspaceInvitationInput) => {
       setInviteError(null);
@@ -275,6 +295,15 @@ export function MembersPage() {
                   entry.reason,
                 ]),
               ),
+            );
+            return;
+          }
+          // The inviter's own email is not confirmed: say that and offer the link again, not "cannot grant".
+          if (failure.reason === "email-not-confirmed") {
+            toastFailure(
+              formatCopy(copy.toasts.inviteFailed, { email: input.email }),
+              error,
+              hint,
             );
             return;
           }
@@ -450,6 +479,17 @@ export function MembersPage() {
         entryRefusals={entryRefusals}
         inviteResetKey={inviteResetKey}
         onChangeRole={onChangeRole}
+        customRoles={customRoles}
+        onExplain={
+          admin
+            ? (member) =>
+                void navigate({
+                  to: "/workspaces/$workspaceId/access",
+                  params: { workspaceId },
+                  search: { userId: member.userId },
+                })
+            : null
+        }
         onRemove={(member) =>
           run(member, (target) => mutations.remove.mutateAsync(target), {
             success: copy.toasts.removed,

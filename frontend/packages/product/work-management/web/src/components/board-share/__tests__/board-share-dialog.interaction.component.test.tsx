@@ -49,7 +49,7 @@ describe("BoardShareDialogSurface", () => {
     });
     expect(within(general).getByText("Theo Phòng Công nghệ")).toBeTruthy();
     expect(
-      within(general).getByText(/24 người trong phòng vào được/),
+      within(general).getByText(/24 người trong không gian vào được/),
     ).toBeTruthy();
     expect(within(general).getByText("Quản trị → Quản lý")).toBeTruthy();
     expect(
@@ -421,5 +421,33 @@ describe("BoardShareDialogSurface", () => {
     expect(field.closest("label")?.getAttribute("title")).toBe(
       copy.sheet.archivedBody,
     );
+  });
+
+  it("labels each person's workspace role as built-in or custom, with the legend", () => {
+    const scenario = shareDefaultScenario();
+    const [first, second, ...rest] = scenario.view.rows;
+    renderShare({
+      ...scenario,
+      view: {
+        ...scenario.view,
+        rows: [
+          { ...first!, roleTag: { kind: "custom", name: "Kiểm toán nội bộ" } },
+          { ...second!, roleTag: { kind: "builtin", name: "Thành viên" } },
+          ...rest,
+        ],
+      },
+    });
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByText("Tuỳ chỉnh · Kiểm toán nội bộ"),
+    ).toBeTruthy();
+    expect(within(dialog).getByText("Có sẵn · Thành viên")).toBeTruthy();
+    expect(within(dialog).getByText(copy.people.roleLegend)).toBeTruthy();
+  });
+
+  it("draws no role label or legend when the caller cannot read the roles", () => {
+    renderShare();
+    expect(screen.queryByText(copy.people.roleLegend)).toBeNull();
+    expect(screen.queryByText(/^Có sẵn · /)).toBeNull();
   });
 });

@@ -22,8 +22,18 @@ export interface DocPerson {
  */
 export interface DocMentionPeople {
   readonly people: readonly DocPerson[];
+  /** Teams of the Workspace whose name matches (UC-COL-B04); comment fields only. */
+  readonly teams?: readonly DocMentionTeam[];
   readonly status: "loading" | "error" | "success";
   readonly onRetry?: () => void;
+}
+
+/** A Team "@" may name in a comment: each member who can open the page is told, once. */
+export interface DocMentionTeam {
+  readonly id: string;
+  readonly name: string;
+  readonly memberCount: number;
+  readonly tone: DocTone;
 }
 
 export type DocTaskStatus = "todo" | "doing" | "review" | "done";
@@ -233,6 +243,8 @@ export interface DocCommentView {
   readonly active?: boolean;
   readonly body: string;
   readonly when: string;
+  /** When it was written (ISO), for the "read up to here" line (UC-COL-G14). */
+  readonly at?: string;
   /** The thread was marked resolved; its text is no longer highlighted. */
   readonly resolved?: boolean;
   /** The viewer wrote it (only the author is offered Delete). */
@@ -241,6 +253,17 @@ export interface DocCommentView {
   readonly canResolve?: boolean;
   /** Answers to this comment, oldest first (one level deep). */
   readonly replies?: readonly DocCommentView[];
+  /** Emoji on the comment (UC-COL-A11), palette order. */
+  readonly reactions?: readonly DocCommentReactionView[];
+}
+
+export interface DocCommentReactionView {
+  readonly emoji: string;
+  readonly count: number;
+  /** The viewer chose this emoji. */
+  readonly mine: boolean;
+  /** Who chose it, for the chip's title. */
+  readonly names: readonly string[];
 }
 
 export interface DocVersionView {
@@ -419,7 +442,24 @@ export interface DocImportView {
   readonly imagesDropped: number;
 }
 
-export type DocPanelTab = "links" | "files" | "toc" | "comments";
+export type DocPanelTab = "links" | "files" | "toc" | "comments" | "activity";
+
+/** One line of the page's activity feed (UC-DCT-J08): who did what, and when. */
+export interface DocActivityEntry {
+  readonly id: string;
+  readonly actor: string;
+  readonly phrase: string;
+  /** ISO time for `<time dateTime>`. */
+  readonly at: string;
+  readonly when: string;
+}
+
+/** The Activity tab: who renamed, moved, trashed or restored the page, newest first. */
+export interface DocActivityPanel {
+  readonly status: "loading" | "error" | "ready";
+  readonly entries: readonly DocActivityEntry[];
+  readonly onRetry: () => void;
+}
 
 /** One attachment of the page as the Files tab shows it. */
 export interface DocFileEntry {
@@ -574,6 +614,9 @@ export interface DocPageCallbacks {
   readonly onDownload?: (format: "pdf" | "markdown" | "html") => void;
   readonly onCloseOverlay?: () => void;
   readonly onOpenShare?: () => void;
+  /** Whether the viewer follows the page (UC-COL-B17); absent hides the toggle. */
+  readonly following?: boolean;
+  readonly onToggleFollow?: () => void;
   readonly onPanelTab?: (tab: DocPanelTab) => void;
   /** Opens or closes the side panel (the host remembers the choice). */
   readonly onPanelOpenChange?: (open: boolean) => void;
@@ -614,6 +657,8 @@ export interface DocPageCallbacks {
     parentId?: string,
     /** The people the text mentions (only names still in it). */
     mentionIds?: readonly string[],
+    /** The Teams the text names (UC-COL-B04, only names still in it). */
+    mentionTeamIds?: readonly string[],
   ) => void;
   /** The text after "@" in a comment field (`null` when no list is open): the host reads the people for it. */
   readonly onCommentMentionQuery?: (query: string | null) => void;
@@ -630,6 +675,8 @@ export interface DocPageCallbacks {
   readonly onCommentResolve?: (id: string) => void;
   /** Makes a resolved comment thread active again. */
   readonly onCommentReopen?: (id: string) => void;
+  /** Adds (`on`) or withdraws the viewer's emoji on a comment (UC-COL-A11). */
+  readonly onCommentReact?: (id: string, emoji: string, on: boolean) => void;
   readonly onMentionInsert?: () => void;
   /** A page-level shortcut or menu item that opens something outside the text. */
   readonly onEditorCommand?: (

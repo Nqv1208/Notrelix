@@ -84,6 +84,13 @@ public sealed class ApiTokenScopeArchitectureTests
         "Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowBoardItem.FollowBoardItemCommand",
         "Notrelix.Application.Features.Collaboration.Watchers.Commands.UnfollowBoardItem.UnfollowBoardItemCommand",
         "Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing.GetBoardItemFollowingQuery",
+        // Following a page is a person's own subscription, refused to tokens like following an item (UC-COL-B17).
+        "Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowPage.FollowPageCommand",
+        "Notrelix.Application.Features.Collaboration.Watchers.Commands.UnfollowPage.UnfollowPageCommand",
+        "Notrelix.Application.Features.Collaboration.Watchers.Queries.GetPageFollowing.GetPageFollowingQuery",
+        // Read state is a person's own place in a thread, refused to tokens like following (UC-COL-G14).
+        "Notrelix.Application.Features.Collaboration.ReadStates.Commands.MarkCommentsRead.MarkCommentsReadCommand",
+        "Notrelix.Application.Features.Collaboration.ReadStates.Queries.GetCommentReadState.GetCommentReadStateQuery",
     ];
 
     private static IReadOnlyList<RequestDescriptor> Collaboration() =>

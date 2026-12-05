@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Common.Context;
+using Notrelix.Domain.Documents.Blocks;
 using Notrelix.Domain.Documents.Pages;
+using Notrelix.Domain.SharedKernel;
+using Notrelix.Domain.SharedKernel.Ordering;
 using Notrelix.Infrastructure.CrossContext.Workspaces.Documents;
 using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Data.Projections.Search;
@@ -89,6 +92,59 @@ public sealed class PageSearchFactsAdapterTests : IDisposable
         var hits = await Search("notes", limit: 3, readable: pages);
 
         hits.Select(h => h.Title).Should().Equal("Notes 3", "Notes 2", "Notes 1");
+    }
+
+    private void AddText(Page page, string position, string text, bool deleted = false)
+    {
+        var runs = System.Text.Json.JsonSerializer.Serialize(new { v = 1, runs = new[] { new { text, marks = Array.Empty<object>() } } });
+        var block = Block.CreateRoot(_account, page.WorkspaceId, page.Id, BlockType.Text,
+            BlockContent.Create(JsonValue.Create(runs)), FractionalIndex.Create(position), _author, Now);
+        if (deleted) block.Delete(_author, Now);
+        _context.Blocks.Add(block);
+    }
+
+    [Fact]
+    public async Task Search_APageWhoseTextMatches_ComesAfterTitleMatches_WithAnExcerptOfItsFirstMatchingBlock()
+    {
+        var titled = AddPage("Payroll calendar", at: Now.AddDays(-5));
+        var body = AddPage("Quy trình nhân sự", at: Now);
+        AddText(body, "a0", "Mục lục");
+        AddText(body, "a1", "Bảng lương (payroll) chốt ngày 25 hằng tháng.");
+        AddText(body, "a2", "Payroll lần hai");
+        AddText(titled, "a0", "payroll again");
+
+        var hits = await Search("PAYROLL", readable: [titled, body]);
+
+        hits.Select(h => h.Id).Should().Equal(titled.Id, body.Id);
+        hits[0].BodySnippet.Should().BeNull("the title matched");
+        hits[1].BodySnippet.Should().Be("…payroll) chốt ngày 25 hằng tháng.");
+    }
+
+    [Fact]
+    public async Task Search_TextOfAnUnreadable_Archived_OrDeletedPage_OrADeletedBlock_IsNeverReturned()
+    {
+        var hidden = AddPage("Hidden");
+        AddText(hidden, "a0", "salary review");
+        var archived = AddPage("Archived");
+        AddText(archived, "a0", "salary review");
+        archived.Archive(_author, Now);
+        var gone = AddPage("Readable");
+        AddText(gone, "a0", "salary review", deleted: true);
+
+        (await Search("salary", readable: [archived, gone])).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Search_TextMatchesFillOnlyTheRoomTitlesLeave()
+    {
+        var titles = Enumerable.Range(0, 2).Select(i => AddPage($"Budget {i}")).ToArray();
+        var bodies = Enumerable.Range(0, 3).Select(i => AddPage($"Page {i}", at: Now.AddDays(i))).ToArray();
+        foreach (var page in bodies) AddText(page, "a0", "the budget line");
+
+        var hits = await Search("budget", limit: 3, readable: [.. titles, .. bodies]);
+
+        hits.Should().HaveCount(3);
+        hits.Last().Id.Should().Be(bodies[2].Id, "the newest text match takes the one place left");
     }
 
     [Fact]

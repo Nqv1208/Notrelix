@@ -19,6 +19,7 @@ export * from "./api/field-option.api";
 export * from "./api/group.api";
 export * from "./api/item.api";
 export * from "./api/item-comments.api";
+export * from "./api/item-read-state.api";
 export * from "./api/item-extras.api";
 export * from "./api/item-capabilities.api";
 export * from "./api/label.api";
@@ -47,3 +48,7 @@ export * from "./cache";
 
 // Isolated state scope for component tests and stories
 export * from "./testing/work-management-test-scope";
+
+// The member's work feed (My work, Home) and its per-item writes
+export * from "./feed";
+export * from "./sharing/board-share-models";

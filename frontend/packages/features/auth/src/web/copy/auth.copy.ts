@@ -8,7 +8,7 @@ export const en = {
   shell: {
     brand: "Notrelix",
     promise:
-      "Every department, every board, one place to see what is waiting on whom.",
+      "Every space, every board, one place to see what is waiting on whom.",
     terms: "Terms",
     privacy: "Privacy",
     help: "Help",
@@ -25,8 +25,9 @@ export const en = {
     continue: "Continue",
     checking: "Checking…",
     or: "or",
-    google: "Continue with Google",
     github: "Continue with GitHub",
+    google: "Continue with Google",
+    microsoft: "Continue with Microsoft",
     noAccount: "No account yet?",
     createWorkspace: "Create a workspace",
     invalid: "Enter an email like name@company.com.",
@@ -46,6 +47,8 @@ export const en = {
       "An account with that email already exists. Sign in with your email and password, then link the provider from your account's Security page.",
     providerEmailUnverified:
       "The provider hasn't verified that email yet, so it can't create an account. Verify it there, or use your email and password.",
+    providerNotLinked:
+      "That Microsoft account isn't linked to a Notrelix account yet. Sign in another way, then link it from your account's Security page.",
     sessionEnded:
       "Your session ended, so you were signed out. Sign in again to pick up where you left off.",
     redirecting: "Taking you to {{provider}}…",
@@ -288,12 +291,21 @@ export const en = {
     },
     until: "until {{date}}",
     seeTitle: "What you will see",
-    seeBody: "This board only. You do not see the other departments or boards.",
+    seeBody: "This board only. You do not see the other spaces or boards.",
     emailLabel: "Invited email",
     emailHint: "The invitation is tied to this email and cannot be changed.",
     mismatch:
       "You are signed in as {{current}}; the invitation is for {{invited}}.",
     switchAccount: "Switch account",
+    emailNotConfirmed:
+      "Confirm your email before you accept this invitation. Open the link we sent you, or ask for a new one.",
+    resendEmail: "Resend the confirmation email",
+    resendingEmail: "Sending…",
+    resendSent: "We sent a new confirmation link to {{email}}.",
+    resendFailed:
+      "The confirmation email could not be sent. Try again shortly.",
+    refused:
+      "This invitation could not be accepted. Try again, or ask the person who invited you for a new one.",
     nameLabel: "Full name",
     passwordLabel: "Create a password",
     passwordHint: "At least {{count}} characters.",
@@ -318,7 +330,7 @@ export const en = {
       yourAccess: "Your access",
       boardOnlyTitle: "This board only",
       boardOnlyBody:
-        "You do not see the other boards, departments or members of {{org}}.",
+        "You do not see the other boards, spaces or members of {{org}}.",
       sentTo:
         "The invitation was sent to {{email}}. You have no access until you accept.",
     },
@@ -347,7 +359,7 @@ export type AuthCopy = typeof en;
 export const vi: AuthCopy = {
   shell: {
     brand: "Notrelix",
-    promise: "Mọi phòng ban, mọi board, một chỗ để biết việc gì đang chờ ai.",
+    promise: "Mọi không gian, mọi board, một chỗ để biết việc gì đang chờ ai.",
     terms: "Điều khoản",
     privacy: "Quyền riêng tư",
     help: "Trợ giúp",
@@ -364,8 +376,9 @@ export const vi: AuthCopy = {
     continue: "Tiếp tục",
     checking: "Đang kiểm tra…",
     or: "hoặc",
-    google: "Tiếp tục với Google",
     github: "Tiếp tục với GitHub",
+    google: "Tiếp tục với Google",
+    microsoft: "Tiếp tục với Microsoft",
     noAccount: "Chưa có tài khoản?",
     createWorkspace: "Tạo workspace",
     invalid: "Nhập email dạng ten@congty.vn.",
@@ -384,6 +397,8 @@ export const vi: AuthCopy = {
       "Đã có tài khoản dùng email này. Hãy đăng nhập bằng email và mật khẩu, rồi liên kết nhà cung cấp trong trang Bảo mật của tài khoản.",
     providerEmailUnverified:
       "Nhà cung cấp chưa xác minh email đó nên chưa tạo được tài khoản. Hãy xác minh ở đó, hoặc dùng email và mật khẩu.",
+    providerNotLinked:
+      "Tài khoản Microsoft đó chưa được liên kết với tài khoản Notrelix. Hãy đăng nhập bằng cách khác, rồi liên kết trong trang Bảo mật của tài khoản.",
     sessionEnded:
       "Phiên của bạn đã kết thúc nên bạn đã bị đăng xuất. Hãy đăng nhập lại để tiếp tục.",
     redirecting: "Đang chuyển đến {{provider}}…",
@@ -616,12 +631,20 @@ export const vi: AuthCopy = {
     },
     until: "đến {{date}}",
     seeTitle: "Bạn sẽ thấy gì",
-    seeBody: "Chỉ board này. Bạn không thấy các phòng ban hay board khác.",
+    seeBody: "Chỉ board này. Bạn không thấy các không gian hay board khác.",
     emailLabel: "Email được mời",
     emailHint: "Lời mời gắn với email này, không đổi được.",
     mismatch:
       "Bạn đang đăng nhập là {{current}}; lời mời dành cho {{invited}}.",
     switchAccount: "Đổi tài khoản",
+    emailNotConfirmed:
+      "Hãy xác nhận email của bạn trước khi nhận lời mời này. Mở liên kết chúng tôi đã gửi, hoặc yêu cầu gửi lại.",
+    resendEmail: "Gửi lại email xác nhận",
+    resendingEmail: "Đang gửi…",
+    resendSent: "Đã gửi lại liên kết xác nhận tới {{email}}.",
+    resendFailed: "Chưa gửi được email xác nhận. Hãy thử lại sau ít phút.",
+    refused:
+      "Chưa nhận được lời mời này. Hãy thử lại, hoặc nhờ người đã mời bạn gửi lời mời mới.",
     nameLabel: "Họ và tên",
     passwordLabel: "Tạo mật khẩu",
     passwordHint: "Ít nhất {{count}} ký tự.",
@@ -645,7 +668,7 @@ export const vi: AuthCopy = {
       yourAccess: "Quyền của bạn",
       boardOnlyTitle: "Chỉ board này",
       boardOnlyBody:
-        "Bạn không thấy board, phòng ban hay thành viên khác của {{org}}.",
+        "Bạn không thấy board, không gian hay thành viên khác của {{org}}.",
       sentTo:
         "Lời mời gửi tới {{email}}. Bạn chưa có quyền gì cho tới khi chấp nhận.",
     },

@@ -43,6 +43,7 @@ const GLYPH = {
   chevronRight: ["m9 18 6-6-6-6"],
   chevronLeft: ["m15 18-6-6 6-6"],
   shield: ["M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"],
+  shieldCheck: ["M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", "M9 12l2 2 4-4"],
   plug: ["M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0z", "M12 17v5"],
   card: ["rect:2,5,20,14,2", "M2 10h20"],
   archive: [
@@ -705,16 +706,7 @@ export function SpaceTabs({
       className="flex items-end gap-0.5 border-b border-line px-7 pt-3.5"
     >
       {tabLink("overview", copy.page.tabs.overview, null)}
-      <span
-        data-f="tab"
-        role="link"
-        aria-disabled="true"
-        title={copy.page.tabUnavailable}
-        className={cn(base, "cursor-default hover:text-muted-foreground")}
-      >
-        {copy.page.tabs.content}
-        {count(contentCount)}
-      </span>
+      {tabLink("content", copy.page.tabs.content, contentCount)}
       {tabLink("members", copy.page.tabs.members, membersCount)}
       {showSettings ? tabLink("settings", copy.page.tabs.settings, null) : null}
     </nav>

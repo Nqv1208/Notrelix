@@ -242,7 +242,7 @@ public class UnlinkOAuthCommandHandlerTests : IAsyncLifetime
 
         var result = await handler.Handle(new UnlinkOAuthCommand
         {
-            Provider = OAuthProvider.Apple,
+            Provider = OAuthProvider.Microsoft,
             StepUpToken = stepUpToken
         }, CancellationToken.None);
         await context.SaveChangesAsync();

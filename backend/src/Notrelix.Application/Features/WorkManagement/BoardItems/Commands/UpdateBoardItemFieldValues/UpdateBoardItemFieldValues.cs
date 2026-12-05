@@ -205,6 +205,7 @@ public class UpdateBoardItemFieldValuesCommandHandler : IRequestHandler<UpdateBo
         var requested = userIds.ToHashSet();
         foreach (var member in existingMembers.Where(member => !requested.Contains(member.UserId)))
         {
+            member.RecordUnassignment(_requestContext.UserId, now);
             _context.BoardItemMembers.Remove(member);
         }
 

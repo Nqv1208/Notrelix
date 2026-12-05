@@ -44,10 +44,6 @@ public static class DocumentRuleCodes
     public const string Documents_BlockTree_AncestorPathContainsDuplicates = "Documents_BlockTree_AncestorPathContainsDuplicates";
     public const string Documents_BlockTree_AncestorPathContainsTargetParent = "Documents_BlockTree_AncestorPathContainsTargetParent";
 
-    // ── ResourceLink ──────────────────────────────────────────────────────
-    public const string Documents_ResourceLink_CannotCreateSelfReferencing = "Documents_ResourceLink_CannotCreateSelfReferencing";
-    public const string Documents_ResourceLink_TargetMustBeInSameWorkspace = "Documents_ResourceLink_TargetMustBeInSameWorkspace";
-
     // ── PageTemplate ──────────────────────────────────────────────────────
     public const string Documents_PageTemplate_CannotPublishArchived = "Documents_PageTemplate_CannotPublishArchived";
 }

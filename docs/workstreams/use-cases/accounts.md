@@ -42,14 +42,14 @@ Letters follow the Accounts list in the team spec (section 4).
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Account create | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
-| B | Account read | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
+| B | Account read | 3 | 2 | 0 | 0 | 1 | 0 | 0 |
 | C | Account update | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | D | Account lifecycle transition | 6 | 1 | 3 | 0 | 0 | 2 | 0 |
 | E | Account-context resolution | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
 | F | Account switch / transition behavior | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
-| H | Account-level administration integration | 20 | 5 | 12 | 1 | 0 | 2 | 0 |
-| | Total | 42 | 14 | 21 | 1 | 0 | 6 | 0 |
+| H | Account-level administration integration | 20 | 3 | 12 | 1 | 2 | 2 | 0 |
+| | Total | 42 | 11 | 21 | 1 | 3 | 6 | 0 |
 
 Six use cases are DONE: A01 and E01 (personal Account provisioning and current-Account resolution), D01 and D02 (suspend and lift a suspension), and H10 and H14, built with the company sign-in (UC-IDN-B08): their acceptance lines are proven by tests, by the application-login HTTP stack and by a fake DNS resolver and provider, with no owner check and no Playwright run on the real stack. HARDENING is given only to D01 and D02, which `frontend/e2e/real/operator-suspension.real.e2e.spec.ts` runs on the real stack through the operator console (suspend, a refused tenant write with `account.suspended`, reads still open, lift, a write accepted again). No other `frontend/e2e/real` spec exercises an Account use case (`email-confirmation.real.e2e.spec.ts` covers registration, which creates the personal Account as a side effect).
 
@@ -117,7 +117,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-A01 | Provision the personal Account at registration | A | New user (system action) | yes | n/a | none | partial | DONE | none |
 | UC-ACC-A02 | Create an additional Team Account (enterprise baseline) | A | Verified user | no | no | none | none | DEFINED | Command, endpoint, screen |
 | UC-ACC-A03 | Reject a duplicate Account identifier | A | Any creator | partial | no | none | none | DEFINED | Unique index, distinct error |
-| UC-ACC-B01 | Read the current Account | B | Account member | no | no | none | none | DEFINED | Query, endpoint, screen |
+| UC-ACC-B01 | Read the current Account | B | Account member | yes | no | none | none | HARDENING | Built: `GET /api/v1/accounts/current` (`Accounts.GetCurrentAccount`), the FE hook `createUseCurrentAccount` (the Settings menu offers Account administration to Owners and Admins) and the overview header (UC-ACC-H01). Remaining: owner check |
 | UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | partial | no | none | none | DEFINED | Query returns one id only |
 | UC-ACC-B03 | See the derived plan label | B | Account member | domain only | no | none | none | DEFINED | Billing fact, no PlanCode writer |
 | UC-ACC-C01 | Rename the Account | C | Account Owner, Admin | yes | no | none | none | IMPLEMENTING | Built: expected version and suspended refusal. Remaining: screen (owner question) |
@@ -136,7 +136,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-G01 | Account id in every account-scoped query key | G | Frontend | n/a | yes | none | none | IMPLEMENTING | Built: key tests for all account keys and a repo scan. Remaining: real Account id (owner question) |
 | UC-ACC-G02 | A late response from the old Account is discarded | G | Frontend | n/a | yes | none | none | IMPLEMENTING | Built: late-response discard unit tests. Remaining: real Account id (owner question) |
 | UC-ACC-G03 | Realtime and local state reset on Account change | G | Frontend | n/a | no | none | none | DEFINED | Subscription teardown rule |
-| UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | no | no | none | none | DEFINED | Shell, route, artboards |
+| UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | yes | yes | none | none | HARDENING | Built: Settings › Administration entry, `/workspaces/$workspaceId/admin` Overview 1:1 with the Acc-Admin artboards (Owner, Admin with the plan locked, loading, error, forbidden), mock handlers, component tests. Remaining: owner check; the Roles section has no page yet (not linked); SecurityAdmin is not offered |
 | UC-ACC-H02 | List Account members | H | Owner, Admin | no | no | none | none | DEFINED | Paged query, screen |
 | UC-ACC-H03 | Invite a person at Account scope | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, email, screen |
 | UC-ACC-H04 | Accept an Account invitation | H | Invited person | domain only | no | none | none | IMPLEMENTING | Command, token page |
@@ -154,7 +154,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | IMPLEMENTING | Worker, per-owner calls, status |
 | UC-ACC-H17 | Set the default data region | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Region list, command, screen |
 | UC-ACC-H18 | Manage Account-to-Workspace routes | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, screen, Workspaces link |
-| UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | no | no | none | none | DEFINED | Audit writes, query, screen |
+| UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | HARDENING | Built: Account changes recorded on rename, MFA and SSO requirement switches, provider and domain changes (`Accounts.Audit.List`, filters by kind, actor and time) and custom role changes (`Governance.Roles.Activity`, time window); `/workspaces/$workspaceId/admin/audit` 1:1 with the Acc-Admin-Audit artboards merges both trails newest first, with area and time filters, load more, empty, loading, error and forbidden states; mock handlers, unit and component tests. Remaining: owner check; workspace-level changes are not in this log |
 | UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | no | no | none | none | DEFINED | Billing fact, UI states |
 
 Endpoints of this context: `PUT /api/v1/accounts/rename` (C01). Endpoints with no use case: none. Account-scoped endpoints owned by Workspaces (`/api/v1/accounts/{accountId}/workspaces`, `/slug-check`, `/resolve`) are cited as evidence in E01 and are catalogued in `workspaces.md`.
@@ -222,8 +222,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, success, permission denied (not found), error. The client must never invent a name from the user's name.
 - Rules: IAREQ025, IAREQ031, IAREQ033; ACC-002; accounts section 7.
 - Acceptance: Given a member, When they read, Then they see their Account and role. Given a user of Account B, When they ask for Account A's id, Then the response equals the response for a random id.
-- Evidence: BE none (bootstrap returns `accountId` only) · FE none · Design none · Tests `GetBootstrapTests` (accountId) · Real e2e none
-- State: DEFINED — query, endpoint, FE query hook.
+- Evidence: BE `GET /api/v1/accounts/current` `GetCurrentAccountEndpoint`, `GetCurrentAccountQuery` (id, name, slug, legal name, type, status, default region, my role, version, active people; workspaces come from `Workspaces.Workspaces.GetAccountWorkspaces`) · FE none · Design `Acc-Admin-Overview` header · Tests `RenameAccountPipelineAuthorizationTests` (Owner and Member read it through the real pipeline) · Real e2e none
+- State: IMPLEMENTING — backend built; the FE hook ships with the Account administration screen (UC-ACC-H01).
 
 ### UC-ACC-B02 List my Accounts (enterprise baseline)
 - Capability: B Account read
@@ -752,8 +752,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, empty, success, permission denied, error.
 - Rules: accounts sections 84, 85; R-ACC-AUDIT; reference product GitHub Enterprise audit log (Part 1).
 - Acceptance: Given a rename and a role change, When the trail loads, Then both appear with actor and time. Given a Member, When opening it, Then permission denied.
-- Evidence: BE none for Accounts (platform audit store exists in `backend/src/Notrelix.Infrastructure/Data/Audit/`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — which facts write audit records, query, screen.
+- Evidence: BE `GET /api/v1/accounts/roles/activity` (`Governance.Roles.Activity`, `ListCustomRoleActivityQuery`) reads `governance.custom_role_changes` (created, updated, archived, assigned, removed) with actor, role and subject names, pages of at most 50 by `before`; `GET /api/v1/accounts/audit` (`Accounts.Audit.List`, `ListAccountAuditQuery`) reads `account.account_admin_changes` (append-only, RLS by Account), written in the same unit of work by rename, MFA requirement, SSO requirement, provider save/remove and domain add/verify/remove only when something changed; the summary holds names, domains and On/Off, never a client id, secret or token; filters kind, actorUserId, from, to; pages of at most 50 by `before` · FE none · Design `Acc-Admin-Overview` "Nhật ký kiểm toán" card and "Hoạt động gần đây" · Tests `ListCustomRoleActivityHandlerTests`, `RenameAccountCommandHandlerTests`, `AccountSsoAdminTests` (no secret in the line, no line on a no-op), `RenameAccountPipelineAuthorizationTests` (rename writes one line the Admin reads with their name; a Member is denied; another Account's lines never show; kind filter and paging) · Real e2e none
+- State: IMPLEMENTING — backend complete (readers are Account Owner or Admin through `ManageAccount`). Remaining: the Audit screen, which merges both trails (artboard first).
 
 ### UC-ACC-H20 Show "not entitled" apart from "not authorized"
 - Capability: H Account-level administration integration

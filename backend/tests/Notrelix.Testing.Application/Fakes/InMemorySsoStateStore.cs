@@ -15,6 +15,9 @@ public sealed class InMemorySsoStateStore : ISsoStateStore
         return Task.CompletedTask;
     }
 
+    public Task<SsoLoginState?> PeekAsync(string state, CancellationToken cancellationToken) =>
+        Task.FromResult(_states.GetValueOrDefault(state));
+
     public Task<SsoLoginState?> ConsumeAsync(string state, CancellationToken cancellationToken)
     {
         var found = _states.Remove(state, out var value) ? value : null;

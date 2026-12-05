@@ -26,6 +26,7 @@ public class ResendEmailService : IEmailService
                 From = $"{_options.FromName} <{_options.FromEmail}>",
                 Subject = request.Subject,
                 HtmlBody = request.BodyHtml,
+                TextBody = request.BodyText,
             };
             message.To.Add(request.RecipientEmail);
 

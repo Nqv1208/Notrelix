@@ -65,6 +65,8 @@ export interface DocsApiClient {
     options?: DocsRequestOptions,
   ): Promise<T>;
   delete<T>(url: string, options?: DocsRequestOptions): Promise<T>;
+  /** Following a page and reacting to a comment are PUTs; a client without it can do neither. */
+  put?<T>(url: string, body: unknown, options?: DocsRequestOptions): Promise<T>;
 }
 
 export interface PageApiEndpoints {
@@ -88,6 +90,8 @@ export interface PageApiEndpoints {
     versions: (pageId: string) => string;
     version: (pageId: string, versionId: string) => string;
     restoreVersion: (pageId: string, versionId: string) => string;
+    following: (pageId: string) => string;
+    readState: (pageId: string) => string;
   };
   pageTemplates: {
     list: (workspaceId: string) => string;

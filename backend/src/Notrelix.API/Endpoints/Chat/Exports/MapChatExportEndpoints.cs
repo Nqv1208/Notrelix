@@ -5,6 +5,7 @@ using Notrelix.Application.Features.Chat.Exports.Commands.CreateChatExport;
 using Notrelix.Application.Features.Chat.Exports.Queries.GetChatExport;
 using Notrelix.Application.Features.Chat.Exports.Queries.GetChatExportContent;
 using Notrelix.Application.Features.Collaboration.Attachments.DTOs;
+using Notrelix.Application.Features.Chat.Exports.DTOs;
 
 namespace Notrelix.API.Endpoints.Chat.Exports;
 
@@ -22,12 +23,14 @@ public static class MapChatExportEndpoints
             .WithName("Chat.Exports.Create")
             .WithSummary("Start an export of a person's chat data")
             .WithDescription("A Workspace Owner or Admin asks for the messages a person wrote and the spaces they belong to, optionally inside a range. The export is built in the background: poll Chat.Exports.Get. It holds only what the requester may read (a private channel or conversation the requester is not in is left out and counted), no tombstone bodies and nobody else's messages. 404 when the person is not in the Workspace; 429 over the export limit. Audited; the audit names who, whose and the range, never content.")
+            .Produces<ChatExportDto>(StatusCodes.Status202Accepted)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status429TooManyRequests);
 
         group.MapWorkspaceGet("/{exportId:guid}", GetAsync)
             .WithName("Chat.Exports.Get")
             .WithSummary("Read the state of an export")
             .WithDescription("queued, running, ready, failed (failureCode) or expired, with the counts. Only the person who asked reads it; another person's export is 404. downloadPath is present while the file can be downloaded.")
+            .Produces<ChatExportDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound);
 
         group.MapWorkspaceGet("/{exportId:guid}/content", GetContentAsync)

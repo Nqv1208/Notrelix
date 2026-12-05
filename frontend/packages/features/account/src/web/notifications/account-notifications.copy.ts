@@ -31,9 +31,22 @@ export const en = {
     mention: "Someone mentions @{{name}} in a comment or page",
     overdue: "Items assigned to you or that you follow",
     watching: "Status, due date or assignee changed",
-    invitation: "To a workspace, department, board or page",
+    invitation: "To a workspace, space, board or page",
     digest:
       "Once a day · items due, items that need you and chat messages you missed",
+  },
+  quietHours: {
+    title: "Quiet hours",
+    description:
+      "No email is sent during these hours. Every notification still reaches your Inbox.",
+    from: "From",
+    to: "To",
+    days: "Days",
+    weekdays: "Monday–Friday",
+    everyDay: "Every day",
+    zone: "In your time zone ({{zone}})",
+    on: "On",
+    off: "Off",
   },
   mentionRule:
     "Someone you mention who can't see the item doesn't get a notification (COL-030).",
@@ -72,9 +85,22 @@ export const vi: AccountNotificationsCopy = {
     mention: "Ai đó nhắc @{{name}} trong bình luận hoặc trang",
     overdue: "Việc giao cho bạn hoặc bạn theo dõi",
     watching: "Trạng thái, hạn hoặc người phụ trách đổi",
-    invitation: "Vào workspace, phòng ban, board hoặc trang",
+    invitation: "Vào workspace, không gian, board hoặc trang",
     digest:
       "Mỗi ngày một lần · việc đến hạn, việc cần bạn và tin nhắn trò chuyện bạn đã bỏ lỡ",
+  },
+  quietHours: {
+    title: "Giờ yên lặng",
+    description:
+      "Không gửi email trong khung giờ này. Mọi thông báo vẫn vào Hộp thư.",
+    from: "Từ",
+    to: "Đến",
+    days: "Ngày áp dụng",
+    weekdays: "Thứ Hai–Thứ Sáu",
+    everyDay: "Mọi ngày",
+    zone: "Theo múi giờ của bạn ({{zone}})",
+    on: "Bật",
+    off: "Tắt",
   },
   mentionRule:
     "Nhắc tên người không xem được việc thì họ không nhận thông báo (COL-030).",
