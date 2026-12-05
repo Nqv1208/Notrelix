@@ -893,9 +893,7 @@ mod tests {
     #[test]
     fn places_without_a_desktop_screen_say_so() {
         assert!(Route::Home.has_screen());
-        for target in [Target::MyWork] {
-            assert!(!target.route().is_some_and(|r| r.has_screen()));
-        }
+        assert!(!Target::MyWork.route().is_some_and(|r| r.has_screen()));
         // These open the desktop's own screens.
         for target in [
             Target::Inbox,

@@ -156,6 +156,36 @@ fn summary(label: &str, mut frame: Vec<Duration>, mut visible: Vec<Duration>) {
     );
 }
 
+/// The unread badge: this client's socket and the person's inbox count. Something outside (a mention sent by the
+/// other account) changes the inbox; the frame that tells the desktop, and the count it reads after it, are printed.
+fn listen(runtime: &Runtime, origin: &str, ws: Uuid, ch: Uuid, secs: u64) {
+    runtime.handle().block_on(async {
+        let mut desktop = join(runtime, origin, &env("NX_EMAIL"), &env("NX_PASSWORD"), ws, ch).await;
+        let unread = |summary: nx_api::home::InboxSummary| summary.of(ws).map_or(0, |w| w.unread);
+        let before = unread(desktop.api.inbox_summary().await.expect("summary"));
+        println!("listening for {secs} s; inbox unread of the workspace: {before}");
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(secs) {
+            let left = Duration::from_secs(secs).saturating_sub(start.elapsed());
+            if let Ok(Some(Incoming::Event(event))) =
+                tokio::time::timeout(left, desktop.incoming.recv()).await
+            {
+                let at = start.elapsed();
+                if event.event_type == "inbox.changed" {
+                    let now = unread(desktop.api.inbox_summary().await.expect("summary"));
+                    println!(
+                        "inbox.changed frame at +{} ms, count read after it: {now} (was {before}); read took {} ms",
+                        at.as_millis(),
+                        (start.elapsed() - at).as_millis()
+                    );
+                } else {
+                    println!("{} at +{} ms", event.event_type, at.as_millis());
+                }
+            }
+        }
+    });
+}
+
 fn main() {
     let runtime = Runtime::start().expect("runtime");
     let origin = std::env::var("NX_API_URL").unwrap_or_else(|_| "http://localhost:8000".into());
@@ -164,6 +194,13 @@ fn main() {
         .ok()
         .and_then(|n| n.parse().ok())
         .unwrap_or(10);
+    if let Some(secs) = std::env::var("NX_LISTEN")
+        .ok()
+        .and_then(|n| n.parse::<u64>().ok())
+    {
+        listen(&runtime, &origin, ws, ch, secs);
+        return;
+    }
     runtime.handle().block_on(async {
         let mut desktop = join(
             &runtime,
