@@ -39,9 +39,10 @@ export interface NotificationChannelChoice {
 }
 
 /**
- * A member's notification choices in one workspace (workspace-scoped, not
- * account-scoped). `version` is the value the next save quotes as
- * `expectedVersion`.
+ * A person's notification choices: one matrix for the account, the same in
+ * every workspace. `version` is the value the next save quotes as
+ * `expectedVersion`. `pausedUntil` is the end of a running pause (email held,
+ * in-app entries still arrive); null when none or already over.
  */
 export interface NotificationPreferences {
   readonly version: number;
@@ -49,6 +50,7 @@ export interface NotificationPreferences {
     Record<NotificationPreferenceType, NotificationChannelChoice>
   >;
   readonly quietHours: NotificationQuietHours;
+  readonly pausedUntil: string | null;
 }
 
 export const QUIET_HOURS_DAYS = ["weekdays", "every-day"] as const;

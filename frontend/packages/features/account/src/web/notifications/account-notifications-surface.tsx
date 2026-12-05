@@ -54,7 +54,12 @@ export interface AccountNotificationValues {
     Record<AccountNotificationEvent, Readonly<AccountChannelChoice>>
   >;
   readonly quietHours: AccountQuietHours;
+  /** End of a running pause (ISO instant): email is held until then; null when not paused. */
+  readonly pausedUntil: string | null;
 }
+
+/** The lengths a pause starts with, in minutes. */
+export const PAUSE_PRESET_MINUTES = [60, 240, 1440, 10080] as const;
 
 /** Every half hour of the day; a saved time off that grid is kept as its own option. */
 export const QUIET_HOUR_TIMES: readonly string[] = Array.from(
@@ -344,6 +349,101 @@ function QuietHours({
   );
 }
 
+/** The pause switch: off, or on with a length; the saved end stays as its own option until another is chosen. */
+function Pause({
+  copy,
+  until,
+  saving,
+  onChange,
+}: {
+  copy: AccountNotificationsCopy;
+  until: string | null;
+  saving: boolean;
+  onChange: (next: string | null) => void;
+}) {
+  const id = React.useId();
+  const from = (minutes: number) =>
+    new Date(Date.now() + minutes * 60_000).toISOString();
+  const on = until !== null && Date.parse(until) > Date.now();
+  const end = on
+    ? new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(until))
+    : "";
+  return (
+    <div
+      data-f="pause"
+      className="rounded-[12px] border border-line bg-popover dark:bg-card"
+    >
+      <div className="flex items-start gap-[18px] px-[18px] py-4 max-sm:gap-3 max-sm:px-3.5">
+        <div className="min-w-0 flex-1">
+          <b
+            id={`${id}-t`}
+            className="block text-body leading-[1.45] font-semibold text-foreground"
+          >
+            {copy.pause.title}
+          </b>
+          <p
+            id={`${id}-d`}
+            className="mt-1 mb-0 max-w-[64ch] text-crumb leading-[1.55] text-muted-foreground"
+          >
+            {copy.pause.description}
+          </p>
+          {on ? (
+            <div className="mt-2.5 flex flex-wrap items-end gap-2.5">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor={`${id}-for`}
+                  className="text-xs leading-[1.45] font-semibold text-muted-foreground"
+                >
+                  {copy.pause.length}
+                </label>
+                <select
+                  id={`${id}-for`}
+                  value="keep"
+                  disabled={saving}
+                  onChange={(event) => {
+                    const minutes = Number(event.target.value);
+                    if (minutes > 0) onChange(from(minutes));
+                  }}
+                  className={cn(SELECT_SM, "min-w-[180px]")}
+                >
+                  <option value="keep">
+                    {fillCopy(copy.pause.until, { time: end })}
+                  </option>
+                  {PAUSE_PRESET_MINUTES.map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {copy.pause.presets[String(minutes) as "60"]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-2 pt-0.5">
+          <span
+            aria-hidden="true"
+            className="text-crumb font-medium text-meta-foreground"
+          >
+            {on ? copy.quietHours.on : copy.quietHours.off}
+          </span>
+          <Toggle
+            checked={on}
+            disabled={saving}
+            aria-labelledby={`${id}-t`}
+            aria-describedby={`${id}-d`}
+            onChange={(next) =>
+              onChange(next ? from(PAUSE_PRESET_MINUTES[0]) : null)
+            }
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Ready({
   copy,
   initial,
@@ -391,12 +491,20 @@ function Ready({
           setValues((current) => ({ ...current, quietHours }))
         }
       />
-      {save.state === "error" ? (
+      <Pause
+        copy={copy}
+        until={values.pausedUntil}
+        saving={saving}
+        onChange={(pausedUntil) =>
+          setValues((current) => ({ ...current, pausedUntil }))
+        }
+      />
+      {save.state === "error" || save.state === "conflict" ? (
         <p
           role="alert"
           className="m-0 rounded-md bg-danger-subtle px-3 py-2 text-metadata text-danger-subtle-foreground"
         >
-          {copy.saveError}
+          {save.state === "conflict" ? copy.saveConflict : copy.saveError}
         </p>
       ) : null}
       <div className="flex items-center gap-2.5">
@@ -418,7 +526,7 @@ function Ready({
 /**
  * Account notifications (Final-Account `thong-bao`): the matrix of events by
  * channel (in the app, email), the same in every workspace, the daily quiet
- * hours, and the save. The
+ * hours, the pause, and the save. The
  * container owns the write and reports it through `save`.
  */
 export function AccountNotificationsSurface({

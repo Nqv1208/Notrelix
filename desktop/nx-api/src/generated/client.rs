@@ -3301,6 +3301,18 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub until: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    }
+    impl NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+        pub fn builder() -> builder::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsCollaborationPreferencesRequestsNotificationPreferenceRowRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -3347,6 +3359,10 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub expected_version: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub pause: ::std::option::Option<
+            NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+        >,
         #[serde(
             rename = "quietHours",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -11052,6 +11068,13 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
     pub struct NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto {
+        #[serde(
+            rename = "pausedUntil",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub paused_until: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
         #[serde(
             rename = "quietHours",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -32695,6 +32718,58 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            until: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            fn default() -> Self {
+                Self {
+                    until: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            pub fn until<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.until = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for until: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+        >
+        for super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { until: value.until? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+        >
+        for NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            fn from(
+                value: super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+            ) -> Self {
+                Self { until: Ok(value.until) }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsCollaborationPreferencesRequestsNotificationPreferenceRowRequest {
             email: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -32901,6 +32976,12 @@ pub mod types {
                 ::std::option::Option<i64>,
                 ::std::string::String,
             >,
+            pause: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+                >,
+                ::std::string::String,
+            >,
             quiet_hours: ::std::result::Result<
                 ::std::option::Option<
                     super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationQuietHoursRequest,
@@ -32921,6 +33002,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     expected_version: Ok(Default::default()),
+                    pause: Ok(Default::default()),
                     quiet_hours: Ok(Default::default()),
                     rows: Ok(Default::default()),
                 }
@@ -32938,6 +33020,22 @@ pub mod types {
                         format!(
                             "error converting supplied value for expected_version: {e}"
                         )
+                    });
+                self
+            }
+            pub fn pause<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.pause = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for pause: {e}")
                     });
                 self
             }
@@ -32986,6 +33084,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     expected_version: value.expected_version?,
+                    pause: value.pause?,
                     quiet_hours: value.quiet_hours?,
                     rows: value.rows?,
                 })
@@ -33000,6 +33099,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     expected_version: Ok(value.expected_version),
+                    pause: Ok(value.pause),
                     quiet_hours: Ok(value.quiet_hours),
                     rows: Ok(value.rows),
                 }
@@ -66827,6 +66927,10 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto {
+            paused_until: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
             quiet_hours: ::std::result::Result<
                 ::std::option::Option<
                     super::NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationQuietHoursDto,
@@ -66850,6 +66954,7 @@ pub mod types {
         for NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto {
             fn default() -> Self {
                 Self {
+                    paused_until: Ok(Default::default()),
                     quiet_hours: Ok(Default::default()),
                     rows: Ok(Default::default()),
                     version: Ok(Default::default()),
@@ -66857,6 +66962,20 @@ pub mod types {
             }
         }
         impl NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto {
+            pub fn paused_until<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.paused_until = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for paused_until: {e}")
+                    });
+                self
+            }
             pub fn quiet_hours<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<
@@ -66913,6 +67032,7 @@ pub mod types {
                 value: NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
+                    paused_until: value.paused_until?,
                     quiet_hours: value.quiet_hours?,
                     rows: value.rows?,
                     version: value.version?,
@@ -66927,6 +67047,7 @@ pub mod types {
                 value: super::NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto,
             ) -> Self {
                 Self {
+                    paused_until: Ok(value.paused_until),
                     quiet_hours: Ok(value.quiet_hours),
                     rows: Ok(value.rows),
                     version: Ok(value.version),
@@ -107028,7 +107149,7 @@ let response = client.collaboration_preferences_get_notification_preferences()
     }
     /**Change the caller's notification preferences (every workspace)
 
-Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.
+Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day) and pause, when given, sets email held until a future time within 90 days, or clears it with a null until (UC-COL-G13). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.
 
 Sends a `PATCH` request to `/api/v1/profile/notification-preferences`
 

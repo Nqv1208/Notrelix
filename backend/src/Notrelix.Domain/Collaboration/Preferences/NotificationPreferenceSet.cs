@@ -19,6 +19,9 @@ public sealed class NotificationPreferenceSet : AggregateRoot
     /// <summary>The person's daily quiet hours; off until they choose.</summary>
     public NotificationQuietHours QuietHours { get; private set; } = NotificationQuietHours.Default;
 
+    /// <summary>Email is held until this instant (UC-COL-G13); null or in the past means no pause.</summary>
+    public DateTimeOffset? PausedUntil { get; private set; }
+
     private NotificationPreferenceSet() : base() { }
 
     /// <summary>
@@ -26,20 +29,23 @@ public sealed class NotificationPreferenceSet : AggregateRoot
     /// requested value already equals its default. Invalid input changes nothing.
     /// </summary>
     public static NotificationPreferenceSet? Create(
-        Guid userId, IReadOnlyCollection<NotificationPreferenceChange> changes, DateTimeOffset now, NotificationQuietHours? quietHours = null)
+        Guid userId, IReadOnlyCollection<NotificationPreferenceChange> changes, DateTimeOffset now, NotificationQuietHours? quietHours = null, NotificationPause? pause = null)
     {
         Guard.NotEmpty(userId);
 
         var set = new NotificationPreferenceSet { UserId = userId };
-        var effective = set.Plan(changes, quietHours);
+        var effective = set.Plan(changes, quietHours, pause, now);
         var quietChanged = quietHours is not null && quietHours != set.QuietHours;
-        if (effective.Count == 0 && !quietChanged)
+        var pauseChanged = pause is not null && pause.Until != set.PausedUntil;
+        if (effective.Count == 0 && !quietChanged && !pauseChanged)
             return null;
 
         set.SetAuditOnCreate(userId, now);
         set.Commit(effective, now);
         if (quietChanged)
             set.QuietHours = quietHours! with { };
+        if (pauseChanged)
+            set.PausedUntil = pause!.Until;
         return set;
     }
 
@@ -55,29 +61,35 @@ public sealed class NotificationPreferenceSet : AggregateRoot
     /// Applies the requested cells all-or-nothing. A request whose every value already holds is a semantic
     /// no-op: nothing changes and the version stays. Returns whether anything changed.
     /// </summary>
-    public bool Apply(IReadOnlyCollection<NotificationPreferenceChange> changes, DateTimeOffset now, NotificationQuietHours? quietHours = null)
+    public bool Apply(IReadOnlyCollection<NotificationPreferenceChange> changes, DateTimeOffset now, NotificationQuietHours? quietHours = null, NotificationPause? pause = null)
     {
-        var effective = Plan(changes, quietHours);
+        var effective = Plan(changes, quietHours, pause, now);
         var quietChanged = quietHours is not null && quietHours != QuietHours;
-        if (effective.Count == 0 && !quietChanged)
+        var pauseChanged = pause is not null && pause.Until != PausedUntil;
+        if (effective.Count == 0 && !quietChanged && !pauseChanged)
             return false;
 
         var audit = PrepareAuditUpdate(UserId, now);
         Commit(effective, now);
         if (quietChanged)
             QuietHours = quietHours! with { };
+        if (pauseChanged)
+            PausedUntil = pause!.Until;
         ApplyAuditUpdate(audit);
         IncrementVersion();
         return true;
     }
 
     /// <summary>Validates every change and returns, per cell, the ones that differ from the current effective value.</summary>
-    private List<NotificationPreferenceChange> Plan(IReadOnlyCollection<NotificationPreferenceChange> changes, NotificationQuietHours? quietHours)
+    private List<NotificationPreferenceChange> Plan(
+        IReadOnlyCollection<NotificationPreferenceChange> changes, NotificationQuietHours? quietHours, NotificationPause? pause, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(changes);
         if (quietHours is not null)
             NotificationQuietHours.EnsureValid(quietHours);
-        if (changes.Count == 0 && quietHours is null)
+        if (pause is not null)
+            NotificationPause.EnsureValid(pause, now);
+        if (changes.Count == 0 && quietHours is null && pause is null)
         {
             throw new BusinessRuleException(
                 CollaborationRuleCodes.Collaboration_NotificationPreference_NoChanges,

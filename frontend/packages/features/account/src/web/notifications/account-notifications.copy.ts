@@ -48,12 +48,27 @@ export const en = {
     on: "On",
     off: "Off",
   },
+  pause: {
+    title: "Pause email",
+    description:
+      "No email is sent until the pause ends. Every notification still reaches your Inbox.",
+    length: "Pause for",
+    until: "Until {{time}}",
+    presets: {
+      "60": "1 hour",
+      "240": "4 hours",
+      "1440": "1 day",
+      "10080": "1 week",
+    },
+  },
   mentionRule:
     "Someone you mention who can't see the item doesn't get a notification (COL-030).",
   save: "Save preferences",
   saving: "Saving…",
   saved: "Notification preferences saved.",
   saveError: "We couldn't save your notification preferences. Try again.",
+  saveConflict:
+    "Your preferences changed on another device. We reloaded what is saved now; review it and save again.",
 };
 
 export type AccountNotificationsCopy = typeof en;
@@ -102,12 +117,27 @@ export const vi: AccountNotificationsCopy = {
     on: "Bật",
     off: "Tắt",
   },
+  pause: {
+    title: "Tạm dừng email",
+    description:
+      "Không gửi email cho đến khi hết thời gian tạm dừng. Mọi thông báo vẫn vào Hộp thư.",
+    length: "Tạm dừng trong",
+    until: "Đến {{time}}",
+    presets: {
+      "60": "1 giờ",
+      "240": "4 giờ",
+      "1440": "1 ngày",
+      "10080": "1 tuần",
+    },
+  },
   mentionRule:
     "Nhắc tên người không xem được việc thì họ không nhận thông báo (COL-030).",
   save: "Lưu tùy chọn",
   saving: "Đang lưu…",
   saved: "Đã lưu tùy chọn thông báo.",
   saveError: "Không thể lưu tùy chọn thông báo của bạn. Hãy thử lại.",
+  saveConflict:
+    "Tùy chọn của bạn đã đổi trên thiết bị khác. Chúng tôi đã tải lại bản đang lưu; hãy xem rồi lưu lại.",
 };
 
 export function accountNotificationsCopy(

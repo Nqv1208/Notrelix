@@ -194,6 +194,24 @@ public sealed class NotificationEmailComposerTests
         Assert.Single(await Mails());
     }
 
+    [Fact]
+    public async Task WhilePaused_TheEmailWaits_AndGoesWhenThePauseEnds_UCCOLG13()
+    {
+        _context.NotificationPreferenceSets.Add(NotificationPreferenceSet.Create(
+            Ha, [], Now, pause: new NotificationPause(Now.AddMinutes(20)))!);
+        await _context.SaveChangesAsync();
+        var row = await Notify(Ha);
+
+        var held = await Run();
+        Assert.Equal(0, held.Looked);
+        Assert.Empty(await Mails());
+        Assert.False(await Settled(row.Id), "the in-app entry exists and the mail is not settled");
+
+        var after = await Composer().RunAsync(200, MaxAge, Now.AddMinutes(25), CancellationToken.None);
+        Assert.Equal(1, after.Queued);
+        Assert.Single(await Mails());
+    }
+
     private static ApplicationDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()

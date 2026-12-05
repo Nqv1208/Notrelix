@@ -27,7 +27,7 @@ export function isVersionConflict(error: unknown): boolean {
 
 /**
  * One person's notification choices, the same in every workspace. A save sends the cells
- * that changed (and the quiet hours when they changed) with the version they were read at; a 412 refetches the
+ * that changed (and the quiet hours and the pause when they changed) with the version they were read at; a 412 refetches the
  * authoritative choices and surfaces the failure so the page can say so.
  */
 export function createUseNotificationPreferences({
@@ -69,13 +69,16 @@ export function createUseNotificationPreferences({
           quietBefore?.from !== next.quietHours.from ||
           quietBefore?.to !== next.quietHours.to ||
           quietBefore?.days !== next.quietHours.days;
+        const pauseChanged =
+          (current?.pausedUntil ?? null) !== next.pausedUntil;
         // Nothing changed: the saved choices already hold, so there is nothing to send.
-        if (changed.length === 0 && !quietChanged && current)
+        if (changed.length === 0 && !quietChanged && !pauseChanged && current)
           return Promise.resolve(current);
         return service.updatePreferences({
           expectedVersion: current?.version ?? next.version,
           rows: changed,
           ...(quietChanged ? { quietHours: next.quietHours } : {}),
+          ...(pauseChanged ? { pause: { until: next.pausedUntil } } : {}),
         });
       },
       onSuccess: (saved) => queryClient.setQueryData(key, saved),

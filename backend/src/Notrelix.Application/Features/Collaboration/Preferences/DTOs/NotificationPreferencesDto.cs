@@ -21,18 +21,20 @@ public sealed record NotificationQuietHoursDto(bool Enabled, string From, string
 /// <summary>
 /// The caller's notification preference matrix, the same in every Workspace: one row per notification type in the
 /// canonical order, the effective value on each channel (an explicit choice, else the default).
+/// <paramref name="PausedUntil"/> is the end of a running pause (email held; null when none or already over).
 /// <paramref name="Version"/> is 0 until the first change is saved and is the expected version of the next update.
 /// </summary>
 public sealed record NotificationPreferencesDto(
-    long Version, IReadOnlyList<NotificationPreferenceRowDto> Rows, NotificationQuietHoursDto QuietHours)
+    long Version, IReadOnlyList<NotificationPreferenceRowDto> Rows, NotificationQuietHoursDto QuietHours, DateTimeOffset? PausedUntil = null)
 {
-    public static NotificationPreferencesDto From(NotificationPreferenceSet? set) => new(
+    public static NotificationPreferencesDto From(NotificationPreferenceSet? set, DateTimeOffset now) => new(
         set?.Version ?? 0,
         [.. NotificationTypes.All.Select(type => new NotificationPreferenceRowDto(
             type,
             Value(set, type, NotificationChannels.InApp),
             Value(set, type, NotificationChannels.Email)))],
-        NotificationQuietHoursDto.Of(set?.QuietHours ?? NotificationQuietHours.Default));
+        NotificationQuietHoursDto.Of(set?.QuietHours ?? NotificationQuietHours.Default),
+        set?.PausedUntil is { } until && until > now ? until : null);
 
     private static bool Value(NotificationPreferenceSet? set, string type, string channel) =>
         set?.IsEnabled(type, channel) ?? NotificationPreferenceDefaults.IsEnabled(type, channel);
