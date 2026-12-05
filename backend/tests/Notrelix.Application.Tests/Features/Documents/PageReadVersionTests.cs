@@ -51,6 +51,27 @@ public sealed class PageReadVersionTests
     }
 
     [Fact]
+    public async Task GetPage_OfATrashedPage_CarriesWhenItWasTrashed_AndAnActivePageCarriesNone()
+    {
+        var active = NewPage("Live");
+        var trashed = NewPage("Gone");
+        var trashedAt = Now.AddHours(3);
+        trashed.Archive(UserId, trashedAt);
+        var access = new Mock<Notrelix.Application.Features.Documents.Pages.Services.IPageEditAccess>();
+        access.Setup(a => a.CanRestoreAsync(trashed.Id, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var sut = new GetPageQueryHandler(Context(active, trashed), Visibility(active, trashed), Actor(), access.Object);
+
+        var activeDto = (await sut.Handle(new GetPageQuery(active.Id), CancellationToken.None)).Data!;
+        var trashedDto = (await sut.Handle(new GetPageQuery(trashed.Id), CancellationToken.None)).Data!;
+
+        activeDto.TrashedAt.Should().BeNull();
+        trashedDto.TrashedAt.Should().Be(trashedAt.UtcDateTime, "a trashed page stays readable and says when it went to the trash");
+        trashedDto.CanEdit.Should().BeFalse();
+        trashedDto.CanRestore.Should().BeTrue("the caller holds ArchivePage on the trashed page");
+        activeDto.CanRestore.Should().BeNull();
+    }
+
+    [Fact]
     public async Task GetWorkspacePages_ExposesEachPagesVersion()
     {
         var unchanged = NewPage("Alpha");

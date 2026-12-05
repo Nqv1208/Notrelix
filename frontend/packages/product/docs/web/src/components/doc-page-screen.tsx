@@ -24,6 +24,7 @@ import {
   createUseDocSaver,
   useRefreshPageBlocks,
   createUseVersionSnapshot,
+  createUsePageNewestVersion,
   createUsePageVersions,
   createUseCreateVersion,
   createUseRestoreVersion,
@@ -47,7 +48,6 @@ import {
   createUsePageBreadcrumb,
   createUsePageComments,
   createUsePageCommentReadState,
-  createUsePageHistory,
   type Block,
   type BlockType,
   type DocsApiClient,
@@ -66,7 +66,11 @@ import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import { useLocale } from "@notrelix/i18n";
 import { useDocPageCopy } from "./use-doc-page-copy";
 import { filesStatusOf, linkHost, toFileEntries } from "./doc-files-mapping";
-import { activityStatusOf, toActivityEntries } from "./doc-activity-mapping";
+import {
+  activityStatusOf,
+  editedLineOf,
+  toActivityEntries,
+} from "./doc-activity-mapping";
 import type { UseDocPageHost } from "./doc-page-host";
 import {
   blockText,
@@ -101,7 +105,7 @@ import type {
 import { isRestrictedTask, type DocSaveState } from "./doc-page-models";
 import { readImportFile } from "../import/read-import-file";
 import { DocPageScreenSurface } from "./doc-page-screen-surface";
-import { DEFAULT_PAGE_ICON } from "./doc-page-icon-surface";
+import { customPageIcon } from "./doc-page-icon-surface";
 import { createUseDocExportZip } from "./use-doc-export-zip";
 import { useDocPanelOpen } from "./use-doc-panel-open";
 import { useDocViewPrefs } from "./use-doc-view-prefs";
@@ -290,7 +294,6 @@ export function createDocPageScreen({
   const usePageBreadcrumb = createUsePageBreadcrumb(api, endpoints);
   const usePageComments = createUsePageComments(api, endpoints);
   const usePageCommentReadState = createUsePageCommentReadState(api, endpoints);
-  const usePageHistory = createUsePageHistory(api, endpoints);
   const useDocEditor = createUseDocEditor(api, endpoints);
   const useDocExportZip = createUseDocExportZip(api, endpoints);
   const useDocSaver = createUseDocSaver(api, endpoints);
@@ -306,6 +309,7 @@ export function createDocPageScreen({
   const useConvertTodo = createUseConvertTodo(api, endpoints);
   const useVersionSnapshot = createUseVersionSnapshot(api, endpoints);
   const usePageVersions = createUsePageVersions(api, endpoints);
+  const usePageNewestVersion = createUsePageNewestVersion(api, endpoints);
   const useCreateVersion = createUseCreateVersion(api, endpoints);
   const useRestoreVersion = createUseRestoreVersion(api, endpoints);
   const useCreatePageTemplate = createUseCreatePageTemplate(api, endpoints);
@@ -338,8 +342,8 @@ export function createDocPageScreen({
       retryRest?: () => void;
     };
     const breadcrumbQuery = usePageBreadcrumb(workspaceId, pageId);
+    const newestVersionQuery = usePageNewestVersion(workspaceId, pageId);
     const commentsQuery = usePageComments(workspaceId, pageId);
-    const historyQuery = usePageHistory(workspaceId, pageId);
     const editor = useDocEditor(workspaceId, pageId);
     const createComment = useCreateComment(workspaceId, pageId);
     const deleteComment = useDeleteComment(workspaceId, pageId);
@@ -918,7 +922,6 @@ export function createDocPageScreen({
         createLinkAsync,
       ],
     );
-    // The page's activity: read only while its tab is open.
     const activityQuery = usePageActivity(
       workspaceId,
       pageId,
@@ -1200,15 +1203,19 @@ export function createDocPageScreen({
       ...(breadcrumbQuery.data?.map((item) =>
         item.unavailable
           ? copy.crumbUnavailable
-          : item.icon && item.icon !== DEFAULT_PAGE_ICON
+          : customPageIcon(item.icon)
             ? `${item.icon} ${item.title}`
             : item.title,
       ) ?? [title]),
     ];
     const latest = versionList[0];
-    const latestActivity = (historyQuery.data ?? [])
-      .slice()
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    const edited = editedLineOf(
+      newestVersionQuery.data ?? null,
+      page.updatedAt,
+      copy,
+      now,
+      (id) => host.personFor(id).name,
+    );
     const viewedVersion = selectedVersionId
       ? (versionList.find((entry) => entry.id === selectedVersionId) ?? null)
       : null;
@@ -1216,14 +1223,8 @@ export function createDocPageScreen({
       title: snapshotQuery.data?.title ?? title,
       icon: page.icon,
       crumbs,
-      editedBy: latestActivity
-        ? host.personFor(latestActivity.actorId).name
-        : null,
-      editedAt: latestActivity
-        ? editedAtLabel(copy, latestActivity.createdAt, now)
-        : latest
-          ? latest.time
-          : null,
+      editedBy: edited.by,
+      editedAt: edited.at ?? latest?.time ?? null,
       presence: [...new Set([...livePresence, ...page.metadata.activeUserIds])]
         .filter((id) => id !== host.viewerId)
         .map(host.personFor),
@@ -1437,6 +1438,7 @@ export function createDocPageScreen({
       onLoadMoreTrash: () => void trashQuery.fetchNextPage(),
       onRetryTrash: () => void trashQuery.refetch(),
       onRestorePage: (id) => restorePage.mutate(id),
+      onRestoreOpenPage: () => restorePage.mutate(pageId),
       onDeletePage: (id) => deletePage.mutate(id),
       onOpenPagePicker: host.canEdit
         ? (blockId) => setOverlay({ kind: "pagePicker", blockId })
@@ -2093,6 +2095,7 @@ export function createDocPageScreen({
           onDuplicatePage: undefined,
           onImportOpen: undefined,
           onExportZip: undefined,
+          onRestoreOpenPage: undefined,
         };
     callbacksRef.current = callbacks;
     const saveState: DocSaveState =
@@ -2114,6 +2117,16 @@ export function createDocPageScreen({
         recoveries={recoveryViews}
         copiedRecoveryId={copiedRecoveryId}
         accessLost={accessLost ?? undefined}
+        trashed={
+          page.trashedAt
+            ? {
+                when: editedAtLabel(copy, page.trashedAt, now),
+                canRestore: page.canRestore === true,
+                busy: restorePage.isPending,
+                failed: restorePage.isError,
+              }
+            : undefined
+        }
         chips={chips}
         why={why}
         blocks={blockViews}

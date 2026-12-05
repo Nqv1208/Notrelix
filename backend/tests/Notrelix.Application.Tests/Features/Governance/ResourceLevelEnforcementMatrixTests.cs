@@ -15,7 +15,6 @@ using Notrelix.Application.Features.Documents.Pages.Queries.AuthorizePageRealtim
 using Notrelix.Application.Features.Documents.Pages.Queries.GetPage;
 using Notrelix.Application.Features.Documents.Pages.Queries.GetPageBacklinks;
 using Notrelix.Application.Features.Documents.Pages.Queries.GetPageBreadcrumb;
-using Notrelix.Application.Features.Documents.Pages.Queries.GetPageHistory;
 using Notrelix.Application.Features.Documents.Versions.Commands.CreatePageVersion;
 using Notrelix.Application.Features.Documents.Versions.Commands.RestorePageVersion;
 using Notrelix.Application.Features.Documents.Versions.Queries.GetPageVersion;
@@ -157,7 +156,6 @@ public sealed class ResourceLevelEnforcementMatrixTests
             (new GetPageBlocksQuery(page), PermissionAction.ViewPage),
             (new GetPageBacklinksQuery(page), PermissionAction.ViewPage),
             (new AuthorizePageRealtimeSubscriptionQuery(page), PermissionAction.ViewPage),
-            (new GetPageHistoryQuery(page), PermissionAction.ViewPage),
             (new GetPageBreadcrumbQuery(page), PermissionAction.ViewPage),
             (new GetPageVersionQuery(page, version), PermissionAction.ViewPage),
             (new ListPageVersionsQuery(page), PermissionAction.ViewPage),

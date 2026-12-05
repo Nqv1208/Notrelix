@@ -1054,6 +1054,10 @@ export const vi = {
     copyUnsaved: "Sao chép văn bản chưa lưu",
     copied: "Đã sao chép",
     leave: "Rời trang",
+    trashedTitle: "Trang này đang ở thùng rác.",
+    trashedBody: "Đã chuyển vào thùng rác lúc {{when}}. Chỉ đọc được.",
+    restore: "Khôi phục",
+    restoreFailed: "Không khôi phục được. Thử lại.",
   },
   tree: {
     docs: "Tài liệu",
@@ -2112,6 +2116,10 @@ export const en: DocPageCopy = {
     copyUnsaved: "Copy my unsaved text",
     copied: "Copied",
     leave: "Leave page",
+    trashedTitle: "This page is in the trash.",
+    trashedBody: "Moved to the trash at {{when}}. You can only read it.",
+    restore: "Restore",
+    restoreFailed: "Could not restore. Try again.",
   },
   tree: {
     docs: "Docs",

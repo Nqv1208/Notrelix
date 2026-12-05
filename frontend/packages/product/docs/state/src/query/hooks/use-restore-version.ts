@@ -45,7 +45,7 @@ export function createUseRestoreVersion(
           queryKey: docsQueryKeys.versions(workspaceId, pageId),
         });
         void queryClient.invalidateQueries({
-          queryKey: docsQueryKeys.history(workspaceId, pageId),
+          queryKey: docsQueryKeys.activity(workspaceId, pageId, 1),
         });
         void queryClient.invalidateQueries({
           queryKey: docsQueryKeys.detail(workspaceId, pageId),

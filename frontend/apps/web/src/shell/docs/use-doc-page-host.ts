@@ -14,7 +14,6 @@ import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import {
   CREATABLE_BLOCK_TYPES,
-  createUsePageHistory,
   createUsePagePermissions,
   createUseSharePage,
   type Page,
@@ -144,10 +143,6 @@ export const useDocPageHost: UseDocPageHost = (
   const runtime = useAppRuntime();
   const services = useWorkManagementServices();
   const spaceHooks = useSpaceHooks();
-  const usePageHistory = useMemo(
-    () => createUsePageHistory(featureDeps.api, featureDeps.endpoints),
-    [featureDeps],
-  );
 
   const useMentionSuggestions = useMemo(
     () => createUseMentionSuggestions(featureDeps.api, featureDeps.endpoints),
@@ -186,7 +181,6 @@ export const useDocPageHost: UseDocPageHost = (
   const members = viewer.members;
   const spaceTree = spaceHooks.useSpaceTree(workspaceId);
   const boards = useWorkspaceBoards(workspaceId);
-  const history = usePageHistory(workspaceId, pageId);
   const permissions = usePagePermissions(workspaceId, pageId);
   const sharePage = useSharePage(workspaceId, pageId);
 
@@ -510,7 +504,7 @@ export const useDocPageHost: UseDocPageHost = (
 
   const share = useMemo<DocShareView | null>(() => {
     const shareSpace = space ?? workspaceSpace;
-    // Permissions given on the page itself; a page without any lists its creator.
+    // Permissions given on the page itself (the creator's Manager grant is one of them).
     const given = permissions.data?.members ?? [];
     if (given.length > 0) {
       return {
@@ -545,32 +539,15 @@ export const useDocPageHost: UseDocPageHost = (
         }),
       };
     }
-    const created = (history.data ?? []).find(
-      (entry) => entry.action === "created",
-    );
+    // A page the server lists no grant for: the creator holds a Manager grant, so this is an empty list.
     return {
       space: shareSpace,
       spaceMemberCount: spaceMembers.data ? spaceMembers.data.length : null,
       candidates,
-      members: created
-        ? [
-            {
-              id: created.actorId,
-              kind: "person" as const,
-              person: personFor(created.actorId),
-              name: personFor(created.actorId).name,
-              detail: "",
-              level: "manage" as const,
-              creator: true,
-              fixed: true,
-              you: created.actorId === user?.id,
-            },
-          ]
-        : [],
+      members: [],
     };
   }, [
     candidates,
-    history.data,
     permissions.data,
     personFor,
     space,

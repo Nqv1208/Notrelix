@@ -30,7 +30,6 @@ public static class MapPageEndpoints
         pageGroup.MapRestorePage();
         pageGroup.MapDeletePage();
         pageGroup.MapGetPageBreadcrumb();
-        pageGroup.MapGetPageHistory();
         pageGroup.MapGetPageActivity();
         pageGroup.MapGetPageBacklinks();
         pageGroup.MapMovePageToSpace();

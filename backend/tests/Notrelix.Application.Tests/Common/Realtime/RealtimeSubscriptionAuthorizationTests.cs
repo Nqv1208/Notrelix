@@ -2,6 +2,7 @@ using Notrelix.Application.Common.Diagnostics;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Common.Realtime.Gateway;
 using Notrelix.Domain.Governance.Permissions;
+using Notrelix.Application.Features.Documents.Pages.Queries.AuthorizePageRealtimeSubscription;
 using Notrelix.Application.Features.WorkManagement.Boards.Queries.AuthorizeBoardRealtimeSubscription;
 using Notrelix.Application.Features.Workspaces.Workspaces.Queries.AuthorizeWorkspaceRealtimeSubscription;
 
@@ -158,6 +159,66 @@ public sealed class RealtimeSubscriptionAuthorizationTests
     }
 
     [Fact]
+    public void Page_authorization_query_uses_the_view_page_contract_of_the_page_reads()
+    {
+        var page = new AuthorizePageRealtimeSubscriptionQuery(Guid.NewGuid());
+
+        ((IRequirePermission)page).Action.Should().Be(PermissionAction.ViewPage);
+        ((IRequirePermission)page).Resource!.Kind.Value.Should().Be("documents.page");
+        RequestDescriptorValidator.Create(typeof(AuthorizePageRealtimeSubscriptionQuery))
+            .Scope.Should().Be(ApplicationScopeKind.Resource);
+    }
+
+    [Fact]
+    public async Task Page_viewer_is_granted_with_tenant_binding_resolved_from_the_page()
+    {
+        var pageId = Guid.NewGuid();
+        var fixture = PageFixture(pageId, locatedIn: (AccountId, WorkspaceId), role: "Member");
+
+        var result = await fixture.Run(new AuthorizePageRealtimeSubscriptionQuery(pageId));
+
+        result.Data.Should().Be(new RealtimeSubscriptionGrant(AccountId, WorkspaceId));
+    }
+
+    [Fact]
+    public async Task Member_without_view_of_the_page_is_refused()
+    {
+        var pageId = Guid.NewGuid();
+        var fixture = PageFixture(
+            pageId, locatedIn: (AccountId, WorkspaceId), role: "Member", rules: [new AccessPermissionRule(1, "Deny")]);
+
+        var act = () => fixture.Run(new AuthorizePageRealtimeSubscriptionQuery(pageId));
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+        fixture.HandlerCalls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Page_of_another_account_is_hidden_as_not_found()
+    {
+        var pageId = Guid.NewGuid();
+        var fixture = PageFixture(
+            pageId, locatedIn: (Guid.NewGuid(), Guid.NewGuid()), role: "Member", selectedAccountId: AccountId);
+
+        var act = () => fixture.Run(new AuthorizePageRealtimeSubscriptionQuery(pageId));
+
+        await act.Should().ThrowAsync<NotFoundException>();
+        fixture.HandlerCalls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Page_without_workspace_membership_is_hidden_as_not_found()
+    {
+        var pageId = Guid.NewGuid();
+        var fixture = PageFixture(pageId, locatedIn: (AccountId, WorkspaceId), role: null);
+
+        var act = () => fixture.Run(new AuthorizePageRealtimeSubscriptionQuery(pageId));
+
+        await act.Should().ThrowAsync<NotFoundException>();
+        fixture.HandlerCalls.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Unauthenticated_principal_is_rejected()
     {
         var fixture = WorkspaceFixture(canAccess: true, role: "Member", authenticated: false);
@@ -179,16 +240,25 @@ public sealed class RealtimeSubscriptionAuthorizationTests
         return Fixture.Create(bootstrap.Object, new Mock<IResourceLocator>().Object, Facts(role, resourceExists: true), null, authenticated);
     }
 
+    private static Fixture PageFixture(
+        Guid pageId,
+        (Guid AccountId, Guid WorkspaceId)? locatedIn,
+        string? role,
+        Guid? selectedAccountId = null,
+        IReadOnlyList<AccessPermissionRule>? rules = null)
+        => BoardFixture(pageId, locatedIn, role, true, selectedAccountId, rules, "documents.page");
+
     private static Fixture BoardFixture(
         Guid boardId,
         (Guid AccountId, Guid WorkspaceId)? locatedIn,
         string? role,
         bool resourceExists,
         Guid? selectedAccountId = null,
-        IReadOnlyList<AccessPermissionRule>? rules = null)
+        IReadOnlyList<AccessPermissionRule>? rules = null,
+        string kindValue = "work-management.board")
     {
         var locator = new Mock<IResourceLocator>();
-        var kind = ResourceKind.Create("work-management.board");
+        var kind = ResourceKind.Create(kindValue);
         locator.Setup(l => l.LocateAsync(It.IsAny<ResourceRef>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(locatedIn is { } where
                 ? new ResourceLocation(kind, boardId, where.AccountId, where.WorkspaceId)
@@ -233,6 +303,10 @@ public sealed class RealtimeSubscriptionAuthorizationTests
 
         public Task<Result<RealtimeSubscriptionGrant>> Run(AuthorizeBoardRealtimeSubscriptionQuery request)
             => Execute(request, execution => new AuthorizeBoardRealtimeSubscriptionQueryHandler(execution)
+                .Handle(request, CancellationToken.None));
+
+        public Task<Result<RealtimeSubscriptionGrant>> Run(AuthorizePageRealtimeSubscriptionQuery request)
+            => Execute(request, execution => new AuthorizePageRealtimeSubscriptionQueryHandler(execution)
                 .Handle(request, CancellationToken.None));
 
         private async Task<Result<RealtimeSubscriptionGrant>> Execute<TRequest>(

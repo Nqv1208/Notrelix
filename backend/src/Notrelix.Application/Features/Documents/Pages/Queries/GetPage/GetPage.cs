@@ -37,8 +37,9 @@ public class GetPageQueryHandler : IRequestHandler<GetPageQuery, Result<PageDto>
             ? []
             : await _visibility.VisibleSpaceIdsAsync(page.WorkspaceId, _requestContext.UserId, ct);
         // A trashed page takes no write whatever the caller's level (Documents_Page_CannotEditArchived).
-        var canEdit = page.Status != Notrelix.Domain.Documents.Pages.PageStatus.Archived
-            && await _editAccess.CanEditAsync(page.Id, ct);
-        return Result<PageDto>.Success(DocumentDtoMapper.ToPageDto(page, spaces) with { CanEdit = canEdit });
+        var trashed = page.Status == Notrelix.Domain.Documents.Pages.PageStatus.Archived;
+        var canEdit = !trashed && await _editAccess.CanEditAsync(page.Id, ct);
+        bool? canRestore = trashed ? await _editAccess.CanRestoreAsync(page.Id, ct) : null;
+        return Result<PageDto>.Success(DocumentDtoMapper.ToPageDto(page, spaces) with { CanEdit = canEdit, CanRestore = canRestore });
     }
 }

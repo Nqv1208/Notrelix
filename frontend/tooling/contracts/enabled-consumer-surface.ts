@@ -1370,6 +1370,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: true,
   },
   {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createUsePagePermissions",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-extras.api.ts",
+    capability: "Who can open a document",
+    operationId: "Governance.ResourcePermissions.Get",
+    mutation: false,
+  },
+  {
     context: "WorkManagement",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "useBoardSharing",
@@ -3889,15 +3899,6 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
   {
     context: "Documents",
     classification: "CANONICAL_MOCKED",
-    consumerSymbol: "TODO",
-    consumerFile: "frontend/packages/product/docs/state/src/api/history.api.ts",
-    capability: "Documents.Pages.GetPageHistory",
-    operationId: "Documents.Pages.GetPageHistory",
-    mutation: false,
-  },
-  {
-    context: "Documents",
-    classification: "CANONICAL_MOCKED",
     consumerSymbol: "createUsePageActivity",
     consumerFile:
       "frontend/packages/product/docs/state/src/query/hooks/use-page-activity.ts",
@@ -4040,18 +4041,6 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     capability: "WorkManagement.BoardItems.LinkPage",
     operationId: "WorkManagement.BoardItems.LinkPage",
     mutation: true,
-  },
-  {
-    context: "Documents",
-    classification: "COMPATIBILITY_GAP_MOCKED",
-    consumerSymbol: "createUsePagePermissions",
-    consumerFile:
-      "frontend/packages/product/docs/state/src/api/page-extras.api.ts",
-    capability: "Who can open a document",
-    gapId: "CTR-GAP-DOCS-PAGE-EXT",
-    method: "GET",
-    pathTemplate: "/pages/{pageId}/permissions",
-    mutation: false,
   },
   {
     context: "Documents",

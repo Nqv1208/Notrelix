@@ -74,16 +74,16 @@ describe("Documents page extras in the mock world (CTR-GAP-DOCS-PAGE-EXT)", () =
   it("serves the permissions given on the page, creator first", async () => {
     const { extras } = setup();
     const { members } = await extras.getPermissions(INVOICE_DOC_ID);
-    expect(members.map((member) => [member.name, member.level])).toEqual([
-      ["Đỗ Khánh Linh", "manage"],
-      ["Nguyễn Thu Hà", "edit"],
-      ["Nhóm Kỹ sư ERP", "comment"],
-      ["Lâm Gia Bảo", "view"],
+    expect(members.map((member) => [member.id, member.level])).toEqual([
+      ["perm-linh", "manage"],
+      ["perm-ha", "edit"],
+      ["perm-erp-team", "comment"],
+      ["perm-guest", "view"],
     ]);
-    expect(members[3]?.outside).toBe(true);
-    expect(
-      (await extras.getPermissions("mock-doc-product-spec")).members,
-    ).toEqual([]);
+    expect(members[2]?.kind).toBe("team");
+    // Any other page lists its creator as Manager, as the producer grants it on create.
+    const other = await extras.getPermissions("mock-doc-product-spec");
+    expect(other.members.map((member) => member.level)).toEqual(["manage"]);
   });
 
   it("turns a checklist line into a work item in the chosen group and links the line to it", async () => {
@@ -119,7 +119,7 @@ describe("Documents page extras in the mock world (CTR-GAP-DOCS-PAGE-EXT)", () =
     ).toBe(`[[task:${task.id}]]`);
   });
 
-  it("retypes a block in place, converting its content, and keeps trashed pages out of reads", async () => {
+  it("retypes a block in place, converting its content, and keeps trashed pages out of the other reads", async () => {
     const { store, client } = setup();
     const line = store
       .getPageBlocks(INVOICE_DOC_ID)
@@ -138,11 +138,17 @@ describe("Documents page extras in the mock world (CTR-GAP-DOCS-PAGE-EXT)", () =
     expect(after.version).toBe(readVersion + 1);
 
     await client.api.post(`/pages/${INVOICE_DOC_ID}/archive`, {});
+    // The page itself stays readable: it says when it was trashed and who may restore it, and takes no edit.
     await expect(
       client.api.get(`/pages/${INVOICE_DOC_ID}`),
-    ).rejects.toMatchObject({
-      kind: "not_found",
+    ).resolves.toMatchObject({
+      trashedAt: expect.any(String),
+      canEdit: false,
+      canRestore: true,
     });
+    await expect(
+      client.api.get(`/pages/${INVOICE_DOC_ID}/backlinks`),
+    ).rejects.toMatchObject({ kind: "not_found" });
     await expect(
       client.api.delete(`/pages/mock-doc-product-spec`),
     ).rejects.toBeTruthy();

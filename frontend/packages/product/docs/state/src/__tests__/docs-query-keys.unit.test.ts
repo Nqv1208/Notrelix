@@ -15,7 +15,7 @@ describe("docsQueryKeys Q7 purity tests", () => {
       docsQueryKeys.breadcrumb(wsId, pageId),
       docsQueryKeys.blocks(wsId, pageId),
       docsQueryKeys.comments(wsId, pageId),
-      docsQueryKeys.history(wsId, pageId),
+      docsQueryKeys.activity(wsId, pageId, 1),
       docsQueryKeys.search(wsId, "test"),
     ];
 

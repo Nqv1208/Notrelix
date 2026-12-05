@@ -135,6 +135,15 @@ export function DocMoreSheet({
               })}
             />
           ) : null}
+          {callbacks?.onPanelOpenChange && callbacks.onPanelTab ? (
+            <Row
+              label={copy.panel.activity}
+              onSelect={choose(() => {
+                callbacks.onPanelOpenChange?.(true);
+                callbacks.onPanelTab?.("activity");
+              })}
+            />
+          ) : null}
           {callbacks?.onOpenVersions ? (
             <Row
               label={h.history}
