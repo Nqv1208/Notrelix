@@ -601,6 +601,9 @@ export const vi = {
       downloadFailed: "Chưa tải xuống được tệp.",
       remove: "Xoá tệp",
       deleteFile: "Xoá {{name}} khỏi trang",
+      deleteConfirm: "Xoá {{name}} khỏi trang?",
+      delete: "Xoá",
+      deleteKeep: "Giữ lại",
       deleteFailed: "Chưa xoá được tệp.",
     },
     upload: {
@@ -1656,6 +1659,9 @@ export const en: DocPageCopy = {
       downloadFailed: "The file could not be downloaded.",
       remove: "Remove file",
       deleteFile: "Delete {{name}} from the page",
+      deleteConfirm: "Delete {{name}} from the page?",
+      delete: "Delete",
+      deleteKeep: "Keep",
       deleteFailed: "The file could not be deleted.",
     },
     upload: {
