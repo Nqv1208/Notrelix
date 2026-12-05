@@ -67,7 +67,7 @@ test("the jump-to-latest control lifts 2 px on hover, never scales, and settles 
   await open(page);
   const log = page.getByRole("log");
   await log.evaluate((el) => {
-    el.scrollTop = 0;
+    el.scrollTop = -el.scrollHeight;
   });
   const jump = page.getByRole("button", {
     name: /^(Jump to latest|Xem tin mới nhất)$/,

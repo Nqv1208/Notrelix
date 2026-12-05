@@ -154,7 +154,7 @@ test.describe("1440 (Chat-Main)", () => {
     expect(nd.x + nd.w / 2).toBeCloseTo(col.x + col.w / 2, 0);
     // Only the rows near the view are in the page: the date label that opens the window is drawn once the list is at its top.
     await page.getByRole("log").evaluate((el) => {
-      el.scrollTop = 0;
+      el.scrollTop = -el.scrollHeight;
     });
     await expect(
       page.locator("[role=log] li[data-testid=chat-day-separator]").first(),

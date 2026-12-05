@@ -73,8 +73,7 @@ test("the first send from an older window shows one bubble at the bottom and end
             getComputedStyle(el).overflowY !== "visible",
         );
         if (!bubble || !scroller) return false;
-        const gap =
-          scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+        const gap = -scroller.scrollTop;
         const inView =
           bubble.getBoundingClientRect().bottom <=
           scroller.getBoundingClientRect().bottom + 1;

@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type ReactElement,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowDown,
   ChevronLeft,
@@ -51,7 +52,6 @@ import {
 } from "./chat-row-activity";
 import {
   ChatTypingBubble,
-  TYPING_SLOT_MS,
   type TypingSlot,
   useTypingSlot,
 } from "./chat-typing-indicator";
@@ -59,13 +59,15 @@ import { useChatHighlight } from "./chat-highlight-context";
 import { animateScrollTo, prefersReducedMotion } from "./animate-scroll";
 import { guardResizeObserverLoop } from "./resize-observer-loop-guard";
 
+// The scroller is `flex-col-reverse`: its bottom is the origin, so `scrollTop` is 0 at the newest row and negative
+// above it (the standard behaviour; checked in Chromium and WebKit). Rows or the typing bubble added at the end only
+// grow the content above the origin: the scroll offset never changes, so nothing scrolls and no scrollbar shows.
+
 /** Within this many pixels of the bottom the list counts as at the bottom. */
 const BOTTOM_SLACK_PX = 48;
 const NO_REACTIONS: readonly never[] = [];
 /** The height of the strip above the first row: the older-page placeholder shows in it, so loading moves nothing. */
 const HEADER_PX = 36;
-/** How long a row keeps its entrance class: the base motion duration with room to spare. */
-const ENTER_MS = 600;
 /** The height of the strip below the last row. */
 const FOOTER_PX = 24;
 /** The fade above the composer reaches this far above it. */
@@ -102,14 +104,32 @@ interface KeptItem {
 const TYPING_ENTRY = { kind: "typing", key: "typing" } as const;
 type ListEntry = ChatRow | typeof TYPING_ENTRY;
 
-/** A new row slides up 8 px and fades in over the base duration; reduced motion shows it at once. */
-const ROW_ENTER =
-  "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-[var(--motion-duration-base)] motion-safe:[animation-timing-function:var(--motion-ease-out)]";
+/**
+ * The newest row grows from no height to its own and fades in over the base motion duration (the typing bubble opens
+ * the same way); the rows above it are pushed up by layout, not by scrolling. Reduced motion, or a reader away from the
+ * end, shows it at once. Runs once, when the row mounts.
+ */
+function enterRow(li: HTMLElement | null) {
+  const scroller = li?.closest<HTMLElement>("[role=log]");
+  if (!li || !scroller || typeof li.animate !== "function") return;
+  // (Dev StrictMode attaches a ref twice: the second time the row is already growing.)
+  if (li.getAnimations().length > 0) return;
+  if (li.nextElementSibling?.hasAttribute("data-row-anchor")) return;
+  if (prefersReducedMotion() || !isAtBottom(scroller)) return;
+  // A row still waiting for its first paint counts as 64 px (`content-visibility: auto`): draw it to know its height.
+  li.style.contentVisibility = "visible";
+  li.animate(
+    [
+      { height: "0px", opacity: 0, overflow: "hidden" },
+      { height: `${li.offsetHeight}px`, opacity: 1, overflow: "hidden" },
+    ],
+    { duration: 180, easing: "ease-out" },
+  );
+}
 
-/** The `li` of an entry: its id, its box (a flow root, so the margins of what is inside count in its height) and its entrance. */
-function itemShell(entry: ListEntry, fresh: boolean) {
+/** The `li` of an entry: its id and its box (a flow root, so the margins of what is inside count in its height). */
+function itemShell(entry: ListEntry) {
   const base = "flow-root";
-  const enter = fresh ? ROW_ENTER : "";
   if (entry.kind === "day")
     return {
       className: cn(base, "py-1.5"),
@@ -123,10 +143,10 @@ function itemShell(entry: ListEntry, fresh: boolean) {
   if (entry.kind === "unread") return { className: cn(base, "py-0") };
   if (entry.kind === "typing")
     return { className: cn(base), "aria-hidden": true as const };
-  if (entry.kind === "pending") return { className: cn(base, enter) };
+  if (entry.kind === "pending") return { className: base };
   return {
     id: `message-${entry.message.id}`,
-    className: cn(base, entry.message.kind === "system" && "py-2", enter),
+    className: cn(base, entry.message.kind === "system" && "py-2"),
   };
 }
 
@@ -148,7 +168,7 @@ function Strip({
   );
 }
 function isAtBottom(el: HTMLElement): boolean {
-  return el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_SLACK_PX;
+  return el.scrollTop > -BOTTOM_SLACK_PX;
 }
 
 /** Where the scroller must be for `node` to sit in the middle of the view. */
@@ -388,8 +408,12 @@ export function ChatMessageList(props: ChatMessageListProps) {
   const held = Math.min(paged.held, allEntries.length);
   useEffect(() => {
     if (held === 0) return;
+    // Mounted inside the frame (flushSync): Chrome loses the in-flight wheel scroll when a bottom-anchored scroller
+    // grows above the view between frames, and the list jumps by the height that was added.
     const id = requestAnimationFrame(() =>
-      setPaged((p) => ({ ...p, held: Math.max(0, p.held - MOUNT_CHUNK) })),
+      flushSync(() =>
+        setPaged((p) => ({ ...p, held: Math.max(0, p.held - MOUNT_CHUNK) })),
+      ),
     );
     return () => cancelAnimationFrame(id);
   }, [held]);
@@ -481,10 +505,6 @@ export function ChatMessageList(props: ChatMessageListProps) {
     request: null,
   });
   const cancelGlide = useRef<() => void>(() => undefined);
-  // While a follow glides to a new row the end is still moving away: the reader counts as at the end until it lands.
-  const followUntil = useRef(0);
-  const followingEnd = () =>
-    memo.current.atBottom || performance.now() < followUntil.current;
 
   // A browser starts with a layout (the room around the list has its height from the first frame); a test DOM starts without.
   const [laidOut, setLaidOut] = useState(
@@ -515,42 +535,11 @@ export function ChatMessageList(props: ChatMessageListProps) {
   const glideToBottom = (instant = false) => {
     const el = scrollRef.current;
     if (!el) return;
-    const end = () => el.scrollHeight - el.clientHeight;
-    if (!instant && end() - el.scrollTop > el.clientHeight * 2) {
-      el.scrollTop = end() - el.clientHeight;
+    if (!instant && -el.scrollTop > el.clientHeight * 2) {
+      el.scrollTop = -el.clientHeight;
     }
-    glide(end, instant);
+    glide(0, instant);
   };
-
-  // A new row at the end while the reader is there: follow it over the row's own 180 ms slide-in. The library's own
-  // follow (and its "size increased" catch-up) jumps the whole row in one frame, so it is off (followOutput={false}).
-  const lastKey = entries.length > 0 ? entries[entries.length - 1]!.key : "";
-  const lastSeen = useRef({ space: "", key: "" });
-  useLayoutEffect(() => {
-    const prev = lastSeen.current;
-    lastSeen.current = { space, key: lastKey };
-    const el = scrollRef.current;
-    if (!laidOut || !el || prev.key === "" || prev.space !== space) return;
-    // Measuring here already counts the new row, which is taller than the slack: whether the reader was at the end
-    // is what the list knew before the row came.
-    if (prev.key === lastKey || !followingEnd()) return;
-    cancelGlide.current();
-    // The end follows the row while it is measured: the target is read every frame for the whole 180 ms.
-    // Never backwards: the list's height dips for a frame while it swaps the row's estimate for its measure.
-    let end = el.scrollTop;
-    // The typing bubble opens a frame after it mounts and grows for TYPING_SLOT_MS: the follow covers all of it.
-    const durationMs = lastKey === TYPING_ENTRY.key ? TYPING_SLOT_MS + 80 : 180;
-    followUntil.current = performance.now() + durationMs + 50;
-    const stop = animateScrollTo(
-      el,
-      () => (end = Math.max(end, el.scrollHeight - el.clientHeight)),
-      { durationMs, gentle: true, reducedMotion: prefersReducedMotion() },
-    );
-    cancelGlide.current = () => {
-      followUntil.current = 0;
-      stop();
-    };
-  }, [lastKey, space, laidOut]);
 
   const rowNode = (key: string) =>
     scrollRef.current?.querySelector<HTMLElement>(
@@ -582,22 +571,25 @@ export function ChatMessageList(props: ChatMessageListProps) {
   const jumpRef = useRef(scrollToMessage);
   jumpRef.current = scrollToMessage;
 
-  // The reader's place: the row at the middle of the view, and how far under the top edge it starts. A size change
-  // above it (a row seen for the first time, an older page added) puts it back at that offset before the frame is
-  // painted, so what the reader looks at never moves. Safari has no `overflow-anchor`, so this is done here for all.
+  // The reader's place while scrolled up: the row at the middle of the view, and how far under the top edge it starts.
+  // Rows above the view cost nothing (the bottom is the origin); a size change below it (a row or the typing bubble
+  // arriving, a row seen for the first time) puts the place back before the frame is painted. Safari has no
+  // `overflow-anchor`, so this is done here for all. At the live end there is nothing to keep: the end holds itself.
   const place = useRef<{ key: string; offset: number } | null>(null);
   function recordPlace() {
     const el = scrollRef.current;
     const items = listRef.current?.children;
     place.current = null;
-    if (!el || !items) return;
+    if (!el || !items || (isAtBottom(el) && !props.hasNewer)) return;
+    const top = el.getBoundingClientRect().top;
+    const middle = top + el.clientHeight / 2;
     let lo = 0;
     let hi = items.length - 1;
     let found: HTMLElement | null = null;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
       const li = items[mid] as HTMLElement;
-      if (li.offsetTop + li.offsetHeight > el.scrollTop + el.clientHeight / 2) {
+      if (li.getBoundingClientRect().bottom > middle) {
         found = li;
         hi = mid - 1;
       } else lo = mid + 1;
@@ -610,7 +602,7 @@ export function ChatMessageList(props: ChatMessageListProps) {
     if (found?.dataset.rowKey)
       place.current = {
         key: found.dataset.rowKey,
-        offset: found.offsetTop - el.scrollTop,
+        offset: found.getBoundingClientRect().top - top,
       };
   }
   // The rows within this much of the view are drawn in full (their real sizes are known), so a row never changes size
@@ -620,12 +612,14 @@ export function ChatMessageList(props: ChatMessageListProps) {
     const el = scrollRef.current;
     const items = listRef.current?.children;
     if (!el || !items) return;
-    const lo = el.scrollTop - el.clientHeight * REALIZE_SCREENS;
-    const hi = el.scrollTop + el.clientHeight * (1 + REALIZE_SCREENS);
+    const top = el.getBoundingClientRect().top;
+    const lo = top - el.clientHeight * REALIZE_SCREENS;
+    const hi = top + el.clientHeight * (1 + REALIZE_SCREENS);
     const changes: [HTMLElement, boolean][] = [];
     for (let i = 0; i < items.length; i++) {
       const li = items[i] as HTMLElement;
-      const near = li.offsetTop + li.offsetHeight > lo && li.offsetTop < hi;
+      const box = li.getBoundingClientRect();
+      const near = box.bottom > lo && box.top < hi;
       if (near !== (li.dataset.near === "")) changes.push([li, near]);
     }
     for (const [li, near] of changes) {
@@ -634,20 +628,17 @@ export function ChatMessageList(props: ChatMessageListProps) {
       li.style.contentVisibility = near ? "visible" : "auto";
     }
   }
-  // A window opened at its newest message stays on the end while the rows near it are drawn for the first time
-  // (their sizes are only known then); the reader's first input ends it.
-  const pinned = useRef<number | null>(null);
-  function restorePlace(follow = false) {
+  function restorePlace() {
     const el = scrollRef.current;
-    if (follow && pinned.current !== null && el) {
-      el.scrollTop = el.scrollHeight;
-      return;
-    }
     const at = place.current;
     const li = el && at ? rowNode(at.key) : null;
     if (!el || !at || !li) return;
-    const want = li.offsetTop - at.offset;
-    if (Math.abs(el.scrollTop - want) >= 1) el.scrollTop = want;
+    // Scrolling by the distance the row moved puts it back, whichever way `scrollTop` counts.
+    const moved =
+      li.getBoundingClientRect().top -
+      el.getBoundingClientRect().top -
+      at.offset;
+    if (Math.abs(moved) >= 1) el.scrollTop += moved;
   }
   // A window opens where it was asked to: the message being looked for, the first unread one, or the newest.
   const placed = useRef("");
@@ -661,14 +652,10 @@ export function ChatMessageList(props: ChatMessageListProps) {
     const at =
       state.openAt.index === "LAST" ? null : allEntries[state.openAt.index];
     const node = at ? rowNode(at.key) : null;
-    el.scrollTop = node ? centeredTop(el, node) : el.scrollHeight;
+    el.scrollTop = node ? centeredTop(el, node) : 0;
     recordPlace();
     realize();
     restorePlace();
-    if (!node) {
-      window.clearTimeout(pinned.current ?? undefined);
-      pinned.current = window.setTimeout(() => (pinned.current = null), 600);
-    }
     recordPlace();
     // The jump control follows where the list ended up, even when no scroll event comes after the placement.
     requestAnimationFrame(updateBottom);
@@ -685,12 +672,7 @@ export function ChatMessageList(props: ChatMessageListProps) {
     const ol = listRef.current;
     if (!laidOut || !ol || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
-      // A row at the end that grows later (an image or a link preview loading) stays in view for a reader at the end.
-      const stick =
-        memo.current.atBottom && performance.now() >= followUntil.current;
-      restorePlace(true);
-      const el = scrollRef.current;
-      if (stick && el && !isAtBottom(el)) el.scrollTop = el.scrollHeight;
+      restorePlace();
       updateBottom();
     });
     observer.observe(ol);
@@ -738,9 +720,7 @@ export function ChatMessageList(props: ChatMessageListProps) {
     if (!el) return;
     memo.current.request = scrollRequest.nonce;
     if (laidOut) glideToBottom(instant);
-    else {
-      el.scrollTop = el.scrollHeight;
-    }
+    else el.scrollTop = 0;
   }, [scrollRequest, rows, laidOut, status]);
   useLayoutEffect(() => {
     if (status !== "ready") return;
@@ -750,17 +730,15 @@ export function ChatMessageList(props: ChatMessageListProps) {
     return () => cancelAnimationFrame(id);
   }, [status, numbering.current.epoch]);
 
-  /** The reader takes the scroll over: the list stops following the newest messages and any glide ends. */
-  function releaseFollow() {
+  /** The reader takes the scroll over: any glide ends. */
+  function stopGlide() {
     cancelGlide.current();
-    window.clearTimeout(pinned.current ?? undefined);
-    pinned.current = null;
   }
 
   function updateBottom() {
     const el = scrollRef.current;
     if (!el) return;
-    const bottom = isAtBottom(el) || performance.now() < followUntil.current;
+    const bottom = isAtBottom(el);
     if (bottom === memo.current.atBottom) return;
     memo.current.atBottom = bottom;
     setAtBottom(bottom);
@@ -772,7 +750,7 @@ export function ChatMessageList(props: ChatMessageListProps) {
     const el = scrollRef.current;
     if (!el) return;
     if (
-      el.scrollTop < el.clientHeight * 3 &&
+      el.scrollHeight - el.clientHeight + el.scrollTop < el.clientHeight * 3 &&
       props.hasOlder &&
       !props.isLoadingOlder
     ) {
@@ -869,15 +847,7 @@ export function ChatMessageList(props: ChatMessageListProps) {
     rowsNow[Math.max(0, Math.min(rowsNow.length - 1, next))]?.focus();
   }
 
-  const lastTop = useRef(0);
   function handleScroll() {
-    const el = scrollRef.current;
-    // Moving up ends the stay at the end (the reader, or a jump, took the scroll).
-    if (el && el.scrollTop < lastTop.current - 1) {
-      window.clearTimeout(pinned.current ?? undefined);
-      pinned.current = null;
-    }
-    if (el) lastTop.current = el.scrollTop;
     recordPlace();
     realize();
     restorePlace();
@@ -892,29 +862,20 @@ export function ChatMessageList(props: ChatMessageListProps) {
       text: row.text ?? "",
     }),
   );
-  // A row slides in when it mounts, and keeps the entrance class while that plays; a row that comes back into the
-  // window later (scrolled away and back) does not play it again.
-  const enteredAt = useRef(new Map<string, number>());
+  // A row that arrives after the list opened grows in when it mounts (see enterRow).
   const rowByKey = useMemo(() => new Map(rows.map((r) => [r.key, r])), [rows]);
   const isFresh = useCallback(
     (key: string) => {
       const row = rowByKey.get(key);
       if (!row) return false;
-      const isNew =
+      return (
         row.kind === "pending" ||
         (row.kind === "message" &&
           baseline.current !== null &&
           baseline.current.space === row.message.spaceId &&
           row.message.sequence > baseline.current.sequence &&
-          row.message.authorId !== latest.current.viewerId);
-      if (!isNew) return false;
-      const now = Date.now();
-      const first = enteredAt.current.get(key);
-      if (first === undefined) {
-        enteredAt.current.set(key, now);
-        return true;
-      }
-      return now - first < ENTER_MS;
+          row.message.authorId !== latest.current.viewerId)
+      );
     },
     [rowByKey],
   );
@@ -1168,8 +1129,9 @@ export function ChatMessageList(props: ChatMessageListProps) {
               ? ""
               : undefined
           }
+          ref={fresh ? enterRow : undefined}
           style={ROW_STYLE}
-          {...itemShell(entry, fresh)}
+          {...itemShell(entry)}
         >
           {asProps ? <ChatMessageRow {...asProps} /> : renderEntry(entry)}
         </li>
@@ -1200,10 +1162,10 @@ export function ChatMessageList(props: ChatMessageListProps) {
       <div
         ref={wrapRef}
         className="min-h-0 flex-1"
-        onWheel={releaseFollow}
-        onTouchStart={releaseFollow}
-        onPointerDown={releaseFollow}
-        onKeyDown={releaseFollow}
+        onWheel={stopGlide}
+        onTouchStart={stopGlide}
+        onPointerDown={stopGlide}
+        onKeyDown={stopGlide}
       >
         <RowActivityProvider value={activity}>
           <div
@@ -1219,9 +1181,9 @@ export function ChatMessageList(props: ChatMessageListProps) {
             onKeyDown={handleListKeyDown}
             data-testid="chat-message-list"
             style={{ overflowAnchor: "none" }}
-            className="relative h-full overflow-y-auto overscroll-contain outline-none focus:outline-none focus-visible:outline-none"
+            className="relative flex h-full flex-col-reverse overflow-y-auto overscroll-contain outline-none focus:outline-none focus-visible:outline-none"
           >
-            <div className="flex min-h-full flex-col justify-end">
+            <div className="shrink-0">
               <Strip
                 height={HEADER_PX}
                 text={props.isLoadingOlder ? copy.list.loadingOlder : null}
