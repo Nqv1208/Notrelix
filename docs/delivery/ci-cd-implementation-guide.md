@@ -103,6 +103,10 @@ Rebuild obligation until upstream ships a patched gosu: every time the official 
 
 Reassessment condition: drop the derived image and pin the official digest again when an official postgres digest ships `gosu` built with Go >= 1.26.10 / 1.27.3 and passes the runtime-image gate without any ignore file.
 
+### Derived redis and nginx runtime images
+
+`[images.redis]` and `[images.nginx]` follow the same pattern when the official digest lags OS security fixes: `infra/redis/Dockerfile` (named `apt-get install --only-upgrade` packages) and `infra/nginx/Dockerfile` (`apk upgrade`) are built, scanned without an ignore file and published to `ghcr.io/<owner>/notrelix-redis` / `notrelix-nginx` by `.github/workflows/runtime-patched-images.yml` on `main`. The lock keeps the official digest until the published index digest is pinned in a reviewed commit (also the `FALLBACK_*` copies where they exist). Rebuild obligation and reassessment condition match the postgres image: bump `REDIS_BASE` / `NGINX_BASE` with each new official digest, drop the derived image once an official digest passes the runtime-image gate unaided.
+
 ## 9. Production operations
 
 Development builds remain available through Make. Staging/production build/deploy targets intentionally fail; operators use Release Candidate / Promote Staging-Verified Release workflows so production bytes always come from a sealed manifest.

@@ -1,6 +1,6 @@
 # Immutable build/runtime bases. CI supplies these arguments from
 # delivery/images.lock.toml; defaults keep local builds on the same base bytes.
-ARG DOTNET_SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:9.0.317@sha256:f190d2dd9eef2899c91ac323caa0bd2b39334a5400ba93013e5199da39dad940
+ARG DOTNET_SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:9.0.321@sha256:1dfdb27e9c2c345cb598925ccf6b13719ecfebea8467bd4745c23a3c108cdf84
 ARG DOTNET_RUNTIME_IMAGE=mcr.microsoft.com/dotnet/aspnet:9.0.23-bookworm-slim@sha256:22db800f670f4c21327f463df2a0bc8f0947b44f58c13e582ab4ed7e34310f3e
 
 FROM ${DOTNET_SDK_IMAGE} AS build
@@ -36,7 +36,7 @@ WORKDIR /app
 # releases; explicitly installing the patched package keeps the runtime image
 # remediated without an ignore, a threshold change, or an unpinned base.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends wget ca-certificates tzdata libpcre2-8-0 perl-base apt libapt-pkg6.0 libssl3 openssl \
+    && apt-get install -y --no-install-recommends wget ca-certificates tzdata libpcre2-8-0 perl-base apt libapt-pkg6.0 libssl3 openssl libpam0g libpam-modules libpam-modules-bin libpam-runtime libzstd1 zlib1g \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system notrelix \
     && useradd --system --gid notrelix --no-create-home --shell /usr/sbin/nologin notrelix \
