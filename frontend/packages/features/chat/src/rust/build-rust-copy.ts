@@ -85,7 +85,7 @@ function lookup(path: string): string {
 const scream = (v: string) =>
   v
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-    .replace(/[._\-]+/g, "_")
+    .replace(/[._-]+/g, "_")
     .toUpperCase();
 
 export function buildRustCopy(): string {
