@@ -340,6 +340,35 @@ impl Session {
         }
     }
 
+    /// The access token a long-lived connection (the realtime socket) presents, with the epoch it belongs to, refreshing
+    /// first when only the refresh token is held. Hand the epoch back to [`Session::refresh_after`] when the server
+    /// refuses the token.
+    pub async fn bearer(&self) -> Result<(Secret, u64), ApiError> {
+        self.ensure_access().await?;
+        let core = self.core();
+        match &core.access {
+            Some(token) => Ok((token.clone(), core.epoch)),
+            None => Err(ApiError::new(ErrorKind::Unauthorized)),
+        }
+    }
+
+    /// The server refused the token of `epoch`: refresh once (single flight, shared with every HTTP call). When
+    /// another caller already moved the epoch on this is a no-op. A refused refresh token signs the person out.
+    pub async fn refresh_after(&self, epoch: u64) -> Result<(), ApiError> {
+        match self.refresh_if_stale(epoch).await {
+            Ok(()) => Ok(()),
+            Err(RefreshFailure::Unavailable(error)) => Err(error),
+            Err(RefreshFailure::Refused | RefreshFailure::NoSession) => {
+                Err(ApiError::new(ErrorKind::Unauthorized))
+            }
+        }
+    }
+
+    /// The server keeps refusing a freshly refreshed token: end the session cleanly, as a refused refresh does.
+    pub async fn end_expired(&self) {
+        self.clear_local(SignedOutReason::Expired).await;
+    }
+
     /// Single flight: concurrent callers that saw the same epoch share one refresh.
     async fn refresh_if_stale(&self, seen_epoch: u64) -> Result<(), RefreshFailure> {
         let _gate = self.shared.gate.lock().await;
