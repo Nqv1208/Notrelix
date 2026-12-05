@@ -15,7 +15,6 @@ using Notrelix.Application.Features.Governance.Roles.Queries.GetMyEffectiveAcces
 using Notrelix.Application.Features.Governance.Roles.Queries.ListCustomRoles;
 using Notrelix.Application.Features.Governance.Roles.Queries.ListWorkspaceRoles;
 using Notrelix.Application.Features.WorkManagement.Boards.Commands.CreateBoardInWorkspace;
-using Notrelix.Domain.Accounts.Accounts;
 using Notrelix.Domain.Accounts.Members;
 using Notrelix.Domain.Governance;
 using Notrelix.Domain.Common.Auditing;
