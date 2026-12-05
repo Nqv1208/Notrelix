@@ -32,6 +32,14 @@ import type {
   UseDocPageHost,
 } from "@notrelix/docs-web";
 import { useCurrentUser } from "@notrelix/features-auth";
+import {
+  NAVIGATION_RESOURCE_KIND,
+  navigationEntryKey,
+} from "@notrelix/features-workspace/core";
+import {
+  createUseTogglePin,
+  createUseWorkspacePins,
+} from "@notrelix/features-workspace/web";
 import { createUseMentionSuggestions } from "@notrelix/features-collaboration";
 import { PageDiscuss } from "../workspace/page-discuss";
 import {
@@ -153,6 +161,26 @@ export const useDocPageHost: UseDocPageHost = (
     () => createUseSharePage(featureDeps.api, featureDeps.endpoints),
     [featureDeps],
   );
+
+  // The viewer's pins are Workspaces' own (the sidebar's pinned section reads the same cache entry).
+  const usePins = useMemo(
+    () =>
+      createUseWorkspacePins({
+        api: runtime.api.api,
+        endpoints: runtime.api.endpoints,
+      }),
+    [runtime.api],
+  );
+  const useTogglePin = useMemo(
+    () =>
+      createUseTogglePin({
+        api: runtime.api.api,
+        endpoints: runtime.api.endpoints,
+      }),
+    [runtime.api],
+  );
+  const pins = usePins(workspaceId);
+  const togglePin = useTogglePin(workspaceId);
 
   const viewer = useWorkspaceViewer(workspaceId);
   const members = viewer.members;
@@ -574,11 +602,31 @@ export const useDocPageHost: UseDocPageHost = (
     headerAction: createElement(PageDiscuss, { workspaceId, pageId }),
     // The server's decision for a write of this page; a producer that does not say falls back to the role.
     canEdit: page?.canEdit ?? role !== "guest",
+    isWorkspaceAdmin: role === "owner" || role === "admin",
     blockTypes: CREATABLE_BLOCK_TYPES,
     canConvertTodo: convertBoards.length > 0,
     convertBoards,
     convertGroups,
     spaceNameFor,
+    pin: pins.data
+      ? {
+          pinned: pins.data.some(
+            (reference) =>
+              navigationEntryKey(reference.kind, reference.resourceId) ===
+              navigationEntryKey(NAVIGATION_RESOURCE_KIND.doc, pageId),
+          ),
+          pending: togglePin.isPending,
+          toggle: (pinned, onError) =>
+            togglePin.mutate(
+              {
+                kind: NAVIGATION_RESOURCE_KIND.doc,
+                resourceId: pageId,
+                pinned,
+              },
+              { onError },
+            ),
+        }
+      : undefined,
     notify: (message, action) =>
       void toast.warning(
         message,

@@ -169,6 +169,14 @@ public class BlockPropertiesValidatorTests
             .RuleCode.Should().Be(DocumentRuleCodes.Documents_Block_LinkHrefInvalid);
     }
 
+    [Fact]
+    public void Video_AcceptsAttachmentAndCaption_NotAWidth()
+    {
+        Normalised(BlockType.Video, $"{{\"caption\":[{{\"text\":\"a\",\"marks\":[]}}],\"attachmentId\":\"{Id}\"}}")
+            .Should().Be($"{{\"attachmentId\":\"{Id}\",\"caption\":[{{\"text\":\"a\",\"marks\":[]}}]}}");
+        Rejected(BlockType.Video, "{\"width\":640}").RuleCode.Should().Be(DocumentRuleCodes.Documents_Block_PropertiesInvalid);
+    }
+
     [Theory]
     [InlineData(BlockType.Image, "attachmentId")]
     [InlineData(BlockType.File, "attachmentId")]

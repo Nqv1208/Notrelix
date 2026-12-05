@@ -269,6 +269,60 @@ describe("docs web pure surfaces", () => {
     ).toBe("true");
   });
 
+  it("shows a star that pins and unpins the page, waits while saving, and hides without pins", () => {
+    const onTogglePin = vi.fn();
+    const { rerender } = renderPureUi(
+      <DocPageBarSurface
+        copy={docsCopy}
+        header={HEADER}
+        saveState="saved"
+        callbacks={{ pinned: false, onTogglePin }}
+      />,
+    );
+    const pin = screen.getByRole("button", { name: docsCopy.header.pin });
+    expect(pin.getAttribute("aria-pressed")).toBe("false");
+    expect(pin.getAttribute("title")).toBe(docsCopy.header.pin);
+    fireEvent.click(pin);
+    expect(onTogglePin).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <DocPageBarSurface
+        copy={docsCopy}
+        header={HEADER}
+        saveState="saved"
+        callbacks={{ pinned: true, onTogglePin }}
+      />,
+    );
+    expect(
+      screen
+        .getByRole("button", { name: docsCopy.header.unpin })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    rerender(
+      <DocPageBarSurface
+        copy={docsCopy}
+        header={HEADER}
+        saveState="saved"
+        callbacks={{ pinned: true, pinPending: true, onTogglePin }}
+      />,
+    );
+    const waiting = screen.getByRole("button", { name: docsCopy.header.unpin });
+    expect(waiting.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(waiting);
+    expect(onTogglePin).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <DocPageBarSurface copy={docsCopy} header={HEADER} saveState="saved" />,
+    );
+    expect(
+      screen.queryByRole("button", { name: docsCopy.header.pin }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: docsCopy.header.unpin }),
+    ).toBeNull();
+  });
+
   it("hides the follow toggle when the host cannot follow", () => {
     renderPureUi(
       <DocPageBarSurface copy={docsCopy} header={HEADER} saveState="saved" />,

@@ -30,7 +30,6 @@ export function createUseArchivePage(
           docsQueryKeys.tree,
           docsQueryKeys.list,
           docsQueryKeys.trash,
-          docsQueryKeys.favorites,
         ];
         for (const key of collections) {
           void queryClient.invalidateQueries({ queryKey: key(workspaceId) });

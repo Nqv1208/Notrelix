@@ -29,6 +29,7 @@ import type {
   DocTrashConfirmView,
   DocTrashView,
   DocHeaderView,
+  DocExportView,
   DocOverlay,
   DocPageCallbacks,
   DocPickerBoardView,
@@ -62,6 +63,7 @@ import {
   DocSaveTemplateDialogSurface,
   DocSaveVersionDialogSurface,
 } from "./doc-history-dialogs-surface";
+import { DocExportDialogSurface } from "./doc-export-dialog-surface";
 import { DocShareDialogSurface } from "./doc-share-dialog-surface";
 import { DocTemplatesDialogSurface } from "./doc-templates-dialog-surface";
 import { DocSidePanelSurface } from "./doc-side-panel-surface";
@@ -161,6 +163,8 @@ export interface DocPageScreenSurfaceProps {
   readonly history?: DocHistoryActionView;
   /** The "Save as template" dialog's write state. */
   readonly templateAction?: DocTemplateActionView;
+  /** The ZIP download in progress or failed; absent draws no dialog. */
+  readonly exportState?: DocExportView | null;
   /** The templates dialog's list and write state. */
   readonly templates?: DocTemplatesView;
   /** The import dialog's state. */
@@ -302,6 +306,7 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
     versions,
     history,
     templateAction,
+    exportState,
     templates,
     importState,
     share,
@@ -368,6 +373,7 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
     (overlay.kind === "movePage" && movePage !== undefined) ||
     (overlay.kind === "saveVersion" && history !== undefined) ||
     (overlay.kind === "restoreVersion" && history !== undefined) ||
+    (exportState !== undefined && exportState !== null) ||
     (overlay.kind === "saveTemplate" && templateAction !== undefined) ||
     (overlay.kind === "templates" && templates !== undefined) ||
     (overlay.kind === "importPage" && importState !== undefined) ||
@@ -382,6 +388,7 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
   const articleProps: DocArticleSurfaceProps = {
     copy,
     title: header.title,
+    icon: header.icon,
     chips,
     why,
     blocks,
@@ -596,6 +603,13 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
         <DocSaveTemplateDialogSurface
           copy={copy}
           action={templateAction}
+          callbacks={callbacks}
+        />
+      ) : null}
+      {exportState ? (
+        <DocExportDialogSurface
+          copy={copy}
+          view={exportState}
           callbacks={callbacks}
         />
       ) : null}

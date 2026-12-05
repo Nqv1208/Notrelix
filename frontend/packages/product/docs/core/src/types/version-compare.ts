@@ -81,6 +81,7 @@ export function comparableText(block: Block): string {
     case "table":
       return tableText(p.table);
     case "image":
+    case "video":
       return p.caption || p.alt || p.url || "";
     case "file":
       return p.title || p.caption || "";

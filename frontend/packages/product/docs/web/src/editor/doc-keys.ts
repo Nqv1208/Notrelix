@@ -1,5 +1,6 @@
 import { Extension } from "@tiptap/core";
 import type { BlockType } from "@notrelix/docs-core";
+import { BLOCK_MENU_EVENT } from "./block-handle";
 import type { ContextHolder } from "./extensions";
 import {
   clearFormatting,
@@ -106,6 +107,11 @@ export const DocKeys = Extension.create<{ context?: ContextHolder }>({
       outdent: (editor) => {
         if (!editor.isEditable) return false;
         indentBlocks(editor, -1);
+        return true;
+      },
+      blockMenu: (editor) => {
+        if (!editor.isEditable) return false;
+        editor.view.dom.dispatchEvent(new CustomEvent(BLOCK_MENU_EVENT));
         return true;
       },
       comment: () => run("comment")(),

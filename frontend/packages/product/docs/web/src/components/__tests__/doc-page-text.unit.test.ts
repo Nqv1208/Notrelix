@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import type { BlockDraft } from "@notrelix/docs-core";
+
 import {
   diffSegments,
+  draftRecoveryText,
   markQuotes,
   parseSegments,
   plainText,
@@ -73,5 +76,37 @@ describe("document inline text", () => {
       { kind: "text", text: "một" },
       { kind: "ins", text: " hai" },
     ]);
+  });
+});
+
+describe("draft recovery text", () => {
+  const cell = (text: string) => ({ runs: [{ text, marks: [] }] });
+  it("keeps a stale table's cells row by row, tab-separated, so no cell is lost", () => {
+    const draft = {
+      id: "t1",
+      type: "table",
+      content: { v: 1, runs: [] },
+      properties: {
+        table: {
+          rows: [
+            [cell("Name"), cell("Owner")],
+            [cell("Invoice"), cell("An")],
+          ],
+          headerRow: true,
+          colWidths: [null, null],
+        },
+      },
+    } as unknown as BlockDraft;
+    expect(draftRecoveryText(draft)).toBe("Name\tOwner\nInvoice\tAn");
+  });
+
+  it("keeps a text block's own runs", () => {
+    const draft = {
+      id: "p1",
+      type: "paragraph",
+      content: { v: 1, runs: [{ text: "Pay the invoice", marks: [] }] },
+      properties: {},
+    } as unknown as BlockDraft;
+    expect(draftRecoveryText(draft)).toBe("Pay the invoice");
   });
 });

@@ -42,10 +42,13 @@ const same = (a: readonly Run[], b: readonly Run[]) =>
 export function CaptionEditor({
   runs,
   copy,
+  label = copy.media.image.caption,
   onCommit,
 }: {
   runs: readonly Run[];
   copy: DocPageCopy;
+  /** The field's accessible name (the image's by default). */
+  label?: string;
   onCommit: (runs: Run[]) => void;
 }) {
   const [focused, setFocused] = useState(false);
@@ -102,7 +105,7 @@ export function CaptionEditor({
     editorProps: {
       attributes: {
         role: "textbox",
-        "aria-label": copy.media.image.caption,
+        "aria-label": label,
         class:
           "min-h-8 w-full rounded-[7px] border border-transparent px-2 py-1.5 text-compact text-meta-foreground outline-none hover:border-line-strong focus-visible:ring-2 focus-visible:ring-focus-ring [&_.is-empty]:before:pointer-events-none [&_.is-empty]:before:float-left [&_.is-empty]:before:h-0 [&_.is-empty]:before:content-[attr(data-placeholder)]",
       },

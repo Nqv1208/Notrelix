@@ -25,6 +25,7 @@ import {
   type DocTaskResolution,
 } from "./doc-page-models";
 import { DocEditorSurface } from "../editor/doc-editor-surface";
+import { DocPageIconSurface } from "./doc-page-icon-surface";
 import { DocRecoverySurface } from "./doc-recovery-surface";
 import { renderMarked } from "./doc-marks";
 import { serializeEditable } from "./doc-page-text";
@@ -607,6 +608,8 @@ const TONE_CLASS = {
 export interface DocArticleSurfaceProps {
   readonly copy: DocPageCopy;
   readonly title: string;
+  /** The page's icon; shown above the title, picked there by an Editor. */
+  readonly icon?: string | null;
   readonly chips: readonly DocChip[];
   /** Why the viewer sees the page (an admin seeing a private department). */
   readonly why: string | null;
@@ -634,6 +637,7 @@ export interface DocArticleSurfaceProps {
 export function DocArticleSurface({
   copy,
   title,
+  icon,
   chips,
   why,
   blocks,
@@ -976,10 +980,13 @@ export function DocArticleSurface({
     <article
       data-doc-print-root
       className={cn(
-        "relative w-full self-start",
+        "group/page relative w-full self-start",
         fullWidth ? "max-w-none" : "max-w-[700px]",
       )}
     >
+      {compare ? null : (
+        <DocPageIconSurface copy={copy} icon={icon} callbacks={callbacks} />
+      )}
       <h1
         ref={titleRef}
         aria-label={copy.titlePlaceholder}

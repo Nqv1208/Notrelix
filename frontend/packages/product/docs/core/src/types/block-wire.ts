@@ -3,6 +3,7 @@ import {
   parseRichText,
   plainTextOf,
   plainTextOfRuns,
+  richText,
   runsFromPlainText,
   type RichTextV1,
   type Run,
@@ -192,9 +193,15 @@ export function propertiesFromWire(
   wire: Record<string, unknown>,
 ): BlockProperties {
   switch (type) {
-    case "image": {
+    case "image":
+    case "video": {
       const properties: BlockProperties = {
-        ...(pick(wire, ["attachmentId", "width", "alt"]) as BlockProperties),
+        ...(pick(
+          wire,
+          type === "video"
+            ? ["attachmentId"]
+            : ["attachmentId", "width", "alt"],
+        ) as BlockProperties),
       };
       const runs = sanitizeCaptionRuns(runsOfWire(wire.caption));
       const caption = plainTextOfRuns(runs);
@@ -242,8 +249,12 @@ export function propertiesToWire(
 ): Record<string, unknown> {
   const source = properties as Record<string, unknown>;
   switch (type) {
-    case "image": {
-      const wire = pick(source, ["attachmentId", "width", "alt"]);
+    case "image":
+    case "video": {
+      const wire = pick(
+        source,
+        type === "video" ? ["attachmentId"] : ["attachmentId", "width", "alt"],
+      );
       const runs = sanitizeCaptionRuns(properties.captionRuns ?? []);
       if (runs.length > 0) wire.caption = runs;
       else if (properties.caption) {
@@ -329,6 +340,8 @@ function textLike(type: BlockType): boolean {
     type !== "table_of_contents" &&
     type !== "image" &&
     type !== "file" &&
+    type !== "video" &&
+    type !== "unsupported" &&
     type !== "table" &&
     type !== "board_reference" &&
     type !== "page_reference"
@@ -343,8 +356,7 @@ export function encodeProperties(
 
 /**
  * The block types the producer stores (`Documents` `BlockType`) and the name
- * the page uses for each. A video block has no editor type; the page
- * reads it as an empty paragraph.
+ * the page uses for each. A type missing here is read as `unsupported`.
  */
 export const FROM_PRODUCER_BLOCK_TYPE: Readonly<Record<string, BlockType>> = {
   Text: "paragraph",
@@ -360,6 +372,7 @@ export const FROM_PRODUCER_BLOCK_TYPE: Readonly<Record<string, BlockType>> = {
   Code: "code",
   Image: "image",
   File: "file",
+  Video: "video",
   Board: "board_reference",
   Table: "table",
   Callout: "callout",
@@ -373,8 +386,22 @@ export const FROM_PRODUCER_BLOCK_TYPE: Readonly<Record<string, BlockType>> = {
  * in the list (`position`).
  */
 export function blockFromWire(dto: BlockWireDto, position: number): Block {
-  const type = FROM_PRODUCER_BLOCK_TYPE[dto.type] ?? "paragraph";
-  const body = decodeBlockBody(type, dto);
+  const known = FROM_PRODUCER_BLOCK_TYPE[dto.type];
+  // An unknown type keeps its wire type, content and properties as sent: the
+  // client never edits, retypes or rewrites it (UC-DCT-E09).
+  const type = known ?? "unsupported";
+  const body: DecodedBlockBody = known
+    ? decodeBlockBody(known, dto)
+    : {
+        content: richText(),
+        properties: {
+          unsupported: {
+            type: dto.type,
+            content: dto.content,
+            properties: dto.properties,
+          },
+        },
+      };
   return {
     id: dto.id,
     pageId: dto.pageId,

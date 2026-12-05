@@ -30,7 +30,6 @@ export interface Page {
   deadline: string | null;
   status: PageStatus;
   isPublished: boolean;
-  isFavorited: boolean;
   isShared: boolean;
   tags: string[];
   authorId: ID;
@@ -124,6 +123,5 @@ export interface UpdatePagePayload {
   coverColor?: string;
   status?: PageStatus;
   isPublished?: boolean;
-  isFavorited?: boolean;
   tags?: string[];
 }

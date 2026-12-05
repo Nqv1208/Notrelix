@@ -100,6 +100,8 @@ import type {
 import { isRestrictedTask, type DocSaveState } from "./doc-page-models";
 import { readImportFile } from "../import/read-import-file";
 import { DocPageScreenSurface } from "./doc-page-screen-surface";
+import { DEFAULT_PAGE_ICON } from "./doc-page-icon-surface";
+import { createUseDocExportZip } from "./use-doc-export-zip";
 import { useDocPanelOpen } from "./use-doc-panel-open";
 import { useDocViewPrefs } from "./use-doc-view-prefs";
 import { runClipboardAction } from "../editor/clipboard-actions";
@@ -289,6 +291,7 @@ export function createDocPageScreen({
   const usePageCommentReadState = createUsePageCommentReadState(api, endpoints);
   const usePageHistory = createUsePageHistory(api, endpoints);
   const useDocEditor = createUseDocEditor(api, endpoints);
+  const useDocExportZip = createUseDocExportZip(api, endpoints);
   const useDocSaver = createUseDocSaver(api, endpoints);
   const useCreateComment = createUseCreateComment(api, endpoints);
   const useDeleteComment = createUseDeleteComment(api, endpoints);
@@ -485,6 +488,15 @@ export function createDocPageScreen({
       },
       [host.tasks, host.tasksReady],
     );
+    const exportZip = useDocExportZip({
+      workspaceId,
+      pageId,
+      fileName: (scope) =>
+        scope === "workspace" ? "workspace" : (page?.title ?? "page"),
+      toMarkdown: (title, pageBlocks) =>
+        toMarkdown(title, pageBlocks, resolveTask),
+      save: saveBlob,
+    });
 
     const comments = useMemo(
       () =>
@@ -1160,7 +1172,11 @@ export function createDocPageScreen({
     const crumbs = [
       ...(host.space ? [host.space.name] : []),
       ...(breadcrumbQuery.data?.map((item) =>
-        item.unavailable ? copy.crumbUnavailable : item.title,
+        item.unavailable
+          ? copy.crumbUnavailable
+          : item.icon && item.icon !== DEFAULT_PAGE_ICON
+            ? `${item.icon} ${item.title}`
+            : item.title,
       ) ?? [title]),
     ];
     const latest = versionList[0];
@@ -1172,6 +1188,7 @@ export function createDocPageScreen({
       : null;
     const header: DocHeaderView = {
       title: snapshotQuery.data?.title ?? title,
+      icon: page.icon,
       crumbs,
       editedBy: latestActivity
         ? host.personFor(latestActivity.actorId).name
@@ -1315,6 +1332,11 @@ export function createDocPageScreen({
     const liveCallbacks: DocPageCallbacks = {
       onRetryBlocks: blocksQuery.retryRest,
       onTitleCommit: host.canEdit ? editor.updateTitle : undefined,
+      // A page in the trash is read-only: the producer refuses its icon too.
+      onIconChange:
+        host.canEdit && page.status === "active" && !accessLost
+          ? editor.updateIcon
+          : undefined,
       onBlockCommit: host.canEdit
         ? (blockId, text) => {
             const block = blockById(blockId);
@@ -1488,6 +1510,13 @@ export function createDocPageScreen({
               sorted[index > 0 ? index - 1 : 1]?.id ?? null;
             editor.deleteBlock(blockId);
           }
+        : undefined,
+      onBlockDeleted: host.canEdit
+        ? (undo) =>
+            host.notify?.(copy.blockHandle.deleted, {
+              label: copy.blockHandle.undo,
+              run: undo,
+            })
         : undefined,
       onOpenFileMenu: () => setOverlay({ kind: "fileMenu" }),
       onCloseOverlay: () => setOverlay(NONE),
@@ -1667,6 +1696,14 @@ export function createDocPageScreen({
           toMarkdown(title, blocks, resolveTask),
         );
       },
+      canExportWorkspace: host.isWorkspaceAdmin === true,
+      onExportZip: (scope) => {
+        if (scope === "workspace" && host.isWorkspaceAdmin !== true) return;
+        setOverlay(NONE);
+        void exportZip.start(scope);
+      },
+      onExportRetry: exportZip.retry,
+      onExportCancel: exportZip.cancel,
       onPrint: () => {
         setOverlay(NONE);
         window.print();
@@ -1713,6 +1750,18 @@ export function createDocPageScreen({
                 {
                   onError: () => host.notify?.(copy.header.followFailed),
                 },
+              );
+            },
+          }
+        : {}),
+      ...(host.pin
+        ? {
+            pinned: host.pin.pinned,
+            pinPending: host.pin.pending,
+            onTogglePin: () => {
+              if (host.pin?.pending) return;
+              host.pin?.toggle(!host.pin.pinned, () =>
+                host.notify?.(copy.header.pinFailed),
               );
             },
           }
@@ -2017,6 +2066,7 @@ export function createDocPageScreen({
           onMovePageTo: undefined,
           onDuplicatePage: undefined,
           onImportOpen: undefined,
+          onExportZip: undefined,
         };
     callbacksRef.current = callbacks;
     const saveState: DocSaveState =
@@ -2146,8 +2196,14 @@ export function createDocPageScreen({
         importState={importing}
         templateAction={{
           saving: createTemplate.isPending,
-          failed: createTemplate.isError,
+          failed:
+            createTemplate.isError &&
+            (createTemplate.error as { status?: unknown }).status !== 403,
+          forbidden:
+            createTemplate.isError &&
+            (createTemplate.error as { status?: unknown }).status === 403,
         }}
+        exportState={exportZip.view}
         templates={{
           status: templatesQuery.isError
             ? "error"

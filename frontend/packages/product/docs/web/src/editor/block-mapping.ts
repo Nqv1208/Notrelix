@@ -11,7 +11,6 @@ import {
   plainTextOfRuns,
   richText,
   type BlockDraft,
-  type BlockProperties,
   type BlockType,
   type Mark,
   type Run,
@@ -47,7 +46,9 @@ const NODE_OF: Readonly<Record<BlockType, string>> = {
   page_reference: "pageReference",
   image: "imageBlock",
   file: "fileBlock",
+  video: "videoBlock",
   table: "table",
+  unsupported: "unsupportedBlock",
 };
 
 const OWN_KEYS: Readonly<Partial<Record<BlockType, readonly string[]>>> = {
@@ -59,6 +60,7 @@ const OWN_KEYS: Readonly<Partial<Record<BlockType, readonly string[]>>> = {
   page_reference: ["linkedPageId"],
   image: ["attachmentId", "width", "alt", "caption", "captionRuns"],
   file: ["attachmentId"],
+  video: ["attachmentId", "caption", "captionRuns"],
 };
 
 /** Text-block properties the node edits as attributes (not carried in `rest`). */
@@ -89,6 +91,8 @@ const ATOM_TYPES: ReadonlySet<BlockType> = new Set<BlockType>([
   "page_reference",
   "image",
   "file",
+  "video",
+  "unsupported",
 ]);
 
 export function newBlockId(): string {
@@ -327,14 +331,6 @@ export function draftToNode(draft: BlockDraft): JSONContent {
   if (draft.type.startsWith("heading_")) {
     attrs.level = Number(draft.type.slice(-1));
   }
-  if (name === "unsupportedBlock") {
-    attrs.raw = JSON.stringify({
-      type: draft.type,
-      content: draft.content,
-      properties: draft.properties,
-    });
-    return { type: name, attrs };
-  }
   if (ATOM_TYPES.has(draft.type)) return { type: name, attrs };
   if (draft.type === "table") {
     return {
@@ -397,6 +393,10 @@ function blockTypeOf(node: JSONContent): BlockType {
       return "image";
     case "fileBlock":
       return "file";
+    case "videoBlock":
+      return "video";
+    case "unsupportedBlock":
+      return "unsupported";
     case "table":
       return "table";
     default:
@@ -407,19 +407,6 @@ function blockTypeOf(node: JSONContent): BlockType {
 export function nodeToDraft(node: JSONContent): BlockDraft {
   const attrs = (node.attrs ?? {}) as Record<string, unknown>;
   const id = typeof attrs.blockId === "string" ? attrs.blockId : newBlockId();
-  if (node.type === "unsupportedBlock") {
-    const raw = JSON.parse(String(attrs.raw)) as {
-      type: BlockType;
-      content: BlockDraft["content"];
-      properties: BlockProperties;
-    };
-    return {
-      id,
-      type: raw.type,
-      content: raw.content,
-      properties: raw.properties,
-    };
-  }
   const type = blockTypeOf(node);
   const properties: Record<string, unknown> = {
     ...((attrs.rest as Record<string, unknown> | null) ?? {}),

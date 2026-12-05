@@ -35,7 +35,6 @@ export { createUsePagePermissions } from "./hooks/use-page-permissions";
 export { createUseSharePage } from "./hooks/use-share-page";
 export { createUseConvertTodo } from "./hooks/use-convert-todo";
 export { createUseDocsSearch } from "./hooks/use-docs-search";
-export { createUseDocsFavorites } from "./hooks/use-docs-favorites";
 export {
   createUseCreatePage,
   PENDING_PAGE_ID_PREFIX,
@@ -61,9 +60,8 @@ export {
 } from "./hooks/use-react-to-comment";
 export { createUsePageFollowing } from "./hooks/use-page-following";
 export { createUseReopenComment } from "./hooks/use-reopen-comment";
-export { createUseToggleFavorite } from "./hooks/use-toggle-favorite";
 export { createUseDocEditor } from "./hooks/use-doc-editor";
-export type { DocSaveState } from "./hooks/use-doc-editor";
+export type { DocSaveState, PageIconOutcome } from "./hooks/use-doc-editor";
 export { useRefreshPageBlocks } from "./hooks/use-refresh-page-blocks";
 export { createUseDocSaver } from "./hooks/use-doc-saver";
 export type { DocSaverOptions } from "./hooks/use-doc-saver";

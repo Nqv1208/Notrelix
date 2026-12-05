@@ -210,6 +210,8 @@ export interface DocHeaderView {
   readonly editedBy: string | null;
   readonly editedAt: string | null;
   readonly presence: readonly DocPerson[];
+  /** The page's icon; the producer's default (a plain page) reads as none. */
+  readonly icon?: string | null;
 }
 
 export type DocSaveState = "saved" | "saving" | "error" | "offline";
@@ -407,6 +409,22 @@ export interface DocHistoryActionView {
 export interface DocTemplateActionView {
   readonly saving: boolean;
   readonly failed: boolean;
+  /** The save was refused (403): the caller may not save a template from this page. */
+  readonly forbidden?: boolean;
+}
+
+/** How an icon write ended; the picker words it. `gone` = the page is in the trash or no longer there. */
+export type DocIconOutcome =
+  "saved" | "conflict" | "invalid" | "forbidden" | "gone" | "failed";
+
+/** The ZIP export of a subtree or a workspace while it runs or after it failed. */
+export interface DocExportView {
+  readonly scope: "subtree" | "workspace";
+  /** `running` reads the list then each page; `done` is not drawn (the dialog closes when the file is saved). */
+  readonly status: "running" | "failed" | "forbidden" | "empty";
+  /** Pages written so far and in all (`total` 0 while the list is read). */
+  readonly done: number;
+  readonly total: number;
 }
 
 /** One template of the gallery, as its row shows it. */
@@ -600,6 +618,8 @@ export interface DocPageCallbacks {
   readonly onOpenBoardPicker?: (blockId: string) => void;
   readonly onPickBoard?: (blockId: string, boardId: string) => void;
   readonly onBlockDeleteEmpty?: (blockId: string) => void;
+  /** A block was deleted from the block menu; `undo` puts a copy back in place. */
+  readonly onBlockDeleted?: (undo: () => void) => void;
   readonly onSlashSelect?: (blockId: string, type: BlockType) => void;
   readonly onTocSelect?: (id: string) => void;
   readonly onMentionSelect?: (blockId: string, taskId: string) => void;
@@ -612,11 +632,28 @@ export interface DocPageCallbacks {
   readonly subpagePending?: boolean;
   readonly onToggleDownload?: () => void;
   readonly onDownload?: (format: "pdf" | "markdown" | "html") => void;
+  /** The Download menu offers the ZIP of the page with its subpages. */
+  readonly onExportZip?: (scope: "subtree" | "workspace") => void;
+  /** Only a Workspace Admin is offered the whole-workspace ZIP; absent or false hides it. */
+  readonly canExportWorkspace?: boolean;
+  readonly onExportRetry?: () => void;
+  /** Closes the export dialog and stops the export between two pages. */
+  readonly onExportCancel?: () => void;
+  /**
+   * Sets the page icon (`null` clears it back to the default); answers how the write ended.
+   * Absent when the viewer cannot edit the page or it is in the trash: the icon is shown, not picked.
+   */
+  readonly onIconChange?: (icon: string | null) => Promise<DocIconOutcome>;
   readonly onCloseOverlay?: () => void;
   readonly onOpenShare?: () => void;
   /** Whether the viewer follows the page (UC-COL-B17); absent hides the toggle. */
   readonly following?: boolean;
   readonly onToggleFollow?: () => void;
+  /** Whether the viewer pinned the page in the workspace navigation; absent hides the star. */
+  readonly pinned?: boolean;
+  /** A pin change is being saved; the star waits. */
+  readonly pinPending?: boolean;
+  readonly onTogglePin?: () => void;
   readonly onPanelTab?: (tab: DocPanelTab) => void;
   /** Opens or closes the side panel (the host remembers the choice). */
   readonly onPanelOpenChange?: (open: boolean) => void;
