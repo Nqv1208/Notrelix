@@ -16,15 +16,23 @@ use notrelix_desktop::{
     catalog,
     fixtures::{Scripted, main_board},
     gallery::Gallery,
+    preferences::{Pane, Prefs},
+    quick_add::{self, Choice, Due, QuickAdd},
+    search::{Filter, Glyph, Row, Target},
     shell::Shell,
+    shortcuts::Slot,
     sign_in::{Failure, SignInForm, SignInView, SsoOrg, Step, Via},
 };
 use nx_api::{
     Api, Provider, Runtime,
-    cache::QueryCache,
+    cache::{Query, QueryCache},
+    home::{Bucket, WorkStatus},
+    keys,
+    search::{BoardForm, BoardHit, DocHit, GroupRef, Member, SearchResults, StatusOption, WorkHit},
     vault::{AlwaysLaunched, MemoryStore, Vault},
 };
 use std::{path::PathBuf, rc::Rc, sync::Arc};
+use uuid::Uuid;
 
 fn main() {
     let out = PathBuf::from(
@@ -59,7 +67,7 @@ fn main() {
             |window, cx| cx.new(|cx| Gallery::new(window, cx)),
         );
         // Main with the board's data: no server is asked, everything the screens read is seeded and fresh.
-        let api = api.clone();
+        let shell_api = api.clone();
         capture(
             &mut cx,
             &out.join(format!("main-{name}.png")),
@@ -68,9 +76,12 @@ fn main() {
                 let ids = main_board::ids();
                 main_board::seed(cx, &ids);
                 let scope = main_board::scope(&ids);
-                cx.new(|cx| Shell::new(api, scope, main_board::deps(None), cx))
+                cx.new(|cx| Shell::new(shell_api, scope, main_board::deps(None), cx))
             },
         );
+        palette_shots(&mut cx, &out, name, &api);
+        quick_add_shots(&mut cx, &out, name, &api);
+        prefs_shots(&mut cx, &out, name);
         for (state, shot) in sign_in_states() {
             capture(
                 &mut cx,
@@ -216,6 +227,12 @@ fn capture<V: Render>(
     (width, height): (f32, f32),
     build: impl FnOnce(&mut Window, &mut App) -> Entity<V> + 'static,
 ) {
+    // `NX_SHOTS_ONLY=quick-add` renders only the shots whose file name contains it.
+    if let Ok(only) = std::env::var("NX_SHOTS_ONLY")
+        && !path.to_string_lossy().contains(&only)
+    {
+        return;
+    }
     let (handle, _) = cx
         .update(|cx| {
             gpui_kit::open_window(
@@ -242,7 +259,7 @@ fn capture<V: Render>(
     if let Some(name) = path
         .file_name()
         .and_then(|n| n.to_str())
-        .filter(|n| n.starts_with("main-"))
+        .filter(|n| !n.starts_with("sign-in-") && !n.starts_with("gallery-"))
     {
         // Every instrumented element with its box, for the layout comparison against the board.
         let boxes = cx
@@ -273,4 +290,296 @@ fn capture<V: Render>(
     println!("{} {}x{}", path.display(), image.width(), image.height());
     cx.update_window(handle, |_, window, _| window.remove_window())
         .ok();
+}
+
+// ─── Command Palette, Quick-Add and Preferences ─────────────────────────────────────────────────────────────
+
+fn search_fixture(ids: &main_board::Ids) -> SearchResults {
+    let status = |label: &str, bucket| {
+        Some(WorkStatus {
+            label: label.into(),
+            bucket,
+        })
+    };
+    SearchResults {
+        work: vec![
+            WorkHit {
+                id: Uuid::from_u128(0x801),
+                key: Some("ERP-142".into()),
+                title: "Chuyển dữ liệu khách hàng từ hệ thống cũ sang ERP".into(),
+                board_id: ids.erp,
+                board_name: "Triển khai ERP Q4".into(),
+                status: status("Đang làm", Bucket::Doing),
+                due_at: "2026-10-09T05:00:00Z".parse().ok(),
+                child_note: None,
+            },
+            WorkHit {
+                id: Uuid::from_u128(0x809),
+                key: Some("ERP-149".into()),
+                title: "Tối ưu truy vấn báo cáo công nợ".into(),
+                board_id: ids.erp,
+                board_name: "Triển khai ERP Q4".into(),
+                status: status("Đang làm", Bucket::Doing),
+                due_at: None,
+                child_note: None,
+            },
+        ],
+        docs: vec![DocHit {
+            id: Uuid::from_u128(0x903),
+            title: "Hướng dẫn cutover hệ thống ERP".into(),
+            space_id: Some(ids.tech),
+            location: None,
+        }],
+        boards: vec![BoardHit {
+            id: ids.erp,
+            name: "Triển khai ERP Q4".into(),
+            space_id: Some(ids.tech),
+        }],
+    }
+}
+
+fn members_fixture() -> Vec<Member> {
+    vec![
+        Member {
+            id: Uuid::from_u128(0xb1),
+            name: "Trần Minh Quân".into(),
+            job_title: Some("Trưởng nhóm".into()),
+        },
+        Member {
+            id: Uuid::from_u128(0xb2),
+            name: "Lý Thu Trang".into(),
+            job_title: Some("Kế toán".into()),
+        },
+        Member {
+            id: Uuid::from_u128(0xb3),
+            name: "Nguyễn Thu Hà".into(),
+            job_title: None,
+        },
+    ]
+}
+
+/// What the palette is shown with: the query typed, the chip, and what the search is doing.
+struct PaletteShot {
+    name: &'static str,
+    query: &'static str,
+    chip: usize,
+    search: SearchState,
+}
+
+#[derive(Clone, Copy)]
+enum SearchState {
+    Seeded,
+    Empty,
+    Pending,
+    Failing,
+}
+
+fn palette_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, theme: &str, api: &Api) {
+    let shots = [
+        PaletteShot {
+            name: "palette",
+            query: "ERP",
+            chip: 0,
+            search: SearchState::Seeded,
+        },
+        PaletteShot {
+            name: "palette-recent",
+            query: "",
+            chip: 0,
+            search: SearchState::Seeded,
+        },
+        PaletteShot {
+            name: "palette-work",
+            query: "ERP",
+            chip: 1,
+            search: SearchState::Seeded,
+        },
+        PaletteShot {
+            name: "palette-people",
+            query: "",
+            chip: 4,
+            search: SearchState::Seeded,
+        },
+        PaletteShot {
+            name: "palette-diacritics",
+            query: "dong so",
+            chip: 0,
+            search: SearchState::Empty,
+        },
+        PaletteShot {
+            name: "palette-loading",
+            query: "ERP",
+            chip: 0,
+            search: SearchState::Pending,
+        },
+        PaletteShot {
+            name: "palette-failed",
+            query: "ERP",
+            chip: 0,
+            search: SearchState::Failing,
+        },
+        PaletteShot {
+            name: "palette-none",
+            query: "zzzz",
+            chip: 0,
+            search: SearchState::Empty,
+        },
+    ];
+    for shot in shots {
+        let api = api.clone();
+        capture(
+            cx,
+            &out.join(format!("{}-{theme}.png", shot.name)),
+            (1440., 900.),
+            move |window, cx| {
+                let ids = main_board::ids();
+                main_board::seed(cx, &ids);
+                let w = ids.active;
+                QueryCache::seed(cx, keys::members(w), members_fixture());
+                let term = shot.query;
+                match shot.search {
+                    SearchState::Seeded => {
+                        QueryCache::seed(cx, keys::command_search(w, term), search_fixture(&ids))
+                    }
+                    SearchState::Empty => QueryCache::seed(
+                        cx,
+                        keys::command_search(w, term),
+                        SearchResults::default(),
+                    ),
+                    SearchState::Pending => {
+                        let _: Query<SearchResults> = QueryCache::query(
+                            cx,
+                            keys::command_search(w, term),
+                            std::time::Duration::from_secs(15),
+                            std::rc::Rc::new(|| Box::pin(std::future::pending())),
+                        );
+                    }
+                    SearchState::Failing => {}
+                }
+                let scope = main_board::scope(&ids);
+                let shell = cx.new(|cx| Shell::new(api, scope, main_board::deps(None), cx));
+                shell.update(cx, |shell, cx| {
+                    // The board's "Gần đây" also holds an item that was opened lately.
+                    shell.remember_opened(Row {
+                        id: "work:00000000-0000-0000-0000-000000000804".into(),
+                        glyph: Glyph::Work,
+                        title: "ERP-138 Thiết lập đăng nhập một lần (SSO)".into(),
+                        meta: "Chờ duyệt".into(),
+                        target: Target::Item {
+                            board: ids.erp,
+                            item: Uuid::from_u128(0x804),
+                        },
+                    });
+                    shell.show_palette(window, cx);
+                });
+                if let Some(palette) = shell.read(cx).palette().cloned() {
+                    palette.update(cx, |p, cx| {
+                        p.type_text(term, window, cx);
+                        p.set_filter(Filter::CHIPS[shot.chip], window, cx);
+                    });
+                }
+                shell
+            },
+        );
+    }
+}
+
+fn quick_add_form() -> BoardForm {
+    let status = |n: u128, name: &str, bucket| StatusOption {
+        id: Uuid::from_u128(n),
+        name: name.into(),
+        bucket,
+    };
+    BoardForm {
+        groups: vec![GroupRef {
+            id: Uuid::from_u128(0x11),
+            title: "Cần làm".into(),
+        }],
+        statuses: vec![
+            status(0x31, "Cần làm", Bucket::Todo),
+            status(0x32, "Đang làm", Bucket::Doing),
+            status(0x33, "Chờ duyệt", Bucket::Review),
+            status(0x34, "Hoàn thành", Bucket::Done),
+        ],
+        people: members_fixture(),
+    }
+}
+
+fn quick_add_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, theme: &str, api: &Api) {
+    type Setup = fn(&mut QuickAdd, &mut gpui_kit::Window, &mut gpui_kit::Context<QuickAdd>);
+    let states: Vec<(&str, f32, Setup)> = vec![
+        ("quick-add", quick_add::HEIGHT, |q, w, cx| {
+            q.fill("Gửi báo cáo công nợ đầu kỳ cho Kế toán trưởng", "", w, cx);
+            q.set_due(Due::EndOfWeek, cx);
+        }),
+        ("quick-add-empty", quick_add::HEIGHT, |_, _, _| {}),
+        // A name is missing: the real check, no request.
+        ("quick-add-invalid", quick_add::HEIGHT, |q, w, cx| {
+            q.submit(w, cx);
+        }),
+        // The API this harness holds has no session, so a real creation is refused: the real failure line.
+        ("quick-add-failed", quick_add::HEIGHT, |q, w, cx| {
+            q.fill("Gửi báo cáo công nợ đầu kỳ cho Kế toán trưởng", "", w, cx);
+            q.submit(w, cx);
+        }),
+        ("quick-add-creating", quick_add::HEIGHT, |q, w, cx| {
+            q.fill("Gửi báo cáo công nợ đầu kỳ cho Kế toán trưởng", "", w, cx);
+            q.hold_creating(cx);
+        }),
+        ("quick-add-list", quick_add::HEIGHT + 172., |q, w, cx| {
+            q.fill("Gửi báo cáo công nợ đầu kỳ cho Kế toán trưởng", "", w, cx);
+            q.toggle(Choice::Status, w, cx);
+        }),
+    ];
+    for (name, height, setup) in states {
+        let api = api.clone();
+        capture(
+            cx,
+            &out.join(format!("{name}-{theme}.png")),
+            (quick_add::WIDTH, height),
+            move |window, cx| {
+                let ids = main_board::ids();
+                main_board::seed(cx, &ids);
+                QueryCache::seed(cx, keys::board_form(ids.active, ids.erp), quick_add_form());
+                let args = quick_add::Args {
+                    api,
+                    scope: main_board::scope(&ids),
+                    deps: main_board::deps(None),
+                    workspace: ids.active,
+                    workspace_name: "Minh An Group".into(),
+                    board: Some(ids.erp),
+                };
+                let view = cx.new(|cx| QuickAdd::new(args, window, cx));
+                view.update(cx, |q, cx| setup(q, window, cx));
+                view
+            },
+        );
+    }
+}
+
+fn prefs_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, theme: &str) {
+    type Setup = fn(&mut Prefs, &mut gpui_kit::Context<Prefs>);
+    let states: Vec<(&str, Setup)> = vec![
+        ("prefs-shortcuts", |p, cx| p.listen(Slot::OpenApp, cx)),
+        ("prefs-shortcuts-idle", |_, _| {}),
+        ("prefs-shortcuts-conflict", |p, cx| {
+            p.listen(Slot::OpenApp, cx);
+            if let Ok(k) = gpui_kit::Keystroke::parse("cmd-k") {
+                p.press(&k, cx);
+            }
+        }),
+        ("prefs-later", |p, cx| p.show(Pane::General, cx)),
+    ];
+    for (name, setup) in states {
+        capture(
+            cx,
+            &out.join(format!("{name}-{theme}.png")),
+            (900., 640.),
+            move |window, cx| {
+                let view = cx.new(|cx| Prefs::new(Pane::Shortcuts, None, window, cx));
+                view.update(cx, setup);
+                view
+            },
+        );
+    }
 }

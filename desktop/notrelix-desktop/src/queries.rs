@@ -6,6 +6,7 @@ use nx_api::{
     cache::{Fetch, Query, QueryCache},
     home::{Board, Doc, HomeFeed, InboxSummary, MyWork, Space, SpaceProgress, WorkspaceRow},
     keys,
+    search::{BoardForm, Member, SearchResults},
 };
 use std::{rc::Rc, time::Duration};
 use uuid::Uuid;
@@ -129,5 +130,42 @@ pub fn space_progress(
         fetch(api, move |api| async move {
             api.space_progress(workspace, space).await
         }),
+    )
+}
+
+/// What a typed word finds (the web's `staleTime` for the search: 15 s).
+pub fn command_search(
+    cx: &mut App,
+    api: &Api,
+    workspace: Uuid,
+    term: &str,
+) -> Query<SearchResults> {
+    let text = term.to_owned();
+    QueryCache::query(
+        cx,
+        keys::command_search(workspace, term),
+        STALE_BADGE,
+        fetch(api, move |api| {
+            let text = text.clone();
+            async move { api.command_search(workspace, text).await }
+        }),
+    )
+}
+
+pub fn members(cx: &mut App, api: &Api, workspace: Uuid) -> Query<Vec<Member>> {
+    QueryCache::query(
+        cx,
+        keys::members(workspace),
+        STALE_SLOW,
+        fetch(api, move |api| async move { api.members(workspace).await }),
+    )
+}
+
+pub fn board_form(cx: &mut App, api: &Api, workspace: Uuid, board: Uuid) -> Query<BoardForm> {
+    QueryCache::query(
+        cx,
+        keys::board_form(workspace, board),
+        STALE,
+        fetch(api, move |api| async move { api.board_form(board).await }),
     )
 }

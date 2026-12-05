@@ -6,15 +6,19 @@ use crate::{
     deps::Deps,
     format,
     home::{self, HomeEvent, HomeView},
-    home_catalog as cat, queries,
+    home_catalog as cat,
+    palette::{Palette, PaletteEvent},
+    queries,
     route::Route,
+    search::{Row, Target},
     shell_state::ShellState,
     sidebar_tree::{self, RowKind},
 };
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Context, Entity, FocusHandle, FontWeight, InteractiveElement,
-    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
-    Subscription, Window, base::TestSupportExt, div, prelude::FluentBuilder, px,
+    AnyElement, AnyWindowHandle, App, AppContext, ClickEvent, Context, Entity, FocusHandle,
+    FontWeight, InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
+    StatefulInteractiveElement, Styled, Subscription, Window, base::TestSupportExt, div,
+    prelude::FluentBuilder, px,
 };
 use nx_api::{
     AccountScope, Api,
@@ -28,16 +32,15 @@ use uuid::Uuid;
 /// The most an unread badge prints.
 const BADGE_MAX: i32 = 99;
 
-/// Starts a new item in the given workspace.
-pub type AddItem = Rc<dyn Fn(Uuid, &mut App)>;
+/// Starts a new item in the given workspace, on the given board when one is known.
+pub type AddItem = Rc<dyn Fn(Uuid, Option<Uuid>, &mut App)>;
 
 /// What later phases plug into. The defaults are what the app does today.
 #[derive(Clone)]
 pub struct Hooks {
-    /// The header's search field and Cmd+K. Does nothing until the Command Palette exists.
+    /// The header's search field and Cmd+K: opens the Command Palette.
     pub on_search: Rc<dyn Fn(&mut App)>,
-    /// "Thêm việc" and the header's plus: gets the active workspace. Opens the web app's My work page, where an item
-    /// is created, until the desktop has its own Quick-Add.
+    /// "Thêm việc" and the header's plus: opens Quick-Add on the active workspace.
     pub on_add_item: AddItem,
 }
 
@@ -77,6 +80,13 @@ pub struct Shell {
     menu_focus: FocusHandle,
     avatar_focus: FocusHandle,
     switcher_focus: FocusHandle,
+    search_focus: FocusHandle,
+    palette: Option<Entity<Palette>>,
+    palette_return: Option<FocusHandle>,
+    palette_subscription: Option<Subscription>,
+    /// What was opened through the palette here, newest first: its "Gần đây" rows.
+    opened: Vec<Row>,
+    window: Option<AnyWindowHandle>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -92,18 +102,50 @@ impl Shell {
         let inbox = queries::inbox_summary(cx, &api, account);
         let online = QueryCache::online(cx);
         let subscriptions = vec![
-            cx.observe(&workspaces.entity, |_, _, cx| cx.notify()),
+            cx.observe(&workspaces.entity, |this, _, cx| {
+                this.sync_menus(cx);
+                cx.notify()
+            }),
             cx.observe(&inbox.entity, |_, _, cx| cx.notify()),
             cx.observe(&online, |_, _, cx| cx.notify()),
         ];
-        let open_url = deps.open_url.clone();
+        let this = cx.weak_entity();
+        let quick_add = (api.clone(), scope.clone(), deps.clone());
         let hooks = Hooks {
-            on_search: Rc::new(|_| {}),
-            on_add_item: Rc::new(move |workspace, cx| {
-                open_url(
-                    &format!("{}{}", config::web_url(), Route::MyWork.web_path(workspace)),
+            // Deferred: the caller is inside one of this shell's own updates.
+            on_search: Rc::new(move |cx| {
+                let this = this.clone();
+                cx.defer(move |cx| {
+                    let window = this.read_with(cx, |shell, _| shell.window).ok().flatten();
+                    if let Some(window) = window {
+                        window
+                            .update(cx, |_, window, cx| {
+                                this.update(cx, |shell, cx| shell.show_palette(window, cx))
+                                    .ok();
+                            })
+                            .ok();
+                    }
+                });
+            }),
+            on_add_item: Rc::new(move |workspace, board, cx| {
+                let (api, scope, deps) = quick_add.clone();
+                let name = scope
+                    .workspaces
+                    .iter()
+                    .find(|w| w.id == workspace)
+                    .map(|w| w.name.clone())
+                    .unwrap_or_default();
+                crate::quick_add::open(
+                    crate::quick_add::Args {
+                        api,
+                        scope,
+                        deps,
+                        workspace,
+                        workspace_name: name,
+                        board,
+                    },
                     cx,
-                )
+                );
             }),
         };
         let mut shell = Self {
@@ -126,6 +168,12 @@ impl Shell {
             menu_focus: cx.focus_handle(),
             avatar_focus: cx.focus_handle(),
             switcher_focus: cx.focus_handle(),
+            search_focus: cx.focus_handle(),
+            palette: None,
+            palette_return: None,
+            palette_subscription: None,
+            opened: Vec::new(),
+            window: None,
             _subscriptions: subscriptions,
         };
         // The first choice is the first workspace bootstrap lists (the way the web picks one), not the first of the
@@ -241,6 +289,7 @@ impl Shell {
         self.ensure_home(cx);
         self.state.workspace.insert(self.scope.user.id.clone(), id);
         self.persist(cx);
+        self.sync_menus(cx);
         cx.notify();
     }
 
@@ -313,13 +362,125 @@ impl Shell {
     }
 
     pub fn add_item(&mut self, cx: &mut Context<Self>) {
+        self.add_item_on(None, cx);
+    }
+
+    /// Opens Quick-Add, on `board` when it is given.
+    pub fn add_item_on(&mut self, board: Option<Uuid>, cx: &mut Context<Self>) {
         if let Some(workspace) = self.workspace {
-            (self.hooks.on_add_item)(workspace, cx);
+            (self.hooks.on_add_item)(workspace, board, cx);
         }
     }
 
+    /// Adds `row` to what "Gần đây" lists as opened lately, as if it had been opened through the palette.
+    pub fn remember_opened(&mut self, row: Row) {
+        self.opened.retain(|r| r.target != row.target);
+        self.opened.insert(0, row.remembered());
+        self.opened.truncate(10);
+    }
+
+    pub fn palette(&self) -> Option<&Entity<Palette>> {
+        self.palette.as_ref()
+    }
+
+    /// Opens the Command Palette over the shell; the focus it takes is given back when it closes.
+    pub fn show_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(workspace) = self.workspace else {
+            return;
+        };
+        if self.palette.is_some() {
+            return;
+        }
+        self.menu = None;
+        // The palette gives focus back to what had it; a mouse click on the field leaves nothing focused, so the
+        // field itself takes it.
+        self.palette_return = window
+            .focused(cx)
+            .or_else(|| Some(self.search_focus.clone()));
+        let (api, deps, name) = (
+            self.api.clone(),
+            self.deps.clone(),
+            self.workspace_name(workspace, cx),
+        );
+        let opened = self.opened.clone();
+        let palette = cx.new(|cx| Palette::new(api, workspace, name, deps, opened, window, cx));
+        self.palette_subscription = Some(cx.subscribe_in(
+            &palette,
+            window,
+            |this, _, event: &PaletteEvent, window, cx| match event {
+                PaletteEvent::Close => this.close_palette(window, cx),
+                PaletteEvent::Open(row) => this.open_row(row.clone(), window, cx),
+            },
+        ));
+        self.palette = Some(palette);
+        cx.notify();
+    }
+
+    /// Closes the palette and puts focus back where it was.
+    pub fn close_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.palette.take().is_none() {
+            return;
+        }
+        self.palette_subscription = None;
+        if let Some(previous) = self.palette_return.take() {
+            previous.focus(window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Goes where a palette row leads: a screen the desktop has opens in the shell, a place it does not have yet opens
+    /// on the web, and "create" opens Quick-Add.
+    fn open_row(&mut self, row: Row, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_palette(window, cx);
+        let Some(workspace) = self.workspace else {
+            return;
+        };
+        if !matches!(row.target, Target::NewItem { .. }) {
+            self.remember_opened(row.clone());
+        }
+        match &row.target {
+            Target::NewItem { board } => self.add_item_on(*board, cx),
+            target => match target.route() {
+                Some(route) if route.has_screen() => self.go(route, cx),
+                _ => {
+                    if let Some(path) = target.web_path(workspace) {
+                        (self.deps.open_url)(&format!("{}{}", config::web_url(), path), cx);
+                    }
+                }
+            },
+        }
+    }
+
+    /// Opens the page of the web app that shows `route` in the active workspace.
+    pub fn open_page(&self, route: Route, cx: &mut App) {
+        if let Some(workspace) = self.workspace {
+            let url = format!("{}{}", config::web_url(), route.web_path(workspace));
+            (self.deps.open_url)(&url, cx);
+        }
+    }
+
+    /// Opens the web app's list of the person's workspaces, where one is added.
+    pub fn open_account_workspaces(&self, cx: &mut App) {
+        (self.deps.open_url)(&format!("{}/account/workspaces", config::web_url()), cx);
+    }
+
+    /// Tells the menu bar which workspaces this window has and which is open.
+    pub fn sync_menus(&self, cx: &mut App) {
+        let workspaces: Vec<(Uuid, String)> = self
+            .rail_workspaces(cx)
+            .into_iter()
+            .map(|w| (w.id, w.name))
+            .collect();
+        let active = self.workspace;
+        crate::menus::update(cx, |m| {
+            m.workspaces = workspaces;
+            m.active = active;
+            m.signed_in = true;
+        });
+    }
+
     /// Opens the page of the web app that shows the current route.
-    fn open_on_web(&self, cx: &mut App) {
+    pub fn open_on_web(&self, cx: &mut App) {
         if let Some(workspace) = self.workspace {
             let url = format!("{}{}", config::web_url(), self.route.web_path(workspace));
             (self.deps.open_url)(&url, cx);
@@ -933,6 +1094,7 @@ impl Shell {
                         .role(Role::SearchInput)
                         .aria_label(copy::SEARCH_LABEL)
                         .test_support()
+                        .track_focus(&self.search_focus)
                         .flex()
                         .items_center()
                         .gap(px(8.))
@@ -1295,8 +1457,9 @@ fn icon_button_sized(
 }
 
 impl Render for Shell {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Theme::of(cx);
+        self.window.get_or_insert_with(|| window.window_handle());
         let offline = self.online.read(cx).offline;
         let content: AnyElement = match (&self.route, &self.home) {
             (_, None) => self.landing(t, cx),
@@ -1329,5 +1492,6 @@ impl Render for Shell {
                     .child(content),
             )
             .children(self.menu_panel(t, cx))
+            .children(self.palette.clone())
     }
 }

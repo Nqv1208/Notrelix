@@ -3,13 +3,15 @@
 use crate::{
     catalog, copy,
     deps::Deps,
+    menus,
     shell::Shell,
     sign_in::{SignInBackend, SignInView, shell},
     window_state::{self, Display, Mode, Saved, WindowState},
 };
 use gpui_kit::{
-    AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render, Role,
-    StatefulInteractiveElement, Styled, Window, WindowBounds, base::TestSupportExt, div, px, size,
+    AnyWindowHandle, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
+    Render, Role, StatefulInteractiveElement, Styled, Window, WindowBounds, base::TestSupportExt,
+    div, px, size,
 };
 use nx_api::{
     AccountScope, Api, ApiError, ErrorKind, SignedOutReason, Snapshot, Status, cache::QueryCache,
@@ -33,6 +35,7 @@ enum Screen {
 }
 
 pub struct AppRoot {
+    handle: AnyWindowHandle,
     api: Api,
     deps: Deps,
     screen: Screen,
@@ -49,14 +52,30 @@ impl AppRoot {
     }
 
     pub fn with_deps(api: Api, deps: Deps, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        Self::build(api, deps, true, window, cx)
+    }
+
+    /// `primary` is the window that restores the session from the Keychain; a window opened later shares the session
+    /// that is already running.
+    pub fn build(
+        api: Api,
+        deps: Deps,
+        primary: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let windows = deps
             .state_dir
             .as_deref()
             .map(window_state::load)
             .unwrap_or_default();
         // Coming back to the app refetches what went stale while it was in the background.
-        cx.observe_window_activation(window, |_, window, cx| {
+        cx.observe_window_activation(window, |this, window, cx| {
             if window.is_window_active() {
+                // The window used last is the one the menu and the system-wide shortcuts act on.
+                let me = cx.entity();
+                cx.set_global(crate::RootHandle(me));
+                this.sync_menus(cx);
                 QueryCache::refetch_on_focus(cx);
             }
         })
@@ -76,10 +95,13 @@ impl AppRoot {
             }
         })
         .detach();
-        let restoring = api.clone();
-        cx.spawn(async move |_, _| restoring.restore().await)
-            .detach();
+        if primary {
+            let restoring = api.clone();
+            cx.spawn(async move |_, _| restoring.restore().await)
+                .detach();
+        }
         Self {
+            handle: window.window_handle(),
             api,
             deps,
             screen: Screen::Launching,
@@ -88,6 +110,19 @@ impl AppRoot {
             generation: 0,
             mode: windows.last,
             windows,
+        }
+    }
+
+    /// The window this root fills.
+    pub fn window_handle(&self) -> AnyWindowHandle {
+        self.handle
+    }
+
+    /// What the menu bar shows follows the window that is in use: its workspaces, or nothing before sign-in.
+    fn sync_menus(&self, cx: &mut Context<Self>) {
+        match &self.shell {
+            Some(shell) => shell.update(cx, |shell, cx| shell.sync_menus(cx)),
+            None => menus::update(cx, |m| *m = menus::MenuState::default()),
         }
     }
 
@@ -169,6 +204,7 @@ impl AppRoot {
                 // Signing out drops everything held for the person: the account scope and the cache with it.
                 self.account = None;
                 self.shell = None;
+                menus::update(cx, |m| *m = menus::MenuState::default());
                 QueryCache::clear(cx);
                 self.enter_mode(Mode::SignIn, window, cx);
                 let already_there = matches!(self.screen, Screen::SignIn(_));

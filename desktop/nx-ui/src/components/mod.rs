@@ -36,7 +36,7 @@ pub fn bind_keys(cx: &mut App) {
 
 /// Keyboard focus ring: a 2px accent ring outside the element, drawn only for keyboard focus and without
 /// changing layout.
-pub(crate) fn focus_ring(ring: gpui_kit::Hsla) -> gpui_kit::BoxShadow {
+pub fn focus_ring(ring: gpui_kit::Hsla) -> gpui_kit::BoxShadow {
     gpui_kit::BoxShadow {
         color: ring,
         offset: gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)),
@@ -47,7 +47,7 @@ pub(crate) fn focus_ring(ring: gpui_kit::Hsla) -> gpui_kit::BoxShadow {
 }
 
 /// 1px outline drawn inside the element, like the boards' `box-shadow: inset 0 0 0 1px`.
-pub(crate) fn inset_line(color: gpui_kit::Hsla) -> gpui_kit::BoxShadow {
+pub fn inset_line(color: gpui_kit::Hsla) -> gpui_kit::BoxShadow {
     gpui_kit::BoxShadow {
         color,
         offset: gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)),

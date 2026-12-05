@@ -37,6 +37,11 @@ impl Route {
         }
     }
 
+    /// Whether the desktop has a screen of its own for it. The rest show a placeholder with a way to the web.
+    pub fn has_screen(&self) -> bool {
+        matches!(self, Self::Home)
+    }
+
     /// The heading of the placeholder screen. `Home` has a screen of its own.
     pub fn title(&self) -> &'static str {
         match self {

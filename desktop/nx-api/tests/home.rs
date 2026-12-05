@@ -119,7 +119,7 @@ async fn space_tree_boards_docs_recents_and_progress() {
     serve(
         &server,
         &format!("/workspaces/{WS}/recents"),
-        json!([{ "kind": "board", "resourceId": id(2), "lastOpenedAt": "2026-12-05T08:00:00Z" }]),
+        json!([{ "kind": "work-management.board", "resourceId": id(2), "lastOpenedAt": "2026-12-05T08:00:00Z" }]),
     )
     .await;
     serve(&server, &format!("/workspaces/{WS}/spaces/{SPACE}/overview"), json!({ "boards": [{ "id": id(2), "name": "ERP", "progress": { "done": 5, "total": 16 } }] })).await;

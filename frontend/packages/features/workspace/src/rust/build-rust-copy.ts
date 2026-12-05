@@ -1,7 +1,7 @@
 /**
  * @notrelix/features-workspace - Rust emitter for the native desktop app.
  *
- * Produces `desktop/notrelix-desktop/src/home_catalog.rs` from the web `vi` Home and shell catalogs. The desktop
+ * Produces `desktop/notrelix-desktop/src/home_catalog.rs` from the web `vi` Home, shell and command catalogs. The desktop
  * never hand-copies a string these catalogs have: it lists the keys it uses here, and the Rust constants are
  * generated from them. A key that is not in a catalog stops the generation. Regenerate with
  * `pnpm --filter @notrelix/features-workspace generate:rust-copy`; the desktop CI job fails when the committed file
@@ -9,10 +9,11 @@
  */
 import { vi as home } from "../web/home/workspace-home.copy";
 import { vi as shell } from "../web/shell/workspace-shell.copy";
+import { vi as command } from "../web/command/workspace-command.copy";
 
 export const RUST_COPY_PATH = "desktop/notrelix-desktop/src/home_catalog.rs";
 
-const CATALOGS = { home, shell } as const;
+const CATALOGS = { home, shell, command } as const;
 
 /** `<catalog>:<path>` keys, in the order of the catalogs' own structure. */
 const KEYS = [
@@ -72,6 +73,21 @@ const KEYS = [
   "shell:scope.retry",
   "shell:landing.emptyTitle",
   "shell:landing.emptyDescription",
+  "home:list.addCancel",
+  "home:list.addSubmit",
+  "command:filters.all",
+  "command:filters.work",
+  "command:filters.board",
+  "command:filters.doc",
+  "command:filters.person",
+  "command:loading",
+  "command:filtersLabel",
+  "command:notes.child",
+  "command:searchError.title",
+  "command:searchError.text",
+  "command:searchError.retry",
+  "command:empty.title",
+  "command:empty.text",
 ] as const;
 
 function lookup(key: string): string {
