@@ -4897,6 +4897,7 @@ dependencies = [
 name = "notrelix-desktop"
 version = "0.0.0"
 dependencies = [
+ "chrono",
  "gpui-kit",
  "nx-api",
  "nx-ui",
@@ -4904,6 +4905,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "uuid",
  "wiremock",
 ]
 
@@ -5048,6 +5050,7 @@ dependencies = [
  "chrono",
  "futures-core",
  "getrandom 0.3.4",
+ "gpui-kit",
  "keyring",
  "progenitor-client",
  "reqwest",

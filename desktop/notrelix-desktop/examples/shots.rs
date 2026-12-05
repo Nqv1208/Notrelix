@@ -6,16 +6,24 @@
 //! Board PNGs are compared against these in the PR.
 use gpui_kit::{
     App, AppContext, Bounds, Entity, HeadlessAppContext, Render, Window, WindowBounds,
-    WindowOptions, platform::current_headless_renderer, platform::current_platform, point, px,
-    size, test::TestWindowExt,
+    WindowOptions,
+    platform::current_headless_renderer,
+    platform::current_platform,
+    point, px, size,
+    test::{TestQueryExt, TestWindowExt},
 };
 use notrelix_desktop::{
     catalog,
-    fixtures::Scripted,
+    fixtures::{Scripted, main_board},
     gallery::Gallery,
+    shell::Shell,
     sign_in::{Failure, SignInForm, SignInView, SsoOrg, Step, Via},
 };
-use nx_api::Provider;
+use nx_api::{
+    Api, Provider, Runtime,
+    cache::QueryCache,
+    vault::{AlwaysLaunched, MemoryStore, Vault},
+};
 use std::{path::PathBuf, rc::Rc, sync::Arc};
 
 fn main() {
@@ -32,6 +40,15 @@ fn main() {
         current_headless_renderer,
     );
     cx.update(nx_ui::init);
+    cx.update(QueryCache::install);
+    let runtime = Runtime::start().expect("the runtime starts");
+    let api = Api::new(
+        "http://127.0.0.1:9",
+        runtime.handle().clone(),
+        Arc::new(Vault::new(Box::new(MemoryStore::default()))),
+        Arc::new(AlwaysLaunched),
+    )
+    .expect("the HTTP client builds");
 
     for (name, dark) in [("light", false), ("dark", true)] {
         cx.update(|cx| nx_ui::theme::set_dark(dark, cx));
@@ -40,6 +57,19 @@ fn main() {
             &out.join(format!("gallery-{name}.png")),
             (1440., 900.),
             |window, cx| cx.new(|cx| Gallery::new(window, cx)),
+        );
+        // Main with the board's data: no server is asked, everything the screens read is seeded and fresh.
+        let api = api.clone();
+        capture(
+            &mut cx,
+            &out.join(format!("main-{name}.png")),
+            (1440., 900.),
+            move |_, cx| {
+                let ids = main_board::ids();
+                main_board::seed(cx, &ids);
+                let scope = main_board::scope(&ids);
+                cx.new(|cx| Shell::new(api, scope, main_board::deps(None), cx))
+            },
         );
         for (state, shot) in sign_in_states() {
             capture(
@@ -208,6 +238,33 @@ fn capture<V: Render>(
         cx.update_window(handle, |_, window, cx| window.render_frame(cx))
             .expect("render a frame");
         cx.run_until_parked();
+    }
+    if let Some(name) = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .filter(|n| n.starts_with("main-"))
+    {
+        // Every instrumented element with its box, for the layout comparison against the board.
+        let boxes = cx
+            .update_window(handle, |_, window, _| {
+                window
+                    .elements()
+                    .iter()
+                    .map(|e| {
+                        let b = e.bounds();
+                        let n = |v: gpui_kit::Pixels| f32::from(v);
+                        serde_json::json!({
+                            "path": e.path().iter().map(|p| p.to_string()).collect::<Vec<_>>().join("/"),
+                            "label": e.label(),
+                            "x": n(b.origin.x), "y": n(b.origin.y), "w": n(b.size.width), "h": n(b.size.height),
+                        })
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .expect("read the element boxes");
+        let file = path.with_file_name(name.replace(".png", "-boxes.json"));
+        std::fs::write(file, serde_json::to_vec_pretty(&boxes).expect("json"))
+            .expect("write boxes");
     }
     let image = cx
         .capture_screenshot(handle)

@@ -8,9 +8,12 @@ use gpui_kit::{
 use notrelix_desktop::{
     app::{Account, AppRoot},
     copy,
+    fixtures::main_board,
+    window_state::Mode,
 };
 use nx_api::{
     Api, ErrorKind, Runtime,
+    cache::QueryCache,
     native_flow::Pkce,
     vault::{AlwaysLaunched, MemoryStore, Vault},
 };
@@ -95,6 +98,8 @@ impl Rig {
 
     fn open(&self, cx: &mut TestAppContext, base: &str) -> (AnyWindowHandle, Entity<AppRoot>, Api) {
         cx.update(nx_ui::init);
+        cx.update(QueryCache::install);
+        cx.update(notrelix_desktop::bind_keys);
         cx.executor().allow_parking();
         let vault = Arc::new(Vault::new(Box::new(self.store.clone())));
         let api = Api::new(
@@ -115,7 +120,9 @@ impl Rig {
                     ..Default::default()
                 },
                 cx,
-                move |window, cx| cx.new(|cx| AppRoot::new(api, window, cx)),
+                move |window, cx| {
+                    cx.new(|cx| AppRoot::with_deps(api, main_board::deps(None), window, cx))
+                },
             )
             .expect("window")
         });
@@ -162,7 +169,7 @@ fn a_stored_token_signs_in_silently_and_loads_the_account_scope(cx: &mut TestApp
     rig.bootstrap_ok();
     let (handle, view, _) = rig.open(cx, &rig.server.uri());
 
-    wait_until(cx, handle, |cx, h| shows(cx, h, "account-ready"));
+    wait_until(cx, handle, |cx, h| shows(cx, h, "shell"));
 
     let account = view.read_with(cx, |v, _| v.account.clone());
     let Some(Account::Ready(scope)) = account else {
@@ -170,10 +177,10 @@ fn a_stored_token_signs_in_silently_and_loads_the_account_scope(cx: &mut TestApp
     };
     assert_eq!(scope.user.name, "demo");
     assert_eq!(scope.workspaces[0].name, "Minh An Group");
-    cx.update_window(handle, |_, window, _| {
-        window.find_by_label(&copy::greeting("demo"));
-    })
-    .expect("window");
+    assert!(
+        shows(cx, handle, "home-greeting"),
+        "Home is the first screen of the shell"
+    );
     assert_eq!(
         rig.store.peek().as_deref(),
         Some("refresh-2"),
@@ -213,7 +220,7 @@ fn sign_out_drops_the_account_and_the_keychain_item_and_returns_to_sign_in(
             .respond_with(ResponseTemplate::new(200)),
     );
     let (handle, view, _) = rig.open(cx, &rig.server.uri());
-    wait_until(cx, handle, |cx, h| shows(cx, h, "account-ready"));
+    wait_until(cx, handle, |cx, h| shows(cx, h, "shell"));
 
     view.update(cx, |root, cx| root.sign_out(cx));
     wait_until(cx, handle, |cx, h| shows(cx, h, "sign-in-email"));
@@ -227,6 +234,62 @@ fn sign_out_drops_the_account_and_the_keychain_item_and_returns_to_sign_in(
         !shows(cx, handle, "sign-in-notice"),
         "a chosen sign-out is not an expiry"
     );
+    assert!(
+        cx.update(|cx| QueryCache::keys(cx)).is_empty(),
+        "everything cached for the person is dropped with the session"
+    );
+    assert!(view.read_with(cx, |v, _| v.shell.is_none()));
+}
+
+/// One window, two modes: the shell is drawn for the Main board's size and Sign-In for its own, and the window
+/// follows the session between them.
+#[gpui_kit::test]
+fn the_window_takes_each_modes_size_and_remembers_the_mode(cx: &mut TestAppContext) {
+    let rig = Rig::new();
+    rig.store.set_for_test("stored");
+    rig.refresh_ok();
+    rig.bootstrap_ok();
+    rig.mount(
+        Mock::given(method("POST"))
+            .and(path("/api/v1/auth/logout"))
+            .respond_with(ResponseTemplate::new(200)),
+    );
+    let (handle, view, _) = rig.open(cx, &rig.server.uri());
+    // The window opened at 960x640 and the session says signed in: the shell's size.
+    wait_until(cx, handle, |cx, h| shows(cx, h, "shell"));
+    let size_of = |cx: &mut TestAppContext| {
+        cx.update_window(handle, |_, window, _| {
+            let s = window.bounds().size;
+            (f32::from(s.width), f32::from(s.height))
+        })
+        .expect("window")
+    };
+    assert_eq!(size_of(cx), (1440., 900.));
+    assert_eq!(view.read_with(cx, |v, _| v.mode()), Mode::Shell);
+
+    view.update(cx, |root, cx| root.sign_out(cx));
+    wait_until(cx, handle, |cx, h| shows(cx, h, "sign-in-email"));
+    assert_eq!(size_of(cx), (960., 640.));
+    let saved = view.read_with(cx, |v, _| v.saved_window());
+    assert_eq!(saved.last, Mode::SignIn);
+}
+
+#[gpui_kit::test]
+fn cmd_k_reaches_the_search_hook_through_the_root(cx: &mut TestAppContext) {
+    let rig = Rig::new();
+    rig.store.set_for_test("stored");
+    rig.refresh_ok();
+    rig.bootstrap_ok();
+    let (handle, view, _) = rig.open(cx, &rig.server.uri());
+    wait_until(cx, handle, |cx, h| shows(cx, h, "shell"));
+    let hits = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = hits.clone();
+    let shell = view.read_with(cx, |v, _| v.shell.clone().expect("shell"));
+    shell.update(cx, |s, _| {
+        s.hooks.on_search = std::rc::Rc::new(move |_| seen.set(seen.get() + 1))
+    });
+    view.update(cx, |root, cx| root.open_search(cx));
+    assert_eq!(hits.get(), 1);
 }
 
 #[gpui_kit::test]
@@ -314,7 +377,7 @@ fn a_github_sign_in_runs_from_the_button_through_the_callback_to_the_account(
         })
     })
     .expect("window");
-    wait_until(cx, handle, |cx, h| shows(cx, h, "account-ready"));
+    wait_until(cx, handle, |cx, h| shows(cx, h, "shell"));
 
     let sent = rig.requests("/api/v1/auth/native/exchange");
     assert_eq!(sent.len(), 1);
@@ -362,7 +425,7 @@ fn a_link_while_signed_in_does_nothing(cx: &mut TestAppContext) {
     rig.refresh_ok();
     rig.bootstrap_ok();
     let (handle, root, _) = rig.open(cx, &rig.server.uri());
-    wait_until(cx, handle, |cx, h| shows(cx, h, "account-ready"));
+    wait_until(cx, handle, |cx, h| shows(cx, h, "shell"));
     cx.update_window(handle, |_, window, cx| {
         root.update(cx, |root, cx| {
             root.open_url(&format!("notrelix://auth/callback?code={CODE}"), window, cx)
@@ -371,5 +434,5 @@ fn a_link_while_signed_in_does_nothing(cx: &mut TestAppContext) {
     .expect("window");
     cx.run_until_parked();
     assert!(rig.requests("/api/v1/auth/native/exchange").is_empty());
-    assert!(shows(cx, handle, "account-ready"));
+    assert!(shows(cx, handle, "shell"));
 }

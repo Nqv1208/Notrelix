@@ -7,7 +7,9 @@
 //! - the browser hand-off screen, which the web does not have (it navigates away instead of waiting);
 //! - the lines for failures the web does not draw (confirm the email, server error, enrolment is a web job, the
 //!   person cancelling on the confirmation page);
-//! - the placeholder signed-in screen and the app menu.
+//! - the shell and Home lines the boards word differently from the web ("Chat", "Space", the search field) or that the
+//!   web does not have (the relative times, the offline banner, the screens that come later);
+//! - the app menu.
 //!
 //! The API answers errors in English (`detail`) with a stable `errorCode`, so the wording shown to people is keyed by
 //! what went wrong, never by the API's text.
@@ -41,6 +43,64 @@ pub const MENU_QUIT: &str = "Thoát Notrelix";
 pub const LOADING_ACCOUNT: &str = "Đang tải tài khoản";
 pub const RETRY: &str = "Thử lại";
 
+// The shell, as the Main board words it.
+pub const NAV_CHAT: &str = "Chat";
+pub const SPACE: &str = "Space";
+pub const ADD_SPACE: &str = "Thêm space";
+pub const SEARCH_PLACEHOLDER: &str = "Tìm kiếm hoặc nhập lệnh";
+pub const SEARCH_LABEL: &str = "Tìm kiếm";
+pub const BACK: &str = "Quay lại";
+pub const FORWARD: &str = "Tiến tới";
+pub const QUICK_ADD: &str = "Thêm việc nhanh";
+pub const ALL_WORKSPACES: &str = "Tất cả workspace";
+pub const SWITCH_WORKSPACE: &str = "Đổi workspace";
+pub const ADD_WORKSPACE: &str = "Thêm workspace";
+pub const RAIL_LABEL: &str = "Workspace";
+pub const SIDEBAR_LABEL: &str = "Thanh bên";
+pub const NAV_LABEL: &str = "Điều hướng chính";
+pub const UNREAD: &str = "{{count}} chưa đọc";
+pub const HAS_MENTION: &str = "có nhắc tên";
+pub const MY_WORK_COUNT: &str = "{{count}} việc đang mở";
+pub const SPACE_EXPAND: &str = "Mở {{name}}";
+pub const SPACE_COLLAPSE: &str = "Thu gọn {{name}}";
+
+// Home, as the Main board words it.
+pub const ADD_ITEM: &str = "Thêm việc";
+pub const CARD_REPLIES: &str = "Cần phản hồi";
+pub const TODAY_LIST_LABEL: &str = "Việc hôm nay";
+pub const VIEW_ALL: &str = "Xem tất cả";
+pub const REPLIES_SECTION: &str = "Cần bạn phản hồi";
+pub const RECENT_BOARDS: &str = "Board gần đây";
+pub const BOARD_PROGRESS: &str = "{{done}}/{{total}} việc xong";
+pub const COMPLETE_ITEM: &str = "Hoàn thành {{key}}";
+pub const REPLY_APPROVAL: &str = "gửi bạn duyệt “{{title}}”";
+pub const REPLIES_EMPTY: &str = "Không có gì đang chờ bạn.";
+pub const BOARDS_EMPTY: &str = "Chưa mở board nào gần đây.";
+pub const LIST_EMPTY_TITLE: &str = "Không có việc nào đến hạn hôm nay";
+pub const DECISION_FAILED: &str = "Chưa gửi được quyết định. Chưa có gì thay đổi, hãy thử lại.";
+pub const DECISION_CONFLICT: &str = "Yêu cầu này đã được quyết định hoặc không còn nữa.";
+pub const DECISION_FORBIDDEN: &str = "Bạn không có quyền quyết định yêu cầu này.";
+
+// Relative times: the web words these with the browser's own formatter, which the desktop does not have.
+pub const AGO_NOW: &str = "vừa xong";
+pub const AGO_MINUTES: &str = "{{count}} phút trước";
+pub const AGO_HOURS: &str = "{{count}} giờ trước";
+pub const AGO_DAYS: &str = "{{count}} ngày trước";
+
+// The offline banner, as the Update-Offline board words it, minus the queued changes the desktop does not keep.
+pub const OFFLINE_TITLE: &str = "Bạn đang ngoại tuyến.";
+pub const OFFLINE_BODY: &str = "Bạn đang xem dữ liệu đã lưu, chưa thay đổi được gì.";
+
+// A screen that is not in the desktop app yet.
+pub const SOON_BODY: &str =
+    "Màn hình này chưa có trong ứng dụng desktop. Bạn vẫn dùng được nó trên web.";
+pub const OPEN_ON_WEB: &str = "Mở trên web";
+pub const SOON_ITEM: &str = "Chi tiết việc";
+pub const SOON_BOARD: &str = "Board";
+pub const SOON_DOC: &str = "Tài liệu";
+pub const SOON_ALL_WORKSPACES: &str = "Tất cả workspace";
+pub const SOON_SPACE: &str = "Space";
+
 /// The backend codes of the native hand-off that the web never sees (`POST /auth/native/exchange`).
 pub mod native_codes {
     /// The code is unknown, already used or older than its minute.
@@ -56,21 +116,6 @@ pub fn fill(template: &str, values: &[(&str, &str)]) -> String {
         .fold(template.to_owned(), |text, (name, value)| {
             text.replace(&format!("{{{{{name}}}}}"), value)
         })
-}
-
-pub fn greeting(name: &str) -> String {
-    format!("Xin chào, {name}")
-}
-
-pub fn workspace_count(count: usize) -> String {
-    match count {
-        0 => "Bạn chưa thuộc workspace nào.".to_owned(),
-        n => format!("Bạn thuộc {n} workspace."),
-    }
-}
-
-pub fn more_workspaces(count: usize) -> String {
-    format!("và {count} workspace khác")
 }
 
 #[cfg(test)]

@@ -10,6 +10,7 @@ mod list_row;
 mod modal;
 mod popover;
 mod sidebar_item;
+mod skeleton;
 
 pub use avatar::{Avatar, AvatarTone};
 pub use badge::{Badge, BadgeTone};
@@ -21,6 +22,7 @@ pub use list_row::ListRow;
 pub use modal::{Dismiss, Modal};
 pub use popover::PopoverShell;
 pub use sidebar_item::SidebarItem;
+pub use skeleton::Skeleton;
 
 use gpui_kit::{App, ClickEvent, KeyBinding, Window};
 use std::rc::Rc;
