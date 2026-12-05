@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
 } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
@@ -13,6 +14,7 @@ import { cn } from "@notrelix/ui-web";
 import type { DocPageCopy } from "./doc-page.copy";
 import type { DocPageCallbacks } from "./doc-page-models";
 import { useMenuKeys } from "./use-menu-keys";
+import { useDocPhone } from "./use-doc-phone";
 import type { InsertHosts } from "../editor/block-insert";
 import { selectToolbarState } from "../editor/editor-state";
 import {
@@ -29,13 +31,26 @@ import {
 import { selectTableState } from "../editor/table-commands";
 
 const MENU_BUTTON =
-  "h-7 rounded-[6px] border-0 bg-transparent px-[9px] text-compact leading-[1.45] text-muted-foreground outline-none hover:bg-state-hover-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-default";
+  "h-7 max-sm:h-11 max-sm:shrink-0 max-sm:rounded-none max-sm:px-3 whitespace-nowrap rounded-[6px] border-0 bg-transparent px-[9px] text-compact leading-[1.45] text-muted-foreground outline-none hover:bg-state-hover-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-default";
 
 const PANEL =
   "absolute z-dropdown box-content min-w-[240px] rounded-[10px] border border-line-strong bg-doc-panel p-1.5 shadow-popover";
 
 const ITEM =
-  "flex h-8.5 w-full items-center gap-2.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-nav leading-[1.45] font-normal text-foreground outline-none hover:bg-state-hover-strong focus-visible:bg-state-hover-strong aria-disabled:cursor-default aria-disabled:text-meta-foreground aria-disabled:hover:bg-transparent";
+  "flex h-8.5 max-sm:h-11 w-full items-center gap-2.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-nav leading-[1.45] font-normal text-foreground outline-none hover:bg-state-hover-strong focus-visible:bg-state-hover-strong aria-disabled:cursor-default aria-disabled:text-meta-foreground aria-disabled:hover:bg-transparent";
+
+/** Fixed position of a phone menu panel: under its trigger, inside the 8 px screen margin. */
+function phonePlacement(
+  trigger: HTMLElement | undefined,
+): CSSProperties | undefined {
+  if (!trigger) return undefined;
+  const box = trigger.getBoundingClientRect();
+  const width = Math.min(320, window.innerWidth - 16);
+  return {
+    top: box.bottom,
+    left: Math.max(8, Math.min(box.left, window.innerWidth - width - 8)),
+  };
+}
 
 export const MENU_KEYS: readonly MenuKey[] = [
   "edit",
@@ -148,6 +163,7 @@ function MenuList({
   grid = false,
   autoFocus = true,
   className,
+  style,
 }: {
   entries: readonly MenuEntry[];
   label: string;
@@ -158,6 +174,7 @@ function MenuList({
   grid?: boolean;
   autoFocus?: boolean;
   className?: string;
+  style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [open, setOpenState] = useState<string | null>(null);
@@ -180,6 +197,7 @@ function MenuList({
       aria-label={label}
       data-menu-panel=""
       onKeyDown={keys}
+      style={style}
       className={cn(
         PANEL,
         grid && "grid w-[260px] grid-cols-7 gap-0.5 p-2",
@@ -253,7 +271,7 @@ function MenuList({
                     );
                     trigger?.focus();
                   }}
-                  className="top-0 left-full ml-0.5"
+                  className="top-0 left-full ml-0.5 max-sm:static max-sm:mt-1 max-sm:ml-0 max-sm:shadow-none"
                   autoFocus={byKey}
                 />
               ) : null}
@@ -296,6 +314,7 @@ export function DocMenuBarMenus({
 }) {
   const bar = useRef<HTMLSpanElement | null>(null);
   const idBase = useId();
+  const phone = useDocPhone();
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) => selectToolbarState(current),
@@ -388,7 +407,7 @@ export function DocMenuBarMenus({
   };
 
   return (
-    <span ref={bar} className="relative inline-flex">
+    <span ref={bar} className="relative inline-flex max-sm:shrink-0">
       {MENU_KEYS.map((key) => {
         const expanded = open === key;
         return (
@@ -432,7 +451,11 @@ export function DocMenuBarMenus({
                 }}
                 onSide={(direction) => switchTo(key, direction)}
                 onBack={undefined}
-                className="top-[30px] left-0"
+                className="top-[30px] left-0 max-sm:fixed max-sm:box-border max-sm:w-[calc(100vw-16px)] max-sm:max-w-[320px]"
+                // A phone's menu row scrolls, which would clip an absolute panel: it is fixed under the row instead.
+                style={
+                  phone ? phonePlacement(triggers.current.get(key)) : undefined
+                }
               />
             ) : null}
           </span>

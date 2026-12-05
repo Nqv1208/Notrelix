@@ -40,6 +40,7 @@ import {
   createUseConvertTodo,
   createUseDeletePage,
   createUsePageBacklinks,
+  createUsePageLinkedItems,
   createUsePageList,
   createUseRestorePage,
   createUseTrashedPages,
@@ -301,6 +302,7 @@ export function createDocPageScreen({
   const usePageFollowing = createUsePageFollowing(api, endpoints);
   const useCreatePage = createUseCreatePage(api, endpoints);
   const usePageBacklinks = createUsePageBacklinks(api, endpoints);
+  const usePageLinkedItems = createUsePageLinkedItems(api, endpoints);
   const useConvertTodo = createUseConvertTodo(api, endpoints);
   const useVersionSnapshot = createUseVersionSnapshot(api, endpoints);
   const usePageVersions = createUsePageVersions(api, endpoints);
@@ -347,6 +349,7 @@ export function createDocPageScreen({
     const pageFollowing = usePageFollowing(workspaceId, pageId);
     const createPage = useCreatePage(workspaceId);
     const backlinksQuery = usePageBacklinks(workspaceId, pageId);
+    const linkedItemsQuery = usePageLinkedItems(workspaceId, pageId);
     const convertTodo = useConvertTodo(workspaceId, pageId);
     const pageListQuery = usePageList(workspaceId);
     const archivePage = useArchivePage(workspaceId);
@@ -413,7 +416,21 @@ export function createDocPageScreen({
 
     const pendingFocus = useRef<string | null>(null);
 
-    const { taskIds, boardIds } = useMemo(() => referencesOf(blocks), [blocks]);
+    const { taskIds: mentionedTaskIds, boardIds } = useMemo(
+      () => referencesOf(blocks),
+      [blocks],
+    );
+    // Tasks named in the text, then the items Work Management linked to the page.
+    const linkedItems = linkedItemsQuery.data?.items;
+    const taskIds = useMemo(
+      () => [
+        ...new Set([
+          ...mentionedTaskIds,
+          ...(linkedItems ?? []).map((item) => item.itemId),
+        ]),
+      ],
+      [mentionedTaskIds, linkedItems],
+    );
     const host = useHost({
       workspaceId,
       pageId,
@@ -644,13 +661,22 @@ export function createDocPageScreen({
         isRestrictedTask(task)
           ? 4
           : ({ doing: 0, review: 1, todo: 2, done: 3 } as const)[task.status];
-      return taskIds
-        .filter((id) => !backlinkTaskIds.has(id))
-        .map(resolveTask)
+      // A linked item the reader may not see, or one deleted, is a locked row without a name.
+      const hidden = Array.from(
+        { length: linkedItemsQuery.data?.hiddenCount ?? 0 },
+        (_, index): DocTaskResolution => ({
+          id: `linked-hidden-${index}`,
+          restricted: true,
+        }),
+      );
+      return [
+        ...taskIds.filter((id) => !backlinkTaskIds.has(id)).map(resolveTask),
+        ...hidden,
+      ]
         .map((task, index) => ({ task, index }))
         .sort((a, b) => rank(a.task) - rank(b.task) || a.index - b.index)
         .map((entry) => entry.task);
-    }, [backlinkTaskIds, resolveTask, taskIds]);
+    }, [backlinkTaskIds, linkedItemsQuery.data, resolveTask, taskIds]);
     const relatedDocs = useMemo<readonly DocRelatedDoc[]>(
       () => [
         ...(backlinksQuery.data?.docs ?? []).map((doc) => {

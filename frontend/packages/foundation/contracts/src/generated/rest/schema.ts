@@ -5253,6 +5253,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/{pageId}/linked-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the board items linked to a Documents page that the caller may open
+         * @description Items the caller cannot see, or that were deleted, are not named; they are counted in hiddenCount.
+         */
+        get: operations["WorkManagement.BoardItems.ListPageLinkedItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/board-items/{itemId}": {
         parameters: {
             query?: never;
@@ -12449,6 +12469,19 @@ export interface components {
             itemCount?: number;
             /** Format: int32 */
             filteredCount?: number;
+        };
+        "Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemDto": {
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: uuid */
+            boardId?: string;
+            /** Format: date-time */
+            linkedAt?: string;
+        };
+        "Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemListDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemDto"][] | null;
+            /** Format: int32 */
+            hiddenCount?: number;
         };
         "Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ResolveBoardItemKey.ResolvedBoardItemKeyDto": {
             /** Format: uuid */
@@ -27907,6 +27940,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ResolveBoardItemKey.ResolvedBoardItemKeyDto"];
+                };
+            };
+        };
+    };
+    "WorkManagement.BoardItems.ListPageLinkedItems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemListDto"];
                 };
             };
         };

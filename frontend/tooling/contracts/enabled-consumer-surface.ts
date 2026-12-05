@@ -4022,6 +4022,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: false,
   },
   {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createPageExtrasApi",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/api/page-extras.api.ts",
+    capability: "WorkManagement.BoardItems.ListPageLinkedItems",
+    operationId: "WorkManagement.BoardItems.ListPageLinkedItems",
+    mutation: false,
+  },
+  {
     context: "Work Management",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "createPageExtrasApi",

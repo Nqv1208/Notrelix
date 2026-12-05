@@ -16,7 +16,10 @@ export {
 } from "./hooks/use-page-comment-read-state";
 export { createUsePageHistory } from "./hooks/use-page-history";
 export { createUsePageActivity } from "./hooks/use-page-activity";
-export { createUsePageBacklinks } from "./hooks/use-page-backlinks";
+export {
+  createUsePageBacklinks,
+  createUsePageLinkedItems,
+} from "./hooks/use-page-backlinks";
 export { createUseVersionSnapshot } from "./hooks/use-version-snapshot";
 export { createUsePageVersions } from "./hooks/use-page-versions";
 export { createUseCreateVersion } from "./hooks/use-create-version";
@@ -46,10 +49,7 @@ export { createUseDeletePage } from "./hooks/use-delete-page";
 export { createUseArchivePage } from "./hooks/use-archive-page";
 export { createUseRestorePage } from "./hooks/use-restore-page";
 export { createUseTrashedPages } from "./hooks/use-trashed-pages";
-export { createUseCreateBlock } from "./hooks/use-create-block";
 export { createUseUpdateBlock } from "./hooks/use-update-block";
-export { createUseDeleteBlock } from "./hooks/use-delete-block";
-export { createUseReorderBlocks } from "./hooks/use-reorder-blocks";
 export { createUseCreateComment } from "./hooks/use-create-comment";
 export { createUseDeleteComment } from "./hooks/use-delete-comment";
 export { createUseResolveComment } from "./hooks/use-resolve-comment";

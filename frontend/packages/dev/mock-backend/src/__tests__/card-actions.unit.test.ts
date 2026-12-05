@@ -41,6 +41,31 @@ describe("Card actions in the mock world", () => {
     expect(after.pages.map((p) => p.pageId)).toEqual([b!.id]);
   });
 
+  it("lists the items linked to a page from the page side", async () => {
+    const { store, client } = setup();
+    const [page] = store.getPages(mockIds.workspaces.primary);
+    await client.api.post(`/board-items/${item}/link-page`, {
+      pageId: page!.id,
+    });
+    const listed = await client.api.get<{
+      items: { itemId: string; boardId: string }[];
+      hiddenCount: number;
+    }>(`/pages/${page!.id}/linked-items`);
+    expect(listed.items).toEqual([
+      expect.objectContaining({
+        itemId: item,
+        boardId: store.getCard(item)!.boardId,
+      }),
+    ]);
+    expect(listed.hiddenCount).toBe(0);
+    store.deleteCard(item);
+    const after = await client.api.get<{
+      items: unknown[];
+      hiddenCount: number;
+    }>(`/pages/${page!.id}/linked-items`);
+    expect(after).toEqual({ items: [], hiddenCount: 1 });
+  });
+
   it("answers a second reminder inside 24 hours with 409", async () => {
     const { store, client } = setup();
     const card = store.getCard(item)!;

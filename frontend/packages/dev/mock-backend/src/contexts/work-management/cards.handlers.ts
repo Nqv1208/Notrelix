@@ -563,6 +563,41 @@ export const cardsOperations = [
     },
   }),
 
+  // ─── GET /pages/:pageId/linked-items ──────────────────────────────────────
+
+  defineMockOperation<{ pageId: string }>({
+    id: "wm.boardItems.pageLinkedItems",
+    contract: {
+      kind: "openapi",
+      operationId: "WorkManagement.BoardItems.ListPageLinkedItems",
+    },
+    method: "GET",
+    route: "/pages/:pageId/linked-items",
+    async handle({ params, store }) {
+      const page = store.getPage(params.pageId);
+      if (!page) return notFound("Page not found");
+      const linked = [
+        ...(pageLinks.get(store) ?? new Map<string, Set<string>>()),
+      ]
+        .filter(([, pages]) => pages.has(params.pageId))
+        .map(([itemId]) => itemId);
+      const items = linked.flatMap((itemId) => {
+        const card = store.getCard(itemId);
+        return card
+          ? [
+              {
+                itemId,
+                boardId: card.boardId,
+                linkedAt: store.getClock().isoNow(),
+              },
+            ]
+          : [];
+      });
+      // A deleted item is counted, never named, like one the viewer may not read.
+      return ok({ items, hiddenCount: linked.length - items.length });
+    },
+  }),
+
   // ─── DELETE /board-items/:itemId/link-page/:pageId ────────────────────────
 
   defineMockOperation<{ itemId: string; pageId: string }>({

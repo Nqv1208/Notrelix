@@ -21,7 +21,7 @@ const PANEL =
   "absolute box-content z-dropdown rounded-[10px] border border-line-strong bg-doc-panel p-1.5 shadow-popover";
 
 const ITEM =
-  "flex h-8.5 w-full items-center gap-2.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-nav leading-[1.45] font-normal text-foreground outline-none hover:bg-state-hover-strong focus-visible:bg-state-hover-strong aria-disabled:cursor-default aria-disabled:hover:bg-transparent";
+  "flex h-8.5 max-sm:h-11 w-full items-center gap-2.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-nav leading-[1.45] font-normal text-foreground outline-none hover:bg-state-hover-strong focus-visible:bg-state-hover-strong aria-disabled:cursor-default aria-disabled:hover:bg-transparent";
 
 function Separator() {
   return <div role="separator" className="mx-1 my-[5px] h-px bg-border" />;
@@ -123,7 +123,10 @@ export function DocFileMenuSurface({
         aria-label={f.label}
         data-menu-panel=""
         onKeyDown={keys}
-        className={cn(PANEL, "top-[30px] left-4 w-[280px]")}
+        className={cn(
+          PANEL,
+          "top-[30px] left-4 w-[280px] max-sm:top-11 max-sm:left-2 max-sm:box-border max-sm:w-[calc(100vw-16px)] max-sm:max-w-[280px]",
+        )}
       >
         <Item
           label={f.newDoc}
@@ -257,7 +260,10 @@ function DownloadMenu({
       aria-label={f.downloadLabel}
       data-menu-panel=""
       onKeyDown={keys}
-      className={cn(PANEL, "top-[150px] left-[282px] w-[250px]")}
+      className={cn(
+        PANEL,
+        "top-[150px] left-[282px] w-[250px] max-sm:top-11 max-sm:left-2 max-sm:box-border max-sm:w-[calc(100vw-16px)] max-sm:max-w-[280px]",
+      )}
     >
       <div
         role="presentation"
