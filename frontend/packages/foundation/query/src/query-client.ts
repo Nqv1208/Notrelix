@@ -27,6 +27,8 @@ export function createQueryClient() {
       },
       mutations: {
         retry: false,
+        // Offline policy: a write is never held back and replayed later; it fails at once (see OfflineWriteBridge).
+        networkMode: "always",
       },
     },
   });

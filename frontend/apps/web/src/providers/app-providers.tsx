@@ -21,6 +21,7 @@ import {
 import { GlobalErrorBoundary } from "../components/global-error-boundary";
 import { webCatalogs } from "../i18n/catalogs";
 import { AccountScopeBridge } from "./account-scope-bridge";
+import { OfflineWriteBridge } from "./offline-bridge";
 import { AccountSuspensionBridge } from "../shell/workspace/account-suspension-bridge";
 import { EmailConfirmationToastBridge } from "../shell/workspace/email-confirmation-toast-bridge";
 import { matchTeamMentions } from "../shell/workspace/team-mentions";
@@ -127,6 +128,7 @@ export function AppProviders({
                       <Toaster />
                       <EmailConfirmationToastBridge />
                       <AccountSuspensionBridge />
+                      <OfflineWriteBridge />
                     </WorkManagementServicesProvider>
                   </AccountScopeBridge>
                 </ThemeProvider>
