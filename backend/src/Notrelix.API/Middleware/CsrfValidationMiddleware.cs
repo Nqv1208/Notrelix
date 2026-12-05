@@ -51,6 +51,14 @@ public sealed class CsrfValidationMiddleware
             return;
         }
 
+        // The confirmation page of a native sign-in is answered by a form whose authenticity is a per-view secret in the
+        // form plus a SameSite cookie bound to the browser that showed the page; no ambient session is read or set.
+        if (context.GetEndpoint()?.Metadata.GetMetadata<NativeFlowConfirmationAttribute>() is not null)
+        {
+            await _next(context);
+            return;
+        }
+
         // The operator console authenticates with a bearer token from the Authorization header only: it has no
         // cookie to ride on. Its sign-in carries no credential yet and sets no cookie, so there is no ambient
         // session for a cross-site request to use (the session inventory records it as CSRF_NOT_REQUIRED).
@@ -77,6 +85,12 @@ public sealed class CsrfValidationMiddleware
 /// </summary>
 [System.AttributeUsage(System.AttributeTargets.Method)]
 public sealed class SignatureAuthenticatedWebhookAttribute : Attribute
+{
+}
+
+/// <summary>Endpoint metadata marker for the confirm and cancel forms of a native sign-in (see <see cref="CsrfValidationMiddleware"/>).</summary>
+[System.AttributeUsage(System.AttributeTargets.Method)]
+public sealed class NativeFlowConfirmationAttribute : Attribute
 {
 }
 

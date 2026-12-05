@@ -11,9 +11,8 @@ public sealed class SsoRedirectOptions
 
     public string? PublicApiBaseUrl { get; init; }
 
-    public string CallbackUrl(HttpRequest request)
-    {
-        var baseUrl = string.IsNullOrWhiteSpace(PublicApiBaseUrl) ? $"{request.Scheme}://{request.Host}" : PublicApiBaseUrl.TrimEnd('/');
-        return baseUrl + CallbackPath;
-    }
+    public string CallbackUrl(HttpRequest request) => ApiBaseUrl(request) + CallbackPath;
+
+    public string ApiBaseUrl(HttpRequest request) =>
+        string.IsNullOrWhiteSpace(PublicApiBaseUrl) ? $"{request.Scheme}://{request.Host}" : PublicApiBaseUrl.TrimEnd('/');
 }

@@ -18,7 +18,7 @@ import { ChatPermissionsDialog } from "../web/components/chat-permissions-dialog
 import { ModerateMessageDialog } from "../web/components/chat-dialogs";
 import { ChatMessageRow } from "../web/components/chat-message-row";
 import { ChatHeader } from "../web/components/chat-header";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import type {
   ChatChannel,
   ChatChannelPermissions,

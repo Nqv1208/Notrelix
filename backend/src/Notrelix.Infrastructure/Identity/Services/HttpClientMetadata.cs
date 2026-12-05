@@ -1,3 +1,5 @@
+using Notrelix.Infrastructure.Auth;
+
 namespace Notrelix.Infrastructure.Identity.Services;
 
 /// <summary>
@@ -23,4 +25,14 @@ public class HttpClientMetadata : IClientMetadata
             return string.IsNullOrEmpty(value) ? null : value.ToString();
         }
     }
+
+    public string? ClientKind =>
+        _httpContextAccessor.HttpContext is { } context
+            ? context.Items[NativeClientRequest.FlowKindItem] as string ?? NativeClientRequest.Kind(context.Request)
+            : null;
+
+    public string? DeviceName =>
+        _httpContextAccessor.HttpContext is { } context && NativeClientRequest.IsNative(context.Request)
+            ? NativeClientRequest.SanitizeDeviceName(context.Request.Headers[NativeClientRequest.DeviceHeader].ToString())
+            : null;
 }

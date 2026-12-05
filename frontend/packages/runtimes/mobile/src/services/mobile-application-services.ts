@@ -5,6 +5,12 @@ import {
   createMobileWorkspaceLifecycle,
   type MobileWorkspaceLifecycle,
 } from "../runtime/mobile-workspace-lifecycle";
+import {
+  bindAppLifecycle,
+  bindRealtimeToSession,
+  type AppStatePort,
+  type NetInfoPort,
+} from "../session/app-lifecycle";
 
 export interface MobileApplicationServices {
   readonly runtime: MobileRuntime;
@@ -13,8 +19,14 @@ export interface MobileApplicationServices {
   dispose(): Promise<void>;
 }
 
+export interface MobilePlatformPorts {
+  readonly appState: AppStatePort;
+  readonly netInfo: NetInfoPort;
+}
+
 export function createMobileApplicationServices(
   runtime: MobileRuntime,
+  platform?: MobilePlatformPorts,
 ): MobileApplicationServices {
   const queryClient = createQueryClient();
   const workspaceLifecycle = createMobileWorkspaceLifecycle({
@@ -22,11 +34,17 @@ export function createMobileApplicationServices(
     realtime: runtime.realtime,
   });
 
+  const detach = [
+    bindRealtimeToSession(runtime.session, runtime.realtime),
+    ...(platform ? [bindAppLifecycle(platform)] : []),
+  ];
+
   return {
     runtime,
     queryClient,
     workspaceLifecycle,
     async dispose() {
+      detach.forEach((off) => off());
       queryClient.clear();
       await runtime.dispose();
     },

@@ -50,6 +50,14 @@ const PUBLIC_PROVIDERS = new Set([
 
 const DOMAIN = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/;
 
+/** A native app (desktop, mobile) started the sign-in: its kind and the PKCE challenge its one-time code is bound to. */
+export interface MockNativeStart {
+  kind: "desktop" | "mobile";
+  challenge: string;
+  /** Every redirect back to the app carries it as `flow=`, so the app ignores a callback that is not its own. */
+  flowId: string;
+}
+
 export type MockSsoProviderStatus = "Draft" | "Active" | "Disabled";
 export type MockSsoDomainStatus = "Pending" | "Verified" | "Rejected";
 
@@ -129,7 +137,11 @@ export class MockSsoState {
   /** Open authorization states: state -> who asked and where to land. One use each. */
   private states = new Map<
     string,
-    { email: string; returnTo: string | null }
+    {
+      email: string;
+      returnTo: string | null;
+      native: MockNativeStart | null;
+    }
   >();
 
   constructor(
@@ -321,15 +333,27 @@ export class MockSsoState {
   }
 
   /** Opens an authorization state for a routable email; `null` when it does not route. */
-  start(email: string, returnTo: string | null): string | null {
+  start(
+    email: string,
+    returnTo: string | null,
+    native: MockNativeStart | null = null,
+  ): string | null {
     if (!this.routeOf(email)) return null;
     const state = `mock-sso-state-${(this.sequence += 1)}`;
-    this.states.set(state, { email: email.trim().toLowerCase(), returnTo });
+    this.states.set(state, {
+      email: email.trim().toLowerCase(),
+      returnTo,
+      native,
+    });
     return state;
   }
 
   /** Takes an authorization state; it works once (a replay finds nothing). */
-  take(state: string): { email: string; returnTo: string | null } | undefined {
+  take(
+    state: string,
+  ):
+    | { email: string; returnTo: string | null; native: MockNativeStart | null }
+    | undefined {
     const entry = this.states.get(state);
     this.states.delete(state);
     return entry;

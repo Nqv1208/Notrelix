@@ -65,6 +65,34 @@ x-backend-environment: &backend-environment
   OAuth__Providers__GitHub__EmailsEndpoint: https://api.github.com/user/emails
   OAuth__Providers__GitHub__RedirectUri: ${OAUTH_GITHUB_REDIRECT_URI:-}
   OAuth__Providers__GitHub__Scopes__0: user:email
+  # Google and Microsoft sign-in are off until their OAUTH_*_ENABLED=true; then the client id, secret and redirect URI
+  # are required (the API refuses to start without them). Microsoft cannot create accounts: it signs in only
+  # identities already linked from Account settings. OAUTH_MICROSOFT_TENANT is common (any work or personal account)
+  # unless the app registration is single-tenant.
+  OAuth__Providers__Google__Enabled: ${OAUTH_GOOGLE_ENABLED:-false}
+  OAuth__Providers__Google__ClientId: ${OAUTH_GOOGLE_CLIENT_ID:-}
+  OAuth__Providers__Google__ClientSecret: ${OAUTH_GOOGLE_CLIENT_SECRET:-}
+  OAuth__Providers__Google__AuthorizationEndpoint: https://accounts.google.com/o/oauth2/v2/auth
+  OAuth__Providers__Google__TokenEndpoint: https://oauth2.googleapis.com/token
+  OAuth__Providers__Google__UserInfoEndpoint: https://openidconnect.googleapis.com/v1/userinfo
+  OAuth__Providers__Google__JwksUri: https://www.googleapis.com/oauth2/v3/certs
+  OAuth__Providers__Google__Issuer: https://accounts.google.com
+  OAuth__Providers__Google__RedirectUri: ${OAUTH_GOOGLE_REDIRECT_URI:-}
+  OAuth__Providers__Google__Scopes__0: openid
+  OAuth__Providers__Google__Scopes__1: email
+  OAuth__Providers__Google__Scopes__2: profile
+  OAuth__Providers__Microsoft__Enabled: ${OAUTH_MICROSOFT_ENABLED:-false}
+  OAuth__Providers__Microsoft__ClientId: ${OAUTH_MICROSOFT_CLIENT_ID:-}
+  OAuth__Providers__Microsoft__ClientSecret: ${OAUTH_MICROSOFT_CLIENT_SECRET:-}
+  OAuth__Providers__Microsoft__AuthorizationEndpoint: https://login.microsoftonline.com/${OAUTH_MICROSOFT_TENANT:-common}/oauth2/v2.0/authorize
+  OAuth__Providers__Microsoft__TokenEndpoint: https://login.microsoftonline.com/${OAUTH_MICROSOFT_TENANT:-common}/oauth2/v2.0/token
+  OAuth__Providers__Microsoft__UserInfoEndpoint: https://graph.microsoft.com/oidc/userinfo
+  OAuth__Providers__Microsoft__JwksUri: https://login.microsoftonline.com/${OAUTH_MICROSOFT_TENANT:-common}/discovery/v2.0/keys
+  OAuth__Providers__Microsoft__Issuer: https://login.microsoftonline.com/{tenantid}/v2.0
+  OAuth__Providers__Microsoft__RedirectUri: ${OAUTH_MICROSOFT_REDIRECT_URI:-}
+  OAuth__Providers__Microsoft__Scopes__0: openid
+  OAuth__Providers__Microsoft__Scopes__1: email
+  OAuth__Providers__Microsoft__Scopes__2: profile
   # Chat calls media plane: LiveKit Cloud (or self-hosted LiveKit) when CHAT_CALLS_MEDIA_PROVIDER=LiveKit; the
   # in-memory stand-in otherwise, which cannot connect a real call. LIVEKIT_CLIENT_URL is the wss:// address browsers join.
   Chat__Calls__Media__Provider: ${CHAT_CALLS_MEDIA_PROVIDER:-InMemory}
@@ -240,7 +268,7 @@ services:
 
   nginx:
     mem_limit: 64m
-    image: ${NOTRELIX_NGINX_IMAGE:-nginx:1.30.7-alpine-slim}
+    image: ${NOTRELIX_NGINX_IMAGE:-nginx:1.30.8-alpine-slim}
     restart: unless-stopped
     user: nginx
     read_only: true

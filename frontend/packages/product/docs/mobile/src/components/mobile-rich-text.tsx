@@ -7,7 +7,8 @@ import {
   scriptCharacters,
   type BlockLayout,
 } from "../render/doc-layout";
-import { DOC_COLORS, HIGHLIGHT_COLORS, TEXT_COLORS } from "../render/doc-theme";
+import { fontFamilyFor } from "@notrelix/ui-mobile";
+import { useDocColors } from "../render/doc-theme";
 
 export interface MobileRichTextProps {
   readonly runs: readonly Run[];
@@ -31,6 +32,7 @@ export function MobileRichText({
   style,
   layout,
 }: MobileRichTextProps): React.ReactNode {
+  const colors = useDocColors();
   const baseLeading =
     (style as { lineHeight?: number } | undefined)?.lineHeight ??
     styles.base.lineHeight;
@@ -38,6 +40,7 @@ export function MobileRichText({
     <Text
       style={[
         styles.base,
+        { color: colors.text },
         style,
         layout?.align ? { textAlign: layout.align } : null,
         layout?.lineSpacing
@@ -82,15 +85,18 @@ export function MobileRichText({
             style={[
               view.bold && styles.bold,
               view.italic && styles.italic,
-              view.code && styles.code,
+              view.code && [
+                styles.code,
+                { backgroundColor: colors.codeBackground },
+              ],
               view.script && !scripted && styles.smallScript,
               { textDecorationLine: decoration },
-              view.color ? { color: TEXT_COLORS[view.color] } : null,
+              view.color ? { color: colors.textColors[view.color] } : null,
               view.href || view.pageId || view.mentionUserId
-                ? { color: DOC_COLORS.link }
+                ? { color: colors.link }
                 : null,
               view.highlight
-                ? { backgroundColor: HIGHLIGHT_COLORS[view.highlight] }
+                ? { backgroundColor: colors.highlights[view.highlight] }
                 : null,
             ]}
           >
@@ -103,12 +109,13 @@ export function MobileRichText({
 }
 
 const styles = StyleSheet.create({
-  base: { fontSize: 16, lineHeight: 24, color: DOC_COLORS.text },
-  bold: { fontWeight: "700" },
+  base: {
+    fontSize: 17,
+    lineHeight: 27,
+    fontFamily: fontFamilyFor("sans", "400"),
+  },
+  bold: { fontWeight: "700", fontFamily: fontFamilyFor("sans", "600") },
   italic: { fontStyle: "italic" },
   smallScript: { fontSize: 12 },
-  code: {
-    fontFamily: "Courier",
-    backgroundColor: DOC_COLORS.codeBackground,
-  },
+  code: { fontFamily: fontFamilyFor("mono", "400") },
 });

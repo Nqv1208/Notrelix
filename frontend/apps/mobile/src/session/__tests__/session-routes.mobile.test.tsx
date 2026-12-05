@@ -1,0 +1,74 @@
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SessionSnapshot } from "@notrelix/runtime-mobile";
+import { routeForSession } from "../session-gate";
+import { webFlowUrl } from "../../auth/web-flows";
+import { render, textOf, type Node } from "../../auth/__tests__/render";
+
+const state = vi.hoisted(() => ({
+  session: {
+    status: "restoring",
+    reason: null,
+    user: null,
+    generation: "0",
+  } as SessionSnapshot,
+}));
+
+vi.mock("expo-router", () => ({
+  Redirect: ({ href }: { href: string }) =>
+    React.createElement("redirect", { href }),
+  Stack: () => React.createElement("stack"),
+}));
+vi.mock("expo-web-browser", () => ({ openBrowserAsync: vi.fn() }));
+vi.mock("../use-session", () => ({ useSession: () => state.session }));
+
+const withStatus = (status: SessionSnapshot["status"]) => {
+  state.session = { ...state.session, status };
+};
+const hostOf = (root: Node, tag: string) => root.findAll((n) => n.type === tag);
+
+beforeEach(() => withStatus("restoring"));
+
+describe("session gate", () => {
+  it("routes by session status", () => {
+    expect(routeForSession({ status: "restoring" })).toBe("bootstrap");
+    expect(routeForSession({ status: "signedOut" })).toBe("auth");
+    expect(routeForSession({ status: "signedIn" })).toBe("app");
+  });
+});
+
+describe("bootstrap route", () => {
+  it("shows the full-screen loader while the session restores", async () => {
+    const { default: Bootstrap } = await import("../../../app/index");
+    const { root } = render(<Bootstrap />);
+    expect(textOf(root as never)).toContain("Đang mở Notrelix");
+    expect(hostOf(root, "redirect")).toHaveLength(0);
+  });
+
+  it("sends a signed-out person to sign-in and a signed-in one into the app", async () => {
+    const { default: Bootstrap } = await import("../../../app/index");
+    withStatus("signedOut");
+    expect(hostOf(render(<Bootstrap />).root, "redirect")[0]!.props.href).toBe(
+      "/sign-in",
+    );
+    withStatus("signedIn");
+    expect(hostOf(render(<Bootstrap />).root, "redirect")[0]!.props.href).toBe(
+      "/home",
+    );
+  });
+});
+
+describe("web flows", () => {
+  const origins = { appUrl: "https://app.notrelix.test/" };
+  it("opens the flows without a native screen on the web app", () => {
+    expect(webFlowUrl("sign-up", origins)).toBe(
+      "https://app.notrelix.test/sign-up",
+    );
+    expect(webFlowUrl("terms", origins)).toBe(
+      "https://app.notrelix.test/terms",
+    );
+    expect(webFlowUrl("privacy", origins)).toBe(
+      "https://app.notrelix.test/privacy",
+    );
+  });
+});

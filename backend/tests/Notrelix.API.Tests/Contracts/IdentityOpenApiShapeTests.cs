@@ -196,14 +196,28 @@ public class IdentityOpenApiShapeTests
     }
 
     [Fact]
-    public void AuthSessionResponse_NeverCarriesATokenField()
+    public void AuthSessionResponse_CarriesTokensOnlyAsOptionalNativeClientFields()
     {
-        var properties = Document.GetProperty("components").GetProperty("schemas")
-            .GetProperty("Notrelix.API.Contracts.Identity.AuthSessionResponse")
-            .GetProperty("properties").EnumerateObject().Select(p => p.Name).ToArray();
+        var schema = Document.GetProperty("components").GetProperty("schemas")
+            .GetProperty("Notrelix.API.Contracts.Identity.AuthSessionResponse");
+        var properties = schema.GetProperty("properties");
+        var names = properties.EnumerateObject().Select(p => p.Name).ToArray();
 
-        properties.Should().NotContain(new[] { "accessToken", "refreshToken" });
-        properties.Should().Contain(new[] { "mfaRequired", "mfaChallengeToken", "user", "expiresAt" });
+        // Decision 47: a native client (X-Notrelix-Client: mobile) reads these four fields; a browser answer omits them
+        // (proven on the wire in MobileTokenTransportTests), so none may ever be required.
+        var tokenFields = new[] { "accessToken", "accessTokenExpiresAt", "refreshToken", "refreshTokenExpiresAt" };
+        names.Should().Contain(tokenFields);
+        foreach (var field in tokenFields)
+        {
+            properties.GetProperty(field).GetProperty("nullable").GetBoolean().Should().BeTrue($"{field} is absent for a browser");
+        }
+
+        if (schema.TryGetProperty("required", out var required))
+        {
+            required.EnumerateArray().Select(r => r.GetString()).Should().NotIntersectWith(tokenFields);
+        }
+
+        names.Should().Contain(new[] { "mfaRequired", "mfaChallengeToken", "user", "expiresAt" });
     }
 
     private static string Describe(JsonElement schema)

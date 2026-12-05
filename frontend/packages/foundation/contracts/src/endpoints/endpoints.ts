@@ -60,6 +60,14 @@ export const endpoints = {
     apiToken: (workspaceId: string, tokenId: string) =>
       `/workspaces/${workspaceId}/api-tokens/${tokenId}`,
     detail: (workspaceId: string) => `/workspaces/${workspaceId}`,
+    // Governance.Roles.ListForWorkspace: built-in and custom roles, who holds each custom one, whether the plan gives them.
+    roles: (workspaceId: string) => `/workspaces/${workspaceId}/roles`,
+    // Governance.Roles.Assign (PUT) and Governance.Roles.Remove (DELETE).
+    memberCustomRole: (workspaceId: string, userId: string) =>
+      `/workspaces/${workspaceId}/members/${userId}/custom-role`,
+    // Governance.Access.Explain: why one person can or cannot do one action (each read is audited).
+    accessExplanations: (workspaceId: string) =>
+      `/workspaces/${workspaceId}/access-explanations`,
     // Workspaces.Workspaces.GetWorkspaceDashboard: the figures for Owner and Admin.
     dashboard: (workspaceId: string) => `/workspaces/${workspaceId}/dashboard`,
     invitationByToken: (token: string) =>
@@ -321,7 +329,14 @@ export const endpoints = {
     current: "/accounts/current",
     // Governance.Roles.List and Governance.Roles.Activity: custom roles and their changes.
     roles: "/accounts/roles",
+    role: (roleId: string) => `/accounts/roles/${roleId}`,
+    roleArchive: (roleId: string) => `/accounts/roles/${roleId}/archive`,
+    roleUsage: (roleId: string) => `/accounts/roles/${roleId}/usage`,
     roleActivity: "/accounts/roles/activity",
+    // Governance.Permissions.Catalog: every action a role can carry, with the built-in roles' defaults.
+    permissionCatalog: "/permissions/catalog",
+    // Accounts.Audit.List: renames, sign-in security and domain changes of the Account.
+    audit: "/accounts/audit",
     // Accounts.GetSecurityPolicy / Accounts.SetMfaPolicy: the Account's MFA requirement (the X-Account-Id header names it).
     securityPolicy: "/accounts/security-policy",
     mfaPolicy: "/accounts/security-policy/mfa",

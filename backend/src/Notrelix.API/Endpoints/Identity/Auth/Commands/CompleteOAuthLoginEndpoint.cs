@@ -6,6 +6,7 @@ using Notrelix.Application.Features.Identity.OAuth;
 using Notrelix.Application.Features.Identity.OAuth.Abstractions;
 using Notrelix.Application.Features.Identity.OAuth.Commands.CompleteOAuthLogin;
 using Notrelix.Application.Features.Identity.OAuth.DTOs;
+using Notrelix.Application.Features.Identity.OAuth.Native;
 
 namespace Notrelix.API.Endpoints.Identity.Auth.Commands;
 
@@ -31,21 +32,16 @@ public static class CompleteOAuthLoginEndpoint
         string? state,
         string? error,
         string? error_description,
+        HttpContext http,
         ISender sender,
         ICookieService cookieService,
         IOAuthStateStore stateStore,
+        INativeAuthCodeStore nativeCodes,
         IOptions<OAuthRedirectOptions> redirectOptions)
     {
         // The binding works once, whatever the outcome.
         var browserBinding = cookieService.GetOAuthBindingCookie();
         cookieService.DeleteOAuthBindingCookie();
-
-        if (!Enum.TryParse<Domain.Identity.OAuth.OAuthProvider>(provider, ignoreCase: true, out var oauthProvider)
-            || !Enum.IsDefined(oauthProvider))
-        {
-            return Results.Redirect(AppendErrorCode(
-                redirectOptions.Value.FrontendFailureUrl, OAuthLoginErrorCodes.ProviderUnavailable));
-        }
 
         OAuthLoginState? storedState = null;
         if (!string.IsNullOrWhiteSpace(state))
@@ -59,6 +55,17 @@ public static class CompleteOAuthLoginEndpoint
                 return Results.Redirect(BuildFlowHandoffUrl(
                     $"/api/v1/auth/oauth/{Uri.EscapeDataString(provider)}/{segment}/callback", code, state, error, error_description));
             }
+        }
+
+        // A native app started this sign-in: it is answered with a redirect to the app, never with cookies.
+        var native = storedState?.Native;
+
+        if (!Enum.TryParse<Domain.Identity.OAuth.OAuthProvider>(provider, ignoreCase: true, out var oauthProvider)
+            || !Enum.IsDefined(oauthProvider))
+        {
+            return Results.Redirect(native is null
+                ? AppendErrorCode(redirectOptions.Value.FrontendFailureUrl, OAuthLoginErrorCodes.ProviderUnavailable)
+                : NativeAuthHandoff.ErrorRedirect(OAuthLoginErrorCodes.ProviderUnavailable, native.FlowId));
         }
 
         // The login command consumes the state, so the return path is read from the peeked copy.
@@ -75,15 +82,22 @@ public static class CompleteOAuthLoginEndpoint
             BrowserBinding = browserBinding
         };
 
+        if (native is not null)
+            NativeFlowRequest.MarkFlowKind(http, native);
+
         var result = await sender.Send(command);
 
         // Every failure lands on the sign-in page with one normalized code (never the raw message).
         if (!result.Succeeded || result.Data is null)
         {
-            return Results.Redirect(AppendErrorCode(
-                redirectOptions.Value.FrontendFailureUrl,
-                OAuthLoginErrorCodes.Normalize(result.TypedErrors.FirstOrDefault()?.Code)));
+            var failureCode = OAuthLoginErrorCodes.Normalize(result.TypedErrors.FirstOrDefault()?.Code);
+            return Results.Redirect(native is null
+                ? AppendErrorCode(redirectOptions.Value.FrontendFailureUrl, failureCode)
+                : NativeAuthHandoff.ErrorRedirect(failureCode, native.FlowId));
         }
+
+        if (native is not null)
+            return await NativeFlowRequest.HandoffAsync(nativeCodes, native, result.Data);
 
         // An MFA-enabled user has no session yet: the result carries a challenge, not tokens. The
         // challenge travels in a short-lived httpOnly cookie scoped to the MFA endpoints, never in

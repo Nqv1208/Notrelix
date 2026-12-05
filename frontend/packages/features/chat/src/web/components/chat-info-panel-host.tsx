@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AtSign, MessagesSquare, Pin, Users } from "lucide-react";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import {
   ChatInfoPanel,
   type ChatInfoPanelProps,

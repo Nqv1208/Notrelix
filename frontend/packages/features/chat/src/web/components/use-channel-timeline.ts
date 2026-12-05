@@ -3,7 +3,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { chatQueryKeys } from "../../query/keys";
 import { buildChatRows, unconfirmedPending } from "../../core/model/chat-model";
 import type { ChatHistoryAnchor } from "../../core/types/chat";
-import { flattenPages, type ChatHooks } from "../query/create-chat-hooks";
+import {
+  flattenPages,
+  type ChatHooks,
+} from "../../state/query/create-chat-hooks";
 import type { ChatScrollRequest } from "./chat-message-list";
 
 const LATEST: ChatHistoryAnchor = { kind: "latest" };

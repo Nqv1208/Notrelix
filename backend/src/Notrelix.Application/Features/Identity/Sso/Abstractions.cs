@@ -1,3 +1,5 @@
+using Notrelix.Application.Features.Identity.OAuth.Native;
+
 namespace Notrelix.Application.Features.Identity.Sso;
 
 /// <summary>
@@ -14,7 +16,8 @@ public sealed record SsoLoginState(
     string? ReturnUrl,
     string Issuer,
     string BindingHash,
-    DateTimeOffset ExpiresAt);
+    DateTimeOffset ExpiresAt,
+    NativeLoginContext? Native = null);
 
 public static class SsoBinding
 {
@@ -34,6 +37,9 @@ public interface ISsoStateStore
 
     /// <summary>One atomic read-and-remove: a state works once, however many callbacks race with it.</summary>
     Task<SsoLoginState?> ConsumeAsync(string state, CancellationToken cancellationToken);
+
+    /// <summary>Reads a state without using it up, so the callback can tell a native flow before it finishes.</summary>
+    Task<SsoLoginState?> PeekAsync(string state, CancellationToken cancellationToken);
 }
 
 /// <summary>Everything the token endpoint and the ID token check need. <see cref="ClientSecret"/> is never logged or returned.</summary>

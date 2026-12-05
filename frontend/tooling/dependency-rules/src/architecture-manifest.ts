@@ -253,6 +253,9 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
     layer: "product-adapter",
     freezeScope: "core-production",
     allowedInternalImports: [
+      "@notrelix/contracts",
+      "@notrelix/features-workspace",
+      "@notrelix/kernel",
       "@notrelix/work-management-core",
       "@notrelix/work-management-state",
       "@notrelix/work-management-plugins",
@@ -322,7 +325,9 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
     freezeScope: "core-production",
     allowedInternalImports: [
       "@notrelix/docs-core",
+      "@notrelix/docs-state",
       "@notrelix/docs-collaboration",
+      "@notrelix/contracts",
       "@notrelix/ui-mobile",
       "@notrelix/platform",
     ],
@@ -577,11 +582,16 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
     allowedInternalImports: [
       "@notrelix/runtime-mobile",
       "@notrelix/query",
+      "@notrelix/features-account",
+      "@notrelix/features-auth",
+      "@notrelix/features-notifications",
       "@notrelix/ui-mobile",
       "@notrelix/ui-tokens",
       "@notrelix/work-management-mobile",
       "@notrelix/docs-mobile",
       "@notrelix/automation-mobile",
+      "@notrelix/features-workspace",
+      "@notrelix/features-chat",
     ],
   },
 ] as const;

@@ -96,6 +96,10 @@ export const en = {
     guests: "{{count}} guests",
     guestOnly: "guest, sees only this Board",
     outside: "Outside the company",
+    roleBuiltIn: "Built-in · {{role}}",
+    roleCustom: "Custom · {{role}}",
+    roleLegend:
+      "Built-in is a role of the system; Custom is a role the account defines. A role only takes permissions away on this Board, never adds them.",
     levelCapped: "a guest is capped at Can view",
     counts:
       "{{people}} people and {{guests}} guests can open this Board. Only Board members and managers see who.",
@@ -344,6 +348,10 @@ export const vi: BoardShareCopy = {
     guests: "{{count}} khách",
     guestOnly: "khách, chỉ thấy board này",
     outside: "Ngoài công ty",
+    roleBuiltIn: "Có sẵn · {{role}}",
+    roleCustom: "Tuỳ chỉnh · {{role}}",
+    roleLegend:
+      "Nhãn Có sẵn là vai trò của hệ thống; nhãn Tuỳ chỉnh là vai trò tài khoản tự định nghĩa. Vai trò chỉ bớt quyền trên board này, không thêm.",
     levelCapped: "khách tối đa Có thể xem",
     counts:
       "{{people}} người và {{guests}} khách mở được board này. Chỉ thành viên và người quản lý board thấy là ai.",

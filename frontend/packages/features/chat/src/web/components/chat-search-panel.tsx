@@ -30,7 +30,7 @@ import {
   searchTextState,
   segmentSnippet,
 } from "../../core/model/search-model";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import { avatarToneOf, initialsOf } from "./chat-initials";
 import { fillCopy, pluralCopy } from "./use-chat-copy";

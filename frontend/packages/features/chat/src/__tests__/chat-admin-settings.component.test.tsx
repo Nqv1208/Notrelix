@@ -20,7 +20,7 @@ import {
 } from "../web/components/chat-admin-settings";
 import { ChatAdminSettings } from "../web/components/chat-admin-settings-host";
 import { ChatSidebar } from "../web/components/chat-sidebar";
-import { createChatHooks } from "../web/query/create-chat-hooks";
+import { createChatHooks } from "../state/query/create-chat-hooks";
 import type { ChatExport, ChatRetentionPolicy } from "../core/types/chat";
 
 const WORKSPACE = mockIds.workspaces.primary;

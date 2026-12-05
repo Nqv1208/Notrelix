@@ -15,7 +15,7 @@ import {
   seekTarget,
 } from "../../core/model/voice-model";
 import type { ChatAttachment } from "../../core/types/chat";
-import type { ChatHooks } from "../query/create-chat-hooks";
+import type { ChatHooks } from "../../state/query/create-chat-hooks";
 import type { ChatCopy } from "./chat.copy";
 import { fillCopy } from "./use-chat-copy";
 import { useObjectUrl } from "./use-object-url";

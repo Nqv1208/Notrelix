@@ -69,10 +69,15 @@ public sealed class PublicAndSystemPrincipalTests
             // Company sign-in callback: anonymous by nature (the browser returns from the provider); it uses up a one-time state and runs in bounded database scopes.
             "CompleteSsoSignInCommand",
             "ConfirmEmailCommand", "DeclineInvitationByTokenCommand",
+            // Native app sign-in: the one-time code plus its PKCE verifier are the credential; it uses the code up and answers the session.
+            "ExchangeNativeAuthCodeCommand",
             "ForgotPasswordCommand", "GetInvitationByTokenQuery", "GetPublicFormQuery", "HandleCalendarWebhookCommand", "HandleCallMediaWebhookCommand",
             "IdentifySignInQuery", "LoginCommand", "ProvisionPersonalWorkspaceCommand", "RefreshTokenCommand",
             "RegisterCommand", "ResendEmailVerificationCommand", "ResetPasswordCommand", "ResolveSlugQuery",
-            "SendWelcomeEmailCommand", "StartOAuthLoginCommand", "StartRequiredMfaEnrollmentCommand",
+            "SendWelcomeEmailCommand",
+            // Native app sign-in start: gated by the native client header at the endpoint; it only stores a pending flow and sends nothing to a provider.
+            "StartNativeFlowCommand",
+            "StartOAuthLoginCommand", "StartRequiredMfaEnrollmentCommand",
             // Company sign-in start: anonymous (no session yet); routes by the email's verified domain and answers the provider address.
             "StartSsoSignInCommand",
             // Public form (anonymous principal): both are bound by the database to ONE form from its public key (RLS 034).

@@ -3,6 +3,7 @@ using Notrelix.API.Extensions;
 using Notrelix.API.Options;
 using Notrelix.API.RateLimiting;
 using Notrelix.Application.Features.Identity.OAuth;
+using Notrelix.Application.Features.Identity.OAuth.Native;
 using Notrelix.Application.Features.Identity.Sso;
 using Notrelix.Application.Features.Identity.Sso.Commands.CompleteSsoSignIn;
 
@@ -28,11 +29,21 @@ public static class CompleteSsoSignInEndpoint
         string? state,
         string? error,
         string? error_description,
+        HttpContext http,
         ISender sender,
+        ISsoStateStore stateStore,
+        INativeAuthCodeStore nativeCodes,
         ICookieService cookieService,
         IOptions<OAuthRedirectOptions> redirectOptions)
     {
         var options = redirectOptions.Value;
+        // A native app started this sign-in: it is answered with a redirect to the app, never with cookies.
+        var native = string.IsNullOrWhiteSpace(state)
+            ? null
+            : (await stateStore.PeekAsync(state, CancellationToken.None))?.Native;
+        if (native is not null)
+            NativeFlowRequest.MarkFlowKind(http, native);
+
         var binding = cookieService.GetSsoBindingCookie();
         // The binding works once, whatever the outcome.
         cookieService.DeleteSsoBindingCookie();
@@ -48,9 +59,14 @@ public static class CompleteSsoSignInEndpoint
         // Every failure lands on the sign-in page with one normalized code, never the raw message.
         if (!result.Succeeded || result.Data is null)
         {
-            return Results.Redirect(CompleteOAuthLoginEndpoint.AppendErrorCode(
-                options.FrontendFailureUrl, SsoErrorCodes.Normalize(result.TypedErrors.FirstOrDefault()?.Code)));
+            var failureCode = SsoErrorCodes.Normalize(result.TypedErrors.FirstOrDefault()?.Code);
+            return Results.Redirect(native is null
+                ? CompleteOAuthLoginEndpoint.AppendErrorCode(options.FrontendFailureUrl, failureCode)
+                : NativeAuthHandoff.ErrorRedirect(failureCode, native.FlowId));
         }
+
+        if (native is not null)
+            return await NativeFlowRequest.HandoffAsync(nativeCodes, native, result.Data.Auth);
 
         var auth = result.Data.Auth;
         var returnTo = result.Data.ReturnUrl;

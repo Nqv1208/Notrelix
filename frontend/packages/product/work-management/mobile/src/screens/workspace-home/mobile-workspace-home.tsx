@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { Screen, Text } from "@notrelix/ui-mobile";
 
 export interface MobileWorkspaceHomeProps {
   workspaceId: string;
@@ -7,16 +7,12 @@ export interface MobileWorkspaceHomeProps {
 
 export function MobileWorkspaceHome({ workspaceId }: MobileWorkspaceHomeProps) {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Workspace Home</Text>
-      <Text style={styles.subtitle}>Workspace: {workspaceId}</Text>
+    <Screen>
+      <Text variant="page-title">Workspace Home</Text>
+      <Text variant="body" tone="muted">
+        Workspace: {workspaceId}
+      </Text>
       {/* TODO: Implement mobile workspace home with board list */}
-    </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  title: { fontSize: 22, fontWeight: "bold" },
-  subtitle: { fontSize: 14, color: "#6b7280", marginTop: 4 },
-});

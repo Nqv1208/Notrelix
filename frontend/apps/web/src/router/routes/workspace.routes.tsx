@@ -16,6 +16,7 @@ import { reportsSearchSchema } from "../schemas/reports-search-schema";
 import { ReportsPage } from "../../routes/workspaces/$workspaceId/reports";
 import { SpacePage } from "../../routes/workspaces/$workspaceId/spaces/$spaceId";
 import { SecurityPage } from "../../routes/workspaces/$workspaceId/security";
+import { AccessCheckPage } from "../../routes/workspaces/$workspaceId/access";
 
 export const workspaceIndexRoute = createRoute({
   getParentRoute: () => workspaceRoute,
@@ -131,6 +132,18 @@ export const spaceRoute = createRoute({
   path: "/spaces/$spaceId",
   validateSearch: (search) => spaceSearchSchema.parse(search),
   component: SpacePage,
+});
+
+const accessSearchSchema = z.object({
+  userId: z.string().optional(),
+});
+
+/** Why one person can or cannot do one action in the workspace (Owner and Admin). */
+export const accessRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: "/access",
+  validateSearch: (search) => accessSearchSchema.parse(search),
+  component: AccessCheckPage,
 });
 
 /** Sharing and security of the workspace (Final-Teams). */

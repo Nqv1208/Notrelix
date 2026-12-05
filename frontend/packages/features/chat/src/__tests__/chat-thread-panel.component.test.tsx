@@ -18,7 +18,10 @@ import {
   mockIds,
 } from "@notrelix/dev-mock-backend";
 import { ChatThreadPanel } from "../web/components/chat-thread-panel";
-import { createChatHooks, flattenPages } from "../web/query/create-chat-hooks";
+import {
+  createChatHooks,
+  flattenPages,
+} from "../state/query/create-chat-hooks";
 import { en } from "../web/components/chat.copy";
 import type { ChatMessage } from "../core/types/chat";
 

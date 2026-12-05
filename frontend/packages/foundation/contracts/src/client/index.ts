@@ -2,6 +2,7 @@ export {
   createNotrelixClient,
   type ApiRequestOptions,
   type ApiUploadOptions,
+  type BearerTransport,
   type UploadProgress,
   type NotrelixClient,
   type NotrelixClientConfig,

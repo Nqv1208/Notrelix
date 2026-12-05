@@ -138,7 +138,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
         session.Rotate(RefreshTokenHash.Create(newRefreshToken), now);
         await _ledger.RecordSuccessorAsync(request.RefreshToken, newRefreshToken, cancellationToken);
 
-        return Result<AuthResult>.Success(BuildResult(user, session.Id, newRefreshToken));
+        return Result<AuthResult>.Success(BuildResult(user, session.Id, newRefreshToken, session.ExpiresAt));
     }
 
     /// <summary>The presented credential is the one the session's last rotation replaced.</summary>
@@ -154,7 +154,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
         if (session.IsWithinRotationGrace(presentedHash, now))
         {
             return await ServeGraceAsync(
-                session.UserId, session.Id, session.RefreshTokenHash.Hash, presentedToken, cancellationToken);
+                session.UserId, session.Id, session.RefreshTokenHash.Hash, session.ExpiresAt, presentedToken, cancellationToken);
         }
 
         // Outside the window a replaced credential can only be a copy someone kept: the person and the
@@ -177,12 +177,12 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
             var rotated = await _context.Sessions
                 .AsNoTracking()
                 .Where(s => s.PreviousRefreshTokenHash == presentedHash && s.Status == SessionStatus.Active)
-                .Select(s => new { s.Id, s.UserId, CurrentHash = s.RefreshTokenHash.Hash })
+                .Select(s => new { s.Id, s.UserId, s.ExpiresAt, CurrentHash = s.RefreshTokenHash.Hash })
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (rotated is not null)
             {
-                return await ServeGraceAsync(rotated.UserId, rotated.Id, rotated.CurrentHash, presentedToken, cancellationToken);
+                return await ServeGraceAsync(rotated.UserId, rotated.Id, rotated.CurrentHash, rotated.ExpiresAt, presentedToken, cancellationToken);
             }
         }
 
@@ -196,7 +196,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
 
     /// <summary>Answers a retry with the credential that replaced the presented one, if it is still the current one.</summary>
     private async Task<Result<AuthResult>> ServeGraceAsync(
-        Guid userId, Guid sessionId, string currentHash, string presentedToken, CancellationToken cancellationToken)
+        Guid userId, Guid sessionId, string currentHash, DateTimeOffset sessionExpiresAt, string presentedToken, CancellationToken cancellationToken)
     {
         var successor = await _ledger.RecallSuccessorAsync(presentedToken, cancellationToken);
         if (successor is null || RefreshTokenHash.Create(successor).Hash != currentHash)
@@ -217,7 +217,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
             return Result<AuthResult>.Failure(MfaEnrollmentRequiredError);
         }
 
-        return Result<AuthResult>.Success(BuildResult(user, sessionId, successor));
+        return Result<AuthResult>.Success(BuildResult(user, sessionId, successor, sessionExpiresAt));
     }
 
     /// <summary>The person is in an Account that requires MFA and holds no active factor.</summary>
@@ -232,11 +232,12 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
             .AnyAsync(m => m.UserId == userId && m.Status == MfaMethodStatus.Active, cancellationToken);
     }
 
-    private AuthResult BuildResult(User user, Guid sessionId, string refreshToken) => new()
+    private AuthResult BuildResult(User user, Guid sessionId, string refreshToken, DateTimeOffset sessionExpiresAt) => new()
     {
         AccessToken = _jwtService.GenerateAccessToken(user, sessionId),
         RefreshToken = refreshToken,
         ExpiresAt = _dateTimeProvider.UtcNow.UtcDateTime.AddHours(1),
+        RefreshTokenExpiresAt = sessionExpiresAt.UtcDateTime,
         User = new UserDto
         {
             Id = user.Id,

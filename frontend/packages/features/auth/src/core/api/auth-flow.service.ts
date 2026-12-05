@@ -10,6 +10,7 @@ import { isSafeReturnPath } from "../utils/safe-return-path";
 export interface AuthFlowRequestOptions {
   skipAuthRefresh?: boolean;
   skipGlobalErrorToast?: boolean;
+  headers?: Record<string, string>;
 }
 
 export interface AuthFlowApiClient {
@@ -33,6 +34,8 @@ export const AUTH_FLOW_PATHS = {
     `/auth/oauth/${encodeURIComponent(provider)}/start`,
   /** `POST`: answers the provider's authorization address, which the browser is then sent to. */
   ssoStart: "/auth/sso/start",
+  /** `POST`: a native app trades the one-time code of a provider or company sign-in and its PKCE verifier for the session. */
+  nativeExchange: "/auth/native/exchange",
   forgotPassword: "/auth/forgot-password",
   resetPassword: "/auth/reset-password",
   confirmEmail: "/auth/email-verification/confirm",
@@ -404,6 +407,54 @@ export function createAuthFlowService(api: AuthFlowApiClient) {
       if (typeof wire?.authorizationUrl !== "string" || !wire.authorizationUrl)
         throw new Error("sso.start: no authorization address");
       return { authorizationUrl: wire.authorizationUrl };
+    },
+    /**
+     * `Identity.Auth.OAuth.NativeStart` (provider) or `Identity.Auth.Sso.Start` (company, with the email): only the app
+     * starts a native sign-in, by header. The answer is a Notrelix page that asks the person to confirm before the browser
+     * goes to the provider, and the id of the flow; every redirect back to the app carries it as `flow=`.
+     */
+    async startNativeSignIn(value: {
+      provider: "github" | "google" | "microsoft" | "sso";
+      email?: string;
+      codeChallenge: string;
+      client: "desktop" | "mobile";
+    }): Promise<{ authorizeUrl: string; flowId: string }> {
+      const wire = await api.post<{
+        authorizeUrl?: unknown;
+        flowId?: unknown;
+      }>(
+        value.provider === "sso"
+          ? AUTH_FLOW_PATHS.ssoStart
+          : AUTH_FLOW_PATHS.oauthStart(value.provider),
+        {
+          ...(value.provider === "sso" ? { email: value.email } : {}),
+          codeChallenge: value.codeChallenge,
+          returnUri: "notrelix://auth/callback",
+        },
+        { ...QUIET, headers: { "X-Notrelix-Client": value.client } },
+      );
+      if (
+        typeof wire?.authorizeUrl !== "string" ||
+        !wire.authorizeUrl ||
+        typeof wire.flowId !== "string"
+      )
+        throw new Error("native.start: no authorize address");
+      return { authorizeUrl: wire.authorizeUrl, flowId: wire.flowId };
+    },
+    /**
+     * `Identity.Auth.Native.Exchange`: what a native password sign-in answers (tokens in the body, or the
+     * second step). A wrong verifier, a used or expired code or another client kind answers 401 and burns the code.
+     */
+    exchangeNativeCode(value: {
+      code: string;
+      codeVerifier: string;
+      client: "desktop" | "mobile";
+    }) {
+      return api.post<Record<string, unknown>>(
+        AUTH_FLOW_PATHS.nativeExchange,
+        { code: value.code, codeVerifier: value.codeVerifier },
+        { ...QUIET, headers: { "X-Notrelix-Client": value.client } },
+      );
     },
     forgotPassword(email: string) {
       return api.post<void>(AUTH_FLOW_PATHS.forgotPassword, { email }, QUIET);

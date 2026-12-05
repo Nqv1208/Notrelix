@@ -19,7 +19,7 @@ import {
   mockIds,
 } from "@notrelix/dev-mock-backend";
 import { chatQueryKeys } from "../query/keys";
-import { createChatRealtimeAdapter } from "../web/realtime/chat-realtime-adapter";
+import { createChatRealtimeAdapter } from "../state/realtime/chat-realtime-adapter";
 import { createChatService } from "../core/api/chat.service";
 import { chatCatalog } from "../web/components/chat.catalog";
 import { ChatWorkspace } from "../web/components/chat-workspace";
@@ -116,7 +116,9 @@ async function openChannel(
     />,
     { wrapper },
   );
-  await screen.findByRole("heading", { level: 1 });
+  // A role query walks the whole accessibility tree (about 50 ms on this workspace) and `waitFor` runs it again
+  // on every DOM change while the history loads, so on a busy runner it starves the very render it waits for.
+  await waitFor(() => expect(document.querySelector("h1")).not.toBeNull());
 }
 
 describe("ChatWorkspace: a call in a channel", () => {

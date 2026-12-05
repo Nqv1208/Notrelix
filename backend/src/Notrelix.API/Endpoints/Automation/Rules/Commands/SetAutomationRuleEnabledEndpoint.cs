@@ -13,7 +13,8 @@ public static class SetAutomationRuleEnabledEndpoint
             .WithName("Automation.Rules.SetEnabled")
             .WithTags("Automation.Rules")
             .WithSummary("Enable or disable an automation rule")
-            .Produces<AutomationEnableRefusalResponse>(StatusCodes.Status400BadRequest, "application/json");
+            .Produces<AutomationEnableRefusalResponse>(StatusCodes.Status400BadRequest, "application/problem+json")
+            .Produces(StatusCodes.Status204NoContent);
         return group;
     }
 

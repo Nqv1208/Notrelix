@@ -2,6 +2,7 @@ import React, { createContext, useContext, type ReactNode } from "react";
 import {
   createNotrelixClient,
   endpoints,
+  type BearerTransport,
   type NotrelixClient,
   type NotrelixClientConfig,
   type SessionExpiredEvent,
@@ -54,6 +55,11 @@ export interface AppRuntimeFactories {
   readonly telemetry?: TelemetryPort;
   readonly featureFlags?: FeatureFlagsPort;
   readonly storage?: KeyValueStorage;
+  /**
+   * Host port for how the session travels. Absent on the web, which keeps httpOnly cookies and CSRF; a native
+   * shell (the desktop app) supplies a bearer token source and the client sends it instead.
+   */
+  readonly bearer?: BearerTransport;
 }
 
 export interface AppRuntime {
@@ -97,25 +103,21 @@ export function createAppRuntime(
 
   const accountSuspension = createAccountSuspensionSignal();
 
+  const clientConfig: NotrelixClientConfig = {
+    baseUrl: resolvedEnv.apiUrl,
+    fetchImpl: factories.fetchImpl,
+    clock,
+    onSessionExpired: (event: SessionExpiredEvent) => {
+      sessionEvents.publish(event);
+    },
+    onAccountSuspended: () => accountSuspension.notify(),
+    ...(factories.bearer
+      ? { transport: "bearer" as const, bearer: factories.bearer }
+      : {}),
+  };
   const client = factories.createApiClient
-    ? factories.createApiClient({
-        baseUrl: resolvedEnv.apiUrl,
-        fetchImpl: factories.fetchImpl,
-        clock,
-        onSessionExpired: (event: SessionExpiredEvent) => {
-          sessionEvents.publish(event);
-        },
-        onAccountSuspended: () => accountSuspension.notify(),
-      })
-    : createNotrelixClient({
-        baseUrl: resolvedEnv.apiUrl,
-        fetchImpl: factories.fetchImpl,
-        clock,
-        onSessionExpired: (event: SessionExpiredEvent) => {
-          sessionEvents.publish(event);
-        },
-        onAccountSuspended: () => accountSuspension.notify(),
-      });
+    ? factories.createApiClient(clientConfig)
+    : createNotrelixClient(clientConfig);
 
   const realtimeClient = factories.createRealtimeClient
     ? factories.createRealtimeClient(resolvedEnv.realtimeUrl)

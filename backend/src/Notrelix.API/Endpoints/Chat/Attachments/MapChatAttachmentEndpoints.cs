@@ -100,6 +100,7 @@ public static class MapChatAttachmentEndpoints
             .WithName("Chat.Attachments.Delete")
             .WithSummary("Remove a file from your own message")
             .WithDescription("Only the author removes a file, while the channel is not archived. A file that is not on this message is 404.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblems(StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict);
 
         return app;

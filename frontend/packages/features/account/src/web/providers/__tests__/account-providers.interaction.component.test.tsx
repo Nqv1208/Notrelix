@@ -33,6 +33,21 @@ describe("AccountProvidersSurface", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect GitHub" }));
     expect(props.onLink).toHaveBeenCalledWith("GitHub");
     expect(screen.queryByRole("button", { name: "Connect Google" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Connect Microsoft" }));
+    expect(props.onLink).toHaveBeenCalledWith("Microsoft");
+  });
+
+  it("FUI[account.providers] lists GitHub, Google and Microsoft and no other provider", () => {
+    render({ linkedProviders: [] });
+    const names = screen
+      .getAllByRole("button", { name: /^Connect / })
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+    expect(names).toEqual([
+      "Connect GitHub",
+      "Connect Google",
+      "Connect Microsoft",
+    ]);
+    expect(screen.queryByText("Apple")).toBeNull();
   });
 
   it("FUI[account.providers] never lets the only way to sign in go, and says why", () => {

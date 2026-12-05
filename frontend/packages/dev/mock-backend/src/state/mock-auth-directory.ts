@@ -7,6 +7,23 @@ import { MOCK_SSO, MockSsoState, type MockSsoRoute } from "./mock-sso";
  * lock, the guest invitations. Test values for the mock only; no real
  * account is behind any of them.
  */
+/** What a native app asked for before the person confirmed it. */
+export interface MockNativeFlow {
+  kind: "desktop" | "mobile";
+  challenge: string;
+  provider: string;
+  email: string | null;
+}
+
+/** What a native one-time code stands for. */
+export interface MockNativeGrant {
+  kind: "desktop" | "mobile";
+  challenge: string;
+  /** Which provider opened it, and what the sign-in ended in. */
+  provider: string | null;
+  outcome: "session" | "mfa" | "enroll";
+}
+
 export const MOCK_AUTH = {
   /** A personal account with a password and an authenticator app. */
   personalEmail: "thuha.nguyen@gmail.com",
@@ -182,6 +199,10 @@ export class MockAuthDirectory {
   /** Required enrolment: token -> wrong codes left; the backend's cookie after a provider sign-in. */
   private enrollments = new Map<string, { triesLeft: number }>();
   private enrollCookie: string | null = null;
+  /** One-time codes a native app trades for its session: code -> who may collect it and what happens then. */
+  private nativeCodes = new Map<string, MockNativeGrant>();
+  /** Native sign-ins the app started and the person has not yet confirmed: flow id -> what it was asked for. */
+  private nativeFlows = new Map<string, MockNativeFlow>();
 
   /**
    * The lock runs on the wall clock: the mock's own clock is frozen at the
@@ -198,6 +219,8 @@ export class MockAuthDirectory {
     this.accountOwner = true;
     this.enrollments.clear();
     this.enrollCookie = null;
+    this.nativeCodes.clear();
+    this.nativeFlows.clear();
     this.acceptedInvites.clear();
     this.declinedInvites.clear();
     this.sequence = 0;
@@ -295,6 +318,33 @@ export class MockAuthDirectory {
     const token = `enroll-${(this.sequence += 1)}`;
     this.enrollments.set(token, { triesLeft: OTP_ATTEMPTS });
     return token;
+  }
+
+  /** The app's start: the flow waits for the person's confirmation in the system browser (one use). */
+  openNativeFlow(flow: MockNativeFlow): string {
+    const id = `native-flow-${(this.sequence += 1)}`;
+    this.nativeFlows.set(id, flow);
+    return id;
+  }
+
+  takeNativeFlow(id: string): MockNativeFlow | null {
+    const flow = this.nativeFlows.get(id) ?? null;
+    this.nativeFlows.delete(id);
+    return flow;
+  }
+
+  /** A finished native sign-in: the code the system browser hands back to the app (one use, bound to its challenge). */
+  issueNativeCode(grant: MockNativeGrant): string {
+    const code = `native-code-${(this.sequence += 1)}`;
+    this.nativeCodes.set(code, grant);
+    return code;
+  }
+
+  /** Takes a code; it works once, whatever the caller then gets wrong. */
+  takeNativeCode(code: string): MockNativeGrant | null {
+    const grant = this.nativeCodes.get(code) ?? null;
+    this.nativeCodes.delete(code);
+    return grant;
   }
 
   /** A provider sign-in that needs the enrolment step: the token goes into the cookie. */

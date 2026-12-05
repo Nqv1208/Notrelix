@@ -10,7 +10,7 @@ import { useLocale } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { useRouteWorkspaceId } from "./account/use-account-pages";
 
-// Roles and the audit trail have no page yet, so their entries stay unlinked.
+// Roles have no page yet, so their entries stay unlinked.
 export function AccountAdminPage() {
   const { api: runtimeClient } = useAppRuntime();
   const copy = useAccountAdminCopy();
@@ -79,6 +79,8 @@ export function AccountAdminPage() {
       links={{
         workspaces: `${base}/account/workspaces`,
         billing: `${base}/billing`,
+        roles: `${base}/admin/roles`,
+        audit: `${base}/admin/audit`,
       }}
       formatDay={formatDay}
       formatTime={formatTime}

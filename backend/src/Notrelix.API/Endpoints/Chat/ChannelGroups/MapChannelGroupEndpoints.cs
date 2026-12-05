@@ -4,6 +4,7 @@ using Notrelix.Application.Features.Chat.ChannelGroups.Commands.CreateChannelGro
 using Notrelix.Application.Features.Chat.ChannelGroups.Commands.DeleteChannelGroup;
 using Notrelix.Application.Features.Chat.ChannelGroups.Commands.UpdateChannelGroup;
 using Notrelix.Application.Features.Chat.ChannelGroups.Queries.ListChannelGroups;
+using Notrelix.Application.Features.Chat.Channels.DTOs;
 
 namespace Notrelix.API.Endpoints.Chat.ChannelGroups;
 
@@ -21,6 +22,7 @@ public static class MapChannelGroupEndpoints
             .WithName("Chat.ChannelGroups.List")
             .WithSummary("List the sidebar categories with their names")
             .WithDescription("In sidebar order. Every Workspace member reads all categories; a Guest reads only the categories that hold a channel they are in.")
+            .Produces<IReadOnlyList<ChannelGroupDto>>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status403Forbidden);
 
         group.MapWorkspacePost("/", CreateAsync)
@@ -28,18 +30,21 @@ public static class MapChannelGroupEndpoints
             .WithName("Chat.ChannelGroups.Create")
             .WithSummary("Create a sidebar category")
             .WithDescription("Names are unique in the Workspace, ignoring case: 409 name-conflict otherwise.")
+            .Produces<ChannelGroupDto>(StatusCodes.Status201Created)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status409Conflict);
 
         group.MapWorkspacePatch("/{groupId:guid}", UpdateAsync)
             .WithName("Chat.ChannelGroups.Update")
             .WithSummary("Rename a category or move it")
             .WithDescription("A stale expectedVersion is 412.")
+            .Produces<ChannelGroupDto>(StatusCodes.Status200OK)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status412PreconditionFailed);
 
         group.MapWorkspaceDelete("/{groupId:guid}", DeleteAsync)
             .WithName("Chat.ChannelGroups.Delete")
             .WithSummary("Delete a category")
             .WithDescription("Its channels are not deleted; they leave the category and keep their place. Pass expectedVersion as a query parameter; 412 when it is stale.")
+            .Produces(StatusCodes.Status204NoContent)
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status412PreconditionFailed);
 
         return app;

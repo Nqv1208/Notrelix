@@ -5,6 +5,9 @@ public record AuthResult
     public string? AccessToken { get; init; }
     public string? RefreshToken { get; init; }
     public DateTime? ExpiresAt { get; init; }
+
+    /// <summary>UTC end of the session's idle window: the refresh token stops working then unless it is rotated.</summary>
+    public DateTime? RefreshTokenExpiresAt { get; init; }
     public UserDto? User { get; init; }
     public string WorkspaceProvisioning { get; init; } = "pending";
 

@@ -21,6 +21,12 @@ public sealed class SsoStateStore : ISsoStateStore
         return value is null ? null : JsonSerializer.Deserialize<SsoLoginState>(value);
     }
 
+    public async Task<SsoLoginState?> PeekAsync(string state, CancellationToken cancellationToken)
+    {
+        var value = await _cache.GetAsync<string>(KeyOf(state), cancellationToken);
+        return value is null ? null : JsonSerializer.Deserialize<SsoLoginState>(value);
+    }
+
     private static string KeyOf(string state) =>
         KeyPrefix + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(state))).ToLowerInvariant();
 }

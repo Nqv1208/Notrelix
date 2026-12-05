@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useCurrentUser } from "@notrelix/features-auth";
+import { createUseWorkspaceCustomRoles } from "@notrelix/features-governance/web";
 import {
   buildSpaceIndex,
   initialsFor,
+  isWorkspaceAdmin,
   markToneFor,
 } from "@notrelix/features-workspace/core";
 import {
   createUseWorkspaceMembers,
   createUseWorkspaceSettings,
   formatCopy,
+  useWorkspaceMembersCopy,
   useWorkspaceSpacesCopy,
 } from "@notrelix/features-workspace/web";
 import { useAppRuntime } from "@notrelix/runtime-web";
@@ -37,6 +40,7 @@ import { useBoardPlacements } from "./board-placement-bridge";
 import { useBoardSharing } from "./use-board-sharing";
 import { toastFailure } from "./failure-toast";
 import { useSpaceHooks } from "./use-workspace-spaces";
+import { useWorkspaceViewer } from "./use-workspace-viewer";
 
 const LAST_MANAGER_RULE = "WorkManagement_Board_LastManager";
 
@@ -89,6 +93,39 @@ export function BoardShareDialog({
   const members = useMembers(workspaceId, {
     enabled: open && (sharing.data?.canManage ?? false),
   });
+  const memberCopy = useWorkspaceMembersCopy();
+  const viewer = useWorkspaceViewer(workspaceId);
+  const useCustomRoles = useMemo(
+    () =>
+      createUseWorkspaceCustomRoles({
+        api: runtimeClient.api,
+        endpoints: {
+          workspaceRoles: runtimeClient.endpoints.workspaces.roles,
+          memberCustomRole: runtimeClient.endpoints.workspaces.memberCustomRole,
+          permissionCatalog: runtimeClient.endpoints.accounts.permissionCatalog,
+        },
+      }),
+    [runtimeClient],
+  );
+  // Only a workspace Owner or Admin may read the custom roles; anyone else sees built-in roles only.
+  const customRoles = useCustomRoles(
+    workspaceId,
+    open && isWorkspaceAdmin(viewer.role),
+  );
+  const roleTagOf = useMemo(() => {
+    const roleOf = new Map(
+      (members.data ?? []).map((member) => [member.userId, member.role]),
+    );
+    const customOf = new Map<string, string>();
+    for (const role of customRoles.roles ?? [])
+      for (const userId of role.holderIds) customOf.set(userId, role.name);
+    return (userId: string): ShareRowView["roleTag"] => {
+      const custom = customOf.get(userId);
+      if (custom) return { kind: "custom", name: custom };
+      const role = roleOf.get(userId);
+      return role ? { kind: "builtin", name: memberCopy.roles[role] } : null;
+    };
+  }, [members.data, customRoles.roles, memberCopy]);
 
   const spaceId =
     placements.data?.find((placement) => placement.id === boardId)?.spaceId ??
@@ -242,6 +279,16 @@ export function BoardShareDialog({
         : null,
     [copy, sharing.data],
   );
+  const taggedView = useMemo<BoardShareView | null>(
+    () =>
+      view && {
+        ...view,
+        rows: view.rows.map((row) =>
+          row.kind === "team" ? row : { ...row, roleTag: roleTagOf(row.id) },
+        ),
+      },
+    [view, roleTagOf],
+  );
   // The workspace's members the Board is not shared with yet.
   const candidates = useMemo<readonly ShareCandidate[]>(() => {
     const listed = new Set(sharing.data?.entries.map((entry) => entry.id));
@@ -376,7 +423,7 @@ export function BoardShareDialog({
     <BoardShareDialogSurface
       copy={copy}
       open={open}
-      view={view}
+      view={taggedView ?? view}
       onClose={onClose}
       onCopyLink={copyLink}
       log={log}

@@ -6,6 +6,15 @@ export { createUseUpdateProfile } from "./hooks/use-update-profile";
 export { createUseProfile } from "./query/hooks/use-profile";
 export { createUseCurrentAccount } from "./query/hooks/use-current-account";
 export { createUseAccountAdminOverview } from "./query/hooks/use-account-admin-overview";
+export { createUseAccountAudit } from "./query/hooks/use-account-audit";
+export {
+  createUseAccountRoles,
+  createUseRoleArchive,
+  createUseRoleUsage,
+  createUseRoleSave,
+  type RoleArchiveInput,
+  type RoleSaveInput,
+} from "./query/hooks/use-account-roles";
 export {
   createUsePreferences,
   isPreferencesConflict,
@@ -153,8 +162,28 @@ export {
 } from "./admin/account-admin.copy";
 export { useAccountAdminCopy } from "./admin/use-account-admin-copy";
 export {
+  AccountRolesSurface,
+  type AccountRolesState,
+  type AccountRolesSurfaceProps,
+  type PermissionWords,
+} from "./admin/account-roles-surface";
+export {
+  AccountRoleEditorSurface,
+  type AccountRoleEditorSurfaceProps,
+  type RoleEditorState,
+} from "./admin/account-role-editor-surface";
+export {
+  RoleUsagePanel,
+  type RoleUsagePanelProps,
+} from "./admin/account-role-usage-panel";
+export {
   AccountAdminSurface,
   type AccountAdminLinks,
   type AccountAdminState,
   type AccountAdminSurfaceProps,
 } from "./admin/account-admin-surface";
+export {
+  AccountAuditSurface,
+  type AccountAuditState,
+  type AccountAuditSurfaceProps,
+} from "./admin/account-audit-surface";

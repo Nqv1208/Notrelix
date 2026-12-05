@@ -4,6 +4,5 @@ public enum OAuthProvider
 {
     Google,
     GitHub,
-    Microsoft,
-    Apple
+    Microsoft
 }
