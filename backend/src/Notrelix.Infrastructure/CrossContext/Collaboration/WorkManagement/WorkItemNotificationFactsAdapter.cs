@@ -33,6 +33,6 @@ public sealed class WorkItemNotificationFactsAdapter : IWorkItemNotificationFact
             statusName = statusField.Options.FirstOrDefault(o => o.Id == optionId)?.Name;
         }
 
-        return new WorkItemNotificationFacts(item.BoardId, item.Name, isStatus, statusName);
+        return new WorkItemNotificationFacts(item.BoardId, item.Name, isStatus, statusName, item.IsArchived);
     }
 }

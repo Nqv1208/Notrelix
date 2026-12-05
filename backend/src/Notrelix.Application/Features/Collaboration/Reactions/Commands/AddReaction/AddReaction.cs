@@ -1,5 +1,6 @@
 using global::Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Abstractions;
+using Notrelix.Application.Features.Collaboration.Comments.Services;
 using Notrelix.Application.Features.Collaboration.RateLimits;
 
 namespace Notrelix.Application.Features.Collaboration.Reactions.Commands.AddReaction;
@@ -29,6 +30,7 @@ public class AddReactionCommandHandler : IRequestHandler<AddReactionCommand, Res
     private readonly IReactionWriteLock _reactionLock;
     private readonly IBoardRealtimeNotifier? _realtime;
     private readonly ICollaborationRateLimiter? _rateLimits;
+    private readonly ICollaborationTargetAvailability? _availability;
 
     public AddReactionCommandHandler(
         ICollaborationDbContext context,
@@ -36,8 +38,10 @@ public class AddReactionCommandHandler : IRequestHandler<AddReactionCommand, Res
         IDateTimeProvider dateTimeProvider,
         IReactionWriteLock reactionLock,
         IBoardRealtimeNotifier? realtime = null,
-        ICollaborationRateLimiter? rateLimits = null)
+        ICollaborationRateLimiter? rateLimits = null,
+        ICollaborationTargetAvailability? availability = null)
     {
+        _availability = availability;
         _realtime = realtime;
         _rateLimits = rateLimits;
         _context = context;
@@ -51,6 +55,7 @@ public class AddReactionCommandHandler : IRequestHandler<AddReactionCommand, Res
         // 60 reactions a minute for one person in one Workspace (UC-COL-H05).
         if (_rateLimits is not null)
             await _rateLimits.RequireAsync(CollaborationRateLimitPolicy.React, _requestContext.RequireWorkspaceId(), _requestContext.UserId, ct);
+        if (_availability is not null) await _availability.RequireAsync(request.Resource, true, ct);
         var response = await HandleCore(request, ct);
         if (_realtime is not null) await _realtime.NotifyAsync(request, response, ct);
         return response;
