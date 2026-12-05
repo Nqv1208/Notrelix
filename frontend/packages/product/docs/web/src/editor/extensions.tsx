@@ -40,7 +40,13 @@ import {
 } from "../components/doc-article-surface";
 import { newBlockId, nodeToDraft } from "./block-mapping";
 import { createCodeBlock } from "./code-block";
-import { DocMedia, FileBlock, ImageBlock, UploadPlaceholder } from "./media";
+import {
+  DocMedia,
+  FileBlock,
+  ImageBlock,
+  UploadPlaceholder,
+  VideoBlock,
+} from "./media";
 import type { DocMediaHost } from "./media-host";
 import { COLOR_CLASS, HIGHLIGHT_CLASS } from "./mark-classes";
 import { BlockMove } from "./block-move";
@@ -99,6 +105,7 @@ const BLOCK_NODES = [
   "table",
   "imageBlock",
   "fileBlock",
+  "videoBlock",
   "uploadPlaceholder",
   "unsupportedBlock",
 ];
@@ -765,16 +772,19 @@ export const TableOfContents = Node.create<{ context: ContextHolder }>({
   },
 });
 
-/** A block type the editor cannot edit yet is kept whole and shown as a note. */
+/**
+ * A block type this client does not know (UC-DCT-E09): its wire type, content
+ * and properties ride in the `rest` attribute untouched, and it shows as a
+ * read-only note. It cannot be selected, edited or retyped.
+ */
 export const UnsupportedBlock = Node.create<{ context: ContextHolder }>({
   name: "unsupportedBlock",
   group: "block",
   atom: true,
+  selectable: false,
+  draggable: false,
   addOptions() {
     return { context: undefined as unknown as ContextHolder };
-  },
-  addAttributes() {
-    return { raw: { default: "{}", rendered: false } };
   },
   parseHTML() {
     return [];
@@ -791,9 +801,10 @@ export const UnsupportedBlock = Node.create<{ context: ContextHolder }>({
       <NodeViewWrapper
         data-block={String(props.node.attrs.blockId)}
         contentEditable={false}
+        data-unsupported-block=""
         className="mb-3.5 rounded-[9px] border border-dashed border-line-strong px-3 py-2 text-compact text-meta-foreground"
       >
-        {context.current.copy.blocks.unsupported}
+        {context.current.copy.blocks.unsupportedType}
       </NodeViewWrapper>
     ));
   },
@@ -966,6 +977,7 @@ export function createDocExtensions({
     TableOfContents.configure({ context }),
     ImageBlock.configure({ context }),
     FileBlock.configure({ context }),
+    VideoBlock.configure({ context }),
     UploadPlaceholder.configure({ context }),
     DocMedia.configure({ context }),
     UnsupportedBlock.configure({ context }),

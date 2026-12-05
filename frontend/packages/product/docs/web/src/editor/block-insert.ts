@@ -81,7 +81,7 @@ export function insertBlockType(
       .run();
   }
   if (type === "table") return insertTableBlock(editor);
-  if (type === "image" || type === "file") {
+  if (type === "image" || type === "file" || type === "video") {
     void pickMedia(editor, type);
     return true;
   }

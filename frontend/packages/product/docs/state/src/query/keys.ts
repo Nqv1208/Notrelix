@@ -54,8 +54,6 @@ export const docsQueryKeys = {
     workspaceQueryKey(workspaceId, "documents", "templates"),
   search: (workspaceId: string, query: string) =>
     workspaceQueryKey(workspaceId, "documents", "search", query),
-  favorites: (workspaceId: string) =>
-    workspaceQueryKey(workspaceId, "documents", "favorites"),
   following: (workspaceId: string, pageId: string) =>
     workspaceQueryKey(workspaceId, "documents", "following", pageId),
 } as const;

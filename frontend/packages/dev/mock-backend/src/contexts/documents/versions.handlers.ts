@@ -48,6 +48,7 @@ const PRODUCER_TYPE: Record<string, string> = {
   code: "Code",
   image: "Image",
   file: "File",
+  video: "Video",
   board_reference: "Board",
   table: "Table",
   callout: "Callout",

@@ -4,6 +4,7 @@ export type { Mention, LinkedTask, LinkedBoard } from "./integration";
 export type {
   BlockType,
   BlockProperties,
+  UnsupportedWire,
   TableCell,
   TableData,
   Block,

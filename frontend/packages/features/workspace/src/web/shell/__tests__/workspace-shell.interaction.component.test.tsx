@@ -344,6 +344,35 @@ describe("WorkspaceSidebarSurface", () => {
     expect(row.closest("[aria-busy]")).not.toBeNull();
   });
 
+  it("FUI[workspace.sidebar:docs-tree] draws a loading row, then a failed row whose Retry reads the pages again", () => {
+    const base = sidebarDocsTreeFixture();
+    const { unmount } = renderSidebar(
+      {
+        location: { section: "doc", docId: "page-invoice" },
+        docsTree: { ...base, departments: [], status: "loading" },
+      },
+      sidebarMockupScenario(),
+    );
+    expect(
+      screen.getByRole("status", { name: "Đang tải trang…" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Tài liệu" })).toBeNull();
+    unmount();
+
+    const onRetry = vi.fn();
+    renderSidebar(
+      {
+        location: { section: "doc", docId: "page-invoice" },
+        docsTree: { ...base, departments: [], status: "error", onRetry },
+      },
+      sidebarMockupScenario(),
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Không tải được các trang.");
+    fireEvent.click(within(alert).getByRole("button", { name: "Thử lại" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it("FUI[workspace.sidebar:docs-add-child] hides the row action when the host gives none", () => {
     renderSidebar(
       {

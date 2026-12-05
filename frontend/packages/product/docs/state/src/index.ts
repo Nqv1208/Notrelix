@@ -73,7 +73,6 @@ export type {
 } from "./api/page.api";
 export { createBreadcrumbApi } from "./api/breadcrumb.api";
 export { createSearchApi } from "./api/search.api";
-export { createFavoriteApi } from "./api/favorite.api";
 export {
   createPageFollowingApi,
   type PageFollowing,

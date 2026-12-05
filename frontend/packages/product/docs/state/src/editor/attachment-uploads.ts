@@ -1,6 +1,7 @@
 import {
   canRetryUpload,
   isPageImage,
+  isPageVideo,
   refusePageFile,
   type AddUploadResult,
   type AttachmentUploadsView,
@@ -93,7 +94,11 @@ export class AttachmentUploads implements AttachmentUploadsView {
     const refusal = refusePageFile(file);
     if (refusal) return { ok: false, refusal };
     const id = this.options.newId?.() ?? globalThis.crypto.randomUUID();
-    const kind = isPageImage(file) ? "image" : "file";
+    const kind = isPageImage(file)
+      ? "image"
+      : isPageVideo(file)
+        ? "video"
+        : "file";
     const previewUrl =
       kind === "image"
         ? (this.options.createPreviewUrl ?? browserPreview)(file)

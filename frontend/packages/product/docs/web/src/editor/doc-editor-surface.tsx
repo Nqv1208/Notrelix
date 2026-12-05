@@ -50,7 +50,12 @@ export function DocEditorSurface({
       <MarkChips editor={editor} copy={copy} targets={markTargets} />
       {editor.isEditable ? (
         <>
-          <BlockHandle editor={editor} copy={copy} surface={surface} />
+          <BlockHandle
+            editor={editor}
+            copy={copy}
+            surface={surface}
+            onDeleted={callbacks?.onBlockDeleted}
+          />
           <EditorBubbleMenu
             editor={editor}
             copy={copy}

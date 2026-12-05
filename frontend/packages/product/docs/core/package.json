@@ -7,7 +7,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./query/keys": "./src/query/keys.ts"
+    "./query/keys": "./src/query/keys.ts",
+    "./export-zip": "./src/transfer/export-zip.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -15,7 +16,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
   },
-  "dependencies": {},
+  "dependencies": {
+    "jszip": "3.10.2"
+  },
   "peerDependencies": {},
   "devDependencies": {
     "typescript": "^5.0.0",

@@ -230,7 +230,10 @@ export function DocFileMenuSurface({
   );
 }
 
-/** The Download submenu: HTML, PDF (the browser's print) and Markdown. */
+/**
+ * The Download submenu: this page as HTML, PDF (the browser's print) or Markdown; then the ZIP of the page with its
+ * subpages and, for a Workspace Admin only, of the whole workspace.
+ */
 function DownloadMenu({
   copy,
   callbacks,
@@ -256,6 +259,12 @@ function DownloadMenu({
       onKeyDown={keys}
       className={cn(PANEL, "top-[150px] left-[282px] w-[250px]")}
     >
+      <div
+        role="presentation"
+        className="mx-2.5 my-1 text-micro font-semibold text-meta-foreground"
+      >
+        {f.downloadThisPage}
+      </div>
       <Item
         label={f.html}
         onClick={() => callbacks?.onDownload?.("html")}
@@ -274,6 +283,29 @@ function DownloadMenu({
         unavailable={f.unavailable}
         leading={<FileType label="MD" className="bg-doc-file-text" />}
       />
+      <Separator />
+      <Item
+        label={f.downloadSubtree}
+        onClick={
+          callbacks?.onExportZip
+            ? () => callbacks.onExportZip?.("subtree")
+            : undefined
+        }
+        unavailable={callbacks?.offline ? f.offline : f.unavailable}
+        leading={<FileType label="ZIP" className="bg-doc-file-text" />}
+      />
+      {callbacks?.canExportWorkspace ? (
+        <Item
+          label={f.downloadWorkspace}
+          onClick={
+            callbacks.onExportZip
+              ? () => callbacks.onExportZip?.("workspace")
+              : undefined
+          }
+          unavailable={callbacks.offline ? f.offline : f.unavailable}
+          leading={<FileType label="ZIP" className="bg-doc-file-text" />}
+        />
+      ) : null}
     </div>
   );
 }

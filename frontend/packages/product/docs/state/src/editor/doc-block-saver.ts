@@ -355,8 +355,17 @@ export class DocBlockSaver {
           this.again = true;
           continue;
         }
-        this.setStatus("error");
         const status = (error as { status?: unknown } | null)?.status;
+        // A lone delete of a block already gone (404): the other side deleted
+        // it first, so drop it from the snapshot and carry on, no lost access.
+        // A batch is all-or-nothing, so a 404 among several ops keeps the old path.
+        if (status === 404 && ops.length === 1 && ops[0]?.op === "delete") {
+          this.snapshot = applyBlockWrites(this.snapshot, ops, new Map());
+          this.options.onRebased?.(this.latest ?? this.snapshot);
+          this.again = true;
+          continue;
+        }
+        this.setStatus("error");
         if (status === 403 || status === 404) this.lose();
         return;
       }

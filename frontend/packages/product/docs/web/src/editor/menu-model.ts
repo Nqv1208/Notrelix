@@ -246,7 +246,9 @@ export function buildMenus(ctx: MenuContext): Record<MenuKey, MenuEntry[]> {
       () => editor.chain().focus().selectAll().run(),
       { shortcut: "selectAll" },
     ),
-    edit("deleteBlock", m.edit.deleteBlock, () => deleteCurrentBlock(editor)),
+    edit("deleteBlock", m.edit.deleteBlock, () =>
+      deleteCurrentBlock(editor, callbacks?.onBlockDeleted),
+    ),
     SEP,
     item("find", m.edit.find, () => editor.commands.openFind(false), {
       shortcut: "find",
@@ -307,6 +309,7 @@ export function buildMenus(ctx: MenuContext): Record<MenuKey, MenuEntry[]> {
       ? [
           blockItem("image", m.insert.image),
           blockItem("file", m.insert.file),
+          blockItem("video", m.insert.video),
           SEP,
         ]
       : []),

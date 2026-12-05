@@ -109,6 +109,18 @@ export function isPageImage(file: {
   );
 }
 
+/** Video types the server stores as video and the browser plays. */
+const VIDEO_TYPES: ReadonlySet<string> = new Set(["video/mp4", "video/webm"]);
+
+/** Whether a file becomes a video block (by its type, else its extension). */
+export function isPageVideo(file: {
+  readonly name: string;
+  readonly type: string;
+}): boolean {
+  if (file.type) return VIDEO_TYPES.has(file.type.toLowerCase());
+  return ["mp4", "webm"].includes(fileExtension(file.name));
+}
+
 /** An image width kept inside the contract's range. */
 export function clampImageWidth(width: number): number {
   return Math.min(

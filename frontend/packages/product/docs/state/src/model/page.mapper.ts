@@ -16,7 +16,6 @@ export function mapPage(dto: PageDtoApi): Page {
     deadline: dto.deadline ?? null,
     status: dto.isArchived ? "archived" : "active",
     isPublished: Boolean(dto.publishedAt),
-    isFavorited: false,
     isShared: false,
     tags: [],
     authorId: "",

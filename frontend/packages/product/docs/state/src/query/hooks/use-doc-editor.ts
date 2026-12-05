@@ -18,6 +18,10 @@ import { docsQueryKeys } from "../keys";
 
 export type DocSaveState = "saved" | "saving" | "error";
 
+/** How an icon write ended, for the picker to word: `gone` = the page is in the trash or no longer there. */
+export type PageIconOutcome =
+  "saved" | "conflict" | "invalid" | "forbidden" | "gone" | "failed";
+
 /** The producer refused a rename because the page changed meanwhile (412). */
 class PageVersionConflict extends Error {
   constructor(readonly current: PageDetail) {
@@ -155,6 +159,63 @@ export function createUseDocEditor(
       },
     });
 
+    // The icon quotes the page version too; a 412 shows the stored page (its icon) and says so.
+    const setIcon = useMutation({
+      mutationFn: async (icon: string) => {
+        const cached = queryClient.getQueryData<PageDetail>(
+          docsQueryKeys.detail(workspaceId, pageId),
+        );
+        try {
+          return await pageApi.update(pageId, {
+            icon,
+            expectedVersion:
+              cached?.version ?? (await pageApi.getDetail(pageId)).version,
+          });
+        } catch (error) {
+          if ((error as { status?: unknown }).status !== 412) throw error;
+          const current = await pageApi.getDetail(pageId);
+          queryClient.setQueryData(
+            docsQueryKeys.detail(workspaceId, pageId),
+            current,
+          );
+          // The same icon already went through (a retry after success).
+          if ((current.icon ?? "") === icon) return current;
+          throw new PageVersionConflict(current);
+        }
+      },
+      onSuccess: (updated) => {
+        queryClient.setQueryData(
+          docsQueryKeys.detail(workspaceId, pageId),
+          updated,
+        );
+        refreshPage();
+        // The tree and the breadcrumbs of the pages below carry the icon too.
+        void queryClient.invalidateQueries({
+          queryKey: docsQueryKeys.all(workspaceId),
+          predicate: (query) =>
+            query.queryKey.includes("breadcrumb") ||
+            query.queryKey.includes("tree"),
+        });
+      },
+    });
+    const updateIcon = useCallback(
+      async (icon: string | null): Promise<PageIconOutcome> => {
+        try {
+          await setIcon.mutateAsync(icon ?? "");
+          return "saved";
+        } catch (error) {
+          if (error instanceof PageVersionConflict) return "conflict";
+          const status = (error as { status?: unknown }).status;
+          if (status === 400) return "invalid";
+          if (status === 403) return "forbidden";
+          return status === 404 || status === 409 || status === 410
+            ? "gone"
+            : "failed";
+        }
+      },
+      [setIcon],
+    );
+
     // The producer retypes a block in place: it keeps its id, position and
     // parent, and converts the content the way `convertBlockProperties` does.
     const convert = useMutation({
@@ -274,6 +335,8 @@ export function createUseDocEditor(
       convertBlock,
       deleteBlock,
       updateTitle,
+      updateIcon,
+      iconPending: setIcon.isPending,
       titleConflict,
       clearTitleConflict,
       retry,

@@ -309,25 +309,35 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   });
   const docsTree = useMemo<SidebarDocsTree | null>(
     () =>
-      docsTreeModel
+      activeDocId && !pages.data && (pages.isLoading || pages.isError)
         ? {
-            departments: docsTreeModel.departments,
+            departments: [],
             activeDocId,
             expandedIds: docsExpanded,
-            onExpandedChange: (id, expanded) =>
-              setDocsExpanded((current) => {
-                const next = new Set(current);
-                if (expanded) next.add(id);
-                else next.delete(id);
-                return next;
-              }),
-            onAddChild: addChild.onAddChild,
-            addingChildOf: addChild.addingChildOf,
-            isPending: addChild.isPending,
+            onExpandedChange: () => undefined,
+            status: pages.isError ? "error" : "loading",
+            onRetry: () => void pages.refetch(),
           }
-        : null,
+        : docsTreeModel
+          ? {
+              departments: docsTreeModel.departments,
+              activeDocId,
+              expandedIds: docsExpanded,
+              onExpandedChange: (id, expanded) =>
+                setDocsExpanded((current) => {
+                  const next = new Set(current);
+                  if (expanded) next.add(id);
+                  else next.delete(id);
+                  return next;
+                }),
+              onAddChild: addChild.onAddChild,
+              addingChildOf: addChild.addingChildOf,
+              isPending: addChild.isPending,
+            }
+          : null,
     [
       activeDocId,
+      pages,
       addChild.addingChildOf,
       addChild.isPending,
       addChild.onAddChild,

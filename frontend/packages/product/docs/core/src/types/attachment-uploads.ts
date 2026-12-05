@@ -28,8 +28,8 @@ export interface PendingUpload {
   readonly id: string;
   readonly fileName: string;
   readonly size: number;
-  /** An image becomes an image block, any other file a file block. */
-  readonly kind: "image" | "file";
+  /** An image becomes an image block, a video a video block, any other file a file block. */
+  readonly kind: "image" | "file" | "video";
   readonly status: "uploading" | "failed";
   /** 0 to 100 while uploading; null when the transfer reports none. */
   readonly progress: number | null;
