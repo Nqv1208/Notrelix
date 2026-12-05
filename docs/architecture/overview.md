@@ -871,8 +871,8 @@ Default development Compose ports currently include:
 | **Backend API** | `http://localhost:8000` |
 | **PostgreSQL** | `localhost:5432` |
 | **Redis** | `localhost:6379` |
-| **RabbitMQ** | `localhost:5672` when messaging profile is enabled |
-| **RabbitMQ management** | `http://localhost:15672` when enabled |
+| **RabbitMQ** | `localhost:5672` (part of the default dev stack) |
+| **RabbitMQ management** | `http://localhost:15672` |
 | **pgAdmin** | `http://localhost:5050` when tools profile is enabled |
 
 Environment variables may override these defaults.
@@ -881,15 +881,15 @@ The Nginx gateway is the preferred integrated entry point when running the compl
 
 ---
 
-## Optional development services
+## Development services
 
-RabbitMQ:
+RabbitMQ starts with the default dev stack because the dev backend uses the RabbitMQ transport. To start only the broker:
 
 ```bash
 make messaging-up
 ```
 
-Stop RabbitMQ:
+Stop only the broker:
 
 ```bash
 make messaging-down

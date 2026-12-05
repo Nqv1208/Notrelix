@@ -808,7 +808,7 @@ Examples:
 Email.Enabled = false
 OAuth provider disabled
 N8n disabled
-optional messaging profile not started locally
+RabbitMQ transport; broker started with the default dev stack
 ```
 
 When disabled, the owning use case must have an explicit supported degradation/path.

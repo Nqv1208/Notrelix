@@ -38,7 +38,7 @@ make dev-down                # stop
 | Marketing site         | http://localhost:3000 |
 | Backend API            | http://localhost:8000 |
 
-Optional: `make messaging-up` for RabbitMQ, `make dev-tools` for pgAdmin. `make help` lists the rest.
+RabbitMQ starts with the dev stack (realtime needs it). Optional: `make dev-tools` for pgAdmin. `make help` lists the rest.
 
 ## Tech stack
 
