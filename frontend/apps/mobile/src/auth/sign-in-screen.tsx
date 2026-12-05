@@ -26,25 +26,28 @@ import {
   fontFamilyFor,
   useTheme,
 } from "@notrelix/ui-mobile";
-import { SIGN_IN_COPY as copy } from "./sign-in-copy";
+import {
+  SIGN_IN_COPY as copy,
+  failureText,
+  redirectingText,
+} from "./sign-in-copy";
 import {
   useSignInFlow,
   type SignInState,
   type SignInStep,
 } from "./sign-in-flow";
 import type { SignInGateway, Workspace } from "./sign-in-gateway";
-import { AppleMark, GoogleMark, MicrosoftMark } from "./provider-marks";
+import { GitHubMark, GoogleMark, MicrosoftMark } from "./provider-marks";
 import { useKeyboardVisible } from "./use-keyboard-visible";
 import { WorkspaceList } from "./workspace-list";
 
-export type WebFlow =
-  "apple" | "google" | "microsoft" | "sso" | "sign-up" | "terms" | "privacy";
+export type WebFlow = "sign-up" | "terms" | "privacy";
 
 export interface SignInScreenProps {
   readonly gateway: SignInGateway;
   /** The person is in: the workspace they chose, or the only one (null when they belong to none). */
   readonly onDone: (workspace: Workspace | null) => void;
-  /** Flows that open on the web in an in-app browser. */
+  /** Pages that open on the web in an in-app browser. */
   readonly onOpenWeb: (flow: WebFlow) => void;
   /** The last session ended on the server: say so above the form. */
   readonly expired?: boolean;
@@ -92,7 +95,12 @@ export function SignInScreen({
   const flow = useSignInFlow(gateway, initialState);
   const { state } = flow;
   const [showPassword, setShowPassword] = useState(false);
-  const error = state.error ? copy.errors[state.error] : undefined;
+  const failure = state.error ? failureText(state.error) : undefined;
+  // A provider sign-in that ended is not about the email field: it is a strip above the form.
+  const providerFailure = state.error?.startsWith("provider:")
+    ? failure
+    : undefined;
+  const error = providerFailure ? undefined : failure;
   const step = state.step;
 
   const bold = fontFamilyFor("sans", "700");
@@ -148,7 +156,12 @@ export function SignInScreen({
             paddingHorizontal: m.side,
           }}
         >
-          {expired && step === "email" ? (
+          {providerFailure && step === "email" ? (
+            <View style={{ marginBottom: theme.spacing[4] }}>
+              <Banner tone="danger" message={providerFailure} />
+            </View>
+          ) : null}
+          {expired && step === "email" && !providerFailure ? (
             <View style={{ marginBottom: theme.spacing[4] }}>
               <Banner tone="warning" message={copy.sessionExpired} />
             </View>
@@ -400,7 +413,8 @@ export function SignInScreen({
                     step === "password" ? copy.signingIn : undefined
                   }
                   size="lg"
-                  loading={state.loading}
+                  loading={state.loading && !state.provider}
+                  disabled={state.loading}
                   onPress={() => flow.submit()}
                 />
               </View>
@@ -445,10 +459,10 @@ export function SignInScreen({
                   [
                     [
                       {
-                        flow: "apple",
-                        title: copy.apple,
-                        variant: "inverse",
-                        leading: <AppleMark />,
+                        flow: "github",
+                        title: copy.github,
+                        variant: "secondary",
+                        leading: <GitHubMark />,
                       },
                       {
                         flow: "google",
@@ -483,13 +497,27 @@ export function SignInScreen({
                           {...("icon" in item
                             ? { icon: item.icon }
                             : { leading: item.leading })}
-                          onPress={() => onOpenWeb(item.flow)}
+                          loading={state.provider === item.flow}
+                          disabled={
+                            state.loading && state.provider !== item.flow
+                          }
+                          onPress={() => flow.signInWithProvider(item.flow)}
                         />
                       </View>
                     ))}
                   </View>
                 ))}
               </View>
+              {state.provider ? (
+                <Text
+                  variant="metadata"
+                  tone="muted"
+                  accessibilityLiveRegion="polite"
+                  style={{ marginTop: 12, fontSize: 14, textAlign: "center" }}
+                >
+                  {redirectingText(copy[state.provider])}
+                </Text>
+              ) : null}
             </Animated.View>
           ) : null}
 

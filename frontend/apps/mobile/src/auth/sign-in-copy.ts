@@ -1,4 +1,5 @@
-import type { SignInFailure } from "./sign-in-gateway";
+import { authCopy, fillAuthCopy } from "@notrelix/features-auth/copy";
+import type { ProviderFailure, SignInFailure } from "./sign-in-gateway";
 import type { SignInStep } from "./sign-in-flow";
 
 /** Vietnamese copy of the sign-in flow (Login-Pro and the Auth-* boards). */
@@ -52,7 +53,7 @@ export const SIGN_IN_COPY = {
   backToSignIn: "Quay lại đăng nhập",
   anotherAccount: "Đăng nhập bằng tài khoản khác",
   or: "hoặc",
-  apple: "Apple",
+  github: "GitHub",
   google: "Google",
   microsoft: "Microsoft",
   sso: "SSO công ty",
@@ -75,5 +76,18 @@ export const SIGN_IN_COPY = {
     challenge_expired: "Phiên xác minh đã hết hạn. Nhập lại mật khẩu.",
     network: "Không kết nối được. Kiểm tra mạng rồi thử lại.",
     server: "Có lỗi ở máy chủ. Thử lại sau ít phút.",
-  } satisfies Record<SignInFailure, string>,
+  } satisfies Record<Exclude<SignInFailure, ProviderFailure>, string>,
 } as const;
+
+const webCopy = authCopy("vi").email;
+
+/** The sentence for a failure: the sign-in copy above, or the web catalog's for a provider or company sign-in. */
+export function failureText(failure: SignInFailure): string {
+  return failure.startsWith("provider:")
+    ? webCopy[failure.slice("provider:".length) as keyof typeof webCopy]
+    : SIGN_IN_COPY.errors[failure as Exclude<SignInFailure, ProviderFailure>];
+}
+
+/** "Đang chuyển đến GitHub…" while the browser opens. */
+export const redirectingText = (provider: string) =>
+  fillAuthCopy(webCopy.redirecting, { provider });

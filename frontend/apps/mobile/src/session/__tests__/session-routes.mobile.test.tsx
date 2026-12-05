@@ -59,22 +59,16 @@ describe("bootstrap route", () => {
 });
 
 describe("web flows", () => {
-  const origins = {
-    apiUrl: "https://api.notrelix.test/api/v1/",
-    appUrl: "https://app.notrelix.test/",
-  };
-  it("opens the provider redirect on the API and the rest on the web app", () => {
-    expect(webFlowUrl("google", origins)).toBe(
-      "https://api.notrelix.test/api/v1/auth/oauth/google/start",
-    );
-    expect(webFlowUrl("apple", origins)).toBe(
-      "https://api.notrelix.test/api/v1/auth/oauth/apple/start",
-    );
+  const origins = { appUrl: "https://app.notrelix.test/" };
+  it("opens the flows without a native screen on the web app", () => {
     expect(webFlowUrl("sign-up", origins)).toBe(
       "https://app.notrelix.test/sign-up",
     );
-    expect(webFlowUrl("sso", origins)).toBe(
-      "https://app.notrelix.test/sign-in",
+    expect(webFlowUrl("terms", origins)).toBe(
+      "https://app.notrelix.test/terms",
+    );
+    expect(webFlowUrl("privacy", origins)).toBe(
+      "https://app.notrelix.test/privacy",
     );
   });
 });

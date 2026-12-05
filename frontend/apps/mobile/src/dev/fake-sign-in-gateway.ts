@@ -1,5 +1,6 @@
 import {
   SignInError,
+  type SignInFailure,
   type SignInGateway,
   type Workspace,
 } from "../auth/sign-in-gateway";
@@ -25,6 +26,8 @@ export function createFakeGateway(
     delayMs?: number;
     workspaces?: readonly Workspace[];
     code?: boolean;
+    /** What a provider sign-in ends with: a session (default), the second step, a failure, or the closed browser. */
+    provider?: "ok" | "code" | "closed" | SignInFailure;
   } = {},
 ): FakeSignInGateway {
   const delay = options.delayMs ?? 0;
@@ -48,6 +51,15 @@ export function createFakeGateway(
       await wait(delay);
       if (code === "000000") throw new SignInError("invalid_code");
       return { workspaces };
+    },
+    async signInWithProvider(provider, email) {
+      calls.push(`provider:${provider}:${email}`);
+      await wait(delay);
+      const outcome = options.provider ?? "ok";
+      if (outcome === "closed") return null;
+      if (outcome === "code") return { requiresCode: true, workspaces: [] };
+      if (outcome !== "ok") throw new SignInError(outcome);
+      return { requiresCode: false, workspaces };
     },
     async forgotPassword(email) {
       calls.push(`forgot:${email}`);

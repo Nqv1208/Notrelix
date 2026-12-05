@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./core": "./src/core/index.ts",
     "./core/query/keys": "./src/core/query/keys.ts",
+    "./copy": "./src/web/copy/index.ts",
     "./web": "./src/web/index.ts"
   },
   "scripts": {
