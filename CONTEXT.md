@@ -1055,7 +1055,7 @@ The development stack currently defines:
 ```text
 PostgreSQL 16
 Redis 7
-RabbitMQ 4.3              optional messaging profile
+RabbitMQ 4.3              part of the default dev stack
 .NET SDK 9 backend
 Node 22 marketing host
 Node 22 web host
@@ -1118,7 +1118,7 @@ The root Makefile currently provides command groups for:
 - development stack;
 - logs;
 - tools profile;
-- messaging profile;
+- RabbitMQ start/stop (`messaging-up`, `messaging-down`);
 - database restore/migrate/seed/RLS;
 - backend build/test/shell;
 - staging;
