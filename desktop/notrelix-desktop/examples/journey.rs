@@ -127,6 +127,208 @@ fn native_cancel(api: &Api, runtime: &Runtime) {
     println!("a second time: {:?}", handoff.accept(&location));
 }
 
+/// Moves a card and edits an item on the desktop, reads both back through a second client (the web's API), changes the
+/// same item from that second client, and watches the desktop pick it up. One process, the real backend.
+fn board_journey(
+    cx: &mut HeadlessAppContext,
+    handle: gpui_kit::AnyWindowHandle,
+    root: &Entity<AppRoot>,
+    runtime: &Arc<Runtime>,
+    api: &Api,
+    shot: Option<&str>,
+) {
+    use notrelix_desktop::{board::Step as Dir, item_popup::Op, route::Route};
+    use nx_api::{board::Edit, keys};
+    pump(cx, |cx| {
+        root.read_with(cx, |r, _| matches!(r.account, Some(Account::Ready(_))))
+    });
+    let shell = root.read_with(cx, |r, _| r.shell.clone()).expect("shell");
+    pump(cx, |cx| {
+        shell
+            .read_with(cx, |s, cx| s.home().and_then(|h| h.read(cx).digest(cx)))
+            .is_some()
+    });
+    let workspace = shell
+        .read_with(cx, |s, _| s.workspace())
+        .expect("workspace");
+    let h = runtime.handle().clone();
+    let (email, password) = (
+        std::env::var("NX_EMAIL").unwrap_or_else(|_| "demo@notrelix.com".into()),
+        std::env::var("NX_PASSWORD").unwrap_or_else(|_| "Notrelix@123".into()),
+    );
+    // The second client: its own session, the same API the web app calls.
+    let other = Api::new(
+        &config::api_url(),
+        h.clone(),
+        Arc::new(Vault::new(Box::new(MemoryStore::default()))),
+        Arc::new(nx_api::vault::AlwaysLaunched),
+    )
+    .expect("api");
+    h.block_on(other.login(&email, &password))
+        .expect("second client signs in");
+
+    // A board with a card in a lane that has a lane after it.
+    let boards = h.block_on(api.boards(workspace)).expect("boards");
+    let mut chosen = None;
+    for b in &boards {
+        let full = h.block_on(api.board(b.id)).expect("board");
+        let lanes = full.lanes();
+        for (i, lane) in lanes.iter().enumerate() {
+            if let (Some(card), true) = (
+                lane.cards.first(),
+                lanes[i + 1..].iter().any(|l| l.status.is_some()),
+            ) {
+                chosen = Some((b.id, b.title.clone(), card.id, card.title.clone()));
+                break;
+            }
+        }
+        if chosen.is_some() {
+            break;
+        }
+    }
+    let (board, board_title, card, card_title) = chosen.expect("a board with a movable card");
+    println!("board {board_title} ({board}), card {card_title} ({card})");
+    let status_of = |id: Uuid| h.block_on(other.item(id)).expect("item").status;
+    let before = status_of(card);
+
+    shell.update(cx, |s, cx| s.go(Route::Board(board), cx));
+    let lane_of = |cx: &mut HeadlessAppContext| {
+        shell.read_with(cx, |s, cx| {
+            s.board().and_then(|b| {
+                b.read(cx)
+                    .data(cx)
+                    .and_then(|d| d.card(card).map(|c| (c.status, c.pending, c.title.clone())))
+            })
+        })
+    };
+    pump(cx, |cx| lane_of(cx).is_some());
+    cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+        .expect("frame");
+    if let Some(path) = shot {
+        cx.capture_screenshot(handle)
+            .expect("shot")
+            .save(path.replace(".png", "-board.png"))
+            .expect("write");
+    }
+
+    // 1. Move the card to the next lane on the desktop.
+    let from = lane_of(cx).and_then(|c| c.0);
+    shell.update(cx, |s, cx| {
+        if let Some(b) = s.board().cloned() {
+            b.update(cx, |b, cx| b.step_card(card, Dir::Right, cx));
+        }
+    });
+    println!(
+        "desktop: moved {card_title} one lane right (optimistic: status now {:?})",
+        lane_of(cx).and_then(|c| c.0)
+    );
+    pump(cx, |cx| lane_of(cx).is_some_and(|c| !c.1 && c.0 != from));
+    let after = status_of(card);
+    println!(
+        "web API reads the card status: before={before:?} after={after:?} moved={}",
+        before != after
+    );
+
+    // 2. Edit the item in the popup: title, due date, a comment.
+    shell.update(cx, |s, cx| s.go(Route::Item { board, item: card }, cx));
+    cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+        .expect("frame");
+    pump(cx, |cx| {
+        shell.read_with(cx, |s, cx| {
+            s.popup().is_some_and(|p| !p.read(cx).saving(cx))
+        })
+    });
+    let popup = shell
+        .read_with(cx, |s, _| s.popup().cloned())
+        .expect("popup");
+    let new_title = format!("{card_title} (desktop)");
+    let due = chrono::Utc::now() + chrono::Duration::days(3);
+    pump(cx, |cx| popup.read_with(cx, |p, cx| !p.saving(cx)));
+    popup.update(cx, |p, cx| p.write(Op::Title(new_title.clone()), cx));
+    pump(cx, |cx| popup.read_with(cx, |p, cx| !p.saving(cx)));
+    popup.update(cx, |p, cx| p.write(Op::Due(Some(due)), cx));
+    pump(cx, |cx| popup.read_with(cx, |p, cx| !p.saving(cx)));
+    cx.update_window(handle, |_, window, cx| {
+        popup.update(cx, |p, cx| {
+            p.fill_comment("Cập nhật từ ứng dụng desktop", window, cx);
+            p.send_comment(window, cx);
+        })
+    })
+    .expect("window");
+    pump(cx, |cx| popup.read_with(cx, |p, cx| !p.saving(cx)));
+    // The comment's answer carries no version, so the popup is idle before it lands: wait for it to show on the API.
+    let mut comments = Vec::new();
+    for _ in 0..100 {
+        cx.run_until_parked();
+        comments = h.block_on(other.comments(card)).expect("comments");
+        if comments
+            .iter()
+            .any(|c| c.text == "Cập nhật từ ứng dụng desktop")
+        {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let item = h.block_on(other.item(card)).expect("item");
+    println!(
+        "web API reads the item: title={:?} due={:?} comments={:?}",
+        item.title,
+        item.due,
+        comments.iter().map(|c| c.text.as_str()).collect::<Vec<_>>()
+    );
+    println!(
+        "desktop edit persisted: title={} due={} comment={}",
+        item.title == new_title,
+        item.due.is_some(),
+        comments
+            .iter()
+            .any(|c| c.text == "Cập nhật từ ứng dụng desktop")
+    );
+    cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+        .expect("frame");
+    if let Some(path) = shot {
+        cx.capture_screenshot(handle)
+            .expect("shot")
+            .save(path.replace(".png", "-popup.png"))
+            .expect("write");
+    }
+
+    // 3. Change the item from the other client; the desktop picks it up when its caches are refreshed (what a refocus
+    //    or a realtime event does).
+    let web_title = format!("{card_title} (web)");
+    let version = item.version;
+    let new_version = h
+        .block_on(other.edit_item(
+            card,
+            version,
+            Edit {
+                title: Some(web_title.clone()),
+                description: None,
+            },
+        ))
+        .expect("web edit");
+    let back = before.unwrap_or_default();
+    if before.is_some() {
+        h.block_on(other.set_status(card, new_version, back))
+            .expect("web status");
+    }
+    println!("web API: renamed to {web_title:?} and put the status back to {before:?}");
+    cx.update(|cx| {
+        QueryCache::invalidate(cx, &keys::board_full(workspace, board));
+        QueryCache::invalidate(cx, &keys::item(workspace, card));
+    });
+    pump(cx, |cx| {
+        lane_of(cx).is_some_and(|c| c.2 == web_title && c.0 == before)
+    });
+    let seen = popup.read_with(cx, |p, cx| p.item_title(cx));
+    println!(
+        "desktop after refetch: card title={:?} status={:?}; popup title={:?}",
+        lane_of(cx).map(|c| c.2),
+        lane_of(cx).and_then(|c| c.0),
+        seen
+    );
+}
+
 fn main() {
     let step = std::env::args().nth(1).unwrap_or_default();
     let shot = std::env::args().nth(2);
@@ -161,7 +363,7 @@ fn main() {
     // The shell steps open the shell-sized window, nothing is read from or written to the app's own state file.
     let shell_step = matches!(
         step.as_str(),
-        "main" | "switch" | "approve" | "palette" | "quick-add"
+        "main" | "switch" | "approve" | "palette" | "quick-add" | "board"
     );
     // Every address the app hands to the browser: the journey records it instead of opening one.
     let opened: Rc<RefCell<Vec<String>>> = Rc::default();
@@ -171,6 +373,17 @@ fn main() {
     } else {
         (960., 640.)
     };
+    if step == "board" {
+        // This step is about the board, not about signing in: sign in directly, then open the app on that session.
+        let (email, password) = (
+            std::env::var("NX_EMAIL").unwrap_or_else(|_| "demo@notrelix.com".into()),
+            std::env::var("NX_PASSWORD").unwrap_or_else(|_| "Notrelix@123".into()),
+        );
+        runtime
+            .handle()
+            .block_on(api.login(&email, &password))
+            .expect("sign in");
+    }
     let session_api = api.clone();
     let api_for_check = api.clone();
     let (handle, root) = cx
@@ -381,6 +594,14 @@ fn main() {
                 _ => {}
             }
         }
+        "board" => board_journey(
+            &mut cx,
+            handle,
+            &root,
+            &runtime,
+            &session_api,
+            shot.as_deref(),
+        ),
         "palette" | "quick-add" => {
             pump(&mut cx, account_ready);
             let shell = root.read_with(&cx, |r, _| r.shell.clone()).expect("shell");

@@ -14,10 +14,11 @@ use gpui_kit::{
 };
 use notrelix_desktop::{
     catalog,
-    fixtures::{Scripted, main_board},
+    fixtures::{Scripted, kanban_board, main_board},
     gallery::Gallery,
     preferences::{Pane, Prefs},
     quick_add::{self, Choice, Due, QuickAdd},
+    route::Route,
     search::{Filter, Glyph, Row, Target},
     shell::Shell,
     shortcuts::Slot,
@@ -79,6 +80,8 @@ fn main() {
                 cx.new(|cx| Shell::new(shell_api, scope, main_board::deps(None), cx))
             },
         );
+        board_shots(&mut cx, &out, name, &api);
+        board_state_shots(&mut cx, &out, name, &api);
         palette_shots(&mut cx, &out, name, &api);
         quick_add_shots(&mut cx, &out, name, &api);
         prefs_shots(&mut cx, &out, name);
@@ -95,6 +98,157 @@ fn main() {
                 },
             );
         }
+    }
+}
+
+/// Board-Kanban, and Item-Popup over it, with the boards' data.
+fn board_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, name: &str, api: &Api) {
+    for (file, popup) in [("board-kanban", false), ("item-popup", true)] {
+        let api = api.clone();
+        capture(
+            cx,
+            &out.join(format!("{file}-{name}.png")),
+            (1440., 900.),
+            move |_, cx| {
+                let ids = main_board::ids();
+                kanban_board::seed(cx, &ids);
+                let scope = main_board::scope(&ids);
+                let shell = cx.new(|cx| Shell::new(api, scope, kanban_board::deps(), cx));
+                shell.update(cx, |shell, cx| {
+                    let route = if popup {
+                        Route::Item {
+                            board: ids.erp,
+                            item: kanban_board::ITEM,
+                        }
+                    } else {
+                        Route::Board(ids.erp)
+                    };
+                    shell.go(route, cx);
+                });
+                shell
+            },
+        );
+    }
+}
+
+/// The states of the board and the popup beyond the data: empty, unreadable, a move on its way, a refused move, a
+/// conflict.
+fn board_state_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, name: &str, api: &Api) {
+    use notrelix_desktop::{board::Notice as BoardNotice, item_popup::Notice as PopupNotice};
+    type Prepare = fn(&mut App, &main_board::Ids);
+    let states: [(&str, bool, Prepare, Option<&str>); 5] = [
+        (
+            "board-empty",
+            false,
+            |cx, ids| {
+                main_board::seed(cx, ids);
+                let mut board = kanban_board::board(ids);
+                board.groups[0].cards.clear();
+                board.total = 0;
+                QueryCache::seed(cx, keys::board_full(ids.active, ids.erp), board);
+            },
+            None,
+        ),
+        (
+            "board-error",
+            false,
+            // The cache outlives a shot: forget the board an earlier one seeded, so this one is read from the dead address.
+            |cx, ids| {
+                QueryCache::clear(cx);
+                main_board::seed(cx, ids)
+            },
+            Some("board-fetch"),
+        ),
+        (
+            "board-moving",
+            false,
+            |cx, ids| {
+                kanban_board::seed(cx, ids);
+                QueryCache::update::<nx_api::board::Board>(
+                    cx,
+                    &keys::board_full(ids.active, ids.erp),
+                    |b| {
+                        if let Some(plan) = b.plan_move(
+                            Uuid::from_u128(0xb000 + 150),
+                            Some(kanban_board::STATUS_DOING),
+                            1,
+                        ) {
+                            b.apply(&plan);
+                        }
+                    },
+                );
+            },
+            Some("board"),
+        ),
+        (
+            "board-refused",
+            false,
+            |cx, ids| kanban_board::seed(cx, ids),
+            Some("board-notice"),
+        ),
+        (
+            "item-popup-conflict",
+            true,
+            |cx, ids| kanban_board::seed(cx, ids),
+            Some("popup-notice"),
+        ),
+    ];
+    for (file, popup, prepare, extra) in states {
+        let api = api.clone();
+        let held: std::rc::Rc<std::cell::RefCell<Option<Entity<Shell>>>> = Rc::default();
+        let keep = held.clone();
+        capture_with(
+            cx,
+            &out.join(format!("{file}-{name}.png")),
+            (1440., 900.),
+            move |_, cx| {
+                let ids = main_board::ids();
+                prepare(cx, &ids);
+                let scope = main_board::scope(&ids);
+                let shell = cx.new(|cx| Shell::new(api, scope, kanban_board::deps(), cx));
+                shell.update(cx, |shell, cx| {
+                    let route = if popup {
+                        Route::Item {
+                            board: ids.erp,
+                            item: kanban_board::ITEM,
+                        }
+                    } else {
+                        Route::Board(ids.erp)
+                    };
+                    shell.go(route, cx);
+                });
+                if extra == Some("board-notice") {
+                    shell.update(cx, |shell, cx| {
+                        if let Some(board) = shell.board().cloned() {
+                            board.update(cx, |b, cx| {
+                                b.show_notice(BoardNotice {
+                                    text: "Không chuyển được “Cấu hình máy in hoá đơn cho chi nhánh Đà Nẵng”. Việc đã về lại Cần làm.".into(),
+                                    conflict: false,
+                                }, cx)
+                            });
+                        }
+                    });
+                }
+                *keep.borrow_mut() = Some(shell.clone());
+                shell
+            },
+            move |cx| {
+                // The read of the board fails on the runtime: give it a moment, then draw what it said.
+                if extra == Some("board-fetch") {
+                    std::thread::sleep(std::time::Duration::from_millis(600));
+                    cx.run_until_parked();
+                }
+                // The popup is made while the shell draws: draw once, then say what went wrong.
+                if extra == Some("popup-notice") {
+                    let shell = held.borrow().clone().expect("the shell");
+                    cx.update(|cx| {
+                        if let Some(popup) = shell.read(cx).popup().cloned() {
+                            popup.update(cx, |p, cx| p.show_notice(PopupNotice::Conflict, cx));
+                        }
+                    });
+                }
+            },
+        );
     }
 }
 
@@ -224,8 +378,19 @@ fn sign_in_states() -> Vec<(&'static str, Setup)> {
 fn capture<V: Render>(
     cx: &mut HeadlessAppContext,
     path: &std::path::Path,
+    size_of: (f32, f32),
+    build: impl FnOnce(&mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    capture_with(cx, path, size_of, build, |_| {});
+}
+
+/// [`capture`], with `after` run once the screen has been drawn (for what only exists after the first frame).
+fn capture_with<V: Render>(
+    cx: &mut HeadlessAppContext,
+    path: &std::path::Path,
     (width, height): (f32, f32),
     build: impl FnOnce(&mut Window, &mut App) -> Entity<V> + 'static,
+    after: impl FnOnce(&mut HeadlessAppContext),
 ) {
     // `NX_SHOTS_ONLY=quick-add` renders only the shots whose file name contains it.
     if let Ok(only) = std::env::var("NX_SHOTS_ONLY")
@@ -251,6 +416,12 @@ fn capture<V: Render>(
         })
         .expect("open the window");
     // Images load asynchronously: render, let the loads finish, render again.
+    for _ in 0..3 {
+        cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+            .expect("render a frame");
+        cx.run_until_parked();
+    }
+    after(cx);
     for _ in 0..3 {
         cx.update_window(handle, |_, window, cx| window.render_frame(cx))
             .expect("render a frame");

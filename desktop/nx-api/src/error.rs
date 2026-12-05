@@ -158,7 +158,7 @@ fn classify(status: u16, code: Option<&str>) -> ErrorKind {
         403 => ErrorKind::Forbidden,
         404 => ErrorKind::NotFound,
         400 | 422 => ErrorKind::Validation,
-        409 => ErrorKind::Conflict,
+        409 | 412 => ErrorKind::Conflict,
         429 => ErrorKind::RateLimited,
         500..=599 => ErrorKind::Server,
         _ => ErrorKind::Unexpected,

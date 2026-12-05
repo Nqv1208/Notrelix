@@ -3,6 +3,7 @@
 use gpui_kit::App;
 use nx_api::{
     Api,
+    board::{Board as FullBoard, Comment, Item},
     cache::{Fetch, Query, QueryCache},
     home::{Board, Doc, HomeFeed, InboxSummary, MyWork, Space, SpaceProgress, WorkspaceRow},
     keys,
@@ -167,5 +168,35 @@ pub fn board_form(cx: &mut App, api: &Api, workspace: Uuid, board: Uuid) -> Quer
         keys::board_form(workspace, board),
         STALE,
         fetch(api, move |api| async move { api.board_form(board).await }),
+    )
+}
+
+/// A board with its lanes and cards (the web's `fullBoard`).
+pub fn board_full(cx: &mut App, api: &Api, workspace: Uuid, board: Uuid) -> Query<FullBoard> {
+    QueryCache::query(
+        cx,
+        keys::board_full(workspace, board),
+        STALE,
+        fetch(api, move |api| async move { api.board(board).await }),
+    )
+}
+
+/// One item as the popup shows it.
+pub fn item(cx: &mut App, api: &Api, workspace: Uuid, item: Uuid) -> Query<Item> {
+    QueryCache::query(
+        cx,
+        keys::item(workspace, item),
+        STALE,
+        fetch(api, move |api| async move { api.item(item).await }),
+    )
+}
+
+/// An item's comments, oldest first.
+pub fn item_comments(cx: &mut App, api: &Api, workspace: Uuid, item: Uuid) -> Query<Vec<Comment>> {
+    QueryCache::query(
+        cx,
+        keys::item_comments(workspace, item),
+        STALE,
+        fetch(api, move |api| async move { api.comments(item).await }),
     )
 }
