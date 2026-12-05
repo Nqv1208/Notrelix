@@ -9,8 +9,8 @@ use crate::{
     format,
     home::{self, HomeEvent, HomeView},
     home_catalog as cat,
-    item_popup::{self, ItemPopup, PopupEvent},
     inbox::{self, InboxEvent, InboxView},
+    item_popup::{self, ItemPopup, PopupEvent},
     palette::{Palette, PaletteEvent},
     queries,
     realtime::Realtime,
@@ -363,8 +363,6 @@ impl Shell {
         self.home = None;
         self.board = None;
         self.popup = None;
-    }
-
         self.inbox_view = None;
         self.chat_view = None;
         if let Some(realtime) = &self.realtime {
@@ -540,6 +538,8 @@ impl Shell {
         self.menu = None;
         self.route = route;
         cx.notify();
+    }
+
     fn ensure_inbox(&mut self, cx: &mut Context<Self>) {
         let Some(workspace) = self.workspace else {
             return;

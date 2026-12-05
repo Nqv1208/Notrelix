@@ -44,7 +44,7 @@ impl Tail {
     }
 
     /// Rows arrived at the end. `was_at_end` was read before the list laid them out; `messages` of the `rows` are
-    /// messages (a typing line is a row but not a message). Answers whether the list must scroll to the end.
+    /// messages (a typing line is a row but not a message). Answers whether the reader stays anchored to the end (the list needs no scrolling to follow).
     pub fn arrived(&mut self, was_at_end: bool, messages: usize, rows: usize) -> bool {
         if rows == 0 {
             return false;

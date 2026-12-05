@@ -123,7 +123,10 @@ impl ChatView {
         if let Some(realtime) = &realtime {
             subscriptions.push(cx.observe(realtime, |this, _, cx| this.sync_rows(cx)));
         }
-        let list = ListState::new(0, ListAlignment::Top, px(400.));
+        // Anchored to the bottom, like a chat log: with no scroll position of its own the list rests at its end, so a
+        // row or the typing line appended there moves no offset (nothing scrolls, nothing animates) and the older rows
+        // are pushed up. A reader who scrolls away gets a position of their own, which later rows do not move.
+        let list = ListState::new(0, ListAlignment::Bottom, px(400.));
         let weak = cx.entity().downgrade();
         list.set_scroll_handler(move |event, _, cx| {
             // Where the reader is now. The last row in view is the end; this is only ever written by the reader (or
@@ -359,9 +362,9 @@ impl ChatView {
         let was_at_end = self.tail.at_end();
         self.list.splice(0..self.shown.len(), next.len());
         self.shown = next;
-        if self.tail.arrived(was_at_end, added_messages, added_rows) {
-            self.list.scroll_to_end();
-        }
+        // A reader at the end stays anchored to it by the list itself; one who scrolled away keeps their place and
+        // gets the count of what they have not seen.
+        self.tail.arrived(was_at_end, added_messages, added_rows);
         cx.notify();
     }
 

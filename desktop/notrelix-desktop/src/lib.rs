@@ -18,8 +18,8 @@ pub mod format;
 pub mod gallery;
 pub mod home;
 pub mod hotkeys;
-pub mod item_popup;
 pub mod inbox;
+pub mod item_popup;
 #[rustfmt::skip]
 pub mod inbox_catalog;
 #[rustfmt::skip]

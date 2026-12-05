@@ -581,7 +581,7 @@ fn screens_of_later_phases_show_a_placeholder_and_open_the_web_page(cx: &mut Tes
     }
     // Back walks the history, forward replays it.
     click(cx, handle, "nav-back");
-    assert_eq!(shell.read_with(cx, |s, _| s.route().clone()), Route::Chat);
+    assert_eq!(shell.read_with(cx, |s, _| s.route().clone()), Route::MyWork);
     click(cx, handle, "nav-forward");
     assert_eq!(
         shell.read_with(cx, |s, _| s.route().clone()),
