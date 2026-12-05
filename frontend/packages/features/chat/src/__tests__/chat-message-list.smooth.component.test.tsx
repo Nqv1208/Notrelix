@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@notrelix/testing";
+import { act, fireEvent, render, screen, waitFor } from "@notrelix/testing";
 import {
   ChatMessageList,
   type ChatMessageListProps,
@@ -160,6 +160,102 @@ describe("ChatMessageList: a long history with layout", () => {
     expect(log.querySelector("#message-m-30")!.className).not.toContain(
       "animate-in",
     );
+  });
+
+  describe("following the end", () => {
+    // jsdom has no layout: the scroller's size is stubbed, and each row adds a height taller than the 48 px slack.
+    const ROW_PX = 66;
+    const VIEW_PX = 500;
+    let frames: FrameRequestCallback[];
+    beforeEach(() => {
+      frames = [];
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) =>
+        frames.push(callback),
+      );
+      vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+        frames[id - 1] = () => undefined;
+      });
+    });
+    // Runs every scheduled frame at a time past the end of any glide, so a glide lands without a wait.
+    const landGlides = () =>
+      act(() => {
+        for (let round = 0; round < 20 && frames.length > 0; round++)
+          for (const run of frames.splice(0)) run(performance.now() + 10_000);
+      });
+
+    function open(opts: { scrolledUp: boolean }) {
+      const view = render(<ChatMessageList {...props(many(1, 30))} />);
+      const log = screen.getByRole("log");
+      let top = 0;
+      Object.defineProperties(log, {
+        clientHeight: { configurable: true, value: VIEW_PX },
+        scrollHeight: {
+          configurable: true,
+          get: () => 1000 + ROW_PX * log.querySelectorAll("li").length,
+        },
+        scrollTop: {
+          configurable: true,
+          get: () => top,
+          set: (value: number) => {
+            top = value;
+          },
+        },
+      });
+      const end = () => log.scrollHeight - VIEW_PX;
+      log.scrollTop = opts.scrolledUp ? 0 : end();
+      landGlides();
+      fireEvent.scroll(log);
+      const rerender = (
+        messages: ChatMessage[],
+        more: Partial<ChatMessageListProps> = {},
+        pending: PendingMessage[] = [],
+      ) =>
+        view.rerender(<ChatMessageList {...props(messages, pending, more)} />);
+      return { log, end, rerender };
+    }
+    const pill = () =>
+      screen.getByTestId("chat-jump-latest-layer").querySelector("button")!
+        .dataset.visible;
+
+    it("follows a new message at the end although the new row is taller than the slack", () => {
+      const { log, end, rerender } = open({ scrolledUp: false });
+      rerender(many(1, 31));
+      landGlides();
+      expect(log.scrollTop).toBe(end());
+      expect(pill()).toBe("false");
+    });
+
+    it("follows a typing bubble that opens at the end", () => {
+      const { log, end, rerender } = open({ scrolledUp: false });
+      rerender(many(1, 30), { typingIds: ["user-other"] });
+      landGlides();
+      expect(
+        log.querySelector('[data-testid="chat-typing-bubble"]'),
+      ).not.toBeNull();
+      expect(log.scrollTop).toBe(end());
+      expect(pill()).toBe("false");
+    });
+
+    it("leaves a reader in the history where they are and offers the pill", () => {
+      const { log, rerender } = open({ scrolledUp: true });
+      rerender(many(1, 31));
+      landGlides();
+      expect(log.scrollTop).toBe(0);
+      expect(pill()).toBe("true");
+      rerender(many(1, 31), { typingIds: ["user-other"] });
+      landGlides();
+      expect(log.scrollTop).toBe(0);
+    });
+
+    it("scrolls to the sent message when sending from the history", () => {
+      const { log, end, rerender } = open({ scrolledUp: true });
+      // The send puts a row of the caller's at the end and asks the list to go to the newest.
+      rerender(many(1, 30), { scrollRequest: { nonce: 1, target: "bottom" } }, [
+        sending("c-1"),
+      ]);
+      landGlides();
+      expect(log.scrollTop).toBe(end());
+    });
   });
 
   it("keeps the rows already drawn when an older page is added above", async () => {
