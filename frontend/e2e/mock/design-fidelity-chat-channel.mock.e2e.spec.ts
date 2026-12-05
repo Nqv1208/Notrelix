@@ -109,7 +109,7 @@ for (const mode of ["light", "dark"] as const) {
 
         // Only the rows near the view are in the page: the date label that opens the window is drawn once the list is at its top.
         await page.getByRole("log").evaluate((el) => {
-          el.scrollTop = 0;
+          el.scrollTop = -el.scrollHeight;
         });
         await expect(
           page.locator("[role=log] li[data-testid=chat-day-separator]").first(),
@@ -315,8 +315,8 @@ test.describe("motion", () => {
     await expect(bar).toHaveCSS("opacity", "1");
     await page.mouse.move(5, 5);
     await expect(bar).toHaveCSS("opacity", "0");
-    // A sent message enters with a base-duration (180 ms) fade and a small rise: the first frame of its list item carries the
-    // animation (the whole item slides, so the rows next to it do not jump).
+    // A sent message enters with a base-duration (180 ms) fade and grows from no height (the rows above are pushed up by
+    // layout, never by scrolling): the list item carries that animation from the frame it is added.
     await page.evaluate(() => {
       const seen: string[] = [];
       (window as unknown as { __enter: string[] }).__enter = seen;
@@ -329,9 +329,8 @@ test.describe("motion", () => {
                   ? n
                   : null;
               if (el instanceof HTMLElement)
-                seen.push(
-                  `${getComputedStyle(el).animationName}|${getComputedStyle(el).animationDuration}`,
-                );
+                for (const a of el.getAnimations())
+                  seen.push(`${a.effect?.getTiming().duration}`);
             }
       }).observe(document.body, { childList: true, subtree: true });
     });
@@ -346,9 +345,7 @@ test.describe("motion", () => {
     const seen = await page.evaluate(
       () => (window as unknown as { __enter: string[] }).__enter,
     );
-    expect(seen.some((v) => /enter/.test(v) && v.endsWith("|0.18s"))).toBe(
-      true,
-    );
+    expect(seen).toContain("180");
   });
 
   test("reduced motion collapses every duration", async ({ page }) => {
@@ -369,12 +366,12 @@ test.describe("jump to latest pill", () => {
     const pill = page.getByRole("button", { name: "Jump to latest" });
     const layer = "[data-testid=chat-jump-latest-layer]";
     await log.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
+      el.scrollTop = 0;
     });
     await expect(pill).toBeHidden();
     const hidden = await box(page, "[data-testid=chat-message-list]");
     await log.evaluate((el) => {
-      el.scrollTop = 0;
+      el.scrollTop = -el.scrollHeight;
     });
     await expect(pill).toBeVisible();
     // No layout space: the list keeps its box when the pill shows.
@@ -399,9 +396,7 @@ test.describe("jump to latest pill", () => {
     }
     await pill.click();
     await expect
-      .poll(() =>
-        log.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight),
-      )
+      .poll(() => log.evaluate((el) => -el.scrollTop))
       .toBeLessThan(40);
     await expect(pill).toBeHidden();
     await expect(page.locator("textarea").first()).toBeEnabled();

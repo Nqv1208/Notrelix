@@ -57,22 +57,13 @@ describe("animateScrollTo", () => {
     expect(el.scrollTop).toBe(at);
   });
 
-  it("follows a moving end over its own duration and never goes back when the end dips", () => {
+  it("follows a target that moves while it glides", () => {
     const el = document.createElement("div");
-    let end = 60;
-    animateScrollTo(el, () => end, {
-      reducedMotion: false,
-      durationMs: 180,
-      gentle: true,
-    });
+    let target = 500;
+    animateScrollTo(el, () => target, { reducedMotion: false });
     vi.advanceTimersByTime(64);
-    const mid = el.scrollTop;
-    expect(mid).toBeGreaterThan(0);
-    end = 0;
-    vi.advanceTimersByTime(32);
-    expect(el.scrollTop).toBeGreaterThanOrEqual(mid);
-    end = 60;
-    vi.advanceTimersByTime(200);
+    target = 60;
+    vi.advanceTimersByTime(scrollDuration(500) + 100);
     expect(el.scrollTop).toBe(60);
   });
 });

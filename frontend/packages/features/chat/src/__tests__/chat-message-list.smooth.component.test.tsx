@@ -138,124 +138,30 @@ describe("ChatMessageList: a long history with layout", () => {
   const many = (from: number, to: number) =>
     Array.from({ length: to - from + 1 }, (_, i) => message(from + i));
 
-  it("slides in a new message's row, not the history", async () => {
-    // A view tall enough for the whole history: the follow of a new row is a scripted scroll, which has no layout here.
-    const tall = (node: React.ReactNode) => node;
-    const { rerender } = render(
-      tall(<ChatMessageList {...props(many(1, 30))} />),
-    );
+  it("grows in a new message's row, not the history", async () => {
+    const animate = vi.fn();
+    HTMLElement.prototype.animate = animate;
+    HTMLElement.prototype.getAnimations = () => [];
+    const { rerender } = render(<ChatMessageList {...props(many(1, 30))} />);
     await waitFor(() =>
       expect(
         screen.getByRole("log").querySelectorAll("li").length,
       ).toBeGreaterThan(0),
     );
-    rerender(tall(<ChatMessageList {...props(many(1, 31))} />));
+    expect(animate).not.toHaveBeenCalled();
+    rerender(<ChatMessageList {...props(many(1, 31))} />);
     const log = screen.getByRole("log");
     await waitFor(() =>
       expect(log.querySelector("#message-m-31")).not.toBeNull(),
     );
-    expect(log.querySelector("#message-m-31")!.className).toContain(
-      "animate-in",
-    );
-    expect(log.querySelector("#message-m-30")!.className).not.toContain(
-      "animate-in",
-    );
-  });
-
-  describe("following the end", () => {
-    // jsdom has no layout: the scroller's size is stubbed, and each row adds a height taller than the 48 px slack.
-    const ROW_PX = 66;
-    const VIEW_PX = 500;
-    let frames: FrameRequestCallback[];
-    beforeEach(() => {
-      frames = [];
-      vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) =>
-        frames.push(callback),
-      );
-      vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
-        frames[id - 1] = () => undefined;
-      });
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(animate.mock.contexts[0]).toBe(log.querySelector("#message-m-31"));
+    expect(animate.mock.calls[0]![0][0]).toMatchObject({
+      height: "0px",
+      opacity: 0,
     });
-    // Runs every scheduled frame at a time past the end of any glide, so a glide lands without a wait.
-    const landGlides = () =>
-      act(() => {
-        for (let round = 0; round < 20 && frames.length > 0; round++)
-          for (const run of frames.splice(0)) run(performance.now() + 10_000);
-      });
-
-    function open(opts: { scrolledUp: boolean }) {
-      const view = render(<ChatMessageList {...props(many(1, 30))} />);
-      const log = screen.getByRole("log");
-      let top = 0;
-      Object.defineProperties(log, {
-        clientHeight: { configurable: true, value: VIEW_PX },
-        scrollHeight: {
-          configurable: true,
-          get: () => 1000 + ROW_PX * log.querySelectorAll("li").length,
-        },
-        scrollTop: {
-          configurable: true,
-          get: () => top,
-          set: (value: number) => {
-            top = value;
-          },
-        },
-      });
-      const end = () => log.scrollHeight - VIEW_PX;
-      log.scrollTop = opts.scrolledUp ? 0 : end();
-      landGlides();
-      fireEvent.scroll(log);
-      const rerender = (
-        messages: ChatMessage[],
-        more: Partial<ChatMessageListProps> = {},
-        pending: PendingMessage[] = [],
-      ) =>
-        view.rerender(<ChatMessageList {...props(messages, pending, more)} />);
-      return { log, end, rerender };
-    }
-    const pill = () =>
-      screen.getByTestId("chat-jump-latest-layer").querySelector("button")!
-        .dataset.visible;
-
-    it("follows a new message at the end although the new row is taller than the slack", () => {
-      const { log, end, rerender } = open({ scrolledUp: false });
-      rerender(many(1, 31));
-      landGlides();
-      expect(log.scrollTop).toBe(end());
-      expect(pill()).toBe("false");
-    });
-
-    it("follows a typing bubble that opens at the end", () => {
-      const { log, end, rerender } = open({ scrolledUp: false });
-      rerender(many(1, 30), { typingIds: ["user-other"] });
-      landGlides();
-      expect(
-        log.querySelector('[data-testid="chat-typing-bubble"]'),
-      ).not.toBeNull();
-      expect(log.scrollTop).toBe(end());
-      expect(pill()).toBe("false");
-    });
-
-    it("leaves a reader in the history where they are and offers the pill", () => {
-      const { log, rerender } = open({ scrolledUp: true });
-      rerender(many(1, 31));
-      landGlides();
-      expect(log.scrollTop).toBe(0);
-      expect(pill()).toBe("true");
-      rerender(many(1, 31), { typingIds: ["user-other"] });
-      landGlides();
-      expect(log.scrollTop).toBe(0);
-    });
-
-    it("scrolls to the sent message when sending from the history", () => {
-      const { log, end, rerender } = open({ scrolledUp: true });
-      // The send puts a row of the caller's at the end and asks the list to go to the newest.
-      rerender(many(1, 30), { scrollRequest: { nonce: 1, target: "bottom" } }, [
-        sending("c-1"),
-      ]);
-      landGlides();
-      expect(log.scrollTop).toBe(end());
-    });
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
   });
 
   it("keeps the rows already drawn when an older page is added above", async () => {
@@ -308,7 +214,7 @@ describe("ChatMessageList: the jump to the newest", () => {
       configurable: true,
       value: 500,
     });
-    log.scrollTop = 0;
+    log.scrollTop = -4500;
     fireEvent.scroll(log);
     return log;
   }
@@ -323,7 +229,7 @@ describe("ChatMessageList: the jump to the newest", () => {
     render(<ChatMessageList {...props([message(1)])} />);
     const log = scrolledUp();
     fireEvent.click(screen.getByRole("button", { name: en.list.jumpLatest }));
-    expect(log.scrollTop).toBe(4500);
+    expect(log.scrollTop).toBe(0);
     vi.unstubAllGlobals();
   });
 });
@@ -354,5 +260,149 @@ describe("ChatMessageList: under a floating composer", () => {
     expect(pill.className).toContain("ease-[cubic-bezier(.34,1.56,.64,1)]");
     expect(pill.className).not.toContain("scale-");
     expect(pill.className).toContain("motion-reduce:hover:translate-y-0");
+  });
+});
+
+// jsdom has no layout, so the geometry of a bottom-anchored scroller is modelled here: 500 px view, 50 px rows, the end
+// of the content at the bottom edge when `scrollTop` is 0 and `-scrollTop` px lower when the reader is above it.
+describe("ChatMessageList: anchored to the end", () => {
+  const VIEW_PX = 500;
+  const ROW_PX = 50;
+  const many = (to: number) =>
+    Array.from({ length: to }, (_, i) => message(i + 1));
+  let writes: number[];
+  let animate: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    animate = vi.fn();
+    HTMLElement.prototype.animate = animate as never;
+    HTMLElement.prototype.getAnimations = () => [];
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
+      ROW_PX,
+    );
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const log = document.querySelector<HTMLElement>("[role=log]")!;
+        const lis = Array.from(log.querySelectorAll(":scope li[data-row-key]"));
+        const at = lis.indexOf(this);
+        const endY = VIEW_PX - log.scrollTop;
+        const top = this === log ? 0 : endY - (lis.length - at) * ROW_PX;
+        const height = this === log ? VIEW_PX : ROW_PX;
+        return {
+          x: 0,
+          y: top,
+          top,
+          left: 0,
+          right: 760,
+          bottom: top + height,
+          width: 760,
+          height,
+          toJSON: () => ({}),
+        };
+      },
+    );
+    // jsdom has no scrolling methods; the list must never need them.
+    HTMLElement.prototype.scrollTo = vi.fn();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
+  });
+
+  function open(scrollTop = 0) {
+    const view = render(<ChatMessageList {...props(many(30))} />);
+    const log = screen.getByRole("log");
+    let top = scrollTop;
+    writes = [];
+    Object.defineProperties(log, {
+      clientHeight: { configurable: true, value: VIEW_PX },
+      scrollHeight: {
+        configurable: true,
+        get: () => ROW_PX * log.querySelectorAll("li").length,
+      },
+      scrollTop: {
+        configurable: true,
+        get: () => top,
+        set: (value: number) => {
+          writes.push(value);
+          top = value;
+        },
+      },
+    });
+    fireEvent.scroll(log);
+    act(() => void vi.advanceTimersByTime(1000));
+    writes.length = 0;
+    const rerender = (
+      messages: ChatMessage[],
+      more: Partial<ChatMessageListProps> = {},
+      pending: PendingMessage[] = [],
+    ) => view.rerender(<ChatMessageList {...props(messages, pending, more)} />);
+    const settle = () => act(() => void vi.advanceTimersByTime(1000));
+    return { log, rerender, settle };
+  }
+  const pill = () =>
+    screen.getByTestId("chat-jump-latest-layer").querySelector("button")!
+      .dataset.visible;
+
+  it("appends my own row without touching the scroll offset, and shows it", () => {
+    const { log, rerender, settle } = open();
+    rerender(many(30), {}, [sending("c-1")]);
+    settle();
+    expect(screen.getByText("mine")).toBeTruthy();
+    expect(writes).toEqual([]);
+    expect(log.scrollTop).toBe(0);
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(pill()).toBe("false");
+  });
+
+  it("appends a received row without touching the scroll offset", () => {
+    const { log, rerender, settle } = open();
+    rerender(many(31));
+    settle();
+    expect(log.querySelector("#message-m-31")).not.toBeNull();
+    expect(writes).toEqual([]);
+    expect(log.scrollTop).toBe(0);
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(pill()).toBe("false");
+  });
+
+  it("opens and closes the typing bubble with earlier rows kept and no scroll", () => {
+    const { log, rerender, settle } = open();
+    const before = Array.from(log.querySelectorAll("li[data-row-key]"));
+    rerender(many(30), { typingIds: ["user-other"] });
+    settle();
+    expect(
+      log.querySelector('[data-testid="chat-typing-bubble"]'),
+    ).not.toBeNull();
+    expect(writes).toEqual([]);
+    rerender(many(30), { typingIds: [] });
+    settle();
+    expect(log.querySelector('[data-testid="chat-typing-bubble"]')).toBeNull();
+    expect(Array.from(log.querySelectorAll("li[data-row-key]"))).toEqual(
+      before,
+    );
+    expect(writes).toEqual([]);
+    expect(log.scrollTop).toBe(0);
+    expect(pill()).toBe("false");
+  });
+
+  it("keeps the first visible row of a reader in the history when a row arrives, and offers the pill", () => {
+    const { log, rerender, settle } = open(-300);
+    const firstVisible = () =>
+      Array.from(log.querySelectorAll<HTMLElement>("li[data-row-key]")).find(
+        (li) => li.getBoundingClientRect().bottom > 0,
+      )!;
+    const row = firstVisible();
+    const top = row.getBoundingClientRect().top;
+    rerender(many(31));
+    settle();
+    expect(firstVisible()).toBe(row);
+    expect(row.getBoundingClientRect().top).toBe(top);
+    expect(pill()).toBe("true");
+    // A reader away from the end sees the row at once, not growing.
+    expect(animate).not.toHaveBeenCalled();
   });
 });
