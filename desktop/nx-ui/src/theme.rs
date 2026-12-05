@@ -86,6 +86,80 @@ impl Theme {
     pub fn ring(&self) -> Hsla {
         hsla(self.c.focus_ring)
     }
+
+    // The Main board's surfaces. Its light page is white with white cards, its dark page is the canvas with
+    // raised cards, and its rail is a quiet tint of the sidebar instead of the product rail's navy.
+
+    /// The page behind the content of a screen.
+    pub fn page(&self) -> Hsla {
+        hsla(if self.dark {
+            self.c.background
+        } else {
+            self.c.surface_raised
+        })
+    }
+    /// The workspace rail column.
+    pub fn rail_bg(&self) -> Hsla {
+        hsla(if self.dark {
+            self.c.rail
+        } else {
+            self.c.state_hover_strong
+        })
+    }
+    /// The sidebar column.
+    pub fn sidebar_bg(&self) -> Hsla {
+        hsla(if self.dark {
+            self.c.sidebar
+        } else {
+            self.c.background
+        })
+    }
+    /// The dot of a work status.
+    pub fn status_dot(&self, bucket: StatusTone) -> Hsla {
+        hsla(match bucket {
+            StatusTone::Todo => self.c.work_status_todo,
+            StatusTone::Doing => self.c.work_status_doing,
+            StatusTone::Review => self.c.work_status_review,
+            StatusTone::Done => self.c.work_status_done,
+        })
+    }
+    /// Background and ink of a workspace tile (and of a person's avatar).
+    pub fn mark(&self, tone: MarkTone) -> (Hsla, Hsla) {
+        let c = self.c;
+        let (bg, fg) = match tone {
+            MarkTone::Accent => (c.primary, c.primary_foreground),
+            MarkTone::Success => (c.success, c.success_foreground),
+            MarkTone::Violet => (c.mark_violet, c.mark_violet_foreground),
+            MarkTone::Coral => (c.mark_coral, c.mark_coral_foreground),
+        };
+        (hsla(bg), hsla(fg))
+    }
+    /// The warning banner's fill and ink.
+    pub fn warning(&self) -> (Hsla, Hsla) {
+        (hsla(self.c.warning_subtle), hsla(self.c.warning_text))
+    }
+}
+
+/// The four tones of a work status.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StatusTone {
+    Todo,
+    Doing,
+    Review,
+    Done,
+}
+
+/// The solid colours a workspace tile takes. A tile keeps its tone for good: the app picks it from the workspace id.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MarkTone {
+    Accent,
+    Success,
+    Violet,
+    Coral,
+}
+
+impl MarkTone {
+    pub const ALL: [MarkTone; 4] = [Self::Accent, Self::Success, Self::Violet, Self::Coral];
 }
 
 /// Bundled Be Vietnam Pro (400, 500, 600, 700) and IBM Plex Mono (400).

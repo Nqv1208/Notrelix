@@ -5,24 +5,57 @@ pub mod app;
 pub mod catalog;
 pub mod config;
 pub mod copy;
+pub mod deps;
 pub mod fixtures;
+pub mod format;
 pub mod gallery;
+pub mod home;
+#[rustfmt::skip]
+pub mod home_catalog;
+pub mod queries;
+pub mod route;
+pub mod shell;
+pub mod shell_state;
+pub mod sidebar_tree;
 pub mod sign_in;
 pub mod window_state;
 
 use app::AppRoot;
 use gpui_kit::{
-    App, AppContext, Bounds, Context, Entity, Global, KeyBinding, Menu, MenuItem, TitlebarOptions,
-    Window, WindowBounds, WindowOptions, actions, point, px, size,
+    App, AppContext, Bounds, Entity, Global, KeyBinding, Menu, MenuItem, TitlebarOptions,
+    WindowBounds, WindowOptions, actions, point, px, size,
 };
 use nx_api::{
     Api, Runtime,
     vault::{FileMarker, Vault},
 };
 use std::sync::Arc;
-use window_state::{Display, WindowState};
 
-actions!(notrelix, [Quit, CloseWindow, SignOut]);
+actions!(
+    notrelix,
+    [
+        Quit,
+        CloseWindow,
+        SignOut,
+        /// Cmd+K: the Command Palette's way in.
+        OpenSearch,
+        ListUp,
+        ListDown,
+        ListOpen
+    ]
+);
+
+/// The key bindings of the app: the standard macOS ones, Cmd+K, and the arrows of a list.
+pub fn bind_keys(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("cmd-q", Quit, None),
+        KeyBinding::new("cmd-w", CloseWindow, None),
+        KeyBinding::new("cmd-k", OpenSearch, None),
+        KeyBinding::new("up", ListUp, Some("TodayList")),
+        KeyBinding::new("down", ListDown, Some("TodayList")),
+        KeyBinding::new("enter", ListOpen, Some("TodayList")),
+    ]);
+}
 
 /// The tokio runtime for all network work, shared by every window.
 pub struct Bridge(pub Arc<Runtime>);
@@ -30,11 +63,9 @@ pub struct Bridge(pub Arc<Runtime>);
 impl Global for Bridge {}
 
 /// The root view, for actions that come from outside it (the app menu).
-struct RootHandle(Entity<AppRoot>);
+pub struct RootHandle(pub Entity<AppRoot>);
 
 impl Global for RootHandle {}
-
-const DEFAULT_SIZE: (f32, f32) = (1440., 900.);
 
 /// Starts the app and blocks until it quits.
 pub fn run() {
@@ -56,6 +87,7 @@ pub fn run() {
     });
     app.run(move |cx| {
         nx_ui::init(cx);
+        nx_api::cache::QueryCache::install(cx);
         let marker = window_state::support_dir().map(|dir| dir.join("launched"));
         let api = Api::new(
             &config::api_url(),
@@ -74,11 +106,13 @@ pub fn run() {
             }
         };
         cx.set_global(Bridge(runtime));
-        cx.bind_keys([
-            KeyBinding::new("cmd-q", Quit, None),
-            KeyBinding::new("cmd-w", CloseWindow, None),
-        ]);
+        bind_keys(cx);
         cx.on_action(|_: &Quit, cx| cx.quit());
+        cx.on_action(|_: &OpenSearch, cx| {
+            if let Some(root) = cx.try_global::<RootHandle>().map(|h| h.0.clone()) {
+                root.update(cx, |root, cx| root.open_search(cx));
+            }
+        });
         cx.on_action(|_: &CloseWindow, cx| {
             if let Some(window) = cx.active_window() {
                 window
@@ -134,23 +168,16 @@ fn deliver_link(url: &str, cx: &mut App) {
 }
 
 fn open_main_window(api: Api, cx: &mut App) {
-    let displays: Vec<Display> = cx
-        .displays()
-        .iter()
-        .map(|d| {
-            let b = d.bounds();
-            Display {
-                x: b.origin.x.into(),
-                y: b.origin.y.into(),
-                width: b.size.width.into(),
-                height: b.size.height.into(),
-            }
-        })
-        .collect();
+    let displays = app::displays(cx);
     let saved = window_state::support_dir()
-        .and_then(|dir| window_state::load(&dir))
+        .map(|dir| window_state::load(&dir))
+        .unwrap_or_default();
+    // The window opens as the mode the app quit in; the session then decides, and the root resizes if it differs.
+    let mode = saved.last;
+    let restored = saved
+        .get(mode)
         .and_then(|state| window_state::fit(state, &displays));
-    let window_bounds = match saved {
+    let window_bounds = match restored {
         Some(s) if s.maximized => WindowBounds::Maximized(Bounds {
             origin: point(px(s.x), px(s.y)),
             size: size(px(s.width), px(s.height)),
@@ -159,11 +186,10 @@ fn open_main_window(api: Api, cx: &mut App) {
             origin: point(px(s.x), px(s.y)),
             size: size(px(s.width), px(s.height)),
         }),
-        None => WindowBounds::Windowed(Bounds::centered(
-            None,
-            size(px(DEFAULT_SIZE.0), px(DEFAULT_SIZE.1)),
-            cx,
-        )),
+        None => {
+            let (width, height) = mode.default_size();
+            WindowBounds::Windowed(Bounds::centered(None, size(px(width), px(height)), cx))
+        }
     };
     let options = WindowOptions {
         window_bounds: Some(window_bounds),
@@ -182,41 +208,11 @@ fn open_main_window(api: Api, cx: &mut App) {
     if let Err(error) = gpui_kit::open_window(options, cx, |window, cx| {
         nx_ui::theme::follow_system(window, cx);
         let view = cx.new(|cx| AppRoot::new(api, window, cx));
-        view.update(cx, |_, cx| remember_window(window, cx));
+        view.update(cx, |root, cx| root.remember_window(window, cx));
         cx.set_global(RootHandle(view.clone()));
         view
     }) {
         eprintln!("notrelix: cannot open the window: {error}");
         cx.quit();
     }
-}
-
-/// Writes the window state off the UI thread whenever the window moves or resizes.
-fn remember_window(window: &mut Window, cx: &mut Context<AppRoot>) {
-    let Some(dir) = window_state::support_dir() else {
-        return;
-    };
-    cx.observe_window_bounds(window, move |_, window, cx| {
-        let (bounds, maximized) = match window.window_bounds() {
-            WindowBounds::Windowed(b) => (b, false),
-            WindowBounds::Maximized(b) => (b, true),
-            WindowBounds::Fullscreen(b) => (b, false),
-        };
-        let state = WindowState {
-            x: bounds.origin.x.into(),
-            y: bounds.origin.y.into(),
-            width: bounds.size.width.into(),
-            height: bounds.size.height.into(),
-            maximized,
-        };
-        let dir = dir.clone();
-        cx.background_executor()
-            .spawn(async move {
-                if let Err(error) = window_state::save(&dir, &state) {
-                    eprintln!("notrelix: cannot save the window state: {error}");
-                }
-            })
-            .detach();
-    })
-    .detach();
 }

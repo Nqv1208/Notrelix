@@ -11,7 +11,20 @@ pub enum AvatarTone {
     Green,
     Rose,
     Amber,
+    Teal,
+    Violet,
     Neutral,
+}
+
+impl AvatarTone {
+    pub const ALL: [AvatarTone; 6] = [
+        Self::Blue,
+        Self::Rose,
+        Self::Green,
+        Self::Amber,
+        Self::Violet,
+        Self::Teal,
+    ];
 }
 
 /// Board `.av`: a circle with initials, 40% of its size. The person's name is the accessible name.
@@ -57,6 +70,8 @@ impl RenderOnce for Avatar {
             AvatarTone::Green => (c.success_subtle, c.success_subtle_foreground),
             AvatarTone::Rose => (c.danger_subtle, c.danger_subtle_foreground),
             AvatarTone::Amber => (c.warning_subtle, c.warning_subtle_foreground),
+            AvatarTone::Teal => (c.info_subtle, c.info_subtle_foreground),
+            AvatarTone::Violet => (c.label_test, c.label_test_foreground),
             AvatarTone::Neutral => (c.state_hover, c.muted_foreground),
         };
         div()

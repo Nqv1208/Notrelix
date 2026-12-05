@@ -156,7 +156,7 @@ impl RenderOnce for Button {
                     .focus_visible(move |s| s.shadow(vec![focus_ring(t.ring())]))
             })
             .when_some(self.leading_icon, |d, name| {
-                d.child(icon(name, if self.social { 18. } else { 16. }, fg))
+                d.child(icon(name, if self.social { 18. } else { 15. }, fg))
             })
             .when_some(self.brand_icon, |d, path| {
                 d.child(img(path).size(px(18.)).flex_none())
