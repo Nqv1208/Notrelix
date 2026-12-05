@@ -70,7 +70,6 @@ const KEYS = [
   "error",
   "retry",
   "loadMore",
-  "toasts.allRead",
   "toasts.markFailed",
   "toasts2.approved",
   "toasts2.changesRequested",
@@ -133,7 +132,7 @@ export function verbOf(template: string): string {
 const scream = (v: string) =>
   v
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-    .replace(/[.\-]/g, "_")
+    .replace(/[.-]/g, "_")
     .toUpperCase();
 
 const str = (v: string) => JSON.stringify(v);
