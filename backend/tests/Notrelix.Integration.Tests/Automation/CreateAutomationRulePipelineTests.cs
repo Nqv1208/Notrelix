@@ -26,6 +26,7 @@ using Notrelix.Application.Features.WorkManagement.Abstractions;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 using Notrelix.Domain.Accounts.Accounts;
 using Notrelix.Domain.Accounts.Members;
+using Notrelix.Domain.Automation.Rules;
 using Notrelix.Domain.Identity.Users;
 using Notrelix.Domain.Workspaces.Members;
 using Notrelix.Domain.Workspaces.Workspaces;
@@ -155,10 +156,62 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
 
         using (var scope = provider.CreateScope())
         {
+            BindKey(scope, "automation-admin-enable");
             var enabled = await scope.ServiceProvider.GetRequiredService<ISender>()
-                .Send(new SetAutomationRuleEnabledCommand(ruleId, true));
+                .Send(new SetAutomationRuleEnabledCommand(ruleId, true, ExpectedVersion: 1));
             enabled.Succeeded.Should().BeTrue();
         }
+    }
+
+    [Fact]
+    public async Task Switch_QuotesTheRuleVersion_ARetryReplaysTheFirstResult_AndANoOpKeepsTheVersion()
+    {
+        var (accountId, ownerId, workspaceId) = await SeedWorkspaceStackAsync();
+        using var provider = CreateProvider(accountId, ownerId);
+
+        Guid ruleId;
+        using (var scope = provider.CreateScope())
+        {
+            BindKey(scope, "switch-create");
+            ruleId = (await scope.ServiceProvider.GetRequiredService<ISender>().Send(
+                new CreateAutomationRuleCommand(workspaceId, "Switch rule", "ItemCreated", "Webhook", """{"webhookPath":"switch/hook"}"""))).Data;
+        }
+
+        async Task<Result> SwitchAsync(string key, bool on, long version)
+        {
+            using var scope = provider.CreateScope();
+            BindKey(scope, key);
+            return await scope.ServiceProvider.GetRequiredService<ISender>()
+                .Send(new SetAutomationRuleEnabledCommand(ruleId, on, ExpectedVersion: version));
+        }
+
+        async Task<(AutomationRuleStatus Status, long Version)> ReadAsync()
+        {
+            await using var verify = _db.CreateOwnerContext(SystemTenant());
+            var rule = await verify.AutomationRules.IgnoreQueryFilters().AsNoTracking().SingleAsync(r => r.Id == ruleId);
+            return (rule.Status, rule.Version);
+        }
+
+        // A switch quoting a version the rule is not at changes nothing.
+        var stale = () => SwitchAsync("switch-stale", true, version: 7);
+        await stale.Should().ThrowAsync<PreconditionFailedException>();
+        (await ReadAsync()).Status.Should().Be(AutomationRuleStatus.Draft);
+
+        // The current version switches it on; the same key again replays the first result.
+        (await SwitchAsync("switch-on", true, version: 1)).Succeeded.Should().BeTrue();
+        var enabled = await ReadAsync();
+        enabled.Status.Should().Be(AutomationRuleStatus.Active);
+        (await SwitchAsync("switch-on", true, version: 1)).Succeeded.Should().BeTrue("a retry under the same key replays");
+
+        // Switching to the state it already has is a no-op: no version bump.
+        (await SwitchAsync("switch-on-again", true, version: 1)).Succeeded.Should().BeTrue();
+        (await ReadAsync()).Version.Should().Be(enabled.Version);
+
+        (await SwitchAsync("switch-off", false, version: 1)).Succeeded.Should().BeTrue();
+        var disabled = await ReadAsync();
+        disabled.Status.Should().Be(AutomationRuleStatus.Disabled);
+        (await SwitchAsync("switch-off-again", false, version: 1)).Succeeded.Should().BeTrue();
+        (await ReadAsync()).Version.Should().Be(disabled.Version, "disabling a disabled rule is a no-op");
     }
 
     [Theory]
@@ -189,7 +242,7 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
 
         await DeniedAsync(s => s.Send(new CreateAutomationRuleCommand(
             workspaceId, "Denied", "ItemCreated", "Webhook", """{"webhookPath":"denied/hook"}""")), "denied-create");
-        await DeniedAsync(s => s.Send(new SetAutomationRuleEnabledCommand(ruleId, true)), "denied-enable");
+        await DeniedAsync(s => s.Send(new SetAutomationRuleEnabledCommand(ruleId, true, ExpectedVersion: 1)), "denied-enable");
         await DeniedAsync(s => s.Send(new GetWorkspaceAutomationsQuery(workspaceId)), "denied-list");
         await DeniedAsync(s => s.Send(new GetAutomationExecutionsQuery(ruleId)), "denied-executions");
     }

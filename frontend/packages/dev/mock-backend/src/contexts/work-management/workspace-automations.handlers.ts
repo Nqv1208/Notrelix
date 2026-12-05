@@ -24,6 +24,7 @@ import {
   type MockHttpResult,
 } from "../../transport/create-response";
 import type { MockStore } from "../../state/mock-store";
+import { preconditionFailed } from "../workspace/space-target";
 
 function mayManage(store: MockStore, workspaceId: string): boolean {
   const role = store.getCurrentMemberRole(workspaceId);
@@ -186,7 +187,11 @@ export const workspaceAutomationsOperations = [
   }),
   defineMockOperation<
     { workspaceId: string; automationId: string },
-    { isEnabled?: boolean; boardId?: string | null },
+    {
+      isEnabled?: boolean;
+      boardId?: string | null;
+      expectedVersion?: number | null;
+    },
     void
   >({
     id: "automation.rules.setEnabled",
@@ -204,6 +209,13 @@ export const workspaceAutomationsOperations = [
         (body?.boardId && rule.boardId !== body.boardId)
       )
         return notFound("Automation rule not found");
+      // Like the producer: the version the caller read is required, and a stale one changes nothing.
+      if (typeof body?.expectedVersion !== "number")
+        return validationError({
+          expectedVersion: ["expectedVersion is required."],
+        }) as MockHttpResult<void>;
+      if (body.expectedVersion !== rule.version)
+        return preconditionFailed() as unknown as MockHttpResult<void>;
       store.workspaceAutomations.setEnabled(rule, body?.isEnabled === true);
       return noContent();
     },

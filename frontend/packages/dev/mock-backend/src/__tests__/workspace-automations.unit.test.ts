@@ -50,9 +50,14 @@ describe("workspace automation rules in the mock world", () => {
       ],
     });
 
-    await api.setEnabled(workspaceId, boardId, id, true);
+    // A switch that quotes a version the rule is not at is refused and changes nothing.
+    await expect(
+      api.setEnabled(workspaceId, boardId, id, true, 99),
+    ).rejects.toMatchObject({ kind: "conflict" });
+    expect((await api.list(workspaceId, boardId))[0]?.enabled).toBe(false);
+    await api.setEnabled(workspaceId, boardId, id, true, 1);
     expect((await api.list(workspaceId, boardId))[0]?.enabled).toBe(true);
-    await api.setEnabled(workspaceId, boardId, id, false);
+    await api.setEnabled(workspaceId, boardId, id, false, 1);
     expect((await api.list(workspaceId, boardId))[0]?.enabled).toBe(false);
     expect(await api.runs(boardId, id)).toEqual([]);
 

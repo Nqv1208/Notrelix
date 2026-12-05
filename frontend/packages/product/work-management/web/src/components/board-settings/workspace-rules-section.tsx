@@ -13,6 +13,7 @@ import type {
   AutomationActionInput,
   AutomationConditionInput,
   WorkspaceAutomationRuleDto,
+  WorkspaceAutomationRunDto,
   WorkspaceAutomationRunStatus,
   WorkspaceAutomationWriteResult,
 } from "@notrelix/work-management-core";
@@ -30,6 +31,7 @@ import type {
   WorkspaceRuleChoice,
   WorkspaceRulesPanelProps,
 } from "./board-settings-types";
+import { disabledReasonText } from "./automation-disabled-reason";
 import { WorkspaceRuleEditor } from "./workspace-rule-editor";
 import type { WorkspaceRulesCopy } from "./workspace-rules.copy";
 
@@ -317,6 +319,7 @@ function RuleCard({
   const sentenceId = useId();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [confirmingOff, setConfirmingOff] = useState(false);
   if (editing)
     return (
       <li>
@@ -363,7 +366,9 @@ function RuleCard({
           {rule.disabledReason ? (
             <p className="mt-1.5 mb-0">
               <Tag_ tone="warning">
-                {fillCopy(copy.disabledBy, { reason: rule.disabledReason })}
+                {fillCopy(copy.disabledBy, {
+                  reason: disabledReasonText(copy, rule.disabledReason),
+                })}
               </Tag_>
             </p>
           ) : null}
@@ -374,6 +379,11 @@ function RuleCard({
           label={fillCopy(copy.toggle, { name: rule.name })}
           describedBy={sentenceId}
           onChange={(next) => {
+            // Turning a rule off asks first: it is the kill switch and it stops the rule now.
+            if (!next) {
+              setConfirmingOff(true);
+              return;
+            }
             setBusy(true);
             void panel
               .onSetEnabled(rule.id, next)
@@ -412,6 +422,46 @@ function RuleCard({
           {copy.delete}
         </button>
       </div>
+      {confirmingOff && rule.enabled ? (
+        <div
+          role="alertdialog"
+          aria-label={copy.confirmOff.title}
+          className="mt-2 flex flex-col gap-2 rounded-lg border border-line bg-popover px-3 py-2.5"
+        >
+          <p className="m-0 text-item-small font-semibold">
+            {copy.confirmOff.title}
+          </p>
+          <p className="m-0 text-crumb text-meta-foreground">
+            {copy.confirmOff.body}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true);
+                void panel
+                  .onSetEnabled(rule.id, false)
+                  .then((result) => {
+                    onResult(result);
+                    setConfirmingOff(false);
+                  })
+                  .finally(() => setBusy(false));
+              }}
+              className={BUTTON_CLASS.danger}
+            >
+              {copy.confirmOff.confirm}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingOff(false)}
+              className={BUTTON_CLASS.outline}
+            >
+              {copy.confirmOff.cancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
       {confirming ? (
         <div
           role="alertdialog"
@@ -481,6 +531,20 @@ function stepType(copy: WorkspaceRulesCopy, type: string): string {
   return types[type] ?? type;
 }
 
+/**
+ * What a failed (or retried) run shows: the sentence of its stable class, never the stored text of an unknown
+ * class beyond what the backend already made safe. A run that succeeded or is still waiting shows nothing.
+ */
+function runFailureText(
+  t: WorkspaceRulesCopy["history"],
+  run: WorkspaceAutomationRunDto,
+): string | null {
+  if (run.status !== "failed" && run.status !== "queued") return null;
+  const byClass: Readonly<Record<string, string>> = t.failureClass;
+  const text = run.failureClass ? byClass[run.failureClass] : undefined;
+  return text ?? (run.status === "failed" ? run.error : null);
+}
+
 function RuleRuns({
   panel,
   copy,
@@ -529,11 +593,15 @@ function RuleRuns({
           {run.ruleVersion ? (
             <span>{fillCopy(t.version, { version: run.ruleVersion })}</span>
           ) : null}
-          {run.attempts > 1 ? (
+          {run.status === "queued" && run.attempts > 0 ? (
+            <span role="status">
+              {fillCopy(t.retrying, { count: run.attempts + 1 })}
+            </span>
+          ) : run.attempts > 1 ? (
             <span>{fillCopy(t.attempts, { count: run.attempts })}</span>
           ) : null}
-          {run.error ? (
-            <span className="text-danger-text">{run.error}</span>
+          {runFailureText(t, run) ? (
+            <span className="text-danger-text">{runFailureText(t, run)}</span>
           ) : null}
           {run.steps.length > 0 ? (
             <ol className="m-0 flex basis-full list-none flex-col gap-1 p-0 pl-2">
