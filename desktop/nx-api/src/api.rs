@@ -150,7 +150,7 @@ impl Api {
     }
 
     /// Runs `work` on the runtime thread; the caller can be on any executor.
-    async fn run<T, F>(&self, work: F) -> Result<T, ApiError>
+    pub(crate) async fn run<T, F>(&self, work: F) -> Result<T, ApiError>
     where
         T: Send + 'static,
         F: Future<Output = Result<T, ApiError>> + Send + 'static,
@@ -386,7 +386,7 @@ async fn finish(session: &Session, wire: SessionWire) -> Result<LoginOutcome, Ap
 }
 
 /// A generated call's answer as its body, or the typed error read from the response.
-async fn settle<T>(
+pub(crate) async fn settle<T>(
     result: Result<crate::generated::ResponseValue<T>, crate::generated::Error<()>>,
 ) -> Result<T, ApiError> {
     match result {

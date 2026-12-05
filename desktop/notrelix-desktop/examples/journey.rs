@@ -1,5 +1,8 @@
 //! Drives the real app code against a real backend, offscreen, one step per process so a "quit" is a real exit:
-//! `journey <step> [out.png]` with the step `signin`, `mfa`, `reopen`, `expire`, `drop` or `signout`. `mfa` signs in
+//! `journey <step> [out.png]` with the step `signin`, `mfa`, `reopen`, `expire`, `drop`, `signout`, `main` (load Main), `switch` (then switch workspace)
+//! `approve` (approve the first waiting request and confirm it on the API), `palette` (Cmd+K, type, arrows, Enter: the
+//! target opens through `Deps::open_url`) or `quick-add` (Cmd+N, create an item through the real API and watch it
+//! arrive in Home). `mfa` signs in
 //! with a password and, on the second step, types `NX_CODE` (when set) the way the code field takes it.
 //!
 //! The steps run `AppRoot` with the real `Api`, the real Keychain vault (`NOTRELIX_VAULT=file` swaps in a temp file
@@ -12,15 +15,22 @@ use gpui_kit::{
     test::TestWindowExt,
 };
 use notrelix_desktop::{
+    RootHandle,
     app::{Account, AppRoot},
     config,
+    deps::Deps,
+    quick_add::{Due, QuickAdd},
+    search::Target,
     sign_in::Step,
 };
 use nx_api::{
     Api, Runtime,
+    cache::QueryCache,
+    home::Decision,
     vault::{FileMarker, MemoryStore, SecretStore, Vault, VaultError},
 };
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc, time::Duration};
+use uuid::Uuid;
 
 /// A file-backed slot, so a "quit and reopen" survives between processes without the Keychain.
 struct FileStore(PathBuf);
@@ -146,22 +156,44 @@ fn main() {
         current_headless_renderer,
     );
     cx.update(nx_ui::init);
-    cx.update(|cx| nx_ui::theme::set_dark(false, cx));
+    cx.update(QueryCache::install);
+    cx.update(|cx| nx_ui::theme::set_dark(std::env::var("NX_DARK").is_ok(), cx));
+    // The shell steps open the shell-sized window, nothing is read from or written to the app's own state file.
+    let shell_step = matches!(
+        step.as_str(),
+        "main" | "switch" | "approve" | "palette" | "quick-add"
+    );
+    // Every address the app hands to the browser: the journey records it instead of opening one.
+    let opened: Rc<RefCell<Vec<String>>> = Rc::default();
+    let recorder = opened.clone();
+    let (width, height) = if shell_step {
+        (1440., 900.)
+    } else {
+        (960., 640.)
+    };
     let session_api = api.clone();
+    let api_for_check = api.clone();
     let (handle, root) = cx
         .update(|cx: &mut App| {
             gpui_kit::open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(Bounds {
                         origin: point(px(0.), px(0.)),
-                        size: size(px(960.), px(640.)),
+                        size: size(px(width), px(height)),
                     })),
                     focus: false,
                     show: false,
                     ..Default::default()
                 },
                 cx,
-                move |window, cx| cx.new(|cx| AppRoot::new(api, window, cx)),
+                move |window, cx| {
+                    let deps = Deps {
+                        state_dir: None,
+                        open_url: Rc::new(move |url, _| recorder.borrow_mut().push(url.to_owned())),
+                        ..Deps::system()
+                    };
+                    cx.new(|cx| AppRoot::with_deps(api, deps, window, cx))
+                },
             )
         })
         .expect("window");
@@ -245,6 +277,284 @@ fn main() {
                 });
             }
         }
+        "main" | "switch" | "approve" => {
+            pump(&mut cx, account_ready);
+            let shell = root.read_with(&cx, |r, _| r.shell.clone()).expect("shell");
+            let loaded = |cx: &mut HeadlessAppContext| {
+                shell.read_with(cx, |s, cx| s.home().and_then(|h| h.read(cx).digest(cx)))
+            };
+            pump(&mut cx, |cx| loaded(cx).is_some());
+            let report = |label: &str, cx: &mut HeadlessAppContext| {
+                let (workspace, name) = shell.read_with(cx, |s, cx| {
+                    let id = s.workspace().expect("workspace");
+                    (id, s.workspace_name(id, cx))
+                });
+                let (overdue, today, approvals) = loaded(cx).expect("digest");
+                println!(
+                    "{label}: workspace={name} ({workspace}) overdue={overdue} today={today} approvals={}",
+                    approvals.len()
+                );
+                (workspace, approvals)
+            };
+            let (first, mut approvals) = report("main", &mut cx);
+            match step.as_str() {
+                "switch" => {
+                    let other = root
+                        .read_with(&cx, |r, _| match &r.account {
+                            Some(Account::Ready(scope)) => scope
+                                .workspaces
+                                .iter()
+                                .map(|w| w.id)
+                                .find(|id| *id != first),
+                            _ => None,
+                        })
+                        .expect("a second workspace");
+                    shell.update(&mut cx, |s, cx| s.switch_workspace(other, cx));
+                    pump(&mut cx, |cx| {
+                        shell.read_with(cx, |s, _| s.workspace()) == Some(other)
+                            && loaded(cx).is_some()
+                    });
+                    report("after switch", &mut cx);
+                }
+                "approve" => {
+                    // The first workspace with something waiting for an answer.
+                    let all: Vec<Uuid> = root.read_with(&cx, |r, _| match &r.account {
+                        Some(Account::Ready(scope)) => {
+                            scope.workspaces.iter().map(|w| w.id).collect()
+                        }
+                        _ => Vec::new(),
+                    });
+                    let mut current = first;
+                    for id in all {
+                        if !approvals.is_empty() {
+                            break;
+                        }
+                        shell.update(&mut cx, |s, cx| s.switch_workspace(id, cx));
+                        pump(&mut cx, |cx| {
+                            shell.read_with(cx, |s, _| s.workspace()) == Some(id)
+                                && loaded(cx).is_some()
+                        });
+                        (current, approvals) = report("looking", &mut cx);
+                    }
+                    let request = *approvals
+                        .first()
+                        .expect("an approval waiting for an answer");
+                    let before = runtime
+                        .handle()
+                        .block_on(api_for_check.home_feed(current))
+                        .expect("feed before");
+                    println!(
+                        "API before: approvals_pending={} request {request} listed={}",
+                        before.approvals_pending,
+                        before.replies.iter().any(|r| r.id == request)
+                    );
+                    let home = shell
+                        .read_with(&cx, |s, _| s.home().cloned())
+                        .expect("home view");
+                    home.update(&mut cx, |h, cx| h.decide(request, Decision::Approve, cx));
+                    // Optimistic: the card leaves the list before the server answers.
+                    let gone = loaded(&mut cx).is_some_and(|(_, _, a)| !a.contains(&request));
+                    println!("optimistic update removed the card at once: {gone}");
+                    // The mutation settles and refetches; wait for the API to agree.
+                    let mut after = None;
+                    for _ in 0..200 {
+                        cx.run_until_parked();
+                        let feed = runtime
+                            .handle()
+                            .block_on(api_for_check.home_feed(current))
+                            .expect("feed after");
+                        if !feed.replies.iter().any(|r| r.id == request) {
+                            after = Some(feed);
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_millis(100));
+                    }
+                    let after = after.expect("the API still lists the request after the decision");
+                    pump(&mut cx, |cx| {
+                        loaded(cx).is_some_and(|(_, _, a)| !a.contains(&request))
+                    });
+                    println!(
+                        "API after: approvals_pending={} request {request} listed=false; the card stays gone after the refetch",
+                        after.approvals_pending
+                    );
+                }
+                _ => {}
+            }
+        }
+        "palette" | "quick-add" => {
+            pump(&mut cx, account_ready);
+            let shell = root.read_with(&cx, |r, _| r.shell.clone()).expect("shell");
+            let home_loaded = |cx: &mut HeadlessAppContext| {
+                shell.read_with(cx, |s, cx| s.home().and_then(|h| h.read(cx).digest(cx)))
+            };
+            pump(&mut cx, |cx| home_loaded(cx).is_some());
+            // The shortcuts run through the real keymap and the real action handlers.
+            cx.update(|cx| {
+                notrelix_desktop::bind_keys(cx);
+                notrelix_desktop::register_actions(cx);
+                cx.set_global(notrelix_desktop::ApiHandle(session_api.clone()));
+                cx.set_global(RootHandle(root.clone()));
+            });
+            let press = |cx: &mut HeadlessAppContext, key: &'static str| {
+                cx.update_window(handle, |_, window, cx| window.press(key, cx))
+                    .expect("window");
+                cx.run_until_parked();
+            };
+            if step == "palette" {
+                press(&mut cx, "cmd-k");
+                pump(&mut cx, |cx| {
+                    shell.read_with(cx, |s, _| s.palette().is_some())
+                });
+                let palette = shell
+                    .read_with(&cx, |s, _| s.palette().cloned())
+                    .expect("palette");
+                let idle = palette.read_with(&cx, |p, cx| p.view(cx));
+                println!(
+                    "cmd-k opened the palette; before typing it lists: {:?}",
+                    idle.groups
+                        .iter()
+                        .map(|g| format!("{} ({})", g.label, g.rows.len()))
+                        .collect::<Vec<_>>()
+                );
+                let word = std::env::var("NX_TERM").unwrap_or_else(|_| "erp".into());
+                cx.update_window(handle, |_, window, cx| {
+                    palette.update(cx, |p, cx| p.type_text(&word, window, cx))
+                })
+                .expect("window");
+                let found = |cx: &mut HeadlessAppContext| {
+                    palette
+                        .read_with(cx, |p, cx| p.view(cx))
+                        .rows()
+                        .iter()
+                        .any(|r| matches!(r.target, Target::Item { .. }))
+                };
+                pump(&mut cx, |cx| found(cx));
+                let view = palette.read_with(&cx, |p, cx| p.view(cx));
+                for group in &view.groups {
+                    println!(
+                        "group {}: {:?}",
+                        group.label,
+                        group
+                            .rows
+                            .iter()
+                            .map(|r| r.title.as_str())
+                            .collect::<Vec<_>>()
+                    );
+                }
+                let rows: Vec<_> = view.rows().into_iter().cloned().collect();
+                let want = rows
+                    .iter()
+                    .position(|r| matches!(r.target, Target::Item { .. }))
+                    .expect("an item row");
+                for _ in 0..want {
+                    press(&mut cx, "down");
+                }
+                println!(
+                    "selected row {} of {} after {want} Down: {:?}",
+                    palette.read_with(&cx, |p, _| p.selected()),
+                    rows.len(),
+                    rows[want].title
+                );
+                if let Some(path) = &shot {
+                    for _ in 0..3 {
+                        cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+                            .expect("frame");
+                        cx.run_until_parked();
+                    }
+                    let open_path = path.replace(".png", "-open.png");
+                    cx.capture_screenshot(handle)
+                        .expect("screenshot")
+                        .save(&open_path)
+                        .expect("write");
+                    println!("screenshot (palette open)={open_path}");
+                }
+                press(&mut cx, "enter");
+                pump(&mut cx, |_| !opened.borrow().is_empty());
+                println!("Enter opened (no desktop screen): {}", opened.borrow()[0]);
+                println!(
+                    "palette closed after Enter: {}",
+                    shell.read_with(&cx, |s, _| s.palette().is_none())
+                );
+                // Esc closes without opening anything.
+                press(&mut cx, "cmd-k");
+                pump(&mut cx, |cx| {
+                    shell.read_with(cx, |s, _| s.palette().is_some())
+                });
+                press(&mut cx, "escape");
+                println!(
+                    "Esc closed the palette: {}, nothing else opened: {}",
+                    shell.read_with(&cx, |s, _| s.palette().is_none()),
+                    opened.borrow().len() == 1
+                );
+            } else {
+                let before = home_loaded(&mut cx).expect("digest");
+                println!("Home before: overdue={} today={}", before.0, before.1);
+                press(&mut cx, "cmd-n");
+                pump(&mut cx, |cx| {
+                    cx.update(|cx| !cx.windows().is_empty()) && {
+                        cx.update(|cx| cx.windows().len()) == 2
+                    }
+                });
+                let (quick_window, quick): (_, Entity<QuickAdd>) = cx
+                    .update(|cx| notrelix_desktop::quick_add::current(cx))
+                    .expect("the Quick-Add window");
+                println!(
+                    "cmd-n opened Quick-Add on board {:?}",
+                    quick.read_with(&cx, |q, _| q.board())
+                );
+                let title = format!(
+                    "Journey quick add {}",
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_secs())
+                        .unwrap_or(0)
+                );
+                // The board's lists, statuses and people come from the real API before the form is usable.
+                pump(&mut cx, |cx| quick.read_with(cx, |q, cx| q.is_ready(cx)));
+                cx.update_window(quick_window, |_, window, cx| {
+                    quick.update(cx, |q, cx| {
+                        q.fill(&title, "created by the journey", window, cx);
+                        q.set_due(Due::Today, cx);
+                        q.submit(window, cx);
+                    })
+                })
+                .expect("window");
+                pump(&mut cx, |cx| {
+                    cx.update(|cx| cx.windows().len()) == 1
+                        || quick.read_with(cx, |q, _| q.failure().is_some())
+                });
+                if let Some(line) = cx
+                    .update(|cx| cx.windows().len() == 2)
+                    .then(|| quick.read_with(&cx, |q, _| q.failure()))
+                    .flatten()
+                {
+                    println!("creation failed: {line}");
+                    std::process::exit(3);
+                }
+                println!("Quick-Add created the item and closed");
+                pump(&mut cx, |cx| {
+                    home_loaded(cx).is_some_and(|d| d.1 == before.1 + 1)
+                });
+                let after = home_loaded(&mut cx).expect("digest");
+                println!(
+                    "Home after: overdue={} today={} (one more, without a reload)",
+                    after.0, after.1
+                );
+                let workspace = shell
+                    .read_with(&cx, |s, _| s.workspace())
+                    .expect("workspace");
+                let found = runtime
+                    .handle()
+                    .block_on(api_for_check.command_search(workspace, title.clone()))
+                    .expect("search");
+                for hit in found.work.iter().filter(|h| h.title == title) {
+                    println!(
+                        "API search finds {:?} on {:?} status={:?} key={:?}",
+                        hit.title, hit.board_name, hit.status, hit.key
+                    );
+                }
+            }
+        }
         "reopen" => pump(&mut cx, account_ready),
         "expire" => {
             pump(&mut cx, account_ready);
@@ -318,5 +628,10 @@ fn main() {
         let image = cx.capture_screenshot(handle).expect("screenshot");
         image.save(&path).expect("write");
         println!("screenshot={path}");
+    }
+    // `NX_HOLD=<seconds>` keeps the loaded shell alive so its memory can be read from outside.
+    if let Some(seconds) = std::env::var("NX_HOLD").ok().and_then(|s| s.parse().ok()) {
+        println!("holding pid={}", std::process::id());
+        std::thread::sleep(Duration::from_secs(seconds));
     }
 }

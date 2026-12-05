@@ -481,6 +481,10 @@ export function ChatMessageList(props: ChatMessageListProps) {
     request: null,
   });
   const cancelGlide = useRef<() => void>(() => undefined);
+  // While a follow glides to a new row the end is still moving away: the reader counts as at the end until it lands.
+  const followUntil = useRef(0);
+  const followingEnd = () =>
+    memo.current.atBottom || performance.now() < followUntil.current;
 
   // A browser starts with a layout (the room around the list has its height from the first frame); a test DOM starts without.
   const [laidOut, setLaidOut] = useState(
@@ -526,23 +530,26 @@ export function ChatMessageList(props: ChatMessageListProps) {
     const prev = lastSeen.current;
     lastSeen.current = { space, key: lastKey };
     const el = scrollRef.current;
-    // Layout effects run before the list measures the new row: the end is still where the reader was.
     if (!laidOut || !el || prev.key === "" || prev.space !== space) return;
-    if (prev.key === lastKey || !isAtBottom(el)) return;
+    // Measuring here already counts the new row, which is taller than the slack: whether the reader was at the end
+    // is what the list knew before the row came.
+    if (prev.key === lastKey || !followingEnd()) return;
     cancelGlide.current();
     // The end follows the row while it is measured: the target is read every frame for the whole 180 ms.
     // Never backwards: the list's height dips for a frame while it swaps the row's estimate for its measure.
     let end = el.scrollTop;
-    cancelGlide.current = animateScrollTo(
+    // The typing bubble opens a frame after it mounts and grows for TYPING_SLOT_MS: the follow covers all of it.
+    const durationMs = lastKey === TYPING_ENTRY.key ? TYPING_SLOT_MS + 80 : 180;
+    followUntil.current = performance.now() + durationMs + 50;
+    const stop = animateScrollTo(
       el,
       () => (end = Math.max(end, el.scrollHeight - el.clientHeight)),
-      {
-        // The typing bubble opens a frame after it mounts and grows for TYPING_SLOT_MS: the follow covers all of it.
-        durationMs: lastKey === TYPING_ENTRY.key ? TYPING_SLOT_MS + 80 : 180,
-        gentle: true,
-        reducedMotion: prefersReducedMotion(),
-      },
+      { durationMs, gentle: true, reducedMotion: prefersReducedMotion() },
     );
+    cancelGlide.current = () => {
+      followUntil.current = 0;
+      stop();
+    };
   }, [lastKey, space, laidOut]);
 
   const rowNode = (key: string) =>
@@ -678,7 +685,12 @@ export function ChatMessageList(props: ChatMessageListProps) {
     const ol = listRef.current;
     if (!laidOut || !ol || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
+      // A row at the end that grows later (an image or a link preview loading) stays in view for a reader at the end.
+      const stick =
+        memo.current.atBottom && performance.now() >= followUntil.current;
       restorePlace(true);
+      const el = scrollRef.current;
+      if (stick && el && !isAtBottom(el)) el.scrollTop = el.scrollHeight;
       updateBottom();
     });
     observer.observe(ol);
@@ -748,7 +760,7 @@ export function ChatMessageList(props: ChatMessageListProps) {
   function updateBottom() {
     const el = scrollRef.current;
     if (!el) return;
-    const bottom = isAtBottom(el);
+    const bottom = isAtBottom(el) || performance.now() < followUntil.current;
     if (bottom === memo.current.atBottom) return;
     memo.current.atBottom = bottom;
     setAtBottom(bottom);

@@ -1,10 +1,14 @@
 //! Notrelix API: the generated client, the session and Keychain vault on top of it, the error parser, and the
 //! runtime that drives them.
 pub mod api;
+pub mod cache;
 pub mod error;
 pub mod generated;
+pub mod home;
+pub mod keys;
 pub mod native_flow;
 pub mod runtime;
+pub mod search;
 pub mod secret;
 pub mod session;
 pub mod vault;

@@ -1,0 +1,158 @@
+//! The resource keys of the shell and Home, spelled as the web spells them (`@notrelix/query` scopes every key under
+//! `account/<id>` or `workspace/<id>`). Same names mean the same invalidation: a write that refreshes
+//! `["workspace", id, "work-management", "my-work-extended"]` on the web refreshes it here.
+use crate::cache::Key;
+use uuid::Uuid;
+
+fn account(account_id: Uuid, rest: &[&str]) -> Key {
+    let id = account_id.to_string();
+    Key::new(
+        ["account", id.as_str()]
+            .into_iter()
+            .chain(rest.iter().copied()),
+    )
+}
+
+fn workspace(workspace_id: Uuid, rest: &[&str]) -> Key {
+    let id = workspace_id.to_string();
+    Key::new(
+        ["workspace", id.as_str()]
+            .into_iter()
+            .chain(rest.iter().copied()),
+    )
+}
+
+/// `workspaceQueryKeys.all`: the person's workspaces.
+pub fn workspaces(account_id: Uuid) -> Key {
+    account(account_id, &["workspaces"])
+}
+
+/// `inboxSummaryQueryKey`: unread per workspace and in total.
+pub fn inbox_summary(account_id: Uuid) -> Key {
+    account(account_id, &["workspace-feed", "inbox-summary"])
+}
+
+/// Everything a workspace-feed write refreshes for the account (the inbox badges ride on it).
+pub fn account_feed(account_id: Uuid) -> Key {
+    account(account_id, &["workspace-feed"])
+}
+
+/// `myWorkExtendedQueryKey`.
+pub fn my_work(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["work-management", "my-work-extended"])
+}
+
+/// `homeFeedQueryKey`.
+pub fn home_feed(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["workspace-feed", "home"])
+}
+
+/// `inboxQueryKey`: the workspace's inbox list (read by the Inbox screen, refreshed by every feed write).
+pub fn inbox(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["workspace-feed", "inbox"])
+}
+
+/// `wmQueryKeys.workspaceList`: the boards the person can read.
+pub fn boards(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["work-management", "boards", "workspace"])
+}
+
+/// `docsQueryKeys.list`: the Docs the person can read.
+pub fn docs(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["documents", "list"])
+}
+
+/// `workspaceQueryKeys.spaceTree`.
+pub fn space_tree(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["workspace", "spaces", "tree"])
+}
+
+/// A Space's overview (board progress). Under `spaces`, so any Space write refreshes it.
+pub fn space_overview(workspace_id: Uuid, space_id: Uuid) -> Key {
+    let space = space_id.to_string();
+    workspace(
+        workspace_id,
+        &["workspace", "spaces", "overview", space.as_str()],
+    )
+}
+
+/// `workspaceQueryKeys.recents`.
+pub fn recents(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["workspace", "navigation", "recents"])
+}
+
+/// `chatQueryKeys.unread`.
+pub fn chat_unread(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["chat", "unread"])
+}
+
+/// `command-search`: what a typed word finds in a workspace (one entry per word).
+pub fn command_search(workspace_id: Uuid, term: &str) -> Key {
+    workspace(workspace_id, &["command-search", term])
+}
+
+/// The workspace's people.
+pub fn members(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["workspace", "members"])
+}
+
+/// What Quick-Add offers on one board (lists, statuses, people).
+pub fn board_form(workspace_id: Uuid, board_id: Uuid) -> Key {
+    let board = board_id.to_string();
+    workspace(
+        workspace_id,
+        &["work-management", "board-form", board.as_str()],
+    )
+}
+
+/// Every key the work feed's writes refresh in a workspace (`invalidateFeed` on the web): My work, Home, the inbox
+/// and the account's feed badges. The board's own cache is not held by the desktop yet.
+pub fn feed_write_scope(account_id: Option<Uuid>, workspace_id: Uuid) -> Vec<Key> {
+    let mut keys = vec![
+        my_work(workspace_id),
+        home_feed(workspace_id),
+        inbox(workspace_id),
+    ];
+    keys.extend(account_id.map(account_feed));
+    keys
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const W: Uuid = Uuid::from_u128(1);
+    const A: Uuid = Uuid::from_u128(2);
+
+    #[test]
+    fn keys_are_the_webs_paths() {
+        assert_eq!(
+            home_feed(W).parts(),
+            ["workspace", &W.to_string(), "workspace-feed", "home"]
+        );
+        assert_eq!(
+            inbox_summary(A).parts(),
+            ["account", &A.to_string(), "workspace-feed", "inbox-summary"]
+        );
+    }
+
+    #[test]
+    fn a_feed_write_reaches_the_inbox_summary_through_the_account_feed_prefix() {
+        assert!(inbox_summary(A).starts_with(&account_feed(A)));
+        let scope = feed_write_scope(Some(A), W);
+        assert!(
+            scope
+                .iter()
+                .any(|prefix| inbox_summary(A).starts_with(prefix))
+        );
+        assert!(scope.iter().any(|prefix| my_work(W).starts_with(prefix)));
+    }
+
+    #[test]
+    fn a_space_write_prefix_covers_the_tree_and_the_overviews() {
+        let spaces = Key::new(["workspace", &W.to_string(), "workspace", "spaces"]);
+        assert!(space_tree(W).starts_with(&spaces));
+        assert!(space_overview(W, A).starts_with(&spaces));
+        assert!(!recents(W).starts_with(&spaces));
+    }
+}
