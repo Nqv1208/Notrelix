@@ -125,14 +125,16 @@ impl Shell {
             switcher_focus: cx.focus_handle(),
             _subscriptions: subscriptions,
         };
-        let first = shell.rail_workspaces(cx);
+        // The first choice is the first workspace bootstrap lists (the way the web picks one), not the first of the
+        // rail's name order: the rail may still be reading its own list, and the choice must not move when it lands.
+        let listed: Vec<Uuid> = shell.scope.workspaces.iter().map(|w| w.id).collect();
         let remembered = shell
             .state
             .workspace
             .get(&shell.scope.user.id)
             .copied()
-            .filter(|id| first.iter().any(|w| w.id == *id));
-        if let Some(id) = remembered.or_else(|| first.first().map(|w| w.id)) {
+            .filter(|id| listed.contains(id));
+        if let Some(id) = remembered.or_else(|| listed.first().copied()) {
             shell.enter_workspace(id, cx);
         }
         shell
@@ -1229,7 +1231,8 @@ impl Shell {
                                 this.close_menu(window, cx)
                             }))
                             .on_click(|_, _, cx| cx.stop_propagation())
-                            .child(panel),
+                            .child(panel)
+                            .test_support(),
                     ),
                 )
                 .into_any_element(),

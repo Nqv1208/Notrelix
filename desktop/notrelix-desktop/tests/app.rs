@@ -9,6 +9,7 @@ use notrelix_desktop::{
     app::{Account, AppRoot},
     copy,
     fixtures::main_board,
+    window_state::Mode,
 };
 use nx_api::{
     Api, ErrorKind, Runtime,
@@ -233,6 +234,62 @@ fn sign_out_drops_the_account_and_the_keychain_item_and_returns_to_sign_in(
         !shows(cx, handle, "sign-in-notice"),
         "a chosen sign-out is not an expiry"
     );
+    assert!(
+        cx.update(|cx| QueryCache::keys(cx)).is_empty(),
+        "everything cached for the person is dropped with the session"
+    );
+    assert!(view.read_with(cx, |v, _| v.shell.is_none()));
+}
+
+/// One window, two modes: the shell is drawn for the Main board's size and Sign-In for its own, and the window
+/// follows the session between them.
+#[gpui_kit::test]
+fn the_window_takes_each_modes_size_and_remembers_the_mode(cx: &mut TestAppContext) {
+    let rig = Rig::new();
+    rig.store.set_for_test("stored");
+    rig.refresh_ok();
+    rig.bootstrap_ok();
+    rig.mount(
+        Mock::given(method("POST"))
+            .and(path("/api/v1/auth/logout"))
+            .respond_with(ResponseTemplate::new(200)),
+    );
+    let (handle, view, _) = rig.open(cx, &rig.server.uri());
+    // The window opened at 960x640 and the session says signed in: the shell's size.
+    wait_until(cx, handle, |cx, h| shows(cx, h, "shell"));
+    let size_of = |cx: &mut TestAppContext| {
+        cx.update_window(handle, |_, window, _| {
+            let s = window.bounds().size;
+            (f32::from(s.width), f32::from(s.height))
+        })
+        .expect("window")
+    };
+    assert_eq!(size_of(cx), (1440., 900.));
+    assert_eq!(view.read_with(cx, |v, _| v.mode()), Mode::Shell);
+
+    view.update(cx, |root, cx| root.sign_out(cx));
+    wait_until(cx, handle, |cx, h| shows(cx, h, "sign-in-email"));
+    assert_eq!(size_of(cx), (960., 640.));
+    let saved = view.read_with(cx, |v, _| v.saved_window());
+    assert_eq!(saved.last, Mode::SignIn);
+}
+
+#[gpui_kit::test]
+fn cmd_k_reaches_the_search_hook_through_the_root(cx: &mut TestAppContext) {
+    let rig = Rig::new();
+    rig.store.set_for_test("stored");
+    rig.refresh_ok();
+    rig.bootstrap_ok();
+    let (handle, view, _) = rig.open(cx, &rig.server.uri());
+    wait_until(cx, handle, |cx, h| shows(cx, h, "shell"));
+    let hits = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = hits.clone();
+    let shell = view.read_with(cx, |v, _| v.shell.clone().expect("shell"));
+    shell.update(cx, |s, _| {
+        s.hooks.on_search = std::rc::Rc::new(move |_| seen.set(seen.get() + 1))
+    });
+    view.update(cx, |root, cx| root.open_search(cx));
+    assert_eq!(hits.get(), 1);
 }
 
 #[gpui_kit::test]

@@ -346,3 +346,86 @@ fn board_icons_are_bundled() {
             .is_some()
     );
 }
+
+/// Chips, list rows and sidebar items in one column, in the order a person tabs through them. Each records its id
+/// when activated.
+struct TabOrder {
+    log: Rc<std::cell::RefCell<Vec<&'static str>>>,
+}
+
+impl Render for TabOrder {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let log = |id: &'static str| {
+            let log = self.log.clone();
+            move |_: &gpui_kit::ClickEvent, _: &mut Window, _: &mut gpui_kit::App| {
+                log.borrow_mut().push(id)
+            }
+        };
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(Chip::new("tab-chip-1", "Tất cả").on_click(log("tab-chip-1")))
+            .child(Chip::new("tab-chip-2", "Việc").on_click(log("tab-chip-2")))
+            .child(ListRow::new("tab-row-1", "Hàng một").on_click(log("tab-row-1")))
+            .child(ListRow::new("tab-row-2", "Hàng hai").on_click(log("tab-row-2")))
+            .child(SidebarItem::new("tab-side-1", "Trang chủ", "house").on_click(log("tab-side-1")))
+            .child(SidebarItem::new("tab-side-2", "Hộp thư", "inbox").on_click(log("tab-side-2")))
+    }
+}
+
+/// Tab visits chips, rows and sidebar items in document order and Shift-Tab walks back; the proof is what Enter
+/// activates after each step.
+#[gpui_kit::test]
+fn tab_walks_chips_rows_and_sidebar_items_in_document_order_and_shift_tab_walks_back(
+    cx: &mut TestAppContext,
+) {
+    cx.update(nx_ui::init);
+    let log = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let shared = log.clone();
+    let (handle, _) = cx.update(|cx| {
+        gpui_kit::open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(Bounds {
+                    origin: point(px(0.), px(0.)),
+                    size: size(px(400.), px(400.)),
+                })),
+                ..Default::default()
+            },
+            cx,
+            move |_, cx| cx.new(|_| TabOrder { log: shared }),
+        )
+        .expect("window")
+    });
+    let order = [
+        "tab-chip-1",
+        "tab-chip-2",
+        "tab-row-1",
+        "tab-row-2",
+        "tab-side-1",
+        "tab-side-2",
+    ];
+    cx.update_window(handle, |_, window, cx| {
+        window.render_frame(cx);
+        window.click(order[0], cx); // focuses the first (and activates it)
+        window.render_frame(cx);
+        log.borrow_mut().clear();
+        window.press("enter", cx);
+        for _ in 1..order.len() {
+            window.press("tab", cx);
+            window.render_frame(cx);
+            window.press("enter", cx);
+        }
+        assert_eq!(*log.borrow(), order, "forward");
+        log.borrow_mut().clear();
+        for _ in 1..order.len() {
+            window.press("shift-tab", cx);
+            window.render_frame(cx);
+            window.press("enter", cx);
+        }
+        let mut back: Vec<&str> = order[..5].to_vec();
+        back.reverse();
+        assert_eq!(*log.borrow(), back, "backward");
+    })
+    .expect("window");
+}

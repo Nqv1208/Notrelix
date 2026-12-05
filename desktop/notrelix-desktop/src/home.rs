@@ -142,6 +142,11 @@ impl HomeView {
         }
     }
 
+    /// The Hôm nay list's focus: Tab reaches it, and so can a test.
+    pub fn list_focus_handle(&self) -> FocusHandle {
+        self.list_focus.clone()
+    }
+
     pub fn selected(&self) -> Option<usize> {
         self.selected
     }
@@ -592,7 +597,13 @@ impl HomeView {
             .gap(px(12.))
             .px(px(16.))
             .py(px(14.))
-            .child(div().text_color(t.muted()).child(cat::HOME_SECTION_ERROR))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_color(t.muted())
+                    .child(cat::HOME_SECTION_ERROR),
+            )
             .child(
                 Button::new((id, 9u32), cat::HOME_RETRY)
                     .small()
