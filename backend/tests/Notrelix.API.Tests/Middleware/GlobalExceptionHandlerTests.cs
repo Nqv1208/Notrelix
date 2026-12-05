@@ -177,6 +177,33 @@ public class GlobalExceptionHandlerTests
     }
 
     [Fact]
+    public async Task PreconditionFailed_ShouldReturn412WithItsOwnStableCode()
+    {
+        var exception = new Notrelix.Application.Common.Exceptions.PreconditionFailedException(
+            "The item changed since you opened it.", "common.precondition-failed", expectedVersion: 3, currentVersion: 5);
+
+        await _handler.TryHandleAsync(_context, exception, default);
+
+        var pd = await ReadProblemDetailsAsync(_context);
+        pd.Status.Should().Be(StatusCodes.Status412PreconditionFailed);
+        pd.Extensions!["errorCode"].ToString().Should().Be("common.precondition-failed");
+        pd.Type.Should().Be("https://docs.notrelix.com/problems/common-precondition-failed");
+    }
+
+    [Fact]
+    public async Task IdempotencyPayloadMismatch_ShouldReturn409WithItsOwnTypedCode()
+    {
+        var exception = new Notrelix.Application.Common.Idempotency.IdempotencyPayloadMismatchException("work-management.create-board-item.v1");
+
+        await _handler.TryHandleAsync(_context, exception, default);
+
+        var pd = await ReadProblemDetailsAsync(_context);
+        pd.Status.Should().Be(StatusCodes.Status409Conflict);
+        pd.Title.Should().Be("Idempotency conflict");
+        pd.Extensions!["errorCode"].ToString().Should().Be("idempotency_payload_mismatch");
+    }
+
+    [Fact]
     public async Task UnknownException_ShouldReturn500WithoutStackTrace()
     {
         var exception = new InvalidOperationException("Something broke");

@@ -78,6 +78,7 @@ import { useInboxSummary } from "./work-feed-bridge";
 import { flattenMyWork, useMyWorkItems } from "./work-management-bridge";
 import { useCommandPaletteData } from "./use-command-palette-data";
 import { AccountReadOnlyBannerHost } from "./account-read-only-banner-host";
+import { OfflineBannerHost } from "./offline-banner-host";
 import { ArchivedWorkspaceBannerHost } from "./archived-workspace-banner-host";
 import { EmailNotConfirmedBannerHost } from "./email-not-confirmed-banner-host";
 import { useCommandSearch } from "./use-command-search";
@@ -820,6 +821,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             }
           />
         ) : null}
+        <OfflineBannerHost />
         <EmailNotConfirmedBannerHost />
         <AccountReadOnlyBannerHost navigation={navigation} />
         <ArchivedWorkspaceBannerHost />
