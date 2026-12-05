@@ -39,7 +39,9 @@ function show({
   activityError = false,
   activityLoading = false,
   onRefreshActivity = vi.fn(),
+  updatesMore,
 }: {
+  updatesMore?: { loading: boolean; onMore: () => void };
   activity?: unknown[];
   activityError?: boolean;
   activityLoading?: boolean;
@@ -79,6 +81,7 @@ function show({
       updates,
       updatesLoading,
       updatesError,
+      updatesMore,
       activity,
       activityError,
       activityLoading,
@@ -301,6 +304,32 @@ describe("item activity history", () => {
     );
     expect(onRefreshActivity).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Ship it")).toBeTruthy();
+  });
+
+  it("says nothing happened yet when there is no history and no comment", () => {
+    show({ updates: [], activity: [] });
+    expect(screen.getByText(en.related.comments.emptyTitle)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("reads the next page of the history with Show more, and holds the button while it loads", () => {
+    const onMore = vi.fn();
+    show({ activity: [renamed], updatesMore: { loading: false, onMore } });
+    fireEvent.click(
+      screen.getByRole("button", { name: en.related.comments.more }),
+    );
+    expect(onMore).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables Show more while the next page is loading", () => {
+    show({
+      activity: [renamed],
+      updatesMore: { loading: true, onMore: vi.fn() },
+    });
+    const button = screen.getByRole("button", {
+      name: en.related.comments.loading,
+    }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
   });
 
   it("shows the loading state while neither comments nor history have arrived", () => {
