@@ -24,6 +24,7 @@ import {
   createUseDocSaver,
   useRefreshPageBlocks,
   createUseVersionSnapshot,
+  createUsePageNewestVersion,
   createUsePageVersions,
   createUseCreateVersion,
   createUseRestoreVersion,
@@ -104,7 +105,7 @@ import type {
 import { isRestrictedTask, type DocSaveState } from "./doc-page-models";
 import { readImportFile } from "../import/read-import-file";
 import { DocPageScreenSurface } from "./doc-page-screen-surface";
-import { DEFAULT_PAGE_ICON } from "./doc-page-icon-surface";
+import { customPageIcon } from "./doc-page-icon-surface";
 import { createUseDocExportZip } from "./use-doc-export-zip";
 import { useDocPanelOpen } from "./use-doc-panel-open";
 import { useDocViewPrefs } from "./use-doc-view-prefs";
@@ -308,6 +309,7 @@ export function createDocPageScreen({
   const useConvertTodo = createUseConvertTodo(api, endpoints);
   const useVersionSnapshot = createUseVersionSnapshot(api, endpoints);
   const usePageVersions = createUsePageVersions(api, endpoints);
+  const usePageNewestVersion = createUsePageNewestVersion(api, endpoints);
   const useCreateVersion = createUseCreateVersion(api, endpoints);
   const useRestoreVersion = createUseRestoreVersion(api, endpoints);
   const useCreatePageTemplate = createUseCreatePageTemplate(api, endpoints);
@@ -340,6 +342,7 @@ export function createDocPageScreen({
       retryRest?: () => void;
     };
     const breadcrumbQuery = usePageBreadcrumb(workspaceId, pageId);
+    const newestVersionQuery = usePageNewestVersion(workspaceId, pageId);
     const commentsQuery = usePageComments(workspaceId, pageId);
     const editor = useDocEditor(workspaceId, pageId);
     const createComment = useCreateComment(workspaceId, pageId);
@@ -919,8 +922,12 @@ export function createDocPageScreen({
         createLinkAsync,
       ],
     );
-    // The page's activity: the Activity tab lists it and the header names its newest entry.
-    const activityQuery = usePageActivity(workspaceId, pageId);
+    const activityQuery = usePageActivity(
+      workspaceId,
+      pageId,
+      1,
+      panelTab === "activity",
+    );
     const refetchActivity = activityQuery.refetch;
     const activityPanel = useMemo<DocActivityPanel>(
       () => ({
@@ -1196,14 +1203,14 @@ export function createDocPageScreen({
       ...(breadcrumbQuery.data?.map((item) =>
         item.unavailable
           ? copy.crumbUnavailable
-          : item.icon && item.icon !== DEFAULT_PAGE_ICON
+          : customPageIcon(item.icon)
             ? `${item.icon} ${item.title}`
             : item.title,
       ) ?? [title]),
     ];
     const latest = versionList[0];
     const edited = editedLineOf(
-      activityQuery.data?.data ?? [],
+      newestVersionQuery.data ?? null,
       page.updatedAt,
       copy,
       now,

@@ -81,6 +81,7 @@ describe("the phone document bar and its More sheet (UC-DCT-H07)", () => {
       docsCopy.header.share,
       `${docsCopy.header.approve}${docsCopy.header.approveUnavailable}`,
       docsCopy.header.contents,
+      docsCopy.panel.activity,
       docsCopy.header.history,
     ]);
     const approve = within(sheet).getByRole("button", {
@@ -97,6 +98,14 @@ describe("the phone document bar and its More sheet (UC-DCT-H07)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onOpenShare).not.toHaveBeenCalled();
     expect(onOpenVersions).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: docsCopy.header.more }));
+    fireEvent.click(
+      within(
+        screen.getByRole("dialog", { name: docsCopy.header.moreSheet }),
+      ).getByRole("button", { name: docsCopy.panel.activity }),
+    );
+    await waitFor(() => expect(onPanelTab).toHaveBeenCalledWith("activity"));
   });
 
   it("opens Share and History from their rows", async () => {

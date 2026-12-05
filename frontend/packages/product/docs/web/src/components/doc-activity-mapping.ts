@@ -66,23 +66,23 @@ export function activityStatusOf(query: {
 }
 
 /**
- * The header's "edited by / edited at": the newest entry of the page's activity feed, else the page's own
- * `updatedAt` with no name (the feed is empty or failed).
+ * The header's "edited by / edited at": who made the newest history entry and
+ * when (entries are captured from content edits), else the page's own
+ * `updatedAt` with no name (no entry yet, or the read failed).
  */
 export function editedLineOf(
-  entries: readonly PageActivityEntryDtoApi[],
+  newest: {
+    readonly createdBy: string | null;
+    readonly createdAt: string;
+  } | null,
   updatedAt: string,
   copy: DocPageCopy,
   now: Date,
   nameOf: (actorId: string) => string,
 ): { readonly by: string | null; readonly at: string | null } {
-  const newest = entries.reduce<PageActivityEntryDtoApi | undefined>(
-    (best, entry) => (!best || entry.createdAt > best.createdAt ? entry : best),
-    undefined,
-  );
   if (newest)
     return {
-      by: newest.actorName?.trim() || nameOf(newest.actorId),
+      by: newest.createdBy ? nameOf(newest.createdBy) : null,
       at: editedAtLabel(copy, newest.createdAt, now),
     };
   return {

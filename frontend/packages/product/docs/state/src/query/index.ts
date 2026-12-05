@@ -20,7 +20,10 @@ export {
   createUsePageLinkedItems,
 } from "./hooks/use-page-backlinks";
 export { createUseVersionSnapshot } from "./hooks/use-version-snapshot";
-export { createUsePageVersions } from "./hooks/use-page-versions";
+export {
+  createUsePageNewestVersion,
+  createUsePageVersions,
+} from "./hooks/use-page-versions";
 export { createUseCreateVersion } from "./hooks/use-create-version";
 export {
   createUseRestoreVersion,

@@ -105,42 +105,34 @@ describe("page activity mapping (UC-DCT-J08)", () => {
 
 describe("the header's edited line (UC-DCT-J08)", () => {
   const now = new Date("2026-11-20T12:00:00Z");
-  const entry = (id: string, actorName: string | null, createdAt: string) => ({
-    id,
-    actorId: `u-${id}`,
-    actorName,
-    action: "renamed the page",
-    createdAt,
-  });
-
-  it("names the newest activity's actor and time, whatever the feed's order", () => {
+  it("names who made the newest history entry and when", () => {
     const line = editedLineOf(
-      [
-        entry("old", "Minh", "2026-11-19T09:00:00Z"),
-        entry("new", "Lan", "2026-11-20T09:05:00Z"),
-      ],
+      { createdBy: "u-lan", createdAt: "2026-11-20T09:05:00Z" },
       "2026-11-01T00:00:00Z",
-      en,
-      now,
-      () => "unused",
-    );
-    expect(line.by).toBe("Lan");
-    expect(line.at).toBe(editedAtLabel(en, "2026-11-20T09:05:00Z", now));
-  });
-
-  it("asks the member list when the entry carries no name", () => {
-    const line = editedLineOf(
-      [entry("a", null, "2026-11-20T09:05:00Z")],
-      "",
       en,
       now,
       (id) => `member ${id}`,
     );
-    expect(line.by).toBe("member u-a");
+    expect(line.by).toBe("member u-lan");
+    expect(line.at).toBe(editedAtLabel(en, "2026-11-20T09:05:00Z", now));
   });
 
-  it("falls back to the page's update time with no name when the feed is empty", () => {
-    const line = editedLineOf([], "2026-11-18T08:00:00Z", en, now, () => "x");
+  it("gives the time without a name when the entry has no author", () => {
+    const line = editedLineOf(
+      { createdBy: null, createdAt: "2026-11-20T09:05:00Z" },
+      "",
+      en,
+      now,
+      () => "unused",
+    );
+    expect(line).toEqual({
+      by: null,
+      at: editedAtLabel(en, "2026-11-20T09:05:00Z", now),
+    });
+  });
+
+  it("falls back to the page's update time with no name when there is no entry", () => {
+    const line = editedLineOf(null, "2026-11-18T08:00:00Z", en, now, () => "x");
     expect(line).toEqual({
       by: null,
       at: editedAtLabel(en, "2026-11-18T08:00:00Z", now),

@@ -6,6 +6,17 @@ import type { DocIconOutcome, DocPageCallbacks } from "./doc-page-models";
 /** The icon a page has until one is chosen (the producer's `Page.DefaultIcon`); it reads as "no icon". */
 export const DEFAULT_PAGE_ICON = "📄";
 
+/**
+ * The icon the page head draws, or null. The default 📄 and named icon tokens
+ * (`FileText`, `Folder`: what the tree and breadcrumb draw as a glyph) read as
+ * no icon, so the head keeps the drawn Final-Docs-2 layout; only an emoji the
+ * picker set takes the row above the title.
+ */
+export function customPageIcon(icon: string | null | undefined): string | null {
+  if (!icon || icon === DEFAULT_PAGE_ICON) return null;
+  return /\p{Extended_Pictographic}/u.test(icon) ? icon : null;
+}
+
 // shortcut: a small fixed set (the chat emoji data belongs to another package and cannot be imported here), no search; add a search box when the set grows past one screen.
 const PAGE_ICONS = [
   "📝",
@@ -73,7 +84,7 @@ export function DocPageIconSurface({
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<DocIconOutcome | null>(null);
   const onChange = callbacks?.onIconChange;
-  const shown = icon && icon !== DEFAULT_PAGE_ICON ? icon : null;
+  const shown = customPageIcon(icon);
   const offline = callbacks?.offline === true;
 
   if (!onChange) {

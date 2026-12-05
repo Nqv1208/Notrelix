@@ -40,9 +40,14 @@ async function open(page: Page, width: number, dark: boolean) {
     dark ? "dark" : "light",
   );
   await page.goto(DOC);
-  // On a phone the side panel starts closed.
-  if (width < 600)
-    await page.getByRole("button", { name: "Hiện bảng bên" }).click();
+  // On a phone the side panel starts closed; the More sheet opens it on Activity.
+  if (width < 600) {
+    await page.getByRole("button", { name: "Thêm tuỳ chọn" }).click();
+    await page
+      .getByRole("dialog", { name: "Thêm" })
+      .getByRole("button", { name: "Hoạt động" })
+      .click();
+  }
   const tab = page.getByRole("tab", { name: "Hoạt động" });
   // Under slow latency the page itself takes several round trips to open.
   await expect(tab).toBeVisible({ timeout: 20000 });
