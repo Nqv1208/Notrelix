@@ -13,6 +13,13 @@ namespace Notrelix.Application.Features.Integrations.Calendar.Processing;
 public sealed class CalendarWebhookProcessingUseCase(IIntegrationDbContext db)
     : ICalendarWebhookProcessingUseCase
 {
+    /// <summary>
+    /// The resource kinds a calendar event can be mapped to: the dated work item. Any other verified kind is marked and
+    /// skipped (UC-INT-G04), never reconciled, so a provider cannot make Notrelix link a calendar event to an arbitrary resource.
+    /// </summary>
+    public static readonly IReadOnlySet<string> SupportedResourceKinds =
+        new HashSet<string>(StringComparer.Ordinal) { "work-management.board-item" };
+
     public async Task<CalendarWebhookProcessingOutcome> ProcessAsync(
         CalendarWebhookProcessingInput input,
         CancellationToken cancellationToken)
@@ -37,6 +44,11 @@ public sealed class CalendarWebhookProcessingUseCase(IIntegrationDbContext db)
         catch (InvalidOperationException)
         {
             return CalendarWebhookProcessingOutcome.TerminalFailure;
+        }
+
+        if (!SupportedResourceKinds.Contains(payload.ResourceKind.Value))
+        {
+            return CalendarWebhookProcessingOutcome.UnsupportedKind;
         }
 
         var integration = await db.CalendarIntegrations
