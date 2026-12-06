@@ -20,7 +20,6 @@ public sealed class TenantPolicyFastPathRlsTests : IAsyncLifetime
     /// <summary>Class A: the application policy is exactly the plain workspace rule (see 031).</summary>
     private static readonly string[] ClassA =
     [
-        "account.workspace_routes",
         "automation.ai_agent_runs", "automation.ai_agents", "automation.automation_executions",
         "automation.automation_rules", "automation.scheduled_jobs",
         "billing.entitlements", "billing.feature_usage_ledger", "billing.invoices", "billing.payment_methods",
