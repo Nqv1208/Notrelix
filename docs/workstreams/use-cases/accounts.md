@@ -120,17 +120,17 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-B01 | Read the current Account | B | Account member | yes | yes | none | none | DONE | none; the Account comes from the trusted context, so there is no id to guess |
 | UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | partial | no | none | none | DEFINED | Query returns one id only |
 | UC-ACC-B03 | See the derived plan label | B | Account member | domain only | no | none | none | DEFINED | Billing fact, no PlanCode writer |
-| UC-ACC-C01 | Rename the Account | C | Account Owner, Admin | yes | no | none | none | IMPLEMENTING | Built: expected version and suspended refusal. Remaining: screen (owner question) |
+| UC-ACC-C01 | Rename the Account | C | Account Owner, Admin | yes | yes | none | none | DONE | General screen with version, read-only, conflict and closed states; server already proven |
 | UC-ACC-C02 | Set the legal name (enterprise baseline) | C | Account Owner, Admin | partial | no | none | none | DEFINED | Update operation, command |
 | UC-ACC-D01 | Suspend an Account | D | Platform operator | yes | yes | none | yes | DONE | none |
 | UC-ACC-D02 | Lift a suspension | D | Platform operator | yes | yes | none | yes | DONE | none |
-| UC-ACC-D03 | Close an Account | D | Account Owner | domain only | no | none | none | IMPLEMENTING | Command, impact preview, reactions |
-| UC-ACC-D04 | Reopen a closed Account | D | Account Owner | domain only | no | none | none | IMPLEMENTING | Command, reactions |
+| UC-ACC-D03 | Close an Account | D | Account Owner | yes | yes | none | none | DONE | Close: Owner-only action, name, version and step-up; closed read-only state; proven on the application login |
+| UC-ACC-D04 | Reopen a closed Account | D | Account Owner | yes | yes | none | none | DONE | Reopen: Owner-only, inside the window, audit with actor and reason; narrow policy exception proven |
 | UC-ACC-D05 | Delete and restore an Account | D | Account Owner | domain only | no | none | none | DEFINED | decided 2026-11-01, not built (owner decision 3, §9 of the README): The account Owner deletes the Account; it takes its workspaces; same 30-day recoverable window, then a purge job hard-deletes with an audit fact. Export before deletion is not built. |
-| UC-ACC-D06 | Other contexts react to suspension and closure | D | System | partial | partial | none | none | IMPLEMENTING | Outbox fact and consumers not built; sessions not limited |
+| UC-ACC-D06 | Other contexts react to suspension and closure | D | System | yes | yes | none | none | DONE | Refuse-at-write, proven for suspension and closure; event consumers and session limits dropped by the lead |
 | UC-ACC-E01 | Resolve the current Account for a request | E | Any signed-in actor | yes | yes | none | none | DONE | none |
 | UC-ACC-E02 | Deny access to another Account identically | E | Any actor | yes | no | none | none | DONE | none; the Account is the signed-in person's own, so no route carries an Account id (decision 3 of Part 4) |
-| UC-ACC-E03 | Carry Account context in background work | E | Worker | partial | n/a | none | none | IMPLEMENTING | Per-consumer proof |
+| UC-ACC-E03 | Carry Account context in background work | E | Worker | yes | n/a | none | none | DONE | Account-bound sweep and fail-closed empty id proven; consumer filter already proven |
 | UC-ACC-F01 | Switch the active Account | F | Multi-Account user | no | no | none | none | DEFINED | List, switcher, reset |
 | UC-ACC-F02 | Reset Account scope when the principal changes | F | Signed-in user | n/a | yes | none | none | DONE | none |
 | UC-ACC-G01 | Account id in every account-scoped query key | G | Frontend | n/a | yes | none | none | DONE | none |
@@ -138,22 +138,22 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-G03 | Realtime and local state reset on Account change | G | Frontend | n/a | no | none | none | DEFINED | Subscription teardown rule |
 | UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | yes | yes | none | none | DONE | none; sections ship one by one and link from the frame as their pages land (Overview, Roles, Audit, Security today) |
 | UC-ACC-H02 | List Account members | H | Owner, Admin | no | no | none | none | DEFINED | Paged query, screen |
-| UC-ACC-H03 | Invite a person at Account scope | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, email, screen |
-| UC-ACC-H04 | Accept an Account invitation | H | Invited person | domain only | no | none | none | IMPLEMENTING | Command, token page |
+| UC-ACC-H03 | Invite a person at Account scope | H | Owner, Admin | yes | yes | none | none | DONE | Invite with role and expiry, one-time link; email delivery is a follow-up |
+| UC-ACC-H04 | Accept an Account invitation | H | Invited person | yes | yes | none | none | DONE | Accept by token through one bounded function; generic refusal, one winner, no policy widened |
 | UC-ACC-H05 | Join the Account through a Workspace invitation | H | Invited person | yes | partial | none | none | DONE | none; the Account member list that shows the result is built with the member use cases (H02 stays DEFINED, decision 5 of Part 4) |
-| UC-ACC-H06 | Revoke or expire an invitation | H | Owner, Admin, system | domain only | no | none | none | IMPLEMENTING | Command, expiry job |
-| UC-ACC-H07 | Change a member's Account role | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, lock, screen |
-| UC-ACC-H08 | Suspend, reactivate or remove a member | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, lock, downstream reactions |
+| UC-ACC-H06 | Revoke or expire an invitation | H | Owner, Admin, system | yes | yes | none | none | DONE | Revoke and expiry sweep proven; revoked token is the generic answer |
+| UC-ACC-H07 | Change a member's Account role | H | Owner, Admin | yes | yes | none | none | DONE | Role change with owner lock and Admin limits; parallel demotion leaves an Owner |
+| UC-ACC-H08 | Suspend, reactivate or remove a member | H | Owner, Admin | yes | yes | none | none | DONE | Suspend, reactivate, remove with lock and grant end; access lost at the next check |
 | UC-ACC-H09 | Transfer Account ownership (enterprise baseline) | H | Account Owner | no | no | none | none | DEFINED | Operation, step-up, screen |
 | UC-ACC-H10 | Add and verify an organization domain (enterprise baseline) | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | built 2026-11-21, see the Evidence line (no Reject command, no retry job, no entitlement) |
 | UC-ACC-H11 | Publish the primary verified domain to consumers | H | Workspaces (consumer) | yes | n/a | none | none | DONE | none |
-| UC-ACC-H12 | Turn domain auto-join on or off | H | Owner, SecurityAdmin | domain only | no | none | none | IMPLEMENTING | Command, screen |
+| UC-ACC-H12 | Turn domain auto-join on or off | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | Switch plus sign-in hook; never blocks sign-in, Member only, proven on the application login |
 | UC-ACC-H13 | Configure the Account identity provider | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | OIDC only this release (decision 2 of Part 4); SAML, a separate enable step and plan entitlement (H20) are out of this use case |
 | UC-ACC-H14 | Route sign-in to the Account IdP by domain | H | Identity (consumer) | yes | yes | none | none | DONE | built 2026-11-21, see the Evidence line |
 | UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | domain only | no | none | none | BLOCKED | SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
 | UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | BLOCKED | SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
-| UC-ACC-H17 | Set the default data region | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Region list, command, screen |
-| UC-ACC-H18 | Manage Account-to-Workspace routes | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, screen, Workspaces link |
+| UC-ACC-H17 | Set the default data region | H | Owner, Admin | yes | yes | none | none | DONE | Region from the supported list with version and audit; Workspace read waits for a Workspace region field |
+| UC-ACC-H18 | Manage Account-to-Workspace routes | H | Owner, Admin | yes | yes | none | none | DONE | Routes with ownership check, one default and unique slug; slug of a deleted route stays reserved |
 | UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | DONE | none; workspace-level changes are not in this log (stated limit); readers are Owner and Admin (`ManageAccount`) |
 | UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | no | no | none | none | DEFINED | Billing fact, UI states |
 
@@ -266,8 +266,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, validation error, permission denied, read-only (Member), conflict, pending, offline, success.
 - Rules: accounts sections 55, 56, 81, 82, ACC-017, ACC-020; IAREQ024.
 - Acceptance: Given an Admin, When they rename, Then the name changes and one event is raised. Given a Member, When they rename, Then Forbidden and the name is unchanged. Given the same name, When sent, Then no version bump. Given a stale version, When sent, Then 409 and no change. Given a user of Account B, When they rename Account A, Then NotFound, never a write.
-- Evidence: BE `PUT /api/v1/accounts/rename` `RenameAccountEndpoint`, `RenameAccountRequest`, `RenameAccountCommand`, `RenameAccountCommandHandler`, `RenameAccountCommandValidator`, `ExpectedVersionTargetMap` · FE none (generated client has the path) · Design none · Tests `RenameAccountCommandHandlerTests`, `RenameAccountPipelineAuthorizationTests`, `RenameAccountEvidenceTests`, `ExpectedVersionArchitectureTests`, `AccountTests` (Rename cases) · Real e2e none
-- State: IMPLEMENTING — Built: expected version (`RenameAccountCommand` implements `IExpectedVersionRequest`, target map entry `accounts.account`, endpoint takes `expectedVersion`, stale is 412). The Suspended rule already holds: `AccessPolicyEngine` refuses every `IWriteRequest` with `account.suspended`. Remaining: the screen. Owner question: the rename screen needs the current Account version, and no Account read exists (B01 is DEFINED with no endpoint); which surface hosts Account settings (the `account` feature is the person's profile). Owner tests by hand.
+- Evidence: BE `PUT /api/v1/accounts/rename` `RenameAccountEndpoint`, `RenameAccountCommand` (+`IExpectedVersionRequest`, target map `accounts.account`), `RenameAccountCommandHandler`, `ExpectedVersionTargetMap` · FE General section `/workspaces/$workspaceId/admin/general` (name field, expected version, read-only Member, conflict reload, closed banner) · Design Acc-Info (sections and states built; pixel fidelity not measured) · Tests `RenameAccountCommandHandlerTests`, `RenameAccountPipelineAuthorizationTests`, `RenameAccountEvidenceTests`, `ExpectedVersionArchitectureTests`, `AccountTests`, web `account-general.interaction.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.spec.ts`
+- State: DONE — the General screen renames the Account with the version it read: success, validation (1 to 160), read-only for a Member (no write control enabled), stale version (412) with a reload, and the Suspended or Closed read-only banner. The server rules (same name no-op, Member Forbidden, Closed refused, another Account NotFound) were already proven.
 
 ### UC-ACC-C02 Set the legal name (enterprise baseline)
 - Capability: C Account update
@@ -316,7 +316,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 ### UC-ACC-D03 Close an Account
 - Capability: D Account lifecycle transition
 - Actors and permission: Account Owner only; action `ManageAccountLifecycle` (new, Owner only); requires recent step-up authentication (owner decision 48, A4 pattern).
-- Preconditions: Account Active or Suspended.
+- Preconditions: Account Active. A Suspended Account is read-only for everyone including its Owner (D01, lead decision 2026-12-06), so closing waits for the lift.
 - Input: confirmation text (the Account name), `expectedVersion`.
 - Output: status Closed, version +1, `AccountArchived` fact, audit record. Data is retained. The Account and its Workspaces become read-only; no content is deleted.
 - Main flow: 1. Owner opens Danger zone. 2. Sees the impact preview (members, Workspaces, integrations, billing). 3. Types the Account name and re-authenticates. 4. Server closes; other contexts react (D06).
@@ -324,8 +324,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: destructive confirmation, validation error, permission denied, conflict, pending, read-only banner afterwards.
 - Rules: accounts sections 16, 72, 73, ACC-005, ACC-006, ACC-019; IAREQ026, IAREQ030; R-ACC-LIFE (Part 5).
 - Acceptance: Given an Owner who re-authenticated, When they close the Account, Then status is Closed and writes in the Account fail. Given an Admin, When they try, Then Forbidden.
-- Evidence: BE `Account.Archive` (no caller) · FE none · Design none · Tests `AccountTests` · Real e2e none
-- State: IMPLEMENTING — command, endpoint, step-up, impact preview, reactions.
+- Evidence: BE `POST /api/v1/accounts/lifecycle/close` (`CloseAccountCommand`: `ManageAccountLifecycle` Owner only, `IExpectedVersionRequest`, confirmation name, single-use step-up proof of purpose `ManageAccountLifecycle`, `Account.Archive`, audit `AccountClosed`), `GET /lifecycle` impact preview (`GetAccountCloseImpactQuery`), the closed-account write refusal in `AccessPolicyEngine` · FE Danger zone section (impact preview, type-the-name plus step-up dialog, closed banner) · Design Acc-Close (built; fidelity not measured) · Tests Application `AccountLifecycleAccessTests` (Admin, Member, BillingAdmin, SecurityAdmin refused; every other write on a Closed Account refused), `AccountLifecycleAdminTests` (name mismatch and missing or bad proof close nothing and spend no proof, already Closed is a no-op, audit line), Domain `AccountTests`, Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) `Closing_NeedsTheOwnerTheNameAndAStepUp_ThenEveryWriteIsRefused_UntilTheOwnerReopens`, Architecture `ExpectedVersionArchitectureTests`, web `account-danger-zone.interaction.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.spec.ts`
+- State: DONE — closing needs the Owner (Admin, Member, BillingAdmin and SecurityAdmin are Forbidden), the typed Account name, the Account version and a fresh step-up proof; the Account becomes Closed, read-only for everyone (writes answer `account.suspended`, reads stay open), nothing is deleted. New action `ManageAccountLifecycle` (Owner only, lead decision 2026-12-06); the step-up proof is the new purpose `ManageAccountLifecycle`.
 
 ### UC-ACC-D04 Reopen a closed Account
 - Capability: D Account lifecycle transition
@@ -338,8 +338,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: closed banner, confirmation, conflict, pending.
 - Rules: accounts section 19; R-ACC-LIFE.
 - Acceptance: Given a Closed Account, When its Owner reopens it, Then members can write again.
-- Evidence: BE `Account.Activate` (accepts Closed; no caller) · FE none · Design none · Tests `AccountTests` · Real e2e none
-- State: IMPLEMENTING — command, endpoint, closed-state screens, reactions.
+- Evidence: BE `POST /api/v1/accounts/lifecycle/reopen` (`ReopenAccountCommand`, `IAccountReopenRequest`, `Account.Reopen`, step-up, audit `AccountReopened` with actor and reason), the narrow exception in `AccessPolicyEngine` (only the reopen request, only for the Owner, only while `AccountReopenable`: Closed and inside the 30-day window, read by the facts query) · FE Closed banner with Reopen (Owner) · Design Acc-Close Var Closed and Reopen (built; fidelity not measured) · Tests Application `AccountLifecycleAccessTests` (Admin refused, a non-reopen write refused, reopen after the window refused, an operator-suspended Account not reopened), `AccountLifecycleAdminTests` (window re-checked in the handler, audit carries actor and reason, no-op when Active), Domain `AccountTests` (Reopen), Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) `Closing_...UntilTheOwnerReopens` and `ReopeningAfterTheWindow_IsRefused_AndTheAccountStaysClosed`, web `account-danger-zone.interaction.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.spec.ts`
+- State: DONE — an Owner reopens a Closed Account inside 30 days of the closure (step-up, version, optional reason); members write again at once. Admin is Forbidden; after the window the reopen is refused and the Account stays Closed; every other write on a Closed Account stays refused. The closure time is the Account row's last change while Closed (a Closed Account takes no other write), the same clock the purge rules use.
 
 ### UC-ACC-D05 Delete and restore an Account
 - Capability: D Account lifecycle transition
@@ -360,14 +360,14 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Actors and permission: system (consumers in Workspaces, Identity, Integrations, Automation).
 - Preconditions: Accounts committed a Suspended, Closed or reactivation fact.
 - Input: fact with Account id, new status, time (no member lists, no secrets).
-- Output: each owner applies its own reaction: Workspaces become read-only; Identity may limit sessions; Integrations and Automation pause; reactivation resumes them.
-- Main flow: 1. Outbox publishes the fact after commit. 2. Each consumer claims the message once. 3. Each applies its policy.
+- Output: each owner applies its own reaction at the moment a write starts: Workspaces become read-only; automation, webhooks, public forms and imports stop with `account.suspended`; reactivation or reopening resumes them with no extra step (lead decision 2026-12-06).
+- Main flow: 1. An Account becomes Suspended or Closed. 2. Every write path reads the Account status when the write starts (`IAccountStatusFacts`, the access policy) and refuses with `account.suspended`. 3. Lifting the suspension or reopening makes the same paths write again.
 - No-op / rejection / concurrency / retry: duplicate delivery has no second effect. A consumer failure retries and never rolls back the Account fact. Out-of-order facts are resolved by the version in the fact.
 - UI states: banners in affected contexts (read-only, paused).
 - Rules: accounts ACC-005, ACC-018, ACC-019; sections 64, 65; IAREQ030; IA-TST-ACCOUNT-INT-002.
-- Acceptance: Given an Account is suspended, When consumers run, Then Workspaces reject writes and no aggregate is mutated by Accounts directly.
-- Evidence: BE `AccountSuspendedDomainEvent`, `AccountArchivedDomainEvent` (raised, no mapper, no consumer) · FE none · Design none · Tests none · Real e2e none
-- State: IMPLEMENTING — Built, by reading the Account fact at the moment of a write (`IAccountStatusFacts`) instead of by consuming an event: Workspaces refuse writes (access policy), automation, outbound webhooks, public forms and board imports stop or skip with `account.suspended`, joining by invitation is refused, and the tenant UI shows the banner (tests listed under D01). Not built as written here: the outbox fact with four consumers, Identity limiting sessions, Integrations pausing by event. Remaining: decide whether pause-and-resume semantics are wanted instead of refuse-at-write.
+- Acceptance: Given an Account is suspended or closed, When any write starts in Workspaces, automation, webhooks, forms or imports, Then it is refused with `account.suspended` and no aggregate is mutated by Accounts directly; reads stay open. Given the Account is reopened or the suspension lifted, Then the same writes succeed.
+- Evidence: BE `IAccountStatusFacts` and the write refusal in `AccessPolicyEngine` (suspended and closed alike), `AccountStatusFactsReader` · FE `AccountReadOnlyBanner`, `AccountSuspensionBridge`, the Closed banner of the Danger zone · Design none · Tests `AccountSuspensionAppRoleTests`, `AutomationAccountSuspensionTests`, `WebhookAccountSuspensionIntegrationTests`, `PublicFormAppRoleTests`, `AccountMembershipFactsProviderTests`, `NonAuthenticatedWriteSuspensionReviewTests`, `AccountSuspensionWriteGateArchitectureTests`; for closure `AccountLifecycleAccessTests` and `AccountAdministrationAppRoleTests` (application login on a real Postgres) `Closing_...UntilTheOwnerReopens` (every write refused on a Closed Account, reads open, members write again after the reopen) · Real e2e none
+- State: DONE — decided by the lead (2026-12-06): refuse at write is the product semantics, already proven for suspension (D01) and now for closure. The outbox fact with four consumers, Identity session limits and Integrations pausing by event are not built and not wanted: a refusal at the moment of the write is stricter than a delayed reaction and needs no resume step. The acceptance text above is amended accordingly.
 
 ## E. Account-context resolution
 
@@ -410,8 +410,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: none.
 - Rules: IAREQ035; NRX-004, NRX-009.
 - Acceptance: Given a message for Account A, When it runs, Then it cannot read or write Account B rows.
-- Evidence: BE `TenantContextConsumeFilter` (Infrastructure messaging) · FE none · Design none · Tests `TenantContextConsumeFilterScopedEventTests`, `WorkerPrincipalTests` · Real e2e none
-- State: IMPLEMENTING — an Accounts-specific consumer (D06, H16) must prove it.
+- Evidence: BE `TenantContextConsumeFilter` (Infrastructure messaging), `AccountInvitationExpirySweep` (one Account per transaction, bound to that Account id) and `AccountAdminStore.ExpireInvitationsAsync` (an empty Account id fails closed) · FE none · Design none · Tests `TenantContextConsumeFilterScopedEventTests`, `WorkerPrincipalTests`, Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) `TheExpirySweep_ExpiresOnlyTheNamedAccountsInvitations_AndRefusesAnEmptyAccountId` · Real e2e none
+- State: DONE — the Accounts worker (the invitation expiry sweep) acts on one Account id per transaction, every statement is bound to it, and an empty Account id is refused ("null means all Accounts" cannot happen); consumer messages without an Account id already fail to the dead-letter path (`TenantContextConsumeFilter`). The SCIM worker (H16) stays BLOCKED with SCIM.
 
 ## F. Account switch / transition behavior
 
@@ -522,14 +522,14 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Actors and permission: Owner, Admin; `ManageAccount`. Only an Owner may invite another Owner.
 - Preconditions: Account Active.
 - Input: email, role (Admin, Member, BillingAdmin, SecurityAdmin; Owner only by an Owner), expiry (default 7 days, 1 to 30).
-- Output: a Pending invitation and an email with a single-use token link; `AccountInvitationCreated` fact. No Workspace membership.
+- Output: a Pending invitation and a single-use token link returned once to the inviter (only its SHA-256 digest is stored); `AccountInvitationCreated` fact and an audit line. No Workspace membership. The email delivery of the link is not built (it needs a new delivery consumer and template, listed as a follow-up).
 - Main flow: 1. Admin enters emails and roles. 2. Server creates invitations. 3. Email is sent after commit.
 - No-op / rejection / concurrency / retry: an existing pending invitation for the same email returns that invitation (no duplicate); an existing Active member returns a clear "already a member"; expiry not positive is rejected (`Accounts_Invitation_ExpiryMustBePositive`). Resend is revoke plus new.
 - UI states: validation error, permission denied, pending, success, conflict.
 - Rules: accounts sections 27 to 30, ACC-009; IAREQ027.
-- Acceptance: Given an Admin, When they invite "a@x.com", Then one Pending invitation exists and an email is queued. Given the same call again, When sent, Then no second invitation.
-- Evidence: BE `AccountInvitation.Create` (no command) · FE none · Design none · Tests `AccountInvitationTests` · Real e2e none
-- State: IMPLEMENTING — command, endpoint, email template, screen.
+- Acceptance: Given an Admin, When they invite "a@x.com", Then one Pending invitation exists and the inviter gets the single-use link once. Given the same call again, When sent, Then no second invitation (the existing one is returned, without a token).
+- Evidence: BE `POST /api/v1/accounts/invitations`, `GET /invitations` (`InviteToAccountCommand`: `ManageAccount`, role set, Owner only invites an Owner, expiry 1 to 30 days, existing pending returned, already-a-member refused, `AccountInvitation.TokenHash`, migration `AddAccountInvitationTokenHash`), audit `InvitationCreated` without address or token · FE People section: invite form grows in place, one-time link with copy, pending list · Design Acc-Invites (built; fidelity not measured) · Tests Application `AccountInvitationsAdminTests`, Domain `AccountInvitationTests`, Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) (`OnlyAnOwnerInvitesAnOwner...`, `AcceptingAnInvitation_MakesAnActiveMember...`, another Account answered like an unknown one), web `account-people.interaction.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.spec.ts`
+- State: DONE — Owner and Admin invite by email and role (Owner only invites an Owner) with 1 to 30 days; one Pending invitation per address (a repeat returns it), an existing member gets a clear "already a member", the token is shown once. Email delivery of the link is not built: the inviter shares the link (follow-up: delivery consumer and template).
 
 ### UC-ACC-H04 Accept an Account invitation
 - Capability: H Account-level administration integration
@@ -542,8 +542,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, success, error (invalid link), permission denied.
 - Rules: accounts ACC-009, section 30; `Accounts_Invitation_NotPending`, `Accounts_Invitation_HasExpired`.
 - Acceptance: Given a Pending invitation, When accepted, Then the person is an Active member and sees no Workspace unless invited there. Given an expired token, When used, Then it fails and no member is created.
-- Evidence: BE `AccountInvitation.Accept` (no command) · FE none · Design none · Tests `AccountInvitationTests` · Real e2e none
-- State: IMPLEMENTING — anonymous token lookup scope in RLS, command, page.
+- Evidence: BE `POST /api/v1/accounts/invitations/accept` (`AcceptAccountInvitationCommand`, Global authenticated), the token lookup is one owner-defined function `ops.accept_account_invitation` (038): it reads ONE invitation by the digest of a token only its holder knows, binds to the signed-in person, answers one word and creates or widens no policy · FE accept page `/account-invitation?token=` (loading, success, one generic invalid message, sign-in redirect) · Design none (the canvas has no accept board; follows the Workspace invitation page) · Tests Application `AccountInvitationsAdminTests` (every refusal one generic answer), Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) `AnotherEmail_RevokedExpiredUnknownAndUsed_AreRefusedWithTheSameAnswer...`, `TheTokenLookup_WidensNoPolicy_TheAppRoleStillSeesNoInvitationRow_AndAForeignCallerClaimsNothing`, `TwoParallelAccepts_MakeOneMember_AndOneAuditLine`, `AcceptingAnInvitation_MakesAnActiveMember_WithTheInvitedRole_AndNeverAWorkspaceMember_AndTwiceIsANoOp`, web `account-invitation-accept.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.spec.ts`
+- State: DONE — the invited person accepts while signed in with the confirmed address of the invitation: they become an Active Member with the invited role and no Workspace; another address, a revoked, expired, used or unknown token and a closed Account all answer the same "This invitation is no longer valid"; two parallel accepts make one member and one audit line; accepting twice is a no-op. The app role still reads no invitation row without an Account scope (policy untouched).
 
 ### UC-ACC-H05 Join the Account through a Workspace invitation
 - Capability: H Account-level administration integration
@@ -570,8 +570,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: confirmation, conflict, success.
 - Rules: accounts section 30.
 - Acceptance: Given a Pending invitation, When revoked, Then acceptance fails with the generic invalid message.
-- Evidence: BE `AccountInvitation.Revoke`, `Expire` (no caller) · FE none · Design none · Tests `AccountInvitationTests` · Real e2e none
-- State: IMPLEMENTING — command, expiry job, screen.
+- Evidence: BE `POST /api/v1/accounts/invitations/{id}/revoke` (`RevokeAccountInvitationCommand`, version, Owner-only for an Owner invitation, audit `InvitationRevoked`), `AccountInvitationExpirySweep` (hosted sweep every 15 minutes, audit `InvitationsExpired`) · FE pending list Revoke with confirmation · Design Acc-Invites Var Revoke (built; fidelity not measured) · Tests Application `AccountInvitationsAdminTests` (revoke, repeat no-op, stale version), Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) (`AnotherEmail_RevokedExpired...` revoked token is the generic answer; `TheExpirySweep_...`), web `account-people.interaction.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.spec.ts`
+- State: DONE — an administrator revokes a Pending invitation and its link stops working at once (repeating is a no-op); a hosted sweep marks past-expiry invitations Expired one Account at a time; a revoked, expired or used token returns the generic invalid answer.
 
 ### UC-ACC-H07 Change a member's Account role
 - Capability: H Account-level administration integration
@@ -584,8 +584,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: validation error, permission denied, conflict, pending, success.
 - Rules: accounts ACC-008, ACC-015, sections 23, 25, 75, 81, 82; ACC-020.
 - Acceptance: Given one Owner, When they demote themselves, Then it fails and the role is unchanged. Given two Owners and two parallel demotions, When both run, Then one succeeds and one fails.
-- Evidence: BE `AccountMember.ChangeRole`, `AccountOwnerRules.EnsureCanDowngradeOwner` (no command) · FE none · Design none · Tests `AccountMemberTests`, `AccountOwnerRulesTests` · Real e2e none
-- State: IMPLEMENTING — command, owner lock (as the Workspaces `WorkspaceOwnerUpdateLocker`), concurrency test.
+- Evidence: BE `PUT /api/v1/accounts/members/{id}/role` (`ChangeAccountMemberRoleCommand`: `ManageAccount`, owner-set row lock `LockOwnersAsync`, Admin cannot grant or change an Owner, version, grant projection `ops.set_account_member_grant`, audit `MemberRoleChanged`), `GET /members` (`ops.account_member_directory`, administrators only) · FE People section role menu with conflict and last-owner states · Design Acc-Members Var RoleMenu and RoleConflict (built; fidelity not measured) · Tests Application `AccountMembersAdminTests`, Domain `AccountMemberTests`, `AccountOwnerRulesTests`, Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) (`AnAdmin_CannotChangeOrRemoveAnOwner_ButChangesAMember_AndTheGrantFollows`, `TheLastOwner_CannotBeDemoted_AndTwoParallelDemotionsOfTwoOwnersLeaveOne`), web `account-people.interaction.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.spec.ts`
+- State: DONE — an Owner changes any role, an Admin only Member, BillingAdmin and SecurityAdmin (never an Owner); the last Owner cannot be demoted; two parallel demotions are serialised by a row lock on the Account and leave one Owner; a stale version is 412; the Account-level grant follows the role at once.
 
 ### UC-ACC-H08 Suspend, reactivate or remove a member
 - Capability: H Account-level administration integration
@@ -598,8 +598,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: destructive confirmation, permission denied, conflict, pending.
 - Rules: accounts sections 25, 42, 75, ACC-007, ACC-012; IAREQ030.
 - Acceptance: Given the last Owner, When removal is attempted, Then it fails. Given an Admin removes a Member, When done, Then the Member lists no Account and the grant is gone.
-- Evidence: BE `AccountMember.Suspend`, `Activate`, `Remove` (no command) · FE none · Design none · Tests `AccountMemberTests`, `AccountOwnerRulesTests` · Real e2e none
-- State: IMPLEMENTING — commands, lock, downstream reactions in Workspaces (its member standing mapper) and Identity.
+- Evidence: BE `PUT /api/v1/accounts/members/{id}/status` (`SetAccountMemberStatusCommand`: Suspend, Reactivate, Remove; same lock, Owner rules and grant projection; audit `MemberSuspended`, `MemberReactivated`, `MemberRemoved`) · FE People section suspend, reactivate and remove with destructive confirmation · Design Acc-Members Var Suspend and Remove (built; fidelity not measured) · Tests Application `AccountMembersAdminTests`, Domain `AccountMemberTests`, Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) `ARemovedMember_LosesAccountAccessAtOnce_AndIsNotListed_ASuspendedOneToo`, web `account-people.interaction.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.spec.ts`
+- State: DONE — Owner and Admin suspend, reactivate or remove a member (an Admin never acts on an Owner; the last Owner can be neither suspended nor removed); a suspended or removed member loses Account access at the next check and the grant ends, a removed member is not listed and needs a new invitation. Workspace memberships are not deleted by Accounts (Workspaces owns them).
 
 ### UC-ACC-H09 Transfer Account ownership (enterprise baseline)
 - Capability: H Account-level administration integration
@@ -654,8 +654,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: validation error, permission denied, conflict, success.
 - Rules: accounts ACC-009, ACC-010, section 33; R-ACC-DOMAIN.
 - Acceptance: Given a Pending domain, When auto-join is enabled, Then it fails. Given a Verified domain with auto-join, When a verified user of that domain signs in, Then they become an Account Member, not a Workspace member.
-- Evidence: BE `AccountDomain.EnableAutoJoin`, `DisableAutoJoin` (no command) · FE none · Design none · Tests `AccountDomainTests` · Real e2e none
-- State: IMPLEMENTING — command, the join reaction at sign-in (with Identity), screen.
+- Evidence: BE `PUT /api/v1/accounts/security-policy/sso/domains/{id}/auto-join` (`SetAccountDomainAutoJoinCommand`: `ManageAccountSecurity`, version, audit `DomainAutoJoinChanged`), the sign-in completion hook `IAccountDomainAutoJoin` called by `AuthSessionIssuer.IssueAsync` (every sign-in path), one owner-defined function `ops.join_account_by_verified_domain` (confirmed email, Verified domain with the switch on, Member only, never a Workspace, never a person who ever had a membership row there), run inside a savepoint · FE auto-join switch on Verified domain rows of the security panel · Design Acc-Domains (built; fidelity not measured) · Tests Application `AccountRegionRoutesAutoJoinTests` (unverified refused, off by default, no-op, stale, hook swallows an error), Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) (`SigningIn_WithAVerifiedEmailOfASwitchedOnDomain_JoinsAsMemberOnly_AndOtherCasesJoinNothingButStillSignIn` covers unconfirmed email, another domain, switch off, pending domain; `AnErrorInsideTheHook_NeverFailsTheSignIn`; `AutoJoin_NeverReAddsAPersonAnAdministratorRemoved`), web SSO panel tests · Mock e2e none
+- State: DONE — the Owner switches auto-join (off by default) on a Verified domain; a person who signs in with a confirmed email of that domain becomes an Account Member only, never a Workspace member; an unconfirmed email, another domain, a switch that is off, a pending domain, a removed person and an error inside the hook all still sign in and join nothing.
 
 ### UC-ACC-H13 Configure the Account identity provider
 - Capability: H Account-level administration integration
@@ -723,9 +723,9 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - No-op / rejection / concurrency / retry: same region is a no-op. An unsupported region is refused; the system never picks another region silently.
 - UI states: loading, destructive confirmation (explains new data only), validation error, permission denied, conflict.
 - Rules: accounts sections 43 to 45, 79, ACC-013; R-ACC-REGION.
-- Acceptance: Given region EU, When set to US, Then new Workspaces default to US and existing ones stay in EU. Given an unsupported code, When set, Then it fails with no change.
-- Evidence: BE `Account.UpdateDefaultRegion`, `AccountRegion` (no command) · FE none · Design none · Tests `AccountTests`, `AccountRegionTests` · Real e2e none
-- State: IMPLEMENTING — supported region list, command, screen, Workspaces read of the default.
+- Acceptance: Given the default region EU, When set to US, Then the Account default is US and nothing existing moves. Given an unsupported code, When set, Then it fails with no change. (Workspaces carry no region field today, so the Account default is the fact their creation reads when residency lands; amended 2026-12-06.)
+- Evidence: BE `GET`/`PUT /api/v1/accounts/region` (`SetAccountDefaultRegionCommand`: `ManageAccount`, supported list `AccountDataRegions`, `IExpectedVersionRequest`, no-op without version, audit `DefaultRegionChanged`) · FE Region section (current, supported list, new-data-only confirmation) · Design Acc-Region (built; fidelity not measured) · Tests Application `AccountRegionRoutesAutoJoinTests`, Domain `AccountTests`, Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) `Region_AnAdminSetsASupportedOne_AnUnsupportedOneChangesNothing_AndAMemberIsRefused`, web `account-region.interaction.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.spec.ts`
+- State: DONE — Owner and Admin set the default data region from the supported list (eu, us, ap) with the version they read; an unsupported code or a stale version changes nothing, the same region is a no-op, a Member is Forbidden; existing data does not move. Workspaces have no region column, so a new Workspace does not read the default yet (decision recorded in the Acceptance line).
 
 ### UC-ACC-H18 Manage Account-to-Workspace routes
 - Capability: H Account-level administration integration
@@ -738,8 +738,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, empty, validation error, permission denied, conflict, success.
 - Rules: accounts sections 46, 47, ACC-014; R-ACC-ROUTE.
 - Acceptance: Given two routes, When the second is made default, Then only it is default. Given a Workspace of another Account, When linked, Then it fails.
-- Evidence: BE `WorkspaceRoute.Create`, `LinkWorkspace`, `SetAsDefault` and others (no command) · FE none · Design none · Tests `WorkspaceRouteTests` · Real e2e none
-- State: IMPLEMENTING — command, Workspaces ownership check, screen.
+- Evidence: BE `GET /api/v1/accounts/routes`, `POST /routes`, `POST /routes/{id}/change` (`CreateAccountRouteCommand`, `ChangeAccountRouteCommand`: Link, Unlink, MakeDefault, Delete; `IAccountWorkspaceFacts` published by Workspaces confirms the Workspace belongs to the Account; one default; unique slug; audit `RouteChanged`) · FE Workspace routes section · Design Acc-Routes (built; fidelity not measured) · Tests Application `AccountRegionRoutesAutoJoinTests`, Domain `WorkspaceRouteTests`, Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) `Routes_ALinkedWorkspaceMustBelongToTheAccount_OneDefault_SlugUnique`, web `account-routes.interaction.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.spec.ts`
+- State: DONE — Owner and Admin create, link, unlink, make default and delete routes; a Workspace of another Account is refused, at most one route is the default (the second moves it), a slug is unique per Account. Known limit: the slug of a deleted route stays reserved by the unique index.
 
 ### UC-ACC-H19 Read the Account administration audit trail (enterprise baseline)
 - Capability: H Account-level administration integration
