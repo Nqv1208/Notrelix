@@ -130,7 +130,7 @@ export function PendingInvitationsMenuSurface({
           onKeyDown={(event) => {
             if (event.key === "Escape") event.stopPropagation();
           }}
-          className="gap-0 rounded-t-[22px] p-0"
+          className="gap-0 rounded-t-[22px] p-0 pb-[var(--safe-bottom)]"
         >
           <span
             aria-hidden="true"

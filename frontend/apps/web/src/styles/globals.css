@@ -615,15 +615,6 @@
   --scrim: rgb(0 0 0 / 0.62);
 }
 
-/* A field under 16 px makes iOS Safari zoom the page when it takes focus: phone fields are 16 px. */
-@media (max-width: 767px) {
-  input,
-  textarea,
-  select {
-    font-size: 16px;
-  }
-}
-
 /* Motion durations as utilities: duration-fast, duration-base, duration-slow. */
 @utility duration-fast {
   transition-duration: var(--motion-duration-fast);
