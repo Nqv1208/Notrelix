@@ -36,6 +36,9 @@ public sealed class NotificationPreferenceSetConfiguration : IEntityTypeConfigur
         });
         builder.Navigation(x => x.QuietHours).IsRequired();
 
+        // A pause: email held until this instant; null when none.
+        builder.Property(x => x.PausedUntil).HasColumnName("paused_until");
+
         builder.HasMany(x => x.Entries)
             .WithOne()
             .HasForeignKey(x => x.SetId)

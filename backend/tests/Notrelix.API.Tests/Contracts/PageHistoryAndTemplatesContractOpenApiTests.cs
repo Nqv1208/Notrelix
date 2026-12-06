@@ -5,7 +5,7 @@ namespace Notrelix.API.Tests.Contracts;
 /// <summary>
 /// The page history and page template routes on the checked-in producer contract
 /// (backend/contracts/openapi/notrelix.v1.json): list, read, name and restore a version; save a page as a
-/// template, list templates and create a page from one. The existing history route is unchanged.
+/// template, list templates and create a page from one. The empty `/history` route is retired (LD20); the page activity feed replaces it.
 /// </summary>
 public class PageHistoryAndTemplatesContractOpenApiTests
 {
@@ -14,7 +14,6 @@ public class PageHistoryAndTemplatesContractOpenApiTests
     private static JsonElement Schemas => Document.GetProperty("components").GetProperty("schemas");
 
     [Theory]
-    [InlineData("/api/v1/pages/{pageId}/history", "get")]
     [InlineData("/api/v1/pages/{pageId}/activity", "get")]
     [InlineData("/api/v1/pages/{pageId}/versions", "get")]
     [InlineData("/api/v1/pages/{pageId}/versions", "post")]

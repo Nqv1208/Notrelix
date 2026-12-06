@@ -117,4 +117,39 @@ describe("notifications service quiet hours (UC-COL-G13)", () => {
       quietHours,
     });
   });
+  it("reads a pause as pausedUntil and sends it as pause.until, null clearing it (UC-COL-G13)", async () => {
+    const until = "2026-12-06T09:00:00Z";
+    const patch = vi.fn(async () => ({
+      version: 2,
+      rows: [],
+      pausedUntil: until,
+    }));
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce({ version: 1, rows: [], pausedUntil: until });
+    const api = {
+      get,
+      post: vi.fn(),
+      put: vi.fn(),
+      patch,
+      delete: vi.fn(),
+    } as unknown as NotificationsApiClient;
+    const service = createNotificationsService(api, endpoints);
+
+    expect((await service.getPreferences()).pausedUntil).toBe(until);
+    expect(
+      (
+        await service.updatePreferences({
+          expectedVersion: 1,
+          rows: [],
+          pause: { until: null },
+        })
+      ).pausedUntil,
+    ).toBe(until);
+    expect(patch).toHaveBeenCalledWith("/profile/notification-preferences", {
+      expectedVersion: 1,
+      rows: [],
+      pause: { until: null },
+    });
+  });
 });

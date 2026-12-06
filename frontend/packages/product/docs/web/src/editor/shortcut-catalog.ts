@@ -32,6 +32,7 @@ export type ShortcutId =
   | "outdent"
   | "moveUp"
   | "moveDown"
+  | "blockMenu"
   | "undo"
   | "redo"
   | "selectAll"
@@ -77,6 +78,7 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
   { id: "outdent", keys: "Mod-[", group: "blocks" },
   { id: "moveUp", keys: "Alt-Shift-ArrowUp", group: "blocks" },
   { id: "moveDown", keys: "Alt-Shift-ArrowDown", group: "blocks" },
+  { id: "blockMenu", keys: "Alt-Shift-m", group: "blocks" },
   { id: "undo", keys: "Mod-z", group: "edit" },
   { id: "redo", keys: "Mod-Shift-z", group: "edit" },
   { id: "selectAll", keys: "Mod-a", group: "edit" },

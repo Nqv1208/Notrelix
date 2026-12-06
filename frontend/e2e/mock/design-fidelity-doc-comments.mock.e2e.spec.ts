@@ -7,6 +7,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
  * `Doc-Page.dc.html` rendered with `render.py` (scn=comments vp=w mode=sang|dem)
  * and a box dump of the panel: position, size, font, radius, colour.
  *
+ * The comment body is followed by the reaction row (UC-COL-A11, not drawn in
+ * the canvas), so the actions row is the fourth child of the comment column.
  * Boxes are relative to the thread block (origin x 17, y 59 in the board) and
  * to the composer (origin 1, 729.5). The panel header is not measured: the
  * canvas draws a title row with a close button (45 px), the shipped page keeps
@@ -31,7 +33,9 @@ interface Entry {
 }
 
 const THREAD = "#workspace-main aside [role=tabpanel] > div";
-const FIRST = `${THREAD} >> div@0`;
+// The canvas thread is the quoted one: the mock page also seeds an older plain
+// comment (the command palette search example), which sorts above it.
+const FIRST = `${THREAD} >> :scope > div@1`;
 const COMPOSER = "#workspace-main aside > div@-1";
 
 function locate(page: Page, selector: string): Locator {
@@ -73,9 +77,9 @@ const THREAD_ENTRIES: Entry[] = [
   { name: "name", at: `${FIRST} >> div.group > div.min-w-0 > div:nth-child(1) >> b`, box: [38, 34.1, 0, 18.8], keys: "xyh", fs: "13px", fw: "600", light: { c: "rgb(22, 26, 33)" }, dark: { c: "rgb(230, 233, 238)" } },
   { name: "time", at: `${FIRST} >> div.group > div.min-w-0 > div:nth-child(1) >> time`, box: [0, 34.7, 0, 17.4], keys: "h", fs: "12px", fw: "400", light: { c: "rgb(95, 104, 117)" }, dark: { c: "rgb(143, 153, 167)" } },
   { name: "body", at: `${FIRST} >> div.group > div.min-w-0 > p`, box: [38, 55, 238, 62.8], keys: "xyw", fs: "13.5px", fw: "400", light: { c: "rgb(39, 45, 54)" }, dark: { c: "rgb(211, 216, 224)" } },
-  { name: "actions", at: `${FIRST} >> div.group > div.min-w-0 > div:nth-child(3)`, box: [38, 0, 238, 26], keys: "xwh" },
-  { name: "reply", at: `${FIRST} >> div.group > div.min-w-0 > div:nth-child(3) >> button@0`, box: [38, 0, 52.5, 26], keys: "xwh", fs: "12.5px", fw: "500", r: "6px", light: { c: "rgb(95, 104, 117)" }, dark: { c: "rgb(143, 153, 167)" } },
-  { name: "resolve", at: `${FIRST} >> div.group > div.min-w-0 > div:nth-child(3) >> button@1`, box: [92.5, 0, 77.5, 26], keys: "xwh", fs: "12.5px", fw: "500", r: "6px" },
+  { name: "actions", at: `${FIRST} >> div.group > div.min-w-0 > div:nth-child(4)`, box: [38, 0, 238, 26], keys: "xwh" },
+  { name: "reply", at: `${FIRST} >> div.group > div.min-w-0 > div:nth-child(4) >> button@0`, box: [38, 0, 52.5, 26], keys: "xwh", fs: "12.5px", fw: "500", r: "6px", light: { c: "rgb(95, 104, 117)" }, dark: { c: "rgb(143, 153, 167)" } },
+  { name: "resolve", at: `${FIRST} >> div.group > div.min-w-0 > div:nth-child(4) >> button@1`, box: [92.5, 0, 77.5, 26], keys: "xwh", fs: "12.5px", fw: "500", r: "6px" },
 ];
 
 // prettier-ignore

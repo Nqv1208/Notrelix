@@ -273,7 +273,7 @@ export function Tag_({
   tone = "brand",
   children,
 }: {
-  tone?: "brand" | "warning";
+  tone?: "brand" | "warning" | "neutral";
   children: ReactNode;
 }) {
   return (
@@ -282,7 +282,9 @@ export function Tag_({
         "inline-flex h-5 items-center rounded-[5px] px-[7px] text-[11.5px] font-semibold whitespace-nowrap",
         tone === "brand"
           ? "bg-brand-subtle text-brand-subtle-foreground"
-          : "bg-warning-subtle text-warning-text",
+          : tone === "warning"
+            ? "bg-warning-subtle text-warning-text"
+            : "bg-muted text-muted-foreground",
       )}
     >
       {children}

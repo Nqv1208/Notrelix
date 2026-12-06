@@ -31,7 +31,9 @@ for (const mode of ["light", "dark"] as const) {
 
       // Messages and composer share the same left and right edges.
       const edges = await page.evaluate(() => {
-        const row = document.querySelector("[data-message-id]")!;
+        // The newest row: rows far above the view are not drawn (no box), so the first one has no edges to read.
+        const rows = document.querySelectorAll("[data-message-id]");
+        const row = rows[rows.length - 1]!;
         const style = getComputedStyle(row);
         const rect = row.getBoundingClientRect();
         const form = document

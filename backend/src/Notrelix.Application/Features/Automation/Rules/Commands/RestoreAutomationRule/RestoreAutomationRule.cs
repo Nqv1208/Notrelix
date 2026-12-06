@@ -1,6 +1,7 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Automation.Abstractions;
 using Notrelix.Application.Features.Automation.Executions.Queries.GetAutomationExecutions;
+using Notrelix.Application.Features.Automation.Rules.Services;
 
 namespace Notrelix.Application.Features.Automation.Rules.Commands.RestoreAutomationRule;
 
@@ -52,6 +53,7 @@ public class RestoreAutomationRuleCommandHandler : IRequestHandler<RestoreAutoma
         if (rule.UpdatedAt < now - GetAutomationExecutionsQueryHandler.DeletedRuleRetention)
             throw new NotFoundException(nameof(AutomationRule), request.AutomationRuleId);
 
+        await AutomationRuleLimits.EnsureRoomAsync(_context, rule.WorkspaceId, cancellationToken);
         rule.RestoreRemoved(_requestContext.UserId, now);
         return Result.Success();
     }

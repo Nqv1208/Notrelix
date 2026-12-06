@@ -256,13 +256,22 @@ export function DocSaveTemplateDialogSurface({
   const descriptionId = useId();
   const errorId = useId();
   const trimmed = name.trim();
+  const offline = callbacks?.offline === true;
   const message =
-    touched && trimmed === "" ? d.required : action.failed ? d.failed : null;
+    touched && trimmed === ""
+      ? d.required
+      : offline
+        ? d.offline
+        : action.forbidden
+          ? d.forbidden
+          : action.failed
+            ? d.failed
+            : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTouched(true);
-    if (trimmed === "" || action.saving) return;
+    if (trimmed === "" || action.saving || offline) return;
     callbacks?.onSaveTemplate?.(trimmed, description.trim());
   };
 
@@ -280,6 +289,9 @@ export function DocSaveTemplateDialogSurface({
       >
         <p className="m-0 text-crumb leading-[1.5] text-meta-foreground">
           {d.note}
+        </p>
+        <p className="m-0 text-crumb leading-[1.5] font-semibold text-foreground">
+          {d.visibility}
         </p>
         <label
           htmlFor={nameId}
@@ -328,7 +340,11 @@ export function DocSaveTemplateDialogSurface({
           >
             {d.cancel}
           </button>
-          <button type="submit" disabled={action.saving} className={PRIMARY}>
+          <button
+            type="submit"
+            disabled={action.saving || offline || action.forbidden}
+            className={PRIMARY}
+          >
             {action.saving ? d.saving : d.save}
           </button>
         </div>

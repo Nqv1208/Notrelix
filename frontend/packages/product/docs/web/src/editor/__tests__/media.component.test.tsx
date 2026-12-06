@@ -12,11 +12,12 @@ import {
   type PageAttachment,
 } from "@notrelix/docs-core";
 import type { Editor } from "@tiptap/core";
-import { AttachmentUploads } from "@notrelix/docs-state";
+import { AttachmentUploads, planBlockWrites } from "@notrelix/docs-state";
 import { docsCopy } from "../../verification/docs-ui-fixtures";
 import { DocEditorSurface } from "../doc-editor-surface";
 import { EditorToolbar } from "../editor-toolbar";
 import { docToDrafts } from "../block-mapping";
+import { setBlockType } from "../editor-commands";
 import { insertMediaFiles } from "../media-commands";
 import type {
   DocMediaContent,
@@ -452,6 +453,22 @@ describe("file block", () => {
         screen.getByRole("button", { name: "Xoá bao-cao.pdf khỏi trang" }),
       );
     });
+    // The row asks in place first; nothing is deleted until the member confirms.
+    expect(screen.getByText("Xoá bao-cao.pdf khỏi trang?")).toBeTruthy();
+    expect(editor.remove).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Giữ lại" }));
+    });
+    expect(screen.queryByText("Xoá bao-cao.pdf khỏi trang?")).toBeNull();
+    expect(editor.remove).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Xoá bao-cao.pdf khỏi trang" }),
+      );
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Xoá" }));
+    });
     expect(editor.remove).toHaveBeenCalledWith(REPORT);
   });
 
@@ -652,5 +669,201 @@ describe("uploading", () => {
     expect(
       screen.getByRole("button", { name: docsCopy.toolbar.file }),
     ).toBeTruthy();
+  });
+});
+
+describe("video block", () => {
+  const VIDEO: BlockDraft = {
+    id: "vid",
+    type: "video",
+    content: richText(),
+    properties: { attachmentId: "att-3", caption: "Demo" },
+  };
+  const CLIP: PageAttachment = {
+    id: "att-3",
+    fileName: "demo.mp4",
+    sizeBytes: 4096,
+    contentType: "video/mp4",
+    createdAt: "2026-12-01T00:00:00Z",
+  };
+  const clip = () =>
+    new File([new Uint8Array([0, 0, 0, 0x18])], "demo.mp4", {
+      type: "video/mp4",
+    });
+
+  it("plays the stored video through the content blob with controls, never a stored address", async () => {
+    setup({ drafts: [VIDEO] });
+    const caption = await screen.findByRole("textbox", {
+      name: docsCopy.media.video.caption,
+    });
+    expect(caption.textContent).toBe("Demo");
+    const video = document.querySelector("video") as HTMLVideoElement;
+    expect(video.controls).toBe(true);
+    expect(video.getAttribute("src")).toBe("blob:local-preview");
+  });
+
+  it("saves its caption and removes the block", async () => {
+    const view = setup({ drafts: [VIDEO, PARAGRAPH] });
+    const caption = await screen.findByRole("textbox", {
+      name: docsCopy.media.video.caption,
+    });
+    await act(async () => {
+      captionEditor(caption).commands.setContent("Bản demo");
+      fireEvent.blur(caption);
+    });
+    expect(view.drafts()[0]?.properties.caption).toBe("Bản demo");
+    expect(JSON.stringify(view.drafts())).not.toMatch(/blob:|data:/);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: docsCopy.media.video.remove }),
+      );
+    });
+    expect(view.drafts().map((draft) => draft.type)).toEqual(["paragraph"]);
+  });
+
+  it("is read-only for a viewer: the caption shows as text and nothing edits", async () => {
+    setup({ drafts: [VIDEO], editable: false });
+    await screen.findByText("Demo");
+    expect(document.querySelector("video")).not.toBeNull();
+    expect(screen.queryByLabelText(docsCopy.media.video.caption)).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: docsCopy.media.video.remove }),
+    ).toBeNull();
+  });
+
+  it("draws its loading, unreadable (with Try again) and missing states", async () => {
+    const view = setup({
+      drafts: [
+        { ...VIDEO, id: "none", properties: {} },
+        { ...VIDEO, id: "bad", properties: { attachmentId: "broken" } },
+      ],
+    });
+    expect(
+      await screen.findByText(docsCopy.media.video.unavailable),
+    ).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: docsCopy.media.video.retry }),
+      );
+    });
+    expect(view.retryContent).toHaveBeenCalled();
+  });
+
+  it("shows a skeleton while the bytes are read", async () => {
+    setup({
+      drafts: [VIDEO],
+      content: () => ({ status: "loading", blob: null, retry: vi.fn() }),
+    });
+    expect(
+      await screen.findByRole("status", { name: docsCopy.media.video.loading }),
+    ).toBeTruthy();
+    expect(document.querySelector("video")).toBeNull();
+  });
+
+  it("turns an uploaded mp4 into a video block that points at the attachment", async () => {
+    const view = setup({ upload: async () => CLIP });
+    await screen.findByText("Mở đầu");
+    await act(async () => {
+      insertMediaFiles(view.editor(), [clip()]);
+    });
+    await settle();
+    const video = view.drafts().find((draft) => draft.type === "video");
+    expect(video?.properties).toEqual({ attachmentId: "att-3" });
+  });
+
+  it("offers Video in the slash menu", () => {
+    setup({});
+    expect(
+      matchSlashItems(docsCopy, "video").map((item) => item.type),
+    ).toContain("video");
+  });
+
+  it("says a refused upload is not allowed (permission denied) and offers no retry", async () => {
+    const view = setup({ upload: async () => Promise.reject({ status: 403 }) });
+    await screen.findByText("Mở đầu");
+    await act(async () => {
+      insertMediaFiles(view.editor(), [clip()]);
+    });
+    await settle();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      docsCopy.media.upload.reasons.forbidden,
+    );
+    expect(
+      screen.queryByRole("button", { name: docsCopy.media.upload.retry }),
+    ).toBeNull();
+  });
+});
+
+describe("a block type this client does not know", () => {
+  const WHITEBOARD: BlockDraft = {
+    id: "wb",
+    type: "unsupported",
+    content: richText(),
+    properties: {
+      unsupported: {
+        type: "Whiteboard",
+        content: { shapes: [1] },
+        properties: { zoom: 2 },
+      },
+    },
+    version: 5,
+  };
+  const FIRST: BlockDraft = { ...PARAGRAPH, id: "first", version: 1 };
+  const LAST: BlockDraft = {
+    ...PARAGRAPH,
+    id: "last",
+    content: richText([{ text: "Cuối", marks: [] }]),
+    version: 2,
+  };
+
+  it("shows a read-only placeholder that cannot be edited", async () => {
+    setup({ drafts: [FIRST, WHITEBOARD, LAST] });
+    const note = await screen.findByText(docsCopy.blocks.unsupportedType);
+    const wrapper = note.closest("[data-unsupported-block]") as HTMLElement;
+    expect(wrapper.getAttribute("contenteditable")).toBe("false");
+    expect(
+      wrapper.querySelector("input, textarea, [contenteditable=true]"),
+    ).toBeNull();
+  });
+
+  it("is never turned into a paragraph: the editor hands back the same wire payload", async () => {
+    const view = setup({ drafts: [FIRST, WHITEBOARD, LAST] });
+    await screen.findByText(docsCopy.blocks.unsupportedType);
+    const roundTrip = docToDrafts(view.editor().getJSON());
+    expect(roundTrip.map((draft) => draft.type)).toEqual([
+      "paragraph",
+      "unsupported",
+      "paragraph",
+    ]);
+    expect(roundTrip[1]?.properties).toEqual(WHITEBOARD.properties);
+  });
+
+  it("is not retyped by a block-type command", async () => {
+    const view = setup({ drafts: [FIRST, WHITEBOARD, LAST] });
+    await screen.findByText(docsCopy.blocks.unsupportedType);
+    await act(async () => {
+      view
+        .editor()
+        .commands.setNodeSelection(view.editor().state.doc.child(0).nodeSize);
+    });
+    expect(setBlockType(view.editor(), "heading_1")).toBe(false);
+    expect(
+      docToDrafts(view.editor().getJSON()).map((draft) => draft.type),
+    ).toEqual(["paragraph", "unsupported", "paragraph"]);
+  });
+
+  it("sends no write for it when a neighbour is saved, and it keeps its place", async () => {
+    const view = setup({ drafts: [FIRST, WHITEBOARD, LAST] });
+    await screen.findByText(docsCopy.blocks.unsupportedType);
+    await act(async () => {
+      view.editor().commands.insertContentAt(1, "Mới ");
+    });
+    const ops = planBlockWrites([FIRST, WHITEBOARD, LAST], view.drafts());
+    expect(ops.map((op) => op.id)).toEqual(["first"]);
+    expect(view.drafts().map((draft) => draft.id)).toEqual([
+      "first",
+      "wb",
+      "last",
+    ]);
   });
 });

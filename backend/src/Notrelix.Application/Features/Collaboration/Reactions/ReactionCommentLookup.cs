@@ -26,8 +26,8 @@ internal static class ReactionCommentLookup
             ?? throw new NotFoundException(nameof(Comment), commentId);
     }
 
-    /// <summary>Adds the person's reaction unless they hold it (UC-COL-A09); concurrent adds serialize on the lock.</summary>
-    public static async Task AddAsync(
+    /// <summary>Adds the person's reaction unless they hold it (UC-COL-A09); concurrent adds serialize on the lock. True when it changed something.</summary>
+    public static async Task<bool> AddAsync(
         ICollaborationDbContext context, IReactionWriteLock reactionLock, Guid accountId, Guid workspaceId, Guid userId,
         Comment comment, string code, DateTimeOffset now, CancellationToken ct)
     {
@@ -37,13 +37,14 @@ internal static class ReactionCommentLookup
 
         var exists = await context.Reactions.AsNoTracking()
             .AnyAsync(r => r.Target.Kind == target.Kind && r.Target.ResourceId == comment.Id && r.UserId == userId && r.Emoji.Code == emoji.Code, ct);
-        if (exists) return;
+        if (exists) return false;
 
         context.Reactions.Add(Reaction.Create(accountId, workspaceId, target, userId, emoji, now));
+        return true;
     }
 
-    /// <summary>Withdraws the person's reaction; one they do not hold removes nothing.</summary>
-    public static async Task RemoveAsync(ICollaborationDbContext context, Guid userId, Comment comment, string code, DateTimeOffset now, CancellationToken ct)
+    /// <summary>Withdraws the person's reaction; one they do not hold removes nothing (false).</summary>
+    public static async Task<bool> RemoveAsync(ICollaborationDbContext context, Guid userId, Comment comment, string code, DateTimeOffset now, CancellationToken ct)
     {
         var commentKind = ResourceKind.Create(CommentKind);
         var held = await context.Reactions
@@ -54,5 +55,6 @@ internal static class ReactionCommentLookup
             reaction.Remove(now);
             context.Reactions.Remove(reaction);
         }
+        return held.Count > 0;
     }
 }

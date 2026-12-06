@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { docPageCopy } from "../doc-page.copy";
-import { activityStatusOf, toActivityEntries } from "../doc-activity-mapping";
+import { editedAtLabel } from "../doc-page-mapping";
+import {
+  activityStatusOf,
+  editedLineOf,
+  toActivityEntries,
+} from "../doc-activity-mapping";
 
 const en = docPageCopy("en");
 
@@ -95,5 +100,42 @@ describe("page activity mapping (UC-DCT-J08)", () => {
     expect(
       activityStatusOf({ isLoading: true, isError: false, hasData: false }),
     ).toBe("loading");
+  });
+});
+
+describe("the header's edited line (UC-DCT-J08)", () => {
+  const now = new Date("2026-11-20T12:00:00Z");
+  it("names who made the newest history entry and when", () => {
+    const line = editedLineOf(
+      { createdBy: "u-lan", createdAt: "2026-11-20T09:05:00Z" },
+      "2026-11-01T00:00:00Z",
+      en,
+      now,
+      (id) => `member ${id}`,
+    );
+    expect(line.by).toBe("member u-lan");
+    expect(line.at).toBe(editedAtLabel(en, "2026-11-20T09:05:00Z", now));
+  });
+
+  it("gives the time without a name when the entry has no author", () => {
+    const line = editedLineOf(
+      { createdBy: null, createdAt: "2026-11-20T09:05:00Z" },
+      "",
+      en,
+      now,
+      () => "unused",
+    );
+    expect(line).toEqual({
+      by: null,
+      at: editedAtLabel(en, "2026-11-20T09:05:00Z", now),
+    });
+  });
+
+  it("falls back to the page's update time with no name when there is no entry", () => {
+    const line = editedLineOf(null, "2026-11-18T08:00:00Z", en, now, () => "x");
+    expect(line).toEqual({
+      by: null,
+      at: editedAtLabel(en, "2026-11-18T08:00:00Z", now),
+    });
   });
 });

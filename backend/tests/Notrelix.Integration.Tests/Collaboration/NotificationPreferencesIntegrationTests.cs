@@ -172,6 +172,32 @@ public sealed class NotificationPreferencesIntegrationTests : IAsyncLifetime
         read.Rows.Single(r => r.Type == "mention").Should().Be(new NotificationPreferenceRowDto("mention", true, true), "the matrix is untouched");
     }
 
+    [Fact]
+    public async Task APause_IsSavedAlone_ReadBack_ClearedAndNeverReadByAnotherPerson_UCCOLG13()
+    {
+        var stack = await _host.SeedWorkspaceAsync();
+        var member = await _host.AddMemberAsync(stack, WorkspaceRole.Member, "Member");
+        (await ReadAsync(stack, member)).PausedUntil.Should().BeNull();
+
+        var until = DateTimeOffset.UtcNow.AddHours(6);
+        using (var provider = _host.CreateProvider(stack.AccountId, member))
+        {
+            var saved = (Application.Common.Models.Result<NotificationPreferencesDto>)(await OrgTreeTestHost.SendAsync(
+                provider, new UpdateNotificationPreferencesCommand(0, [], null, new NotificationPauseChange(until))))!;
+            saved.Data!.Version.Should().Be(1);
+        }
+
+        (await ReadAsync(stack, member)).PausedUntil.Should().BeCloseTo(until, TimeSpan.FromMilliseconds(1));
+        (await ReadAsync(stack, stack.OwnerId)).PausedUntil.Should().BeNull("a pause is the person's own");
+
+        using (var provider = _host.CreateProvider(stack.AccountId, member))
+        {
+            await OrgTreeTestHost.SendAsync(provider, new UpdateNotificationPreferencesCommand(1, [], null, new NotificationPauseChange(null)));
+        }
+
+        (await ReadAsync(stack, member)).PausedUntil.Should().BeNull();
+    }
+
     private async Task<NotificationPreferencesDto> ReadAsync(OrgStack stack, Guid userId)
     {
         using var provider = _host.CreateProvider(stack.AccountId, userId);

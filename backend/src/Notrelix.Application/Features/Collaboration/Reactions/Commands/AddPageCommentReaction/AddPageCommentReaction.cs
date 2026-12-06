@@ -1,6 +1,7 @@
 using global::Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 using Notrelix.Application.Features.Collaboration.RateLimits;
+using Notrelix.Application.Features.Documents.Realtime;
 
 namespace Notrelix.Application.Features.Collaboration.Reactions.Commands.AddPageCommentReaction;
 
@@ -28,14 +29,17 @@ public class AddPageCommentReactionCommandHandler : IRequestHandler<AddPageComme
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IReactionWriteLock _reactionLock;
     private readonly ICollaborationRateLimiter? _rateLimits;
+    private readonly IIntegrationEventCollector? _events;
 
     public AddPageCommentReactionCommandHandler(
         ICollaborationDbContext context,
         ICurrentRequestContext requestContext,
         IDateTimeProvider dateTimeProvider,
         IReactionWriteLock reactionLock,
-        ICollaborationRateLimiter? rateLimits = null)
+        ICollaborationRateLimiter? rateLimits = null,
+        IIntegrationEventCollector? events = null)
     {
+        _events = events;
         _context = context;
         _requestContext = requestContext;
         _dateTimeProvider = dateTimeProvider;
@@ -51,9 +55,12 @@ public class AddPageCommentReactionCommandHandler : IRequestHandler<AddPageComme
             await _rateLimits.RequireAsync(CollaborationRateLimitPolicy.React, workspaceId, _requestContext.UserId, ct);
 
         var comment = await ReactionCommentLookup.RequireOnPageAsync(_context, request.PageId, request.CommentId, ct);
-        await ReactionCommentLookup.AddAsync(
+        var changed = await ReactionCommentLookup.AddAsync(
             _context, _reactionLock, _requestContext.RequireAccountId(), workspaceId, _requestContext.UserId,
             comment, request.Emoji, _dateTimeProvider.UtcNow, ct);
+        // An open page rereads its comments, so the chip reaches every reader (UC-COL-A11).
+        if (changed)
+            _events?.Add(PageRealtime.Changed(comment.AccountId, workspaceId, request.PageId, null, null, null, _dateTimeProvider.UtcNow));
         return Result.Success();
     }
 }

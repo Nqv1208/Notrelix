@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Messaging;
 using Notrelix.Application.Features.Chat.Public.SpaceViewFacts;
 using Notrelix.Application.Features.Collaboration.Notifications.Commands.MarkInboxEntryRead;
 using Notrelix.Application.Features.Collaboration.Notifications.Commands.MarkInboxEntryDone;
@@ -179,9 +180,9 @@ public class WorkspaceInboxTests : WorkManagementHandlerTestBase
         clock.Setup(c => c.UtcNow).Returns(TestNow);
         _inbox.Setup(i => i.MarkAllReadAsync(TestWorkspaceId, TestUserId, TestNow, It.IsAny<CancellationToken>())).ReturnsAsync(3);
 
-        var one = await new MarkInboxEntryReadCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object)
+        var one = await new MarkInboxEntryReadCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object, Mock.Of<IIntegrationEventCollector>())
             .Handle(new MarkInboxEntryReadCommand(TestWorkspaceId, notificationId), CancellationToken.None);
-        var all = await new MarkWorkspaceInboxReadCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object)
+        var all = await new MarkWorkspaceInboxReadCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object, Mock.Of<IIntegrationEventCollector>())
             .Handle(new MarkWorkspaceInboxReadCommand(TestWorkspaceId), CancellationToken.None);
 
         one.Succeeded.Should().BeTrue();
@@ -236,7 +237,7 @@ public class WorkspaceInboxTests : WorkManagementHandlerTestBase
         var notificationId = Guid.CreateVersion7();
         var clock = new Mock<IDateTimeProvider>();
         clock.Setup(c => c.UtcNow).Returns(TestNow);
-        var handler = new SnoozeInboxEntryCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object);
+        var handler = new SnoozeInboxEntryCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object, Mock.Of<IIntegrationEventCollector>());
 
         var past = await handler.Handle(new SnoozeInboxEntryCommand(TestWorkspaceId, notificationId, TestNow.AddMinutes(-1)), CancellationToken.None);
         var tooFar = await handler.Handle(new SnoozeInboxEntryCommand(TestWorkspaceId, notificationId, TestNow.AddDays(400)), CancellationToken.None);
@@ -257,9 +258,9 @@ public class WorkspaceInboxTests : WorkManagementHandlerTestBase
         var clock = new Mock<IDateTimeProvider>();
         clock.Setup(c => c.UtcNow).Returns(TestNow);
 
-        await new MarkInboxEntryDoneCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object)
+        await new MarkInboxEntryDoneCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object, Mock.Of<IIntegrationEventCollector>())
             .Handle(new MarkInboxEntryDoneCommand(TestWorkspaceId, notificationId), CancellationToken.None);
-        await new ReopenInboxEntryCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object)
+        await new ReopenInboxEntryCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object, Mock.Of<IIntegrationEventCollector>())
             .Handle(new ReopenInboxEntryCommand(TestWorkspaceId, notificationId), CancellationToken.None);
         var mute = new MuteInboxThreadCommandHandler(_inbox.Object, RequestContextMock.Object, clock.Object);
         await mute.Handle(new MuteInboxThreadCommand(TestWorkspaceId, notificationId, true), CancellationToken.None);

@@ -21,3 +21,21 @@ export function createUsePageVersions(
     });
   };
 }
+
+/**
+ * The page's newest history entry (one request). Keyed under the versions key,
+ * so every write that refreshes the history refreshes it too.
+ */
+export function createUsePageNewestVersion(
+  api: DocsApiClient,
+  endpoints: PageApiEndpoints,
+) {
+  const versionApi = createVersionApi(api, endpoints);
+  return function usePageNewestVersion(workspaceId: string, pageId: string) {
+    return useQuery({
+      queryKey: [...docsQueryKeys.versions(workspaceId, pageId), "newest"],
+      queryFn: () => versionApi.newest(pageId),
+      enabled: !!workspaceId && !!pageId,
+    });
+  };
+}

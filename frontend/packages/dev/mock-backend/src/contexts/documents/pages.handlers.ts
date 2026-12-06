@@ -60,6 +60,10 @@ interface PageDtoApi {
   /** Gap `CTR-GAP-DOCS-PAGE-EXT`: the review state and who is on the page now. */
   status?: "draft" | "review" | "published";
   activeUserIds?: string[];
+  /** A trashed page: when it went to the trash, and that the caller may restore it (the single-page read only). */
+  trashedAt?: string;
+  canEdit?: boolean;
+  canRestore?: boolean;
   /** Names of the people on the page: who is on it, edited it or commented. */
   people?: { id: string; name: string }[];
 }
@@ -188,9 +192,18 @@ export const pagesOperations = [
     route: "/pages/:id",
     async handle({ params, store }) {
       const page = store.getPage(params.id);
-      // A page in the trash is reachable only to archive-level writes.
-      if (!page || page.trashedAt) return notFound("Page not found");
-      return ok<PageDtoApi>(mapPageDto(page, store));
+      if (!page) return notFound("Page not found");
+      // A trashed page stays readable: it carries when it went to the trash and may be restored, never edited.
+      return ok<PageDtoApi>(
+        page.trashedAt
+          ? {
+              ...mapPageDto(page, store),
+              trashedAt: page.trashedAt,
+              canEdit: false,
+              canRestore: true,
+            }
+          : mapPageDto(page, store),
+      );
     },
   }),
 

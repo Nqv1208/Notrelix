@@ -61,6 +61,7 @@ public class CreateAutomationRuleCommandHandler : IRequestHandler<CreateAutomati
     public async Task<Result<Guid>> Handle(CreateAutomationRuleCommand request, CancellationToken cancellationToken)
     {
         // A Draft holds no plan slot (only enabled rules count); the slot is consumed on enable.
+        await AutomationRuleLimits.EnsureRoomAsync(_context, request.WorkspaceId, cancellationToken);
         // One trigger, optional AND conditions and up to five ordered actions (no branching).
         IReadOnlyList<RuleActionInput> actions = request.Actions is { Count: > 0 }
             ? request.Actions

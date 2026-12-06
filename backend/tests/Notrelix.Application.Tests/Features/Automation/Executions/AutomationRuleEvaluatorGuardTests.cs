@@ -192,6 +192,29 @@ public class AutomationRuleEvaluatorGuardTests
     }
 
     [Fact]
+    public async Task TrippedRule_TellsTheRunnerOnce_AboutTheItemThatTrippedIt()
+    {
+        using var context = NewContext();
+        var rule = NewRule(context);
+        for (var i = 0; i < 5; i++) AddFinished(context, rule, T0.AddMinutes(1 + i), failed: true);
+        await context.SaveChangesAsync();
+        var messages = new Mock<Notrelix.Application.Features.Automation.Ports.IAutomationMessagePort>();
+        var item = Guid.CreateVersion7();
+        var trigger = Trigger(null) with { ItemId = item };
+
+        await new N8nAutomationRuleEvaluator(
+                context, new IntegrationEventCollector(), new Clock(T0.AddHours(1)),
+                Options.Create(new AutomationGuardOptions()), messages: messages.Object)
+            .ExecuteAsync(trigger, CancellationToken.None);
+
+        rule.DisabledReason.Should().Contain("consecutive failed executions");
+        messages.Verify(m => m.NotifyMemberAsync(
+            AccountId, WorkspaceId, UserId, item, null, It.IsAny<Guid>(),
+            It.Is<string>(title => title.Contains("rule")), It.Is<string?>(body => body != null && body.Contains("consecutive")),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task OneSuccessAmongRecentExecutions_KeepsTheRuleEnabled()
     {
         using var context = NewContext();

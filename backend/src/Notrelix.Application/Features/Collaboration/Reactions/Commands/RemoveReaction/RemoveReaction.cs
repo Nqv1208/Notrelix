@@ -1,5 +1,6 @@
 using global::Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Abstractions;
+using Notrelix.Application.Features.Collaboration.Comments.Services;
 
 namespace Notrelix.Application.Features.Collaboration.Reactions.Commands.RemoveReaction;
 
@@ -26,9 +27,11 @@ public class RemoveReactionCommandHandler : IRequestHandler<RemoveReactionComman
     private readonly ICurrentUser _currentUser;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IBoardRealtimeNotifier? _realtime;
+    private readonly ICollaborationTargetAvailability? _availability;
 
-    public RemoveReactionCommandHandler(ICollaborationDbContext context, ICurrentUser currentUser, IDateTimeProvider dateTimeProvider, IBoardRealtimeNotifier? realtime = null)
+    public RemoveReactionCommandHandler(ICollaborationDbContext context, ICurrentUser currentUser, IDateTimeProvider dateTimeProvider, IBoardRealtimeNotifier? realtime = null, ICollaborationTargetAvailability? availability = null)
     {
+        _availability = availability;
         _realtime = realtime;
         _context = context;
         _currentUser = currentUser;
@@ -37,6 +40,7 @@ public class RemoveReactionCommandHandler : IRequestHandler<RemoveReactionComman
 
     public async Task<Result> Handle(RemoveReactionCommand request, CancellationToken ct)
     {
+        if (_availability is not null) await _availability.RequireAsync(request.Resource, true, ct);
         var response = await HandleCore(request, ct);
         if (_realtime is not null) await _realtime.NotifyAsync(request, response, ct);
         return response;

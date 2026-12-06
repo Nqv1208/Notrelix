@@ -286,18 +286,22 @@ export function createChatRealtimeAdapter(
     }
 
     // The send of this client is stored: its pending entry is confirmed (matched by clientMessageId). Only once a loaded
-    // window holds the message: a frame that fell outside the window on screen (a send from an older window) must not
-    // take the bubble away, the send's own answer drops it when the newest window shows the stored copy.
+    // window the reader sees holds the message: a frame that fell outside the window on screen (a send from an older
+    // window) must not take the bubble away, even though an unseen cached newest window took the message in; the send's
+    // own answer drops it when the newest window shows the stored copy. Without any mounted list every cache counts.
     const clientMessageId = frame.clientMessageId;
+    const windows = queryClient.getQueryCache().findAll({ queryKey: prefix });
+    const seen = windows.some((query) => query.isActive())
+      ? windows.filter((query) => query.isActive())
+      : windows;
     if (
       clientMessageId !== null &&
-      queryClient
-        .getQueriesData<ChatMessagesCache>({ queryKey: prefix })
-        .some(([, cache]) =>
-          cache?.pages.some((page) =>
+      seen.some((query) =>
+        (query.state.data as ChatMessagesCache | undefined)?.pages.some(
+          (page) =>
             page.items.some((item) => item.clientMessageId === clientMessageId),
-          ),
-        )
+        ),
+      )
     ) {
       queryClient.setQueryData<PendingMessage[]>(pendingKey, (entries) =>
         entries

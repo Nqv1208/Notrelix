@@ -14,13 +14,17 @@ using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Automation.Abstractions;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.CreateComment;
+using Notrelix.Application.Features.Collaboration.Comments.DTOs;
+using Notrelix.Application.Features.Collaboration.Comments.Queries.GetComments;
 using Notrelix.Application.Features.Collaboration.Attachments.Commands.DeleteAttachment;
 using Notrelix.Application.Features.Collaboration.Attachments.Commands.DeletePageAttachment;
 using Notrelix.Application.Features.Collaboration.Attachments.Services;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.ReopenComment;
 using Notrelix.Application.Features.Collaboration.Reactions.Commands.AddPageCommentReaction;
 using Notrelix.Application.Features.Collaboration.Reactions.Commands.RemovePageCommentReaction;
+using Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowBoardItem;
 using Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowPage;
+using Notrelix.Application.Features.Collaboration.Watchers.Commands.UnfollowBoardItem;
 using Notrelix.Application.Features.Collaboration.Watchers.Commands.UnfollowPage;
 using Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing;
 using Notrelix.Application.Features.Collaboration.Watchers.Queries.GetPageFollowing;
@@ -977,6 +981,37 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task FollowBoardItem_TwiceIsOneFollow_ReadsBack_UnfollowEndsIt_AndAnOutsiderGetsTheSameNotFoundOnEveryRoute()
+    {
+        var (accountId, ownerId, _, boardId, memberId) = await SeedBoardStackAsync();
+        var itemId = await ResolveBoardItemIdAsync(boardId);
+        using var memberProvider = CreateProvider(accountId, memberId);
+
+        // UC-COL-B13 to B15: a reader follows, a second follow changes nothing, the read shows who follows.
+        (await SendAsync<Result>(memberProvider, new FollowBoardItemCommand(itemId))).Succeeded.Should().BeTrue();
+        (await SendAsync<Result>(memberProvider, new FollowBoardItemCommand(itemId))).Succeeded.Should().BeTrue();
+        var following = (await SendAsync<Result<BoardItemFollowingDto>>(memberProvider, new GetBoardItemFollowingQuery(itemId))).Data!;
+        following.Following.Should().BeTrue();
+        following.Followers.Select(f => f.UserId).Should().Equal(memberId);
+
+        using var ownerProvider = CreateProvider(accountId, ownerId);
+        (await SendAsync<Result<BoardItemFollowingDto>>(ownerProvider, new GetBoardItemFollowingQuery(itemId))).Data!.Following
+            .Should().BeFalse("the toggle shows the caller's own state");
+
+        (await SendAsync<Result>(memberProvider, new UnfollowBoardItemCommand(itemId))).Succeeded.Should().BeTrue();
+        (await SendAsync<Result>(memberProvider, new UnfollowBoardItemCommand(itemId))).Succeeded.Should().BeTrue("a repeat is a no-op");
+        (await SendAsync<Result<BoardItemFollowingDto>>(memberProvider, new GetBoardItemFollowingQuery(itemId))).Data!.Following.Should().BeFalse();
+
+        using var outsiderProvider = CreateProvider(accountId, Guid.NewGuid());
+        var follow = () => SendAsync<Result>(outsiderProvider, new FollowBoardItemCommand(itemId));
+        var unfollow = () => SendAsync<Result>(outsiderProvider, new UnfollowBoardItemCommand(itemId));
+        var read = () => SendAsync<Result<BoardItemFollowingDto>>(outsiderProvider, new GetBoardItemFollowingQuery(itemId));
+        await follow.Should().ThrowAsync<AppNotFound>("a non-member is told nothing about the item");
+        await unfollow.Should().ThrowAsync<AppNotFound>();
+        await read.Should().ThrowAsync<AppNotFound>();
+    }
+
+    [Fact]
     public async Task APageCommentReaction_IsStoredOnce_WithdrawnByItsOwner_AndRefusedWhenThePageIsDenied()
     {
         var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
@@ -1194,6 +1229,50 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
 
         await act.Should().ThrowAsync<AppForbidden>(
             "a guest is capped at Viewer whatever the grant, so a Commenter entry does not allow commenting");
+    }
+
+    [Fact]
+    public async Task CreateComment_OnPage_Guest_WithoutExplicitAccess_IsNotFound_AndWithAGrant_IsForbidden_GuestsNeverComment()
+    {
+        var (accountId, _, workspaceId, pageId, _) = await SeedPageStackAsync();
+        var guest = Guid.NewGuid();
+        await SeedWorkspaceMemberAsync(accountId, workspaceId, guest, WorkspaceRole.Guest);
+        await SyncAccessGrantsAsync(accountId, workspaceId, (guest, WorkspaceRole.Guest));
+
+        using var provider = CreateProvider(accountId, guest);
+        var hidden = () => SendAsync<Result<Guid>>(provider, CreateCommentCommand.ForPage(pageId, "Hello page", null));
+        await hidden.Should().ThrowAsync<AppNotFound>("a guest who was not shared the page is not told it exists");
+
+        await SeedResourcePermissionAsync(accountId, workspaceId, "documents.page", pageId, guest, PermissionLevel.Commenter);
+        var refused = () => SendAsync<Result<Guid>>(provider, CreateCommentCommand.ForPage(pageId, "Hello page", null));
+        await refused.Should().ThrowAsync<AppForbidden>("a guest is capped at Viewer whatever the grant (GOV-030)");
+        await using var probe = _db.CreateOwnerContext(SystemTenant());
+        (await probe.Comments.IgnoreQueryFilters().CountAsync(c => c.Target.ResourceId == pageId)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AGuestWithAGrant_ReadsTheCommentsOfTheSharedPage_ButCannotReactOrReply()
+    {
+        var (accountId, ownerId, workspaceId, pageId, _) = await SeedPageStackAsync();
+        var guest = Guid.NewGuid();
+        await SeedWorkspaceMemberAsync(accountId, workspaceId, guest, WorkspaceRole.Guest);
+        await SyncAccessGrantsAsync(accountId, workspaceId, (guest, WorkspaceRole.Guest));
+        using var ownerProvider = CreateProvider(accountId, ownerId);
+        var commentId = (await SendAsync<Result<Guid>>(ownerProvider, CreateCommentCommand.ForPage(pageId, "For readers", null))).Data;
+        using var guestProvider = CreateProvider(accountId, guest);
+
+        var unseen = () => SendAsync<Result<List<CommentDto>>>(guestProvider, GetCommentsQuery.ForPage(pageId));
+        await unseen.Should().ThrowAsync<AppNotFound>("no grant, no existence");
+
+        await SeedResourcePermissionAsync(accountId, workspaceId, "documents.page", pageId, guest, PermissionLevel.Viewer);
+        var seen = await SendAsync<Result<List<CommentDto>>>(guestProvider, GetCommentsQuery.ForPage(pageId));
+        seen.Data.Should().ContainSingle(c => c.Id == commentId);
+
+        var react = () => SendAsync<Result>(guestProvider, new AddPageCommentReactionCommand(pageId, commentId, "👍"));
+        var reply = () => SendAsync<Result<Guid>>(guestProvider, CreateCommentCommand.ForPage(pageId, "Reply", commentId));
+        await react.Should().ThrowAsync<AppForbidden>();
+        await reply.Should().ThrowAsync<AppForbidden>();
+        (await ReactionCountAsync(commentId, guest)).Should().Be(0);
     }
 
     [Fact]
@@ -2248,6 +2327,12 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
                 Result<global::Notrelix.Application.Features.Collaboration.ReadStates.CommentReadStateDto>>,
             global::Notrelix.Application.Features.Collaboration.ReadStates.Queries.GetCommentReadState.GetCommentReadStateQueryHandler>();
         services.AddScoped<IRequestHandler<UnfollowPageCommand, Result>, UnfollowPageCommandHandler>();
+        services.AddScoped<IRequestHandler<FollowBoardItemCommand, Result>, FollowBoardItemCommandHandler>();
+        services.AddScoped<IRequestHandler<UnfollowBoardItemCommand, Result>, UnfollowBoardItemCommandHandler>();
+        services.AddScoped<IRequestHandler<GetBoardItemFollowingQuery, Result<BoardItemFollowingDto>>, GetBoardItemFollowingQueryHandler>();
+        services.AddScoped<IRequestHandler<GetCommentsQuery, Result<List<CommentDto>>>, GetCommentsQueryHandler>();
+        services.AddScoped<global::Notrelix.Application.Features.Collaboration.Comments.Ports.ICommentTombstoneReader,
+            global::Notrelix.Infrastructure.Data.Collaboration.CommentTombstoneReader>();
         services.AddScoped<IRequestHandler<GetPageFollowingQuery, Result<BoardItemFollowingDto>>, GetPageFollowingQueryHandler>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Abstractions.IWatcherWriteLock,
             global::Notrelix.Infrastructure.Data.Collaboration.PostgresWatcherWriteLock>();

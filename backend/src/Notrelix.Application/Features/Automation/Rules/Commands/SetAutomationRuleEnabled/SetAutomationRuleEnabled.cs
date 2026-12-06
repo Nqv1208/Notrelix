@@ -7,7 +7,13 @@ using DomainBusinessRuleException = Notrelix.Domain.Common.Exceptions.BusinessRu
 
 namespace Notrelix.Application.Features.Automation.Rules.Commands.SetAutomationRuleEnabled;
 
-public record SetAutomationRuleEnabledCommand(Guid AutomationRuleId, bool IsEnabled, Guid? BoardId = null) : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission, IRequireAdditionalPermission
+/// <summary>
+/// UC-AUT-E01, E02: switches a rule on or off. The caller quotes the rule <c>version</c> it read (the definition
+/// version a person sees), so a switch made on a stale screen is refused with a 412 instead of enabling a rule
+/// someone just edited; the idempotency key makes a retried switch return the first result.
+/// </summary>
+[IdempotencyOperation("automation.rules.set-enabled.v1")]
+public record SetAutomationRuleEnabledCommand(Guid AutomationRuleId, bool IsEnabled, Guid? BoardId = null, long ExpectedVersion = 0) : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission, IRequireAdditionalPermission, IIdempotentRequest
 {
     // AU-6: a caller that manages a board names it; the pipeline authorizes ManageBoard on that
     // board and the handler proves the rule belongs to it. Without a board the rule is authorized
@@ -26,6 +32,15 @@ public record SetAutomationRuleEnabledCommand(Guid AutomationRuleId, bool IsEnab
     /// </summary>
     public IReadOnlyList<string> AdditionalActionNames =>
         IsEnabled && BoardId is null ? [nameof(PermissionAction.ManageIntegrations)] : [];
+}
+
+public class SetAutomationRuleEnabledCommandValidator : AbstractValidator<SetAutomationRuleEnabledCommand>
+{
+    public SetAutomationRuleEnabledCommandValidator()
+    {
+        RuleFor(x => x.AutomationRuleId).NotEmpty();
+        RuleFor(x => x.ExpectedVersion).GreaterThan(0);
+    }
 }
 
 public class SetAutomationRuleEnabledCommandHandler : IRequestHandler<SetAutomationRuleEnabledCommand, Result>
@@ -59,6 +74,15 @@ public class SetAutomationRuleEnabledCommandHandler : IRequestHandler<SetAutomat
         // Fail closed: authority was proven on the named board, so the rule must be that board's.
         if (request.BoardId is { } claimedBoard && rule.BoardId != claimedBoard)
             throw new NotFoundException(nameof(AutomationRule), request.AutomationRuleId);
+
+        // A stale screen never switches a rule whose definition changed since it was read. A handler call that
+        // carries no version (an internal caller) skips the check; the endpoint and the validator require one.
+        if (request.ExpectedVersion != 0 && rule.ConfigurationVersion != request.ExpectedVersion)
+            throw new PreconditionFailedException(
+                "The rule was changed by someone else. Reload it and try again.",
+                "automation.rule.version-conflict",
+                request.ExpectedVersion,
+                rule.ConfigurationVersion);
 
         // An integration action (Webhook, Slack) reaches an external system, which needs
         // ManageIntegrations. The board path does not check it, so it never enables such a rule,

@@ -14,10 +14,11 @@ use gpui_kit::{
 };
 use notrelix_desktop::{
     catalog,
-    fixtures::{Scripted, main_board},
+    fixtures::{Scripted, kanban_board, main_board, messaging_board},
     gallery::Gallery,
     preferences::{Pane, Prefs},
     quick_add::{self, Choice, Due, QuickAdd},
+    route::Route,
     search::{Filter, Glyph, Row, Target},
     shell::Shell,
     shortcuts::Slot,
@@ -79,7 +80,10 @@ fn main() {
                 cx.new(|cx| Shell::new(shell_api, scope, main_board::deps(None), cx))
             },
         );
+        board_shots(&mut cx, &out, name, &api);
+        board_state_shots(&mut cx, &out, name, &api);
         palette_shots(&mut cx, &out, name, &api);
+        messaging_shots(&mut cx, &out, name, &api);
         quick_add_shots(&mut cx, &out, name, &api);
         prefs_shots(&mut cx, &out, name);
         for (state, shot) in sign_in_states() {
@@ -95,6 +99,157 @@ fn main() {
                 },
             );
         }
+    }
+}
+
+/// Board-Kanban, and Item-Popup over it, with the boards' data.
+fn board_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, name: &str, api: &Api) {
+    for (file, popup) in [("board-kanban", false), ("item-popup", true)] {
+        let api = api.clone();
+        capture(
+            cx,
+            &out.join(format!("{file}-{name}.png")),
+            (1440., 900.),
+            move |_, cx| {
+                let ids = main_board::ids();
+                kanban_board::seed(cx, &ids);
+                let scope = main_board::scope(&ids);
+                let shell = cx.new(|cx| Shell::new(api, scope, kanban_board::deps(), cx));
+                shell.update(cx, |shell, cx| {
+                    let route = if popup {
+                        Route::Item {
+                            board: ids.erp,
+                            item: kanban_board::ITEM,
+                        }
+                    } else {
+                        Route::Board(ids.erp)
+                    };
+                    shell.go(route, cx);
+                });
+                shell
+            },
+        );
+    }
+}
+
+/// The states of the board and the popup beyond the data: empty, unreadable, a move on its way, a refused move, a
+/// conflict.
+fn board_state_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, name: &str, api: &Api) {
+    use notrelix_desktop::{board::Notice as BoardNotice, item_popup::Notice as PopupNotice};
+    type Prepare = fn(&mut App, &main_board::Ids);
+    let states: [(&str, bool, Prepare, Option<&str>); 5] = [
+        (
+            "board-empty",
+            false,
+            |cx, ids| {
+                main_board::seed(cx, ids);
+                let mut board = kanban_board::board(ids);
+                board.groups[0].cards.clear();
+                board.total = 0;
+                QueryCache::seed(cx, keys::board_full(ids.active, ids.erp), board);
+            },
+            None,
+        ),
+        (
+            "board-error",
+            false,
+            // The cache outlives a shot: forget the board an earlier one seeded, so this one is read from the dead address.
+            |cx, ids| {
+                QueryCache::clear(cx);
+                main_board::seed(cx, ids)
+            },
+            Some("board-fetch"),
+        ),
+        (
+            "board-moving",
+            false,
+            |cx, ids| {
+                kanban_board::seed(cx, ids);
+                QueryCache::update::<nx_api::board::Board>(
+                    cx,
+                    &keys::board_full(ids.active, ids.erp),
+                    |b| {
+                        if let Some(plan) = b.plan_move(
+                            Uuid::from_u128(0xb000 + 150),
+                            Some(kanban_board::STATUS_DOING),
+                            1,
+                        ) {
+                            b.apply(&plan);
+                        }
+                    },
+                );
+            },
+            Some("board"),
+        ),
+        (
+            "board-refused",
+            false,
+            |cx, ids| kanban_board::seed(cx, ids),
+            Some("board-notice"),
+        ),
+        (
+            "item-popup-conflict",
+            true,
+            |cx, ids| kanban_board::seed(cx, ids),
+            Some("popup-notice"),
+        ),
+    ];
+    for (file, popup, prepare, extra) in states {
+        let api = api.clone();
+        let held: std::rc::Rc<std::cell::RefCell<Option<Entity<Shell>>>> = Rc::default();
+        let keep = held.clone();
+        capture_with(
+            cx,
+            &out.join(format!("{file}-{name}.png")),
+            (1440., 900.),
+            move |_, cx| {
+                let ids = main_board::ids();
+                prepare(cx, &ids);
+                let scope = main_board::scope(&ids);
+                let shell = cx.new(|cx| Shell::new(api, scope, kanban_board::deps(), cx));
+                shell.update(cx, |shell, cx| {
+                    let route = if popup {
+                        Route::Item {
+                            board: ids.erp,
+                            item: kanban_board::ITEM,
+                        }
+                    } else {
+                        Route::Board(ids.erp)
+                    };
+                    shell.go(route, cx);
+                });
+                if extra == Some("board-notice") {
+                    shell.update(cx, |shell, cx| {
+                        if let Some(board) = shell.board().cloned() {
+                            board.update(cx, |b, cx| {
+                                b.show_notice(BoardNotice {
+                                    text: "Không chuyển được “Cấu hình máy in hoá đơn cho chi nhánh Đà Nẵng”. Việc đã về lại Cần làm.".into(),
+                                    conflict: false,
+                                }, cx)
+                            });
+                        }
+                    });
+                }
+                *keep.borrow_mut() = Some(shell.clone());
+                shell
+            },
+            move |cx| {
+                // The read of the board fails on the runtime: give it a moment, then draw what it said.
+                if extra == Some("board-fetch") {
+                    std::thread::sleep(std::time::Duration::from_millis(600));
+                    cx.run_until_parked();
+                }
+                // The popup is made while the shell draws: draw once, then say what went wrong.
+                if extra == Some("popup-notice") {
+                    let shell = held.borrow().clone().expect("the shell");
+                    cx.update(|cx| {
+                        if let Some(popup) = shell.read(cx).popup().cloned() {
+                            popup.update(cx, |p, cx| p.show_notice(PopupNotice::Conflict, cx));
+                        }
+                    });
+                }
+            },
+        );
     }
 }
 
@@ -224,8 +379,19 @@ fn sign_in_states() -> Vec<(&'static str, Setup)> {
 fn capture<V: Render>(
     cx: &mut HeadlessAppContext,
     path: &std::path::Path,
+    size_of: (f32, f32),
+    build: impl FnOnce(&mut Window, &mut App) -> Entity<V> + 'static,
+) {
+    capture_with(cx, path, size_of, build, |_| {});
+}
+
+/// [`capture`], with `after` run once the screen has been drawn (for what only exists after the first frame).
+fn capture_with<V: Render>(
+    cx: &mut HeadlessAppContext,
+    path: &std::path::Path,
     (width, height): (f32, f32),
     build: impl FnOnce(&mut Window, &mut App) -> Entity<V> + 'static,
+    after: impl FnOnce(&mut HeadlessAppContext),
 ) {
     // `NX_SHOTS_ONLY=quick-add` renders only the shots whose file name contains it.
     if let Ok(only) = std::env::var("NX_SHOTS_ONLY")
@@ -251,6 +417,15 @@ fn capture<V: Render>(
         })
         .expect("open the window");
     // Images load asynchronously: render, let the loads finish, render again.
+    for _ in 0..3 {
+        cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+            .expect("render a frame");
+        cx.run_until_parked();
+        // Answers from the runtime thread (a refused connection) land between frames.
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        cx.run_until_parked();
+    }
+    after(cx);
     for _ in 0..3 {
         cx.update_window(handle, |_, window, cx| window.render_frame(cx))
             .expect("render a frame");
@@ -579,6 +754,174 @@ fn prefs_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, theme: &str) 
                 let view = cx.new(|cx| Prefs::new(Pane::Shortcuts, None, window, cx));
                 view.update(cx, setup);
                 view
+            },
+        );
+    }
+}
+
+// ─── Inbox and Chat ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// The Inbox board, the Chat board (with the typing line and the thread open), and the states they also draw: a
+/// failed send, the jump-to-latest control, loading and empty.
+fn messaging_shots(cx: &mut HeadlessAppContext, out: &std::path::Path, theme: &str, api: &Api) {
+    use notrelix_desktop::{realtime::Realtime, route::Route};
+    use nx_realtime::Incoming;
+    let board = |name: &'static str,
+                 build: fn(
+        &mut Shell,
+        &mut Window,
+        &mut gpui_kit::Context<Shell>,
+        &main_board::Ids,
+    )| { (name, build) };
+    let shots = [
+        board("inbox", |shell, _, cx, _| {
+            shell.go(Route::Inbox, cx);
+            if let Some(view) = shell.inbox_view().cloned() {
+                let first = messaging_board::inbox(&main_board::ids()).items[0].id;
+                view.update(cx, |view, cx| view.show(first, cx));
+            }
+        }),
+        board("chat", |shell, window, cx, ids| {
+            let p = messaging_board::people();
+            let rt = Realtime::offline(Some(p.me), Some(main_board::ACCOUNT), ids.active, cx);
+            let chat = messaging_board::chat_ids();
+            rt.update(cx, |r, cx| {
+                r.apply(
+                    Incoming::Typing {
+                        channel: chat.erp_q4,
+                        user: p.anh,
+                        expires_in: std::time::Duration::from_secs(600),
+                    },
+                    cx,
+                )
+            });
+            shell.set_realtime(rt);
+            shell.go(Route::Chat, cx);
+            shell.ensure_chat(window, cx);
+            if let Some(view) = shell.chat_view().cloned() {
+                view.update(cx, |view, cx| {
+                    view.open(chat.erp_q4, cx);
+                    view.open_thread(chat.root, window, cx);
+                });
+            }
+        }),
+    ];
+    // `None` seeds nothing for that part, so the screen asks the server: a connection that never answers is loading,
+    // one that refuses is the error.
+    let states = [
+        board("inbox-empty", |shell, _, cx, _| shell.go(Route::Inbox, cx)),
+        board("inbox-loading", |shell, _, cx, _| {
+            shell.go(Route::Inbox, cx)
+        }),
+        board("inbox-error", |shell, _, cx, _| shell.go(Route::Inbox, cx)),
+        board("chat-failed", |shell, window, cx, ids| {
+            let p = messaging_board::people();
+            shell.set_realtime(Realtime::offline(
+                Some(p.me),
+                Some(main_board::ACCOUNT),
+                ids.active,
+                cx,
+            ));
+            shell.go(Route::Chat, cx);
+            shell.ensure_chat(window, cx);
+            if let Some(view) = shell.chat_view().cloned() {
+                let composer = view.read(cx).composer();
+                composer.update(cx, |input, cx| {
+                    input.set_value("Em gửi bản đối chiếu lúc 15:00 nhé", window, cx)
+                });
+                view.update(cx, |view, cx| view.send(window, cx));
+            }
+        }),
+        board("chat-jump", |shell, window, cx, ids| {
+            let chat = messaging_board::chat_ids();
+            shell.go(Route::Chat, cx);
+            shell.ensure_chat(window, cx);
+            if let Some(view) = shell.chat_view().cloned() {
+                view.update(cx, |view, cx| view.reader_scrolled(false, cx));
+                let mut latest = messaging_board::conversation().0.items.remove(0);
+                latest.id = Uuid::from_u128(0xdd01);
+                latest.sequence = 99;
+                latest.text = Some("Mình vừa cập nhật lại bảng đối chiếu.".into());
+                QueryCache::update::<nx_api::chat::MessagePage>(
+                    cx,
+                    &nx_api::keys::chat_messages(ids.active, chat.erp_q4),
+                    |page| page.items.push(latest),
+                );
+            }
+        }),
+        board("chat-empty", |shell, window, cx, _| {
+            shell.go(Route::Chat, cx);
+            shell.ensure_chat(window, cx);
+        }),
+    ];
+    // A signed-in session that cannot reach its server: a send fails as "offline", which can be retried. The shared
+    // api is signed out, where a send is refused outright.
+    let offline = Api::new(
+        "http://127.0.0.1:9",
+        api.handle().clone(),
+        Arc::new(Vault::new(Box::new(MemoryStore::default()))),
+        Arc::new(AlwaysLaunched),
+    )
+    .expect("the HTTP client builds");
+    api.handle()
+        .block_on(offline.session().start(nx_api::session::Tokens {
+            access: nx_api::Secret::new("shot"),
+            refresh: nx_api::Secret::new("shot"),
+            user: None,
+        }));
+    for (name, build) in shots.into_iter().chain(states) {
+        let api = if name == "chat-failed" {
+            offline.clone()
+        } else {
+            api.clone()
+        };
+        let name = name.to_owned();
+        capture(
+            cx,
+            &out.join(format!("{name}-{theme}.png")),
+            (1440., 900.),
+            move |window, cx| {
+                // Each shot starts from an empty cache: what an earlier shot seeded must not leak into this one.
+                QueryCache::clear(cx);
+                let ids = main_board::ids();
+                main_board::seed(cx, &ids);
+                match name.as_str() {
+                    "inbox-empty" => QueryCache::seed(
+                        cx,
+                        nx_api::keys::inbox(ids.active),
+                        nx_api::inbox::Inbox::default(),
+                    ),
+                    // The first holder of a key owns its fetcher: one that never answers is "loading" for good.
+                    "inbox-loading" => std::mem::forget(QueryCache::query::<nx_api::inbox::Inbox>(
+                        cx,
+                        nx_api::keys::inbox(ids.active),
+                        std::time::Duration::ZERO,
+                        Rc::new(|| Box::pin(std::future::pending())),
+                    )),
+                    "inbox-error" => {}
+                    "chat-empty" => {
+                        messaging_board::seed_inbox(cx, &ids);
+                        messaging_board::seed_chat(cx, &ids);
+                        QueryCache::seed(
+                            cx,
+                            nx_api::keys::chat_messages(
+                                ids.active,
+                                messaging_board::chat_ids().erp_q4,
+                            ),
+                            nx_api::chat::MessagePage::default(),
+                        );
+                    }
+                    _ => {
+                        messaging_board::seed_inbox(cx, &ids);
+                        messaging_board::seed_chat(cx, &ids);
+                    }
+                }
+                let scope = main_board::scope(&ids);
+                cx.new(|cx| {
+                    let mut shell = Shell::new(api, scope, main_board::deps(None), cx);
+                    build(&mut shell, window, cx, &ids);
+                    shell
+                })
             },
         );
     }

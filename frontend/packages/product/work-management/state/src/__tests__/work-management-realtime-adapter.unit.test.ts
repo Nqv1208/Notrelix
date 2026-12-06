@@ -3,6 +3,7 @@ import {
   boardRealtimeQueryKeys,
   workManagementRealtimeAdapter,
 } from "../realtime/work-management-realtime-adapter";
+import { wmQueryKeys } from "../queries/keys";
 import {
   holdRealtimeRefetch,
   isRealtimeRefetchHeld,
@@ -43,6 +44,17 @@ describe("workManagementRealtimeAdapter", () => {
     // Every key is scoped to the workspace: nothing of another scope is marked stale.
     expect(keys.every((key) => key.includes("ws-1"))).toBe(true);
     expect(keys.length).toBeGreaterThan(10);
+  });
+
+  it("a board frame marks an open card's comments, files and activity stale (UC-COL-E01)", () => {
+    const stale = boardRealtimeQueryKeys("ws-1", "board-1");
+    const covers = (key: readonly unknown[]) =>
+      stale.some((prefix) => prefix.every((part, i) => key[i] === part));
+    expect(covers(wmQueryKeys.cardComments("ws-1", "card-1"))).toBe(true);
+    expect(covers(wmQueryKeys.cardFiles("ws-1", "card-1"))).toBe(true);
+    expect(covers(wmQueryKeys.cardActivity("ws-1", "card-1"))).toBe(true);
+    // A card of another workspace is not touched.
+    expect(covers(wmQueryKeys.cardComments("ws-2", "card-1"))).toBe(false);
   });
 
   it("ignores a frame of another board, of another workspace, or with no open board", async () => {

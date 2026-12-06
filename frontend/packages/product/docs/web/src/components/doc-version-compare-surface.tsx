@@ -159,8 +159,10 @@ function sideText(side: ComparedSide, reading: Reading): string {
     case "page_reference":
     case "board_reference":
     case "table_of_contents":
+    case "unsupported":
       return labels[side.type];
     case "image":
+    case "video":
     case "file":
     case "table":
       return side.text

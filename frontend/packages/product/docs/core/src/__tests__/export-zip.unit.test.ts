@@ -1,0 +1,149 @@
+import JSZip from "jszip";
+import { describe, expect, it } from "vitest";
+import { buildPagesZip, safeName, type ZipPage } from "../transfer/export-zip";
+
+const page = (id: string, title: string, parentId: string | null): ZipPage => ({
+  id,
+  title,
+  parentId,
+});
+
+const read = async (bytes: Uint8Array | null) => {
+  expect(bytes).not.toBeNull();
+  const zip = await JSZip.loadAsync(bytes as Uint8Array);
+  const entries: Record<string, string> = {};
+  for (const [name, file] of Object.entries(zip.files)) {
+    if (!file.dir) entries[name] = await file.async("string");
+  }
+  return entries;
+};
+
+const markdown = async (p: ZipPage) => `# ${p.title}\n`;
+
+describe("buildPagesZip", () => {
+  const pages = [
+    page("a", "Plan", null),
+    page("b", "Budget", "a"),
+    page("c", "Q1", "b"),
+    page("d", "Notes", null),
+  ];
+
+  it("mirrors the page tree as folders, one .md per page", async () => {
+    const files = await read(await buildPagesZip({ pages, markdown }));
+    expect(Object.keys(files).sort()).toEqual([
+      "Notes.md",
+      "Plan.md",
+      "Plan/Budget.md",
+      "Plan/Budget/Q1.md",
+    ]);
+    expect(files["Plan/Budget/Q1.md"]).toBe("# Q1\n");
+  });
+
+  it("exports a subtree from its root only", async () => {
+    const files = await read(
+      await buildPagesZip({ pages, rootId: "b", markdown }),
+    );
+    expect(Object.keys(files).sort()).toEqual(["Budget.md", "Budget/Q1.md"]);
+  });
+
+  it("leaves out a page the caller cannot read, and never reads it", async () => {
+    // "b" is unreadable: it is missing from the list, so is never read or written.
+    const readable = pages.filter((entry) => entry.id !== "b");
+    const reads: string[] = [];
+    const files = await read(
+      await buildPagesZip({
+        pages: readable,
+        markdown: async (p) => {
+          reads.push(p.id);
+          return markdown(p);
+        },
+      }),
+    );
+    expect(reads).not.toContain("b");
+    expect(Object.keys(files).join("|")).not.toContain("Budget");
+    // A subtree rooted at an unreadable page is empty.
+    expect(
+      await read(
+        await buildPagesZip({ pages: readable, rootId: "b", markdown }),
+      ),
+    ).toEqual({});
+  });
+
+  it("leaves out a page whose read answers null", async () => {
+    const files = await read(
+      await buildPagesZip({
+        pages,
+        markdown: async (p) => (p.id === "c" ? null : `# ${p.title}\n`),
+      }),
+    );
+    expect(Object.keys(files).sort()).toEqual([
+      "Notes.md",
+      "Plan.md",
+      "Plan/Budget.md",
+    ]);
+  });
+
+  it("makes file names safe and unique among siblings", async () => {
+    const files = await read(
+      await buildPagesZip({
+        pages: [
+          page("1", "Roadmap: 2026/27?", null),
+          page("2", "roadmap 2026 27", null),
+          page("3", "   ", null),
+          page("4", "..", null),
+          page("5", "Roadmap: 2026/27?", null),
+        ],
+        markdown,
+      }),
+    );
+    expect(Object.keys(files).sort()).toEqual(
+      [
+        "Roadmap 2026 27 (3).md",
+        "Roadmap 2026 27.md",
+        "Untitled (2).md",
+        "Untitled.md",
+        "roadmap 2026 27 (2).md",
+      ].sort(),
+    );
+    expect(safeName("a/b\\c")).toBe("a b c");
+    expect(safeName("x".repeat(200))).toHaveLength(80);
+  });
+
+  it("trims edge dots, keeps inner dots and stays fast on a long run of dots", () => {
+    expect(safeName("..a.b..")).toBe("a.b");
+    // One pass, as before: a dot that a space shielded from the edge stays.
+    expect(safeName(". ..a. .")).toBe("..a.");
+    expect(safeName("...")).toBe("Untitled");
+    const started = performance.now();
+    expect(safeName(`${".".repeat(100_000)}a`)).toBe("a");
+    expect(safeName(`a${".".repeat(100_000)}a`)).toHaveLength(80);
+    expect(performance.now() - started).toBeLessThan(50);
+  });
+
+  it("reports progress and stops when cancelled", async () => {
+    const seen: string[] = [];
+    await buildPagesZip({
+      pages,
+      markdown,
+      onProgress: (done, total) => seen.push(`${done}/${total}`),
+    });
+    expect(seen).toEqual(["0/4", "1/4", "2/4", "3/4", "4/4"]);
+    let calls = 0;
+    const stopped = await buildPagesZip({
+      pages,
+      markdown,
+      cancelled: () => calls++ >= 1,
+    });
+    expect(stopped).toBeNull();
+  });
+
+  it("puts a page whose parent is unreadable at the top of a workspace export", async () => {
+    const files = await read(
+      await buildPagesZip({
+        pages: [page("c", "Q1", "b"), page("d", "Notes", null)],
+        markdown,
+      }),
+    );
+    expect(Object.keys(files).sort()).toEqual(["Notes.md", "Q1.md"]);
+  });
+});

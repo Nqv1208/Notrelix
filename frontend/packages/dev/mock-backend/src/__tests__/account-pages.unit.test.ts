@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createNotrelixClient } from "@notrelix/contracts";
 import { createMockFetch } from "../transport/create-mock-fetch";
 import { MockStore } from "../state/mock-store";
+import { defaultClock } from "../state/clock";
 import { MOCK_AUTH } from "../state/mock-auth-directory";
 
 /** The account pages in the mock world: the Identity, Workspaces and Collaboration contracts. */
@@ -353,6 +354,27 @@ describe("notification preferences", () => {
         quietHours: { ...quietHours, to: "22:00" },
       }),
     ).rejects.toBeDefined();
+  });
+
+  it("sets, reads back and clears a pause, and refuses a past one (UC-COL-G13)", async () => {
+    const { api } = client();
+    const until = defaultClock.offsetMinutes(60);
+    const saved = (await api.patch(url, {
+      expectedVersion: 0,
+      pause: { until },
+    })) as { version: number; pausedUntil: string | null };
+    expect(saved).toMatchObject({ version: 1, pausedUntil: until });
+    await expect(
+      api.patch(url, {
+        expectedVersion: 1,
+        pause: { until: defaultClock.offsetMinutes(-1) },
+      }),
+    ).rejects.toBeDefined();
+    const cleared = (await api.patch(url, {
+      expectedVersion: 1,
+      pause: { until: null },
+    })) as { version: number; pausedUntil: string | null };
+    expect(cleared).toMatchObject({ version: 2, pausedUntil: null });
   });
 
   it("is one matrix for the account: a save is read back whichever workspace is open", async () => {

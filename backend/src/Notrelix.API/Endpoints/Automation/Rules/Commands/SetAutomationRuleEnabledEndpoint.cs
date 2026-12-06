@@ -14,7 +14,8 @@ public static class SetAutomationRuleEnabledEndpoint
             .WithTags("Automation.Rules")
             .WithSummary("Enable or disable an automation rule")
             .Produces<AutomationEnableRefusalResponse>(StatusCodes.Status400BadRequest, "application/problem+json")
-            .Produces(StatusCodes.Status204NoContent);
+            .Produces(StatusCodes.Status204NoContent)
+            .WithIdempotencyKey();
         return group;
     }
 
@@ -23,7 +24,10 @@ public static class SetAutomationRuleEnabledEndpoint
         SetAutomationRuleEnabledRequest request,
         ISender sender)
     {
-        var result = await sender.Send(new SetAutomationRuleEnabledCommand(automationId, request.IsEnabled, request.BoardId));
+        if (request.ExpectedVersion is not { } expectedVersion)
+            return EndpointExtensions.InvalidInput("expectedVersion is required.");
+
+        var result = await sender.Send(new SetAutomationRuleEnabledCommand(automationId, request.IsEnabled, request.BoardId, expectedVersion));
         return result.ToNoContentResult();
     }
 }

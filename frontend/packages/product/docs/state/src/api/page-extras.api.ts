@@ -7,6 +7,15 @@ import { readAllCursorPages } from "./read-all-pages";
  * reference block or a page mention), already filtered to what the caller may
  * see. The Space is masked when the caller cannot see it.
  */
+/** Board items Work Management linked to the page; the ones the reader may not see are only counted. */
+export interface PageLinkedItemsDto {
+  readonly items: readonly {
+    readonly itemId: string;
+    readonly boardId: string;
+  }[];
+  readonly hiddenCount: number;
+}
+
 export interface PageBacklinksDto {
   readonly docs: readonly {
     readonly id: string;
@@ -108,6 +117,14 @@ export function createPageExtrasApi(
   endpoints: PageApiEndpoints,
 ) {
   return {
+    async getLinkedItems(pageId: string): Promise<PageLinkedItemsDto> {
+      if (!endpoints.pages.linkedItems) return { items: [], hiddenCount: 0 };
+      const dto = await api.get<Partial<PageLinkedItemsDto> | null>(
+        endpoints.pages.linkedItems(pageId),
+        QUIET,
+      );
+      return { items: dto?.items ?? [], hiddenCount: dto?.hiddenCount ?? 0 };
+    },
     async getBacklinks(pageId: string): Promise<PageBacklinksDto> {
       const dto = await api.get<Partial<PageBacklinksDto> | null>(
         endpoints.pages.backlinks(pageId),
@@ -115,11 +132,7 @@ export function createPageExtrasApi(
       );
       return { docs: dto?.docs ?? [] };
     },
-    /**
-     * The page's own grants (`Governance.ResourcePermissions.Get`, readable by
-     * an owner or manager of the page). Where the producer has no grants to
-     * show, the page-scoped read (gap `CTR-GAP-DOCS-PAGE-EXT`) is tried.
-     */
+    /** The page's own grants (`Governance.ResourcePermissions.Get`, readable by an owner or manager of the page). */
     async getPermissions(pageId: string): Promise<PagePermissionsDto> {
       const rows = await api
         .get<ResourcePermissionDto[] | null>(
@@ -127,10 +140,10 @@ export function createPageExtrasApi(
           QUIET,
         )
         .catch(() => null);
-      const granted = (rows ?? []).filter((row) => !row.isRevoked);
-      if (granted.length > 0) {
-        return {
-          members: granted.map((row) => ({
+      return {
+        members: (rows ?? [])
+          .filter((row) => !row.isRevoked)
+          .map((row) => ({
             id: row.id,
             kind:
               row.subjectType === "Team"
@@ -144,15 +157,7 @@ export function createPageExtrasApi(
             creator: false,
             level: FROM_LEVEL[row.level] ?? "view",
           })),
-        };
-      }
-      const dto = await api
-        .get<Partial<PagePermissionsDto> | null>(
-          `${endpoints.pages.detail(pageId)}/permissions`,
-          QUIET,
-        )
-        .catch(() => null);
-      return { members: dto?.members ?? [] };
+      };
     },
     /** Gives a workspace member a permission on the page (`Governance.ResourcePermissions.Grant`). */
     async grantPermission(

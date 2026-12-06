@@ -2,6 +2,8 @@
 export interface MobileDocLabels {
   readonly image: string;
   readonly file: string;
+  readonly video: string;
+  readonly unsupported: string;
   readonly board: string;
   readonly page: string;
   readonly done: string;
@@ -16,6 +18,8 @@ export interface MobileDocLabels {
 export const DEFAULT_DOC_LABELS: MobileDocLabels = {
   image: "Hình ảnh",
   file: "Tệp đính kèm",
+  video: "Video",
+  unsupported: "Ứng dụng này chưa hỗ trợ loại khối này.",
   board: "Bảng công việc",
   page: "Trang liên kết",
   done: "Đã xong",

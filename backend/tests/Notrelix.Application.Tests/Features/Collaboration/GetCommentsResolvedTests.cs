@@ -151,6 +151,28 @@ public class GetCommentsResolvedTests
     }
 
     [Fact]
+    public async Task Handle_Given5000Comments_TheFirstPageIsAtMost50AndTheCursorReachesTheRest_UCCOLG01()
+    {
+        var target = ResourceRef.Create(ResourceKind.Create("documents.page"), _page, _workspace);
+        for (var i = 0; i < 5000; i++)
+            _rows.Add(Comment.Create(_account, _workspace, target, $"c{i}", _me, Now.AddSeconds(i)));
+
+        // The endpoint reads one more than the page size and cuts the page at it (default 50, never above 200).
+        var take = TimeCursor.ClampLimit(null);
+        var read = (await ListPage(limit: take + 1)).Data!;
+        var page = TimeCursor.Page(read, take, c => (c.CreatedAt, c.Id));
+
+        take.Should().Be(50);
+        TimeCursor.ClampLimit(10_000).Should().Be(200);
+        page.Items.Should().HaveCount(50);
+        page.Items.Select(c => c.ContentMd).Should().Equal(Enumerable.Range(0, 50).Select(i => $"c{i}"), "oldest first");
+        page.NextCursor.Should().NotBeNull();
+
+        var next = (await ListPage(limit: take + 1, after: TimeCursor.Decode(page.NextCursor))).Data!;
+        next.First().ContentMd.Should().Be("c50", "the cursor continues exactly after the last row shown");
+    }
+
+    [Fact]
     public void Action_ReadsAPagesCommentsUnderTheViewPageAction()
     {
         GetCommentsQuery.ForPage(_page).Action.Should().Be(PermissionAction.ViewPage);

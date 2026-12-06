@@ -225,4 +225,48 @@ describe("convert a checklist line to a task", () => {
     expect((failure as { cause: Error }).cause.message).toBe("forbidden");
     expect(api.patch).not.toHaveBeenCalled();
   });
+
+  it("finishes a retried conversion under the same keys and counts a line that already holds the chip as done", async () => {
+    const api = client();
+    api.post.mockResolvedValueOnce({ id: "item-1" }).mockResolvedValueOnce({});
+    api.patch.mockRejectedValueOnce(
+      Object.assign(new Error("stale"), { status: 412 }),
+    );
+    api.get.mockResolvedValueOnce({
+      items: [
+        {
+          id: "b1",
+          content: { v: 1, runs: [{ text: "[[task:item-1]]", marks: [] }] },
+        },
+      ],
+      nextCursor: null,
+    });
+    const task = await createPageExtrasApi(api, testEndpoints).convertTodo(
+      "pg",
+      block,
+      { boardId: "bd", groupId: "gr" },
+      "attempt-1",
+    );
+    expect(api.post.mock.calls.map((call) => call[2]?.idempotencyKey)).toEqual([
+      "attempt-1:item",
+      "attempt-1:link",
+    ]);
+    expect(task).toEqual({ id: "item-1", title: "Pay the invoice" });
+  });
+
+  it("names the line step when a stale line does not hold the chip", async () => {
+    const api = client();
+    api.post.mockResolvedValueOnce({ id: "item-1" }).mockResolvedValueOnce({});
+    api.patch.mockRejectedValueOnce(
+      Object.assign(new Error("stale"), { status: 412 }),
+    );
+    api.get.mockResolvedValueOnce({
+      items: [{ id: "b1", content: { v: 1, runs: [{ text: "edited" }] } }],
+      nextCursor: null,
+    });
+    const failure = await createPageExtrasApi(api, testEndpoints)
+      .convertTodo("pg", block, { boardId: "bd", groupId: "gr" }, "attempt-3")
+      .catch((error: unknown) => error);
+    expect(convertTodoFailedStep(failure)).toBe("line");
+  });
 });

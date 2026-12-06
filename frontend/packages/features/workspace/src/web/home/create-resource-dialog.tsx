@@ -34,6 +34,9 @@ export interface CreateResourceDialogProps {
   readonly onOpenChange: (open: boolean) => void;
   /** The workspace's page templates a new Doc can start from (none = a blank page only). */
   readonly templates?: readonly CreateResourceTemplate[];
+  /** Whether the page templates are still being read or the read failed; a blank page can be made either way. */
+  readonly templatesStatus?: "loading" | "error" | "ready";
+  readonly onRetryTemplates?: () => void;
   /**
    * The starters and workspace templates a new Board can start from; none (still
    * loading, or the read failed) = the plain name form.
@@ -73,6 +76,8 @@ export function CreateResourceDialog({
   error,
   spaceName = null,
   templates = [],
+  templatesStatus = "ready",
+  onRetryTemplates,
   boardTemplates = [],
   boardTemplatesStatus = "ready",
   onRetryBoardTemplates,
@@ -198,6 +203,40 @@ export function CreateResourceDialog({
             />
             {message ? <FieldError id={errorId}>{message}</FieldError> : null}
           </Field>
+          {!isBoard && templatesStatus === "loading" ? (
+            <p
+              role="status"
+              className="m-0 rounded-[10px] border border-dashed border-input p-3 text-xs text-muted-foreground"
+            >
+              {copy.create.docTemplatesLoading}
+            </p>
+          ) : null}
+          {!isBoard && templatesStatus === "error" ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-2 rounded-[10px] border border-input bg-muted p-3 text-xs text-muted-foreground"
+            >
+              <span className="min-w-0 flex-1">
+                {copy.create.docTemplatesFailed}
+              </span>
+              {onRetryTemplates ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="max-sm:h-11"
+                  onClick={onRetryTemplates}
+                >
+                  {copy.create.templatesRetry}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          {!isBoard && templatesStatus === "ready" && templates.length === 0 ? (
+            <p className="m-0 rounded-[10px] border border-dashed border-input p-3 text-xs text-muted-foreground">
+              {copy.create.noDocTemplates}
+            </p>
+          ) : null}
           {!isBoard && templates.length > 0 ? (
             <Field>
               <FieldLabel htmlFor={templateFieldId}>

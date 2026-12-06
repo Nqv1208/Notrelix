@@ -2,6 +2,8 @@ using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Public.Watchers;
 using Notrelix.Application.Features.Collaboration.Watchers.Commands.FollowBoardItem;
 
+using Notrelix.Application.Features.Collaboration.Comments.Services;
+
 namespace Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing;
 
 public sealed record BoardItemFollowerDto(Guid UserId, string Name);
@@ -22,8 +24,12 @@ public class GetBoardItemFollowingQueryHandler : IRequestHandler<GetBoardItemFol
     private readonly IActorLookupService _actors;
     private readonly ICurrentRequestContext _requestContext;
 
-    public GetBoardItemFollowingQueryHandler(IResourceFollowers followers, IActorLookupService actors, ICurrentRequestContext requestContext)
+    private readonly ICollaborationTargetAvailability? _availability;
+
+    public GetBoardItemFollowingQueryHandler(IResourceFollowers followers, IActorLookupService actors, ICurrentRequestContext requestContext,
+        ICollaborationTargetAvailability? availability = null)
     {
+        _availability = availability;
         _followers = followers;
         _actors = actors;
         _requestContext = requestContext;
@@ -31,6 +37,8 @@ public class GetBoardItemFollowingQueryHandler : IRequestHandler<GetBoardItemFol
 
     public async Task<Result<BoardItemFollowingDto>> Handle(GetBoardItemFollowingQuery request, CancellationToken ct)
     {
+        if (_availability is not null)
+            await _availability.RequireAsync(ResourceRef.Create(ResourceKind.Create("work-management.board-item"), request.BoardItemId), false, ct);
         var followerIds = await _followers.FollowerIdsAsync(FollowBoardItemCommand.BoardItemKind, request.BoardItemId, ct);
         var names = (await _actors.FindManyAsync(followerIds, ct)).ToDictionary(actor => actor.UserId, actor => actor.Name);
         var followers = followerIds

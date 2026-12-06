@@ -46,10 +46,32 @@ export const workspaceRulesEn = {
   unknown: "something that no longer exists",
   version: "Version {{version}}",
   disabledBy: "Turned off by the system: {{reason}}",
+  disabledReasons: {
+    executorRemoved:
+      "the person this rule runs as was removed from the workspace. Save the rule again to run it as yourself, then turn it on.",
+    executorSuspended:
+      "the person this rule runs as was suspended. Save the rule again to run it as yourself, then turn it on.",
+    executorDemoted:
+      "the person this rule runs as lost the role it needs. Save the rule again to run it as yourself, then turn it on.",
+    executorForbidden:
+      "the person this rule runs as can no longer do what an action needs. Save the rule again to run it as yourself, then turn it on.",
+    targetGone:
+      "something the rule points at no longer exists or can no longer be seen by the person it runs as.",
+    noExecutor:
+      "the rule has no person to run as and cannot run. Create it again.",
+    repeatedFailures:
+      "its last {{count}} runs all failed. Fix the cause, then turn it on again.",
+  },
   edit: "Edit",
   editName: "Edit the rule {{name}}",
   delete: "Delete",
   deleteName: "Delete the rule {{name}}",
+  confirmOff: {
+    title: "Turn this rule off?",
+    body: "It stops now: no later event starts it. Runs already started finish, and its history stays readable.",
+    confirm: "Turn off",
+    cancel: "Keep it on",
+  },
   confirmDelete: {
     title: "Delete this rule?",
     body: "It stops now and leaves the list. Runs already started finish, and its history stays readable for 90 days.",
@@ -88,6 +110,13 @@ export const workspaceRulesEn = {
     person: "Person",
     field: "Field",
     value: "Value",
+    checked: "Checked",
+    unchecked: "Unchecked",
+    conflict: {
+      title: "This rule was changed by someone else.",
+      body: "It is now at version {{version}} and your changes were not saved. Reload to start again from their version.",
+      reload: "Reload the rule",
+    },
     message: "Message (optional)",
     subject: "Subject",
     body: "Text (optional)",
@@ -107,10 +136,24 @@ export const workspaceRulesEn = {
     loading: "Loading the runs",
     error: "The runs could not be loaded.",
     empty: "This rule has not run yet.",
+    note: "The run log shows what ran. It is not the audit log of who changed the rule.",
     attempts: "{{count}} attempts",
+    retrying: "Retrying, attempt {{count}}",
+    failureClass: {
+      target_gone: "Failed: what the rule points at no longer exists.",
+      permission_revoked:
+        "Failed: the person the rule runs as lost the permission it needs. The rule was turned off.",
+      invalid_configuration:
+        "Failed: the rule or the event could not be run as written.",
+      rule_inactive: "Failed: the rule was off when this run started.",
+      target_rejected: "Failed: the target or the provider refused the action.",
+      outcome_unknown:
+        "Held: it is not known whether the provider received the action, so it was not sent again.",
+      transient: "A temporary problem; it is tried again.",
+    },
     version: "Version {{version}}",
     step: "Action {{index}}: {{type}}",
-    stepStatus: { succeeded: "Done", failed: "Failed" },
+    stepStatus: { succeeded: "Done", failed: "Failed", "not-run": "Not run" },
     status: {
       queued: "Waiting",
       running: "Running",
@@ -128,8 +171,40 @@ export const workspaceRulesEn = {
       cancel: "Keep it",
     },
   },
+  deleted: {
+    show: "Deleted rules",
+    hide: "Hide the deleted rules",
+    intro:
+      "Rules deleted in the last 90 days. A restored rule comes back off, with its history, until you turn it on.",
+    loading: "Loading the deleted rules",
+    error: "The deleted rules could not be loaded.",
+    empty: "No rule was deleted in the last 90 days.",
+    deletedOn: "Deleted {{date}}",
+    restore: "Restore",
+    restoreName: "Restore the rule {{name}}",
+  },
+  broken: {
+    title:
+      "The rule cannot be turned on: something it points at is archived or deleted.",
+    item: "{{where}} points at an archived or deleted {{kind}}.",
+    fix: "Edit the rule to choose another one, then turn it on again.",
+    whereTrigger: "The trigger",
+    whereStep: "Action {{n}}",
+    whereCondition: "Condition {{n}}",
+    kinds: {
+      board: "board",
+      group: "group",
+      option: "status",
+      field: "field",
+      member: "person",
+    },
+  },
   feedback: {
     limit: "The limit of automation rules in this workspace's plan is reached.",
+    "too-many":
+      "This workspace already has the most rules it can hold (200). Delete a rule you no longer need.",
+    "restore-gone":
+      "This rule can no longer be restored: it was deleted more than 90 days ago.",
     invalid:
       "The rule is not valid. Check the name, the actions and what they point at.",
     forbidden: "You cannot change this rule.",
@@ -138,6 +213,8 @@ export const workspaceRulesEn = {
     "not-found": "This run no longer exists.",
     "not-queued":
       "This run has already started or finished, so it cannot be cancelled.",
+    conflict:
+      "This rule was changed by someone else, so nothing was switched. The list now shows the current rule; try again.",
   },
 } as const;
 
@@ -184,10 +261,32 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
   unknown: "một mục không còn tồn tại",
   version: "Phiên bản {{version}}",
   disabledBy: "Hệ thống đã tắt: {{reason}}",
+  disabledReasons: {
+    executorRemoved:
+      "người mà quy tắc chạy thay đã rời workspace. Lưu lại quy tắc để nó chạy với quyền của bạn, rồi bật lại.",
+    executorSuspended:
+      "người mà quy tắc chạy thay đang bị tạm khoá. Lưu lại quy tắc để nó chạy với quyền của bạn, rồi bật lại.",
+    executorDemoted:
+      "người mà quy tắc chạy thay không còn vai trò cần thiết. Lưu lại quy tắc để nó chạy với quyền của bạn, rồi bật lại.",
+    executorForbidden:
+      "người mà quy tắc chạy thay không còn quyền làm việc một hành động cần. Lưu lại quy tắc để nó chạy với quyền của bạn, rồi bật lại.",
+    targetGone:
+      "một mục mà quy tắc trỏ tới không còn tồn tại hoặc người chạy thay không còn thấy.",
+    noExecutor:
+      "quy tắc không có người chạy thay nên không chạy được. Hãy tạo lại.",
+    repeatedFailures:
+      "{{count}} lần chạy gần nhất đều thất bại. Sửa nguyên nhân rồi bật lại.",
+  },
   edit: "Sửa",
   editName: "Sửa quy tắc {{name}}",
   delete: "Xoá",
   deleteName: "Xoá quy tắc {{name}}",
+  confirmOff: {
+    title: "Tắt quy tắc này?",
+    body: "Quy tắc dừng ngay: không sự kiện nào sau đó kích hoạt nó. Các lần chạy đã bắt đầu vẫn chạy xong, lịch sử vẫn xem được.",
+    confirm: "Tắt quy tắc",
+    cancel: "Giữ đang bật",
+  },
   confirmDelete: {
     title: "Xoá quy tắc này?",
     body: "Quy tắc dừng ngay và rời khỏi danh sách. Các lần chạy đã bắt đầu vẫn chạy xong, lịch sử còn xem được 90 ngày.",
@@ -226,6 +325,13 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     person: "Người",
     field: "Trường",
     value: "Giá trị",
+    checked: "Đã chọn",
+    unchecked: "Chưa chọn",
+    conflict: {
+      title: "Quy tắc này vừa được người khác sửa.",
+      body: "Nó đang ở phiên bản {{version}} và thay đổi của bạn chưa được lưu. Hãy tải lại để bắt đầu từ phiên bản của họ.",
+      reload: "Tải lại quy tắc",
+    },
     message: "Nội dung (tuỳ chọn)",
     subject: "Tiêu đề",
     body: "Nội dung (tuỳ chọn)",
@@ -245,10 +351,24 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     loading: "Đang tải các lần chạy",
     error: "Không tải được các lần chạy.",
     empty: "Quy tắc này chưa chạy lần nào.",
+    note: "Nhật ký chạy cho biết những gì đã chạy. Đây không phải nhật ký kiểm toán về người đã sửa quy tắc.",
     attempts: "{{count}} lần thử",
+    retrying: "Đang thử lại, lần {{count}}",
+    failureClass: {
+      target_gone: "Thất bại: mục mà quy tắc trỏ tới không còn tồn tại.",
+      permission_revoked:
+        "Thất bại: người mà quy tắc chạy thay không còn quyền cần thiết. Quy tắc đã bị tắt.",
+      invalid_configuration:
+        "Thất bại: quy tắc hoặc sự kiện không chạy được như đã viết.",
+      rule_inactive: "Thất bại: quy tắc đang tắt khi lần chạy này bắt đầu.",
+      target_rejected: "Thất bại: đích hoặc nhà cung cấp từ chối hành động.",
+      outcome_unknown:
+        "Đang giữ: chưa rõ nhà cung cấp đã nhận hành động hay chưa nên không gửi lại.",
+      transient: "Sự cố tạm thời; hệ thống sẽ thử lại.",
+    },
     version: "Phiên bản {{version}}",
     step: "Hành động {{index}}: {{type}}",
-    stepStatus: { succeeded: "Xong", failed: "Lỗi" },
+    stepStatus: { succeeded: "Xong", failed: "Lỗi", "not-run": "Chưa chạy" },
     status: {
       queued: "Đang chờ",
       running: "Đang chạy",
@@ -266,8 +386,39 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
       cancel: "Giữ lại",
     },
   },
+  deleted: {
+    show: "Quy tắc đã xoá",
+    hide: "Ẩn các quy tắc đã xoá",
+    intro:
+      "Các quy tắc đã xoá trong 90 ngày qua. Quy tắc được khôi phục sẽ ở trạng thái tắt, kèm lịch sử, cho đến khi bạn bật lại.",
+    loading: "Đang tải các quy tắc đã xoá",
+    error: "Không tải được các quy tắc đã xoá.",
+    empty: "Không có quy tắc nào bị xoá trong 90 ngày qua.",
+    deletedOn: "Đã xoá {{date}}",
+    restore: "Khôi phục",
+    restoreName: "Khôi phục quy tắc {{name}}",
+  },
+  broken: {
+    title: "Chưa bật được quy tắc: có thứ nó trỏ tới đã bị lưu trữ hoặc xoá.",
+    item: "{{where}} trỏ tới {{kind}} đã bị lưu trữ hoặc xoá.",
+    fix: "Sửa quy tắc để chọn thứ khác, rồi bật lại.",
+    whereTrigger: "Điều kiện kích hoạt",
+    whereStep: "Hành động {{n}}",
+    whereCondition: "Điều kiện {{n}}",
+    kinds: {
+      board: "board",
+      group: "nhóm",
+      option: "trạng thái",
+      field: "trường",
+      member: "người",
+    },
+  },
   feedback: {
     limit: "Gói của workspace đã hết số quy tắc tự động hoá được tạo.",
+    "too-many":
+      "Workspace đã có số quy tắc tối đa (200). Hãy xoá quy tắc không còn dùng.",
+    "restore-gone":
+      "Không khôi phục được quy tắc này nữa: nó đã bị xoá hơn 90 ngày.",
     invalid:
       "Quy tắc chưa hợp lệ. Kiểm tra tên, các hành động và những gì chúng trỏ tới.",
     forbidden: "Bạn không đổi được quy tắc này.",
@@ -275,6 +426,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     "cancel-forbidden": "Bạn không huỷ được lần chạy này.",
     "not-found": "Lần chạy này không còn tồn tại.",
     "not-queued": "Lần chạy này đã bắt đầu hoặc đã xong nên không huỷ được.",
+    conflict:
+      "Quy tắc này vừa được người khác thay đổi nên chưa bật hay tắt. Danh sách đã cập nhật, hãy thử lại.",
   },
 };
 

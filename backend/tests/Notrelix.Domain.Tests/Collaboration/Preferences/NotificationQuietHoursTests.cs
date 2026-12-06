@@ -63,4 +63,25 @@ public sealed class NotificationQuietHoursTests
         var days = () => set.Apply([], now, Weeknights with { Days = "weekends" });
         days.Should().Throw<BusinessRuleException>();
     }
+
+    [Fact]
+    public void APause_IsSetClearedAndRefusedWhenPastOrBeyondNinetyDays_UCCOLG13()
+    {
+        var now = At(30, 9);
+        var set = NotificationPreferenceSet.Create(Guid.NewGuid(), [], now, pause: new NotificationPause(now.AddHours(2)));
+        set.Should().NotBeNull();
+        set!.PausedUntil.Should().Be(now.AddHours(2));
+
+        set.Apply([], now, pause: new NotificationPause(now.AddHours(2))).Should().BeFalse("the same pause is a no-op");
+        set.Apply([], now, pause: new NotificationPause(null)).Should().BeTrue();
+        set.PausedUntil.Should().BeNull();
+        set.Version.Should().Be(2);
+
+        NotificationPreferenceSet.Create(Guid.NewGuid(), [], now, pause: new NotificationPause(null)).Should().BeNull("no pause is the default");
+        foreach (var bad in new[] { now, now.AddMinutes(-1), now.AddDays(NotificationPause.MaxDays).AddSeconds(1) })
+        {
+            var act = () => set.Apply([], now, pause: new NotificationPause(bad));
+            act.Should().Throw<BusinessRuleException>().Which.RuleCode.Should().Be(CollaborationRuleCodes.Collaboration_NotificationPreference_InvalidPause);
+        }
+    }
 }

@@ -86,6 +86,48 @@ pub fn chat_unread(workspace_id: Uuid) -> Key {
     workspace(workspace_id, &["chat", "unread"])
 }
 
+/// `chatQueryKeys.all`: every chat read of a workspace.
+pub fn chat_all(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["chat"])
+}
+
+/// `chatQueryKeys.channels`.
+pub fn chat_channels(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["chat", "channels"])
+}
+
+/// `chatQueryKeys.conversations`: the direct and group conversations.
+pub fn chat_conversations(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["chat", "conversations"])
+}
+
+/// `chatQueryKeys.messages`: the history of one channel or conversation.
+pub fn chat_messages(workspace_id: Uuid, space_id: Uuid) -> Key {
+    let space = space_id.to_string();
+    workspace(workspace_id, &["chat", "messages", space.as_str()])
+}
+
+/// `chatQueryKeys.thread`: the replies of one thread (its root message id).
+pub fn chat_thread(workspace_id: Uuid, root_id: Uuid) -> Key {
+    let root = root_id.to_string();
+    workspace(workspace_id, &["chat", "thread", root.as_str()])
+}
+
+/// `chatQueryKeys.unread` with the per-space counters: one read serves the sidebar total and each row's badge.
+pub fn chat_unread_summary(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["chat", "unread", "summary"])
+}
+
+/// The root of every read of a workspace (`["workspace", id]`): what a workspace-wide recovery refreshes.
+pub fn workspace_root(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &[])
+}
+
+/// Every Work Management read of a workspace: a board change makes them stale.
+pub fn work_management(workspace_id: Uuid) -> Key {
+    workspace(workspace_id, &["work-management"])
+}
+
 /// `command-search`: what a typed word finds in a workspace (one entry per word).
 pub fn command_search(workspace_id: Uuid, term: &str) -> Key {
     workspace(workspace_id, &["command-search", term])
@@ -103,6 +145,48 @@ pub fn board_form(workspace_id: Uuid, board_id: Uuid) -> Key {
         workspace_id,
         &["work-management", "board-form", board.as_str()],
     )
+}
+
+/// `wmQueryKeys.fullBoard`: a board with its lanes and cards.
+pub fn board_full(workspace_id: Uuid, board_id: Uuid) -> Key {
+    let board = board_id.to_string();
+    workspace(
+        workspace_id,
+        &["work-management", "boards", "full", board.as_str()],
+    )
+}
+
+/// `wmQueryKeys.cardDetail`: one item as the popup shows it.
+pub fn item(workspace_id: Uuid, item_id: Uuid) -> Key {
+    let item = item_id.to_string();
+    workspace(
+        workspace_id,
+        &["work-management", "cards", "detail", item.as_str()],
+    )
+}
+
+/// `wmQueryKeys.cardComments`: an item's comments.
+pub fn item_comments(workspace_id: Uuid, item_id: Uuid) -> Key {
+    let item = item_id.to_string();
+    workspace(
+        workspace_id,
+        &["work-management", "cards", "comments", item.as_str()],
+    )
+}
+
+/// Every key a write on an item refreshes: its board, the item, and what the work feed shows of it.
+pub fn item_write_scope(
+    account_id: Option<Uuid>,
+    workspace_id: Uuid,
+    board_id: Uuid,
+    item_id: Uuid,
+) -> Vec<Key> {
+    let mut keys = vec![
+        board_full(workspace_id, board_id),
+        item(workspace_id, item_id),
+    ];
+    keys.extend(feed_write_scope(account_id, workspace_id));
+    keys
 }
 
 /// Every key the work feed's writes refresh in a workspace (`invalidateFeed` on the web): My work, Home, the inbox
@@ -146,6 +230,17 @@ mod tests {
                 .any(|prefix| inbox_summary(A).starts_with(prefix))
         );
         assert!(scope.iter().any(|prefix| my_work(W).starts_with(prefix)));
+    }
+
+    #[test]
+    fn a_card_write_reaches_its_board_its_detail_and_the_feed() {
+        let scope = item_write_scope(Some(A), W, A, W);
+        assert!(scope.contains(&board_full(W, A)) && scope.contains(&item(W, W)));
+        assert!(scope.iter().any(|p| my_work(W).starts_with(p)));
+        assert_eq!(
+            board_full(W, A).parts()[2..4],
+            ["work-management", "boards"]
+        );
     }
 
     #[test]

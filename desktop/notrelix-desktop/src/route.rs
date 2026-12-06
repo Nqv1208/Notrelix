@@ -39,7 +39,19 @@ impl Route {
 
     /// Whether the desktop has a screen of its own for it. The rest show a placeholder with a way to the web.
     pub fn has_screen(&self) -> bool {
-        matches!(self, Self::Home)
+        matches!(
+            self,
+            Self::Home | Self::Board(_) | Self::Item { .. } | Self::Inbox | Self::Chat
+        )
+    }
+
+    /// The board a route is on: the board itself, or the board an item popup opens over.
+    pub fn board(&self) -> Option<Uuid> {
+        match self {
+            Self::Board(id) => Some(*id),
+            Self::Item { board, .. } => Some(*board),
+            _ => None,
+        }
     }
 
     /// The heading of the placeholder screen. `Home` has a screen of its own.
@@ -61,6 +73,16 @@ impl Route {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_board_and_its_item_popup_are_on_the_same_board() {
+        let (b, i) = (Uuid::from_u128(2), Uuid::from_u128(3));
+        assert_eq!(Route::Board(b).board(), Some(b));
+        assert_eq!(Route::Item { board: b, item: i }.board(), Some(b));
+        assert_eq!(Route::Home.board(), None);
+        assert!(Route::Board(b).has_screen() && Route::Item { board: b, item: i }.has_screen());
+        assert!(!Route::Doc(b).has_screen());
+    }
 
     #[test]
     fn every_route_has_a_web_page_in_the_same_workspace() {

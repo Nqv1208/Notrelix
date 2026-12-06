@@ -50,19 +50,30 @@ describe("workspace automation rules in the mock world", () => {
       ],
     });
 
-    await api.setEnabled(workspaceId, boardId, id, true);
+    // A switch that quotes a version the rule is not at is refused and changes nothing.
+    await expect(
+      api.setEnabled(workspaceId, boardId, id, true, 99),
+    ).rejects.toMatchObject({ kind: "conflict" });
+    expect((await api.list(workspaceId, boardId))[0]?.enabled).toBe(false);
+    await api.setEnabled(workspaceId, boardId, id, true, 1);
     expect((await api.list(workspaceId, boardId))[0]?.enabled).toBe(true);
-    await api.setEnabled(workspaceId, boardId, id, false);
+    await api.setEnabled(workspaceId, boardId, id, false, 1);
     expect((await api.list(workspaceId, boardId))[0]?.enabled).toBe(false);
     expect(await api.runs(boardId, id)).toEqual([]);
 
-    await api.update(workspaceId, boardId, id, {
-      name: "Park it",
-      trigger: "ItemMovedToGroup",
-      triggerGroupId: "group-2",
-      conditions: [],
-      actions: [{ type: "MoveItem", groupId: "group-3" }],
-    });
+    await api.update(
+      workspaceId,
+      boardId,
+      id,
+      {
+        name: "Park it",
+        trigger: "ItemMovedToGroup",
+        triggerGroupId: "group-2",
+        conditions: [],
+        actions: [{ type: "MoveItem", groupId: "group-3" }],
+      },
+      1,
+    );
     expect((await api.list(workspaceId, boardId))[0]).toMatchObject({
       name: "Park it",
       version: 2,
@@ -73,6 +84,95 @@ describe("workspace automation rules in the mock world", () => {
 
     await api.remove(workspaceId, boardId, id);
     expect(await api.list(workspaceId, boardId)).toEqual([]);
+  });
+
+  it("refuses an edit made on a stale version with a 412 and saves nothing", async () => {
+    const api = setup();
+    const id = await api.create(workspaceId, {
+      name: "Hand over",
+      trigger: "ItemCreated",
+      boardId,
+      conditions: [],
+      actions: [{ type: "ChangeStatus", optionId: "option-1" }],
+    });
+    const definition = (name: string) => ({
+      name,
+      trigger: "ItemCreated" as const,
+      conditions: [],
+      actions: [{ type: "ChangeStatus" as const, optionId: "option-1" }],
+    });
+    await api.update(workspaceId, boardId, id, definition("Edited first"), 1);
+
+    await expect(
+      api.update(workspaceId, boardId, id, definition("Lost update"), 1),
+    ).rejects.toMatchObject({ kind: "conflict" });
+    const [rule] = await api.list(workspaceId, boardId);
+    expect(rule).toMatchObject({ name: "Edited first", version: 2 });
+  });
+
+  it("lists a deleted rule for the restore window and restores it off, never on", async () => {
+    const api = setup();
+    const id = await api.create(workspaceId, {
+      name: "Gone and back",
+      trigger: "ItemCreated",
+      boardId,
+      conditions: [],
+      actions: [{ type: "ChangeStatus", optionId: "option-1" }],
+    });
+    await api.setEnabled(workspaceId, boardId, id, true, 1);
+    await api.remove(workspaceId, boardId, id);
+
+    const deleted = await api.listDeleted(workspaceId, boardId);
+    expect(deleted.map((rule) => rule.name)).toEqual(["Gone and back"]);
+    expect(deleted[0]?.changedAt).toBeTruthy();
+
+    await api.restore(workspaceId, boardId, id);
+    expect(await api.listDeleted(workspaceId, boardId)).toEqual([]);
+    expect(await api.list(workspaceId, boardId)).toMatchObject([
+      { name: "Gone and back", enabled: false },
+    ]);
+    await expect(
+      api.restore(workspaceId, boardId, "auto-unknown"),
+    ).rejects.toMatchObject({ kind: "not_found" });
+  });
+
+  it("stores a Set-field value as its field's type says, never by how it looks", async () => {
+    const api = setup();
+    const field = (
+      valueType: "text" | "number" | "date" | "checkbox",
+      value: string,
+    ) => ({
+      type: "UpdateField" as const,
+      fieldId: "field-1",
+      value,
+      valueType,
+    });
+    const id = await api.create(workspaceId, {
+      name: "Typed values",
+      trigger: "ItemCreated",
+      boardId,
+      conditions: [
+        { type: "field", fieldId: "field-2", value: "007", valueType: "text" },
+      ],
+      actions: [
+        field("text", "007"),
+        field("number", "7"),
+        field("date", "2026-10-12"),
+        field("checkbox", "true"),
+      ],
+    });
+
+    const [rule] = await api.list(workspaceId, boardId);
+    expect(rule?.id).toBe(id);
+    expect(rule?.actions).toEqual([
+      field("text", "007"),
+      field("number", "7"),
+      field("date", "2026-10-12"),
+      field("checkbox", "true"),
+    ]);
+    expect(rule?.conditions).toEqual([
+      { type: "field", fieldId: "field-2", value: "007", valueType: "text" },
+    ]);
   });
 
   it("refuses a rule with more than five actions or an action that cannot run", async () => {

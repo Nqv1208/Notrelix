@@ -73,7 +73,7 @@ import { mediaOf, pickMedia } from "./media-commands";
 import { insertTableBlock } from "./table-commands";
 
 const TOOL =
-  "box-border inline-flex h-7.5 min-w-7.5 items-center justify-center gap-1 rounded-[6px] border-0 bg-transparent px-1.5 text-compact leading-[1.45] text-muted-foreground outline-none hover:bg-state-hover-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-pressed:bg-state-hover-strong aria-pressed:text-foreground";
+  "box-border inline-flex h-7.5 min-w-7.5 max-sm:h-11 max-sm:min-w-11 max-sm:shrink-0 items-center justify-center gap-1 rounded-[6px] border-0 bg-transparent px-1.5 text-compact leading-[1.45] text-muted-foreground outline-none hover:bg-state-hover-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-pressed:bg-state-hover-strong aria-pressed:text-foreground";
 
 const ICON = "size-4 stroke-[1.8]";
 
@@ -302,6 +302,8 @@ export interface EditorToolbarProps {
   readonly copy: DocPageCopy;
   readonly disabled?: boolean;
   readonly callbacks?: DocPageCallbacks;
+  /** Phone: every group stays in one row that scrolls sideways, none moves to the "more tools" popover. */
+  readonly scroll?: boolean;
 }
 
 interface ToolGroup {
@@ -324,6 +326,7 @@ export function EditorToolbar({
   copy,
   disabled = false,
   callbacks,
+  scroll = false,
 }: EditorToolbarProps) {
   const t = copy.toolbar;
   const state = useEditorState({
@@ -379,7 +382,7 @@ export function EditorToolbar({
           <SelectTrigger
             data-tool=""
             aria-label={t.paragraphStyle}
-            className="h-7.5 w-[150px] rounded-[6px] border border-line-strong bg-doc-panel px-2 text-compact text-foreground shadow-none data-[size=default]:h-7.5"
+            className="h-7.5 w-[150px] rounded-[6px] border border-line-strong bg-doc-panel px-2 text-compact text-foreground shadow-none data-[size=default]:h-7.5 max-sm:w-[132px] max-sm:shrink-0 max-sm:data-[size=default]:h-11"
           >
             <SelectValue />
           </SelectTrigger>
@@ -737,6 +740,10 @@ export function EditorToolbar({
       setCount(ids.length);
       return;
     }
+    if (scroll) {
+      setCount(ids.length);
+      return;
+    }
     const available = rowWidth - ROW_PADDING;
     const sizes = ids.map((id) => widths.current.get(id) as number);
     const total = sizes.reduce((sum, size) => sum + size, 0);
@@ -773,7 +780,11 @@ export function EditorToolbar({
       aria-label={t.label}
       aria-orientation="horizontal"
       onKeyDown={onKeyDown}
-      className="flex flex-nowrap items-start gap-0.5 overflow-hidden px-3 pt-[7px] pb-[9px]"
+      className={cn(
+        "flex flex-nowrap items-start gap-0.5 overflow-hidden px-3 pt-[7px] pb-[9px]",
+        scroll &&
+          "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden box-border h-13 items-center overflow-x-auto overflow-y-hidden px-2 py-1",
+      )}
     >
       {shown.map((group, index) => (
         <div

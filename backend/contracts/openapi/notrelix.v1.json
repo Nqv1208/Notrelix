@@ -1536,7 +1536,7 @@
           "Automation.Rules",
           "Automation.Rules"
         ],
-        "summary": "Get workspace automation rules",
+        "summary": "Get workspace automation rules (deleted=true lists the rules deleted within the restore window)",
         "operationId": "Automation.Rules.List",
         "parameters": [
           {
@@ -1554,6 +1554,14 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -1690,6 +1698,17 @@
             }
           },
           {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 8,
+              "type": "string"
+            }
+          },
+          {
             "name": "workspaceId",
             "in": "path",
             "required": true,
@@ -1721,7 +1740,35 @@
             }
           },
           "204": {
-            "description": "No Content"
+            "description": "No Content",
+            "headers": {
+              "Idempotency-Replayed": {
+                "description": "true when this response is a replay of a stored result",
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency key reused with a different payload",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Operation still being processed; retry after the indicated delay",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1741,6 +1788,7 @@
           "Automation.Rules"
         ],
         "summary": "Edit an automation rule (creates a new version)",
+        "description": "Pass the version you read as expectedVersion; answers 412 when it is stale. A save that changes nothing creates no version.",
         "operationId": "Automation.Rules.Update",
         "parameters": [
           {
@@ -11736,7 +11784,7 @@
           "Collaboration.Preferences"
         ],
         "summary": "Change the caller's notification preferences (every workspace)",
-        "description": "Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.",
+        "description": "Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day) and pause, when given, sets email held until a future time within 90 days, or clears it with a null until (UC-COL-G13). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.",
         "operationId": "Collaboration.Preferences.UpdateNotificationPreferences",
         "requestBody": {
           "content": {
@@ -13551,50 +13599,6 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/Notrelix.Application.Features.Documents.DTOs.PageBreadcrumbDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          },
-          {
-            "Cookie": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/pages/{pageId}/history": {
-      "get": {
-        "tags": [
-          "Documents.Pages",
-          "Documents.Pages"
-        ],
-        "summary": "Get page history",
-        "operationId": "Documents.Pages.GetPageHistory",
-        "parameters": [
-          {
-            "name": "pageId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Notrelix.Application.Features.Documents.DTOs.PageHistoryDto"
                   }
                 }
               }
@@ -23725,6 +23729,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ResolveBoardItemKey.ResolvedBoardItemKeyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/pages/{pageId}/linked-items": {
+      "get": {
+        "tags": [
+          "WorkManagement.BoardItems",
+          "WorkManagement.BoardItems"
+        ],
+        "summary": "List the board items linked to a Documents page that the caller may open",
+        "description": "Items the caller cannot see, or that were deleted, are not named; they are counted in hiddenCount.",
+        "operationId": "WorkManagement.BoardItems.ListPageLinkedItems",
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemListDto"
                 }
               }
             }
@@ -40746,6 +40792,11 @@
           "isEnabled": {
             "type": "boolean"
           },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
           "boardId": {
             "type": "string",
             "format": "uuid",
@@ -40783,6 +40834,11 @@
           "boardId": {
             "type": "string",
             "format": "uuid",
+            "nullable": true
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64",
             "nullable": true
           }
         },
@@ -41625,6 +41681,17 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationPauseRequest": {
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationPreferenceRowRequest": {
         "type": "object",
         "properties": {
@@ -41682,6 +41749,9 @@
           },
           "quietHours": {
             "$ref": "#/components/schemas/Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationQuietHoursRequest"
+          },
+          "pause": {
+            "$ref": "#/components/schemas/Notrelix.API.Contracts.Collaboration.Preferences.Requests.NotificationPauseRequest"
           }
         },
         "additionalProperties": false
@@ -46150,6 +46220,10 @@
               "$ref": "#/components/schemas/Notrelix.Application.Features.Automation.DTOs.AutomationExecutionStepDto"
             },
             "nullable": true
+          },
+          "failureClass": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -48480,6 +48554,11 @@
           },
           "quietHours": {
             "$ref": "#/components/schemas/Notrelix.Application.Features.Collaboration.Preferences.DTOs.NotificationQuietHoursDto"
+          },
+          "pausedUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -48726,6 +48805,15 @@
           "canEdit": {
             "type": "boolean",
             "nullable": true
+          },
+          "trashedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "canRestore": {
+            "type": "boolean",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -48740,32 +48828,6 @@
           "droppedBlockCount": {
             "type": "integer",
             "format": "int32"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Notrelix.Application.Features.Documents.DTOs.PageHistoryDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "actorId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "action": {
-            "type": "string",
-            "nullable": true
-          },
-          "resourceTitle": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -51253,6 +51315,41 @@
             "format": "int32"
           },
           "filteredCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "boardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.WorkManagement.BoardItems.Queries.ListPageLinkedItems.PageLinkedItemDto"
+            },
+            "nullable": true
+          },
+          "hiddenCount": {
             "type": "integer",
             "format": "int32"
           }

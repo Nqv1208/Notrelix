@@ -204,7 +204,6 @@ export const endpoints = {
     commentsPage: (pageId: string) => `/pages/${pageId}/comments/page`,
     mentionSuggestions: (pageId: string) =>
       `/pages/${pageId}/mention-suggestions`,
-    history: (pageId: string) => `/pages/${pageId}/history`,
     activity: (pageId: string) => `/pages/${pageId}/activity`,
     search: (workspaceId: string) => `/workspaces/${workspaceId}/pages/search`,
     move: (pageId: string) => `/pages/${pageId}/move`,
@@ -213,6 +212,8 @@ export const endpoints = {
     restore: (pageId: string) => `/pages/${pageId}/restore`,
     trash: (workspaceId: string) => `/workspaces/${workspaceId}/pages/trash`,
     backlinks: (pageId: string) => `/pages/${pageId}/backlinks`,
+    // WorkManagement.BoardItems.ListPageLinkedItems: the page's "Related work".
+    linkedItems: (pageId: string) => `/pages/${pageId}/linked-items`,
     // Documents.Versions.*: the page's history entries.
     versions: (pageId: string) => `/pages/${pageId}/versions`,
     version: (pageId: string, versionId: string) =>

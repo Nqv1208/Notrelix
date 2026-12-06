@@ -292,6 +292,18 @@ impl InboxSummary {
         }
     }
 
+    /// An optimistic read or unread mark moves the badge of one workspace and the total by `delta`.
+    pub fn adjust(&mut self, workspace_id: Uuid, delta: i32) {
+        if let Some(w) = self
+            .per_workspace
+            .iter_mut()
+            .find(|w| w.workspace_id == workspace_id)
+        {
+            w.unread = (w.unread + delta).max(0);
+        }
+        self.total = (self.total + delta).max(0);
+    }
+
     pub fn of(&self, workspace_id: Uuid) -> Option<&WorkspaceUnread> {
         self.per_workspace
             .iter()
@@ -899,6 +911,29 @@ mod tests {
         let mine = summary.of(WS.parse().expect("uuid")).expect("a row");
         assert_eq!((mine.unread, mine.has_mention), (8, true));
         assert!(summary.of(Uuid::from_u128(5)).is_none());
+    }
+
+    #[test]
+    fn an_optimistic_read_moves_one_workspace_and_the_total_and_never_below_zero() {
+        let dto: InboxSummaryDto = serde_json::from_value(json!({
+            "perWorkspace": [{ "workspaceId": WS, "unread": 1 }], "total": 1
+        }))
+        .expect("dto");
+        let mut summary = InboxSummary::from_dto(dto);
+        let ws: Uuid = WS.parse().expect("uuid");
+        summary.adjust(ws, 2);
+        assert_eq!(
+            (summary.of(ws).map(|w| w.unread), summary.total),
+            (Some(3), 3)
+        );
+        summary.adjust(ws, -5);
+        assert_eq!(
+            (summary.of(ws).map(|w| w.unread), summary.total),
+            (Some(0), 0)
+        );
+        // A workspace the summary does not list still moves the total, which is what the rail shows.
+        summary.adjust(Uuid::from_u128(5), 1);
+        assert_eq!(summary.total, 1);
     }
 
     #[test]

@@ -16,7 +16,8 @@ internal static class DocumentDtoMapper
         page.CreatedAt.UtcDateTime,
         page.UpdatedAt?.UtcDateTime,
         page.Version,
-        page.SpaceId is { } spaceId && visibleSpaceIds.Contains(spaceId) ? spaceId : null
+        page.SpaceId is { } spaceId && visibleSpaceIds.Contains(spaceId) ? spaceId : null,
+        TrashedAt: page.Status == PageStatus.Archived ? page.UpdatedAt?.UtcDateTime : null
     );
 
     public static BlockDto ToBlockDto(Block block) => new(

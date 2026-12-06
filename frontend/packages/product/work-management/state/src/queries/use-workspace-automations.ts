@@ -12,6 +12,8 @@ const rulesKey = (workspaceId: string, boardId: string) =>
   workspaceQueryKey(workspaceId, "automation", "rules", boardId);
 const runsKey = (workspaceId: string, ruleId: string) =>
   workspaceQueryKey(workspaceId, "automation", "runs", ruleId);
+const deletedKey = (workspaceId: string, boardId: string) =>
+  workspaceQueryKey(workspaceId, "automation", "deleted", boardId);
 
 function errorKind(error: unknown): string | null {
   return typeof error === "object" &&
@@ -53,7 +55,15 @@ function failure(error: unknown): WorkspaceAutomationWriteResult {
     };
   }
   if (kind === "forbidden") return { ok: false, reason: "forbidden" };
+  // UC-AUT-A04: the rule changed since the editor read it (412), nothing was saved.
+  if (kind === "conflict") return { ok: false, reason: "conflict" };
   if (kind === "validation") {
+    // UC-AUT-A03: the workspace holds the most rules the platform allows.
+    if (
+      (error as { ruleCode?: unknown } | null)?.ruleCode ===
+      "Automation_Rule_TooManyRules"
+    )
+      return { ok: false, reason: "too-many" };
     // The one validation the page can word: the plan's rule limit.
     const text = String((error as { message?: unknown }).message ?? "");
     return { ok: false, reason: /limit/i.test(text) ? "limit" : "invalid" };
@@ -89,6 +99,7 @@ export function useWorkspaceAutomations(
   const { workspaceAutomations } = useWorkManagementServices();
   const queryClient = useQueryClient();
   const [openRuleId, setOpenRuleId] = useState<string | null>(null);
+  const [deletedOpen, setDeletedOpen] = useState(false);
 
   const rules = useQuery({
     queryKey: rulesKey(workspaceId, boardId),
@@ -101,6 +112,14 @@ export function useWorkspaceAutomations(
     queryKey: runsKey(workspaceId, openRuleId ?? "-"),
     queryFn: () => workspaceAutomations.runs(boardId, openRuleId!),
     enabled: Boolean(workspaceId && openRuleId),
+    staleTime: 0,
+    retry: false,
+  });
+
+  const deleted = useQuery({
+    queryKey: deletedKey(workspaceId, boardId),
+    queryFn: () => workspaceAutomations.listDeleted(workspaceId, boardId),
+    enabled: Boolean(workspaceId && boardId && allowed && deletedOpen),
     staleTime: 0,
     retry: false,
   });
@@ -118,25 +137,36 @@ export function useWorkspaceAutomations(
       workspaceAutomations.create(workspaceId, input),
   });
   const enabledMutation = useMutation({
-    mutationFn: (input: { ruleId: string; enabled: boolean }) =>
+    mutationFn: (input: {
+      ruleId: string;
+      enabled: boolean;
+      expectedVersion: number;
+    }) =>
       workspaceAutomations.setEnabled(
         workspaceId,
         boardId,
         input.ruleId,
         input.enabled,
+        input.expectedVersion,
       ),
   });
   const updateMutation = useMutation({
     mutationFn: (input: {
       ruleId: string;
       definition: WorkspaceAutomationDefinition;
+      expectedVersion: number;
     }) =>
       workspaceAutomations.update(
         workspaceId,
         boardId,
         input.ruleId,
         input.definition,
+        input.expectedVersion,
       ),
+  });
+  const restoreMutation = useMutation({
+    mutationFn: (ruleId: string) =>
+      workspaceAutomations.restore(workspaceId, boardId, ruleId),
   });
   const removeMutation = useMutation({
     mutationFn: (ruleId: string) =>
@@ -171,28 +201,44 @@ export function useWorkspaceAutomations(
       ruleId: string,
       enabled: boolean,
     ): Promise<WorkspaceAutomationWriteResult> => {
+      // The version of the rule this screen shows; a rule edited elsewhere since is refused.
+      const expectedVersion =
+        rules.data?.find((rule) => rule.id === ruleId)?.version ?? 1;
       try {
-        await enabledMutation.mutateAsync({ ruleId, enabled });
+        await enabledMutation.mutateAsync({ ruleId, enabled, expectedVersion });
         await refresh();
         return { ok: true };
       } catch (error) {
+        // UC-AUT-E01/E02: the rule changed under the screen; show the truth and say so.
+        if (errorKind(error) === "conflict") {
+          await refresh();
+          return { ok: false, reason: "conflict" };
+        }
         return failure(error);
       }
     },
-    [enabledMutation, refresh],
+    [enabledMutation, refresh, rules.data],
   );
 
   const update = useCallback(
     async (
       ruleId: string,
       definition: WorkspaceAutomationDefinition,
+      expectedVersion: number,
     ): Promise<WorkspaceAutomationWriteResult> => {
       try {
-        await updateMutation.mutateAsync({ ruleId, definition });
+        await updateMutation.mutateAsync({
+          ruleId,
+          definition,
+          expectedVersion,
+        });
         await refresh();
         return { ok: true };
       } catch (error) {
-        return failure(error);
+        const result = failure(error);
+        // Someone saved first: re-read the list so the page shows their version.
+        if (!result.ok && result.reason === "conflict") await refresh();
+        return result;
       }
     },
     [updateMutation, refresh],
@@ -209,6 +255,23 @@ export function useWorkspaceAutomations(
       }
     },
     [removeMutation, refresh],
+  );
+
+  const restore = useCallback(
+    async (ruleId: string): Promise<WorkspaceAutomationWriteResult> => {
+      try {
+        await restoreMutation.mutateAsync(ruleId);
+        await refresh();
+        return { ok: true };
+      } catch (error) {
+        if (errorKind(error) === "not_found") {
+          await refresh();
+          return { ok: false, reason: "restore-gone" };
+        }
+        return failure(error);
+      }
+    },
+    [restoreMutation, refresh],
   );
 
   const cancelRun = useCallback(
@@ -244,8 +307,19 @@ export function useWorkspaceAutomations(
     remove,
     setEnabled,
     cancelRun,
+    restore,
+    deleted: {
+      status: deleted.isError
+        ? ("error" as const)
+        : deleted.isLoading
+          ? ("loading" as const)
+          : ("ready" as const),
+      data: deleted.data ?? [],
+    },
+    onOpenDeleted: setDeletedOpen,
     openRuleId,
     openRuns: setOpenRuleId,
+    reloadRuns: () => void runs.refetch(),
     runs: runs.data ?? [],
     runsLoading: runs.isLoading && Boolean(openRuleId),
     runsError: runs.isError,

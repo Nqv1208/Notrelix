@@ -18,11 +18,13 @@ public class GetNotificationPreferencesQueryHandler : IRequestHandler<GetNotific
 {
     private readonly ICollaborationDbContext _context;
     private readonly ICurrentRequestContext _requestContext;
+    private readonly IDateTimeProvider _clock;
 
-    public GetNotificationPreferencesQueryHandler(ICollaborationDbContext context, ICurrentRequestContext requestContext)
+    public GetNotificationPreferencesQueryHandler(ICollaborationDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider clock)
     {
         _context = context;
         _requestContext = requestContext;
+        _clock = clock;
     }
 
     public async Task<Result<NotificationPreferencesDto>> Handle(GetNotificationPreferencesQuery request, CancellationToken ct)
@@ -33,6 +35,6 @@ public class GetNotificationPreferencesQueryHandler : IRequestHandler<GetNotific
             .Include(s => s.Entries)
             .FirstOrDefaultAsync(s => s.UserId == userId, ct);
 
-        return Result<NotificationPreferencesDto>.Success(NotificationPreferencesDto.From(set));
+        return Result<NotificationPreferencesDto>.Success(NotificationPreferencesDto.From(set, _clock.UtcNow));
     }
 }

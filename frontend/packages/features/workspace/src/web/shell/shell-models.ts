@@ -254,4 +254,8 @@ export interface SidebarDocsTree {
   readonly addingChildOf?: string | null;
   /** Ids of rows that exist only until the server answers (not links yet). */
   readonly isPending?: (id: string) => boolean;
+  /** The page list is still loading or failed; the tree draws that row instead. */
+  readonly status?: "loading" | "error";
+  /** Reads the page list again after a failure. */
+  readonly onRetry?: () => void;
 }

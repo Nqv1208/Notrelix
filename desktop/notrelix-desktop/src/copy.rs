@@ -209,6 +209,49 @@ pub const SC_UNSUPPORTED: &str = "Phím này chưa dùng được cho phím tắ
 pub const SC_REFUSED: &str = "Không đăng ký được: ứng dụng khác đang dùng tổ hợp này.";
 pub const SC_SAVE_FAILED: &str = "Chưa lưu được phím tắt vào máy. Hãy thử lại.";
 
+// The board and the item popup, as the boards word them (the web catalogs word some of it differently).
+pub const YESTERDAY: &str = "Hôm qua";
+pub const BOARD_VIEWS: &str = "Chế độ xem";
+pub const VIEW_LIST: &str = "Danh sách";
+pub const VIEW_KANBAN: &str = "Kanban";
+pub const VIEW_CALENDAR: &str = "Lịch";
+pub const VIEW_TIMELINE: &str = "Timeline";
+pub const BOARD_FILTER: &str = "Bộ lọc";
+pub const BOARD_ADD_ITEM: &str = "Thêm việc";
+pub const BOARD_SHARE: &str = "Chia sẻ";
+pub const BOARD_ITEMS: &str = "{{count}} việc";
+pub const BOARD_MEMBERS: &str = "Thành viên của board";
+pub const BOARD_LOADING: &str = "Đang tải board";
+pub const BOARD_ERROR_TITLE: &str = "Không tải được board";
+pub const BOARD_ERROR_BODY: &str = "Dữ liệu của bạn không thay đổi. Kiểm tra kết nối rồi thử lại.";
+pub const BOARD_EMPTY_TITLE: &str = "Board này chưa có việc";
+pub const BOARD_EMPTY_BODY: &str = "Dùng Thêm việc ở góc trên bên phải, hoặc dấu + ở mỗi cột.";
+pub const LANE_ADD_LABEL: &str = "Thêm việc vào {{lane}}";
+pub const CARD_LABEL: &str = "{{key}}, {{title}}";
+pub const CARD_MOVING: &str = "Đang chuyển";
+pub const MOVE_RELOADED: &str = "Board đã được tải lại theo bản mới nhất.";
+pub const DRAG_HINT: &str = "Kéo để chuyển cột hoặc đổi chỗ";
+pub const POPUP_STATUS: &str = "Trạng thái";
+pub const POPUP_ASSIGNEE: &str = "Phụ trách";
+pub const POPUP_DUE: &str = "Hạn";
+pub const POPUP_PRIORITY: &str = "Ưu tiên";
+pub const POPUP_BOARD: &str = "Board";
+pub const POPUP_OVERDUE: &str = "Quá hạn";
+pub const POPUP_SUBITEMS: &str = "Việc con";
+pub const POPUP_ACTIVITY: &str = "Hoạt động";
+pub const POPUP_SEND: &str = "Gửi";
+pub const POPUP_NO_ASSIGNEE: &str = "Chưa giao";
+pub const POPUP_NO_DUE: &str = "Chưa đặt hạn";
+pub const POPUP_BREADCRUMB: &str = "Vị trí của việc";
+pub const POPUP_PREVIOUS: &str = "Việc trước trong cột";
+pub const POPUP_NEXT: &str = "Việc sau trong cột";
+pub const POPUP_STATUS_MENU: &str = "Đổi trạng thái";
+pub const POPUP_TITLE_LABEL: &str = "Tên việc";
+pub const POPUP_DESCRIPTION_LABEL: &str = "Mô tả";
+pub const POPUP_SUBITEMS_PROGRESS: &str = "{{done}}/{{total}}";
+pub const POPUP_COMMENT_FAILED: &str = "Chưa gửi được bình luận";
+pub const POPUP_COMMENT_SENDING: &str = "Đang gửi";
+
 /// Fills `{{name}}` placeholders of a catalog line.
 pub fn fill(template: &str, values: &[(&str, &str)]) -> String {
     values
@@ -217,6 +260,22 @@ pub fn fill(template: &str, values: &[(&str, &str)]) -> String {
             text.replace(&format!("{{{{{name}}}}}"), value)
         })
 }
+
+// Inbox and Chat: the lines the boards word differently from the web catalogs, or that only the desktop has.
+pub const INBOX_TAB_UNREAD: &str = "Chưa đọc";
+pub const INBOX_TAB_APPROVAL: &str = "Chờ duyệt";
+pub const INBOX_PREVIEW_LABEL: &str = "Xem trước";
+pub const INBOX_SELECT_PROMPT: &str = "Chọn một thông báo để xem";
+pub const CHAT_NEW_MESSAGE: &str = "Tin nhắn mới";
+pub const CHAT_MEMBERS: &str = "{{count}} thành viên";
+pub const CHAT_CHANNEL_PLACEHOLDER: &str = "Nhắn tới #{{channel}}";
+pub const CHAT_THREAD_PLACEHOLDER: &str = "Trả lời…";
+pub const CHAT_PICK_PROMPT: &str = "Chọn một kênh hoặc cuộc trò chuyện";
+pub const CHAT_SENDING_STATE: &str = "Đang gửi…";
+pub const CHAT_SPACES_LABEL: &str = "Kênh và tin nhắn";
+pub const CHAT_CONVERSATION_LABEL: &str = "Kênh {{name}}";
+pub const CHAT_REPLIES_LINE: &str = "{{count}} trả lời";
+pub const CHAT_LATEST_REPLY: &str = "Mới nhất {{time}}";
 
 #[cfg(test)]
 mod tests {

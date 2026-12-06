@@ -1,6 +1,7 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Public.Notifications;
 using Notrelix.Application.Features.Workspaces.Public.Lifecycle;
+using Notrelix.Application.Features.Collaboration.Notifications.Realtime;
 
 namespace Notrelix.Application.Features.Collaboration.Notifications.Commands.MarkInboxEntryRead;
 
@@ -19,12 +20,14 @@ public record MarkInboxEntryReadCommand(Guid WorkspaceId, Guid NotificationId)
 public class MarkInboxEntryReadCommandHandler(
     INotificationInbox inbox,
     ICurrentRequestContext requestContext,
-    IDateTimeProvider clock) : IRequestHandler<MarkInboxEntryReadCommand, Result>
+    IDateTimeProvider clock,
+    IIntegrationEventCollector events) : IRequestHandler<MarkInboxEntryReadCommand, Result>
 {
     public async Task<Result> Handle(MarkInboxEntryReadCommand request, CancellationToken cancellationToken)
     {
-        await inbox.MarkReadAsync(
+        var changed = await inbox.MarkReadAsync(
             request.WorkspaceId, requestContext.UserId, request.NotificationId, clock.UtcNow, cancellationToken);
+        if (changed) InboxRealtime.Announce(events, requestContext.RequireAccountId(), request.WorkspaceId, requestContext.UserId, clock.UtcNow);
         return Result.Success();
     }
 }

@@ -3,6 +3,7 @@ import { fireEvent, renderPureUi, screen, within } from "@notrelix/testing";
 
 import {
   notificationsCopyFixture,
+  notificationsConflictScenario,
   notificationsDefaultScenario,
   notificationsEdgeDataScenario,
   notificationsErrorScenario,
@@ -135,7 +136,8 @@ describe("AccountNotificationsSurface", () => {
     const toggle = screen.getByRole("switch", { name: copy.quietHours.title });
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect(screen.getByText(copy.quietHours.off)).toBeTruthy();
+    // The quiet hours and the pause both read "off" now.
+    expect(screen.getAllByText(copy.quietHours.off)).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: copy.save }));
     expect(props.onSave).toHaveBeenCalledWith({
       ...notificationValuesFixture(),
@@ -147,6 +149,77 @@ describe("AccountNotificationsSurface", () => {
       },
     });
     view.unmount();
+  });
+
+  it("FUI[account.notifications:pause] turns a pause on for a length, changes it, turns it off and saves it (UC-COL-G13)", () => {
+    for (const locale of LOCALES) {
+      const copy = notificationsCopyFixture(locale);
+      const { props, view } = renderNotifications(
+        notificationsDefaultScenario(locale),
+      );
+      const toggle = screen.getByRole("switch", { name: copy.pause.title });
+      expect(toggle.getAttribute("aria-checked")).toBe("false");
+      expect(screen.queryByLabelText(copy.pause.length)).toBeNull();
+      const before = Date.now();
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute("aria-checked")).toBe("true");
+      // The length grows in place under the title, one hour to begin with.
+      const length = screen.getByLabelText(copy.pause.length);
+      fireEvent.change(length, { target: { value: "1440" } });
+      fireEvent.click(screen.getByRole("button", { name: copy.save }));
+      const saved = (props.onSave as ReturnType<typeof vi.fn>).mock
+        .calls[0]![0] as { pausedUntil: string };
+      const delta = Date.parse(saved.pausedUntil) - before;
+      expect(delta).toBeGreaterThanOrEqual(1440 * 60_000);
+      expect(delta).toBeLessThan(1440 * 60_000 + 5_000);
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute("aria-checked")).toBe("false");
+      expect(screen.queryByLabelText(copy.pause.length)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: copy.save }));
+      expect(props.onSave).toHaveBeenLastCalledWith(
+        expect.objectContaining({ pausedUntil: null }),
+      );
+      view.unmount();
+    }
+  });
+
+  it("FUI[account.notifications:pause-running] shows a running pause with its end", () => {
+    const copy = notificationsCopyFixture("vi");
+    const scenario = notificationsDefaultScenario("vi");
+    const { view } = renderNotifications({
+      ...scenario,
+      preferences: {
+        status: "ready",
+        values: notificationValuesFixture({
+          pausedUntil: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+        }),
+        personName: "Ada Lovelace",
+        timezoneLabel: "GMT+7",
+      },
+    });
+    expect(
+      screen
+        .getByRole("switch", { name: copy.pause.title })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      (screen.getByLabelText(copy.pause.length) as HTMLSelectElement)
+        .selectedOptions[0]!.textContent,
+    ).toMatch(/^Đến /);
+    view.unmount();
+  });
+
+  it("FUI[account.notifications:conflict] says the choices changed on another device (UC-COL-G12)", () => {
+    for (const locale of LOCALES) {
+      const copy = notificationsCopyFixture(locale);
+      const { view } = renderNotifications(
+        notificationsConflictScenario(locale),
+      );
+      expect(screen.getByRole("alert").textContent).toContain(
+        copy.saveConflict,
+      );
+      view.unmount();
+    }
   });
 
   it("FUI[account.notifications:saving] locks the matrix and names the pending save", () => {

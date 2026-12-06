@@ -126,6 +126,8 @@ export function createNotificationsService(
         readonly email?: boolean;
       }[];
       readonly quietHours?: NotificationQuietHours;
+      /** `until` is an ISO instant in the future (90 days at most); null clears the pause. */
+      readonly pause?: { readonly until: string | null };
     }): Promise<NotificationPreferences> {
       return toPreferences(
         await api.patch<PreferencesWire>(
@@ -137,7 +139,7 @@ export function createNotificationsService(
   };
 }
 
-/** `NotificationPreferencesDto`: `{ version, rows: [{ type, inApp, email }], quietHours: { enabled, from, to, days } }`. */
+/** `NotificationPreferencesDto`: `{ version, rows: [{ type, inApp, email }], quietHours: { enabled, from, to, days }, pausedUntil }`. */
 interface PreferencesWire {
   readonly version?: number;
   readonly rows?:
@@ -153,6 +155,7 @@ interface PreferencesWire {
     readonly to?: string | null;
     readonly days?: string | null;
   } | null;
+  readonly pausedUntil?: string | null;
 }
 
 /** The one place the producer's rows are read into the page's model. */
@@ -174,5 +177,6 @@ export function toPreferences(wire: PreferencesWire): NotificationPreferences {
       to: quiet?.to ?? DEFAULT_QUIET_HOURS.to,
       days: days ?? DEFAULT_QUIET_HOURS.days,
     },
+    pausedUntil: wire.pausedUntil ?? null,
   };
 }

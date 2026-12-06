@@ -20,7 +20,13 @@ public record PageDto(
     string? ParentTitle = null,
     // Whether the caller may edit the page (the decision a write of it gets); set by the single-page read
     // only, null on lists. Derived state for a read-only editor: the server still authorizes every write.
-    bool? CanEdit = null
+    bool? CanEdit = null,
+    // When the page went to the trash (its last change, the clock the purge job uses); null for an active page.
+    // A trashed page stays readable for people who can view it, so the page can offer Restore.
+    DateTime? TrashedAt = null,
+    // Whether the caller may take the trashed page out of the trash (ArchivePage); set by the single-page read
+    // for a trashed page only, null otherwise.
+    bool? CanRestore = null
 );
 
 /// <summary>
@@ -32,14 +38,6 @@ public record PageBreadcrumbDto(
     string? Title,
     string? Icon,
     bool Unavailable = false
-);
-
-public record PageHistoryDto(
-    Guid Id,
-    Guid ActorId,
-    string Action,
-    string? ResourceTitle,
-    DateTime CreatedAt
 );
 
 /// <summary>A page that mentions another page (derived, see IPageBacklinkReader).</summary>

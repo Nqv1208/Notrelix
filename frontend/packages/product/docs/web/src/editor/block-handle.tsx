@@ -10,8 +10,18 @@ import {
 import type { Editor } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
 import { GripVertical } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@notrelix/ui-web";
 import { fillDocCopy, type DocPageCopy } from "../components/doc-page.copy";
 import { BLOCK_MOVE_META, moveBlock, type BlockMoveInfo } from "./block-move";
+import { deleteBlockAt } from "./editor-commands";
+
+/** Dispatched on the editor's DOM by the block-menu shortcut; the handle opens its menu for the caret's block. */
+export const BLOCK_MENU_EVENT = "doc-block-menu";
 
 interface Hovered {
   readonly index: number;
@@ -41,14 +51,21 @@ export function BlockHandle({
   editor,
   copy,
   surface,
+  onDeleted,
 }: {
   editor: Editor;
   copy: DocPageCopy;
   /** The positioned element the grip is placed in. */
   surface: RefObject<HTMLElement | null>;
+  /** A block was deleted from the menu; `undo` puts it back (the page shows the toast). */
+  onDeleted?: (undo: () => void) => void;
 }) {
   const t = copy.blockHandle;
   const [hovered, setHovered] = useState<Hovered | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // The grip stays on its block while its menu is open, wherever the pointer goes.
+  const menuOpenRef = useRef(false);
+  menuOpenRef.current = menuOpen;
   const [announcement, setAnnouncement] = useState("");
   const frame = useRef<number | null>(null);
 
@@ -56,6 +73,7 @@ export function BlockHandle({
     (clientX: number, clientY: number) => {
       const root = surface.current;
       if (!root || editor.isDestroyed || !editor.isEditable) return;
+      if (menuOpenRef.current) return;
       // A text selection owns the space above it (the bubble menu): no grip.
       if (
         !editor.state.selection.empty &&
@@ -95,7 +113,9 @@ export function BlockHandle({
       if (frame.current !== null) cancelAnimationFrame(frame.current);
       frame.current = requestAnimationFrame(() => locate(clientX, clientY));
     };
-    const onLeave = () => setHovered(null);
+    const onLeave = () => {
+      if (!menuOpenRef.current) setHovered(null);
+    };
     root.addEventListener("mousemove", onMove);
     root.addEventListener("mouseleave", onLeave);
     return () => {
@@ -123,9 +143,10 @@ export function BlockHandle({
         );
       }
       if (
-        transaction.docChanged ||
-        (!editor.state.selection.empty &&
-          !(editor.state.selection instanceof NodeSelection))
+        !menuOpenRef.current &&
+        (transaction.docChanged ||
+          (!editor.state.selection.empty &&
+            !(editor.state.selection instanceof NodeSelection)))
       ) {
         setHovered(null);
       }
@@ -167,6 +188,55 @@ export function BlockHandle({
     }
   };
 
+  // A block this client does not know is not selected, deleted or menu-edited here.
+  const known =
+    hovered !== null &&
+    editor.state.doc.maybeChild(hovered.index)?.type.name !==
+      "unsupportedBlock";
+
+  // The block-menu shortcut: open the menu for the block the caret is in.
+  useEffect(() => {
+    let detach: (() => void) | undefined;
+    const onShortcut = () => {
+      if (!editor.isEditable) return;
+      const { doc, selection } = editor.state;
+      const index = Math.min(selection.$from.index(0), doc.childCount - 1);
+      const element = blockElement(editor, index);
+      const root = surface.current;
+      if (
+        !element ||
+        !root ||
+        doc.child(index).type.name === "unsupportedBlock"
+      ) {
+        return;
+      }
+      setHovered({
+        index,
+        top:
+          element.getBoundingClientRect().top -
+          root.getBoundingClientRect().top,
+      });
+      setMenuOpen(true);
+    };
+    const attach = () => {
+      if (detach || editor.isDestroyed) return;
+      let dom: HTMLElement;
+      try {
+        dom = editor.view.dom;
+      } catch {
+        return; // not mounted yet: the create event attaches it
+      }
+      dom.addEventListener(BLOCK_MENU_EVENT, onShortcut);
+      detach = () => dom.removeEventListener(BLOCK_MENU_EVENT, onShortcut);
+    };
+    editor.on("create", attach);
+    attach();
+    return () => {
+      editor.off("create", attach);
+      detach?.();
+    };
+  }, [editor, surface]);
+
   return (
     <>
       {hovered && editor.isEditable ? (
@@ -180,17 +250,51 @@ export function BlockHandle({
           onDragStart={onDragStart}
           onKeyDown={onKeyDown}
           onClick={() => {
+            if (!known) return;
             editor
               .chain()
               .focus()
               .setNodeSelection(blockStart(editor, hovered.index))
               .run();
+            setMenuOpen(true);
           }}
           style={{ top: hovered.top }}
           className="absolute -left-7 z-dropdown grid size-6 cursor-grab place-items-center rounded-[6px] border-0 bg-transparent p-0 text-meta-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring active:cursor-grabbing"
         >
           <GripVertical aria-hidden="true" className="size-4" />
         </button>
+      ) : null}
+      {hovered && editor.isEditable && known ? (
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenuTrigger asChild>
+            <span
+              aria-hidden="true"
+              style={{ top: hovered.top }}
+              className="pointer-events-none absolute -left-7 size-6"
+            />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            aria-label={t.menu}
+            className="w-auto min-w-40"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (!editor.isDestroyed) editor.commands.focus();
+            }}
+          >
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() =>
+                deleteBlockAt(
+                  editor,
+                  blockStart(editor, hovered.index),
+                  onDeleted,
+                )
+              }
+            >
+              {t.delete}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       ) : null}
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}

@@ -1523,16 +1523,20 @@ export function markInbox(
   return "ok";
 }
 
-export function markAllInboxRead(store: MockStore): void {
+/** Marks every readable entry read and answers how many were unread, as the producer does. */
+export function markAllInboxRead(store: MockStore): number {
   const now = store.getClock().isoNow();
+  let marked = 0;
   for (const record of store.feed.inbox) {
     // Done and snoozed entries are not in the inbox, so read-all leaves them.
     if (!chatEntryVisible(store, record)) continue;
     if (record.done || (record.snoozedUntil && record.snoozedUntil > now))
       continue;
+    if (record.unread) marked += 1;
     record.unread = false;
     setMentionHandled(store.feed, record.mentionId, true);
   }
+  return marked;
 }
 
 export const DAY = DAY_MS;

@@ -49,12 +49,28 @@ public class ConnectWebhookCommandHandler : IRequestHandler<ConnectWebhookComman
                 "integrations.webhook.url-refused", refusal, ApplicationErrorType.Validation, "url"));
         }
 
-        var existing = await _context.IntegrationConnections.CountAsync(c =>
-            c.WorkspaceId == request.WorkspaceId
-            && c.Provider == IntegrationProvider.Webhook
-            && c.DeletedAt == null
-            && c.Status != IntegrationConnectionStatus.Revoked, cancellationToken);
-        if (existing >= MaxWebhooksPerWorkspace)
+        var live = await _context.IntegrationConnections
+            .AsNoTracking()
+            .Where(c => c.WorkspaceId == request.WorkspaceId
+                && c.Provider == IntegrationProvider.Webhook
+                && c.DeletedAt == null
+                && c.Status != IntegrationConnectionStatus.Revoked)
+            .Select(c => c.TargetUrl)
+            .ToListAsync(cancellationToken);
+
+        // No Idempotency-Key on purpose: the response carries the signing secret, which the replay store must never hold.
+        // A retry after a lost response is refused instead of silently creating a second connection; the member then
+        // disconnects the first (its secret was never seen) and connects again.
+        if (live.Contains(request.Url, StringComparer.Ordinal))
+        {
+            return Result<CreatedWebhookConnectionDto>.Failure(new ApplicationError(
+                "integrations.webhook.already-connected",
+                "This address is already connected in the workspace.",
+                ApplicationErrorType.Conflict,
+                "url"));
+        }
+
+        if (live.Count >= MaxWebhooksPerWorkspace)
         {
             return Result<CreatedWebhookConnectionDto>.Failure(new ApplicationError(
                 "integrations.webhook.limit-reached",

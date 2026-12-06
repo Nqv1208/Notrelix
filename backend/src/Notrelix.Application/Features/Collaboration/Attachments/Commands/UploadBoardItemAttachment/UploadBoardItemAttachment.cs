@@ -7,6 +7,8 @@ using Microsoft.Extensions.Options;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 using Notrelix.Application.Features.Collaboration.RateLimits;
 
+using Notrelix.Application.Features.Collaboration.Comments.Services;
+
 namespace Notrelix.Application.Features.Collaboration.Attachments.Commands.UploadBoardItemAttachment;
 
 /// <summary>
@@ -48,6 +50,8 @@ public class UploadBoardItemAttachmentCommandHandler : IRequestHandler<UploadBoa
     private readonly IBoardRealtimeNotifier? _realtime;
     private readonly ICollaborationRateLimiter? _rateLimits;
 
+    private readonly ICollaborationTargetAvailability? _availability;
+
     public UploadBoardItemAttachmentCommandHandler(
         ICollaborationDbContext context,
         ICurrentRequestContext requestContext,
@@ -57,8 +61,10 @@ public class UploadBoardItemAttachmentCommandHandler : IRequestHandler<UploadBoa
         IAttachmentTargetLock targetLock,
         IOptions<AttachmentUploadOptions> options,
         IBoardRealtimeNotifier? realtime = null,
-        ICollaborationRateLimiter? rateLimits = null)
+        ICollaborationRateLimiter? rateLimits = null,
+        ICollaborationTargetAvailability? availability = null)
     {
+        _availability = availability;
         _realtime = realtime;
         _rateLimits = rateLimits;
         _context = context;
@@ -72,6 +78,8 @@ public class UploadBoardItemAttachmentCommandHandler : IRequestHandler<UploadBoa
 
     public async Task<Result<AttachmentDto>> Handle(UploadBoardItemAttachmentCommand request, CancellationToken ct)
     {
+        if (_availability is not null)
+            await _availability.RequireAsync(ResourceRef.Create(ResourceKind.Create("work-management.board-item"), request.BoardItemId), true, ct);
         // 20 uploads a minute for one person in one Workspace (UC-COL-H05), counted before the file is stored.
         if (_rateLimits is not null)
             await _rateLimits.RequireAsync(CollaborationRateLimitPolicy.Upload, _requestContext.RequireWorkspaceId(), _requestContext.UserId, ct);

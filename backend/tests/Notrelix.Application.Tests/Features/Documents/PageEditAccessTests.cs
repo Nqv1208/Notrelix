@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Documents.Abstractions;
+using Notrelix.Application.Features.Documents.Pages.Commands.RestorePage;
 using Notrelix.Application.Features.Documents.Pages.Commands.UpdatePage;
 using Notrelix.Application.Features.Documents.Pages.Queries.GetPage;
 using Notrelix.Application.Features.Documents.Pages.Services;
@@ -54,6 +55,32 @@ public sealed class PageEditAccessTests
         asked.Request.Should().BeOfType<UpdatePageCommand>().Which.Action.Should().Be(PermissionAction.UpdatePage);
         asked.Snapshot.UserId.Should().Be(UserId, "the decision is the caller's own");
         asked.Snapshot.Resource!.ResourceId.Should().Be(pageId);
+    }
+
+    [Fact]
+    public async Task CanRestore_IsTheArchivePageDecision_OfTheTrashedPage()
+    {
+        var pageId = Guid.CreateVersion7();
+        var descriptors = new Mock<IRequestDescriptorRegistry>();
+        descriptors.Setup(d => d.GetRequired(typeof(RestorePageCommand))).Returns((RequestDescriptor)null!);
+        object? asked = null;
+        var facts = new Mock<IAccessFactsProvider>();
+        facts.Setup(f => f.ResolveAsync(It.IsAny<RequestDescriptor>(), It.IsAny<ExecutionContextSnapshot>(), It.IsAny<object>(), It.IsAny<CancellationToken>()))
+            .Callback<RequestDescriptor, ExecutionContextSnapshot, object, CancellationToken>((_, _, r, _) => asked = r)
+            .ReturnsAsync((AccessFacts)null!);
+        var policy = new Mock<IAccessPolicyEvaluator>();
+        policy.SetupSequence(p => p.Evaluate(It.IsAny<RequestDescriptor>(), It.IsAny<ExecutionContextSnapshot>(), It.IsAny<AccessFacts>(), It.IsAny<object>()))
+            .Returns(AccessDecision.Allow())
+            .Returns(AccessDecision.Deny(AccessDecisionKind.Forbidden, "viewer"));
+        var context = new Mock<IExecutionContextReader>();
+        context.SetupGet(c => c.Snapshot).Returns(new ExecutionContextSnapshot(
+            UserId, AccountId, WorkspaceId, ResourceRef.Create(ResourceKind.Create("documents.page"), pageId, WorkspaceId),
+            ApplicationPrincipalKind.Authenticated, ApplicationScopeKind.Resource, "trace"));
+        var sut = new PageEditAccess(descriptors.Object, facts.Object, policy.Object, context.Object);
+
+        (await sut.CanRestoreAsync(pageId, CancellationToken.None)).Should().BeTrue();
+        asked.Should().BeOfType<RestorePageCommand>().Which.Action.Should().Be(PermissionAction.ArchivePage);
+        (await sut.CanRestoreAsync(pageId, CancellationToken.None)).Should().BeFalse("a viewer may read the trashed page but not restore it");
     }
 
     [Theory]

@@ -4,6 +4,8 @@ using global::Notrelix.Application.Features.Collaboration.Attachments.Services;
 using Microsoft.Extensions.Options;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 
+using Notrelix.Application.Features.Collaboration.Comments.Services;
+
 namespace Notrelix.Application.Features.Collaboration.Attachments.Commands.CreateBoardItemAttachment;
 
 /// <summary>
@@ -27,14 +29,18 @@ public class CreateBoardItemAttachmentCommandHandler : IRequestHandler<CreateBoa
     private readonly AttachmentUploadOptions _options;
     private readonly IBoardRealtimeNotifier? _realtime;
 
+    private readonly ICollaborationTargetAvailability? _availability;
+
     public CreateBoardItemAttachmentCommandHandler(
         ICollaborationDbContext context,
         ICurrentRequestContext requestContext,
         IDateTimeProvider dateTimeProvider,
         IAttachmentTargetLock targetLock,
         IOptions<AttachmentUploadOptions> options,
-        IBoardRealtimeNotifier? realtime = null)
+        IBoardRealtimeNotifier? realtime = null,
+        ICollaborationTargetAvailability? availability = null)
     {
+        _availability = availability;
         _realtime = realtime;
         _context = context;
         _requestContext = requestContext;
@@ -45,6 +51,8 @@ public class CreateBoardItemAttachmentCommandHandler : IRequestHandler<CreateBoa
 
     public async Task<Result<AttachmentDto>> Handle(CreateBoardItemAttachmentCommand request, CancellationToken ct)
     {
+        if (_availability is not null)
+            await _availability.RequireAsync(ResourceRef.Create(ResourceKind.Create("work-management.board-item"), request.BoardItemId), true, ct);
         var response = await HandleCore(request, ct);
         if (_realtime is not null) await _realtime.NotifyAsync(request, response, ct);
         return response;

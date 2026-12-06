@@ -1,5 +1,6 @@
 using global::Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Abstractions;
+using Notrelix.Application.Features.Documents.Realtime;
 
 namespace Notrelix.Application.Features.Collaboration.Reactions.Commands.RemovePageCommentReaction;
 
@@ -25,9 +26,11 @@ public class RemovePageCommentReactionCommandHandler : IRequestHandler<RemovePag
     private readonly ICollaborationDbContext _context;
     private readonly ICurrentUser _currentUser;
     private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly IIntegrationEventCollector? _events;
 
-    public RemovePageCommentReactionCommandHandler(ICollaborationDbContext context, ICurrentUser currentUser, IDateTimeProvider dateTimeProvider)
+    public RemovePageCommentReactionCommandHandler(ICollaborationDbContext context, ICurrentUser currentUser, IDateTimeProvider dateTimeProvider, IIntegrationEventCollector? events = null)
     {
+        _events = events;
         _context = context;
         _currentUser = currentUser;
         _dateTimeProvider = dateTimeProvider;
@@ -36,7 +39,9 @@ public class RemovePageCommentReactionCommandHandler : IRequestHandler<RemovePag
     public async Task<Result> Handle(RemovePageCommentReactionCommand request, CancellationToken ct)
     {
         var comment = await ReactionCommentLookup.RequireOnPageAsync(_context, request.PageId, request.CommentId, ct);
-        await ReactionCommentLookup.RemoveAsync(_context, _currentUser.UserId, comment, request.Emoji, _dateTimeProvider.UtcNow, ct);
+        var changed = await ReactionCommentLookup.RemoveAsync(_context, _currentUser.UserId, comment, request.Emoji, _dateTimeProvider.UtcNow, ct);
+        if (changed)
+            _events?.Add(PageRealtime.Changed(comment.AccountId, comment.WorkspaceId, request.PageId, null, null, null, _dateTimeProvider.UtcNow));
         return Result.Success();
     }
 }

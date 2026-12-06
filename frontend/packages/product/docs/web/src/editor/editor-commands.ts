@@ -1,4 +1,6 @@
 import type { Editor } from "@tiptap/react";
+import type { JSONContent } from "@tiptap/core";
+import { newBlockId } from "./block-mapping";
 import {
   isSafeHref,
   type BlockType,
@@ -61,6 +63,11 @@ export function setBlockType(editor: Editor, type: BlockType): boolean {
   if (type === "divider") return insertDivider(editor);
   const target = NODE_OF[type];
   if (!target) return false;
+  // A block this client does not know is never retyped (UC-DCT-E09).
+  const selected = (
+    editor.state.selection as { node?: { type: { name: string } } }
+  ).node;
+  if (selected?.type.name === "unsupportedBlock") return false;
   const { $from } = editor.state.selection;
   const keep = {
     blockId: $from.parent.attrs.blockId ?? null,
@@ -229,28 +236,68 @@ export function insertText(editor: Editor, text: string): boolean {
   return editor.chain().focus().insertContent(text).run();
 }
 
-/** Removes the top-level block holding the selection (the last one is emptied instead). */
-export function deleteCurrentBlock(editor: Editor): boolean {
+/**
+ * Removes the top-level block that starts at `from` (the last one is emptied
+ * instead). The saver then sends the delete: version-checked and cascading to
+ * the blocks under it on the producer; a stale or already-gone block shows what
+ * is stored. `onDeleted` gets an undo that puts a copy back in the same place
+ * (the producer cannot reuse a deleted id, so the copy is a new block with the
+ * same content). A block type this client does not know is never deleted here.
+ */
+export function deleteBlockAt(
+  editor: Editor,
+  from: number,
+  onDeleted?: (undo: () => void) => void,
+): boolean {
   if (!editor.isEditable) return false;
-  const { selection, doc } = editor.state;
+  const { doc } = editor.state;
+  const node = doc.nodeAt(from);
+  if (!node || node.type.name === "unsupportedBlock") return false;
+  const index = doc.resolve(from).index(0);
+  const emptied = doc.childCount <= 1;
+  const json = node.toJSON() as JSONContent;
+  const range = { from, to: from + node.nodeSize };
+  const done = emptied
+    ? editor.chain().focus().insertContentAt(range, { type: "paragraph" }).run()
+    : editor.chain().focus().deleteRange(range).run();
+  if (done && onDeleted) {
+    onDeleted(() => {
+      if (editor.isDestroyed || !editor.isEditable) return;
+      const current = editor.state.doc;
+      const copy = {
+        ...json,
+        attrs: { ...json.attrs, blockId: newBlockId() },
+      };
+      const lone = current.child(0);
+      if (
+        emptied &&
+        current.childCount === 1 &&
+        lone.isTextblock &&
+        lone.content.size === 0
+      ) {
+        editor
+          .chain()
+          .insertContentAt({ from: 0, to: lone.nodeSize }, copy)
+          .run();
+        return;
+      }
+      let at = 0;
+      for (let i = 0; i < Math.min(index, current.childCount); i += 1) {
+        at += current.child(i).nodeSize;
+      }
+      editor.chain().insertContentAt(at, copy).run();
+    });
+  }
+  return done;
+}
+
+/** Removes the top-level block holding the selection. */
+export function deleteCurrentBlock(
+  editor: Editor,
+  onDeleted?: (undo: () => void) => void,
+): boolean {
+  const { selection } = editor.state;
   const depth = selection.$from.depth;
   const from = depth >= 1 ? selection.$from.before(1) : selection.from;
-  const node =
-    depth >= 1 ? selection.$from.node(1) : doc.nodeAt(selection.from);
-  if (!node) return false;
-  if (doc.childCount <= 1) {
-    return editor
-      .chain()
-      .focus()
-      .insertContentAt(
-        { from, to: from + node.nodeSize },
-        { type: "paragraph" },
-      )
-      .run();
-  }
-  return editor
-    .chain()
-    .focus()
-    .deleteRange({ from, to: from + node.nodeSize })
-    .run();
+  return deleteBlockAt(editor, from, onDeleted);
 }

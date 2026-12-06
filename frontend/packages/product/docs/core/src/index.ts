@@ -24,6 +24,7 @@ export type {
   LinkedBoard,
   BlockType,
   BlockProperties,
+  UnsupportedWire,
   TableCell,
   TableData,
   Block,
@@ -75,6 +76,7 @@ export {
   formatFileSize,
   isWebUrl,
   isPageImage,
+  isPageVideo,
   refusePageFile,
   sanitizeCaptionRuns,
 } from "./types/attachment-rules";

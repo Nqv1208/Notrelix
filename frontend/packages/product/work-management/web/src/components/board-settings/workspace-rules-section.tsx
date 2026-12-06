@@ -13,6 +13,7 @@ import type {
   AutomationActionInput,
   AutomationConditionInput,
   WorkspaceAutomationRuleDto,
+  WorkspaceAutomationRunDto,
   WorkspaceAutomationRunStatus,
   WorkspaceAutomationWriteResult,
 } from "@notrelix/work-management-core";
@@ -30,6 +31,7 @@ import type {
   WorkspaceRuleChoice,
   WorkspaceRulesPanelProps,
 } from "./board-settings-types";
+import { disabledReasonText } from "./automation-disabled-reason";
 import { WorkspaceRuleEditor } from "./workspace-rule-editor";
 import type { WorkspaceRulesCopy } from "./workspace-rules.copy";
 
@@ -130,15 +132,59 @@ function ruleSentence(
   return fillCopy(copy.line, { trigger, conditions, actions });
 }
 
-function feedbackText(
-  copy: WorkspaceRulesCopy,
-  result: WorkspaceAutomationWriteResult,
-): string | null {
+/** Where a refused rule names its broken target: the trigger, an action or a condition. */
+function brokenWhere(field: string, copy: WorkspaceRulesCopy): string {
+  if (field === "trigger.groupId") return copy.broken.whereTrigger;
+  const step = /^actions\[(\d+)\]$/.exec(field);
+  if (step) return fillCopy(copy.broken.whereStep, { n: Number(step[1]) + 1 });
+  const condition = /^conditions\[(\d+)\]$/.exec(field);
+  if (condition)
+    return fillCopy(copy.broken.whereCondition, {
+      n: Number(condition[1]) + 1,
+    });
+  return field;
+}
+
+/** What a refused write says: a refused enable lists every archived or deleted target it names. */
+function Feedback({
+  result,
+  copy,
+}: {
+  result: WorkspaceAutomationWriteResult;
+  copy: WorkspaceRulesCopy;
+}) {
   if (result.ok) return null;
-  // A refused enable names its targets in the rule editor; the list here only says it failed.
-  return copy.feedback[
-    result.reason === "broken-reference" ? "failed" : result.reason
-  ];
+  if (result.reason === "broken-reference") {
+    const kinds: Readonly<Record<string, string>> = copy.broken.kinds;
+    return (
+      <Callout
+        icon={TriangleAlert}
+        tone="warning"
+        role="alert"
+        className="mb-3 items-start"
+      >
+        <span className="flex flex-col gap-1">
+          <b className="font-semibold">{copy.broken.title}</b>
+          <ul className="m-0 list-disc pl-5" data-testid="broken-references">
+            {(result.brokenReferences ?? []).map((reference) => (
+              <li key={`${reference.field}:${reference.id}`}>
+                {fillCopy(copy.broken.item, {
+                  where: brokenWhere(reference.field, copy),
+                  kind: kinds[reference.kind] ?? reference.kind,
+                })}
+              </li>
+            ))}
+          </ul>
+          <span>{copy.broken.fix}</span>
+        </span>
+      </Callout>
+    );
+  }
+  return (
+    <Callout icon={TriangleAlert} tone="warning" role="alert" className="mb-3">
+      {copy.feedback[result.reason]}
+    </Callout>
+  );
 }
 
 /** The "Tự động hoá" section when the backend's workspace rules are shown. */
@@ -150,7 +196,10 @@ export function WorkspaceRulesSection({
   const { copy: board } = useSettings();
   const copy = board.automations.rules;
   const [creating, setCreating] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] =
+    useState<WorkspaceAutomationWriteResult | null>(null);
+  const show = (result: WorkspaceAutomationWriteResult) =>
+    setFeedback(result.ok ? null : result);
 
   const running = panel.rules.filter((rule) => rule.enabled);
   const off = panel.rules.filter((rule) => !rule.enabled);
@@ -212,22 +261,13 @@ export function WorkspaceRulesSection({
         ) : null}
         {panel.status === "ready" ? (
           <>
-            {feedback ? (
-              <Callout
-                icon={TriangleAlert}
-                tone="warning"
-                role="alert"
-                className="mb-3"
-              >
-                {feedback}
-              </Callout>
-            ) : null}
+            {feedback ? <Feedback result={feedback} copy={copy} /> : null}
             {creating ? (
               <WorkspaceRuleEditor
                 panel={panel}
                 copy={copy}
                 onDone={(result) => {
-                  setFeedback(feedbackText(copy, result));
+                  show(result);
                   if (result.ok) setCreating(false);
                 }}
                 onCancel={() => setCreating(false)}
@@ -249,7 +289,7 @@ export function WorkspaceRulesSection({
                   rules={running}
                   panel={panel}
                   copy={copy}
-                  onResult={(result) => setFeedback(feedbackText(copy, result))}
+                  onResult={show}
                 />
               </>
             ) : null}
@@ -264,14 +304,119 @@ export function WorkspaceRulesSection({
                   rules={off}
                   panel={panel}
                   copy={copy}
-                  onResult={(result) => setFeedback(feedbackText(copy, result))}
+                  onResult={show}
                 />
               </>
             ) : null}
+            <DeletedRules panel={panel} copy={copy} onResult={show} />
           </>
         ) : null}
       </div>
     </section>
+  );
+}
+
+/** UC-AUT-A07: the rules deleted in the last 90 days, read when the list is opened, restored one at a time. */
+function DeletedRules({
+  panel,
+  copy,
+  onResult,
+}: {
+  panel: WorkspaceRulesPanelProps;
+  copy: WorkspaceRulesCopy;
+  onResult: (result: WorkspaceAutomationWriteResult) => void;
+}) {
+  const t = copy.deleted;
+  const [open, setOpen] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const listId = useId();
+  const { deleted } = panel;
+  return (
+    <div className="mt-5">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => {
+          panel.onOpenDeleted(!open);
+          setOpen(!open);
+        }}
+        className={BUTTON_CLASS.ghostBrand}
+      >
+        <Trash2 aria-hidden="true" />
+        {open ? t.hide : t.show}
+      </button>
+      <div id={listId} hidden={!open} className="mt-2">
+        {open ? (
+          <>
+            <p className="m-0 mb-2 text-crumb text-meta-foreground">
+              {t.intro}
+            </p>
+            {deleted.status === "loading" ? (
+              <p role="status" className="m-0 text-crumb text-meta-foreground">
+                {t.loading}
+              </p>
+            ) : null}
+            {deleted.status === "error" ? (
+              <div role="alert" className="flex flex-col items-start gap-2">
+                <p className="m-0 text-crumb text-danger-text">{t.error}</p>
+                <button
+                  type="button"
+                  onClick={() => panel.onOpenDeleted(true)}
+                  className={BUTTON_CLASS.outline}
+                >
+                  {copy.retry}
+                </button>
+              </div>
+            ) : null}
+            {deleted.status === "ready" && deleted.data.length === 0 ? (
+              <p className="m-0 text-crumb text-meta-foreground">{t.empty}</p>
+            ) : null}
+            {deleted.status === "ready" && deleted.data.length > 0 ? (
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {deleted.data.map((rule) => (
+                  <li
+                    key={rule.id}
+                    className="flex items-center gap-3 rounded-[10px] border border-line bg-popover px-3.5 py-2.5"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-item-ui font-semibold break-words text-muted-foreground">
+                        {rule.name}
+                      </span>
+                      {rule.changedAt ? (
+                        <time
+                          dateTime={rule.changedAt}
+                          className="block text-crumb text-meta-foreground"
+                        >
+                          {fillCopy(t.deletedOn, {
+                            date: new Date(rule.changedAt).toLocaleDateString(),
+                          })}
+                        </time>
+                      ) : null}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busyId !== null}
+                      aria-label={fillCopy(t.restoreName, { name: rule.name })}
+                      onClick={() => {
+                        setBusyId(rule.id);
+                        void panel
+                          .onRestore(rule.id)
+                          .then(onResult)
+                          .finally(() => setBusyId(null));
+                      }}
+                      className={BUTTON_CLASS.outline}
+                    >
+                      {t.restore}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -316,11 +461,15 @@ function RuleCard({
   const open = panel.openRuleId === rule.id;
   const sentenceId = useId();
   const [editing, setEditing] = useState(false);
+  const [editorKey, setEditorKey] = useState(0);
   const [confirming, setConfirming] = useState(false);
+  const [confirmingOff, setConfirmingOff] = useState(false);
   if (editing)
     return (
       <li>
         <WorkspaceRuleEditor
+          key={editorKey}
+          onReload={() => setEditorKey((key) => key + 1)}
           panel={panel}
           copy={copy}
           rule={rule}
@@ -363,7 +512,9 @@ function RuleCard({
           {rule.disabledReason ? (
             <p className="mt-1.5 mb-0">
               <Tag_ tone="warning">
-                {fillCopy(copy.disabledBy, { reason: rule.disabledReason })}
+                {fillCopy(copy.disabledBy, {
+                  reason: disabledReasonText(copy, rule.disabledReason),
+                })}
               </Tag_>
             </p>
           ) : null}
@@ -374,6 +525,11 @@ function RuleCard({
           label={fillCopy(copy.toggle, { name: rule.name })}
           describedBy={sentenceId}
           onChange={(next) => {
+            // Turning a rule off asks first: it is the kill switch and it stops the rule now.
+            if (!next) {
+              setConfirmingOff(true);
+              return;
+            }
             setBusy(true);
             void panel
               .onSetEnabled(rule.id, next)
@@ -412,6 +568,46 @@ function RuleCard({
           {copy.delete}
         </button>
       </div>
+      {confirmingOff && rule.enabled ? (
+        <div
+          role="alertdialog"
+          aria-label={copy.confirmOff.title}
+          className="mt-2 flex flex-col gap-2 rounded-lg border border-line bg-popover px-3 py-2.5"
+        >
+          <p className="m-0 text-item-small font-semibold">
+            {copy.confirmOff.title}
+          </p>
+          <p className="m-0 text-crumb text-meta-foreground">
+            {copy.confirmOff.body}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true);
+                void panel
+                  .onSetEnabled(rule.id, false)
+                  .then((result) => {
+                    onResult(result);
+                    setConfirmingOff(false);
+                  })
+                  .finally(() => setBusy(false));
+              }}
+              className={BUTTON_CLASS.danger}
+            >
+              {copy.confirmOff.confirm}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingOff(false)}
+              className={BUTTON_CLASS.outline}
+            >
+              {copy.confirmOff.cancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
       {confirming ? (
         <div
           role="alertdialog"
@@ -481,6 +677,20 @@ function stepType(copy: WorkspaceRulesCopy, type: string): string {
   return types[type] ?? type;
 }
 
+/**
+ * What a failed (or retried) run shows: the sentence of its stable class, never the stored text of an unknown
+ * class beyond what the backend already made safe. A run that succeeded or is still waiting shows nothing.
+ */
+function runFailureText(
+  t: WorkspaceRulesCopy["history"],
+  run: WorkspaceAutomationRunDto,
+): string | null {
+  if (run.status !== "failed" && run.status !== "queued") return null;
+  const byClass: Readonly<Record<string, string>> = t.failureClass;
+  const text = run.failureClass ? byClass[run.failureClass] : undefined;
+  return text ?? (run.status === "failed" ? run.error : null);
+}
+
 function RuleRuns({
   panel,
   copy,
@@ -504,116 +714,138 @@ function RuleRuns({
     );
   if (runs.status === "error")
     return (
-      <p role="alert" className="mt-2 mb-0 text-crumb text-danger-text">
-        {t.error}
-      </p>
+      <div role="alert" className="mt-2 flex flex-col items-start gap-2">
+        <p className="m-0 text-crumb text-danger-text">{t.error}</p>
+        <button
+          type="button"
+          onClick={panel.onReloadRuns}
+          className={BUTTON_CLASS.outline}
+        >
+          {copy.retry}
+        </button>
+      </div>
     );
   if (runs.data.length === 0)
     return (
       <p className="mt-2 mb-0 text-crumb text-meta-foreground">{t.empty}</p>
     );
   return (
-    <ul
-      aria-label={t.show}
-      className="mt-2 mb-0 flex list-none flex-col gap-1.5 border-t border-line p-0 pt-2"
-    >
-      {runs.data.map((run) => (
-        <li
-          key={run.id}
-          className="flex flex-wrap items-center gap-2 text-crumb text-muted-foreground"
-        >
-          <Tag_ tone={RUN_TONE[run.status]}>{t.status[run.status]}</Tag_>
-          <time dateTime={run.createdAt}>
-            {new Date(run.createdAt).toLocaleString()}
-          </time>
-          {run.ruleVersion ? (
-            <span>{fillCopy(t.version, { version: run.ruleVersion })}</span>
-          ) : null}
-          {run.attempts > 1 ? (
-            <span>{fillCopy(t.attempts, { count: run.attempts })}</span>
-          ) : null}
-          {run.error ? (
-            <span className="text-danger-text">{run.error}</span>
-          ) : null}
-          {run.steps.length > 0 ? (
-            <ol className="m-0 flex basis-full list-none flex-col gap-1 p-0 pl-2">
-              {run.steps.map((step) => (
-                <li key={step.index} className="flex flex-wrap gap-2">
-                  <Tag_ tone={step.status === "failed" ? "warning" : "brand"}>
-                    {t.stepStatus[step.status]}
-                  </Tag_>
-                  <span>
-                    {fillCopy(t.step, {
-                      index: step.index + 1,
-                      type: stepType(copy, step.type),
-                    })}
-                  </span>
-                  {step.error ? (
-                    <span className="text-danger-text">{step.error}</span>
-                  ) : null}
-                </li>
-              ))}
-            </ol>
-          ) : null}
-          {run.status === "queued" ? (
-            <div className="basis-full">
-              <button
-                type="button"
-                aria-expanded={confirmingId === run.id}
-                aria-label={fillCopy(t.cancelName, {
-                  time: new Date(run.createdAt).toLocaleString(),
-                })}
-                onClick={() =>
-                  setConfirmingId((id) => (id === run.id ? null : run.id))
-                }
-                className={BUTTON_CLASS.ghost}
-              >
-                {t.cancel}
-              </button>
-              {confirmingId === run.id ? (
-                <div
-                  role="alertdialog"
-                  aria-label={t.confirmCancel.title}
-                  className="mt-2 flex flex-col gap-2 rounded-lg border border-line bg-popover px-3 py-2.5"
+    <div className="mt-2 border-t border-line pt-2">
+      <p className="m-0 mb-1.5 text-crumb text-meta-foreground">{t.note}</p>
+      <ul
+        aria-label={t.show}
+        className="m-0 flex list-none flex-col gap-1.5 p-0"
+      >
+        {runs.data.map((run) => (
+          <li
+            key={run.id}
+            className="flex flex-wrap items-center gap-2 text-crumb text-muted-foreground"
+          >
+            <Tag_ tone={RUN_TONE[run.status]}>{t.status[run.status]}</Tag_>
+            <time dateTime={run.createdAt}>
+              {new Date(run.createdAt).toLocaleString()}
+            </time>
+            {run.ruleVersion ? (
+              <span>{fillCopy(t.version, { version: run.ruleVersion })}</span>
+            ) : null}
+            {run.status === "queued" && run.attempts > 0 ? (
+              <span role="status">
+                {fillCopy(t.retrying, { count: run.attempts + 1 })}
+              </span>
+            ) : run.attempts > 1 ? (
+              <span>{fillCopy(t.attempts, { count: run.attempts })}</span>
+            ) : null}
+            {runFailureText(t, run) ? (
+              <span className="text-danger-text">{runFailureText(t, run)}</span>
+            ) : null}
+            {run.steps.length > 0 ? (
+              <ol className="m-0 flex basis-full list-none flex-col gap-1 p-0 pl-2">
+                {run.steps.map((step) => (
+                  <li key={step.index} className="flex flex-wrap gap-2">
+                    <Tag_
+                      tone={
+                        step.status === "failed"
+                          ? "warning"
+                          : step.status === "not-run"
+                            ? "neutral"
+                            : "brand"
+                      }
+                    >
+                      {t.stepStatus[step.status]}
+                    </Tag_>
+                    <span>
+                      {fillCopy(t.step, {
+                        index: step.index + 1,
+                        type: stepType(copy, step.type),
+                      })}
+                    </span>
+                    {step.error ? (
+                      <span className="text-danger-text">{step.error}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            {run.status === "queued" ? (
+              <div className="basis-full">
+                <button
+                  type="button"
+                  aria-expanded={confirmingId === run.id}
+                  aria-label={fillCopy(t.cancelName, {
+                    time: new Date(run.createdAt).toLocaleString(),
+                  })}
+                  onClick={() =>
+                    setConfirmingId((id) => (id === run.id ? null : run.id))
+                  }
+                  className={BUTTON_CLASS.ghost}
                 >
-                  <p className="m-0 text-item-small font-semibold">
-                    {t.confirmCancel.title}
-                  </p>
-                  <p className="m-0 text-crumb text-meta-foreground">
-                    {t.confirmCancel.body}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={busyRunId === run.id}
-                      onClick={() => {
-                        setBusyRunId(run.id);
-                        void panel
-                          .onCancelRun(ruleId, run.id)
-                          .then((result) => {
-                            onResult(result);
-                            setConfirmingId(null);
-                          })
-                          .finally(() => setBusyRunId(null));
-                      }}
-                      className={BUTTON_CLASS.danger}
-                    >
-                      {t.confirmCancel.confirm}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingId(null)}
-                      className={BUTTON_CLASS.outline}
-                    >
-                      {t.confirmCancel.cancel}
-                    </button>
+                  {t.cancel}
+                </button>
+                {confirmingId === run.id ? (
+                  <div
+                    role="alertdialog"
+                    aria-label={t.confirmCancel.title}
+                    className="mt-2 flex flex-col gap-2 rounded-lg border border-line bg-popover px-3 py-2.5"
+                  >
+                    <p className="m-0 text-item-small font-semibold">
+                      {t.confirmCancel.title}
+                    </p>
+                    <p className="m-0 text-crumb text-meta-foreground">
+                      {t.confirmCancel.body}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busyRunId === run.id}
+                        onClick={() => {
+                          setBusyRunId(run.id);
+                          void panel
+                            .onCancelRun(ruleId, run.id)
+                            .then((result) => {
+                              onResult(result);
+                              setConfirmingId(null);
+                            })
+                            .finally(() => setBusyRunId(null));
+                        }}
+                        className={BUTTON_CLASS.danger}
+                      >
+                        {t.confirmCancel.confirm}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingId(null)}
+                        className={BUTTON_CLASS.outline}
+                      >
+                        {t.confirmCancel.cancel}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </li>
-      ))}
-    </ul>
+                ) : null}
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

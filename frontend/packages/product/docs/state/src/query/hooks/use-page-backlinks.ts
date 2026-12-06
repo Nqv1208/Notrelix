@@ -17,3 +17,19 @@ export function createUsePageBacklinks(
     });
   };
 }
+
+/** The board items linked to the page from Work Management, its "Related work". */
+export function createUsePageLinkedItems(
+  api: DocsApiClient,
+  endpoints: PageApiEndpoints,
+) {
+  const extras = createPageExtrasApi(api, endpoints);
+  return function usePageLinkedItems(workspaceId: string, pageId: string) {
+    return useQuery({
+      queryKey: docsQueryKeys.linkedItems(workspaceId, pageId),
+      queryFn: () => extras.getLinkedItems(pageId),
+      enabled: !!workspaceId && !!pageId,
+      staleTime: 30_000,
+    });
+  };
+}
