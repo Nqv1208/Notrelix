@@ -44,7 +44,7 @@ public sealed class DashboardOpenIntegrationTests : IAsyncLifetime
 
         var now = DateTimeOffset.UtcNow;
         var dashboard = Dashboard.Create(_a.AccountId, _a.WorkspaceId, "Open me", _a.User.Id, now);
-        dashboard.AddWidget("Status note", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"hello\"}"),
+        dashboard.AddWidget("Status note", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"),
             WidgetPosition.Create(0, 0, 4, 2), _a.User.Id, now);
         _dashboardId = dashboard.Id;
 

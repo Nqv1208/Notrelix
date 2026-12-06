@@ -10,9 +10,12 @@ public static class AnalyticsRuleCodes
     public const string Analytics_Dashboard_WidgetLimitExceeded = "Analytics_Dashboard_WidgetLimitExceeded";
     public const string Analytics_Dashboard_ArchivedReadOnly = "Analytics_Dashboard_ArchivedReadOnly";
 
+    public const string Analytics_Dashboard_PublicVisibilityUnavailable = "Analytics_Dashboard_PublicVisibilityUnavailable";
+
     // ── Widget position/dimensions ─────────────────────────────────────────
     public const string Analytics_Widget_CoordinatesMustBeNonNegative = "Analytics_Widget_CoordinatesMustBeNonNegative";
     public const string Analytics_Widget_DimensionsMustBePositive = "Analytics_Widget_DimensionsMustBePositive";
+    public const string Analytics_Widget_ExceedsGridWidth = "Analytics_Widget_ExceedsGridWidth";
 
     // ── Snapshot ──────────────────────────────────────────────────────────
     public const string Analytics_Snapshot_DataMustBeJsonObject = "Analytics_Snapshot_DataMustBeJsonObject";

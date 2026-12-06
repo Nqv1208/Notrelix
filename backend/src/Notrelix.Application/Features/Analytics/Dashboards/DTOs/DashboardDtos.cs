@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Notrelix.Application.Features.Analytics.Reports;
 
 namespace Notrelix.Application.Features.Analytics.Dashboards.DTOs;
 
@@ -9,23 +10,28 @@ public sealed record DashboardSummaryDto(
     string Visibility,
     string Status,
     Guid? OwnerUserId,
+    string? OwnerName,
+    bool IsOwner,
+    int WidgetCount,
     long Version,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt);
 
-/// <summary>A dashboard with its widgets, as the owner opens it.</summary>
+/// <summary>A dashboard with its widgets, as its owner or a workspace viewer opens it.</summary>
 public sealed record DashboardDetailDto(
     Guid Id,
     string Name,
     string Visibility,
     string Status,
     Guid? OwnerUserId,
+    string? OwnerName,
+    bool IsOwner,
     long Version,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     List<DashboardWidgetDto> Widgets);
 
-/// <summary>A widget placed on a dashboard: its type, typed configuration and grid position.</summary>
+/// <summary>A widget placed on a dashboard: its type, configuration as the viewer may see it, grid position and the viewer's figures.</summary>
 public sealed record DashboardWidgetDto(
     Guid Id,
     string Title,
@@ -34,4 +40,28 @@ public sealed record DashboardWidgetDto(
     int X,
     int Y,
     int W,
-    int H);
+    int H,
+    WidgetFiguresDto Figures);
+
+public sealed record WidgetWeekDto(DateTimeOffset WeekStart, int Completed, int Created);
+
+public sealed record WidgetOverdueItemDto(Guid ItemId, Guid BoardId, string BoardTitle, string? ItemKey, string Name, DateTimeOffset DueAt);
+
+/// <summary>
+/// One widget's figures, counted for the viewer over the boards the viewer may read. <c>State</c> is <c>Ready</c> or
+/// <c>NoReadableBoards</c> (the widget names boards and the viewer may read none: no figure is shown, never a zero).
+/// <c>SomeBoardsHidden</c> is true when the widget names a board or space the viewer cannot read; it never carries a count
+/// of what is hidden. Only the lists of the widget's kind are filled.
+/// </summary>
+public sealed record WidgetFiguresDto(
+    string State,
+    bool SomeBoardsHidden,
+    int BoardCount,
+    DateTimeOffset GeneratedAt,
+    int? Total,
+    int? Done,
+    IReadOnlyList<ReportStatusDto>? ByStatus,
+    IReadOnlyList<WidgetWeekDto>? Weeks,
+    IReadOnlyList<ReportAssigneeDto>? ByAssignee,
+    int? OverdueTotal,
+    IReadOnlyList<WidgetOverdueItemDto>? Overdue);

@@ -74,6 +74,8 @@ public static class WorkspaceRoleBaseline
         [PermissionAction.ManageAutomation] = new(A, A, D, D),
         // Reading the audit trail is a tenant-admin right; billing is Owner only unless a role adds it (owner decision 2026-10-31).
         [PermissionAction.ReadAudit] = new(A, A, D, D),
+        // Making a dashboard visible to the whole workspace is an admin right (owner decision 2026-10-30); a Member keeps private dashboards.
+        [PermissionAction.ManageDashboards] = new(A, A, D, D),
         [PermissionAction.ViewBilling] = new(A, D, D, D),
 
         // Creating at the workspace root is a usage right; Guests are excluded. In a Space the

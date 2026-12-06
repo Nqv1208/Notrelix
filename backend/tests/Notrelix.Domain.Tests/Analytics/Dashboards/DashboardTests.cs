@@ -43,10 +43,45 @@ public class DashboardTests
         var actor = Guid.NewGuid();
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, now);
 
-        dashboard.ChangeVisibility(DashboardVisibility.Public, actor, now);
+        dashboard.ChangeVisibility(DashboardVisibility.Workspace, actor, now);
 
-        dashboard.Visibility.Should().Be(DashboardVisibility.Public);
+        dashboard.Visibility.Should().Be(DashboardVisibility.Workspace);
         dashboard.DomainEvents.Should().Contain(e => e is DashboardVisibilityChangedDomainEvent);
+    }
+
+    [Fact]
+    public void ChangeVisibility_ToPublic_IsRefusedAndChangesNothing()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var actor = Guid.NewGuid();
+        var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, now);
+
+        var act = () => dashboard.ChangeVisibility(DashboardVisibility.Public, actor, now);
+
+        act.Should().Throw<BusinessRuleException>().Which.RuleCode.Should().Be("Analytics_Dashboard_PublicVisibilityUnavailable");
+        dashboard.Visibility.Should().Be(DashboardVisibility.Private);
+    }
+
+    [Fact]
+    public void Create_RecordsTheCreatorAsOwner()
+    {
+        var actor = Guid.NewGuid();
+
+        var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, DateTimeOffset.UtcNow);
+
+        dashboard.OwnerUserId.Should().Be(actor);
+    }
+
+    [Fact]
+    public void AddWidget_BeyondTheTwelveColumnGrid_IsRefused()
+    {
+        var actor = Guid.NewGuid();
+        var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, DateTimeOffset.UtcNow);
+
+        var act = () => dashboard.AddWidget("Wide", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(8, 0, 5, 1), actor, DateTimeOffset.UtcNow);
+
+        act.Should().Throw<BusinessRuleException>().Which.RuleCode.Should().Be("Analytics_Widget_ExceedsGridWidth");
+        dashboard.Widgets.Should().BeEmpty();
     }
 
     [Fact]
@@ -56,10 +91,10 @@ public class DashboardTests
         var actor = Guid.NewGuid();
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, now);
 
-        var act1 = () => dashboard.AddWidget("Test", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(-1, 0, 1, 1), actor, now);
+        var act1 = () => dashboard.AddWidget("Test", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(-1, 0, 1, 1), actor, now);
         act1.Should().Throw<DomainException>().WithMessage("Widget coordinates (X, Y) must be non-negative.");
 
-        var act2 = () => dashboard.AddWidget("Test", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(0, 0, 0, 1), actor, now);
+        var act2 = () => dashboard.AddWidget("Test", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(0, 0, 0, 1), actor, now);
         act2.Should().Throw<DomainException>().WithMessage("Widget dimensions (W, H) must be positive.");
     }
 
@@ -71,11 +106,11 @@ public class DashboardTests
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, now);
         var position = WidgetPosition.Create(0, 0, 2, 2);
 
-        dashboard.AddWidget("Stats Widget", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), position, actor, now);
+        dashboard.AddWidget("Stats Widget", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), position, actor, now);
 
         dashboard.Widgets.Should().ContainSingle();
         dashboard.Widgets.First().Title.Should().Be("Stats Widget");
-        dashboard.Widgets.First().Type.Should().Be(DashboardWidgetType.TextWidget);
+        dashboard.Widgets.First().Type.Should().Be(WidgetType.ItemsByStatus);
         dashboard.Widgets.First().Position.Should().Be(position);
         dashboard.DomainEvents.Should().Contain(e => e is DashboardWidgetAddedDomainEvent);
     }
@@ -89,7 +124,7 @@ public class DashboardTests
         var position1 = WidgetPosition.Create(0, 0, 2, 2);
         var position2 = WidgetPosition.Create(2, 2, 4, 4);
 
-        dashboard.AddWidget("Stats Widget", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), position1, actor, now);
+        dashboard.AddWidget("Stats Widget", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), position1, actor, now);
         var widgetId = dashboard.Widgets.First().Id;
 
         dashboard.MoveWidget(widgetId, position2, actor, now);
@@ -119,7 +154,7 @@ public class DashboardTests
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, now);
         var position = WidgetPosition.Create(0, 0, 2, 2);
 
-        dashboard.AddWidget("Stats Widget", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), position, actor, now);
+        dashboard.AddWidget("Stats Widget", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), position, actor, now);
         var widgetId = dashboard.Widgets.First().Id;
 
         dashboard.RemoveWidget(widgetId, actor, now);
@@ -151,7 +186,7 @@ public class DashboardTests
         var actor = Guid.NewGuid();
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, now);
         var position = WidgetPosition.Create(0, 0, 2, 2);
-        dashboard.AddWidget("Widget", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), position, actor, now);
+        dashboard.AddWidget("Widget", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), position, actor, now);
         var widgetId = dashboard.Widgets.First().Id;
         var version = dashboard.Version;
 
@@ -172,7 +207,7 @@ public class DashboardTests
         var actor = Guid.NewGuid();
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, now);
         var initial = WidgetPosition.Create(1, 1, 2, 2);
-        dashboard.AddWidget("Widget", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), initial, actor, now);
+        dashboard.AddWidget("Widget", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), initial, actor, now);
         var widgetId = dashboard.Widgets.First().Id;
 
         var act = () => dashboard.MoveWidget(widgetId, WidgetPosition.Create(x, y, w, h), actor, now);
@@ -216,7 +251,7 @@ public class DashboardTests
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, now);
         dashboard.Archive(actor, now);
 
-        var act = () => dashboard.AddWidget("Widget", DashboardWidgetType.TextWidget, JsonValue.Create("{}"), WidgetPosition.Create(0, 0, 2, 2), actor, now);
+        var act = () => dashboard.AddWidget("Widget", WidgetType.ItemsByStatus, JsonValue.Create("{}"), WidgetPosition.Create(0, 0, 2, 2), actor, now);
 
         act.Should().Throw<DomainException>().WithMessage("Archived dashboards cannot be modified.");
     }
@@ -282,10 +317,10 @@ public class DashboardTests
 
         for (int i = 0; i < 50; i++)
         {
-            dashboard.AddWidget($"Widget {i}", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(i % 10, i / 10, 2, 2), actor, now);
+            dashboard.AddWidget($"Widget {i}", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(i % 10, i / 10, 2, 2), actor, now);
         }
 
-        var act = () => dashboard.AddWidget("Overflow", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(0, 0, 2, 2), actor, now);
+        var act = () => dashboard.AddWidget("Overflow", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(0, 0, 2, 2), actor, now);
         act.Should().Throw<DomainException>();
 
         dashboard.Widgets.Should().HaveCount(50);
@@ -297,7 +332,7 @@ public class DashboardTests
         var now = DateTimeOffset.UtcNow;
         var actor = Guid.NewGuid();
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, now);
-        dashboard.AddWidget("Widget", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(0, 0, 2, 2), actor, now);
+        dashboard.AddWidget("Widget", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(0, 0, 2, 2), actor, now);
         var widgetId = dashboard.Widgets.First().Id;
 
         var act = () => dashboard.RemoveWidget(widgetId, actor, default);
@@ -313,7 +348,7 @@ public class DashboardTests
         var actor = Guid.NewGuid();
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", actor, now);
         var initial = WidgetPosition.Create(0, 0, 2, 2);
-        dashboard.AddWidget("Widget", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"test\"}"), initial, actor, now);
+        dashboard.AddWidget("Widget", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), initial, actor, now);
         var widgetId = dashboard.Widgets.First().Id;
 
         var next = WidgetPosition.Create(2, 2, 4, 4);

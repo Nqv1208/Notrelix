@@ -326,7 +326,7 @@ export interface paths {
         };
         /**
          * List the Active dashboards the caller may open in the Workspace, newest first
-         * @description Returns the caller's own Active dashboards as a cursor page: default 50, max 200 (limit). Pass nextCursor back as cursor for the next page. Archived and other members' private dashboards are not listed.
+         * @description Returns the caller's own Active dashboards as a cursor page: default 50, max 200 (limit). Pass nextCursor back as cursor for the next page. Includes dashboards other members made Workspace-visible. With archived=true it lists only the caller's own archived dashboards (so one can be restored); other members' private and archived dashboards are never listed.
          */
         get: operations["Analytics.Dashboards.ListDashboards"];
         put?: never;
@@ -352,6 +352,26 @@ export interface paths {
         post?: never;
         /** Permanently delete a dashboard the caller owns (its widgets go with it; sources are untouched) */
         delete: operations["Analytics.Dashboards.DeleteDashboard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Share a dashboard the caller owns with the Workspace, or make it private again
+         * @description Workspace needs the ManageDashboards action (Owner and Admin by default; 403 otherwise). Private needs only ownership. Public is 400. Viewers always see figures from the boards they may read.
+         */
+        put: operations["Analytics.Dashboards.ChangeDashboardVisibility"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -385,6 +405,26 @@ export interface paths {
         put?: never;
         /** Restore an archived dashboard the caller owns to Active */
         post: operations["Analytics.Dashboards.RestoreDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/widgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a widget to a dashboard the caller owns
+         * @description The config must follow the contract of every kind: scope (boardIds and spaceIds the owner can read) and weeks (4, 8, 12 or 26). An unknown key or value is 422 Analytics_Dashboard_InvalidWidgetConfig; a board or space the owner cannot read is 404.
+         */
+        post: operations["Analytics.Dashboards.AddDashboardWidget"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8967,6 +9007,26 @@ export interface components {
         "Notrelix.API.Contracts.Accounts.Requests.SetSsoRequiredRequest": {
             required?: boolean;
         };
+        "Notrelix.API.Contracts.Analytics.Dashboards.Requests.AddDashboardWidgetRequest": {
+            title?: string | null;
+            type?: components["schemas"]["Notrelix.Domain.Analytics.Widgets.WidgetType"];
+            config?: unknown;
+            /** Format: int32 */
+            x?: number;
+            /** Format: int32 */
+            y?: number;
+            /** Format: int32 */
+            w?: number;
+            /** Format: int32 */
+            h?: number;
+            /** Format: int64 */
+            expectedVersion?: number;
+        };
+        "Notrelix.API.Contracts.Analytics.Dashboards.Requests.ChangeDashboardVisibilityRequest": {
+            visibility?: components["schemas"]["Notrelix.Domain.Analytics.Dashboards.DashboardVisibility"];
+            /** Format: int64 */
+            expectedVersion?: number;
+        };
         "Notrelix.API.Contracts.Analytics.Dashboards.Requests.CreateDashboardRequest": {
             name?: string | null;
         };
@@ -10641,6 +10701,8 @@ export interface components {
             status?: string | null;
             /** Format: uuid */
             ownerUserId?: string | null;
+            ownerName?: string | null;
+            isOwner?: boolean;
             /** Format: int64 */
             version?: number;
             /** Format: date-time */
@@ -10657,6 +10719,10 @@ export interface components {
             status?: string | null;
             /** Format: uuid */
             ownerUserId?: string | null;
+            ownerName?: string | null;
+            isOwner?: boolean;
+            /** Format: int32 */
+            widgetCount?: number;
             /** Format: int64 */
             version?: number;
             /** Format: date-time */
@@ -10678,6 +10744,44 @@ export interface components {
             w?: number;
             /** Format: int32 */
             h?: number;
+            figures?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetFiguresDto"];
+        };
+        "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetFiguresDto": {
+            state?: string | null;
+            someBoardsHidden?: boolean;
+            /** Format: int32 */
+            boardCount?: number;
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: int32 */
+            total?: number | null;
+            /** Format: int32 */
+            done?: number | null;
+            byStatus?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.ReportStatusDto"][] | null;
+            weeks?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetWeekDto"][] | null;
+            byAssignee?: components["schemas"]["Notrelix.Application.Features.Analytics.Reports.ReportAssigneeDto"][] | null;
+            /** Format: int32 */
+            overdueTotal?: number | null;
+            overdue?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetOverdueItemDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetOverdueItemDto": {
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: uuid */
+            boardId?: string;
+            boardTitle?: string | null;
+            itemKey?: string | null;
+            name?: string | null;
+            /** Format: date-time */
+            dueAt?: string;
+        };
+        "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetWeekDto": {
+            /** Format: date-time */
+            weekStart?: string;
+            /** Format: int32 */
+            completed?: number;
+            /** Format: int32 */
+            created?: number;
         };
         "Notrelix.Application.Features.Analytics.Placements.Queries.GetWorkspacePlacements.WorkItemPlacementDto": {
             /** Format: uuid */
@@ -13922,6 +14026,16 @@ export interface components {
             invitationCount?: number;
             isArchived?: boolean;
         };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "Notrelix.Domain.Analytics.Dashboards.DashboardVisibility": 0 | 1 | 2;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "Notrelix.Domain.Analytics.Widgets.WidgetType": 0 | 1 | 2 | 3;
         /** @enum {string} */
         "Notrelix.Domain.Automation.Executions.AutomationExecutionStatus": "Queued" | "Running" | "Succeeded" | "Failed" | "Cancelled" | "Skipped";
         /** @enum {string} */
@@ -14327,6 +14441,7 @@ export interface operations {
         parameters: {
             query?: {
                 weeks?: number;
+                assigneeId?: string;
             };
             header?: never;
             path: {
@@ -14352,6 +14467,7 @@ export interface operations {
             query?: {
                 spaceId?: string;
                 weeks?: number;
+                assigneeId?: string;
             };
             header?: never;
             path: {
@@ -14402,6 +14518,7 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: number;
+                archived?: boolean;
             };
             header?: never;
             path: {
@@ -14605,6 +14722,31 @@ export interface operations {
             };
         };
     };
+    "Analytics.Dashboards.ChangeDashboardVisibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Analytics.Dashboards.Requests.ChangeDashboardVisibilityRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     "Analytics.Dashboards.ArchiveDashboard": {
         parameters: {
             query?: never;
@@ -14652,6 +14794,56 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "Analytics.Dashboards.AddDashboardWidget": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Analytics.Dashboards.Requests.AddDashboardWidgetRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };

@@ -103,7 +103,50 @@ public sealed class WorkReportFactsIntegrationTests : IAsyncLifetime
         var tenant = new FakeCurrentTenantContext();
         tenant.SetWorkspace(_accountId, _workspace.Id, _userId);
         await using var context = _db.CreateOwnerContext(tenant);
-        return await new WorkReportFactsService(context).ReportAsync(_workspace.Id, boards, Now, 8, CancellationToken.None);
+        return await new WorkReportFactsService(context).ReportAsync(_workspace.Id, boards, Now, 8, null, CancellationToken.None);
+    }
+
+    private async Task<WorkReportWidgetFact> WidgetAsync(params Guid[] boards)
+    {
+        var tenant = new FakeCurrentTenantContext();
+        tenant.SetWorkspace(_accountId, _workspace.Id, _userId);
+        await using var context = _db.CreateOwnerContext(tenant);
+        return await new WorkReportFactsService(context).WidgetFactsAsync(_workspace.Id, boards, Now, 8, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task A_person_filter_counts_only_that_persons_items_among_the_boards_passed()
+    {
+        var tenant = new FakeCurrentTenantContext();
+        tenant.SetWorkspace(_accountId, _workspace.Id, _userId);
+        await using var context = _db.CreateOwnerContext(tenant);
+        var service = new WorkReportFactsService(context);
+
+        var mine = await service.ReportAsync(_workspace.Id, [_board.Id], Now, 8, _assignee, CancellationToken.None);
+        mine.Total.Should().Be(2, "the two items the person holds; the unassigned one and the other board stay out");
+        mine.Open.Should().Be(1);
+        mine.Overdue.Should().Be(1);
+        mine.ByAssignee.Should().ContainSingle().Which.Should().Be(new WorkReportAssigneeFact(_assignee, 2, 1, 1));
+
+        var nobody = await service.ReportAsync(_workspace.Id, [_board.Id], Now, 8, Guid.NewGuid(), CancellationToken.None);
+        nobody.Total.Should().Be(0);
+
+        var notPassed = await service.ReportAsync(_workspace.Id, [_other.Id], Now, 8, _assignee, CancellationToken.None);
+        notPassed.Total.Should().Be(0, "the person has no item on the board passed, and the board with their items was not passed");
+    }
+
+    [Fact]
+    public async Task Widget_facts_count_items_created_per_week_and_list_the_longest_overdue_first()
+    {
+        var facts = await WidgetAsync(_board.Id);
+
+        facts.CreatedPerWeek.Should().HaveCount(8);
+        facts.CreatedPerWeek.Sum(w => w.Created).Should().Be(3, "the deleted and archived items do not count, nor do other boards' items");
+        facts.OverdueTotal.Should().Be(1);
+        facts.OverdueItems.Should().ContainSingle().Which.Should().Match<WorkReportOverdueItemFact>(i =>
+            i.Name == "open overdue" && i.BoardId == _board.Id && i.BoardTitle == "Report board");
+
+        (await WidgetAsync()).OverdueItems.Should().BeEmpty("no board passed, nothing counted");
     }
 
     [Fact]
