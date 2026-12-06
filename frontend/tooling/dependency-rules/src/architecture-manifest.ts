@@ -168,6 +168,15 @@ const ARCHITECTURE_MANIFEST_SOURCE = [
       "@notrelix/observability",
     ],
   },
+  {
+    // Node sidecar for live co-editing (Hocuspocus). Not a client runtime: it
+    // bundles the document schema (docs-web collab-schema entry) headlessly.
+    packageName: "@notrelix/collab-server",
+    relativePath: "packages/runtimes/collab-server",
+    layer: "runtime",
+    freezeScope: "core-production",
+    allowedInternalImports: ["@notrelix/docs-core", "@notrelix/docs-web"],
+  },
 
   // ── UI ──────────────────────────────────────────────────────────────
   {

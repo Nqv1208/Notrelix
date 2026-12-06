@@ -346,6 +346,27 @@ jobs:
       - uses: ./.github/actions/setup-frontend
       - run: pnpm test:web --shard=${{ matrix.shard }}/4
 
+  # The live co-editing sidecar: its own tests, the one-file bundle (it contains the real editor schema built without a DOM) and a start
+  # of that bundle, so a schema or import change that only breaks Node fails here and not in staging.
+  frontend-collab:
+    name: Collab sidecar tests, bundle and start
+    needs: [changes, fast-checks]
+    if: ${{ !cancelled() && needs.changes.outputs.frontend == 'true' && needs.fast-checks.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-frontend
+      - run: pnpm --filter @notrelix/collab-server typecheck
+      - if: ${{ !cancelled() }}
+        run: pnpm --filter @notrelix/collab-server test
+      - if: ${{ !cancelled() }}
+        run: pnpm --filter @notrelix/collab-server build
+      - run: pnpm --filter @notrelix/collab-server smoke
+
   dependencies:
     name: Dependency audit
     uses: ./.github/workflows/security-ci.yml
@@ -355,7 +376,7 @@ jobs:
 
   ci-gate:
     name: CI gate
-    needs: [changes, fast-checks, fast-checks-backend, fast-checks-frontend, backend-build, backend-unit, backend-integration, frontend, frontend-web, dependencies]
+    needs: [changes, fast-checks, fast-checks-backend, fast-checks-frontend, backend-build, backend-unit, backend-integration, frontend, frontend-web, frontend-collab, dependencies]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -378,6 +399,7 @@ jobs:
           check fast-checks-frontend "${{ needs.fast-checks-frontend.result }}" "$fe"
           check frontend "${{ needs.frontend.result }}" "$fe"
           check frontend-web "${{ needs.frontend-web.result }}" "$fe"
+          check frontend-collab "${{ needs.frontend-collab.result }}" "$fe"
           [[ "${{ needs.dependencies.result }}" == success || "${{ needs.dependencies.result }}" == skipped ]] || { echo "::error::dependencies=${{ needs.dependencies.result }}"; exit 1; }
 
   # ---- Release candidate: release/** only, after the gate is green and only when the plan says release ----

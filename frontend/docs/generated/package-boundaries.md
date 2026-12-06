@@ -29,7 +29,7 @@ review_on:
 > This file is generated evidence. It is not the semantic architecture owner.
 > Read `../architecture/dependency-boundaries.md` for package-boundary meaning and policy.
 
-Package count: 45
+Package count: 46
 
 | Relative path | Package | Layer | Freeze scope | Allowed internal imports | Verification-only internal imports |
 |:---|:---|:---|:---|:---|:---|
@@ -72,6 +72,7 @@ Package count: 45
 | `packages/product/work-management/state` | `@notrelix/work-management-state` | `product-state` | `core-production` | `@notrelix/work-management-core`, `@notrelix/contracts`, `@notrelix/query`, `@notrelix/realtime`, `@notrelix/platform` | _(none)_ |
 | `packages/product/work-management/testing` | `@notrelix/work-management-testing` | `product-testing` | `verification` | `@notrelix/work-management-core`, `@notrelix/work-management-state` | _(none)_ |
 | `packages/product/work-management/web` | `@notrelix/work-management-web` | `product-adapter` | `core-production` | `@notrelix/work-management-core`, `@notrelix/work-management-state`, `@notrelix/work-management-plugins`, `@notrelix/ui-web`, `@notrelix/platform`, `@notrelix/i18n` | `@notrelix/testing`, `@notrelix/work-management-testing` |
+| `packages/runtimes/collab-server` | `@notrelix/collab-server` | `runtime` | `core-production` | `@notrelix/docs-core`, `@notrelix/docs-web` | _(none)_ |
 | `packages/runtimes/mobile` | `@notrelix/runtime-mobile` | `runtime` | `core-production` | `@notrelix/contracts`, `@notrelix/kernel`, `@notrelix/platform`, `@notrelix/query`, `@notrelix/realtime`, `@notrelix/observability` | _(none)_ |
 | `packages/runtimes/web` | `@notrelix/runtime-web` | `runtime` | `core-production` | `@notrelix/platform`, `@notrelix/kernel`, `@notrelix/contracts`, `@notrelix/realtime`, `@notrelix/observability` | _(none)_ |
 | `packages/ui/icons` | `@notrelix/ui-icons` | `ui` | `core-production` | _(none)_ | _(none)_ |
