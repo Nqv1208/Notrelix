@@ -12,7 +12,10 @@ const state = vi.hoisted(() => ({
   invite: vi.fn(),
   onInvite: null as
     | null
-    | ((id: string, level: "view" | "comment" | "edit" | "manage") => Promise<boolean>),
+    | ((
+        id: string,
+        level: "view" | "comment" | "edit" | "manage",
+      ) => Promise<boolean>),
   toastError: vi.fn(),
 }));
 

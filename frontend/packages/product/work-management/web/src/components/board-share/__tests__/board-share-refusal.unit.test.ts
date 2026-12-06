@@ -26,8 +26,14 @@ describe("grantRefusalMessage (UC-GOV-D06)", () => {
   });
 
   it("leaves an unknown rule and a conflict to the producer's own message", () => {
-    expect(grantRefusalMessage({ kind: "rule", ruleCode: "Other" }, en)).toBeNull();
-    expect(grantRefusalMessage({ kind: "conflict", ruleCode: null }, en)).toBeNull();
-    expect(grantRefusalMessage({ kind: "unknown", ruleCode: null }, en)).toBeNull();
+    expect(
+      grantRefusalMessage({ kind: "rule", ruleCode: "Other" }, en),
+    ).toBeNull();
+    expect(
+      grantRefusalMessage({ kind: "conflict", ruleCode: null }, en),
+    ).toBeNull();
+    expect(
+      grantRefusalMessage({ kind: "unknown", ruleCode: null }, en),
+    ).toBeNull();
   });
 });

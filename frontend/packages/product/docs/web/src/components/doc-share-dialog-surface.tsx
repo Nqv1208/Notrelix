@@ -52,7 +52,11 @@ function Chevron() {
   );
 }
 
-const INVITE_LEVELS: readonly DocShareInviteLevel[] = ["view", "comment", "edit"];
+const INVITE_LEVELS: readonly DocShareInviteLevel[] = [
+  "view",
+  "comment",
+  "edit",
+];
 
 /** Which sentence a refused invite gets (UC-GOV-D06); `null` falls back to the general line. */
 export function shareRefusalKey(

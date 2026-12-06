@@ -14,7 +14,11 @@ import { shareRefusalKey } from "../doc-share-dialog-surface";
 import { DocShareDialogSurface } from "../doc-share-dialog-surface";
 
 const s = docsCopy.share;
-const BAO: DocPerson = { id: "u-bao", name: "Lê Bảo", initials: "LB" } as DocPerson;
+const BAO: DocPerson = {
+  id: "u-bao",
+  name: "Lê Bảo",
+  initials: "LB",
+} as DocPerson;
 
 function open(onShareInvite: (id: string, level: string) => Promise<void>) {
   renderPureUi(
@@ -73,7 +77,10 @@ describe("inviting to a page from the Share dialog (UC-GOV-D15, UC-GOV-D06)", ()
     [{ status: 422 }, s.refusal.invalid],
     [{ status: 0 }, s.refusal.network],
     [
-      { status: 400, details: { ruleCode: "PermissionSubjectMustBelongToWorkspace" } },
+      {
+        status: 400,
+        details: { ruleCode: "PermissionSubjectMustBelongToWorkspace" },
+      },
       s.refusal.notInWorkspace,
     ],
     [{ status: 500 }, s.inviteFailed],
