@@ -4957,6 +4957,20 @@
               "theme": "dark"
             }
           ]
+        },
+        {
+          "id": "workspace-integrations--account-change-dialog",
+          "state": "Default",
+          "visualTargets": [
+            {
+              "viewport": "desktop",
+              "theme": "light"
+            },
+            {
+              "viewport": "desktop",
+              "theme": "dark"
+            }
+          ]
         }
       ],
       "stateCoverage": {
@@ -5008,6 +5022,10 @@
         },
         {
           "id": "secret",
+          "testFile": "src/web/integrations/__tests__/integrations.interaction.component.test.tsx"
+        },
+        {
+          "id": "account-change",
           "testFile": "src/web/integrations/__tests__/integrations.interaction.component.test.tsx"
         }
       ]

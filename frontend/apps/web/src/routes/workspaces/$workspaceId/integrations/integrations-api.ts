@@ -71,9 +71,15 @@ export function createIntegrationsApi(api: IntegrationsApiClient) {
       );
     },
     /** The provider's authorization page the member's browser goes to. */
-    authorize(workspaceId: string, provider: string) {
+    authorize(
+      workspaceId: string,
+      provider: string,
+      acceptAccountChange = false,
+    ) {
       return api.get<{ authorizeUrl: string }>(
-        `${root(workspaceId)}/${encodeURIComponent(provider)}/authorize`,
+        `${root(workspaceId)}/${encodeURIComponent(provider)}/authorize${
+          acceptAccountChange ? "?acceptAccountChange=true" : ""
+        }`,
         QUIET,
       );
     },

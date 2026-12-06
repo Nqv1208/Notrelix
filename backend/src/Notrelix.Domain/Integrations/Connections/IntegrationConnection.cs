@@ -61,6 +61,14 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
     public string? ErrorDetail { get; private set; }
     public DateTimeOffset? ExpiresAt { get; private set; }
 
+    /// <summary>The discriminator and schema version of this connection's configuration (see <see cref="IntegrationConfigurationSchema"/>).</summary>
+    public string? ConfigurationKind { get; private set; }
+    public int ConfigurationVersion { get; private set; }
+
+    /// <summary>Whether this build understands the stored configuration; a connection that fails this is not acted on.</summary>
+    public bool IsConfigurationUsable =>
+        IntegrationConfigurationSchema.IsUsable(Provider, ConfigurationKind, ConfigurationVersion, TargetUrl);
+
     /// <summary>The address an outgoing webhook connection delivers to; absent for OAuth providers.</summary>
     public string? TargetUrl { get; private set; }
     public DateTimeOffset? LastSuccessAt { get; private set; }
@@ -113,6 +121,8 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
             Status = IntegrationConnectionStatus.Active,
             ProviderAccountId = normalizedProviderAccountId,
             ProviderAccountName = NormalizeProviderAccountId(providerAccountName),
+            ConfigurationKind = IntegrationConfigurationSchema.KindOf(provider),
+            ConfigurationVersion = IntegrationConfigurationSchema.KindOf(provider) is { } kind ? IntegrationConfigurationSchema.Current(kind) : 0,
             ExpiresAt = expiresAt,
             TargetUrl = string.IsNullOrWhiteSpace(targetUrl) ? null : targetUrl.Trim()
         };

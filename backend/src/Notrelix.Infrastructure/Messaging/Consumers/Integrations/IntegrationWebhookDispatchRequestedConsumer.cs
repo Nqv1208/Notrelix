@@ -155,6 +155,7 @@ public sealed class IntegrationWebhookDispatchRequestedConsumer : IConsumer<Inte
         if (connection is null || connection.TargetUrl is null) return OutboundDeliverySkipReason.ConnectionMissing;
         if (connection.IsDeleted) return OutboundDeliverySkipReason.ConnectionDeleted;
         if (connection.Status == IntegrationConnectionStatus.Revoked) return OutboundDeliverySkipReason.ConnectionRevoked;
+        if (!connection.IsConfigurationUsable) return OutboundDeliverySkipReason.ConfigurationUnsupported;
         if (connection.Status == IntegrationConnectionStatus.Paused && !isTest) return OutboundDeliverySkipReason.ConnectionPaused;
         return null;
     }

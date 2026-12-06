@@ -13,6 +13,7 @@ import {
   IntegrationConnectDialog,
   IntegrationDetailSurface,
   IntegrationDisconnectDialog,
+  IntegrationAccountChangeDialog,
   IntegrationRegenerateDialog,
   IntegrationSecretDialog,
   IntegrationsListSurface,
@@ -244,6 +245,52 @@ describe("Integrations", () => {
       (screen.getByRole("button", { name: "Tạo lại" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
+  });
+
+  it("FUI[workspace.integrations:account-change] names both accounts and starts nothing until confirmed", () => {
+    const onConfirm = vi.fn();
+    const onClose = vi.fn();
+    const props = {
+      copy,
+      links,
+      open: true,
+      change: {
+        provider: "Slack",
+        previous: "Minh An Workspace",
+        next: "Minh An Đà Nẵng",
+      },
+      onConfirm,
+      onClose,
+    };
+    const { rerender } = renderPureUi(
+      <IntegrationAccountChangeDialog {...props} submitting={false} />,
+    );
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog.textContent).toContain("Minh An Workspace");
+    expect(dialog.textContent).toContain("Minh An Đà Nẵng");
+    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Xác nhận kết nối mới" }),
+    );
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    rerender(<IntegrationAccountChangeDialog {...props} submitting />);
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Xác nhận kết nối mới",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    rerender(
+      <IntegrationAccountChangeDialog
+        {...props}
+        change={null}
+        submitting={false}
+      />,
+    );
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   describe("the live delivery log of a webhook", () => {

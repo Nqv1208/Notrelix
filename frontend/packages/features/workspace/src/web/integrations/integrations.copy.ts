@@ -109,6 +109,9 @@ export const en = {
     reauthBody:
       "The provider no longer accepts the stored authorization. Re-authorize to use this connection again.",
     scopes: "Granted permissions",
+    account: "Provider account",
+    reauthHint:
+      "Use the provider account that was connected ({{account}}). If you use another account, Notrelix asks before switching.",
     testFailed: "Test failed: {{result}}.",
     delivery: {
       queued: "Queued",
@@ -134,6 +137,7 @@ export const en = {
         ConnectionMissing: "Connection missing",
         "account.suspended": "Account suspended",
         ConnectorRemoved: "Connector left the workspace",
+        ConfigurationUnsupported: "Configuration not supported",
       },
     },
     lastNever: "Never",
@@ -198,6 +202,13 @@ export const en = {
     body: "A new secret replaces the current one at once. Deliveries signed with the old secret stop, so update the receiver before you rely on the next delivery. Notrelix shows the new secret once.",
     cancel: "Cancel",
     confirm: "Regenerate",
+  },
+  accountChangeDialog: {
+    title: "Connect with a different account?",
+    body: "Last time you used <b>{{previous}}</b>. This time it is <b>{{next}}</b>. This will be a new connection, and the old one is not restored.",
+    note: "Whatever uses {{provider}} runs with the new account once you confirm.",
+    cancel: "Cancel",
+    confirm: "Confirm new connection",
   },
   regenerateStale:
     "This connection changed since you opened it. It was reloaded; try again.",
@@ -367,6 +378,9 @@ export const vi: IntegrationsCopy = {
     reauthBody:
       "Nhà cung cấp không còn chấp nhận uỷ quyền đã lưu. Hãy uỷ quyền lại để dùng tiếp kết nối này.",
     scopes: "Quyền đã cấp",
+    account: "Tài khoản nhà cung cấp",
+    reauthHint:
+      "Dùng đúng tài khoản đã kết nối ({{account}}). Nếu dùng tài khoản khác, Notrelix sẽ hỏi lại trước khi đổi.",
     testFailed: "Gửi thử lỗi: {{result}}.",
     delivery: {
       queued: "Đang xếp hàng",
@@ -392,6 +406,7 @@ export const vi: IntegrationsCopy = {
         ConnectionMissing: "Không còn kết nối",
         "account.suspended": "Tài khoản bị tạm khoá",
         ConnectorRemoved: "Người kết nối đã rời workspace",
+        ConfigurationUnsupported: "Cấu hình chưa được hỗ trợ",
       },
     },
     lastNever: "Chưa có",
@@ -455,6 +470,13 @@ export const vi: IntegrationsCopy = {
     body: "Secret mới thay secret hiện tại ngay. Các lần gửi ký bằng secret cũ sẽ dừng, nên hãy cập nhật bên nhận trước khi dựa vào lần gửi tiếp theo. Notrelix chỉ hiện secret mới một lần.",
     cancel: "Huỷ",
     confirm: "Tạo lại",
+  },
+  accountChangeDialog: {
+    title: "Kết nối lại bằng tài khoản khác?",
+    body: "Lần trước bạn dùng <b>{{previous}}</b>. Lần này là <b>{{next}}</b>. Đây sẽ là kết nối mới, kết nối cũ không được khôi phục.",
+    note: "Mọi thứ đang dùng {{provider}} sẽ chạy với tài khoản mới sau khi bạn xác nhận.",
+    cancel: "Huỷ",
+    confirm: "Xác nhận kết nối mới",
   },
   regenerateStale:
     "Kết nối này đã thay đổi từ lúc bạn mở. Đã tải lại; hãy thử lần nữa.",
