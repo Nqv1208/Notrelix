@@ -63,6 +63,60 @@ function shareLinksOf(store: object): MockShareLink[] {
 
 const PAGE_KIND = "documents.page";
 
+/** The grants given on a page through the Share dialog, kept per store: one per person, at the level chosen. */
+interface MockPageGrant {
+  readonly id: string;
+  readonly pageId: string;
+  readonly subjectId: string;
+  level: string;
+}
+
+const pageGrants = new WeakMap<object, MockPageGrant[]>();
+
+function pageGrantsOf(store: object): MockPageGrant[] {
+  let list = pageGrants.get(store);
+  if (!list) {
+    list = [];
+    pageGrants.set(store, list);
+  }
+  return list;
+}
+
+const GRANTABLE = ["Viewer", "Commenter", "Editor", "Manager"] as const;
+
+/**
+ * `Governance.ResourcePermissions.Grant` of a page: the grant is kept at the level the body names (a second grant to
+ * the same person changes it), an unknown level or subject kind is a validation error, a guest may not share.
+ */
+export function grantPagePermission(
+  store: MockStore,
+  params: { resourceType: string; resourceId: string },
+  body: { subjectType?: string; subjectId?: string; level?: string } | null,
+) {
+  const { page, refusal } = sharablePage(store, params);
+  if (!page) return refusal;
+  const level = GRANTABLE.find((candidate) => candidate === body?.level);
+  if (!level) return validationError({ level: ["Unknown permission."] });
+  if (body?.subjectType !== "User")
+    return validationError({ subjectType: ["Unknown subject."] });
+  const subjectId = body?.subjectId ?? "";
+  if (subjectId === "")
+    return validationError({ subjectId: ["A person is required."] });
+  const list = pageGrantsOf(store);
+  const existing = list.find(
+    (grant) => grant.pageId === page.id && grant.subjectId === subjectId,
+  );
+  if (existing) existing.level = level;
+  else
+    list.push({
+      id: `perm-${page.id}-${subjectId}`,
+      pageId: page.id,
+      subjectId,
+      level,
+    });
+  return noContent();
+}
+
 /** The page the route names, or the refusal the producer gives: another kind or an unknown page is NotFound, a guest may not share. */
 function sharablePage(
   store: MockStore,
@@ -128,31 +182,56 @@ export const pageExtrasOperations = [
       if (params.resourceType !== "documents.page") return notFound();
       const page = store.getPage(params.resourceId);
       if (!page) return notFound("Page not found");
+      const given = pageGrantsOf(store)
+        .filter((grant) => grant.pageId === page.id)
+        .map((grant) => ({
+          id: grant.id,
+          subjectType: "User",
+          subjectId: grant.subjectId,
+          level: grant.level,
+          isRevoked: false,
+        }));
+      // A person granted through the dialog replaces the seeded row of the same person.
+      type Row = (typeof given)[number];
+      const withGiven = (rows: Row[]): Row[] => [
+        ...rows.filter(
+          (row) =>
+            !given.some(
+              (grant) =>
+                row.subjectType === "User" && row.subjectId === grant.subjectId,
+            ),
+        ),
+        ...given,
+      ];
       if (page.id === INVOICE_DOC_ID)
         return ok(
-          INVOICE_PERMISSIONS.map((entry) => ({
-            id: entry.id,
-            subjectType: entry.kind === "team" ? "Team" : "User",
-            subjectId: entry.userId ?? entry.id,
-            level: LEVEL_NAME[entry.level],
-            isRevoked: false,
-          })),
+          withGiven(
+            INVOICE_PERMISSIONS.map((entry) => ({
+              id: entry.id,
+              subjectType: entry.kind === "team" ? "Team" : "User",
+              subjectId: entry.userId ?? entry.id,
+              level: LEVEL_NAME[entry.level],
+              isRevoked: false,
+            })),
+          ),
         );
       const creator = store
         .getPageHistory(page.id)
         .find((entry) => entry.action === "created_page");
       return ok(
-        creator
-          ? [
-              {
-                id: `perm-${page.id}`,
-                subjectType: "User",
-                subjectId: creator.actorId,
-                level: "Manager",
-                isRevoked: false,
-              },
-            ]
-          : [],
+        withGiven(
+          creator
+            ? [
+                {
+                  id: `perm-${page.id}`,
+                  subjectType: "User",
+                  subjectId: creator.actorId,
+                  level: "Manager",
+                  isRevoked: false,
+                },
+              ]
+            : [],
+        ),
       );
     },
   }),
@@ -217,6 +296,10 @@ export const pageExtrasOperations = [
       if (expiresAt <= now.getTime())
         return validationError({
           expiresAt: ["A share link cannot expire in the past."],
+        });
+      if (expiresAt > now.getTime() + 90 * 86_400_000)
+        return validationError({
+          expiresAt: ["A share link can last at most 90 days."],
         });
       const link: MockShareLink = {
         id: store.nextId("share-link"),

@@ -14,7 +14,14 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { cn } from "@notrelix/ui-web";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  cn,
+} from "@notrelix/ui-web";
 import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import type {
   DocPageCallbacks,
@@ -39,6 +46,10 @@ const OUTLINE =
 
 const LEVEL =
   "box-border inline-flex h-9.5 items-center gap-1.5 rounded-[9px] border border-line-strong bg-doc-panel px-2.5 text-compact leading-[1.45] font-medium whitespace-nowrap text-foreground outline-none aria-disabled:cursor-default";
+
+// The house Select, drawn at the height and radius of the add field beside it.
+const LEVEL_SELECT =
+  "data-[size=default]:h-9.5 rounded-[9px] bg-doc-panel px-2.5 font-medium shadow-none";
 
 const PLAIN_LEVEL =
   "inline-flex h-7.5 items-center gap-1.5 rounded-[9px] border border-transparent bg-doc-panel px-2.5 text-compact leading-[1.45] font-medium whitespace-nowrap text-foreground outline-none aria-disabled:cursor-default";
@@ -296,21 +307,22 @@ export function DocShareDialogSurface({
                 className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-nav text-foreground outline-none placeholder:text-meta-foreground leading-[1.45]"
               />
             </label>
-            <select
-              aria-label={s.levelPick}
+            <Select
               value={level}
               disabled={!inviteEnabled}
-              onChange={(event) =>
-                setLevel(event.target.value as DocShareInviteLevel)
-              }
-              className={LEVEL}
+              onValueChange={(value) => setLevel(value as DocShareInviteLevel)}
             >
-              {INVITE_LEVELS.map((value) => (
-                <option key={value} value={value}>
-                  {levelLabel(copy, value)}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger aria-label={s.levelPick} className={LEVEL_SELECT}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {INVITE_LEVELS.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {levelLabel(copy, value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <button
               type="button"
               aria-disabled={picked ? undefined : "true"}

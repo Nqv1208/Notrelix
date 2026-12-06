@@ -41,9 +41,9 @@ describe("inviting to a page from the Share dialog (UC-GOV-D15, UC-GOV-D06)", ()
   it("gives view unless the manager picks a higher level", async () => {
     const onShareInvite = vi.fn().mockResolvedValue(undefined);
     const dialog = open(onShareInvite);
-    expect(
-      (within(dialog).getByLabelText(s.levelPick) as HTMLSelectElement).value,
-    ).toBe("view");
+    expect(within(dialog).getByLabelText(s.levelPick).textContent).toBe(
+      s.levelView,
+    );
     fireEvent.click(within(dialog).getByRole("button", { name: s.invite }));
     await waitFor(() =>
       expect(onShareInvite).toHaveBeenCalledWith("u-bao", "view"),
@@ -53,9 +53,10 @@ describe("inviting to a page from the Share dialog (UC-GOV-D15, UC-GOV-D06)", ()
   it("gives comment when the manager picks it", async () => {
     const onShareInvite = vi.fn().mockResolvedValue(undefined);
     const dialog = open(onShareInvite);
-    fireEvent.change(within(dialog).getByLabelText(s.levelPick), {
-      target: { value: "comment" },
+    fireEvent.keyDown(within(dialog).getByLabelText(s.levelPick), {
+      key: "Enter",
     });
+    fireEvent.click(screen.getByRole("option", { name: s.levelComment }));
     fireEvent.click(within(dialog).getByRole("button", { name: s.invite }));
     await waitFor(() =>
       expect(onShareInvite).toHaveBeenCalledWith("u-bao", "comment"),
@@ -64,11 +65,12 @@ describe("inviting to a page from the Share dialog (UC-GOV-D15, UC-GOV-D06)", ()
 
   it("offers view, comment and edit, never manage", () => {
     const dialog = open(vi.fn().mockResolvedValue(undefined));
-    const values = within(dialog)
-      .getAllByRole("option")
-      .map((o) => (o as HTMLOptionElement).value)
-      .filter((v) => ["view", "comment", "edit", "manage"].includes(v));
-    expect(values).toEqual(["view", "comment", "edit"]);
+    fireEvent.keyDown(within(dialog).getByLabelText(s.levelPick), {
+      key: "Enter",
+    });
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual([s.levelView, s.levelComment, s.levelEdit]);
   });
 
   it.each([

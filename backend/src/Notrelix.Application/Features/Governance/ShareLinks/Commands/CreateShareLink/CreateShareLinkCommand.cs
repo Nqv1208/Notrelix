@@ -68,7 +68,7 @@ public class CreateShareLinkCommandHandler : IRequestHandler<CreateShareLinkComm
         if (request.ExpiresAt is null)
         {
             throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
-                "ShareLinkExpiryRequired",
+                Notrelix.Domain.Governance.GovernanceRuleCodes.ShareLinkExpiryRequired,
                 "A share link needs an expiry.");
         }
 
@@ -76,7 +76,7 @@ public class CreateShareLinkCommandHandler : IRequestHandler<CreateShareLinkComm
         if (expiresAt <= now)
         {
             throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
-                "ShareLinkExpiryInPast",
+                Notrelix.Domain.Governance.GovernanceRuleCodes.ShareLinkExpiryInPast,
                 "A share link cannot expire in the past.");
         }
 
@@ -84,7 +84,7 @@ public class CreateShareLinkCommandHandler : IRequestHandler<CreateShareLinkComm
         if (expiresAt > now.AddDays(ShareLinkResources.MaxExpiryDays))
         {
             throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
-                "ShareLinkExpiryTooFar",
+                Notrelix.Domain.Governance.GovernanceRuleCodes.ShareLinkExpiryTooFar,
                 $"A share link can last at most {ShareLinkResources.MaxExpiryDays} days.");
         }
 

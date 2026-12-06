@@ -56,38 +56,38 @@ Capability letters follow the Governance list of the team spec, in order.
 
 Ten use cases are DONE in the index (B01, D01, D03, D04, E01, E04, E05, E06, F01, I01); each Evidence line names its proof. The execution pack certifies Governance parts as VERIFIED or PARTIALLY_VERIFIED on a base commit (certification (removed; see git history), records P2B-CERT-004 to P2B-CERT-016); that is backend proof only.
 
-## 1.2 The ten most important gaps
+## 1.2 The most important gaps
 
-1. Share links cannot be used. They can be created and disabled, but no endpoint resolves a token, so no visitor can open one (UC-GOV-G03, BLOCKED on the owner decision for an anonymous principal).
-2. The workspace sharing policy is stored and shown but never enforced when a link is created (UC-GOV-G06).
-3. Custom roles exist only in the Domain. There is no handler, endpoint, screen or design, and the frontend package calls routes that do not exist (UC-GOV-C01 to C06).
-4. There is no audit-log read path, no screen and no export (UC-GOV-H02 to H04), although audit rows are written.
-5. Audit coverage is thin. Only permission grant and revoke, resource invitations and Board access changes are recorded. Role change, member removal, API-token issue and revoke, share-link create and disable and sharing-policy change write nothing (UC-GOV-F04).
-6. API tokens have a finished backend (Owner only, step-up proof) and no screen, no design and no lifetime cap (UC-GOV-H05 to H08).
-7. Competing writes on permissions carry no expected version, and revoke of an already revoked grant returns NotFound instead of a safe no-op (UC-GOV-D03, D04).
-8. Expiry of a resource entry (GOV-031) conflicts with the owner decision that excludes expiry; the setting `guestDefaultExpiryDays` exists with nothing behind it (UC-GOV-D12, BLOCKED).
-9. Admin-plane use cases wait for owner decisions 1 to 9 (UC-GOV-H13, H14, BLOCKED).
-10. Real end-to-end proof is thin: only the Board grant, change and revoke journey and one Guest read check run against the real backend (`frontend/e2e/real/board-sharing.real.e2e.spec.ts`, `guest-permission.real.e2e.spec.ts`). Page sharing, Team grants, invitations and the Sharing and security page have none.
+State of 2026-12-06, after the Governance lanes.
+
+1. Share links: Pages create, list and turn links off from the Share dialog, and a public Page link opens for a visitor (owner decision 2026-12-06). Board links stay server-only and no anonymous Board visitor exists (UC-GOV-G03, BLOCKED on the owner decision). Link password and rotation wait on it (UC-GOV-G05).
+2. The workspace sharing policy is enforced when a link is created and is a switch on the Sharing and security page (UC-GOV-G06, DONE). A guest-invite switch for the whole workspace is not built (UC-GOV-G10).
+3. Custom roles are built end to end: create, change, archive, assign and list (UC-GOV-C01 to C06, DONE).
+4. There is still no audit-log read path, screen or export (UC-GOV-H02 to H04). Audit rows are written for grants, revokes, share-link create and disable, API-token issue and revoke, and Board access changes; role change, member lifecycle and sharing-policy change are not all covered, and denied attempts are not audited (UC-GOV-F04, F05).
+5. API tokens have a screen, scopes chosen at issue, a paged list and audit rows (UC-GOV-H05 to H07, DONE). A workspace cap shorter than 365 days is not built (UC-GOV-H08).
+6. Grant and revoke carry an expected version and a repeated revoke is a safe no-op (UC-GOV-D03, D04, DONE).
+7. Expiry of a resource entry (GOV-031) conflicts with the owner decision that excludes expiry; `guestDefaultExpiryDays` has nothing behind it (UC-GOV-D12, BLOCKED), and the 90-day retention of Board access changes has no purge job (UC-GOV-D11, BLOCKED on owner decision 3).
+8. Admin-plane use cases wait for owner decisions 1 to 9 (UC-GOV-H13, H14, BLOCKED).
+9. Real end-to-end proof: the Board grant, change and revoke journey, one Guest read check, Page sharing (`documents-permissions.real.e2e.spec.ts`) and the API-token journey run against the real backend. Team grants, invitations and the Sharing and security page have none, and the Guest spec still accepts 403 or 404 for a hidden Board where README section 7 demands the identical NotFound.
 
 ## 1.3 Defects in shipped code
 
-| Defect | Where |
-|---|---|
-| Share-link policy not enforced: `CreateShareLinkCommandHandler` never reads `AllowPublicSharing`. | `backend/src/Notrelix.Application/Features/Governance/ShareLinks/Commands/CreateShareLink/CreateShareLinkCommand.cs` |
-| Share-link create ignores the request `Level`, hard-codes access mode `WorkspaceOnly`, returns the token hash in the DTO, writes no audit row and has no idempotency key. | same file |
-| Share-link disable is authorized as `ManageWorkspace` on a `governance.share-link` resource, writes no audit row, and does not compare the route's resource id with the link's. | `.../ShareLinks/Commands/DisableShareLink/DisableShareLinkCommand.cs` |
-| Grant endpoint accepts `ExpiresAt` in the API contract but the validator always rejects it; the field is dead on the wire. | `.../ResourcePermissions/Commands/GrantResourcePermission/GrantResourcePermissionCommandValidator.cs`, `Notrelix.API/Endpoints/Governance/ResourcePermissions/Commands/GrantResourcePermissionEndpoint.cs` |
-| Grant and revoke carry no expected version; revoke of a revoked grant gives NotFound, not an idempotent result. | `GrantResourcePermissionCommand.cs`, `RevokeResourcePermissionCommand.cs` |
-| Permission list is unbounded and the frontend does not call it (it reads the sharing summary). | `.../Queries/GetResourcePermissions/GetResourcePermissionsQuery.cs`, `frontend/packages/foundation/contracts/src/endpoints/endpoints.ts` |
-| Dead frontend package: `features/governance` defines roles, permissions and audit-log routes with no backend and no importer. | `frontend/packages/features/governance/src/core/api/governance.service.ts` |
-| Dead Domain: `CustomRole`, `MemberRoleAssignment`, `PermissionTemplate`, `FieldPermission`, `GuestAccessPolicy`, `ResourcePolicy`, `SharingPolicy` have no Application use case (`GuestAccessPolicy` has no Application reference at all). | `backend/src/Notrelix.Domain/Governance` |
-| Audit service fills no subject, before or after fields and no correlation id. | `backend/src/Notrelix.Infrastructure/Auditing/AuditService.cs` |
-| The 90-day retention of `resource_access_changes` has no purge job in source. | `backend/src/Notrelix.Infrastructure/Data/Authz/EfResourceAccessChangeReader.cs` and configuration |
-| Realtime authorization is checked at subscribe time; ending access while connected (GOV-018) was not found in source or tests. | `backend/src/Notrelix.API/Realtime/RealtimeAuthorization.cs` |
-| Real spec accepts 403 or 404 for a hidden Board where README section 7 demands identical NotFound. | `frontend/e2e/real/guest-permission.real.e2e.spec.ts` |
-| A person of the same Account who is not a member of the Workspace got Forbidden for a resource that exists there and NotFound for a made-up id, so the status told them what exists (fixed: the policy engine answers the identical NotFound when the person holds no Workspace membership; Forbidden stays for a member who lacks the permission, and for an Account-scoped request. Evidence: `NonMemberDisclosureTests` on PostgreSQL, `AccessPolicyEngineCharacterizationTests`, `RealtimeSubscriptionAuthorizationTests`). | `backend/src/Notrelix.Application/Features/Governance/Authorization/AccessPolicyEngine.cs` |
-| Mock-only frontend paths: the Sharing and security page and Space and Team extras run only against mock handlers in e2e (`frontend/e2e/mock/workspace-teams.mock.e2e.spec.ts`). | `frontend/apps/web/src/routes/workspaces/$workspaceId/security.tsx` |
-| API tokens: unbounded list, no expiry required, no audit. | `backend/src/Notrelix.Application/Features/Identity/ApiTokens` |
+| Defect | Status | Where |
+|---|---|---|
+| Share-link create ignored the policy, the level, returned the token hash and wrote no audit row | Fixed: policy enforced, level honoured, no token or hash in the response, audit row, 90-day maximum, expiry refusals answer 422 | `.../ShareLinks/Commands/CreateShareLink/CreateShareLinkCommand.cs` |
+| Share-link disable was authorized as `ManageWorkspace` and wrote no audit row | Fixed: authorized like create, audited | `.../ShareLinks/Commands/DisableShareLink/DisableShareLinkCommand.cs` |
+| Grant endpoint accepts `ExpiresAt` in the API contract but the validator always rejects it | Open: the field is dead on the wire until UC-GOV-D12 is decided | `.../GrantResourcePermission/GrantResourcePermissionCommandValidator.cs` |
+| Grant and revoke carried no expected version; a repeated revoke gave NotFound | Fixed (UC-GOV-D03, D04) | `GrantResourcePermissionCommand.cs`, `RevokeResourcePermissionCommand.cs` |
+| Permission list was unbounded | Fixed: 500-entry cap tested (UC-GOV-D05) | `.../Queries/GetResourcePermissions/GetResourcePermissionsQuery.cs` |
+| `features/governance` held routes with no backend | Fixed for roles (used by the Board Share dialog and the roles screens); `governance.service.ts` is still not imported outside its package index | `frontend/packages/features/governance/src/core/api/governance.service.ts` |
+| Dead Domain types: `CustomRole` is now used; `MemberRoleAssignment`, `PermissionTemplate`, `FieldPermission`, `GuestAccessPolicy`, `ResourcePolicy`, `SharingPolicy` have no Application use case | Open for the rest (L11, L15) | `backend/src/Notrelix.Domain/Governance` |
+| Audit service filled no subject, before or after fields and no correlation id | Fixed: it writes subject, before, after and the correlation id | `backend/src/Notrelix.Infrastructure/Auditing/AuditService.cs` |
+| The 90-day retention of `resource_access_changes` has no purge job in source | Open (UC-GOV-D11, BLOCKED) | `backend/src/Notrelix.Infrastructure/Data/Authz/EfResourceAccessChangeReader.cs` |
+| Realtime authorization was checked at subscribe time only | Fixed: revoke while connected is tested (UC-GOV-E09) | `backend/src/Notrelix.API/Realtime/RealtimeAuthorization.cs` |
+| Real spec accepts 403 or 404 for a hidden Board where README section 7 demands identical NotFound | Open | `frontend/e2e/real/guest-permission.real.e2e.spec.ts` |
+| A person of the same Account who is not a Workspace member got Forbidden for an existing resource and NotFound for a made-up id | Fixed: the policy engine answers the identical NotFound; evidence `NonMemberDisclosureTests` on PostgreSQL, `AccessPolicyEngineCharacterizationTests`, `RealtimeSubscriptionAuthorizationTests` | `backend/src/Notrelix.Application/Features/Governance/Authorization/AccessPolicyEngine.cs` |
+| The Sharing and security page and Space and Team extras ran only against mock handlers in e2e | Open for Team grants and the page; the Board and Page sharing journeys have real specs | `frontend/apps/web/src/routes/workspaces/$workspaceId/security.tsx` |
+| API tokens: unbounded list, no expiry required, no audit | Fixed: paged list, expiry required (365-day cap), audit rows | `backend/src/Notrelix.Application/Features/Identity/ApiTokens` |
 
 ## 1.4 Enterprise baseline
 
@@ -158,7 +158,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-F03 | Record audit evidence for permission grant and revoke | F | System | Yes | No | No | No | DONE | DONE (gov-hardening PR): grant row fields, the no-op and the failed change have Integration assertions |
 | UC-GOV-F04 | Audit every high-impact governance and administration change | F | System | Part | No | No | No | DEFINED | Missing audit on role change, member lifecycle, API tokens, share links, sharing policy. |
 | UC-GOV-F05 | Audit denied attempts on security-sensitive actions | F | System | No | No | No | No | DEFINED | Not built. |
-| UC-GOV-G01 | Create a share link for a Board or Page | G | Board or Page sharer | Part | Part | Part | No | DONE | DONE (gov-implementing PR): 90-day maximum, no idempotency key, 400 status (L20); Page dialog creates |
+| UC-GOV-G01 | Create a share link for a Board or Page | G | Board or Page sharer | Part | Part | Part | No | DONE | DONE (gov-implementing PR): 90-day maximum, no idempotency key, expiry refusals 422 (L20); Page dialog creates |
 | UC-GOV-G02 | Revoke (disable) a share link | G | Board or Page sharer, workspace Owner | Yes | Part | Part | No | DONE | DONE for Pages (this PR, lead decision L17): Share-dialog public link section turns a link off after a confirmation. Board part: BLOCKED until UC-GOV-G03 (Board links stay server-only) |
 | UC-GOV-G03 | A visitor opens a resource through a share link | G | Anonymous or signed-in visitor | No | No | No | No | BLOCKED | Owner must decide the execution principal of an anonymous visitor, abuse controls and whether Board links are in scope at all (76.4 says ... |
 | UC-GOV-G04 | List the share links of a resource | G | Board or Page sharer | Yes | Part | Part | No | DONE | DONE for Pages (this PR, lead decision L17): open links with expiry in the Share dialog; the list route also serves Boards, with no Board screen until UC-GOV-G03 |
@@ -172,9 +172,9 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-H02 | View the audit log of a workspace | H | Workspace Owner, Admin | No | Part | No | No | DEFINED | No endpoint, screen or artboard. Frontend service is dead code. |
 | UC-GOV-H03 | Export the audit log | H | Workspace Owner | No | No | No | No | DEFINED | Not built. |
 | UC-GOV-H04 | Audit reads of the audit log | H | System | No | No | No | No | DEFINED | Depends on UC-GOV-H02. |
-| UC-GOV-H05 | Issue an API token for a workspace | H | Workspace Owner | Yes | Yes | Idn-Tokens | No | DONE | DONE (gov-implementing PR): screen, scopes and the narrowing rule (L23) |
-| UC-GOV-H06 | List API tokens | H | Workspace Owner | Yes | Yes | Idn-Tokens | No | DONE | DONE (gov-implementing PR): list screen with all states |
-| UC-GOV-H07 | Revoke an API token | H | Workspace Owner | Yes | Yes | Idn-Tokens | No | DONE | DONE (gov-implementing PR): revoke confirmation and 401 after revoke |
+| UC-GOV-H05 | Issue an API token for a workspace | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): screen, scopes and the narrowing rule (L23) |
+| UC-GOV-H06 | List API tokens | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): list screen with all states |
+| UC-GOV-H07 | Revoke an API token | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): revoke confirmation and 401 after revoke |
 | UC-GOV-H08 | Cap API token lifetime by workspace policy (enterprise baseline) | H | Workspace Owner | No | No | No | No | DEFINED | Not built. |
 | UC-GOV-H09 | Manage roles on a governance screen | H | Workspace Owner | No | Part | No | No | DEFINED | Depends on C01-C06 and on a design. |
 | UC-GOV-H10 | Read outbox statistics (platform operator) | H | Platform operator (`SystemAdmin` role) | Yes | No | No | No | DONE | DONE (gov-implementing PR): role granted to no production principal (pinned); tenant user is refused |
@@ -887,7 +887,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: [Governance §31-§39](../../product/governance.md) GOV-010, GOV-032; WGREQ097-WGREQ102, WGREQ156; Lead decisions L5, L6.
 - Acceptance: Given an Editor, When they create a link at Viewer with a 7-day expiry, Then the response holds one raw token and the stored row holds only its hash.
 - Evidence: BE `POST /api/v1/resources/{resourceType}/{resourceId}/share-links` (Governance.ShareLinks.Create, `CreateShareLinkCommand`) · FE none (Share dialog offers only 'copy link' of the resource address) · Domain `Notrelix.Domain/Governance/ShareLinks/ShareLink.cs`, `ShareLinkTokenHash.cs` · Tests `backend/tests/Notrelix.Domain.Tests/Governance/ShareLinks/ShareLinkTests.cs`, `ShareLinkBoundaryTests.cs`, `ShareLinkTokenHashTests.cs` · Application tests `backend/tests/Notrelix.Application.Tests/Features/Governance/CreateShareLinkHandlerTests.cs`, `CreateShareLinkWorkspacePolicyTests.cs`, `CanonicalKindValidatorsTests.cs` · Migration `backend/src/Notrelix.Infrastructure/Data/Migrations/20261109135108_AddShareLinkLevel.cs` · Real e2e none · Design `Final-Share` (link row) · Tests `CreateShareLinkHandlerTests` (`Handle_RefusesAnExpiryBeyondTheNinetyDayMaximum_AndStoresNothing`, `Handle_AcceptsAnExpiryAtTheNinetyDayMaximum`); FE Page Share dialog public link section (UC-GOV-G04, Lead decision L17); Integration `GovernanceResourcePermissionFlowTests` run
-- State: DONE (gov-implementing PR). Built: the open Owner questions are closed by Lead decision L20: the maximum life of a link is 90 days for every workspace (`ShareLinkExpiryTooFar`, 400), the create call takes no idempotency key (a replay would have to store the raw token; a lost answer makes a second link that the list shows and the sharer can turn off), and refusals answer 400 as the repo maps every business refusal (L5's 422 is amended). Pages create links from the Share dialog with a 7, 30 or 90 day choice and the address shown once; Board links stay server-only (L17).
+- State: DONE (gov-implementing PR). Built: the open Owner questions are closed by Lead decision L20: the maximum life of a link is 90 days for every workspace (`ShareLinkExpiryTooFar`, 400), the create call takes no idempotency key (a replay would have to store the raw token; a lost answer makes a second link that the list shows and the sharer can turn off), and the three expiry refusals answer 422 as L5 says, mapped by rule code. Pages create links from the Share dialog with a 7, 30 or 90 day choice and the address shown once; Board links stay server-only (L17).
 
 ### UC-GOV-G02 Revoke (disable) a share link
 - Capability: G Share-link lifecycle and policy (team spec, Governance list)
@@ -1084,7 +1084,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - UI states: validation error, permission denied, pending, success (secret shown once)
 - Rules: [Governance §35, §44.1](../../product/governance.md) GOV-013; WGREQ098, WGREQ137, WGREQ164; identity side: [Identity use cases](identity.md); Lead decision L7. Enterprise baseline: GitHub.
 - Acceptance: Given an Owner with step-up, When they create a token, Then the response holds the secret once and a later list shows only prefix and metadata.
-- Evidence: BE `POST /api/v1/workspaces/{workspaceId}/api-tokens` (Identity.ApiTokens.Create, `CreateApiTokenCommand`) · FE none · Tests `backend/tests/Notrelix.Application.Tests/Features/Identity/ApiTokens/ApiTokenHandlerTests.cs` (audit row, expiry required, 365-day cap at and above the limit), `backend/tests/Notrelix.Integration.Tests/Auth/ApiTokenFlowTests.cs` (updated; not run, needs Docker), `backend/tests/Notrelix.Integration.Tests/Auth/ApiTokenHttpFlowTests.cs`, `ApiTokenFlowTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/ApiTokenScopeTests.cs` · Real e2e none · Design none · FE `frontend/packages/features/account/src/web/tokens/account-tokens-surface.tsx`, route `frontend/apps/web/src/routes/workspaces/$workspaceId/account/tokens.tsx`, design Idn-Tokens on the Identity canvas, real e2e `frontend/e2e/real/api-token.real.e2e.spec.ts` (screen proven under UC-IDN-L01 to L05)
+- Evidence: BE `POST /api/v1/workspaces/{workspaceId}/api-tokens` (Identity.ApiTokens.Create, `CreateApiTokenCommand`) · FE none · Tests `backend/tests/Notrelix.Application.Tests/Features/Identity/ApiTokens/ApiTokenHandlerTests.cs` (audit row, expiry required, 365-day cap at and above the limit), `backend/tests/Notrelix.Integration.Tests/Auth/ApiTokenFlowTests.cs` (updated; not run, needs Docker), `backend/tests/Notrelix.Integration.Tests/Auth/ApiTokenHttpFlowTests.cs`, `ApiTokenFlowTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/ApiTokenScopeTests.cs` · Real e2e `frontend/e2e/real/api-token.real.e2e.spec.ts` · Design none · FE `frontend/packages/features/account/src/web/tokens/account-tokens-surface.tsx`, route `frontend/apps/web/src/routes/workspaces/$workspaceId/account/tokens.tsx`, design Idn-Tokens on the Identity canvas, real e2e `frontend/e2e/real/api-token.real.e2e.spec.ts` (screen proven under UC-IDN-L01 to L05)
 - State: DONE (gov-implementing PR). Built: the screen exists (Identity use cases L01 to L05): name, life of 30, 90 or 365 days, scopes, step-up proof, then the secret once. The owner question is closed by Lead decision L23: a token never inherits its issuer's rights; it carries only the scopes chosen at issue and acts as a workspace credential bound to its own workspace (UC-IDN-L04, L05). A workspace cap shorter than 365 days stays UC-GOV-H08.
 
 ### UC-GOV-H06 List API tokens
@@ -1098,7 +1098,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - UI states: loading, empty, permission denied
 - Rules: [Governance §44.1](../../product/governance.md); WGREQ137.
 - Acceptance: Given an Admin, When they list, Then 403 and the Owner's tokens are not visible.
-- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/api-tokens` (Identity.ApiTokens.List, `ListApiTokensQuery`) · FE none · Tests `backend/tests/Notrelix.Application.Tests/Features/Identity/ApiTokens/ApiTokenHandlerTests.cs` (paging: default 50, the cursor walks every row once, limit above 200 and below 1 refused) · Real e2e none · Design none · FE `account-tokens-surface.tsx` (list with paging, empty, loading, error and not-found states), real e2e `api-token.real.e2e.spec.ts`
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/api-tokens` (Identity.ApiTokens.List, `ListApiTokensQuery`) · FE none · Tests `backend/tests/Notrelix.Application.Tests/Features/Identity/ApiTokens/ApiTokenHandlerTests.cs` (paging: default 50, the cursor walks every row once, limit above 200 and below 1 refused) · Real e2e `frontend/e2e/real/api-token.real.e2e.spec.ts` · Design none · FE `account-tokens-surface.tsx` (list with paging, empty, loading, error and not-found states), real e2e `api-token.real.e2e.spec.ts`
 - State: DONE (gov-implementing PR). Built: the list screen shows name, last four characters, last use and expiry, newest first, 50 a page with Show more; a person without `ManageApiTokens` gets the not-found page with no way to create; the secret and digest are never listed.
 
 ### UC-GOV-H07 Revoke an API token
@@ -1112,7 +1112,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - UI states: destructive confirmation, pending, permission denied
 - Rules: [Governance §44.1](../../product/governance.md); WGREQ102 analogy for credentials.
 - Acceptance: Given a revoked token, When it calls the API, Then 401.
-- Evidence: BE `DELETE /api/v1/workspaces/{workspaceId}/api-tokens/{tokenId}` (Identity.ApiTokens.Revoke, `RevokeApiTokenCommand`) · FE none · Tests `backend/tests/Notrelix.Application.Tests/Features/Identity/ApiTokens/ApiTokenHandlerTests.cs` (audit row on a change, no row for an already-revoked token) · Integration `ApiTokenHttpFlowTests` · Real e2e none · Design none · FE `account-tokens-surface.tsx` (revoke confirmation), real e2e `api-token.real.e2e.spec.ts` (a call answered 200 is answered 401 right after the revoke)
+- Evidence: BE `DELETE /api/v1/workspaces/{workspaceId}/api-tokens/{tokenId}` (Identity.ApiTokens.Revoke, `RevokeApiTokenCommand`) · FE none · Tests `backend/tests/Notrelix.Application.Tests/Features/Identity/ApiTokens/ApiTokenHandlerTests.cs` (audit row on a change, no row for an already-revoked token) · Integration `ApiTokenHttpFlowTests` · Real e2e `frontend/e2e/real/api-token.real.e2e.spec.ts` · Design none · FE `account-tokens-surface.tsx` (revoke confirmation), real e2e `api-token.real.e2e.spec.ts` (a call answered 200 is answered 401 right after the revoke)
 - State: DONE (gov-implementing PR). Built: Revoke asks first ("takes effect at once and can't be undone"), then the row shows Revoked with no button; an already-revoked token is a no-op with no second audit row.
 
 ### UC-GOV-H08 Cap API token lifetime by workspace policy (enterprise baseline)
@@ -1295,7 +1295,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 
 - Lead decision (2026-12-06) L18: action names and resource kinds are admitted on purpose. A `PermissionAction` name is the persisted identity (rules, custom roles, templates, audit); renaming or removing one needs its data migration in the same change and is blocked by a pinned-name test until then; no migration is built before the first rename. A resource kind used by an Application request must be named in the admitted-kind inventory test (UC-GOV-A01, A03).
 - Lead decision (2026-12-06) L19: no cache sits on the access decision path; facts are read at the source on every request so every change is effective at once. The projection table stays unread; a cache needs version-keyed invalidation and its tests first (UC-GOV-E08).
-- Lead decision (2026-12-06) L20: a share link lives at most 90 days in every workspace; the create call takes no idempotency key, because a replay would store the raw token; refusals answer 400 as the rest of the API does (amends the 422 of L5) (UC-GOV-G01).
+- Lead decision (2026-12-06) L20: a share link lives at most 90 days in every workspace; the create call takes no idempotency key, because a replay would store the raw token. The expiry refusals (required, in the past, beyond 90 days) answer 422 as L5 says; the API maps them by rule code (UC-GOV-G01).
 - Lead decision (2026-12-06) L21: the `SystemAdmin` role is granted to no production principal and no token issuer emits it, so the `/admin/outbox` routes serve no tenant user; operator reads of outbox diagnostics return no payload and are not audited in a workspace log (UC-GOV-H10, H11).
 - Lead decision (2026-12-06) L22: the Page Share dialog offers View, Comment or Edit with View by default and never Manager; the page creator and workspace admins hold Manager (UC-GOV-D15).
 - Lead decision (2026-12-06) L23: an API token never inherits its issuer's rights; it carries only the scopes chosen at issue and acts as a credential bound to its own workspace (UC-GOV-H05).

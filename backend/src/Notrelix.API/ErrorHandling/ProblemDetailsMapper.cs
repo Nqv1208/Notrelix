@@ -217,6 +217,19 @@ public static class ProblemDetailsMapper
                 ex.Message,
                 null
             ),
+            // A share link's expiry refused at creation: required, in the past, or beyond the 90-day maximum (L5).
+            Notrelix.Domain.Common.Exceptions.BusinessRuleException
+            {
+                RuleCode: Notrelix.Domain.Governance.GovernanceRuleCodes.ShareLinkExpiryRequired
+                    or Notrelix.Domain.Governance.GovernanceRuleCodes.ShareLinkExpiryInPast
+                    or Notrelix.Domain.Governance.GovernanceRuleCodes.ShareLinkExpiryTooFar
+            } ex => (
+                StatusCodes.Status422UnprocessableEntity,
+                ErrorCodes.BusinessRuleViolation,
+                "Business rule violation",
+                ex.Message,
+                null
+            ),
             Notrelix.Domain.Common.Exceptions.BusinessRuleException ex => (
                 StatusCodes.Status400BadRequest,
                 ErrorCodes.BusinessRuleViolation,

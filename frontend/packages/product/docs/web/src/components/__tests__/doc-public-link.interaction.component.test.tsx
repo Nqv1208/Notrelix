@@ -69,9 +69,10 @@ describe("the public link of the Share dialog (UC-DCT-A15)", () => {
   it("creates a link for the chosen number of days", () => {
     const onPublicLinkCreate = vi.fn();
     const dialog = open(READY, { onPublicLinkCreate });
-    fireEvent.change(within(dialog).getByLabelText(c.expiryLabel), {
-      target: { value: "30" },
+    fireEvent.keyDown(within(dialog).getByLabelText(c.expiryLabel), {
+      key: "Enter",
     });
+    fireEvent.click(screen.getByRole("option", { name: c.days30 }));
     fireEvent.click(within(dialog).getByRole("button", { name: c.create }));
     expect(onPublicLinkCreate).toHaveBeenCalledWith(30);
   });
