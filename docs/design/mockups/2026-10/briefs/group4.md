@@ -77,7 +77,6 @@ Disconnect example (Microsoft OneDrive & SharePoint): states what remains (214 l
 | Final-Reports.dc.html | Final-Space.dc.html (main shell + canonical sidebar; add nav item "Báo cáo" after "Tài liệu", active) | 1440×900 | dashboards |
 | Final-Billing.dc.html | Final-Teams.dc.html (workspace settings shell; nav "Gói và thanh toán" active; add nav "Tích hợp" after "Chia sẻ và bảo mật") | 1440×1000 | plan, usage, invoices |
 | Final-Integrations.dc.html | Final-Teams.dc.html (same; nav "Tích hợp" active) | 1440×1000 | connections |
-| Final-M-Reports.dc.html | Final-M-Account.dc.html / Final-M-Home.dc.html mobile shell | 390×844 | read dashboards |
 | Final-M-Automation.dc.html | same mobile shell | 390×844 | rules list, run log, failed run |
 
 Links: Settings nav "Tự động hoá" → Final-Automation.dc.html; workspace nav "Gói và thanh toán" → Final-Billing.dc.html, "Tích hợp" → Final-Integrations.dc.html, other workspace nav items keep the template's targets; sidebar "Báo cáo" → Final-Reports.dc.html; ERP-142/ERP-138 → Final-Detail.dc.html; other items → Final-Board.dc.html; failed Teams step → Final-Integrations.dc.html; "Nâng cấp"/"Xem gói" → Final-Billing.dc.html. Mobile: back chevrons to Final-M-Home.dc.html / Final-M-Space.dc.html; ERP-142 → Final-M-Detail.dc.html.

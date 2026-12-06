@@ -72,7 +72,6 @@ Device comes from the file's preview size. Phase and owner come from the roadmap
 | `Final-M-Inbox.dc.html` | Mobile 390 | `state`: `can-xu-ly`, `doc`, `vuot`, `nhac-lai`, `tat-ca`, `het-viec` | P17+ | apps/mobile + product/*/mobile (web owner: features/notifications) |
 | `Final-M-Members.dc.html` | Mobile 390 | `state`: `danh-sach`, `doi-vai-tro`, `quan-tri-cuoi`, `them-nguoi`, `go-nhom`, `chi-xem` | P17+ | apps/mobile + product/*/mobile (web owner: features/workspace) |
 | `Final-M-MyWork.dc.html` | Mobile 390 | `state`: `tat-ca`, `vuot`, `hoan`, `loc`, `da-xong`, `trong`, `them-viec` | P17+ | apps/mobile + product/*/mobile (web owner: features/workspace) |
-| `Final-M-Reports.dc.html` | Mobile 390 | `state`: `tong-quan`, `danh-sach`, `chi-tiet-widget`, `bo-loc`, `sap-xep`, `mot-phan` | P17+ | apps/mobile + product/*/mobile (web owner: to be decided, see Final-Reports) |
 | `Final-M-Search.dc.html` | Mobile 390 | `state`: `gan-day`, `ket-qua`, `khong-co`, `nguoi`, `dang-tim` | P17+ | apps/mobile + product/*/mobile (web owner: features/search) |
 | `Final-M-Share.dc.html` | Mobile 390 | `state`: `chia-se`, `doi-quyen`, `rieng-tu`, `nhat-ky`, `da-sao-chep` | P17+ | apps/mobile + product/*/mobile (web owner: features/governance) |
 | `Final-M-Space.dc.html` | Mobile 390 | `state`: `danh-sach`, `phong`, `tao-moi`, `chi-xem`, `thiet-lap` | P17+ | apps/mobile + product/*/mobile (web owner: features/workspace) |
