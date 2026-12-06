@@ -3300,6 +3300,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Collaboration.Comments.Commands.RestoreComment.RestoreCommentCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Collaboration.Comments.Commands.RestoreComment.RestoreCommentCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Collaboration.Comments.Commands.UpdateComment.UpdateCommentCommand",
     "kind": "Command",
     "principalMarkers": [
@@ -4450,6 +4475,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Documents.Pages.Queries.GetPublicPage.GetPublicPageQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAnonymousRequest"
+    ],
+    "scopeMarkers": [
+      "IGlobalRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": false,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Documents.Pages.Queries.GetPublicPage.GetPublicPageQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Documents.Pages.Queries.GetTrashedPages.GetTrashedPagesQuery",
     "kind": "Query",
     "principalMarkers": [
@@ -5197,6 +5247,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Governance.ShareLinks.Commands.DisableShareLink.DisableShareLinkCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Governance.ShareLinks.Queries.ListShareLinks.ListShareLinksQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Governance.ShareLinks.Queries.ListShareLinks.ListShareLinksQueryHandler"
     ]
   },
   {

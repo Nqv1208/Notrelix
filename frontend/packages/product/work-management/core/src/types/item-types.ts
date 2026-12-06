@@ -168,6 +168,8 @@ export interface CardUpdate {
   deleted?: boolean;
   /** A top-level thread that was resolved (UC-COL-A07); reopening it clears this. */
   resolved?: boolean;
+  /** The reader may delete it: its author, or a moderator of the item (owner decision 2026-12-06). The server decides. */
+  canDelete?: boolean;
 }
 
 /** The fixed palette a person may react with. */
@@ -354,6 +356,8 @@ export interface CommentDtoApi {
   version?: number;
   /** A deleted comment that still has replies: no author or text. */
   isDeleted?: boolean;
+  /** Whether the reader may delete it: its author, or a moderator of the item. */
+  canDelete?: boolean;
   /** Files that came with the comment (gap `CTR-GAP-WM-ITEM-DETAIL`). */
   attachmentIds?: string[];
   reactions?: {

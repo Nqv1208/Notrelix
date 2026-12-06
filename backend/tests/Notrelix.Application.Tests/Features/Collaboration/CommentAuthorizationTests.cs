@@ -1,7 +1,10 @@
+using Notrelix.Application.Common.Auditing;
+using Notrelix.Domain.Common.Auditing;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.DeleteComment;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.ReopenComment;
+using Notrelix.Application.Features.Collaboration.Comments.Commands.RestoreComment;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.ResolveComment;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.UpdateComment;
 using Notrelix.Application.Features.Collaboration.Comments.Services;
@@ -28,6 +31,7 @@ public class CommentAuthorizationTests
     private readonly Mock<ICurrentUser> _user = new();
     private readonly Mock<IDateTimeProvider> _clock = new();
     private readonly Mock<ICommentTargetAccess> _access = new();
+    private readonly Mock<IAuditService> _audit = new();
     private bool _canView = true;
     private bool _canEdit;
     private bool _canModerate;
@@ -67,7 +71,7 @@ public class CommentAuthorizationTests
         return action switch
         {
             "edit" => new UpdateCommentCommandHandler(_context.Object, _user.Object, _clock.Object, _access.Object).Handle(new UpdateCommentCommand(commentId, "Changed", 1), default),
-            "delete" => new DeleteCommentCommandHandler(_context.Object, _user.Object, _clock.Object, _access.Object).Handle(new DeleteCommentCommand(commentId, 1), default),
+            "delete" => new DeleteCommentCommandHandler(_context.Object, _user.Object, _clock.Object, _access.Object, _audit.Object).Handle(new DeleteCommentCommand(commentId, 1), default),
             "resolve" => new ResolveCommentCommandHandler(_context.Object, _user.Object, _clock.Object, _access.Object).Handle(new ResolveCommentCommand(commentId, 1), default),
             _ => new ReopenCommentCommandHandler(_context.Object, _user.Object, _clock.Object, _access.Object).Handle(new ReopenCommentCommand(commentId, 1), default),
         };
@@ -222,5 +226,125 @@ public class CommentAuthorizationTests
     {
         new UpdateCommentCommand(Guid.CreateVersion7(), "x", 1).Action.Should().NotBe(PermissionAction.UpdateItem);
         new DeleteCommentCommand(Guid.CreateVersion7(), 1).Action.Should().NotBe(PermissionAction.UpdateItem);
+    }
+
+    // ---- UC-COL-C02 / F07: the moderator permission and its audit fact (owner decision 2026-12-06)
+
+    [Fact]
+    public async Task ModeratorDelete_IsAudited_WithTheModeratorAsActorAndTheAuthorNamed_AndNoText()
+    {
+        _canModerate = true;
+        var comment = Thread();
+
+        await Run("delete", _other, comment.Id);
+
+        _audit.Verify(a => a.RecordAsync(
+            _workspace, _other, CommentModerationAudit.Deleted,
+            It.Is<ResourceRef>(r => r.ResourceId == comment.Id),
+            It.IsAny<AuditMetadata>(), It.IsAny<AuditSeverity>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>(),
+            It.Is<AuditChange?>(c => c != null && c.SubjectId == _author && !c.After!.ToString()!.Contains("Hello"))), Times.Once);
+    }
+
+    [Fact]
+    public async Task AuthorsOwnDelete_WritesNoModerationFact()
+    {
+        var comment = Thread();
+
+        await Run("delete", _author, comment.Id);
+
+        _audit.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task ARefusedDelete_WritesNoFact()
+    {
+        var comment = Thread();
+
+        var act = () => Run("delete", _other, comment.Id);
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+        _audit.VerifyNoOtherCalls();
+    }
+
+    private Task<Result> Restore(Guid actor, Guid commentId, DateTimeOffset? at = null)
+    {
+        _user.Setup(u => u.UserId).Returns(actor);
+        if (at is { } when) _clock.Setup(c => c.UtcNow).Returns(when);
+        return new RestoreCommentCommandHandler(new InMemoryCommentTombstones(_rows), _user.Object, _clock.Object, _access.Object, _audit.Object)
+            .Handle(new RestoreCommentCommand(commentId), default);
+    }
+
+    [Fact]
+    public async Task Author_UndoesTheirOwnDelete_WithinTheWindow_WithoutAFact()
+    {
+        var comment = Thread();
+        comment.Delete(_author, Now);
+
+        (await Restore(_author, comment.Id, Now.AddSeconds(8))).Succeeded.Should().BeTrue();
+
+        comment.IsDeleted.Should().BeFalse();
+        _audit.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Author_CannotRestoreAfterTheWindow()
+    {
+        var comment = Thread();
+        comment.Delete(_author, Now);
+
+        var act = () => Restore(_author, comment.Id, Now.Add(RestoreCommentCommandHandler.AuthorUndoWindow).AddSeconds(1));
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+        comment.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Author_CannotUndoADeleteAModeratorMade()
+    {
+        var comment = Thread();
+        comment.Delete(_other, Now);
+
+        var act = () => Restore(_author, comment.Id, Now.AddSeconds(5));
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+        comment.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Moderator_RestoresAnyComment_AndItIsAudited()
+    {
+        _canModerate = true;
+        var comment = Thread();
+        comment.Delete(_author, Now);
+
+        (await Restore(_other, comment.Id, Now.AddDays(3))).Succeeded.Should().BeTrue();
+
+        comment.IsDeleted.Should().BeFalse();
+        _audit.Verify(a => a.RecordAsync(_workspace, _other, CommentModerationAudit.Restored, It.IsAny<ResourceRef>(),
+            It.IsAny<AuditMetadata>(), It.IsAny<AuditSeverity>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>(), It.IsAny<AuditChange?>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task APersonWhoIsNotAModerator_CannotRestoreSomeoneElsesComment()
+    {
+        var comment = Thread();
+        comment.Delete(_author, Now);
+
+        var act = () => Restore(_other, comment.Id, Now.AddSeconds(5));
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Fact]
+    public async Task RestoringALiveOrMissingComment_IsNotFound_AndNoViewIsTheSameNotFound()
+    {
+        var live = Thread();
+        (await FluentActions.Awaiting(() => Restore(_author, live.Id)).Should().ThrowAsync<NotFoundException>()).And.Should().NotBeNull();
+
+        _canView = false;
+        var hidden = Thread("documents.page");
+        hidden.Delete(_author, Now);
+        await FluentActions.Awaiting(() => Restore(_author, hidden.Id, Now.AddSeconds(1))).Should().ThrowAsync<NotFoundException>();
+        hidden.IsDeleted.Should().BeTrue();
     }
 }

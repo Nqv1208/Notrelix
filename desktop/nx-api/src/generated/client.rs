@@ -3982,6 +3982,11 @@ pub mod types {
     #[serde(deny_unknown_fields)]
     pub struct NotrelixApiContractsGovernanceShareLinksRequestsCreateShareLinkRequest {
         #[serde(
+            rename = "accessMode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub access_mode: ::std::option::Option<::std::string::String>,
+        #[serde(
             rename = "expiresAt",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
@@ -10938,6 +10943,11 @@ pub mod types {
         pub anchor: ::std::option::Option<
             NotrelixApplicationFeaturesCollaborationCommentsDtOsCommentAnchorDto,
         >,
+        #[serde(
+            rename = "canDelete",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_delete: ::std::option::Option<bool>,
         #[serde(
             rename = "contentMd",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -35503,6 +35513,10 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsGovernanceShareLinksRequestsCreateShareLinkRequest {
+            access_mode: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
             expires_at: ::std::result::Result<
                 ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
                 ::std::string::String,
@@ -35516,12 +35530,25 @@ pub mod types {
         for NotrelixApiContractsGovernanceShareLinksRequestsCreateShareLinkRequest {
             fn default() -> Self {
                 Self {
+                    access_mode: Ok(Default::default()),
                     expires_at: Ok(Default::default()),
                     level: Ok(Default::default()),
                 }
             }
         }
         impl NotrelixApiContractsGovernanceShareLinksRequestsCreateShareLinkRequest {
+            pub fn access_mode<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.access_mode = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for access_mode: {e}")
+                    });
+                self
+            }
             pub fn expires_at<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<
@@ -35558,6 +35585,7 @@ pub mod types {
                 value: NotrelixApiContractsGovernanceShareLinksRequestsCreateShareLinkRequest,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
+                    access_mode: value.access_mode?,
                     expires_at: value.expires_at?,
                     level: value.level?,
                 })
@@ -35570,6 +35598,7 @@ pub mod types {
                 value: super::NotrelixApiContractsGovernanceShareLinksRequestsCreateShareLinkRequest,
             ) -> Self {
                 Self {
+                    access_mode: Ok(value.access_mode),
                     expires_at: Ok(value.expires_at),
                     level: Ok(value.level),
                 }
@@ -66199,6 +66228,10 @@ pub mod types {
                 >,
                 ::std::string::String,
             >,
+            can_delete: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             content_md: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -66257,6 +66290,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     anchor: Ok(Default::default()),
+                    can_delete: Ok(Default::default()),
                     content_md: Ok(Default::default()),
                     created_at: Ok(Default::default()),
                     id: Ok(Default::default()),
@@ -66286,6 +66320,18 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for anchor: {e}")
+                    });
+                self
+            }
+            pub fn can_delete<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_delete = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_delete: {e}")
                     });
                 self
             }
@@ -66453,6 +66499,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     anchor: value.anchor?,
+                    can_delete: value.can_delete?,
                     content_md: value.content_md?,
                     created_at: value.created_at?,
                     id: value.id?,
@@ -66476,6 +66523,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     anchor: Ok(value.anchor),
+                    can_delete: Ok(value.can_delete),
                     content_md: Ok(value.content_md),
                     created_at: Ok(value.created_at),
                     id: Ok(value.id),
@@ -106154,6 +106202,23 @@ let response = client.collaboration_comments_resolve()
     ) -> builder::CollaborationCommentsResolve<'_> {
         builder::CollaborationCommentsResolve::new(self)
     }
+    /**Bring a deleted comment back
+
+The author may undo their own delete for ten minutes; a moderator of the target (workspace Owner or Admin, or the Manager of the board or page) may bring back any comment. A comment that is live, purged or unknown answers 404.
+
+Sends a `POST` request to `/api/v1/comments/{commentId}/restore`
+
+```ignore
+let response = client.collaboration_comments_restore()
+    .comment_id(comment_id)
+    .send()
+    .await;
+```*/
+    pub fn collaboration_comments_restore(
+        &self,
+    ) -> builder::CollaborationCommentsRestore<'_> {
+        builder::CollaborationCommentsRestore::new(self)
+    }
     /**Delete a form submission
 
 Sends a `DELETE` request to `/api/v1/form-submissions/{submissionId}`
@@ -107501,6 +107566,19 @@ let response = client.work_management_public_forms_submit()
     ) -> builder::WorkManagementPublicFormsSubmit<'_> {
         builder::WorkManagementPublicFormsSubmit::new(self)
     }
+    /**Read a page through its public link, without signing in
+
+Sends a `GET` request to `/api/v1/public/pages/{linkToken}`
+
+```ignore
+let response = client.documents_public_pages_get()
+    .link_token(link_token)
+    .send()
+    .await;
+```*/
+    pub fn documents_public_pages_get(&self) -> builder::DocumentsPublicPagesGet<'_> {
+        builder::DocumentsPublicPagesGet::new(self)
+    }
     /**Delete a board relation
 
 Sends a `DELETE` request to `/api/v1/relations/{relationId}`
@@ -107676,6 +107754,22 @@ let response = client.governance_resource_permissions_revoke()
         &self,
     ) -> builder::GovernanceResourcePermissionsRevoke<'_> {
         builder::GovernanceResourcePermissionsRevoke::new(self)
+    }
+    /**List the open share links of a resource
+
+Active, unexpired links only, newest first, authorized with the action that creates a link on the resource. The token and its digest are never returned.
+
+Sends a `GET` request to `/api/v1/resources/{resourceType}/{resourceId}/share-links`
+
+```ignore
+let response = client.governance_share_links_list()
+    .resource_type(resource_type)
+    .resource_id(resource_id)
+    .send()
+    .await;
+```*/
+    pub fn governance_share_links_list(&self) -> builder::GovernanceShareLinksList<'_> {
+        builder::GovernanceShareLinksList::new(self)
     }
     /**Create a share link for a resource
 
@@ -137033,6 +137127,63 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::collaboration_comments_restore`]
+
+[`Client::collaboration_comments_restore`]: super::Client::collaboration_comments_restore*/
+    #[derive(Debug, Clone)]
+    pub struct CollaborationCommentsRestore<'a> {
+        client: &'a super::Client,
+        comment_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> CollaborationCommentsRestore<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                comment_id: Err("comment_id was not initialized".to_string()),
+            }
+        }
+        pub fn comment_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.comment_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for comment_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/comments/{commentId}/restore`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, comment_id } = self;
+            let comment_id = comment_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/comments/{}/restore", client.baseurl, encode_path(& comment_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.post(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "collaboration_comments_restore",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::work_management_forms_delete_submission`]
 
 [`Client::work_management_forms_delete_submission`]: super::Client::work_management_forms_delete_submission*/
@@ -144226,6 +144377,72 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::documents_public_pages_get`]
+
+[`Client::documents_public_pages_get`]: super::Client::documents_public_pages_get*/
+    #[derive(Debug, Clone)]
+    pub struct DocumentsPublicPagesGet<'a> {
+        client: &'a super::Client,
+        link_token: Result<::std::string::String, String>,
+    }
+    impl<'a> DocumentsPublicPagesGet<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                link_token: Err("link_token was not initialized".to_string()),
+            }
+        }
+        pub fn link_token<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.link_token = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for link_token failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/public/pages/{linkToken}`
+        pub async fn send(self) -> Result<ResponseValue<types::SystemVoid>, Error<()>> {
+            let Self { client, link_token } = self;
+            let link_token = link_token.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/public/pages/{}", client.baseurl, encode_path(& link_token
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "documents_public_pages_get",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::work_management_relations_delete`]
 
 [`Client::work_management_relations_delete`]: super::Client::work_management_relations_delete*/
@@ -145189,6 +145406,86 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "governance_resource_permissions_revoke",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::governance_share_links_list`]
+
+[`Client::governance_share_links_list`]: super::Client::governance_share_links_list*/
+    #[derive(Debug, Clone)]
+    pub struct GovernanceShareLinksList<'a> {
+        client: &'a super::Client,
+        resource_type: Result<::std::string::String, String>,
+        resource_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> GovernanceShareLinksList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                resource_type: Err("resource_type was not initialized".to_string()),
+                resource_id: Err("resource_id was not initialized".to_string()),
+            }
+        }
+        pub fn resource_type<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.resource_type = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for resource_type failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn resource_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.resource_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for resource_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/resources/{resourceType}/{resourceId}/share-links`
+        pub async fn send(self) -> Result<ResponseValue<types::SystemVoid>, Error<()>> {
+            let Self { client, resource_type, resource_id } = self;
+            let resource_type = resource_type.map_err(Error::InvalidRequest)?;
+            let resource_id = resource_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/resources/{}/{}/share-links", client.baseurl, encode_path(&
+                resource_type.to_string()), encode_path(& resource_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "governance_share_links_list",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

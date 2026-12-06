@@ -44,4 +44,7 @@ public sealed class CommentTombstoneReader : ICommentTombstoneReader
         var ordered = tombstones.OrderBy(c => c.CreatedAt).ThenBy(c => c.Id);
         return await (limit is { } take ? ordered.Take(take) : ordered).ToListAsync(cancellationToken);
     }
+
+    public Task<Comment?> FindDeletedAsync(Guid commentId, CancellationToken cancellationToken) =>
+        _context.Comments.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Id == commentId && c.DeletedAt != null, cancellationToken);
 }

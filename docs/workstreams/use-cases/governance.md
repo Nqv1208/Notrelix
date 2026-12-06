@@ -915,7 +915,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: [Governance §33, §37, §40](../../product/governance.md) GOV-010, GOV-011; WGREQ103, WGREQ156; Product decision (owner, 2026-10-30) 76.4 (no public Board share links in Work Management); owner item 67 (anonymous principal).
 - Acceptance: Given an Active link, When a visitor opens it, Then they read the target and no other resource.
 - Evidence: BE none (links can be created but never used) · FE none · Tests none · Real e2e none · Design none
-- State: BLOCKED - Owner must decide the execution principal of an anonymous visitor, abuse controls and whether Board links are in scope at all (76.4 says no). Same open question as anonymous public forms.
+- State: BLOCKED - Owner must decide the execution principal of an anonymous visitor, abuse controls and whether Board links are in scope at all (76.4 says no). Same open question as anonymous public forms. Partly answered 2026-12-06 for pages only: a Public share link of a page opens `GET /api/v1/public/pages/{linkToken}` as a per-page database principal with a rate limit (UC-DCT-A15); Board links stay out of scope and password or workspace-only links still have no visitor path.
 
 ### UC-GOV-G04 List the share links of a resource
 - Capability: G Share-link lifecycle and policy (team spec, Governance list)

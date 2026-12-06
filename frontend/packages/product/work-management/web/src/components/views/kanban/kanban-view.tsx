@@ -44,6 +44,7 @@ import {
   useAddFieldOption,
   useCreateCardUpdate,
   useDeleteCardUpdate,
+  useRestoreCardUpdate,
   useSetCardUpdateResolved,
   useToggleCommentReaction,
   useMoveFieldOption,
@@ -1856,6 +1857,7 @@ function KanbanSelectedItemReady({
   const createUpdate = useCreateCardUpdate(card.id, card.workspaceId);
   const updateUpdate = useUpdateCardUpdate(card.id, card.workspaceId);
   const deleteUpdate = useDeleteCardUpdate(card.id, card.workspaceId);
+  const restoreUpdate = useRestoreCardUpdate(card.id, card.workspaceId);
   const toggleReaction = useToggleCommentReaction(card.id, card.workspaceId);
   const setUpdateResolved = useSetCardUpdateResolved(card.id, card.workspaceId);
   const itemLinks = useItemLinks(card.id, card.workspaceId, card.boardId);
@@ -2024,7 +2026,19 @@ function KanbanSelectedItemReady({
           onUpdateUpdate: (updateId, body, expectedVersion) =>
             updateUpdate.mutate({ updateId, body, expectedVersion }),
           onDeleteUpdate: (updateId, expectedVersion) =>
-            deleteUpdate.mutate({ updateId, expectedVersion }),
+            deleteUpdate.mutate(
+              { updateId, expectedVersion },
+              {
+                // Undo for a few seconds (UC-COL-F07): the author's own delete, or a moderator's.
+                onSuccess: () =>
+                  toast(linksCopy.thread.deleted, {
+                    action: {
+                      label: linksCopy.thread.undo,
+                      onClick: () => restoreUpdate.mutate(updateId),
+                    },
+                  }),
+              },
+            ),
           onSetUpdateResolved: (updateId, resolved, expectedVersion) =>
             // mutateAsync: a per-call onError is dropped when another resolve on the same hook starts first.
             setUpdateResolved

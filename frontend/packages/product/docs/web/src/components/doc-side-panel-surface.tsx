@@ -431,7 +431,7 @@ function CommentRow({
                 {c.reopenAction}
               </button>
             ) : null}
-            {comment.mine ? (
+            {comment.mine || comment.canDelete ? (
               <button
                 type="button"
                 aria-label={c.delete}

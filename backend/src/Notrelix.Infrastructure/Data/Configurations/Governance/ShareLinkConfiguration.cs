@@ -23,6 +23,8 @@ public class ShareLinkConfiguration : IEntityTypeConfiguration<ShareLink>
         builder.OwnsOne(x => x.TokenHash, token =>
         {
             token.Property(t => t.Hash).HasColumnName("token_hash").IsRequired();
+            // A token digest names one link: the public read finds it by this alone, so it is unique and indexed.
+            token.HasIndex(t => t.Hash).IsUnique().HasDatabaseName("ux_share_links_token_hash");
         });
 
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");

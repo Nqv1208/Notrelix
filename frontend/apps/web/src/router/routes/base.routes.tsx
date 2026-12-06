@@ -17,6 +17,7 @@ import { HomePage } from "../../routes/home";
 import { InvitePage } from "../../routes/invite/$token";
 import { InviteLinkPage } from "../../routes/invite";
 import { PublicFormRoutePage } from "../../routes/f/$publicKey";
+import { PublicPageRoutePage } from "../../routes/p/$linkToken";
 import { OnboardingPage } from "../../routes/onboarding/onboarding-page";
 import { WelcomePage } from "../../routes/onboarding/welcome-page";
 import { WorkspaceAddressPage } from "../../routes/workspace-address";
@@ -94,6 +95,13 @@ export const publicFormRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/f/$publicKey",
   component: PublicFormRoutePage,
+});
+
+/** A page with a public link: anyone with the link reads it, no sign-in (the address is the link's token). */
+export const publicPageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/p/$linkToken",
+  component: PublicPageRoutePage,
 });
 
 export const onboardingRoute = createRoute({

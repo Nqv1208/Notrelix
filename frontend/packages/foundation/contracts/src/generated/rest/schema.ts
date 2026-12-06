@@ -2043,6 +2043,26 @@ export interface paths {
         patch: operations["Collaboration.Comments.Update"];
         trace?: never;
     };
+    "/api/v1/comments/{commentId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a deleted comment back
+         * @description The author may undo their own delete for ten minutes; a moderator of the target (workspace Owner or Admin, or the Manager of the board or page) may bring back any comment. A comment that is live, purged or unknown answers 404.
+         */
+        post: operations["Collaboration.Comments.Restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/comments/{commentId}/resolve": {
         parameters: {
             query?: never;
@@ -2790,6 +2810,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/pages/{linkToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a page through its public link, without signing in */
+        get: operations["Documents.PublicPages.Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/page-templates": {
         parameters: {
             query?: never;
@@ -3150,7 +3187,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List the open share links of a resource
+         * @description Active, unexpired links only, newest first, authorized with the action that creates a link on the resource. The token and its digest are never returned.
+         */
+        get: operations["Governance.ShareLinks.List"];
         put?: never;
         /** Create a share link for a resource */
         post: operations["Governance.ShareLinks.Create"];
@@ -9425,6 +9466,7 @@ export interface components {
             level?: string | null;
             /** Format: date-time */
             expiresAt?: string | null;
+            accessMode?: string | null;
         };
         "Notrelix.API.Contracts.Identity.AuthSessionResponse": {
             /** Format: date-time */
@@ -11493,6 +11535,7 @@ export interface components {
             /** Format: int64 */
             version?: number;
             isDeleted?: boolean;
+            canDelete?: boolean;
         };
         "Notrelix.Application.Features.Collaboration.Comments.DTOs.ReactionSummaryDto": {
             emoji?: string | null;
@@ -20250,6 +20293,44 @@ export interface operations {
             };
         };
     };
+    "Collaboration.Comments.Restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
     "Collaboration.Comments.Resolve": {
         parameters: {
             query: {
@@ -22016,6 +22097,28 @@ export interface operations {
             };
         };
     };
+    "Documents.PublicPages.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linkToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+        };
+    };
     "Documents.Templates.ListPageTemplates": {
         parameters: {
             query?: never;
@@ -22963,6 +23066,29 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Governance.ShareLinks.List": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resourceType: string;
+                resourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
                 };
             };
         };

@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Collaboration.Comments.Services;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 using Notrelix.Application.Features.Collaboration.Comments.Commands.CreateComment;
 using Notrelix.Application.Features.Collaboration.Comments.Queries.GetComments;
@@ -239,7 +240,7 @@ public class CommentReactionTests
         actors.Setup(a => a.FindManyAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new ActorSnapshot(_me, "Me", null), new ActorSnapshot(_other, "Other", null)]);
 
-        var result = await new GetCommentsQueryHandler(_context.Object, actors.Object, _user.Object, new InMemoryCommentTombstones([]))
+        var result = await new GetCommentsQueryHandler(_context.Object, actors.Object, _user.Object, new InMemoryCommentTombstones([]), Mock.Of<ICommentTargetAccess>())
             .Handle(GetCommentsQuery.ForBoardItem(_item), CancellationToken.None);
 
         var reactions = result.Data!.Single().Reactions.ToDictionary(r => r.Emoji);

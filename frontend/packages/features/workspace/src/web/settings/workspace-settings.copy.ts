@@ -59,9 +59,9 @@ export const en = {
     expiryInvalid: "Enter a whole number of days from 1 to 30.",
     guestsLabel: "Allow inviting guests",
     guestsHelp: "Guests work only in the Boards and Docs shared with them.",
-    sharingLabel: "Allow public links",
+    sharingLabel: "Allow public page links",
     sharingHelp:
-      "Members can share a read-only link to a Board or Doc with anyone.",
+      "People who manage a page can make a read-only link anyone can open without signing in. Turning this off stops every public link at once; links turned off earlier stay off.",
     mfaLabel: "Two-step verification",
     mfaHelp:
       "Set for the whole account by its Owner, in Account settings, Security.",
@@ -263,9 +263,9 @@ export const vi: WorkspaceSettingsCopy = {
     expiryInvalid: "Nhập số ngày nguyên từ 1 đến 30.",
     guestsLabel: "Cho phép mời khách",
     guestsHelp: "Khách chỉ làm việc trong các Bảng và Tài liệu được chia sẻ.",
-    sharingLabel: "Cho phép liên kết công khai",
+    sharingLabel: "Cho phép liên kết công khai của trang",
     sharingHelp:
-      "Thành viên có thể chia sẻ liên kết chỉ xem của một Bảng hoặc Tài liệu cho bất kỳ ai.",
+      "Người quản lý trang tạo được liên kết chỉ xem mà ai cũng mở được, không cần đăng nhập. Tắt thì mọi liên kết công khai ngừng ngay; liên kết đã tắt trước đó vẫn tắt.",
     mfaLabel: "Xác minh hai bước",
     mfaHelp:
       "Chủ sở hữu tài khoản đặt cho cả tài khoản, trong Cài đặt tài khoản, mục Bảo mật.",

@@ -117,5 +117,13 @@ export function createCommentApi(
         `${endpoints.comments.detail(commentId)}?expectedVersion=${expectedVersion}`,
       );
     },
+
+    /**
+     * `Collaboration.Comments.Restore`: the author's undo of their own delete (a few minutes), or a moderator
+     * bringing a comment back. The Undo of the delete toast calls this.
+     */
+    async restore(commentId: string): Promise<void> {
+      await api.post<void>(endpoints.comments.restore(commentId), {});
+    },
   };
 }

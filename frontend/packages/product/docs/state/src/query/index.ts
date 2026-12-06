@@ -38,6 +38,10 @@ export { createUseImportPage } from "./hooks/use-import-page";
 
 export { createUsePagePermissions } from "./hooks/use-page-permissions";
 export { createUseSharePage } from "./hooks/use-share-page";
+export {
+  createUsePublicLinkMutations,
+  createUsePublicLinks,
+} from "./hooks/use-public-links";
 export { createUseConvertTodo } from "./hooks/use-convert-todo";
 export { createUseDocsSearch } from "./hooks/use-docs-search";
 export {
@@ -53,7 +57,10 @@ export { createUseRestorePage } from "./hooks/use-restore-page";
 export { createUseTrashedPages } from "./hooks/use-trashed-pages";
 export { createUseUpdateBlock } from "./hooks/use-update-block";
 export { createUseCreateComment } from "./hooks/use-create-comment";
-export { createUseDeleteComment } from "./hooks/use-delete-comment";
+export {
+  createUseDeleteComment,
+  createUseRestoreComment,
+} from "./hooks/use-delete-comment";
 export { createUseResolveComment } from "./hooks/use-resolve-comment";
 export {
   applyReaction,

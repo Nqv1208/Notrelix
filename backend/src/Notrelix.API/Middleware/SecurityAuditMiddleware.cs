@@ -107,12 +107,20 @@ public sealed class SecurityAuditMiddleware
         return Guid.TryParse(sub, out var userId) ? userId : null;
     }
 
+    /// <summary>The public page route carries its link token in the path; the token is a secret and never stored.</summary>
+    internal const string PublicPageRoutePrefix = "/api/v1/public/pages/";
+
+    public static string? RedactedPath(PathString path) =>
+        path.StartsWithSegments(PublicPageRoutePrefix.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
+            ? PublicPageRoutePrefix + "{linkToken}"
+            : path.Value;
+
     private static JsonDocument CreateMetadata(int statusCode, PathString path, string method)
     {
         var metadata = new
         {
             statusCode,
-            path = path.Value,
+            path = RedactedPath(path),
             method = method
         };
         return JsonSerializer.SerializeToDocument(metadata);

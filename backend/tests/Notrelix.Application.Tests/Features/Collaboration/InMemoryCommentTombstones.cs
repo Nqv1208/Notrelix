@@ -34,4 +34,7 @@ internal sealed class InMemoryCommentTombstones(List<Comment> rows) : ICommentTo
         if (limit is { } take) found = found.Take(take);
         return Task.FromResult<IReadOnlyList<Comment>>(found.ToList());
     }
+
+    public Task<Comment?> FindDeletedAsync(Guid commentId, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.FirstOrDefault(c => c.Id == commentId && c.DeletedAt != null));
 }

@@ -36,6 +36,8 @@ export const docsQueryKeys = {
     workspaceQueryKey(workspaceId, "documents", "activity", pageId, page),
   permissions: (workspaceId: string, pageId: string) =>
     workspaceQueryKey(workspaceId, "documents", "permissions", pageId),
+  publicLinks: (workspaceId: string, pageId: string) =>
+    workspaceQueryKey(workspaceId, "documents", "public-links", pageId),
   linkedItems: (workspaceId: string, pageId: string) =>
     workspaceQueryKey(workspaceId, "documents", "linked-items", pageId),
   backlinks: (workspaceId: string, pageId: string) =>

@@ -29,6 +29,8 @@ export interface PageComment {
   version?: number;
   /** The top-level comment this one answers; absent for a thread starter. */
   parentId?: ID | null;
+  /** The reader may delete it: its author, or a moderator of the page. The server still decides. */
+  canDelete?: boolean;
   /** Emoji people chose on the comment (UC-COL-A11), palette order. */
   reactions?: PageCommentReaction[];
 }

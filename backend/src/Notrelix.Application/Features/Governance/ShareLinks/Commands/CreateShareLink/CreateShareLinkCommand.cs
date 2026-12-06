@@ -17,7 +17,8 @@ public record CreateShareLinkCommand(
     string ResourceKind,
     Guid ResourceId,
     string Level,
-    DateTime? ExpiresAt = null) : ICommand<Result<CreateShareLinkResponse>>, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission, IWriteRequest
+    DateTime? ExpiresAt = null,
+    string AccessMode = ShareLinkResources.WorkspaceOnlyMode) : ICommand<Result<CreateShareLinkResponse>>, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission, IWriteRequest
 {
     internal ResourceKind Kind => ShareLinkResources.ParseKind(ResourceKind);
 
@@ -81,7 +82,8 @@ public class CreateShareLinkCommandHandler : IRequestHandler<CreateShareLinkComm
 
         var level = Enum.Parse<PermissionLevel>(request.Level, ignoreCase: true);
 
-        var rawToken = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+        // 256 random bits from the system CSPRNG, lowercase hex: unguessable, URL-safe, and stored only as its digest.
+        var rawToken = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
         var tokenHash = ShareLinkTokenHash.Create(rawToken);
 
         var shareLink = ShareLink.Create(
@@ -90,7 +92,7 @@ public class CreateShareLinkCommandHandler : IRequestHandler<CreateShareLinkComm
             request.Kind,
             request.ResourceId,
             tokenHash,
-            ShareLinkAccessMode.WorkspaceOnly,
+            ShareLinkResources.IsPublic(request.AccessMode) ? ShareLinkAccessMode.Public : ShareLinkAccessMode.WorkspaceOnly,
             actorId,
             now,
             expiresAt,

@@ -34,6 +34,7 @@ public static class MapCommentEndpoints
 
         group.MapUpdateComment();
         group.MapDeleteComment();
+        group.MapRestoreComment();
         group.MapResolveComment();
         group.MapReopenComment();
 

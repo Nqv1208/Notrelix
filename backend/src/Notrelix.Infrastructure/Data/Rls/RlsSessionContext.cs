@@ -284,6 +284,44 @@ public sealed class RlsSessionContext : IRlsSessionContext
         return binding;
     }
 
+    public async Task<PublicPageBinding?> EnterPublicPageScopeAsync(
+        string tokenHash, SystemOperationReason reason, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(tokenHash))
+            throw new ArgumentException("A public page link digest is required.", nameof(tokenHash));
+        ArgumentNullException.ThrowIfNull(reason);
+        RequireTransaction("public-page");
+
+        var connection = (NpgsqlConnection)_database.GetDbConnection();
+        var transaction = (NpgsqlTransaction)_database.CurrentTransaction!.GetDbTransaction();
+        await using var command = new NpgsqlCommand(
+            "SELECT page_id, account_id, workspace_id FROM ops.enter_public_page_scope(@hash)", connection, transaction);
+        command.Parameters.AddWithValue("hash", tokenHash);
+
+        PublicPageBinding? binding = null;
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            if (await reader.ReadAsync(cancellationToken))
+                binding = new PublicPageBinding(reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2));
+        }
+
+        RlsScopeMetrics.Record("public-page", reason.Category, binding is not null);
+        if (binding is null)
+        {
+            _logger?.LogWarning("Public-page scope not entered: {Category}: {Description}", reason.Category, reason.Description);
+        }
+        else
+        {
+            _active = RlsBoundedScope.Token;
+            // The link token and its digest are locators and are never logged; only the derived page is.
+            _logger?.LogInformation(
+                "Public-page scope entered: {Category}: {Description} | page {PageId} workspace {WorkspaceId}",
+                reason.Category, reason.Description, binding.PageId, binding.WorkspaceId);
+        }
+
+        return binding;
+    }
+
     public async Task<FormSubmitBinding?> EnterFormSubmitScopeAsync(
         string publicKey, SystemOperationReason reason, CancellationToken cancellationToken)
     {

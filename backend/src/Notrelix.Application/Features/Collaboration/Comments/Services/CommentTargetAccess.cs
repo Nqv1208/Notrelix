@@ -8,7 +8,10 @@ public enum CommentTargetRight
 {
     View,
     Edit,
-    /// <summary>Moderating others' comments on a board item: a Board manager (ManageBoard).</summary>
+    /// <summary>
+    /// Moderating others' comments (owner decision 2026-12-06): the workspace Owner and Admin, and the Manager of the board
+    /// or page the comment belongs to. Never a Member, Commenter, Viewer or Guest by role.
+    /// </summary>
     Moderate,
 }
 
@@ -52,6 +55,8 @@ public sealed class CommentTargetAccess : ICommentTargetAccess
             ("work-management.board-item", CommentTargetRight.Moderate) => PermissionAction.ManageBoard,
             ("documents.page", CommentTargetRight.View) => PermissionAction.ViewPage,
             ("documents.page", CommentTargetRight.Edit) => PermissionAction.UpdatePage,
+            // The page Manager level is the one that manages who may open the page.
+            ("documents.page", CommentTargetRight.Moderate) => PermissionAction.ManagePagePermission,
             _ => (PermissionAction?)null,
         };
 
@@ -80,6 +85,14 @@ public sealed class CommentTargetAccess : ICommentTargetAccess
         var probe = new TargetProbe(action.Value, target);
 
         var facts = await _factsProvider.ResolveAsync(descriptor, snapshot, probe, cancellationToken);
+        if (right == CommentTargetRight.Moderate)
+        {
+            // A Guest never moderates, even with a Manager grant on the target; Owner and Admin do, on any target they can view.
+            var role = facts.CustomRole?.Base ?? facts.WorkspaceMemberRole;
+            if (string.Equals(role, "Guest", StringComparison.Ordinal)) return false;
+            if (role is "Owner" or "Admin") return true;
+        }
+
         return _policy.Evaluate(descriptor, snapshot, facts, probe).Kind == AccessDecisionKind.Allowed;
     }
 
