@@ -770,13 +770,20 @@ function WorkloadBody({
 }) {
   const { copy } = env;
   const c = copy.widget.workload;
+  // A backend without the item list draws plain rows: a button that opens nothing would only mislead.
+  const drill = env.onDrill;
+  const Row = drill ? "button" : "div";
   const ticks = Array.from(
     { length: Math.min(widget.max, 5) },
     (_, index) => index,
   );
   return (
     <>
-      <Subtitle>{formatCopy(c.subtitle, { total: widget.total })}</Subtitle>
+      <Subtitle>
+        {formatCopy(env.onDrill ? c.subtitle : c.subtitleBare, {
+          total: widget.total,
+        })}
+      </Subtitle>
       <div
         data-f="wkh"
         aria-hidden="true"
@@ -798,25 +805,30 @@ function WorkloadBody({
           const selected = env.drillKey === row.key;
           return (
             <div key={row.key} role="listitem">
-              <button
-                type="button"
+              <Row
+                {...(drill
+                  ? {
+                      type: "button" as const,
+                      "aria-expanded": selected,
+                      "aria-label": row.person
+                        ? formatCopy(c.aria, {
+                            name,
+                            count: row.open,
+                            overdue:
+                              row.overdue > 0
+                                ? formatCopy(c.ariaOverdue, {
+                                    count: row.overdue,
+                                  })
+                                : "",
+                          })
+                        : formatCopy(c.ariaNone, { count: row.open }),
+                    }
+                  : {})}
                 data-f="wk"
-                aria-expanded={selected}
-                aria-label={
-                  row.person
-                    ? formatCopy(c.aria, {
-                        name,
-                        count: row.open,
-                        overdue:
-                          row.overdue > 0
-                            ? formatCopy(c.ariaOverdue, { count: row.overdue })
-                            : "",
-                      })
-                    : formatCopy(c.ariaNone, { count: row.open })
-                }
-                onClick={() => env.onDrill?.(row.key)}
+                onClick={drill ? () => drill(row.key) : undefined}
                 className={cn(
-                  "grid min-h-7 w-full cursor-pointer items-center gap-2 rounded-[7px] border-0 bg-transparent px-1.5 text-left text-compact leading-[1.45] text-foreground hover:bg-state-hover",
+                  "grid min-h-7 w-full items-center gap-2 rounded-[7px] border-0 bg-transparent px-1.5 text-left text-compact leading-[1.45] text-foreground",
+                  drill && "cursor-pointer hover:bg-state-hover",
                   WK_COLS,
                   selected &&
                     "bg-brand-subtle shadow-[inset_0_0_0_1px_var(--color-primary)] hover:bg-brand-subtle",
@@ -870,7 +882,7 @@ function WorkloadBody({
                     </>
                   ) : null}
                 </span>
-              </button>
+              </Row>
             </div>
           );
         })}

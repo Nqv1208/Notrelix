@@ -292,6 +292,34 @@ describe("createDashboardsApi", () => {
     ]);
   });
 
+  it("reads the spaces of the add-widget picker from the paged tree, every page, and drops archived ones", async () => {
+    const { client, calls } = fake({
+      [`GET /workspaces/${WS}/boards`]: () => [
+        { id: "b1", title: "Board one", isArchived: false },
+        { id: "b2", title: "Old", isArchived: true },
+      ],
+      [`GET /workspaces/${WS}/spaces/tree`]: () =>
+        calls.at(-1)!.url.includes("cursor=c1")
+          ? { items: [{ id: "s2", name: "Two" }], nextCursor: null }
+          : {
+              items: [
+                { id: "s1", name: "One" },
+                { id: "s3", name: "Gone", isArchived: true },
+              ],
+              nextCursor: "c1",
+            },
+    });
+    const options = await createDashboardsApi(
+      client,
+      labels(false),
+    ).widgetOptions(WS);
+    expect(options.boards.map((b) => b.id)).toEqual(["b1"]);
+    expect(options.spaces).toEqual([
+      { id: "s1", name: "One" },
+      { id: "s2", name: "Two" },
+    ]);
+  });
+
   it("renames with the version it just read and reads the dashboard again", async () => {
     const { client, calls } = fake({
       [`GET ${D}/d1`]: () => ({
