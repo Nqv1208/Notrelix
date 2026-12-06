@@ -861,4 +861,117 @@ describe.each([
     expect(screen.getByText(t.forbidden.title, { exact: false })).toBeTruthy();
     expect(screen.queryByRole("button", { name: t.create })).toBeNull();
   });
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-runner", locale)}changes who a rule runs as in place, and says so when the person cannot run it, the rule changed or the rule is gone (${locale})`, async () => {
+    const onSetRunner = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, reason: "runner-refused" })
+      .mockResolvedValueOnce({ ok: false, reason: "conflict" })
+      .mockResolvedValueOnce({ ok: false, reason: "not-found" })
+      .mockResolvedValueOnce({ ok: true });
+    renderRules(copy, { onSetRunner });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: fillCopy(t.runner.changeName, {
+          name: "Chuyển việc xong cho người duyệt",
+        }),
+      }),
+    );
+    const form = screen.getByRole("group", {
+      name: fillCopy(t.runner.changeName, {
+        name: "Chuyển việc xong cho người duyệt",
+      }),
+    });
+    const save = within(form).getByRole("button", { name: t.runner.save });
+    // The current runner is shown and naming them again changes nothing.
+    expect(save).toHaveProperty("disabled", true);
+    choose(within(form).getByLabelText(t.runner.label), "Minh Trần");
+    fireEvent.click(save);
+    expect(await within(form).findByText(t.runner.refused)).toBeTruthy();
+    expect(onSetRunner).toHaveBeenLastCalledWith("r-1", "u-minh");
+    fireEvent.click(save);
+    expect(await within(form).findByText(t.runner.conflict)).toBeTruthy();
+    fireEvent.click(save);
+    expect(await within(form).findByText(t.runner.gone)).toBeTruthy();
+    // The form stays open through every refusal, and closes once the change is saved.
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(screen.queryByRole("group", { name: /./ })).toBeNull(),
+    );
+    expect(onSetRunner).toHaveBeenCalledTimes(4);
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-check", locale)}checks a rule before it is turned on: loading, every blocking finding, all clear, and an error that can be retried (${locale})`, async () => {
+    const onCheck = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        items: [
+          {
+            code: "broken-reference",
+            severity: "blocking",
+            kind: "option",
+            id: "s-gone",
+            field: "actions[0]",
+          },
+          {
+            code: "runner-lost-access",
+            severity: "blocking",
+            kind: null,
+            id: null,
+            field: null,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ ok: false, reason: "failed" })
+      .mockResolvedValueOnce({ ok: true, items: [] });
+    renderRules(copy, { onCheck });
+    const name = "Báo khi giao việc";
+    const open = screen.getByRole("button", {
+      name: fillCopy(t.check.runName, { name }),
+    });
+    fireEvent.click(open);
+    expect(screen.getByRole("status", { name: t.check.loading })).toBeTruthy();
+    const list = await screen.findByTestId("check-blocking");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(list).getByText(
+        fillCopy(t.broken.item, {
+          where: fillCopy(t.broken.whereStep, { n: 1 }),
+          kind: t.broken.kinds.option,
+        }),
+      ),
+    ).toBeTruthy();
+    expect(
+      within(list).getByText(t.check.items["runner-lost-access"]),
+    ).toBeTruthy();
+    // Close and open again: an unreadable check says so and can be retried, then reads all clear.
+    fireEvent.click(screen.getByRole("button", { name: t.check.close }));
+    fireEvent.click(open);
+    expect(await screen.findByText(t.check.error)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: t.check.retry }));
+    expect(await screen.findByText(t.check.clear)).toBeTruthy();
+    expect(onCheck).toHaveBeenCalledTimes(3);
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-invalid", locale)}marks a rule the code no longer understands and does not let it be turned on (${locale})`, () => {
+    const [first, second] = workspaceRulesPanel().rules;
+    renderRules(copy, {
+      rules: [
+        first!,
+        {
+          ...second!,
+          invalidCode: "Automation_TriggerValidator_UnknownTriggerType",
+        },
+      ],
+    });
+    expect(screen.getAllByTestId("rule-invalid")).toHaveLength(1);
+    expect(screen.getByText(t.invalid)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("switch", {
+          name: fillCopy(t.toggle, { name: "Báo khi giao việc" }),
+        })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+  });
 });

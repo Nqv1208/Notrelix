@@ -14,6 +14,8 @@ using Notrelix.Application.Features.Automation.Executions.Queries.GetAutomationE
 using Notrelix.Application.Features.Automation.Rules.Commands.CreateAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Commands.DeleteAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Commands.RestoreAutomationRule;
+using Notrelix.Application.Features.Automation.Rules.Commands.SetAutomationRuleRunner;
+using Notrelix.Application.Features.Automation.Rules.Queries.CheckAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Commands.UpdateAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Commands.SetAutomationRuleEnabled;
 using Notrelix.Application.Features.Automation.Rules.Queries.GetWorkspaceAutomations;
@@ -249,6 +251,8 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
         await DeniedAsync(s => s.Send(new SetAutomationRuleEnabledCommand(ruleId, true, ExpectedVersion: 1)), "denied-enable");
         await DeniedAsync(s => s.Send(new GetWorkspaceAutomationsQuery(workspaceId)), "denied-list");
         await DeniedAsync(s => s.Send(new GetAutomationExecutionsQuery(ruleId)), "denied-executions");
+        await DeniedAsync(s => s.Send(new SetAutomationRuleRunnerCommand(ruleId, user, 1)), "denied-runner");
+        await DeniedAsync(s => s.Send(new CheckAutomationRuleQuery(ruleId)), "denied-check");
     }
 
     [Fact]
@@ -317,6 +321,8 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
         await DeniedAsync(s => s.Send(new UpdateAutomationRuleCommand(
             ruleId, "Hijacked", "ItemCreated", null, [new RuleActionInput("Webhook", """{"webhookPath":"mine/hook"}""")], 1)), "tenant-denied-edit");
         await DeniedAsync(s => s.Send(new DeleteAutomationRuleCommand(ruleId)), "tenant-denied-delete");
+        await DeniedAsync(s => s.Send(new SetAutomationRuleRunnerCommand(ruleId, otherOwner, 1)), "tenant-denied-runner");
+        await DeniedAsync(s => s.Send(new CheckAutomationRuleQuery(ruleId)), "tenant-denied-check");
         await DeniedAsync(s => s.Send(new RestoreAutomationRuleCommand(ruleId)), "tenant-denied-restore");
         await DeniedAsync(s => s.Send(new GetWorkspaceAutomationsQuery(workspaceId)), "tenant-denied-list");
         await DeniedAsync(s => s.Send(new GetWorkspaceAutomationsQuery(workspaceId, Deleted: true)), "tenant-denied-deleted");
@@ -325,6 +331,38 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
         using var verify = owner.CreateScope();
         var rules = (await verify.ServiceProvider.GetRequiredService<ISender>().Send(new GetWorkspaceAutomationsQuery(workspaceId))).Data!;
         rules.Should().ContainSingle().Which.Should().Match<AutomationRuleDto>(r => r.Name == "Private hook" && r.Version == 1);
+    }
+
+    [Fact]
+    public async Task Owner_CanCheckARuleAndNameItsCurrentRunner_ThroughThePipeline_WithoutANewVersion()
+    {
+        var (accountId, ownerId, workspaceId) = await SeedWorkspaceStackAsync();
+        using var provider = CreateProvider(accountId, ownerId);
+        Guid ruleId;
+        using (var scope = provider.CreateScope())
+        {
+            BindKey(scope, "check-create");
+            ruleId = (await scope.ServiceProvider.GetRequiredService<ISender>().Send(
+                new CreateAutomationRuleCommand(workspaceId, "Hook", "ItemCreated", "Webhook", """{"webhookPath":"check/hook"}"""))).Data;
+        }
+
+        using (var scope = provider.CreateScope())
+        {
+            var check = (await scope.ServiceProvider.GetRequiredService<ISender>().Send(new CheckAutomationRuleQuery(ruleId))).Data!;
+            check.Items.Should().BeEmpty("a healthy rule has nothing that would refuse the enable");
+        }
+
+        using (var scope = provider.CreateScope())
+        {
+            BindKey(scope, "runner-same");
+            (await scope.ServiceProvider.GetRequiredService<ISender>().Send(new SetAutomationRuleRunnerCommand(ruleId, ownerId, 1))).Succeeded.Should().BeTrue();
+        }
+
+        using (var scope = provider.CreateScope())
+        {
+            var rules = (await scope.ServiceProvider.GetRequiredService<ISender>().Send(new GetWorkspaceAutomationsQuery(workspaceId))).Data!;
+            rules.Should().ContainSingle().Which.Should().Match<AutomationRuleDto>(r => r.Version == 1 && r.ExecutorUserId == ownerId && r.InvalidCode == null);
+        }
     }
 
     [Fact]

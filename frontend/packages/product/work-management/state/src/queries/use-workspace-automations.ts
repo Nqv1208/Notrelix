@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { workspaceQueryKey } from "@notrelix/query";
 import type {
   CreateWorkspaceAutomationInput,
+  WorkspaceAutomationCheckResult,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationWriteResult,
   WorkspaceRuleInvalidArea,
@@ -215,6 +216,20 @@ export function useWorkspaceAutomations(
     mutationFn: (ruleId: string) =>
       workspaceAutomations.remove(workspaceId, boardId, ruleId),
   });
+  const runnerMutation = useMutation({
+    mutationFn: (input: {
+      ruleId: string;
+      runnerUserId: string;
+      expectedVersion: number;
+    }) =>
+      workspaceAutomations.setRunner(
+        workspaceId,
+        boardId,
+        input.ruleId,
+        input.runnerUserId,
+        input.expectedVersion,
+      ),
+  });
   const cancelMutation = useMutation({
     mutationFn: (input: { ruleId: string; runId: string }) =>
       workspaceAutomations.cancelRun(
@@ -317,6 +332,59 @@ export function useWorkspaceAutomations(
     [restoreMutation, refresh],
   );
 
+  const setRunner = useCallback(
+    async (
+      ruleId: string,
+      runnerUserId: string,
+    ): Promise<WorkspaceAutomationWriteResult> => {
+      // The version of the rule this screen shows; a rule edited elsewhere since is refused.
+      const expectedVersion =
+        rules.data?.find((rule) => rule.id === ruleId)?.version ?? 1;
+      try {
+        await runnerMutation.mutateAsync({
+          ruleId,
+          runnerUserId,
+          expectedVersion,
+        });
+        await refresh();
+        return { ok: true };
+      } catch (error) {
+        const kind = errorKind(error);
+        // UC-AUT-E04: the rule changed under the screen (show the truth), or the person cannot run it.
+        if (kind === "conflict") {
+          await refresh();
+          return { ok: false, reason: "conflict" };
+        }
+        if (kind === "forbidden")
+          return { ok: false, reason: "runner-refused" };
+        if (kind === "not_found") {
+          await refresh();
+          return { ok: false, reason: "not-found" };
+        }
+        return automationWriteFailure(error);
+      }
+    },
+    [runnerMutation, refresh, rules.data],
+  );
+
+  /** UC-AUT-E07: reads what would refuse turning the rule on; it changes nothing. */
+  const check = useCallback(
+    async (ruleId: string): Promise<WorkspaceAutomationCheckResult> => {
+      try {
+        return {
+          ok: true,
+          items: await workspaceAutomations.check(workspaceId, boardId, ruleId),
+        };
+      } catch (error) {
+        const kind = errorKind(error);
+        if (kind === "forbidden") return { ok: false, reason: "forbidden" };
+        if (kind === "not_found") return { ok: false, reason: "not-found" };
+        return { ok: false, reason: "failed" };
+      }
+    },
+    [workspaceAutomations, workspaceId, boardId],
+  );
+
   const cancelRun = useCallback(
     async (
       ruleId: string,
@@ -349,6 +417,8 @@ export function useWorkspaceAutomations(
     update,
     remove,
     setEnabled,
+    setRunner,
+    check,
     cancelRun,
     restore,
     deleted: {

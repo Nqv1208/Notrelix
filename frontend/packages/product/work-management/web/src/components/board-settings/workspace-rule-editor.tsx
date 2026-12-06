@@ -128,7 +128,7 @@ interface Keyed<T> {
 }
 const keyed = <T,>(value: T): Keyed<T> => ({ key: (draftKey += 1), value });
 
-function ChoiceSelect({
+export function ChoiceSelect({
   id,
   label,
   value,

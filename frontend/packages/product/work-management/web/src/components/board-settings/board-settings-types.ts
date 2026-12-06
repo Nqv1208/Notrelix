@@ -11,6 +11,7 @@ import type {
   BoardSettingsWriteResult,
   AutomationFieldValueType,
   CreateWorkspaceAutomationInput,
+  WorkspaceAutomationCheckResult,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationRuleDto,
   WorkspaceAutomationRunDto,
@@ -331,6 +332,13 @@ export interface WorkspaceRulesPanelProps {
     ruleId: string,
     enabled: boolean,
   ) => Promise<WorkspaceAutomationWriteResult>;
+  /** Names the person a rule runs as (a new version); the rules are re-read afterwards. */
+  readonly onSetRunner: (
+    ruleId: string,
+    runnerUserId: string,
+  ) => Promise<WorkspaceAutomationWriteResult>;
+  /** Reads what would refuse turning a rule on, changing nothing. */
+  readonly onCheck: (ruleId: string) => Promise<WorkspaceAutomationCheckResult>;
   /** Cancels a Queued run of a rule; the runs list is re-read afterwards. */
   readonly onCancelRun: (
     ruleId: string,

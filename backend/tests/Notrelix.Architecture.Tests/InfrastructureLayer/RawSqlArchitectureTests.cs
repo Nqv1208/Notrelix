@@ -71,6 +71,9 @@ public class RawSqlArchitectureTests
         // Security activity retention: bounded DELETE ... FOR UPDATE SKIP LOCKED sweep of
         // identity.user_security_activity under the system context.
         "src/Notrelix.Infrastructure/BackgroundJobs/SecurityActivityRetention.cs",
+        // Automation run history retention: bounded DELETE ... FOR UPDATE SKIP LOCKED of finished
+        // automation.automation_executions (and their steps) under the system context, all parameters.
+        "src/Notrelix.Infrastructure/BackgroundJobs/AutomationHistoryRetention.cs",
         "src/Notrelix.Infrastructure/BackgroundJobs/NotificationRetention.cs",
         "src/Notrelix.Infrastructure/BackgroundJobs/DeletedPagePurge.cs",
         // Onboarding draft sweep: bounded DELETE ... FOR UPDATE SKIP LOCKED of expired

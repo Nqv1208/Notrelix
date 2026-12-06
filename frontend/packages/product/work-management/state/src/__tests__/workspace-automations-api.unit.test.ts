@@ -170,4 +170,63 @@ describe("What the run history reads", () => {
     });
     expect((await api.list("ws-1", "b-1"))[0]?.executorUserId).toBe("u-1");
   });
+  it("names the runner of a rule at the version it read, and reads the findings of a check", async () => {
+    const { api, put, get } = apiOver();
+    get.mockResolvedValueOnce({
+      items: [
+        {
+          code: "broken-reference",
+          severity: "blocking",
+          kind: "group",
+          id: "g-1",
+          field: "trigger.groupId",
+        },
+        { code: "no-runner", severity: "warning" },
+      ],
+    } as never);
+    await api.setRunner("ws-1", "b-1", "r-1", "u-2", 4);
+    expect(put.mock.calls[0]).toEqual([
+      "/workspaces/ws-1/automations/r-1/runner",
+      { runnerUserId: "u-2", boardId: "b-1", expectedVersion: 4 },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    ]);
+    expect(await api.check("ws-1", "b-1", "r-1")).toEqual([
+      {
+        code: "broken-reference",
+        severity: "blocking",
+        kind: "group",
+        id: "g-1",
+        field: "trigger.groupId",
+      },
+      {
+        code: "no-runner",
+        severity: "warning",
+        kind: null,
+        id: null,
+        field: null,
+      },
+    ]);
+    expect((get.mock.calls as unknown[][])[0]?.[0]).toBe(
+      "/workspaces/ws-1/automations/r-1/check?boardId=b-1",
+    );
+  });
+
+  it("carries the reason a stored rule is invalid", async () => {
+    const { api, get } = apiOver();
+    get.mockResolvedValueOnce([
+      {
+        id: "r-1",
+        name: "Old",
+        triggerType: "Gone",
+        invalidCode: "Automation_TriggerValidator_UnknownTriggerType",
+        actions: [],
+      },
+      { id: "r-2", name: "Fine", triggerType: "ItemCreated", actions: [] },
+    ] as never);
+    const rules = await api.list("ws-1", "b-1");
+    expect(rules.map((rule) => rule.invalidCode)).toEqual([
+      "Automation_TriggerValidator_UnknownTriggerType",
+      null,
+    ]);
+  });
 });

@@ -20,6 +20,8 @@ public static class MapRuleEndpoints
         group.MapDeleteAutomationRule();
         group.MapCancelAutomationExecution();
         group.MapRestoreAutomationRule();
+        group.MapSetAutomationRuleRunner();
+        group.MapCheckAutomationRule();
 
         return app;
     }
