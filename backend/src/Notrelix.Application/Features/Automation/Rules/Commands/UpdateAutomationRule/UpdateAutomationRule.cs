@@ -8,7 +8,10 @@ namespace Notrelix.Application.Features.Automation.Rules.Commands.UpdateAutomati
 /// Edits a rule: the new definition is a new version of the rule. Executions already queued or
 /// running finish on the version they started with. The board is never changed by an edit.
 /// Authorization follows the other rule commands: a caller managing a board names it (ManageBoard
-/// there, and the stored rule must be that board's); otherwise workspace settings.
+/// there, and the stored rule must be that board's); otherwise workspace settings. The caller names the
+/// version of the definition it read (<see cref="ExpectedVersion"/>): a stale one is refused with a 412 and
+/// nothing changes, so a second editor never silently overwrites a newer rule. Saving the same definition again
+/// is not a new version.
 /// </summary>
 [IdempotencyOperation("automation.rules.update.v1")]
 public record UpdateAutomationRuleCommand(
@@ -17,6 +20,7 @@ public record UpdateAutomationRuleCommand(
     string TriggerEvent,
     string? TriggerConfiguration,
     IReadOnlyList<RuleActionInput> Actions,
+    long ExpectedVersion,
     string? Conditions = null,
     Guid? BoardId = null) : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IResourceScopedRequest, IRequirePermission, IRequireAdditionalPermission, IIdempotentRequest
 {
@@ -70,6 +74,13 @@ public class UpdateAutomationRuleCommandHandler : IRequestHandler<UpdateAutomati
                 throw new ForbiddenException("Editing a rule with an integration action needs permission to manage integrations.");
         }
 
+        if (rule.ConfigurationVersion != request.ExpectedVersion)
+            throw new PreconditionFailedException(
+                "The rule was changed by someone else. Reload it and apply your edit again.",
+                "automation.rule.version-conflict",
+                request.ExpectedVersion,
+                rule.ConfigurationVersion);
+
         var configuration = AutomationRuleAssembler.Assemble(
             request.TriggerEvent, request.TriggerConfiguration, rule.BoardId, request.Actions, request.Conditions);
 
@@ -90,5 +101,13 @@ public class UpdateAutomationRuleCommandHandler : IRequestHandler<UpdateAutomati
 
         rule.Revise(request.Name, configuration, _requestContext.UserId, _clock.UtcNow);
         return Result.Success();
+    }
+}
+
+public sealed class UpdateAutomationRuleCommandValidator : AbstractValidator<UpdateAutomationRuleCommand>
+{
+    public UpdateAutomationRuleCommandValidator()
+    {
+        RuleFor(x => x.ExpectedVersion).GreaterThan(0);
     }
 }

@@ -13,6 +13,8 @@ public static class UpdateAutomationRuleEndpoint
             .WithName("Automation.Rules.Update")
             .WithTags("Automation.Rules")
             .WithSummary("Edit an automation rule (creates a new version)")
+            .WithDescription("Pass the version you read as expectedVersion; answers 412 when it is stale. A save that changes nothing creates no version.")
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status412PreconditionFailed)
             .WithIdempotencyKey();
         return group;
     }
@@ -22,12 +24,16 @@ public static class UpdateAutomationRuleEndpoint
         UpdateAutomationRuleRequest request,
         ISender sender)
     {
+        if (request.ExpectedVersion is not { } expectedVersion)
+            return EndpointExtensions.InvalidInput("expectedVersion is required.");
+
         var result = await sender.Send(new UpdateAutomationRuleCommand(
             automationId,
             request.Name,
             request.TriggerEvent,
             request.TriggerConfiguration,
             request.Actions.Select(a => new RuleActionInput(a.Type, a.Configuration)).ToList(),
+            expectedVersion,
             request.Conditions,
             request.BoardId));
         return result.ToNoContentResult();

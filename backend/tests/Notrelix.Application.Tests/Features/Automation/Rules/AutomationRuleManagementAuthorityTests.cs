@@ -192,7 +192,7 @@ public sealed class AutomationRuleManagementAuthorityTests
         NewRule(context, Guid.CreateVersion7());
         NewRule(context, null);
         await context.SaveChangesAsync();
-        var handler = new GetWorkspaceAutomationsQueryHandler(context, Mock.Of<ICurrentUser>());
+        var handler = new GetWorkspaceAutomationsQueryHandler(context, Mock.Of<IDateTimeProvider>());
 
         var result = await handler.Handle(new GetWorkspaceAutomationsQuery(Workspace, Board), default);
 

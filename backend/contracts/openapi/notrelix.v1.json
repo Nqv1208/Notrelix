@@ -1536,7 +1536,7 @@
           "Automation.Rules",
           "Automation.Rules"
         ],
-        "summary": "Get workspace automation rules",
+        "summary": "Get workspace automation rules (deleted=true lists the rules deleted within the restore window)",
         "operationId": "Automation.Rules.List",
         "parameters": [
           {
@@ -1554,6 +1554,14 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -1780,6 +1788,7 @@
           "Automation.Rules"
         ],
         "summary": "Edit an automation rule (creates a new version)",
+        "description": "Pass the version you read as expectedVersion; answers 412 when it is stale. A save that changes nothing creates no version.",
         "operationId": "Automation.Rules.Update",
         "parameters": [
           {
@@ -1834,9 +1843,45 @@
               }
             },
             "content": {
-              "application/json": {
+              "application/json": { }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/System.Void"
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
                 }
               }
             }
@@ -40825,6 +40870,11 @@
           "boardId": {
             "type": "string",
             "format": "uuid",
+            "nullable": true
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64",
             "nullable": true
           }
         },

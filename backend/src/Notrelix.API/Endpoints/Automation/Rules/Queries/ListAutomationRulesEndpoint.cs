@@ -11,14 +11,14 @@ public static class ListAutomationRulesEndpoint
         group.MapWorkspaceGet("/", HandleAsync)
             .WithName("Automation.Rules.List")
             .WithTags("Automation.Rules")
-            .WithSummary("Get workspace automation rules")
+            .WithSummary("Get workspace automation rules (deleted=true lists the rules deleted within the restore window)")
             .Produces<IReadOnlyList<AutomationRuleDto>>();
         return group;
     }
 
-    private static async Task<IResult> HandleAsync(Guid workspaceId, ISender sender, Guid? boardId = null)
+    private static async Task<IResult> HandleAsync(Guid workspaceId, ISender sender, Guid? boardId = null, bool deleted = false)
     {
-        var result = await sender.Send(new GetWorkspaceAutomationsQuery(workspaceId, boardId));
+        var result = await sender.Send(new GetWorkspaceAutomationsQuery(workspaceId, boardId, deleted));
         return result.ToApiResult();
     }
 }
