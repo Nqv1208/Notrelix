@@ -79,12 +79,13 @@ public sealed class SetAccountDefaultRegionCommandHandler : IRequestHandler<SetA
     public async Task<Result> Handle(SetAccountDefaultRegionCommand request, CancellationToken ct)
     {
         var accountId = _request.RequireAccountId();
+        // Loaded first: the expected-version guard binds to the tracked Account even when the refusal changes nothing.
+        var account = await _context.Accounts.FirstOrDefaultAsync(a => a.Id == accountId && a.DeletedAt == null, ct)
+            ?? throw new NotFoundException(nameof(Account), accountId);
         if (!AccountDataRegions.IsSupported(request.RegionCode))
             return Result.Failure(new ApplicationError(
                 AccountAdminErrors.RegionUnsupported, "This region is not supported.", ApplicationErrorType.Validation, "regionCode"));
 
-        var account = await _context.Accounts.FirstOrDefaultAsync(a => a.Id == accountId && a.DeletedAt == null, ct)
-            ?? throw new NotFoundException(nameof(Account), accountId);
         var before = account.DefaultRegionCode;
         account.UpdateDefaultRegion(request.RegionCode, _request.UserId, _clock.UtcNow);
         if (account.DefaultRegionCode != before)

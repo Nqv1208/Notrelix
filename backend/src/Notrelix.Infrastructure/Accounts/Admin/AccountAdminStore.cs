@@ -23,7 +23,7 @@ public sealed class AccountAdminStore : IAccountAdminStore
     public async Task<IReadOnlyDictionary<Guid, (string Name, string Email)>> MemberDirectoryAsync(Guid accountId, CancellationToken ct)
     {
         var rows = await _context.Database
-            .SqlQuery<DirectoryRow>($"SELECT user_id AS \"UserId\", name AS \"Name\", email AS \"Email\" FROM ops.account_member_directory({accountId})")
+            .SqlQuery<DirectoryRow>($"SELECT user_id, name, email FROM ops.account_member_directory({accountId})")
             .ToListAsync(ct);
         return rows.ToDictionary(r => r.UserId, r => (r.Name, r.Email));
     }
@@ -39,7 +39,7 @@ public sealed class AccountAdminStore : IAccountAdminStore
     {
         var at = now.ToUniversalTime();
         var rows = await _context.Database
-            .SqlQuery<AcceptRow>($"SELECT outcome AS \"Outcome\", account_id AS \"AccountId\" FROM ops.accept_account_invitation({tokenHash}, {userId}, {at})")
+            .SqlQuery<AcceptRow>($"SELECT o_outcome AS outcome, o_account_id AS account_id FROM ops.accept_account_invitation({tokenHash}, {userId}, {at})")
             .ToListAsync(ct);
         return rows is [{ AccountId: { } account, Outcome: "accepted" or "already" } row]
             ? new AcceptedAccountInvitation(account, row.Outcome == "already")

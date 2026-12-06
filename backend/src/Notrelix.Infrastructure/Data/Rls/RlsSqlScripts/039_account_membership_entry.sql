@@ -1,7 +1,9 @@
 -- =============================================================================
 -- 039_account_membership_entry.sql — Account member directory, role grants, invitation accept, domain auto-join
 -- =============================================================================
--- Four owner-defined functions, each with one narrow job. No policy is created or widened.
+-- Four owner-defined functions, each with one narrow job, plus two account-table settings the administration needs
+-- (the routes policy and the lifecycle status guard, at the end of this script). No invitation, member or grant policy is
+-- created or widened.
 --
 --   ops.account_member_directory(account)       name and email of the Account's people, for its administrators only
 --   ops.set_account_member_grant(...)           projects a member's role or standing onto the Account-level grant
@@ -72,7 +74,7 @@ $$;
 -- Claims the invitation behind a link token for the signed-in person and makes them an Active Member with the
 -- invited role. Returns 'accepted' (or 'already' when they are an Active member) with the Account, or 'invalid'.
 CREATE OR REPLACE FUNCTION ops.accept_account_invitation(p_token_hash text, p_user uuid, p_now timestamptz)
-RETURNS TABLE (outcome text, account_id uuid)
+RETURNS TABLE (o_outcome text, o_account_id uuid)
 LANGUAGE plpgsql
 VOLATILE
 SECURITY DEFINER
@@ -212,3 +214,58 @@ GRANT EXECUTE ON FUNCTION ops.account_member_directory(uuid) TO notrelix_app;
 GRANT EXECUTE ON FUNCTION ops.set_account_member_grant(uuid, uuid, text, text, timestamptz) TO notrelix_app;
 GRANT EXECUTE ON FUNCTION ops.accept_account_invitation(text, uuid, timestamptz) TO notrelix_app;
 GRANT EXECUTE ON FUNCTION ops.join_account_by_verified_domain(uuid, timestamptz) TO notrelix_app;
+
+-- -----------------------------------------------------------------------------
+-- Workspace routes belong to the ACCOUNT. The table carries a workspace_id, but only as the link a route points at, so
+-- the generic workspace rule (a grant in the linked workspace) hid or refused a route for the account administrator who
+-- manages it. Routes now follow the Account rule every other account table uses; the Application still requires
+-- ManageAccount and checks that a linked Workspace belongs to the Account.
+-- -----------------------------------------------------------------------------
+SELECT ops.apply_scope_expression_policies('account', 'workspace_routes', 'ops.has_account_access(account_id)', true);
+-- The support login reads no tenant content (020): the generic apply adds a support policy this table must not carry.
+DROP POLICY IF EXISTS p_support_select ON account.workspace_routes;
+
+-- -----------------------------------------------------------------------------
+-- Closing and reopening an Account is the Owner's write on the lifecycle status column, which 021 withheld from the
+-- application role (the platform operator owns suspension). The grant is returned together with a guard no application
+-- request can get around: through the application login the status may only move Active -> Closed and Closed -> Active
+-- (inside the 30-day reopen window), only in the tenant scope of that very Account, and only by an active Owner of it.
+-- The operator console and the worker are other logins and are not touched.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION ops.guard_account_status_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, account, ops, pg_temp
+AS $$
+BEGIN
+    -- Only the application login is bound; the owner (migrator, superuser), the worker and the operator console are other logins.
+    IF NOT pg_has_role(session_user, 'notrelix_app', 'member')
+       OR pg_has_role(session_user, 'notrelix_migrator', 'member')
+       OR EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = session_user AND r.rolsuper) THEN
+        RETURN NEW;
+    END IF;
+
+    IF ops.current_request_scope() IS DISTINCT FROM 'app'
+       OR ops.current_account_id() IS DISTINCT FROM NEW.id
+       OR NOT EXISTS (SELECT 1 FROM account.account_members m
+                       WHERE m.account_id = NEW.id AND m.user_id = ops.current_user_id()
+                         AND m.role = 'Owner' AND m.status = 'Active' AND m.deleted_at IS NULL)
+       OR NOT (
+            (OLD.status IN ('Active', 'Trialing') AND NEW.status = 'Closed')
+            OR (OLD.status = 'Closed' AND NEW.status = 'Active'
+                AND COALESCE(OLD.updated_at, '-infinity'::timestamptz) >= now() - interval '30 days')) THEN
+        RAISE EXCEPTION 'Account status change denied for the current scope' USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_account_status_guard ON account.accounts;
+CREATE TRIGGER trg_account_status_guard
+    BEFORE UPDATE OF status ON account.accounts
+    FOR EACH ROW
+    WHEN (OLD.status IS DISTINCT FROM NEW.status)
+    EXECUTE FUNCTION ops.guard_account_status_change();
+
+GRANT UPDATE (status) ON account.accounts TO notrelix_app;

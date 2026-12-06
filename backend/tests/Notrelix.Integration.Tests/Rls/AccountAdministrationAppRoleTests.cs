@@ -158,7 +158,8 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
         var (forOther, _) = await InviteAsync(_a.User, "invitee-acctadmin@example.com");
         var (revoked, revokedId) = await InviteAsync(_a.User, "revoked@example.com");
         var (expired, expiredId) = await InviteAsync(_a.User, "expired@example.com");
-        var (used, _) = await InviteAsync(_a.User, "invitee-acctadmin@example.com", "Admin");
+        var usedUser = await PersonAsync("used-acctadmin@example.com");
+        var (used, _) = await InviteAsync(_a.User, "used-acctadmin@example.com", "Admin");
         (await InAsync(_a.User, HttpMethod.Post, $"/api/v1/accounts/invitations/{revokedId}/revoke", new { expectedVersion = 1 }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
         await OwnerExecAsync("UPDATE account.account_invitations SET expires_at = now() - interval '1 hour' WHERE id = @i", ("i", expiredId));
@@ -167,12 +168,13 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
         foreach (var (who, tok) in new[] { (_stranger, forOther), (_stranger, revoked), (_stranger, expired), (_stranger, "unknown-token-value"), (_stranger, used) })
         {
             var r = await AcceptAsync(who, tok);
-            answers.Add((r.StatusCode, (await JsonAsync(r)).GetProperty("code").GetString()!));
+            answers.Add((r.StatusCode, (await JsonAsync(r)).GetProperty("errorCode").GetString()!));
         }
         answers.Distinct().Should().ContainSingle("every refusal is the same word");
         answers[0].Item1.Should().Be(HttpStatusCode.NotFound);
-        (await AcceptAsync(_invitee, used)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await AcceptAsync(_invitee, forOther)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the invitation of the same address was used by the first accept");
+        (await AcceptAsync(usedUser, used)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await AcceptAsync(_stranger, used)).StatusCode.Should().Be(HttpStatusCode.NotFound, "a used token is the generic answer for everyone else");
+        (await AcceptAsync(_invitee, forOther)).StatusCode.Should().Be(HttpStatusCode.OK, "the right person still accepts after every refusal");
         (await OwnerScalarAsync<long>("SELECT count(*) FROM account.account_members WHERE user_id = @u", ("u", _stranger.Id))).Should().Be(0);
     }
 
@@ -187,7 +189,7 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
         await app.OpenAsync();
         await using (var select = new NpgsqlCommand("SELECT count(*) FROM account.account_invitations", app))
             ((long)(await select.ExecuteScalarAsync())!).Should().Be(0, "no policy admits an invitation without an Account scope");
-        await using (var claim = new NpgsqlCommand("SELECT outcome FROM ops.accept_account_invitation(@h, @u, now())", app))
+        await using (var claim = new NpgsqlCommand("SELECT o_outcome FROM ops.accept_account_invitation(@h, @u, now())", app))
         {
             claim.Parameters.AddWithValue("h", parsed.TokenHash);
             claim.Parameters.AddWithValue("u", _invitee.Id);
@@ -264,7 +266,7 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
     public async Task TheLastOwner_CannotBeDemoted_AndTwoParallelDemotionsOfTwoOwnersLeaveOne()
     {
         var self = await RowAsync(_a.User);
-        (await InAsync(_a.User, HttpMethod.Put, $"/api/v1/accounts/members/{self.Id}/role", new { role = "Admin", expectedVersion = self.Version })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await InAsync(_a.User, HttpMethod.Put, $"/api/v1/accounts/members/{self.Id}/role", new { role = "Admin", expectedVersion = self.Version })).StatusCode.Should().Be(HttpStatusCode.BadRequest, "the last Owner rule is a business-rule refusal");
 
         var second = await RowAsync(_admin);
         (await InAsync(_a.User, HttpMethod.Put, $"/api/v1/accounts/members/{second.Id}/role", new { role = "Owner", expectedVersion = second.Version })).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -417,7 +419,7 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
         {
             var refused = await SendAsync(who, _a.AccountId, HttpMethod.Post, "/api/v1/accounts/invitations", new { email = "z@example.com", role = "Member" }, who == _a.User ? bearer : null);
             refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-            (await JsonAsync(refused)).GetProperty("code").GetString().Should().Be("account.suspended");
+            (await JsonAsync(refused)).GetProperty("errorCode").GetString().Should().Be("account.suspended");
         }
         (await SendAsync(_a.User, _a.AccountId, HttpMethod.Get, "/api/v1/accounts/members", bearer: bearer)).StatusCode.Should().Be(HttpStatusCode.OK, "reads stay open");
 
@@ -492,8 +494,13 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
     {
         var foreign = await InAsync(_admin, HttpMethod.Post, "/api/v1/accounts/routes", new { slug = "x-route", workspaceId = _b.WorkspaceId, isDefault = false });
         foreign.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var one = await JsonAsync(await InAsync(_admin, HttpMethod.Post, "/api/v1/accounts/routes", new { slug = "one", workspaceId = _a.WorkspaceId, isDefault = true }));
-        var two = await JsonAsync(await InAsync(_admin, HttpMethod.Post, "/api/v1/accounts/routes", new { slug = "two", isDefault = false }));
+        var oneResponse = await InAsync(_admin, HttpMethod.Post, "/api/v1/accounts/routes", new { slug = "one", workspaceId = _a.WorkspaceId, isDefault = true });
+        oneResponse.StatusCode.Should().Be(HttpStatusCode.OK, await oneResponse.Content.ReadAsStringAsync());
+        var one = await JsonAsync(oneResponse);
+        var twoResponse = await InAsync(_admin, HttpMethod.Post, "/api/v1/accounts/routes", new { slug = "two", isDefault = false });
+        twoResponse.StatusCode.Should().Be(HttpStatusCode.OK, await twoResponse.Content.ReadAsStringAsync());
+        var two = await JsonAsync(twoResponse);
+        (await OwnerScalarAsync<long>("SELECT count(*) FROM account.workspace_routes WHERE account_id = @a", ("a", _a.AccountId))).Should().Be(2);
         (await InAsync(_admin, HttpMethod.Post, "/api/v1/accounts/routes", new { slug = "ONE", isDefault = false })).StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await InAsync(_admin, HttpMethod.Post, $"/api/v1/accounts/routes/{two.GetProperty("id").GetGuid()}/change", new { change = "Link", workspaceId = _b.WorkspaceId, expectedVersion = two.GetProperty("version").GetInt64() })).StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await InAsync(_admin, HttpMethod.Post, $"/api/v1/accounts/routes/{two.GetProperty("id").GetGuid()}/change", new { change = "MakeDefault", expectedVersion = two.GetProperty("version").GetInt64() })).StatusCode.Should().Be(HttpStatusCode.NoContent);
