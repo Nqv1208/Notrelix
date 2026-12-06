@@ -192,8 +192,14 @@ test("Notification cells are named by event and channel, toggle with Space and s
   await expect(
     page.getByRole("heading", { level: 2, name: "Thông báo" }),
   ).toBeVisible();
-  // Mobile and quiet hours are not offered.
-  await expect(page.getByRole("switch")).toHaveCount(0);
+  // Mobile is not offered; the two email switches are quiet hours and the pause.
+  await expect(page.getByRole("switch")).toHaveCount(2);
+  await expect(
+    page.getByRole("switch", { name: "Giờ yên lặng" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("switch", { name: "Tạm dừng email" }),
+  ).toBeVisible();
   const cell = page.getByRole("checkbox", {
     name: "Tóm tắt hằng ngày: email",
   });

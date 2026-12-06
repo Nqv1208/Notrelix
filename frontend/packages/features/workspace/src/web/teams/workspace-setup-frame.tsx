@@ -127,7 +127,7 @@ export function WorkspaceSetupFrame({
                     const on = section === frame.active;
                     const count = frame.counts[section];
                     const className = cn(
-                      "flex h-[34px] items-center gap-[9px] rounded-[7px] px-2.5 text-nav leading-[1.45] font-medium text-muted-foreground hover:bg-state-hover-strong hover:text-foreground max-md:shrink-0 max-md:whitespace-nowrap",
+                      "flex h-[34px] items-center gap-[9px] rounded-[7px] px-2.5 text-nav leading-[1.45] font-medium text-muted-foreground hover:bg-state-hover-strong hover:text-foreground max-md:h-touch max-md:shrink-0 max-md:whitespace-nowrap",
                       on &&
                         "bg-popover font-semibold text-foreground ring-1 ring-line hover:bg-popover dark:bg-card dark:hover:bg-card",
                       FOCUS,
