@@ -22,14 +22,26 @@ test.beforeEach(async ({ page }) => {
 /** Answers the step-up with whichever factor the mock account has. */
 async function prove(page: Page) {
   const code = page.getByLabel("Authenticator code");
-  if (await code.isVisible({ timeout: 3000 }).catch(() => false))
-    await code.fill(MOCK_AUTH.otpCode);
-  else await page.getByLabel("Your password").fill(MOCK_AUTH.personalPassword);
+  const password = page.getByLabel("Your password");
+  await expect(code.or(password)).toBeVisible();
+  if (await code.isVisible()) await code.fill(MOCK_AUTH.otpCode);
+  else await password.fill(MOCK_AUTH.personalPassword);
+}
+
+/** The mock backend lives in the page: a full load would forget the invitation, so the link is opened by the router. */
+async function openInApp(page: Page, link: string) {
+  await page.evaluate((url) => {
+    const { pathname, search } = new URL(url);
+    window.history.pushState({}, "", `${pathname}${search}`);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, link);
 }
 
 test("invites a person, shows the link once and the accept page joins", async ({
   page,
+  context,
 }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`${admin}/members`);
   await page.getByRole("button", { name: "Invite someone" }).click();
   await page.getByLabel("Email").fill("new.person@example.com");
@@ -43,12 +55,12 @@ test("invites a person, shows the link once and the accept page joins", async ({
   await expect(page.getByLabel("Invitation link")).toHaveCount(0);
   await expect(page.getByText("new.person@example.com")).toBeVisible();
 
-  await page.goto(link);
+  await openInApp(page, link);
   await expect(
     page.getByRole("heading", { name: "You are already in this account" }),
   ).toBeVisible();
   // The token is spent: opening the link again is one generic refusal.
-  await page.goto(link);
+  await openInApp(page, link);
   await expect(
     page.getByRole("heading", { name: "This invitation is no longer valid" }),
   ).toBeVisible();

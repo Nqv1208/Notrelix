@@ -4,12 +4,26 @@ import { fireEvent, screen, waitFor } from "@notrelix/testing";
 import { AccountRoutesSurface } from "../account-routes-surface";
 import { info, mount, refusal, t } from "./administration-test-kit";
 
-const surface = (props: Parameters<typeof AccountRoutesSurface>[0]) => <AccountRoutesSurface {...props} />;
+const surface = (props: Parameters<typeof AccountRoutesSurface>[0]) => (
+  <AccountRoutesSurface {...props} />
+);
 const r = t.routes;
 const data = {
   routes: [
-    { id: "r-1", slug: "main", workspaceId: "w-1", isDefault: true, version: 2 },
-    { id: "r-2", slug: "labs", workspaceId: null, isDefault: false, version: 5 },
+    {
+      id: "r-1",
+      slug: "main",
+      workspaceId: "w-1",
+      isDefault: true,
+      version: 2,
+    },
+    {
+      id: "r-2",
+      slug: "labs",
+      workspaceId: null,
+      isDefault: false,
+      version: 5,
+    },
   ],
   workspaces: [
     { id: "w-1", name: "Minh An Group", slug: "minh-an", status: "Active" },
@@ -33,7 +47,15 @@ describe("Account workspace routes", () => {
   });
 
   it("shows the empty state", async () => {
-    mount(surface, base({ listRoutes: vi.fn(async () => ({ routes: [], workspaces: data.workspaces })) }));
+    mount(
+      surface,
+      base({
+        listRoutes: vi.fn(async () => ({
+          routes: [],
+          workspaces: data.workspaces,
+        })),
+      }),
+    );
     expect(await screen.findByText(r.emptyTitle)).toBeTruthy();
   });
 
@@ -42,15 +64,25 @@ describe("Account workspace routes", () => {
     mount(surface, base({ createRoute }));
     await screen.findByText("main");
     fireEvent.click(screen.getByRole("button", { name: r.add }));
-    fireEvent.change(screen.getByLabelText(r.slugLabel), { target: { value: "Bad Slug" } });
+    fireEvent.change(screen.getByLabelText(r.slugLabel), {
+      target: { value: "Bad Slug" },
+    });
     fireEvent.click(screen.getByRole("button", { name: r.create }));
     expect(await screen.findByText(r.slugInvalid)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(r.slugLabel), { target: { value: "new-one" } });
-    fireEvent.change(screen.getByLabelText(r.workspaceLabel), { target: { value: "w-2" } });
+    fireEvent.change(screen.getByLabelText(r.slugLabel), {
+      target: { value: "new-one" },
+    });
+    fireEvent.change(screen.getByLabelText(r.workspaceLabel), {
+      target: { value: "w-2" },
+    });
     fireEvent.click(screen.getByLabelText(r.makeDefault));
     fireEvent.click(screen.getByRole("button", { name: r.create }));
     expect(await screen.findByText("Route new-one created.")).toBeTruthy();
-    expect(createRoute).toHaveBeenCalledWith({ slug: "new-one", workspaceId: "w-2", isDefault: true });
+    expect(createRoute).toHaveBeenCalledWith({
+      slug: "new-one",
+      workspaceId: "w-2",
+      isDefault: true,
+    });
     expect(screen.queryByLabelText(r.slugLabel)).toBeNull();
   });
 
@@ -62,9 +94,13 @@ describe("Account workspace routes", () => {
     mount(surface, base({ createRoute }));
     await screen.findByText("main");
     fireEvent.click(screen.getByRole("button", { name: r.add }));
-    fireEvent.change(screen.getByLabelText(r.slugLabel), { target: { value: "main" } });
+    fireEvent.change(screen.getByLabelText(r.slugLabel), {
+      target: { value: "main" },
+    });
     fireEvent.click(screen.getByRole("button", { name: r.create }));
-    expect(await screen.findByText("main is already used. Choose another address.")).toBeTruthy();
+    expect(
+      await screen.findByText("main is already used. Choose another address."),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: r.create }));
     expect(await screen.findByText(r.foreign)).toBeTruthy();
   });
@@ -73,12 +109,29 @@ describe("Account workspace routes", () => {
     const changeRoute = vi.fn(async () => undefined);
     mount(surface, base({ changeRoute }));
     await screen.findByText("main");
-    fireEvent.change(screen.getByLabelText("Workspace for labs"), { target: { value: "w-2" } });
-    await waitFor(() => expect(changeRoute).toHaveBeenCalledWith("r-2", "Link", 5, "w-2"));
-    fireEvent.change(screen.getByLabelText("Workspace for main"), { target: { value: "" } });
-    await waitFor(() => expect(changeRoute).toHaveBeenCalledWith("r-1", "Unlink", 2, undefined));
-    fireEvent.click(screen.getByRole("button", { name: "Make labs the default" }));
-    await waitFor(() => expect(changeRoute).toHaveBeenCalledWith("r-2", "MakeDefault", 5, undefined));
+    fireEvent.change(screen.getByLabelText("Workspace for labs"), {
+      target: { value: "w-2" },
+    });
+    await waitFor(() =>
+      expect(changeRoute).toHaveBeenCalledWith("r-2", "Link", 5, "w-2"),
+    );
+    fireEvent.change(screen.getByLabelText("Workspace for main"), {
+      target: { value: "" },
+    });
+    await waitFor(() =>
+      expect(changeRoute).toHaveBeenCalledWith("r-1", "Unlink", 2, undefined),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Make labs the default" }),
+    );
+    await waitFor(() =>
+      expect(changeRoute).toHaveBeenCalledWith(
+        "r-2",
+        "MakeDefault",
+        5,
+        undefined,
+      ),
+    );
   });
 
   it("deletes only after a confirmation", async () => {
@@ -101,20 +154,38 @@ describe("Account workspace routes", () => {
     });
     mount(surface, base({ changeRoute, listRoutes }));
     await screen.findByText("main");
-    fireEvent.click(screen.getByRole("button", { name: "Make labs the default" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Make labs the default" }),
+    );
     expect(await screen.findByText(/was changed by someone else/)).toBeTruthy();
-    await waitFor(() => expect(listRoutes.mock.calls.length).toBeGreaterThan(1));
+    await waitFor(() =>
+      expect(listRoutes.mock.calls.length).toBeGreaterThan(1),
+    );
   });
 
   it("turns a Member away, shows the error with a retry, and is read-only when Closed", async () => {
-    mount(surface, { getAccountInfo: vi.fn(async () => info({ myRole: "Member" })), listRoutes: vi.fn() });
+    mount(surface, {
+      getAccountInfo: vi.fn(async () => info({ myRole: "Member" })),
+      listRoutes: vi.fn(),
+    });
     expect(await screen.findByText(t.common.forbiddenTitle)).toBeTruthy();
   });
 
   it("shows the load error with a retry and no write control on a Closed account", async () => {
-    const listRoutes = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(data);
-    mount(surface, base({ listRoutes, getAccountInfo: vi.fn(async () => info({ status: "Closed" })) }));
-    fireEvent.click(await screen.findByRole("button", { name: t.common.retry }));
+    const listRoutes = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValue(data);
+    mount(
+      surface,
+      base({
+        listRoutes,
+        getAccountInfo: vi.fn(async () => info({ status: "Closed" })),
+      }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: t.common.retry }),
+    );
     await screen.findByText("main");
     expect(screen.queryByRole("button", { name: r.add })).toBeNull();
     expect(screen.queryByLabelText("Workspace for main")).toBeNull();

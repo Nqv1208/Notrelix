@@ -395,7 +395,7 @@ export const accountAdministrationOperations = [
         email,
         role: body?.role ?? "Member",
         status: "Pending",
-        expiresAt: new Date(Date.parse(now) + days * DAY).toISOString(),
+        expiresAt: store.getClock().offsetMinutes(days * 1440),
         createdAt: now,
         version: 1,
         token: `mock-invite-token-${state.sequence}`,

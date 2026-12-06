@@ -58,12 +58,12 @@ export function mount<P extends AdministrationProps>(
     onNavigate,
     ...extra,
   } as unknown as P;
-  const view = render(
+  render(
     <QueryClientProvider client={client}>
       <AccountScopeProvider accountId="acc-1">
         {surface(props)}
       </AccountScopeProvider>
     </QueryClientProvider>,
   );
-  return { view, onNavigate, client };
+  return { onNavigate, client };
 }

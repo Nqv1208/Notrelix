@@ -88,6 +88,7 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
     token: string;
   } | null>(null);
   const [copied, setCopied] = React.useState(false);
+  const [copyFailed, setCopyFailed] = React.useState(false);
   const [email, setEmail] = React.useState("");
   const [inviteRole, setInviteRole] = React.useState<AccountRoleName>("Member");
   const [days, setDays] = React.useState("7");
@@ -177,10 +178,17 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
   };
   const copyLink = async () => {
     if (!issued) return;
-    await (props.copyToClipboard ?? defaultCopy)(
-      invitationLink(origin, issued.token),
-    );
-    setCopied(true);
+    try {
+      await (props.copyToClipboard ?? defaultCopy)(
+        invitationLink(origin, issued.token),
+      );
+      setCopied(true);
+      setCopyFailed(false);
+    } catch {
+      // The link stays in the field: the person can select it and copy by hand.
+      setCopied(false);
+      setCopyFailed(true);
+    }
   };
 
   const emailError = tried && !EMAIL.test(email.trim()) ? t.emailInvalid : null;
@@ -353,6 +361,11 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
             <p className="m-0 text-compact text-muted-foreground">
               {t.linkShownOnce}
             </p>
+            {copyFailed ? (
+              <span role="alert" className="text-xs text-danger-text">
+                {t.copyFailed}
+              </span>
+            ) : null}
             <div className="flex items-center gap-2 max-sm:flex-wrap">
               <input
                 readOnly
@@ -373,6 +386,7 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
                 onClick={() => {
                   setIssued(null);
                   setCopied(false);
+                  setCopyFailed(false);
                 }}
                 className={cn(BTN, FOCUS)}
               >

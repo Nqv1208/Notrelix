@@ -105,6 +105,8 @@ export const enAdministration = {
     linkLabel: "Invitation link",
     copy: "Copy link",
     copied: "Link copied",
+    copyFailed:
+      "The link could not be copied. Select it in the field and copy it by hand.",
     done: "Done",
   },
   region: {
@@ -326,6 +328,8 @@ export const viAdministration: AccountAdministrationCopy = {
     linkLabel: "Liên kết lời mời",
     copy: "Sao chép liên kết",
     copied: "Đã sao chép liên kết",
+    copyFailed:
+      "Chưa sao chép được liên kết. Hãy chọn liên kết trong ô và sao chép thủ công.",
     done: "Xong",
   },
   region: {

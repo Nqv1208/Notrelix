@@ -26,8 +26,16 @@ function show(service: Partial<AccountService>, token = "tok-1") {
 
 describe("Account invitation accept page", () => {
   it("shows loading, accepts once even under StrictMode, then opens the account", async () => {
-    let release: (value: { accountId: string; alreadyMember: boolean }) => void = () => undefined;
-    const acceptInvitation = vi.fn(() => new Promise<{ accountId: string; alreadyMember: boolean }>((resolve) => (release = resolve)));
+    let release: (value: {
+      accountId: string;
+      alreadyMember: boolean;
+    }) => void = () => undefined;
+    const acceptInvitation = vi.fn(
+      () =>
+        new Promise<{ accountId: string; alreadyMember: boolean }>(
+          (resolve) => (release = resolve),
+        ),
+    );
     const { onOpen } = show({ acceptInvitation });
     expect(screen.getByRole("status").textContent).toBe(a.loading);
     release({ accountId: "acc-9", alreadyMember: false });
@@ -39,12 +47,21 @@ describe("Account invitation accept page", () => {
   });
 
   it("says already a member", async () => {
-    show({ acceptInvitation: vi.fn(async () => ({ accountId: "a", alreadyMember: true })) });
+    show({
+      acceptInvitation: vi.fn(async () => ({
+        accountId: "a",
+        alreadyMember: true,
+      })),
+    });
     expect(await screen.findByText(a.alreadyMemberTitle)).toBeTruthy();
   });
 
   it("gives one generic message for a used, expired or revoked invitation", async () => {
-    const { onHome } = show({ acceptInvitation: vi.fn(async () => { throw refusal(404, "accounts.invitation.invalid"); }) });
+    const { onHome } = show({
+      acceptInvitation: vi.fn(async () => {
+        throw refusal(404, "accounts.invitation.invalid");
+      }),
+    });
     expect(await screen.findByText(a.invalidTitle)).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toBe(a.invalidBody);
     fireEvent.click(screen.getByRole("button", { name: a.home }));
