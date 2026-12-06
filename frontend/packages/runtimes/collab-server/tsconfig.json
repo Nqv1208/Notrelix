@@ -1,0 +1,9 @@
+{
+  "extends": "../../../tooling/tsconfig/react-library.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "baseUrl": "."
+  },
+  "include": ["src/**/*", "scripts/**/*", "vitest.config.ts"],
+  "exclude": ["node_modules", "dist"]
+}

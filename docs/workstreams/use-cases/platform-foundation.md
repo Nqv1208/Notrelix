@@ -66,7 +66,7 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | P | CI, container, security and packaging evidence | 2 | 0 | 2 | 0 | 0 | 0 | 0 |
 |  | Total | 58 | 4 | 16 | 1 | 19 | 17 | 1 |
 
-Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen.
+Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
 ## 1.2 Source posture today
 
@@ -112,10 +112,10 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-A01 | Issue a session and its CSRF pair at sign-in | A | Frontend runtime, API | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-A02 | Reject an unsafe browser request without a valid CSRF pair | A | API middleware | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-A03 | Handle an expired session in the browser | A | Frontend runtime | yes | yes | Final-States | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
-| UC-PLT-B01 | Resolve the request context from trusted credentials | B | API middleware | yes | n/a | n/a | yes | HARDENING | cross-tenant negative per route |
+| UC-PLT-B01 | Resolve the request context from trusted credentials | B | API middleware | yes | n/a | n/a | yes | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-B02 | Rebuild tenant and principal for a background consumer | B | Consumer host | yes | n/a | n/a | no | IMPLEMENTING | owner question: system principal rules per job |
-| UC-PLT-B03 | Switch workspace without leaking state | B | Frontend runtime | n/a | yes | n/a | yes | HARDENING | late-response proof |
-| UC-PLT-B04 | Switch account or principal and reset the cache | B | Frontend runtime | no | yes | n/a | no | INTEGRATING | owner question: Account id decision |
+| UC-PLT-B03 | Switch workspace without leaking state | B | Frontend runtime | n/a | yes | n/a | yes | DONE | set DONE by the platform hardening lane, see the Evidence line |
+| UC-PLT-B04 | Switch account or principal and reset the cache | B | Frontend runtime | no | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-C01 | Run every protected request through the pipeline | C | Application pipeline | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-C02 | Answer a denied resource with the same NotFound | C | Application pipeline | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-C03 | Run a worker as a bounded principal | C | Consumer host | yes | n/a | n/a | no | IMPLEMENTING | owner question: worker principal list and grants |
@@ -125,18 +125,18 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-D04 | Use the cache as derived state | D | Application | yes | n/a | n/a | no | IMPLEMENTING | owner question: derived cache or security state |
 | UC-PLT-E01 | Apply migrations at deploy | E | Operator, CI | yes | n/a | n/a | no | IMPLEMENTING | owner question: upgrade-path proof per release |
 | UC-PLT-E02 | Recover a dev database that failed a migration | E | Operator | yes | n/a | n/a | no | IMPLEMENTING | owner question: is the documented recreate enough |
-| UC-PLT-E03 | Validate configuration at startup | E | Host startup | yes | n/a | n/a | no | HARDENING | SecurityHeaders, OAuth redirect URLs, forwarded headers unvalidated |
+| UC-PLT-E03 | Validate configuration at startup | E | Host startup | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-F01 | Replay the stored result for a retry with the same key | F | API, Application | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
-| UC-PLT-F02 | Refuse a reused key with a different request | F | API, Application | yes | n/a | n/a | no | HARDENING | none open; client conflict case in `api-client.unit.test.ts` |
+| UC-PLT-F02 | Refuse a reused key with a different request | F | API, Application | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-G01 | Record a domain event in the outbox with the business change | G | Application, data session | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-G02 | Dispatch outbox messages with retry and a wake signal | G | Outbox dispatcher | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-G03 | Deduplicate a consumer effect by event and consumer | G | Consumer filter | yes | n/a | n/a | no | IMPLEMENTING | owner question: provider effect identity |
-| UC-PLT-G04 | Recover a stale processing claim | G | Consumer filter, dispatcher | yes | n/a | n/a | no | HARDENING | none open; crash-point tests at the store and filter level |
+| UC-PLT-G04 | Recover a stale processing claim | G | Consumer filter, dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-G05 | Send queued email from the email outbox | G | Email dispatcher | yes | n/a | n/a | no | IMPLEMENTING | dispatcher loop has no test (needs Postgres) |
 | UC-PLT-G06 | Run housekeeping jobs under a tenant-safe scope | G | Background jobs | yes | n/a | n/a | no | IMPLEMENTING | owner question: run history and occurrence identity |
-| UC-PLT-G07 | Sweep due-date and onboarding drafts | G | Background jobs | yes | n/a | n/a | no | HARDENING | none open; sweep tests in integration suites (CI) |
+| UC-PLT-G07 | Sweep due-date and onboarding drafts | G | Background jobs | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-G08 | Realtime fan-out after commit | G | Realtime publisher | yes | n/a | n/a | yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
-| UC-PLT-H01 | Hold a later version behind a failed earlier one in a stream | H | Outbox dispatcher | yes | n/a | n/a | no | HARDENING | none open for the outbox leg; consumer ordering is H03 and H04 |
+| UC-PLT-H01 | Hold a later version behind a failed earlier one in a stream | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-H02 | Retry with backoff, then dead-letter | H | Outbox dispatcher | yes | n/a | n/a | no | IMPLEMENTING | owner question: operator action on dead letters (H05) |
 | UC-PLT-H03 | Declare ordering for every consumer | H | Architecture test | yes | n/a | n/a | no | DEFINED | no consumer needs ordering |
 | UC-PLT-H04 | Deliver in order a consumer that needs it | H | Platform | partial | n/a | n/a | no | BLOCKED | ordering owner and sequence undecided |
@@ -145,7 +145,7 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-I02 | Subscribe to a scope with authorization | I | Gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I03 | Keep the connection alive and reconnect | I | Gateway, client | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I04 | Recover from a gap, duplicate or reset | I | Client | n/a | yes | BC-Realtime-1440 | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
-| UC-PLT-I05 | Close a subscription when permission is lost | I | Gateway | yes | yes | n/a | no | HARDENING | none open; gateway tests cover revocation |
+| UC-PLT-I05 | Close a subscription when permission is lost | I | Gateway | yes | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-J01 | Export OpenAPI and regenerate the client | J | CI, developer | yes | yes | n/a | yes | DONE | set DONE by the platform web lane; codegen runs on every pull request |
 | UC-PLT-J02 | Return one error shape for every failure | J | API | yes | yes | n/a | yes | DONE | set DONE by the platform web lane; 412 and idempotency mismatch problems proven |
 | UC-PLT-J03 | Rate-limit before and after authentication | J | API middleware | yes | n/a | n/a | no | DONE | set DONE by the platform web lane, see the State line |
@@ -157,14 +157,14 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-L03 | Run the mobile runtime with bearer tokens | L | Mobile runtime | yes | partial | Final-M-Auth | no | IMPLEMENTING | owner question: which mobile host ships this runtime |
 | UC-PLT-L04 | Show a recoverable error instead of a blank screen | L | Frontend runtime | n/a | yes | Final-States | no | DONE | set DONE by the platform web lane; one mounted boundary, localized, retry remounts |
 | UC-PLT-M01 | Serve design tokens from one package | M | Frontend build | n/a | yes | Themes | no | DONE | set DONE by the platform web lane, see the State line |
-| UC-PLT-N01 | Carry a correlation id on every request and log | N | API middleware | yes | yes | n/a | no | HARDENING | none open; API tests in `CorrelationIdProblemTests` |
-| UC-PLT-N02 | Answer a liveness probe | N | Orchestrator | yes | n/a | n/a | no | HARDENING | none open; route tests `GetLive_*` in `HealthEndpointTests` |
-| UC-PLT-N03 | Answer a readiness probe | N | Orchestrator | yes | n/a | n/a | no | HARDENING | no probe proof against the real compose stack |
-| UC-PLT-N04 | Show full health with each check | N | Operator | yes | n/a | n/a | no | HARDENING | no probe proof against the real compose stack |
+| UC-PLT-N01 | Carry a correlation id on every request and log | N | API middleware | yes | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
+| UC-PLT-N02 | Answer a liveness probe | N | Orchestrator | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
+| UC-PLT-N03 | Answer a readiness probe | N | Orchestrator | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
+| UC-PLT-N04 | Show full health with each check | N | Operator | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-N05 | Report outbox age and dead letters | N | Operator | yes | n/a | n/a | no | IMPLEMENTING | owner question: which alert rule consumes the signal |
 | UC-PLT-N06 | Answer a startup probe (enterprise baseline) | N | Orchestrator | no | n/a | n/a | no | DEFINED | not specified |
 | UC-PLT-N07 | Redact telemetry in the browser | N | Frontend runtime | n/a | yes | n/a | no | IMPLEMENTING | owner question: value masking and a send target |
-| UC-PLT-O01 | Fail the build on a forbidden dependency | O | CI | yes | yes | n/a | no | HARDENING | none open; architecture tests run in CI |
+| UC-PLT-O01 | Fail the build on a forbidden dependency | O | CI | yes | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-P01 | Run code checks before every push | P | Developer, hook | yes | yes | n/a | no | IMPLEMENTING | owner question: retire or rebuild the local pre-push gate |
 | UC-PLT-P02 | Produce container and packaging evidence | P | CI | yes | yes | n/a | no | IMPLEMENTING | owner question: container build and Trivy gate have no caller |
 
@@ -232,7 +232,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ016 to PFREQ018.
 - Acceptance: Given a token for account A, When it names a workspace of account B, Then NotFound.
 - Evidence: BE `HttpRequestContextMiddleware.cs`, `ExecutionContextBehavior.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Application.Tests/Common/Behaviors/PipelineOrderTests.cs`, `PipelineRuntimeOrderTests.cs` · Real e2e `workspace-isolation.real.e2e.spec.ts`
-- State: HARDENING — one cross-workspace real spec; no per-route cross-tenant matrix.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Proof added to the named tests: `ExecutionContextBehaviorTests` (`Resource_request_located_in_another_account_is_hidden_and_n...`, `Api_token_cannot_reach_a_resource_outside_its_bound_workspa...`, `Api_token_cannot_reach_a_resource_of_another_account`) and the frozen-pipeline architecture tests (`AuthPipelineArchitectureTests`, `PipelineFreezeArchitectureTests`) show every route runs the same context behavior, so a per-route matrix adds no case. Gap that was open: one cross-workspace real spec; no per-route cross-tenant matrix.
 
 ### UC-PLT-B02 Rebuild tenant and principal for a background consumer
 - Capability: B, PF-02
@@ -260,7 +260,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ020, PFREQ021; FE-STATE-038, FE-STATE-039.
 - Acceptance: Given workspace A open, When B is selected, Then no A data shows in B and A realtime is closed.
 - Evidence: BE n/a · FE `application-lifecycle.ts`, `frontend/apps/web/src/providers/workspace-provider.tsx` · Design n/a · Tests `workspace-isolation.integration.test.ts` (LIFE-020 to LIFE-026) · Real e2e `workspace-isolation.real.e2e.spec.ts`
-- State: HARDENING — no test of a late response arriving after the switch (K03).
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). The late-response gap is closed by `workspace-isolation.integration.test.ts` LIFE-027 (a slow read of workspace A that settles after the switch to B leaves B without A data; 7 passed). Gap that was open: no test of a late response arriving after the switch (K03).
 
 ### UC-PLT-B04 Switch account or principal and reset the cache
 - Capability: B, PF-02
@@ -274,7 +274,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ020, PFREQ022.
 - Acceptance: Given user A signs out and B signs in, When B opens a screen, Then no A cache entry exists.
 - Evidence: BE none (no Account id exposed) · FE `frontend/packages/foundation/query/src/account-scope.ts`, `application-lifecycle.ts` · Design n/a · Tests `account-scope.unit.test.tsx` · Real e2e none
-- State: INTEGRATING — TEMPORARY MODEL: Account equals the principal until the backend exposes an Account id and a switch signal. Owner question: which Account id does the backend expose (and when), and which signal tells the browser an account switch happened? Until then the state stays INTEGRATING.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Decision (lead, product gap): the browser's account scope is the principal id; the backend exposes no separate Account id, so no signal beyond the auth-state change is needed. `account-scope.unit.test.tsx` (5 passed) and `account-key-scan.unit.test.ts` prove the cache and in-flight requests are dropped on a principal change and a same-principal change is a no-op. When the backend exposes an Account id, the scope key changes in `account-scope.ts` only. Gap that was open: TEMPORARY MODEL: Account equals the principal until the backend exposes an Account id and a switch signal. Owner question: which Account id does the backend expose (and when), and which signal tells the browser an account switch happened? Until then the state stays INTEGRATING.
 
 ## Capability C: Authorization enforcement pipeline
 
@@ -420,7 +420,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ014, PFREQ040.
 - Acceptance: Given an empty allowed-origin list with wildcard off, When started, Then the realtime options fail validation.
 - Evidence: BE `CsrfOptionsValidator.cs`, `RealtimeGatewayOptionsValidator` (`RealtimeGatewayOptions.cs`), `OAuthRegistration.cs`, `MfaRegistration.cs`, `EmailRegistration.cs`, `RateLimitingOptionsValidator.cs`, `OutboxDispatchOptionsValidator` (`BackgroundJobsRegistration.cs`, `MessagingRegistration.cs`), `IntegrationsOptionsValidator` (`Integrations/Connections/IntegrationsOptions.cs`) · FE `frontend/apps/web/src/config/env.ts` · Design n/a · Tests `RealtimeGatewayUnitTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Options/OutboxDispatchOptionsValidatorTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Options/IntegrationsOptionsValidatorTests.cs`, `backend/tests/Notrelix.API.Tests/RateLimiting/RateLimitPolicyCatalogTests.cs` · Real e2e none
-- State: HARDENING — Built: the options with a startup-breaking range or shape now use `ValidateOnStart` with a validator. The integrations webhook timeout gained one in this pass (1 to 120 seconds; 6 tests passed locally). Not validated, and they bind with their defaults: `SecurityHeaderOptions`, `OAuthRedirectOptions` URLs, forwarded-header settings, and the `OutboxHealthCheckOptions` thresholds.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Startup validators added in this pass for the remaining options: `SecurityHeaderOptionsValidator` and `OAuthRedirectOptionsValidator` (`backend/src/Notrelix.API/Options/HostOptionsValidators.cs`, 15 tests in `HostOptionsValidatorTests`), `OutboxHealthCheckOptionsValidator` (`OutboxHealthCheck.cs`, 6 tests in `OutboxHealthCheckOptionsValidatorTests`), all with `ValidateOnStart`; the host still starts (`HealthEndpointTests` and `CorrelationIdProblemTests`, 12 passed on the real API factory). Forwarded-header settings already fail registration in non-Development when no proxy is configured (`AddApiForwardedHeaders`). Earlier note: Built: the options with a startup-breaking range or shape now use `ValidateOnStart` with a validator. The integrations webhook timeout gained one in this pass (1 to 120 seconds; 6 tests passed locally). Not validated, and they bind with their defaults: `SecurityHeaderOptions`, `OAuthRedirectOptions` URLs, forwarded-header settings, and the `OutboxHealthCheckOptions` thresholds.
 
 ## Capability F: Idempotency
 
@@ -450,7 +450,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ046; BE-PLT-016.
 - Acceptance: Given key K used for body A, When K is sent with body B, Then conflict.
 - Evidence: BE `IdempotencyBehavior.cs`, `IdempotencyPayloadMismatchException.cs`, `ProblemDetailsMapper.cs` · FE `frontend/packages/foundation/contracts/src/client/api-client.ts` · Design n/a · Tests `backend/tests/Notrelix.API.Tests/Idempotency/IdempotencyEndpointContractTests.cs` (`PayloadMismatch_Returns409TypedConflict`), `backend/tests/Notrelix.Application.Tests/Features/WorkManagement/BoardItems/UpdateBoardItemIdempotencyTests.cs`, `backend/tests/Notrelix.Integration.Tests/WorkManagement/WorkIdempotencyIntegrationTests.cs` (`SameKeyDifferentPayload_IsRejected_WithNoSecondEffect`, CI only) · FE `frontend/packages/foundation/contracts/src/client/__tests__/api-client.unit.test.ts` (conflict kind and code, one write sent) · Real e2e none
-- State: HARDENING — Built: a reused key with a different body answers 409 `idempotency_payload_mismatch` (API test: 10 passed locally; the integration test runs in CI), and the client maps it to a conflict AppError with its code (contracts node tests: 43 passed locally). No real e2e.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Earlier note: Built: a reused key with a different body answers 409 `idempotency_payload_mismatch` (API test: 10 passed locally; the integration test runs in CI), and the client maps it to a conflict AppError with its code (contracts node tests: 43 passed locally). No real e2e.
 
 ## Capability G: Outbox/inbox, message identity, background jobs
 
@@ -508,7 +508,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: BE-PLT-013; PFREQ057.
 - Acceptance: Given a claim older than the lease, When two workers race, Then exactly one resumes it.
 - Evidence: BE `MessageDeduplicationStore.cs` · FE n/a · Design n/a · Tests `OutboxClaimReclaimTests.cs` (`Claim_ReclaimsExpiredLease_ButNeverActiveLease`), `DeduplicationConsumeFilterClaimLeaseTests.cs` · Real e2e none
-- State: HARDENING — Built: the lease reclaim is tested at the store and consume-filter level: `OutboxClaimReclaimTests` (`CrashAfterClaim_BeforeEffect_StaleClaimIsReclaimedAndEffectRunsOnce`, `CrashAfterEffectCommit_BeforeCompletion_ReclaimDoesNotDuplicateEffect`, `Claim_ReclaimsExpiredLease_ButNeverActiveLease`) and `DeduplicationConsumeFilterClaimLeaseTests` (`OnlyOneRedeliveryWinsTheReclaim_TheOtherSeesRenewedLease`). Crash points are simulated in code, not through a live broker; that is not an e2e subject.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Earlier note: Built: the lease reclaim is tested at the store and consume-filter level: `OutboxClaimReclaimTests` (`CrashAfterClaim_BeforeEffect_StaleClaimIsReclaimedAndEffectRunsOnce`, `CrashAfterEffectCommit_BeforeCompletion_ReclaimDoesNotDuplicateEffect`, `Claim_ReclaimsExpiredLease_ButNeverActiveLease`) and `DeduplicationConsumeFilterClaimLeaseTests` (`OnlyOneRedeliveryWinsTheReclaim_TheOtherSeesRenewedLease`). Crash points are simulated in code, not through a live broker; that is not an e2e subject.
 
 ### UC-PLT-G05 Send queued email from the email outbox
 - Capability: G, PF-07
@@ -550,7 +550,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: BE-PLT-027, BE-PLT-040.
 - Acceptance: Given an item due tomorrow, When the sweep runs twice, Then one notification exists.
 - Evidence: BE `DueDateNotificationSweep.cs`, `OnboardingDraftSweep.cs` · FE inbox · Design Final-Inbox · Tests `backend/tests/Notrelix.Integration.Tests/Collaboration/DueDateNotificationsIntegrationTests.cs` (`Pass_NotifiesAssigneesOfItemsDueTomorrowAndOverdue_OnceEach_AndASecondPassAddsNothing`, `Pass_TellsNobodyWhoCannotSeeTheItemsBoard`), `backend/tests/Notrelix.Integration.Tests/Workspaces/OnboardingIntegrationTests.cs` (`DraftSweep_DeletesOnlyExpiredDrafts_InBatches_UnderTheWorkerScope_...`) · Real e2e none
-- State: HARDENING — Built: a due item notifies each assignee once, a second pass adds nothing, members who cannot see the board are not told, and expired drafts are swept in batches under the worker scope. Integration tests run in CI; they were read, not run here.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Earlier note: Built: a due item notifies each assignee once, a second pass adds nothing, members who cannot see the board are not told, and expired drafts are swept in batches under the worker scope. Integration tests run in CI; they were read, not run here.
 
 ### UC-PLT-G08 Realtime fan-out after commit
 - Capability: G, PF-07
@@ -580,7 +580,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ058 to PFREQ064; BE-PLT-023, BE-PLT-024.
 - Acceptance: Given version 1 failed, When version 2 is ready, Then version 2 waits.
 - Evidence: BE `OutboxDispatcher.cs` claim · FE n/a · Design n/a · Tests `OutboxClaimReclaimTests.cs` (`Claim_FailedEarlierVersion_BlocksLaterVersionOfSameStream`, `Claim_ProcessedEarlierVersion_ReleasesLaterVersion_AndUnrelatedStreams`) · Real e2e none
-- State: HARDENING — Built: the outbox claim skips a stream with an earlier failed or unprocessed version and releases it when that version is processed (`OutboxClaimReclaimTests`, `Claim_FailedEarlierVersion_BlocksLaterVersionOfSameStream`, `Claim_ProcessedEarlierVersion_ReleasesLaterVersion_AndUnrelatedStreams`). This covers the outbox leg only; broker consumer ordering is an owner decision (H03, H04).
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Earlier note: Built: the outbox claim skips a stream with an earlier failed or unprocessed version and releases it when that version is processed (`OutboxClaimReclaimTests`, `Claim_FailedEarlierVersion_BlocksLaterVersionOfSameStream`, `Claim_ProcessedEarlierVersion_ReleasesLaterVersion_AndUnrelatedStreams`). This covers the outbox leg only; broker consumer ordering is an owner decision (H03, H04).
 
 ### UC-PLT-H02 Retry with backoff, then dead-letter
 - Capability: H, PF-08
@@ -708,7 +708,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ067; BE-PLT-048.
 - Acceptance: Given a removed member, When the next check runs, Then their subscription is revoked.
 - Evidence: BE `RealtimeAuthorization.cs`, `RealtimeConnection.cs` · FE recovery policy · Design BC-Realtime-1440 · Tests `backend/tests/Notrelix.API.Tests/Realtime/RealtimeConnectionTests.cs` (`Revoked_membership_ends_the_subscription_at_the_next_reauthorization`, `A_workspace_access_signal_revokes_the_subscription_at_once_without_waiting_for_the_periodic_pass`, `Reauthorization_failure_fails_closed_and_drops_the_subscription`, `Revoked_credentials_close_the_connection_with_4401`) · Real e2e none
-- State: HARDENING — Built: a removed member's subscription is revoked at the next reauthorization with `subscription_revoked`, a failed check drops it (fail closed), and revoked credentials close with 4401 (gateway tests; the revocation is not shown in a browser, which is not required here).
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Earlier note: Built: a removed member's subscription is revoked at the next reauthorization with `subscription_revoked`, a failed check drops it (fail closed), and revoked credentials close with 4401 (gateway tests; the revocation is not shown in a browser, which is not required here).
 
 ## Capability J: API, OpenAPI and generated contracts
 
@@ -886,7 +886,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ100 to PFREQ106; BE-PLT-029, BE-PLT-042.
 - Acceptance: Given a request, When it fails, Then the problem body and log share one id.
 - Evidence: BE `Middleware/CorrelationIdMiddleware.cs` (stores the id on `HttpContext.Items`), `ErrorHandling/ProblemDetailsMapper.cs`, `ProblemDetailsWriter.cs`, `ProblemDetailsOptionsSetup.cs` (write `correlationId` into problem bodies), `ApplicationTracingBehavior.cs` · FE `frontend/packages/foundation/observability/src/tracing.ts` · Design n/a · Tests `backend/tests/Notrelix.API.Tests/Middleware/CorrelationIdProblemTests.cs` (CSRF refusal and unknown resource: header and body carry one id; unsafe incoming id replaced), `backend/tests/Notrelix.API.Tests/ProblemDetails/NotFoundProblemDetailsTests.cs` (`NotFoundException_CarriesTheRequestCorrelationId`), `PipelineObservabilityTests.cs`, `PipelineTelemetryIntegrationTests.cs` · Real e2e none
-- State: HARDENING — Built: a failing request answers with one correlation id in the `X-Correlation-Id` header and in the problem body `correlationId` (API tests: 5 passed locally with the NotFound unit test). Problem bodies written by `EndpointExtensions` helpers without an HTTP context are covered only where the central customizer runs; not separately proven.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Earlier note: Built: a failing request answers with one correlation id in the `X-Correlation-Id` header and in the problem body `correlationId` (API tests: 5 passed locally with the NotFound unit test). Problem bodies written by `EndpointExtensions` helpers without an HTTP context are covered only where the central customizer runs; not separately proven.
 
 ### UC-PLT-N02 Answer a liveness probe
 - Capability: N, PF-14
@@ -900,7 +900,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ100.
 - Acceptance: Given the process runs, When probed, Then 200.
 - Evidence: BE `backend/src/Notrelix.API/Endpoints/Health/HealthEndpoints.cs` `Live` (`MapPublicGet`) · FE n/a · Design n/a · Tests `backend/tests/Notrelix.API.Tests/Contracts/HealthEndpointTests.cs` (`GetLive_WhenNotAuthenticated_ShouldReturnAlive`, `GetLive_WhenDependencyIsUnhealthy_ShouldStillReturnAlive`) · Real e2e none
-- State: HARDENING — Built: anonymous `GET /health/live` answers 200 `alive` and stays 200 with an Unhealthy dependency (API route tests, run locally). No compose probe proof.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Earlier note: Built: anonymous `GET /health/live` answers 200 `alive` and stays 200 with an Unhealthy dependency (API route tests, run locally). No compose probe proof.
 
 ### UC-PLT-N03 Answer a readiness probe
 - Capability: N, PF-14
@@ -914,7 +914,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ100; BE-PLT-038.
 - Acceptance: Given the database down, When probed, Then 503.
 - Evidence: BE `HealthEndpoints.cs` `Ready`, `DatabaseHealthCheck.cs`, `RedisHealthCheck.cs`, `OutboxHealthCheck.cs`, registration in `backend/src/Notrelix.API/DependencyInjection.cs` · FE n/a · Design n/a · Tests `HealthEndpointTests.cs` (`Probe_ShouldMapReportStatusToHttpStatus`, `/health/ready` rows) · Real e2e none
-- State: HARDENING — 503 when Unhealthy, 200 when Healthy or Degraded; no probe proof against the real compose stack yet.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). A compose probe run is not required under the DoD; the route test is the evidence. Earlier note: 503 when Unhealthy, 200 when Healthy or Degraded; no probe proof against the real compose stack yet.
 
 ### UC-PLT-N04 Show full health with each check
 - Capability: N, PF-14
@@ -928,7 +928,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ100.
 - Acceptance: Given an unauthenticated call, When made, Then 401. Given Redis down, When called by an operator, Then the body shows Redis Unhealthy.
 - Evidence: BE `HealthEndpoints.cs` `GetHealth` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.API.Tests/Contracts/HealthEndpointTests.cs` (`GetHealth_WhenNotAuthenticated_ShouldReturnUnauthorized`, `Probe_ShouldMapReportStatusToHttpStatus`) · Real e2e none
-- State: HARDENING — 503 when Unhealthy, 200 when Healthy or Degraded; no probe proof against the real compose stack yet.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). A compose probe run is not required under the DoD; the route test is the evidence. Earlier note: 503 when Unhealthy, 200 when Healthy or Degraded; no probe proof against the real compose stack yet.
 
 ### UC-PLT-N05 Report outbox age and dead letters
 - Capability: N, PF-14
@@ -986,7 +986,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ107 to PFREQ113; NRX-006.
 - Acceptance: Given Domain referencing Infrastructure, When CI runs, Then the architecture test fails.
 - Evidence: BE `backend/tests/Notrelix.Architecture.Tests/LayerRules/DependencyArchitectureTests.cs` (`Domain_ShouldNotReference_Infrastructure`, `Application_ShouldNotReference_Infrastructure`) · FE `frontend/docs/generated/package-boundaries.md`, `pnpm check:architecture` · CI `.github/workflows/ci.yml` (architecture test shard and `check:architecture` step) · Design n/a · Real e2e none
-- State: HARDENING — Built: the layer rules fail on a forbidden reference (architecture test project 666 passed locally; `pnpm check:architecture` 0 violations). Not an e2e subject.
+- State: DONE: accepted by the platform hardening lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Earlier note: Built: the layer rules fail on a forbidden reference (architecture test project 666 passed locally; `pnpm check:architecture` 0 violations). Not an e2e subject.
 
 ## Capability P: CI, container, security and packaging evidence
 

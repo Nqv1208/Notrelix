@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Notrelix.Application.Events.Integrations;
 using Notrelix.Application.Events.WorkManagement;
 using Notrelix.Domain.Accounts.Accounts;
 using Notrelix.Domain.Integrations.Connections;
@@ -51,6 +52,9 @@ public sealed class WebhookFanOutRuntimeChainIntegrationTests : IAsyncLifetime
         {
             seed.Accounts.Add(account);
             seed.Workspaces.Add(workspace);
+            // A delivery runs as the person who connected the webhook, so that person must still be a member.
+            seed.WorkspaceMembers.Add(Notrelix.Domain.Workspaces.Members.WorkspaceMember.Create(
+                accountId, workspace.Id, ownerId, Notrelix.Domain.Workspaces.Members.WorkspaceRole.Owner, ownerId, now));
             seed.IntegrationConnections.Add(active);
             seed.IntegrationConnections.Add(paused);
             await seed.SaveChangesAsync();
@@ -84,6 +88,56 @@ public sealed class WebhookFanOutRuntimeChainIntegrationTests : IAsyncLifetime
             .Where(c => c.WorkspaceId == workspace.Id).ToListAsync();
         connections.Single(c => c.Id == active.Id).LastErrorAt.Should().NotBeNull("the delivery reached the active connection");
         connections.Single(c => c.Id == paused.Id).LastErrorAt.Should().BeNull("a paused connection receives nothing");
+        var log = await probe.OutboundDeliveryLog.IgnoreQueryFilters().Where(d => d.WorkspaceId == workspace.Id).ToListAsync();
+        log.Should().ContainSingle(d => d.ConnectionId == active.Id, "the delivery log keeps one row per delivery, also after a redelivery");
+        log.Should().NotContain(d => d.ConnectionId == paused.Id);
+    }
+
+    [Fact]
+    public async Task AQueuedDeliveryForAPausedConnectionIsSkippedAndRecordedAndNeverSent()
+    {
+        var ownerId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var account = Account.Create("Skip Account", $"skip-{Guid.NewGuid():N}"[..20], AccountType.Team, ownerId, now);
+        var workspace = Workspace.Create(account.Id, ownerId, "Skip WS", $"skip-{Guid.NewGuid():N}", now);
+        var paused = IntegrationConnection.Create(account.Id, workspace.Id, IntegrationProvider.Webhook, ownerId, now, targetUrl: "https://hooks.example.com/c");
+        paused.Pause(ownerId, now);
+
+        await using (var seed = _db.CreateOwnerContext(SystemTenant()))
+        {
+            seed.Accounts.Add(account);
+            seed.Workspaces.Add(workspace);
+            seed.WorkspaceMembers.Add(Notrelix.Domain.Workspaces.Members.WorkspaceMember.Create(
+                account.Id, workspace.Id, ownerId, Notrelix.Domain.Workspaces.Members.WorkspaceRole.Owner, ownerId, now));
+            seed.IntegrationConnections.Add(paused);
+            await seed.SaveChangesAsync();
+        }
+
+        var deliveryId = Guid.NewGuid();
+        var queued = new IntegrationWebhookDispatchRequestedV1(
+            Guid.NewGuid(), deliveryId, paused.Id, IntegrationWebhookDispatchRequestedV1.ItemCreatedType,
+            account.Id, workspace.Id, DateTimeOffset.UtcNow, Guid.NewGuid());
+
+        await using var provider = BuildProvider(ownerId);
+        var hosted = provider.GetServices<IHostedService>().ToArray();
+        foreach (var service in hosted) await service.StartAsync(CancellationToken.None);
+        try
+        {
+            await provider.GetRequiredService<IIntegrationEventBus>().PublishAsync(queued);
+            (await WaitForAsync(() => CountProcessedAsync(DispatchEndpoint), 1)).Should().BeTrue();
+        }
+        finally
+        {
+            foreach (var service in hosted.Reverse()) await service.StopAsync(CancellationToken.None);
+        }
+
+        await using var probe = _db.CreateOwnerContext(SystemTenant());
+        var row = await probe.OutboundDeliveryLog.IgnoreQueryFilters().SingleAsync(d => d.Id == deliveryId);
+        row.Status.Should().Be(Notrelix.Domain.Integrations.Webhooks.OutboundDeliveryStatus.Skipped);
+        row.SkipReason.Should().Be(Notrelix.Domain.Integrations.Webhooks.OutboundDeliverySkipReason.ConnectionPaused);
+        row.AttemptCount.Should().Be(0, "no request was made");
+        (await probe.IntegrationConnections.IgnoreQueryFilters().SingleAsync(c => c.Id == paused.Id))
+            .LastErrorAt.Should().BeNull("a skipped delivery is not a failure of the connection");
     }
 
     private async Task<int> CountProcessedAsync(string consumerName)

@@ -28,6 +28,10 @@ import {
   Skeleton,
 } from "@notrelix/ui-web";
 import { fillBoardShareCopy as fill } from "./board-share.copy";
+import {
+  shownCandidates,
+  type ShareCandidateKind,
+} from "./board-share-candidates";
 import type { BoardShareDialogSurfaceProps } from "./board-share-dialog-surface";
 import {
   formatInviteDate,
@@ -373,9 +377,14 @@ function ShareScreen({
   const live = (Boolean(candidates && onInvite) || guestAllowed) && !readOnly;
   const blocked = readOnly || !online;
   const needle = query.trim().toLowerCase();
-  const matches = (candidates ?? [])
-    .filter((candidate) => candidate.name.toLowerCase().includes(needle))
-    .slice(0, 6);
+  const matches = shownCandidates(
+    (candidates ?? []).filter((candidate) =>
+      candidate.name.toLowerCase().includes(needle),
+    ),
+  );
+  const withTeams = (candidates ?? []).some(
+    (candidate) => candidate.kind === "team",
+  );
   const offer = guestAllowed ? guestOffer(query, matches.length) : null;
   const guestEmail = offer?.kind === "email" ? offer.email : null;
   const invalid = touched && offer?.kind === "invalid";
@@ -397,13 +406,17 @@ function ShareScreen({
   const memberRows = view.rows.filter((row) => row.viewer !== true);
   const viewerRows = view.rows.filter((row) => row.viewer === true);
 
-  const add = async (id: string, name: string) => {
+  const add = async (
+    id: string,
+    name: string,
+    kind: ShareCandidateKind = "person",
+  ) => {
     if (adding) return;
     setAdding(true);
     setQuery("");
     setListOpen(false);
     try {
-      const done = await latest.current.onInvite?.(id, addLevel);
+      const done = await latest.current.onInvite?.(id, addLevel, kind);
       if (done !== false)
         onToast({
           text: fill(copy.sheet.added, { name, level: copy.levels[addLevel] }),
@@ -554,9 +567,13 @@ function ShareScreen({
                 title={live || blocked ? undefined : copy.add.unavailable}
                 value={query}
                 placeholder={
-                  guestAllowed
-                    ? copy.add.placeholderGuest
-                    : copy.add.placeholder
+                  withTeams
+                    ? guestAllowed
+                      ? copy.add.placeholderGuestTeams
+                      : copy.add.placeholderTeams
+                    : guestAllowed
+                      ? copy.add.placeholderGuest
+                      : copy.add.placeholder
                 }
                 aria-label={
                   guestAllowed
@@ -679,16 +696,29 @@ function ShareScreen({
                       <button
                         type="button"
                         disabled={adding}
-                        onClick={() => void add(candidate.id, candidate.name)}
+                        onClick={() =>
+                          void add(
+                            candidate.id,
+                            candidate.name,
+                            candidate.kind ?? "person",
+                          )
+                        }
                         className={cn(
                           "flex min-h-[60px] w-full items-center gap-3 border-0 bg-transparent py-2 pr-3.5 pl-3.5 text-left text-[15px] font-semibold text-foreground active:bg-state-hover",
                           FOCUS,
                         )}
                       >
-                        <Avatar person={candidate.person} />
+                        {candidate.person ? (
+                          <Avatar person={candidate.person} />
+                        ) : null}
                         <span className="min-w-0 flex-1 truncate">
                           {candidate.name}
                         </span>
+                        {candidate.kind === "team" ? (
+                          <span className="shrink-0 text-[13px] font-normal text-meta-foreground">
+                            {copy.people.teamName}
+                          </span>
+                        ) : null}
                       </button>
                     </li>
                   ))}

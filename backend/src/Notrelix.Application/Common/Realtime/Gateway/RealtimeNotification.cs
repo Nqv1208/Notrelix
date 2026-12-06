@@ -83,6 +83,8 @@ public static class RealtimeAccessSignal
     /// <summary>The signal concerns one Board (resource id = the Board), or the whole workspace.</summary>
     public const string BoardResource = "Board";
     public const string WorkspaceResource = "Workspace";
+    /// <summary>The signal concerns one Page (resource id = the page): the gateway re-checks its page streams and the collab server its edit sessions.</summary>
+    public const string PageResource = "Page";
     /// <summary>The signal concerns one Chat channel (resource id = the space id).</summary>
     public const string ChannelResource = "Channel";
 }

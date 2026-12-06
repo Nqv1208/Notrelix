@@ -11,8 +11,9 @@ namespace Notrelix.Application.Features.Accounts.Sso.Commands.SaveSsoProvider;
 /// <summary>
 /// Saves the Account's OIDC provider (one per Account; a second save replaces the configuration) and validates it by
 /// reading its discovery document. The client secret is optional on update (the stored one is kept) and is never returned.
+/// Replacing an existing provider quotes its version (<paramref name="ExpectedVersion"/>); a stale or missing version changes nothing.
 /// </summary>
-public sealed record SaveSsoProviderCommand(string Name, string IssuerUrl, string ClientId, string? ClientSecret, bool JitProvisioning)
+public sealed record SaveSsoProviderCommand(string Name, string IssuerUrl, string ClientId, string? ClientSecret, bool JitProvisioning, long? ExpectedVersion = null)
     : ICommand<Result<SsoProviderSaveDto>>, IWriteRequest, IAuthenticatedRequest, IAccountRequest, IRequirePermission
 {
     public PermissionAction Action => PermissionAction.ManageAccountSecurity;
@@ -78,6 +79,13 @@ public sealed class SaveSsoProviderCommandHandler : IRequestHandler<SaveSsoProvi
         if (provider is null && secret is null)
             throw AccountSsoSupport.Unprocessable(AccountSsoErrorCodes.ClientSecretRequired, "The provider needs a client secret.");
 
+        // Fail closed (R-ACC-CONC): a competing save, or one that never read the provider, must not replace it silently.
+        if (provider is not null && request.ExpectedVersion != provider.Version)
+            throw new PreconditionFailedException(
+                "The single sign-on provider changed since it was read.",
+                expectedVersion: request.ExpectedVersion,
+                currentVersion: provider.Version);
+
         // Read the document before changing anything: a refused replacement must leave the working provider alone.
         var discovery = await _discovery.DiscoverAsync(issuer, cancellationToken);
         if (!discovery.Succeeded && provider is not null && await IsSsoRequiredAsync(accountId, cancellationToken))
@@ -103,7 +111,7 @@ public sealed class SaveSsoProviderCommandHandler : IRequestHandler<SaveSsoProvi
 
         // The name and the public issuer only: the client id and secret stay out of the trail.
         _changes.Record(accountId, AccountAdminChangeKinds.SsoProviderSaved, $"{name} · {issuer}");
-        return Result<SsoProviderSaveDto>.Success(new SsoProviderSaveDto(provider.Status, provider.ValidationError));
+        return Result<SsoProviderSaveDto>.Success(new SsoProviderSaveDto(provider.Status, provider.ValidationError, provider.Version));
     }
 
     private Task<bool> IsSsoRequiredAsync(Guid accountId, CancellationToken cancellationToken) =>

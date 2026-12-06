@@ -15,6 +15,7 @@ export function mapComment(dto: CommentDtoApi, pageId: string): PageComment {
     updatedAt: dto.createdAt,
     version: dto.version,
     parentId: dto.parentCommentId ?? null,
+    ...(dto.canDelete ? { canDelete: true } : {}),
     reactions: (dto.reactions ?? [])
       .filter(
         (reaction) => Boolean(reaction.emoji) && (reaction.count ?? 0) > 0,

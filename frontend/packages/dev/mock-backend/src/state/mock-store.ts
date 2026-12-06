@@ -127,6 +127,7 @@ import {
 import { MockAuthDirectory } from "./mock-auth-directory";
 import { MockAccountPages } from "./mock-account-pages";
 import { MockInviteeInvitations } from "./mock-invitee-invitations";
+import { MockDashboards } from "./mock-dashboards";
 import { MockReports } from "./mock-reports";
 import { MockBilling } from "./mock-billing";
 import { MockIntegrations } from "./mock-integrations";
@@ -275,6 +276,7 @@ export class MockStore {
   readonly accountPages = new MockAccountPages();
   readonly inviteeInvitations = new MockInviteeInvitations();
   readonly reports = new MockReports();
+  readonly dashboards = new MockDashboards();
   readonly billing = new MockBilling();
   readonly integrations = new MockIntegrations();
   /** The automation rules of each workspace. */
@@ -2155,6 +2157,7 @@ export class MockStore {
     this.accountPages.reset();
     this.inviteeInvitations.reset();
     this.reports.reset();
+    this.dashboards.reset();
     this.billing.reset();
     this.integrations.reset();
     this.workspaceAutomations.reset();

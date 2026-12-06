@@ -9,9 +9,10 @@ namespace Notrelix.Application.Features.Analytics.Reports.Queries.GetWorkspaceRe
 /// The work report across the Boards of a Workspace the caller may read (ViewWorkspace, then the Governance
 /// visible Board ids). Workspace Owners and Admins may narrow it to a department Space and everything below
 /// it; that needs ManageSpaces on the Workspace, which the pipeline authorizes, so a plain member asking for
-/// a Space is refused, never silently widened.
+/// a Space is refused, never silently widened. A person filter narrows the figures to that person's Items inside the
+/// readable Boards only: the Board set is decided before the filter and the filter never adds a Board.
 /// </summary>
-public record GetWorkspaceReportQuery(Guid WorkspaceId, Guid? SpaceId = null, int Weeks = WorkReportPeriod.DefaultWeeks)
+public record GetWorkspaceReportQuery(Guid WorkspaceId, Guid? SpaceId = null, int Weeks = WorkReportPeriod.DefaultWeeks, Guid? AssigneeId = null)
     : IQuery<Result<WorkspaceReportDto>>, IAuthenticatedRequest, IReadRequest, IWorkspaceRequest, IRequirePermission
 {
     public PermissionAction Action => SpaceId is null ? PermissionAction.ViewWorkspace : PermissionAction.ManageSpaces;
@@ -62,7 +63,7 @@ public class GetWorkspaceReportQueryHandler : IRequestHandler<GetWorkspaceReport
         }
 
         var now = _clock.UtcNow;
-        var fact = await _facts.ReportAsync(workspaceId, boards, now, request.Weeks, ct);
+        var fact = await _facts.ReportAsync(workspaceId, boards, now, request.Weeks, request.AssigneeId, ct);
         var report = await WorkReportMapper.MapAsync(fact, _actors, ct);
         return Result<WorkspaceReportDto>.Success(new WorkspaceReportDto(now, boards.Count, request.SpaceId, report));
     }

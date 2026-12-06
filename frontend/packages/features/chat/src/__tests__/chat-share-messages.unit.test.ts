@@ -39,6 +39,12 @@ describe("shareMessages", () => {
     expect(items(after, 0)[1]!.content).toBe("edited");
   });
 
+  it("returns the same object when the data did not change", () => {
+    const before = data([msg(1), msg(2)]);
+    expect(shareMessages(before, data([msg(1), msg(2)]))).toBe(before);
+    expect(shareMessages(before, before)).toBe(before);
+  });
+
   it("returns the new data when nothing was loaded before", () => {
     const next = data([msg(1)]);
     expect(shareMessages(undefined, next)).toBe(next);

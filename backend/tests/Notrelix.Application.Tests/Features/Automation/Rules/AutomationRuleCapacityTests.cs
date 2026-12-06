@@ -157,6 +157,31 @@ public sealed class AutomationRuleCapacityTests
     }
 
     [Fact]
+    public async Task RetriedDelete_ReleasesTheSlotOnce_UnderOneStableIdentity()
+    {
+        using var context = NewContext();
+        var rule = NewRule(context);
+        await context.SaveChangesAsync();
+        var capacity = Capacity();
+        await Enabler(context, capacity).Handle(new SetAutomationRuleEnabledCommand(rule.Id, true), default);
+        var versionBeforeDelete = rule.Version;
+        var released = new List<Guid>();
+        capacity.Setup(c => c.ReleaseAsync(It.IsAny<ReleaseCapacityRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<ReleaseCapacityRequest, CancellationToken>((request, _) => released.Add(request.Operation.LogicalOperationId))
+            .ReturnsAsync(new ReleaseCapacityResult(AlreadyReleased: false, Remaining: null));
+
+        await Deleter(context, capacity).Handle(new DeleteAutomationRuleCommand(rule.Id), default);
+        // The retry of a delete that already went through finds the rule gone and releases nothing more.
+        var retry = () => Deleter(context, capacity).Handle(new DeleteAutomationRuleCommand(rule.Id), default);
+        await retry.Should().ThrowAsync<NotFoundException>();
+
+        released.Should().ContainSingle();
+        // The identity names the rule, the step and the version the step started from, never the time of the call.
+        released[0].Should().Be(AutomationRuleCapacity
+            .Identity(rule, "delete", versionBeforeDelete, Actor, T0.AddMinutes(5)).LogicalOperationId);
+    }
+
+    [Fact]
     public async Task DeleteDraft_ReleasesNothing()
     {
         using var context = NewContext();

@@ -78,6 +78,31 @@ public sealed class EffectiveBoardAccessTests
     }
 
     [Fact]
+    public void ASpaceTheClosureDoesNotKnow_GivesNoSpaceDerivedAccess_ToAnyRole()
+    {
+        // The board is placed in a Space whose closure is unknown (not found, or not readable): deny, never guess.
+        foreach (var (role, spaceRole) in new[] { ("Member", "Admin"), ("Member", "Member"), ("Admin", null), ("Guest", "Admin") })
+        {
+            var facts = Facts(role, spaceId: Guid.NewGuid(), spaceRole: spaceRole, spaceIsOpen: true) with { SpaceExists = false };
+
+            var access = AccessPolicyEngine.EvaluateEffectiveBoardAccess(facts);
+
+            access.Basis.Should().Be(EffectiveAccessBasis.None, $"{role} with Space role {spaceRole ?? "none"} in an unknown Space");
+            access.Level.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public void ASpaceTheClosureDoesNotKnow_NeverRemovesAnExplicitGrant()
+    {
+        var access = AccessPolicyEngine.EvaluateEffectiveBoardAccess(
+            Facts("Member", spaceId: Guid.NewGuid(), spaceRole: "Admin", explicitRank: 2) with { SpaceExists = false });
+
+        access.Basis.Should().Be(EffectiveAccessBasis.ResourcePermission);
+        access.Level.Should().Be("Commenter", "only the explicit grant is left");
+    }
+
+    [Fact]
     public void SpaceRoles_NeverReachAPrivateBoard_ButTheExplicitGrantDoes()
     {
         var access = AccessPolicyEngine.EvaluateEffectiveBoardAccess(

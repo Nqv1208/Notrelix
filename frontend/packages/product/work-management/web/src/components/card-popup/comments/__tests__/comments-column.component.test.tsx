@@ -147,6 +147,36 @@ describe("moderator delete", () => {
     expect(onDeleteUpdate).toHaveBeenCalledWith("c-1", 4);
   });
 
+  it("lets a workspace Owner or Admin delete it too, as the server says (canDelete), but not on a read-only item", () => {
+    const { onDeleteUpdate } = show({
+      updates: [{ ...comment, canDelete: true }],
+    });
+    const row = document.querySelector('[data-comment="c-1"]') as HTMLElement;
+    fireEvent.click(
+      within(row).getByRole("button", { name: en.related.comments.delete }),
+    );
+    fireEvent.click(
+      within(
+        row.querySelector("[data-comment-confirm]") as HTMLElement,
+      ).getByRole("button", { name: en.related.comments.deleteConfirm }),
+    );
+    expect(onDeleteUpdate).toHaveBeenCalledWith("c-1", 4);
+
+    document.body.innerHTML = "";
+    show({
+      updates: [{ ...comment, canDelete: true }],
+      canComment: false,
+    });
+    const readOnly = document.querySelector(
+      '[data-comment="c-1"]',
+    ) as HTMLElement;
+    expect(
+      within(readOnly).queryByRole("button", {
+        name: en.related.comments.delete,
+      }),
+    ).toBeNull();
+  });
+
   it("keeps a deleted comment's replies under a placeholder with no author or text", () => {
     show({
       updates: [

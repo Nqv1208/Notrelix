@@ -38,6 +38,14 @@ export const testEndpoints: PageApiEndpoints = {
   resourcePermissions: {
     list: (kind, id) => `/resources/${kind}/${id}/permissions`,
   },
+  shareLinks: {
+    forResource: (kind, id) => `/resources/${kind}/${id}/share-links`,
+    detail: (kind, id, linkId) =>
+      `/resources/${kind}/${id}/share-links/${linkId}`,
+  },
+  publicPages: {
+    detail: (token) => `/public/pages/${token}`,
+  },
   blocks: {
     detail: (pageId, blockId) => `/pages/${pageId}/blocks/${blockId}`,
     reorder: "/blocks/reorder",
@@ -53,6 +61,7 @@ export const testEndpoints: PageApiEndpoints = {
     detail: (commentId) => `/comments/${commentId}`,
     resolve: (commentId) => `/comments/${commentId}/resolve`,
     reopen: (commentId) => `/comments/${commentId}/reopen`,
+    restore: (commentId) => `/comments/${commentId}/restore`,
   },
   boardItems: {
     create: (boardId) => `/boards/${boardId}/items`,

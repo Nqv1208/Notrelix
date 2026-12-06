@@ -5,12 +5,22 @@
  *
  * Operations:
  *   docs.pages.permissions   GET  /resources/documents.page/:pageId/permissions
+ *   docs.pages.shareLinks.*  GET, POST /resources/documents.page/:pageId/share-links, DELETE .../:shareLinkId
  *
  * Backlinks (`Documents.Pages.GetPageBacklinks`) are served by the pages
  * handlers' neighbour below: they follow the producer's contract.
  */
 import { defineMockOperation } from "../../operations/types";
-import { notFound, ok } from "../../transport/create-response";
+import {
+  created,
+  forbidden,
+  noContent,
+  notFound,
+  ok,
+  validationError,
+} from "../../transport/create-response";
+import { isoOfMs } from "../../state/clock";
+import type { MockStore } from "../../state/mock-store";
 import { readBlockBody } from "./block-body";
 import {
   mentionLimit,
@@ -28,6 +38,55 @@ const LEVEL_NAME = {
   comment: "Commenter",
   view: "Viewer",
 } as const;
+
+/** A page's public links, kept per store (a fresh mock session starts with none). Only the token's digest would be stored. */
+interface MockShareLink {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly pageId: string;
+  readonly accessMode: "Public" | "WorkspaceOnly";
+  readonly createdAt: string;
+  readonly expiresAt: string;
+  enabled: boolean;
+}
+
+const shareLinks = new WeakMap<object, MockShareLink[]>();
+
+function shareLinksOf(store: object): MockShareLink[] {
+  let list = shareLinks.get(store);
+  if (!list) {
+    list = [];
+    shareLinks.set(store, list);
+  }
+  return list;
+}
+
+const PAGE_KIND = "documents.page";
+
+/** The page the route names, or the refusal the producer gives: another kind or an unknown page is NotFound, a guest may not share. */
+function sharablePage(
+  store: MockStore,
+  params: { resourceType: string; resourceId: string },
+) {
+  if (params.resourceType !== PAGE_KIND) return { refusal: notFound() };
+  const page = store.getPage(params.resourceId);
+  if (!page || page.trashedAt) return { refusal: notFound("Page not found") };
+  if (store.getCurrentMemberRole(page.workspaceId) === "guest")
+    return { refusal: forbidden() };
+  return { page };
+}
+
+const toShareLinkDto = (link: MockShareLink) => ({
+  id: link.id,
+  workspaceId: link.workspaceId,
+  resourceKind: PAGE_KIND,
+  resourceId: link.pageId,
+  accessMode: link.accessMode,
+  level: "Viewer",
+  isEnabled: link.enabled,
+  expiresAt: link.expiresAt,
+  createdAt: link.createdAt,
+});
 
 export const pageExtrasOperations = [
   // GET /pages/:pageId/mention-suggestions: who a page can mention (only people who see the page).
@@ -95,6 +154,109 @@ export const pageExtrasOperations = [
             ]
           : [],
       );
+    },
+  }),
+
+  // `Governance.ShareLinks.List` of a page: its open (enabled, unexpired) links, newest first, never the token.
+  defineMockOperation<
+    { resourceType: string; resourceId: string },
+    never,
+    unknown
+  >({
+    id: "docs.pages.shareLinks.list",
+    contract: {
+      kind: "openapi",
+      operationId: "Governance.ShareLinks.List",
+    },
+    method: "GET",
+    route: "/resources/:resourceType/:resourceId/share-links",
+    async handle({ params, store }) {
+      const { page, refusal } = sharablePage(store, params);
+      if (!page) return refusal;
+      const now = store.getClock().now().getTime();
+      return ok(
+        shareLinksOf(store)
+          .filter(
+            (link) =>
+              link.pageId === page.id &&
+              link.enabled &&
+              Date.parse(link.expiresAt) > now,
+          )
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .map(toShareLinkDto),
+      );
+    },
+  }),
+
+  // `Governance.ShareLinks.Create`: a read-only link that needs a future expiry and the workspace switch on; the raw token is returned once.
+  defineMockOperation<
+    { resourceType: string; resourceId: string },
+    { level?: string; accessMode?: string; expiresAt?: string | null },
+    unknown
+  >({
+    id: "docs.pages.shareLinks.create",
+    contract: {
+      kind: "openapi",
+      operationId: "Governance.ShareLinks.Create",
+    },
+    method: "POST",
+    route: "/resources/:resourceType/:resourceId/share-links",
+    async handle({ params, body, store }) {
+      const { page, refusal } = sharablePage(store, params);
+      if (!page) return refusal;
+      if (!store.getWorkspaceSettings(page.workspaceId).allowPublicSharing)
+        return validationError({
+          resource: ["Share links are turned off for this workspace."],
+        });
+      const now = store.getClock().now();
+      const expiresAt = body?.expiresAt ? Date.parse(body.expiresAt) : NaN;
+      if (Number.isNaN(expiresAt))
+        return validationError({
+          expiresAt: ["A share link needs an expiry."],
+        });
+      if (expiresAt <= now.getTime())
+        return validationError({
+          expiresAt: ["A share link cannot expire in the past."],
+        });
+      const link: MockShareLink = {
+        id: store.nextId("share-link"),
+        workspaceId: page.workspaceId,
+        pageId: page.id,
+        accessMode: body?.accessMode === "Public" ? "Public" : "WorkspaceOnly",
+        createdAt: now.toISOString(),
+        expiresAt: isoOfMs(expiresAt),
+        enabled: true,
+      };
+      shareLinksOf(store).push(link);
+      return created({
+        shareLink: toShareLinkDto(link),
+        rawToken: `mock-link-token-${link.id}`,
+      });
+    },
+  }),
+
+  // `Governance.ShareLinks.Disable`: turns one link of this page off at once; an already-off link is a no-op, another page's link is NotFound.
+  defineMockOperation<
+    { resourceType: string; resourceId: string; shareLinkId: string },
+    never,
+    unknown
+  >({
+    id: "docs.pages.shareLinks.disable",
+    contract: {
+      kind: "openapi",
+      operationId: "Governance.ShareLinks.Disable",
+    },
+    method: "DELETE",
+    route: "/resources/:resourceType/:resourceId/share-links/:shareLinkId",
+    async handle({ params, store }) {
+      const { page, refusal } = sharablePage(store, params);
+      if (!page) return refusal;
+      const link = shareLinksOf(store).find(
+        (item) => item.id === params.shareLinkId && item.pageId === page.id,
+      );
+      if (!link) return notFound("Share link not found");
+      link.enabled = false;
+      return noContent();
     },
   }),
 

@@ -1,4 +1,5 @@
 using Notrelix.Infrastructure.Auth.ApiTokens;
+using Notrelix.Infrastructure.Documents.Collab;
 using Notrelix.Infrastructure.Auth.Cookies;
 using Notrelix.Infrastructure.Auth.Credentials;
 using Notrelix.Infrastructure.Auth.Jwt;
@@ -101,6 +102,12 @@ public static class AuthRegistration
 
         services.AddAuthorization(options =>
         {
+            // Second guard: ordinary endpoints never serve a principal that carries the service role.
+            options.DefaultPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .RequireAssertion(ctx => !ctx.User.IsInRole(CollabServiceAuthentication.InternalServiceRole))
+                .Build();
+
             options.AddPolicy("SystemAdmin", policy =>
                 policy.RequireRole("SystemAdmin"));
 
@@ -118,10 +125,23 @@ public static class AuthRegistration
                 {
                     var authorization = context.Request.Headers[HeaderNames.Authorization].ToString();
 
+                    // The internal routes take the collab credential only, whatever the bearer looks like.
+                    if (CollabServiceAuthentication.IsInternalPath(context.Request.Path))
+                    {
+                        return CollabServiceAuthentication.SchemeName;
+                    }
+
                     if (TryReadBearerToken(authorization, out var rawToken) &&
                         rawToken.StartsWith(ApiTokenSecretService.ApiTokenPrefix, StringComparison.Ordinal))
                     {
                         return ApiTokenAuthenticationOptions.SchemeName;
+                    }
+
+                    // An ncs_ token off the internal routes goes to the collab scheme only to be refused there.
+                    if (TryReadBearerToken(authorization, out var serviceToken) &&
+                        serviceToken.StartsWith(CollabServiceAuthentication.TokenPrefix, StringComparison.Ordinal))
+                    {
+                        return CollabServiceAuthentication.SchemeName;
                     }
 
                     return JwtBearerDefaults.AuthenticationScheme;
@@ -193,7 +213,9 @@ public static class AuthRegistration
                 };
             })
             .AddScheme<ApiTokenAuthenticationOptions, ApiTokenAuthenticationHandler>(
-                ApiTokenAuthenticationOptions.SchemeName, _ => { });
+                ApiTokenAuthenticationOptions.SchemeName, _ => { })
+            .AddScheme<CollabServiceAuthenticationOptions, CollabServiceAuthenticationHandler>(
+                CollabServiceAuthentication.SchemeName, _ => { });
 
         return services;
     }

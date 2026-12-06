@@ -45,17 +45,19 @@ public class WebhookConnectionStateTests
     }
 
     [Fact]
-    public void RecordFailure_ShowsTheErrorUntilASuccessClearsTheStatus()
+    public void RecordFailure_KeepsTheConnectionActive_AndShowsTheErrorAsFailedHealthUntilASuccess()
     {
         var connection = Webhook();
 
         connection.RecordFailure("HTTP 500", Now);
-        connection.Status.Should().Be(IntegrationConnectionStatus.Error);
+        connection.Status.Should().Be(IntegrationConnectionStatus.Active, "a failing receiver does not make the connection unusable");
+        connection.LastDeliveryFailed.Should().BeTrue();
         connection.ErrorDetail.Should().Be("HTTP 500");
         connection.LastErrorAt.Should().Be(Now);
 
         connection.RecordSuccess(Now.AddMinutes(1));
         connection.Status.Should().Be(IntegrationConnectionStatus.Active);
+        connection.LastDeliveryFailed.Should().BeFalse();
         connection.LastSuccessAt.Should().Be(Now.AddMinutes(1));
         connection.ErrorDetail.Should().Be("HTTP 500", "the last error stays on record");
     }

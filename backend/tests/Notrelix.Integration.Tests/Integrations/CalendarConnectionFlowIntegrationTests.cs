@@ -544,6 +544,8 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
         var consumer = new IntegrationConnectionRevokedConsumer(
             consumerDb,
             cleanupStore,
+            new Mock<IIntegrationProviderGrantRevoker>().Object,
+            Notrelix.Testing.Application.Fakes.FakeDateTimeProvider.WithFixedTime(DateTimeOffset.UtcNow),
             NullLogger<IntegrationConnectionRevokedConsumer>.Instance);
         var consumeContext = new Mock<ConsumeContext<IntegrationConnectionRevokedIntegrationEvent>>();
         consumeContext.SetupGet(x => x.Message).Returns(message);

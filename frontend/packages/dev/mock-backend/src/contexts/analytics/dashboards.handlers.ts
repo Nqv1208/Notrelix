@@ -1,0 +1,507 @@
+/**
+ * Analytics — the dashboards the producer serves (`Analytics.Dashboards.*`): a person owns private
+ * dashboards, may share one with the workspace (Owner and Admin), and archives, restores and deletes
+ * their own. A dashboard holds widgets of four kinds, each with a config `{ scope, weeks }`. Figures
+ * are counted for the viewer over the boards they may read; what is left out is flagged on the widget
+ * and never counted.
+ */
+import type { operations } from "@notrelix/contracts";
+import { isoOfMs } from "../../state/clock";
+import {
+  WIDGET_TYPES,
+  type MockDashboard,
+  type MockDashboardWidget,
+  type MockWidgetConfig,
+  type MockWidgetType,
+} from "../../state/mock-dashboards";
+import { boardItems } from "../../state/mock-reports";
+import type { MockStore } from "../../state/mock-store";
+import { defineMockOperation } from "../../operations/types";
+import {
+  conflict,
+  created,
+  forbidden,
+  noContent,
+  notFound,
+  ok,
+  validationError,
+} from "../../transport/create-response";
+import { reportOf, weekStarts } from "./work-report.handlers";
+
+const GRID = 12;
+const WEEKS = [4, 8, 12, 26];
+const NAME_MAX = 120;
+const DAY_MS = 86_400_000;
+const OVERDUE_SHOWN = 20;
+
+type Ids = { workspaceId: string; dashboardId: string };
+type WidgetIds = Ids & { widgetId: string };
+
+const viewerOf = (store: MockStore) => store.getCurrentUser().id;
+const ownedBy = (row: MockDashboard, userId: string) =>
+  row.ownerUserId === userId;
+/** What the viewer may open: their own, and the active ones another member shared with the workspace. */
+const openableBy = (row: MockDashboard, userId: string) =>
+  ownedBy(row, userId) ||
+  (row.visibility === "Workspace" && row.status === "Active");
+
+function validName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.trim();
+  return name.length >= 1 && name.length <= NAME_MAX ? name : null;
+}
+
+/** The config contract of every kind; null when it breaks it (an unknown key or value is a 422). */
+function parseConfig(raw: unknown): MockWidgetConfig | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const input = raw as Record<string, unknown>;
+  if (Object.keys(input).some((key) => key !== "scope" && key !== "weeks"))
+    return null;
+  if (typeof input.weeks !== "number" || !WEEKS.includes(input.weeks))
+    return null;
+  const scope = (input.scope ?? {}) as Record<string, unknown>;
+  if (typeof scope !== "object" || scope === null) return null;
+  if (
+    Object.keys(scope).some((key) => key !== "boardIds" && key !== "spaceIds")
+  )
+    return null;
+  const ids = (value: unknown): string[] | null | undefined =>
+    value === undefined
+      ? undefined
+      : Array.isArray(value) && value.every((id) => typeof id === "string")
+        ? (value as string[])
+        : null;
+  const boardIds = ids(scope.boardIds);
+  const spaceIds = ids(scope.spaceIds);
+  if (boardIds === null || spaceIds === null) return null;
+  return {
+    weeks: input.weeks,
+    scope: {
+      ...(boardIds ? { boardIds } : {}),
+      ...(spaceIds ? { spaceIds } : {}),
+    },
+  };
+}
+
+function placeOk(place: Record<string, unknown>): boolean {
+  const { x, y, w, h } = place as Record<string, number>;
+  if (x === undefined || y === undefined || w === undefined || h === undefined)
+    return false;
+  return (
+    [x, y, w, h].every((n) => Number.isInteger(n)) &&
+    x >= 0 &&
+    y >= 0 &&
+    w >= 1 &&
+    h >= 1 &&
+    x + w <= GRID
+  );
+}
+
+function readableBoards(store: MockStore, workspaceId: string) {
+  return store.getBoards(workspaceId).filter((board) => !board.isArchived);
+}
+
+/** The widget's figures, counted over the boards the viewer may read. */
+function figuresOf(
+  store: MockStore,
+  workspaceId: string,
+  widget: MockDashboardWidget,
+) {
+  const nowMs = store.getClock().now().getTime();
+  const readable = readableBoards(store, workspaceId);
+  const { boardIds, spaceIds } = widget.config.scope;
+  const wide = !boardIds?.length && !spaceIds?.length;
+  const covered = new Set<string>();
+  let someBoardsHidden = false;
+  if (wide) {
+    for (const board of readable) covered.add(board.id);
+  } else {
+    for (const id of boardIds ?? []) {
+      if (readable.some((board) => board.id === id)) covered.add(id);
+      else someBoardsHidden = true;
+    }
+    for (const board of readable)
+      if (board.spaceId && spaceIds?.includes(board.spaceId))
+        covered.add(board.id);
+  }
+  const generatedAt = isoOfMs(nowMs);
+  if (covered.size === 0 && !wide)
+    return {
+      state: "NoReadableBoards",
+      someBoardsHidden,
+      boardCount: 0,
+      generatedAt,
+    };
+  const ids = [...covered];
+  const base = {
+    state: "Ready",
+    someBoardsHidden,
+    boardCount: ids.length,
+    generatedAt,
+  };
+  const report = reportOf(store, ids, widget.config.weeks, null);
+  switch (widget.type) {
+    case "ItemsByStatus":
+      return {
+        ...base,
+        total: report.total,
+        done: report.done,
+        byStatus: report.byStatus,
+      };
+    case "OpenItemsPerAssignee":
+      return { ...base, byAssignee: report.byAssignee };
+    case "CompletedVsCreated": {
+      const items = ids.flatMap((id) => boardItems(store, id));
+      const starts = weekStarts(nowMs, widget.config.weeks);
+      return {
+        ...base,
+        weeks: starts.map((start, index) => ({
+          weekStart: isoOfMs(start),
+          completed: report.completedPerWeek[index]?.completed ?? 0,
+          created: items.filter((item) => {
+            const at = Date.parse(store.getCard(item.id)?.createdAt ?? "");
+            return at >= start && at < start + 7 * DAY_MS && at <= nowMs;
+          }).length,
+        })),
+      };
+    }
+    case "OverdueItems": {
+      const overdue = ids
+        .flatMap((id) => boardItems(store, id))
+        .filter(
+          (item) =>
+            item.completedAt === null &&
+            item.dueAt !== null &&
+            Date.parse(item.dueAt) < nowMs,
+        )
+        .sort((a, b) => Date.parse(a.dueAt!) - Date.parse(b.dueAt!));
+      return {
+        ...base,
+        overdueTotal: overdue.length,
+        overdue: overdue.slice(0, OVERDUE_SHOWN).map((item) => ({
+          itemId: item.id,
+          boardId: item.boardId,
+          boardTitle: item.boardName,
+          itemKey: item.key,
+          name: item.title,
+          dueAt: item.dueAt,
+        })),
+      };
+    }
+  }
+}
+
+/** The config with only what the viewer may read left in its scope. */
+function viewerConfig(
+  store: MockStore,
+  workspaceId: string,
+  config: MockWidgetConfig,
+) {
+  const readable = new Set(readableBoards(store, workspaceId).map((b) => b.id));
+  const boardIds = (config.scope.boardIds ?? []).filter((id) =>
+    readable.has(id),
+  );
+  return {
+    scope: {
+      ...(boardIds.length ? { boardIds } : {}),
+      ...(config.scope.spaceIds?.length
+        ? { spaceIds: config.scope.spaceIds }
+        : {}),
+    },
+    weeks: config.weeks,
+  };
+}
+
+function summaryOf(store: MockStore, row: MockDashboard) {
+  const owner = store.getUser(row.ownerUserId);
+  return {
+    id: row.id,
+    name: row.name,
+    visibility: row.visibility,
+    status: row.status,
+    ownerUserId: row.ownerUserId,
+    ownerName: owner?.name ?? null,
+    isOwner: ownedBy(row, viewerOf(store)),
+    widgetCount: row.widgets.length,
+    version: row.version,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function detailOf(store: MockStore, row: MockDashboard) {
+  const { widgetCount: _count, ...summary } = summaryOf(store, row);
+  void _count;
+  return {
+    ...summary,
+    widgets: [...row.widgets]
+      .sort((a, b) => a.y - b.y || a.x - b.x)
+      .map((widget) => ({
+        id: widget.id,
+        title: widget.title,
+        type: widget.type,
+        config: viewerConfig(store, row.workspaceId, widget.config),
+        x: widget.x,
+        y: widget.y,
+        w: widget.w,
+        h: widget.h,
+        figures: figuresOf(store, row.workspaceId, widget),
+      })),
+  };
+}
+
+/** The dashboard to change: the caller's own; anything else answers like a made-up id. */
+function owned(store: MockStore, ids: Ids): MockDashboard | undefined {
+  const row = store.dashboards.get(ids.dashboardId);
+  return row && ownedBy(row, viewerOf(store)) ? row : undefined;
+}
+
+const touch = (store: MockStore, row: MockDashboard) => {
+  row.version += 1;
+  row.updatedAt = store.getClock().isoNow();
+};
+
+const stale = (row: MockDashboard, expected: unknown) =>
+  typeof expected !== "number" || expected !== row.version;
+
+const kind = (operationId: keyof operations) =>
+  ({ kind: "openapi", operationId }) as const;
+
+export const dashboardsOperations = [
+  defineMockOperation<{ workspaceId: string }, never, unknown>({
+    id: "analytics.dashboards.list",
+    contract: kind("Analytics.Dashboards.ListDashboards"),
+    method: "GET",
+    route: "/workspaces/:workspaceId/dashboards",
+    async handle({ params, query, store }) {
+      if (!store.getCurrentMemberRole(params.workspaceId)) return forbidden();
+      const viewer = viewerOf(store);
+      const archived = query.archived === "true";
+      const rows = store.dashboards
+        .list(params.workspaceId)
+        .filter((row) =>
+          archived
+            ? ownedBy(row, viewer) && row.status === "Archived"
+            : row.status === "Active" && openableBy(row, viewer),
+        )
+        .sort((a, b) =>
+          (b.updatedAt ?? b.createdAt).localeCompare(
+            a.updatedAt ?? a.createdAt,
+          ),
+        );
+      return ok({
+        items: rows.map((row) => summaryOf(store, row)),
+        nextCursor: null,
+        hasNextPage: false,
+      });
+    },
+  }),
+
+  defineMockOperation<{ workspaceId: string }, { name?: unknown }, unknown>({
+    id: "analytics.dashboards.create",
+    contract: kind("Analytics.Dashboards.CreateDashboard"),
+    method: "POST",
+    route: "/workspaces/:workspaceId/dashboards",
+    async handle({ params, body, store }) {
+      if (!store.getCurrentMemberRole(params.workspaceId)) return forbidden();
+      const name = validName(body?.name);
+      if (!name)
+        return validationError({ Name: ["A name of 1 to 120 characters."] });
+      const id = store.dashboards.nextId("mock-dashboard-new");
+      store.dashboards.put({
+        id,
+        workspaceId: params.workspaceId,
+        name,
+        visibility: "Private",
+        status: "Active",
+        ownerUserId: viewerOf(store),
+        version: 1,
+        createdAt: store.getClock().isoNow(),
+        updatedAt: null,
+        widgets: [],
+      });
+      return created(id);
+    },
+  }),
+
+  defineMockOperation<Ids, never, unknown>({
+    id: "analytics.dashboards.get",
+    contract: kind("Analytics.Dashboards.GetDashboard"),
+    method: "GET",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId",
+    async handle({ params, store }) {
+      if (!store.getCurrentMemberRole(params.workspaceId)) return forbidden();
+      const row = store.dashboards.get(params.dashboardId);
+      if (!row || !openableBy(row, viewerOf(store))) return notFound();
+      return ok(detailOf(store, row));
+    },
+  }),
+
+  defineMockOperation<
+    Ids,
+    { name?: unknown; expectedVersion?: unknown },
+    unknown
+  >({
+    id: "analytics.dashboards.rename",
+    contract: kind("Analytics.Dashboards.RenameDashboard"),
+    method: "PUT",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId",
+    async handle({ params, body, store }) {
+      const row = owned(store, params);
+      if (!row) return notFound();
+      const name = validName(body?.name);
+      if (!name)
+        return validationError({ Name: ["A name of 1 to 120 characters."] });
+      if (stale(row, body?.expectedVersion)) return conflict();
+      row.name = name;
+      touch(store, row);
+      return noContent();
+    },
+  }),
+
+  defineMockOperation<Ids, never, unknown>({
+    id: "analytics.dashboards.delete",
+    contract: kind("Analytics.Dashboards.DeleteDashboard"),
+    method: "DELETE",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId",
+    async handle({ params, query, store }) {
+      const row = owned(store, params);
+      if (!row) return notFound();
+      if (Number(query.expectedVersion) !== row.version) return conflict();
+      store.dashboards.remove(row.id);
+      return noContent();
+    },
+  }),
+
+  defineMockOperation<
+    Ids,
+    { visibility?: unknown; expectedVersion?: unknown },
+    unknown
+  >({
+    id: "analytics.dashboards.visibility",
+    contract: kind("Analytics.Dashboards.ChangeDashboardVisibility"),
+    method: "PUT",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId/visibility",
+    async handle({ params, body, store }) {
+      const row = owned(store, params);
+      if (!row) return notFound();
+      // 0 = Private, 1 = Workspace, 2 = Public (never reachable).
+      if (body?.visibility !== 0 && body?.visibility !== 1)
+        return validationError({ Visibility: ["Private or Workspace."] });
+      const role = store.getCurrentMemberRole(params.workspaceId);
+      if (body.visibility === 1 && role !== "owner" && role !== "admin")
+        return forbidden();
+      if (stale(row, body?.expectedVersion)) return conflict();
+      row.visibility = body.visibility === 1 ? "Workspace" : "Private";
+      touch(store, row);
+      return noContent();
+    },
+  }),
+
+  ...(["archive", "restore"] as const).map((action) =>
+    defineMockOperation<Ids, { expectedVersion?: unknown }, unknown>({
+      id: `analytics.dashboards.${action}`,
+      contract: kind(
+        action === "archive"
+          ? "Analytics.Dashboards.ArchiveDashboard"
+          : "Analytics.Dashboards.RestoreDashboard",
+      ),
+      method: "POST",
+      route: `/workspaces/:workspaceId/dashboards/:dashboardId/${action}`,
+      async handle({ params, body, store }) {
+        const row = owned(store, params);
+        if (!row) return notFound();
+        if (stale(row, body?.expectedVersion)) return conflict();
+        row.status = action === "archive" ? "Archived" : "Active";
+        touch(store, row);
+        return noContent();
+      },
+    }),
+  ),
+
+  defineMockOperation<Ids, Record<string, unknown>, unknown>({
+    id: "analytics.dashboards.widgets.add",
+    contract: kind("Analytics.Dashboards.AddDashboardWidget"),
+    method: "POST",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId/widgets",
+    async handle({ params, body, store }) {
+      const row = owned(store, params);
+      if (!row) return notFound();
+      const title = validName(body?.title);
+      const type = WIDGET_TYPES[body?.type as number];
+      const config = parseConfig(body?.config);
+      if (!title || !type || !config || !placeOk(body ?? {}))
+        return validationError({
+          Config: ["Not a widget this dashboard can hold."],
+        });
+      const readable = new Set(
+        readableBoards(store, params.workspaceId).map((board) => board.id),
+      );
+      // A board the owner cannot read is 404, as if it did not exist.
+      if ((config.scope.boardIds ?? []).some((id) => !readable.has(id)))
+        return notFound();
+      if (row.status === "Archived" || stale(row, body?.expectedVersion))
+        return conflict();
+      const id = store.dashboards.nextId("mock-dwidget-new");
+      const { x, y, w, h } = body as Record<string, number> & {
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+      };
+      row.widgets.push({
+        id,
+        title,
+        type: type as MockWidgetType,
+        config,
+        x,
+        y,
+        w,
+        h,
+      });
+      touch(store, row);
+      return created(id);
+    },
+  }),
+
+  defineMockOperation<WidgetIds, Record<string, unknown>, unknown>({
+    id: "analytics.dashboards.widgets.move",
+    contract: kind("Analytics.Dashboards.MoveDashboardWidget"),
+    method: "PUT",
+    route:
+      "/workspaces/:workspaceId/dashboards/:dashboardId/widgets/:widgetId/position",
+    async handle({ params, body, store }) {
+      const row = owned(store, params);
+      const widget = row?.widgets.find((w) => w.id === params.widgetId);
+      if (!row || !widget) return notFound();
+      if (!placeOk(body ?? {}))
+        return validationError({ Position: ["Inside the 12-column grid."] });
+      if (row.status === "Archived" || stale(row, body?.expectedVersion))
+        return conflict();
+      const { x, y, w, h } = body as Record<string, number>;
+      Object.assign(widget, { x, y, w, h });
+      touch(store, row);
+      return noContent();
+    },
+  }),
+
+  defineMockOperation<WidgetIds, never, unknown>({
+    id: "analytics.dashboards.widgets.remove",
+    contract: kind("Analytics.Dashboards.RemoveDashboardWidget"),
+    method: "DELETE",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId/widgets/:widgetId",
+    async handle({ params, query, store }) {
+      const row = owned(store, params);
+      if (!row || !row.widgets.some((w) => w.id === params.widgetId))
+        return notFound();
+      if (
+        row.status === "Archived" ||
+        Number(query.expectedVersion) !== row.version
+      )
+        return conflict();
+      row.widgets = row.widgets.filter((w) => w.id !== params.widgetId);
+      touch(store, row);
+      return noContent();
+    },
+  }),
+];

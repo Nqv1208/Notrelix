@@ -33,6 +33,7 @@ import type {
 } from "./board-settings-types";
 import { disabledReasonText } from "./automation-disabled-reason";
 import { WorkspaceRuleEditor } from "./workspace-rule-editor";
+import { RuleCheck, RunnerForm } from "./workspace-rule-tools";
 import type { WorkspaceRulesCopy } from "./workspace-rules.copy";
 
 type Lookup = (
@@ -149,11 +150,35 @@ function brokenWhere(field: string, copy: WorkspaceRulesCopy): string {
 function Feedback({
   result,
   copy,
+  billingHref,
+  className = "mb-3",
 }: {
   result: WorkspaceAutomationWriteResult;
   copy: WorkspaceRulesCopy;
+  billingHref?: string;
+  className?: string;
 }) {
   if (result.ok) return null;
+  // UC-AUT-M01: the plan's limit says what to do next and where to upgrade.
+  if (result.reason === "limit") {
+    return (
+      <Callout
+        icon={TriangleAlert}
+        tone="warning"
+        role="alert"
+        className={`${className} items-start`}
+      >
+        <span className="flex flex-col gap-1.5">
+          <span>{copy.feedback.limit}</span>
+          {billingHref ? (
+            <a href={billingHref} className="font-semibold underline">
+              {copy.feedback.upgrade}
+            </a>
+          ) : null}
+        </span>
+      </Callout>
+    );
+  }
   if (result.reason === "broken-reference") {
     const kinds: Readonly<Record<string, string>> = copy.broken.kinds;
     return (
@@ -181,7 +206,12 @@ function Feedback({
     );
   }
   return (
-    <Callout icon={TriangleAlert} tone="warning" role="alert" className="mb-3">
+    <Callout
+      icon={TriangleAlert}
+      tone="warning"
+      role="alert"
+      className={className}
+    >
       {copy.feedback[result.reason]}
     </Callout>
   );
@@ -261,7 +291,13 @@ export function WorkspaceRulesSection({
         ) : null}
         {panel.status === "ready" ? (
           <>
-            {feedback ? <Feedback result={feedback} copy={copy} /> : null}
+            {feedback ? (
+              <Feedback
+                result={feedback}
+                copy={copy}
+                billingHref={panel.billingHref}
+              />
+            ) : null}
             {creating ? (
               <WorkspaceRuleEditor
                 panel={panel}
@@ -464,6 +500,13 @@ function RuleCard({
   const [editorKey, setEditorKey] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [confirmingOff, setConfirmingOff] = useState(false);
+  // UC-AUT-E07, E04: the check and the runner form grow under the card, one at a time.
+  const [tool, setTool] = useState<"check" | "runner" | null>(null);
+  // UC-AUT-M04: a refused turn-on says so under its own switch, not only above the list.
+  const [limitHit, setLimitHit] = useState(false);
+  const runner = panel.people.find(
+    (person) => person.id === rule.executorUserId,
+  );
   if (editing)
     return (
       <li>
@@ -508,7 +551,15 @@ function RuleCard({
           </p>
           <p className="mt-1 mb-0 text-crumb text-meta-foreground">
             {fillCopy(copy.version, { version: rule.version })}
+            {runner ? (
+              <span> · {fillCopy(copy.runsAs, { person: runner.name })}</span>
+            ) : null}
           </p>
+          {rule.invalidCode ? (
+            <p className="mt-1.5 mb-0" data-testid="rule-invalid">
+              <Tag_ tone="warning">{copy.invalid}</Tag_>
+            </p>
+          ) : null}
           {rule.disabledReason ? (
             <p className="mt-1.5 mb-0">
               <Tag_ tone="warning">
@@ -521,7 +572,7 @@ function RuleCard({
         </div>
         <SwitchControl
           checked={rule.enabled}
-          disabled={busy}
+          disabled={busy || (Boolean(rule.invalidCode) && !rule.enabled)}
           label={fillCopy(copy.toggle, { name: rule.name })}
           describedBy={sentenceId}
           onChange={(next) => {
@@ -531,13 +582,25 @@ function RuleCard({
               return;
             }
             setBusy(true);
+            setLimitHit(false);
             void panel
               .onSetEnabled(rule.id, next)
-              .then(onResult)
+              .then((result) => {
+                if (!result.ok && result.reason === "limit") setLimitHit(true);
+                else onResult(result);
+              })
               .finally(() => setBusy(false));
           }}
         />
       </div>
+      {limitHit ? (
+        <Feedback
+          result={{ ok: false, reason: "limit" }}
+          copy={copy}
+          billingHref={panel.billingHref}
+          className="mt-2"
+        />
+      ) : null}
       <div className="mt-2 flex flex-wrap items-center gap-1">
         <button
           type="button"
@@ -559,6 +622,24 @@ function RuleCard({
         </button>
         <button
           type="button"
+          aria-label={fillCopy(copy.check.runName, { name: rule.name })}
+          aria-expanded={tool === "check"}
+          onClick={() => setTool(tool === "check" ? null : "check")}
+          className={BUTTON_CLASS.ghost}
+        >
+          {copy.check.run}
+        </button>
+        <button
+          type="button"
+          aria-label={fillCopy(copy.runner.changeName, { name: rule.name })}
+          aria-expanded={tool === "runner"}
+          onClick={() => setTool(tool === "runner" ? null : "runner")}
+          className={BUTTON_CLASS.ghost}
+        >
+          {copy.runner.change}
+        </button>
+        <button
+          type="button"
           aria-label={fillCopy(copy.deleteName, { name: rule.name })}
           aria-expanded={confirming}
           onClick={() => setConfirming((value) => !value)}
@@ -568,6 +649,26 @@ function RuleCard({
           {copy.delete}
         </button>
       </div>
+      {tool === "check" ? (
+        <RuleCheck
+          rule={rule}
+          panel={panel}
+          copy={copy}
+          onClose={() => setTool(null)}
+        />
+      ) : null}
+      {tool === "runner" ? (
+        <RunnerForm
+          rule={rule}
+          panel={panel}
+          copy={copy}
+          onSaved={(result) => {
+            onResult(result);
+            setTool(null);
+          }}
+          onCancel={() => setTool(null)}
+        />
+      ) : null}
       {confirmingOff && rule.enabled ? (
         <div
           role="alertdialog"
@@ -691,6 +792,15 @@ function runFailureText(
   return text ?? (run.status === "failed" ? run.error : null);
 }
 
+/** Why a Skipped run did not run: its conditions, or the stable reason the system gave. */
+function skipReasonText(
+  t: WorkspaceRulesCopy["history"],
+  run: WorkspaceAutomationRunDto,
+): string {
+  const reasons: Readonly<Record<string, string>> = t.skipReason;
+  return reasons[run.skipReason ?? "conditions"] ?? t.skipReason.conditions;
+}
+
 function RuleRuns({
   panel,
   copy,
@@ -757,6 +867,9 @@ function RuleRuns({
             ) : null}
             {runFailureText(t, run) ? (
               <span className="text-danger-text">{runFailureText(t, run)}</span>
+            ) : null}
+            {run.status === "skipped" ? (
+              <span>{skipReasonText(t, run)}</span>
             ) : null}
             {run.steps.length > 0 ? (
               <ol className="m-0 flex basis-full list-none flex-col gap-1 p-0 pl-2">

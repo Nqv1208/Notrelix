@@ -554,6 +554,7 @@ Current system registry contains:
 ```text
 SYS-ADR-001 Chat is a twelfth bounded context, separate from Collaboration
 SYS-ADR-002 Chat rich media, voice messages and calls (Accepted 2026-11-16)
+SYS-ADR-003 Live co-editing of document pages (Accepted 2026-12-06)
 ```
 
 ---

@@ -40,6 +40,6 @@ public class GetPageQueryHandler : IRequestHandler<GetPageQuery, Result<PageDto>
         var trashed = page.Status == Notrelix.Domain.Documents.Pages.PageStatus.Archived;
         var canEdit = !trashed && await _editAccess.CanEditAsync(page.Id, ct);
         bool? canRestore = trashed ? await _editAccess.CanRestoreAsync(page.Id, ct) : null;
-        return Result<PageDto>.Success(DocumentDtoMapper.ToPageDto(page, spaces) with { CanEdit = canEdit, CanRestore = canRestore });
+        return Result<PageDto>.Success(DocumentDtoMapper.ToPageDto(page, spaces) with { CanEdit = canEdit, CanRestore = canRestore, EditMode = page.EditMode == PageEditMode.Live ? "live" : "classic" });
     }
 }

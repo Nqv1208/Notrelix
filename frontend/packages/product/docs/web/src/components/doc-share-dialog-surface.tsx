@@ -23,6 +23,7 @@ import type {
   DocShareView,
 } from "./doc-page-models";
 import { DocAvatar, DocMark } from "./doc-page-ui";
+import { DocPublicLinkSection } from "./doc-public-link-section";
 
 export interface DocShareDialogSurfaceProps {
   readonly copy: DocPageCopy;
@@ -414,14 +415,23 @@ export function DocShareDialogSurface({
                 {s.linkHint}
               </small>
             </span>
-            <span className="ml-auto flex items-center gap-[5px] text-right text-metadata leading-[1.45] text-meta-foreground tracking-normal">
-              <Lock
-                aria-hidden="true"
-                className="size-[13px] shrink-0 stroke-[1.8]"
-              />
-              {s.linkPublicOff}
-            </span>
+            {share.publicLink ? null : (
+              <span className="ml-auto flex items-center gap-[5px] text-right text-metadata leading-[1.45] text-meta-foreground tracking-normal">
+                <Lock
+                  aria-hidden="true"
+                  className="size-[13px] shrink-0 stroke-[1.8]"
+                />
+                {s.linkPublicOff}
+              </span>
+            )}
           </div>
+          {share.publicLink ? (
+            <DocPublicLinkSection
+              copy={copy}
+              view={share.publicLink}
+              callbacks={callbacks}
+            />
+          ) : null}
         </div>
         <div className="mt-3.5 flex items-center gap-2 border-t border-border px-5 py-3.5">
           <a

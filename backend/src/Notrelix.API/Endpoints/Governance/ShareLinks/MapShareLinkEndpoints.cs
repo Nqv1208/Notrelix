@@ -1,4 +1,5 @@
 using Notrelix.API.Endpoints.Governance.ShareLinks.Commands;
+using Notrelix.API.Endpoints.Governance.ShareLinks.Queries;
 
 namespace Notrelix.API.Endpoints.Governance.ShareLinks;
 
@@ -12,6 +13,7 @@ public static class MapShareLinkEndpoints
             .WithOpenApi();
 
         group.MapCreateShareLink();
+        group.MapListShareLinks();
         group.MapDisableShareLink();
 
         return app;

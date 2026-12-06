@@ -183,6 +183,46 @@ public sealed class AutomationWorkEventRuntimeChainIntegrationTests : IAsyncLife
         }
     }
 
+    /// <summary>UC-AUT-N02: the correlation id of the source fact is carried onto the durable dispatch intent, distinct from the message id.</summary>
+    [Fact]
+    public async Task CreatedWorkEvent_CorrelationId_ReachesTheStagedDispatchIntent_AndStaysDistinctFromTheMessageId()
+    {
+        var graph = await SeedActiveRuleAsync("ItemCreated", """{"boardId":"{group}"}""");
+        await using var provider = BuildProvider();
+
+        var hostedServices = provider.GetServices<IHostedService>().ToArray();
+        foreach (var hosted in hostedServices)
+        {
+            await hosted.StartAsync(CancellationToken.None);
+        }
+
+        try
+        {
+            var correlationId = Guid.NewGuid();
+            var created = new BoardItemCreatedIntegrationEventV2(
+                Guid.CreateVersion7(), graph.AccountId, graph.ItemId, graph.BoardId, graph.WorkspaceId,
+                "Chained item", Revision: 1, correlationId, ActorUserId: graph.OwnerId, OccurredAt: DateTimeOffset.UtcNow);
+            await provider.GetRequiredService<IIntegrationEventBus>().PublishAsync(created);
+
+            (await WaitForAsync(async () =>
+                await IntentCountAsync(graph.WorkspaceId, "automation.n8n-dispatch-requested") == 1)).Should().BeTrue();
+
+            await using var probe = _db.CreateOwnerContext(SystemTenant());
+            var intent = await probe.Set<MessagingOutboxMessage>()
+                .IgnoreQueryFilters()
+                .SingleAsync(m => m.WorkspaceId == graph.WorkspaceId && m.MessageName == "automation.n8n-dispatch-requested");
+            Guid.Parse(intent.CorrelationId!).Should().Be(correlationId, "the intent follows the fact that caused it");
+            intent.Id.Should().NotBe(correlationId, "the message id, the operation id and the correlation id are three different things");
+        }
+        finally
+        {
+            foreach (var hosted in hostedServices.Reverse())
+            {
+                await hosted.StopAsync(CancellationToken.None);
+            }
+        }
+    }
+
     private static BoardItemMovedIntegrationEventV2 NewMovedEvent(ChainGraph graph, Guid eventId) =>
         new(eventId, graph.AccountId, graph.ItemId, graph.BoardId, graph.WorkspaceId,
             graph.GroupId, graph.GroupId, Revision: 2, Guid.NewGuid(), ActorUserId: graph.OwnerId,

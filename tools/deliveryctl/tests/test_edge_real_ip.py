@@ -20,6 +20,12 @@ class EdgeRealIpTest(unittest.TestCase):
         for t in trusted:
             self.assertTrue(ipaddress.ip_address(t).is_private)
 
+    def test_every_gateway_denies_the_internal_routes_before_any_upstream(self):
+        for name in ('nginx.conf', 'nginx.dev.conf', 'nginx.prod.conf'):
+            conf = (ROOT / 'infra/nginx' / name).read_text()
+            self.assertRegex(conf, r'location \^~ /internal/ \{\s*return 404;\s*\}', name)
+            self.assertRegex(conf, r'location = /internal \{\s*return 404;\s*\}', name)
+
     def test_caddy_replaces_x_forwarded_for_with_the_real_peer(self):
         caddy = (ROOT / 'infra/oracle/Caddyfile').read_text()
         self.assertIn('header_up X-Forwarded-For {remote_host}', caddy)

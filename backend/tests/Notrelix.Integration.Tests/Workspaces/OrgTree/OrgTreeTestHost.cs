@@ -194,6 +194,8 @@ internal sealed class OrgTreeTestHost
             Notrelix.Infrastructure.Workspaces.Sharing.WorkspaceSharingFactsReader>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Forms.Services.PublicFormScope>();
         services.AddSingleton<Notrelix.Application.Features.WorkManagement.Forms.Services.ICaptchaVerifier, Notrelix.Testing.Application.Fakes.FakeCaptchaVerifier>();
+        services.AddScoped<Notrelix.Application.Features.Collaboration.Comments.Services.ICommentTargetAccess,
+            Notrelix.Application.Features.Collaboration.Comments.Services.CommentTargetAccess>();
         services.AddScoped<Notrelix.Application.Features.Documents.Pages.Services.IPageSubtreeAuthorizer,
             Notrelix.Application.Features.Documents.Pages.Services.PageSubtreeAuthorizer>();
         services.AddScoped<Notrelix.Application.Features.Documents.Pages.Services.IPageSubtreeStore,

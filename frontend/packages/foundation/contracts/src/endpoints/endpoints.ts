@@ -396,6 +396,20 @@ export const endpoints = {
     resolve: (commentId: string) => `/comments/${commentId}/resolve`,
     // Collaboration.Comments.Reopen
     reopen: (commentId: string) => `/comments/${commentId}/reopen`,
+    // Collaboration.Comments.Restore: the author's undo, or a moderator bringing a comment back.
+    restore: (commentId: string) => `/comments/${commentId}/restore`,
+  },
+  // Governance.ShareLinks.*: the links that open one resource (a page's public link is one of them).
+  shareLinks: {
+    forResource: (resourceKind: string, resourceId: string) =>
+      `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links`,
+    detail: (resourceKind: string, resourceId: string, linkId: string) =>
+      `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links/${linkId}`,
+  },
+  // Documents.PublicPages.Get: a page read through its public link token, with no sign-in.
+  publicPages: {
+    detail: (linkToken: string) =>
+      `/public/pages/${encodeURIComponent(linkToken)}`,
   },
   notifications: {
     list: "/notifications",

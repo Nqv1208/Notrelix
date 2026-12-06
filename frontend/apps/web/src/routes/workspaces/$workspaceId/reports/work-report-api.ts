@@ -19,7 +19,10 @@ type WorkspaceReport = NonNullable<
 type Report =
   NonNullable<BoardReport["report"]> | NonNullable<WorkspaceReport["report"]>;
 
-function toReport(row: Report | undefined): WorkReportDto {
+function toReport(
+  row: Report | undefined,
+  generatedAt: string | null,
+): WorkReportDto {
   return {
     total: row?.total ?? 0,
     open: row?.open ?? 0,
@@ -44,8 +47,13 @@ function toReport(row: Report | undefined): WorkReportDto {
       completed: w.completed ?? 0,
     })),
     averageCompletionSeconds: row?.averageCompletionSeconds ?? null,
+    generatedAt,
   };
 }
+
+/** The person the numbers are narrowed to; the server keeps it inside the boards the caller can read. */
+const assigneeQuery = (assigneeId: string | null) =>
+  assigneeId ? `&assigneeId=${encodeURIComponent(assigneeId)}` : "";
 
 export interface ReportBoardOption {
   readonly id: string;
@@ -68,27 +76,32 @@ type SpaceRow = {
 export function createWorkReportApi(api: WorkReportApiClient) {
   return {
     /** The work report of one board the caller can read. */
-    async board(boardId: string, weeks: number): Promise<WorkReportDto> {
+    async board(
+      boardId: string,
+      weeks: number,
+      assigneeId: string | null = null,
+    ): Promise<WorkReportDto> {
       const row = await api.get<BoardReport>(
-        `/boards/${encodeURIComponent(boardId)}/report?weeks=${weeks}`,
+        `/boards/${encodeURIComponent(boardId)}/report?weeks=${weeks}${assigneeQuery(assigneeId)}`,
         QUIET,
       );
-      return toReport(row.report);
+      return toReport(row.report, row.generatedAt ?? null);
     },
     /** The work report across the readable boards, optionally narrowed to a department. */
     async workspace(
       workspaceId: string,
       spaceId: string | null,
       weeks: number,
+      assigneeId: string | null = null,
     ): Promise<WorkReportDto> {
       const query = `?weeks=${weeks}${
         spaceId ? `&spaceId=${encodeURIComponent(spaceId)}` : ""
-      }`;
+      }${assigneeQuery(assigneeId)}`;
       const row = await api.get<WorkspaceReport>(
         `${root(workspaceId)}/work-report${query}`,
         QUIET,
       );
-      return toReport(row.report);
+      return toReport(row.report, row.generatedAt ?? null);
     },
     /** The boards the caller can read, for the board picker. */
     async boards(workspaceId: string): Promise<ReportBoardOption[]> {

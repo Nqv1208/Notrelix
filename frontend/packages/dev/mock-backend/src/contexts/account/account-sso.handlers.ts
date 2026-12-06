@@ -64,6 +64,7 @@ function settingsWire(store: MockStore) {
           status: sso.provider.status,
           validationError: sso.provider.validationError,
           jitProvisioning: sso.provider.jitProvisioning,
+          version: sso.provider.version,
         }
       : null,
     domains: sso.domains.map(domainWire),
@@ -90,6 +91,7 @@ export const accountSsoOperations = [
       clientId?: string;
       clientSecret?: string;
       jitProvisioning?: boolean;
+      expectedVersion?: number | null;
     },
     unknown
   >({
@@ -100,6 +102,12 @@ export const accountSsoOperations = [
     async handle({ body, store }) {
       if (!store.auth.accountOwner) return forbidden();
       const result = store.auth.sso.saveProvider(body ?? {});
+      if (result.kind === "stale")
+        return problem(
+          412,
+          "common.precondition-failed",
+          "The single sign-on provider changed since it was read.",
+        );
       if (result.kind === "invalid-issuer")
         return problem(
           422,
@@ -127,6 +135,7 @@ export const accountSsoOperations = [
       return ok({
         status: result.status,
         validationError: result.validationError,
+        version: result.version,
       });
     },
   }),

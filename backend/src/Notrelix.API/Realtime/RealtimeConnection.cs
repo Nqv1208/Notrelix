@@ -479,6 +479,7 @@ public sealed class RealtimeConnection
         {
             RealtimeAccessSignal.BoardResource => (RealtimeScopeKind?)RealtimeScopeKind.Board,
             RealtimeAccessSignal.ChannelResource => RealtimeScopeKind.Channel,
+            RealtimeAccessSignal.PageResource => RealtimeScopeKind.Page,
             _ => null,
         };
         _ = Task.Run(async () =>

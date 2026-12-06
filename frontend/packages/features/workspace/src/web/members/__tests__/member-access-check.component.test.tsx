@@ -155,4 +155,21 @@ describe("MemberAccessCheck", () => {
     renderCheck({ kind: "failed", gone: true });
     expect(screen.getByRole("alert").textContent).toBe(a.gone);
   });
+
+  it("UC-GOV-E13 holds Check and says it is checking while the server answers", () => {
+    renderCheck({ kind: "pending" }, "u-grace");
+    const check = screen.getByRole("button", { name: a.checking });
+    expect((check as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("UC-GOV-E13 says the check did not run when the server failed", () => {
+    renderCheck({ kind: "failed", gone: false });
+    expect(screen.getByRole("alert").textContent).toBe(a.failed);
+  });
+
+  it("UC-GOV-E13 tells a person the server refused who may use the check", () => {
+    renderCheck({ kind: "failed", gone: false, forbidden: true });
+    expect(screen.getByRole("alert").textContent).toBe(a.forbidden);
+    expect(screen.queryByText(a.failed)).toBeNull();
+  });
 });

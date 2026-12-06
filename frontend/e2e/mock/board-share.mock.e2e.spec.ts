@@ -79,8 +79,10 @@ test.describe("Board share dialog (owner)", () => {
     await open(page);
     await share(page).click();
     const dialog = page.getByRole("dialog", { name: /^Chia sẻ/ });
-    await expect(dialog.getByText("Board trong Phòng Công nghệ")).toBeVisible();
-    await expect(dialog.getByText("Theo Phòng Công nghệ")).toBeVisible();
+    await expect(
+      dialog.getByText("Board trong Không gian Công nghệ"),
+    ).toBeVisible();
+    await expect(dialog.getByText("Theo Không gian Công nghệ")).toBeVisible();
     await expect(
       dialog.getByText("Quyền riêng trên board này · 5"),
     ).toBeVisible();
@@ -89,10 +91,10 @@ test.describe("Board share dialog (owner)", () => {
     await expect(page.locator('[data-f="plmore"]')).toHaveCount(0);
     await expect(rows.nth(0)).toContainText("Lê Hoàng Phúc");
     await expect(rows.nth(0)).toContainText(
-      "Chủ board · Quản trị Phòng Công nghệ",
+      "Chủ board · Quản trị Không gian Công nghệ",
     );
     await expect(rows.nth(1)).toContainText(
-      "Nhóm workspace · 6 người · ngoài phòng Công nghệ",
+      "Nhóm workspace · 6 người · ngoài không gian Công nghệ",
     );
     await expect(rows.nth(2)).toContainText("Đỗ Khánh Linh");
     await expect(rows.nth(2)).toContainText("Có thể bình luận");
@@ -125,6 +127,31 @@ test.describe("Board share dialog (owner)", () => {
     await expect(field).toHaveValue("");
     await expect(invite).toBeDisabled();
     expect(name).not.toBe("");
+  });
+
+  test("a Team is picked from the same list as people, marked Nhóm, and gets the permission as a Team", async ({
+    page,
+  }) => {
+    await open(page);
+    await share(page).click();
+    const dialog = page.getByRole("dialog", { name: /^Chia sẻ/ });
+    const field = dialog.getByRole("combobox");
+    await field.fill("Kỹ sư ERP");
+    const option = dialog.getByRole("option", { name: /Nhóm Kỹ sư ERP/ });
+    await expect(option).toContainText("Nhóm");
+    await expect(option.locator("svg, img")).toHaveCount(0);
+    await option.getByRole("button").click();
+    await page.locator('[data-f="invite"]').click();
+    // The list shows five rows and the rest after Show more.
+    await expect(
+      dialog.getByText("Quyền riêng trên board này · 6"),
+    ).toBeVisible();
+    await page.locator('[data-f="plmore"]').dispatchEvent("click");
+    const added = page
+      .locator('[data-f="pr"]')
+      .filter({ hasText: "Nhóm Kỹ sư ERP" });
+    await expect(added).toContainText("Nhóm workspace");
+    await expect(added).toContainText("Có thể sửa");
   });
 
   test("changes a permission, and removes one", async ({ page }) => {
@@ -189,7 +216,7 @@ test.describe("Board share dialog (owner)", () => {
     await dialog.getByRole("button", { name: /Đổi/ }).click();
     await expect(
       dialog.getByText(
-        "22 người trong Phòng Công nghệ sẽ không còn thấy board.",
+        "22 người trong Không gian Công nghệ sẽ không còn thấy board.",
       ),
     ).toBeVisible();
     await expect(dialog.getByText("Trần Minh Quân")).toBeVisible();
@@ -245,6 +272,24 @@ test.describe("Board share sheet at 390 px (owner)", () => {
     await expect(rows.filter({ hasText: "Jordan Lee" })).toHaveCount(0);
   });
 
+  test("a Team picked in the search is added at once as a Team, marked Nhóm", async ({
+    page,
+  }) => {
+    await open(page);
+    await share(page).click();
+    const dialog = page.getByRole("dialog", { name: /^Chia sẻ/ });
+    await dialog.getByRole("combobox").fill("Kỹ sư ERP");
+    const option = dialog.getByRole("option", { name: /Nhóm Kỹ sư ERP/ });
+    await expect(option).toContainText("Nhóm");
+    await option.getByRole("button").click();
+    const rows = page.locator('[data-f="pr"]');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.filter({ hasText: "Nhóm Kỹ sư ERP" })).toBeVisible();
+    await expect(page.locator('[data-f="toast"]')).toContainText(
+      /Đã thêm Nhóm Kỹ sư ERP/,
+    );
+  });
+
   test("a level change, a removal and the Private switch run from the sheets", async ({
     page,
   }) => {
@@ -278,7 +323,7 @@ test.describe("Board share sheet at 390 px (owner)", () => {
       .click();
     await expect(
       dialog.getByText(
-        "22 người trong Phòng Công nghệ sẽ không còn thấy board.",
+        "22 người trong Không gian Công nghệ sẽ không còn thấy board.",
       ),
     ).toBeVisible();
     await dialog.getByRole("checkbox").nth(2).uncheck();

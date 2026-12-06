@@ -139,3 +139,94 @@ describe("What the rules API sends and reads", () => {
     ]);
   });
 });
+
+describe("What the run history reads", () => {
+  it("keeps the stable reason of a Skipped run and the runner of a rule, and no reason for any other run", async () => {
+    const { api } = apiOver({
+      get: vi.fn(async () => [
+        {
+          id: "x-1",
+          status: "Skipped",
+          error: "automation.chain-stopped",
+          ruleVersion: 4,
+          attemptCount: 0,
+        },
+        { id: "x-2", status: "Skipped", error: null, ruleVersion: 4 },
+        { id: "x-3", status: "Failed", error: "boom", ruleVersion: 4 },
+      ]),
+    });
+    const runs = await api.runs("b-1", "r-1");
+    expect(runs.map((run) => [run.status, run.skipReason])).toEqual([
+      ["skipped", "automation.chain-stopped"],
+      ["skipped", null],
+      ["failed", null],
+    ]);
+    expect(runs[0]?.ruleVersion).toBe(4);
+  });
+
+  it("reads the person a rule runs as", async () => {
+    const { api } = apiOver({
+      get: vi.fn(async () => [{ id: "r-1", name: "A", executorUserId: "u-1" }]),
+    });
+    expect((await api.list("ws-1", "b-1"))[0]?.executorUserId).toBe("u-1");
+  });
+  it("names the runner of a rule at the version it read, and reads the findings of a check", async () => {
+    const { api, put, get } = apiOver();
+    get.mockResolvedValueOnce({
+      items: [
+        {
+          code: "broken-reference",
+          severity: "blocking",
+          kind: "group",
+          id: "g-1",
+          field: "trigger.groupId",
+        },
+        { code: "no-runner", severity: "warning" },
+      ],
+    } as never);
+    await api.setRunner("ws-1", "b-1", "r-1", "u-2", 4);
+    expect(put.mock.calls[0]).toEqual([
+      "/workspaces/ws-1/automations/r-1/runner",
+      { runnerUserId: "u-2", boardId: "b-1", expectedVersion: 4 },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    ]);
+    expect(await api.check("ws-1", "b-1", "r-1")).toEqual([
+      {
+        code: "broken-reference",
+        severity: "blocking",
+        kind: "group",
+        id: "g-1",
+        field: "trigger.groupId",
+      },
+      {
+        code: "no-runner",
+        severity: "warning",
+        kind: null,
+        id: null,
+        field: null,
+      },
+    ]);
+    expect((get.mock.calls as unknown[][])[0]?.[0]).toBe(
+      "/workspaces/ws-1/automations/r-1/check?boardId=b-1",
+    );
+  });
+
+  it("carries the reason a stored rule is invalid", async () => {
+    const { api, get } = apiOver();
+    get.mockResolvedValueOnce([
+      {
+        id: "r-1",
+        name: "Old",
+        triggerType: "Gone",
+        invalidCode: "Automation_TriggerValidator_UnknownTriggerType",
+        actions: [],
+      },
+      { id: "r-2", name: "Fine", triggerType: "ItemCreated", actions: [] },
+    ] as never);
+    const rules = await api.list("ws-1", "b-1");
+    expect(rules.map((rule) => rule.invalidCode)).toEqual([
+      "Automation_TriggerValidator_UnknownTriggerType",
+      null,
+    ]);
+  });
+});

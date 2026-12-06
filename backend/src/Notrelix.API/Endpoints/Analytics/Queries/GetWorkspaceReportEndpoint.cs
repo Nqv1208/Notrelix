@@ -20,11 +20,12 @@ public static class GetWorkspaceReportEndpoint
         Guid workspaceId,
         Guid? spaceId,
         int? weeks,
+        Guid? assigneeId,
         ISender sender,
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(
-            new GetWorkspaceReportQuery(workspaceId, spaceId, weeks ?? WorkReportPeriod.DefaultWeeks),
+            new GetWorkspaceReportQuery(workspaceId, spaceId, weeks ?? WorkReportPeriod.DefaultWeeks, assigneeId),
             cancellationToken);
         return result.ToApiResult();
     }

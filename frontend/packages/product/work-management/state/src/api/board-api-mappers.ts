@@ -484,6 +484,7 @@ export function mapCommentDtoToCardUpdate(
     version: dto.version,
     deleted: dto.isDeleted,
     resolved: Boolean(dto.resolvedAt),
+    ...(dto.canDelete ? { canDelete: true } : {}),
   };
 }
 

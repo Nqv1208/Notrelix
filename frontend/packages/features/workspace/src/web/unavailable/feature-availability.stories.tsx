@@ -179,6 +179,7 @@ const REPORT = {
     completed,
   })),
   averageCompletionSeconds: 4.5 * 86_400,
+  generatedAt: "2026-12-06T03:51:00.000Z",
 };
 const scope = {
   boards: [

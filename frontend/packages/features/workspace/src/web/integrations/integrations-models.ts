@@ -93,8 +93,23 @@ export interface IntegrationDetailDto {
       ref: string;
       result: string;
       next: string;
+      event?: string;
     }[];
-    readonly sent: readonly { t: string; ref: string; result: string }[];
+    readonly sent: readonly {
+      t: string;
+      ref: string;
+      result: string;
+      /** Sent rows read as success; a failed or skipped delivery says otherwise. */
+      tone?: IntegrationTone;
+      event?: string;
+      next?: string;
+    }[];
+    /** Only the live delivery log sets this (a drawn fixture leaves it out): whether the log is loading, failed to load, or has older rows. */
+    readonly live?: {
+      readonly state: "ready" | "loading" | "error";
+      readonly more: boolean;
+      readonly moreBusy: boolean;
+    };
   } | null;
   readonly config: {
     url: string;

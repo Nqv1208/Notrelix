@@ -28,6 +28,8 @@ export const en = {
     allBoards: "All boards you can read",
     space: "Space",
     allSpaces: "Whole workspace",
+    person: "Person",
+    allPeople: "Everyone",
     period: "Period",
     periodOption: "Last {{weeks}} weeks",
     totals: {
@@ -53,6 +55,8 @@ export const en = {
     assigneeCount: "{{items}} items, {{overdue}} overdue",
     weeksTitle: "Finished per week, last {{weeks}} weeks",
     weekOf: "Week of {{day}}: {{count}} finished",
+    generatedAt: "Figures counted live at {{time}} UTC.",
+    weekStarts: "Weeks start on Monday at 00:00 UTC.",
   },
   billing: {
     title: "Plans and billing",
@@ -121,6 +125,8 @@ export const vi: FeatureAvailabilityCopy = {
     allBoards: "Mọi bảng bạn đọc được",
     space: "Không gian",
     allSpaces: "Cả workspace",
+    person: "Người phụ trách",
+    allPeople: "Tất cả mọi người",
     period: "Khoảng thời gian",
     periodOption: "{{weeks}} tuần gần nhất",
     totals: {
@@ -146,6 +152,8 @@ export const vi: FeatureAvailabilityCopy = {
     assigneeCount: "{{items}} hạng mục, {{overdue}} quá hạn",
     weeksTitle: "Hoàn thành mỗi tuần, {{weeks}} tuần gần nhất",
     weekOf: "Tuần {{day}}: xong {{count}}",
+    generatedAt: "Số liệu được đếm trực tiếp lúc {{time}} UTC.",
+    weekStarts: "Tuần bắt đầu vào thứ Hai lúc 00:00 UTC.",
   },
   billing: {
     title: "Gói và thanh toán",

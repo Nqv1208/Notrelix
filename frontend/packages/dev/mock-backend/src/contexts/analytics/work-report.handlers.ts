@@ -34,7 +34,7 @@ const CATEGORY_OF: Readonly<Record<string, string>> = {
 };
 const CATEGORY_ORDER = ["Todo", "InProgress", "Review", "Done"] as const;
 
-function weekStarts(nowMs: number, weeks: number): number[] {
+export function weekStarts(nowMs: number, weeks: number): number[] {
   const days = Math.floor(nowMs / DAY_MS);
   // 1970-01-01 was a Thursday, so days + 3 counts the days since the last Monday.
   const thisMonday = (days - ((days + 3) % 7)) * DAY_MS;
@@ -44,13 +44,16 @@ function weekStarts(nowMs: number, weeks: number): number[] {
   );
 }
 
-function reportOf(
+export function reportOf(
   store: MockStore,
   boardIds: readonly string[],
   weeks: number,
+  assigneeId: string | null,
 ) {
   const nowMs = store.getClock().now().getTime();
-  const items: ReportItem[] = boardIds.flatMap((id) => boardItems(store, id));
+  const items: ReportItem[] = boardIds
+    .flatMap((id) => boardItems(store, id))
+    .filter((item) => assigneeId === null || item.assigneeId === assigneeId);
   const isOpen = (item: ReportItem) => item.completedAt === null;
   const isOverdue = (item: ReportItem) =>
     isOpen(item) && item.dueAt !== null && Date.parse(item.dueAt) < nowMs;
@@ -185,7 +188,7 @@ export const workReportOperations = [
       return ok({
         boardId: board.id,
         generatedAt: store.getClock().now().toISOString(),
-        report: reportOf(store, [board.id], weeks),
+        report: reportOf(store, [board.id], weeks, query.assigneeId ?? null),
       });
     },
   }),
@@ -222,6 +225,7 @@ export const workReportOperations = [
           store,
           boards.map((b) => b.id),
           weeks,
+          query.assigneeId ?? null,
         ),
       });
     },

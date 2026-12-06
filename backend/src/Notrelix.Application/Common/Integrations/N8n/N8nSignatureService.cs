@@ -31,9 +31,10 @@ public sealed class N8nSignatureService : IN8nSignatureService
             return false;
         }
 
-        var current = now ?? DateTimeOffset.UtcNow;
-        var sentAt = DateTimeOffset.FromUnixTimeSeconds(timestamp);
-        if (current - sentAt > tolerance || sentAt - current > tolerance)
+        // Compared as epoch seconds so an out-of-range value is a refusal (401), never an exception (500).
+        var current = (now ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds();
+        var window = (long)tolerance.TotalSeconds;
+        if (timestamp < current - window || timestamp > current + window)
         {
             return false;
         }

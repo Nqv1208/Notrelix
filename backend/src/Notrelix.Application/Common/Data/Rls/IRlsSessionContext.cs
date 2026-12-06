@@ -69,7 +69,18 @@ public interface IRlsSessionContext
     /// The scope has no read of the board or its fields; this is the one thing it may learn about them.
     /// </summary>
     Task<IReadOnlyList<FormSubmitFieldOption>> ReadFormSubmitFieldOptionsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Enters the public-page scope: the principal of ONE page, derived by the database from the digest of a
+    /// public page link. Returns the page it is bound to, or <c>null</c> (no scope entered) when no link is open
+    /// to the public under the digest (wrong, revoked, expired, public links off, page trashed). It reads that
+    /// page and its blocks and nothing else. Requires an open transaction. The digest is never logged.
+    /// </summary>
+    Task<PublicPageBinding?> EnterPublicPageScopeAsync(string tokenHash, SystemOperationReason reason, CancellationToken cancellationToken);
 }
+
+/// <summary>The one page (and its tenant) a public-page scope was bound to by the database.</summary>
+public sealed record PublicPageBinding(Guid PageId, Guid AccountId, Guid WorkspaceId);
 
 /// <summary>The one form (and its tenant and board) a form-submit scope was bound to by the database.</summary>
 public sealed record FormSubmitBinding(Guid FormId, Guid AccountId, Guid WorkspaceId, Guid BoardId);

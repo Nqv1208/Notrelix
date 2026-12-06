@@ -55,6 +55,8 @@ export interface WorkReportDto {
   readonly completedPerWeek: readonly WorkReportWeekRow[];
   /** `null` when nothing is finished. */
   readonly averageCompletionSeconds: number | null;
+  /** ISO moment the producer counted the figures; they are counted on request, so it is the freshness. */
+  readonly generatedAt: string | null;
 }
 
 export type WorkReportState =
@@ -70,6 +72,9 @@ export interface WorkReportScope {
   /** Departments; present only for people who may narrow by department. */
   readonly spaces?: readonly { readonly id: string; readonly name: string }[];
   readonly spaceId: string | null;
+  /** The members the report can be narrowed to; absent for a person who may not list members. */
+  readonly people?: readonly { readonly id: string; readonly name: string }[];
+  readonly personId?: string | null;
   /** How many weeks of completions the report covers. */
   readonly weeks: number;
 }
@@ -80,6 +85,7 @@ export interface WorkReportSurfaceProps {
   readonly scope: WorkReportScope;
   readonly onBoard: (boardId: string | null) => void;
   readonly onSpace: (spaceId: string | null) => void;
+  readonly onPerson?: (personId: string | null) => void;
   readonly onWeeks: (weeks: number) => void;
   readonly onRetry: () => void;
 }
@@ -120,6 +126,14 @@ function dayLabel(iso: string): string {
   const day = String(date.getUTCDate()).padStart(2, "0");
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   return `${day}/${month}`;
+}
+
+/** "06/12 03:51" of an ISO moment, in UTC like the weeks. */
+function momentLabel(iso: string): string {
+  const date = new Date(iso);
+  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${dayLabel(iso)} ${hours}:${minutes}`;
 }
 
 function Bar({
@@ -315,6 +329,7 @@ export function WorkReportSurface({
   scope,
   onBoard,
   onSpace,
+  onPerson,
   onWeeks,
   onRetry,
 }: WorkReportSurfaceProps) {
@@ -347,7 +362,17 @@ export function WorkReportSurface({
       </div>
     );
   } else {
-    body = <Report copy={text} data={state.data} weeks={scope.weeks} />;
+    body = (
+      <>
+        <Report copy={text} data={state.data} weeks={scope.weeks} />
+        <p className="m-0 text-crumb text-meta-foreground">
+          {state.data.generatedAt
+            ? `${formatCopy(text.generatedAt, { time: momentLabel(state.data.generatedAt) })} `
+            : ""}
+          {text.weekStarts}
+        </p>
+      </>
+    );
   }
 
   return (
@@ -395,6 +420,27 @@ export function WorkReportSurface({
             </SelectContent>
           </Select>
         </label>
+        {scope.people && onPerson ? (
+          <label className="flex flex-col gap-1 text-crumb text-meta-foreground">
+            {text.person}
+            <Select
+              value={scope.personId ?? ALL}
+              onValueChange={(value) => onPerson(value === ALL ? null : value)}
+            >
+              <SelectTrigger size="sm" className={SELECT}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{text.allPeople}</SelectItem>
+                {scope.people.map((person) => (
+                  <SelectItem key={person.id} value={person.id}>
+                    {person.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+        ) : null}
         {scope.spaces ? (
           <label className="flex flex-col gap-1 text-crumb text-meta-foreground">
             {text.space}

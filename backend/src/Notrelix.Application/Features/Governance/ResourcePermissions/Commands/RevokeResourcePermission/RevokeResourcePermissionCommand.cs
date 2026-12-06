@@ -114,6 +114,15 @@ public class RevokeResourcePermissionCommandHandler : IRequestHandler<RevokeReso
                 _access.Board(request.ResourceId);
         }
 
+        if (kind.Value == "documents.page")
+        {
+            // The person (or the Team's people) may lose the page, and with it the live edit session, now.
+            if (permission.SubjectType == PermissionSubjectType.User)
+                _access.PagePerson(request.ResourceId, permission.SubjectId);
+            else
+                _access.Page(request.ResourceId);
+        }
+
         await _auditService.RecordAsync(
             workspaceId,
             actorId,

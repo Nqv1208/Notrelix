@@ -48,8 +48,8 @@ public sealed class WorkspaceRoleBaselineTests
         var all = Enum.GetValues<PermissionAction>();
 
         WorkspaceRoleBaseline.ClassifiedActions.Should().BeEquivalentTo(all, "a new PermissionAction must be classified in the baseline table");
-        // 42 workspace actions before the Chat slice, plus the ten chat.* actions added in S1.1, plus ManageAccountSecurity.
-        all.Should().HaveCount(54);
+        // 42 workspace actions before the Chat slice, plus the ten chat.* actions added in S1.1, plus ManageAccountSecurity, plus ManageDashboards.
+        all.Should().HaveCount(55);
     }
 
     [Theory]
@@ -132,6 +132,10 @@ public sealed class WorkspaceRoleBaselineTests
     [InlineData(PermissionAction.DeleteWorkspace, "Admin", false)]
     [InlineData(PermissionAction.ViewMembers, "Guest", false)]
     [InlineData(PermissionAction.ViewMembers, "Member", true)]
+    [InlineData(PermissionAction.ManageDashboards, "Owner", true)]
+    [InlineData(PermissionAction.ManageDashboards, "Admin", true)]
+    [InlineData(PermissionAction.ManageDashboards, "Member", false)]
+    [InlineData(PermissionAction.ManageDashboards, "Guest", false)]
     public void WorkspaceRootRows_AfterTheRoleBaselineDecision(PermissionAction action, string role, bool allowed)
     {
         Evaluate(action, role).Kind.Should().Be(allowed ? AccessDecisionKind.Allowed : AccessDecisionKind.Forbidden);

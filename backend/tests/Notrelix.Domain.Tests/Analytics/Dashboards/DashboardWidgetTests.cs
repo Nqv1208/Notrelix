@@ -14,15 +14,15 @@ public class DashboardWidgetTests
     public void Create_ShouldSetAllProperties()
     {
         var position = WidgetPosition.Create(0, 0, 4, 3);
-        var config = JsonValue.Create("{\"content\":\"Hello\"}");
+        var config = JsonValue.Create("{\"weeks\":8,\"scope\":{}}");
 
-        var widget = DashboardWidget.Create(AccountId, WorkspaceId, DashboardId, "Greeting", DashboardWidgetType.TextWidget, config, position);
+        var widget = DashboardWidget.Create(AccountId, WorkspaceId, DashboardId, "Greeting", WidgetType.ItemsByStatus, config, position);
 
         widget.AccountId.Should().Be(AccountId);
         widget.WorkspaceId.Should().Be(WorkspaceId);
         widget.DashboardId.Should().Be(DashboardId);
         widget.Title.Should().Be("Greeting");
-        widget.Type.Should().Be(DashboardWidgetType.TextWidget);
+        widget.Type.Should().Be(WidgetType.ItemsByStatus);
         widget.Config.Should().Be(config);
         widget.Position.Should().Be(position);
     }
@@ -30,8 +30,8 @@ public class DashboardWidgetTests
     [Fact]
     public void Create_WithEmptyAccountId_ShouldThrow()
     {
-        var act = () => DashboardWidget.Create(Guid.Empty, WorkspaceId, DashboardId, "Title", DashboardWidgetType.TextWidget,
-            JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(0, 0, 1, 1));
+        var act = () => DashboardWidget.Create(Guid.Empty, WorkspaceId, DashboardId, "Title", WidgetType.ItemsByStatus,
+            JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(0, 0, 1, 1));
 
         act.Should().Throw<BusinessRuleException>();
     }
@@ -39,8 +39,8 @@ public class DashboardWidgetTests
     [Fact]
     public void Create_WithEmptyWorkspaceId_ShouldThrow()
     {
-        var act = () => DashboardWidget.Create(AccountId, Guid.Empty, DashboardId, "Title", DashboardWidgetType.TextWidget,
-            JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(0, 0, 1, 1));
+        var act = () => DashboardWidget.Create(AccountId, Guid.Empty, DashboardId, "Title", WidgetType.ItemsByStatus,
+            JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(0, 0, 1, 1));
 
         act.Should().Throw<BusinessRuleException>();
     }
@@ -48,8 +48,8 @@ public class DashboardWidgetTests
     [Fact]
     public void Create_WithEmptyDashboardId_ShouldThrow()
     {
-        var act = () => DashboardWidget.Create(AccountId, WorkspaceId, Guid.Empty, "Title", DashboardWidgetType.TextWidget,
-            JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(0, 0, 1, 1));
+        var act = () => DashboardWidget.Create(AccountId, WorkspaceId, Guid.Empty, "Title", WidgetType.ItemsByStatus,
+            JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(0, 0, 1, 1));
 
         act.Should().Throw<BusinessRuleException>();
     }
@@ -57,8 +57,8 @@ public class DashboardWidgetTests
     [Fact]
     public void Create_WithNullTitle_ShouldThrow()
     {
-        var act = () => DashboardWidget.Create(AccountId, WorkspaceId, DashboardId, null!, DashboardWidgetType.TextWidget,
-            JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(0, 0, 1, 1));
+        var act = () => DashboardWidget.Create(AccountId, WorkspaceId, DashboardId, null!, WidgetType.ItemsByStatus,
+            JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(0, 0, 1, 1));
 
         act.Should().Throw<BusinessRuleException>();
     }
@@ -66,7 +66,7 @@ public class DashboardWidgetTests
     [Fact]
     public void Create_WithInvalidConfig_ShouldThrow()
     {
-        var act = () => DashboardWidget.Create(AccountId, WorkspaceId, DashboardId, "Title", DashboardWidgetType.TextWidget,
+        var act = () => DashboardWidget.Create(AccountId, WorkspaceId, DashboardId, "Title", WidgetType.ItemsByStatus,
             JsonValue.Create("{\"wrong\":\"field\"}"), WidgetPosition.Create(0, 0, 1, 1));
 
         act.Should().Throw<BusinessRuleException>()
@@ -76,8 +76,8 @@ public class DashboardWidgetTests
     [Fact]
     public void Create_WithNegativePosition_ShouldThrow()
     {
-        var act = () => DashboardWidget.Create(AccountId, WorkspaceId, DashboardId, "Title", DashboardWidgetType.TextWidget,
-            JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(-1, 0, 1, 1));
+        var act = () => DashboardWidget.Create(AccountId, WorkspaceId, DashboardId, "Title", WidgetType.ItemsByStatus,
+            JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(-1, 0, 1, 1));
 
         act.Should().Throw<BusinessRuleException>()
             .WithMessage("*non-negative*");
@@ -86,8 +86,8 @@ public class DashboardWidgetTests
     [Fact]
     public void Create_WithZeroDimension_ShouldThrow()
     {
-        var act = () => DashboardWidget.Create(AccountId, WorkspaceId, DashboardId, "Title", DashboardWidgetType.TextWidget,
-            JsonValue.Create("{\"content\":\"test\"}"), WidgetPosition.Create(0, 0, 0, 1));
+        var act = () => DashboardWidget.Create(AccountId, WorkspaceId, DashboardId, "Title", WidgetType.ItemsByStatus,
+            JsonValue.Create("{\"weeks\":8,\"scope\":{}}"), WidgetPosition.Create(0, 0, 0, 1));
 
         act.Should().Throw<BusinessRuleException>()
             .WithMessage("*positive*");
@@ -172,8 +172,8 @@ public class DashboardWidgetTests
         return DashboardWidget.Create(
             AccountId, WorkspaceId, DashboardId,
             title ?? "Test Widget",
-            DashboardWidgetType.TextWidget,
-            JsonValue.Create("{\"content\":\"test\"}"),
+            WidgetType.ItemsByStatus,
+            JsonValue.Create("{\"weeks\":8,\"scope\":{}}"),
             position ?? WidgetPosition.Create(0, 0, 4, 3));
     }
 }

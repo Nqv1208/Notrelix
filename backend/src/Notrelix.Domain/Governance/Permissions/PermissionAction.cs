@@ -60,4 +60,7 @@ public enum PermissionAction
 
     // Account security policy (the Account MFA requirement): Owner only, never carried by a role.
     ManageAccountSecurity,
+
+    // Analytics: making a dashboard visible to the whole workspace. Appended: the names are the persisted action identity.
+    ManageDashboards,
 }

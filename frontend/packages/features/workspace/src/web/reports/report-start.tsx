@@ -85,6 +85,8 @@ export interface ReportStartProps {
   readonly onAddWidget: () => void;
   /** A viewer who may not edit sees the starting layouts but cannot use them. */
   readonly canEdit: boolean;
+  /** Dashboards have no starting layouts: the person adds widgets. */
+  readonly showLayouts?: boolean;
 }
 
 /** The start of an empty report (Final-Reports `trong`). */
@@ -95,18 +97,19 @@ export function ReportStart({
   onApplyLayout,
   onAddWidget,
   canEdit,
+  showLayouts = true,
 }: ReportStartProps) {
   const c = copy.start;
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto px-7 pt-5 pb-7">
       <div className="flex max-w-[880px] flex-col gap-3">
         <h2 className="m-0 text-subheading tracking-normal leading-[1.45] font-[650]">
-          {c.title}
+          {showLayouts ? c.title : copy.dash.startTitle}
         </h2>
         <p className="m-0 text-compact leading-[1.45] text-meta-foreground">
-          {c.intro}
+          {showLayouts ? c.intro : copy.dash.startIntro}
         </p>
-        {LAYOUTS.map((layout) => (
+        {(showLayouts ? LAYOUTS : []).map((layout) => (
           <div
             key={layout}
             className="grid grid-cols-[200px_minmax(0,1fr)_auto] items-center gap-[18px] rounded-[12px] border border-line bg-popover p-3.5 hover:border-line-strong dark:bg-card"
@@ -141,16 +144,18 @@ export function ReportStart({
           )}
         >
           <ReportGlyph name="plus" />
-          {c.each}
+          {showLayouts ? c.each : copy.dash.add.title}
         </button>
         {failed ? (
           <p role="alert" className="m-0 text-crumb text-danger-text">
             {c.failed}
           </p>
         ) : null}
-        <p className="m-0 text-compact leading-[1.55] text-meta-foreground">
-          {c.note}
-        </p>
+        {showLayouts ? (
+          <p className="m-0 text-compact leading-[1.55] text-meta-foreground">
+            {c.note}
+          </p>
+        ) : null}
       </div>
     </div>
   );

@@ -240,6 +240,7 @@ vi.mock("@notrelix/work-management-state", async (importOriginal) => {
     useCreateCardUpdate: mutation,
     useUpdateCardUpdate: mutation,
     useDeleteCardUpdate: mutation,
+    useRestoreCardUpdate: mutation,
     useToggleCommentReaction: mutation,
     useChecklistWrites: () => ({
       addList: vi.fn(),

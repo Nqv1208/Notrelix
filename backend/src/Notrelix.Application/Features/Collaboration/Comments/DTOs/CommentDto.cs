@@ -13,7 +13,10 @@ public record CommentDto(
     IReadOnlyList<ReactionSummaryDto> Reactions,
     CommentAnchorDto? Anchor = null,
     long Version = 1,
-    bool IsDeleted = false
+    bool IsDeleted = false,
+    // Whether the caller may delete this comment: its author, or a moderator of the target (owner decision 2026-12-06).
+    // The server still decides every delete; this only shapes the control.
+    bool CanDelete = false
 );
 
 /// <summary>One emoji on a comment: how many people chose it, whether the caller did, and who.</summary>

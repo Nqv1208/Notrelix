@@ -156,6 +156,39 @@ public class AutomationMultiActionTests
     }
 
     [Fact]
+    public async Task ARedeliveryOfAFinishedExecution_RunsNothingAndChangesNothing()
+    {
+        using var context = NewContext();
+        var (rule, execution) = await StageAsync(context, Config(SetStatus, Assign));
+        var port = new Mock<IWorkActionPort>();
+        var useCase = UseCase(context, port);
+        (await useCase.ExecuteAsync(Message(execution, rule), default)).Should().BeTrue();
+
+        var again = await useCase.ExecuteAsync(Message(execution, rule), default);
+
+        again.Should().BeTrue("the second delivery finds the execution finished");
+        port.Verify(p => p.ChangeStatusAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<AutomationPrincipal>(), It.IsAny<CancellationToken>()), Times.Once);
+        port.Verify(p => p.AssignMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<AutomationPrincipal>(), It.IsAny<CancellationToken>()), Times.Once);
+        (await context.AutomationExecutions.SingleAsync()).Status.Should().Be(AutomationExecutionStatus.Succeeded);
+    }
+
+    [Fact]
+    public async Task ADeliveryThatArrivesAfterACancel_RunsNothing_AndTheExecutionStaysCancelled()
+    {
+        using var context = NewContext();
+        var (rule, execution) = await StageAsync(context, Config(SetStatus));
+        execution.CancelBeforeStart(Executor, T0.AddMinutes(1));
+        await context.SaveChangesAsync();
+        var port = new Mock<IWorkActionPort>();
+
+        var complete = await UseCase(context, port).ExecuteAsync(Message(execution, rule), default);
+
+        complete.Should().BeTrue();
+        port.VerifyNoOtherCalls();
+        (await context.AutomationExecutions.SingleAsync()).Status.Should().Be(AutomationExecutionStatus.Cancelled);
+    }
+
+    [Fact]
     public async Task AnEditedRule_DoesNotChangeAnExecutionThatStartedOnTheOldVersion()
     {
         using var context = NewContext();

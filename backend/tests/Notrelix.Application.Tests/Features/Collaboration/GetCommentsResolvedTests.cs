@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Collaboration.Comments.Services;
 using Notrelix.Application.Features.Collaboration.Abstractions;
 using Notrelix.Application.Features.Collaboration.Comments.DTOs;
 using Notrelix.Application.Features.Collaboration.Comments.Queries.GetComments;
@@ -47,7 +48,7 @@ public class GetCommentsResolvedTests
         var resolved = OnPage("settled");
         resolved.Resolve(_me, Now.AddHours(2));
 
-        var result = await new GetCommentsQueryHandler(_context.Object, _actors.Object, _user.Object, new InMemoryCommentTombstones(_rows))
+        var result = await new GetCommentsQueryHandler(_context.Object, _actors.Object, _user.Object, new InMemoryCommentTombstones(_rows), Mock.Of<ICommentTargetAccess>())
             .Handle(GetCommentsQuery.ForPage(_page), CancellationToken.None);
 
         var byText = result.Data!.ToDictionary(c => c.ContentMd);
@@ -63,7 +64,7 @@ public class GetCommentsResolvedTests
         comment.Resolve(_me, Now.AddHours(1));
         comment.Reopen(_me, Now.AddHours(2));
 
-        var result = await new GetCommentsQueryHandler(_context.Object, _actors.Object, _user.Object, new InMemoryCommentTombstones(_rows))
+        var result = await new GetCommentsQueryHandler(_context.Object, _actors.Object, _user.Object, new InMemoryCommentTombstones(_rows), Mock.Of<ICommentTargetAccess>())
             .Handle(GetCommentsQuery.ForPage(_page), CancellationToken.None);
 
         result.Data!.Single().ResolvedAt.Should().BeNull();
@@ -78,7 +79,7 @@ public class GetCommentsResolvedTests
     }
 
     private Task<Result<List<CommentDto>>> ListPage(int? limit = null, TimeCursorPosition? after = null) =>
-        new GetCommentsQueryHandler(_context.Object, _actors.Object, _user.Object, new InMemoryCommentTombstones(_rows))
+        new GetCommentsQueryHandler(_context.Object, _actors.Object, _user.Object, new InMemoryCommentTombstones(_rows), Mock.Of<ICommentTargetAccess>())
             .Handle(GetCommentsQuery.ForPage(_page) with { Limit = limit, After = after }, CancellationToken.None);
 
     [Fact]

@@ -1,19 +1,52 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { workspaceQueryKey } from "@notrelix/query";
 import { useAppRuntime } from "@notrelix/runtime-web";
-import type { ReportLinks } from "@notrelix/features-workspace/web";
+import {
+  DASHBOARD_CAPABILITIES,
+  formatCopy,
+  useReportsCopy,
+  type ReportCapabilities,
+  type ReportLinks,
+} from "@notrelix/features-workspace/web";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
+import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
 import { destinationHref } from "@/shell/workspace/workspace-destinations";
-import { createReportsApi, type ReportsApiClient } from "./reports-api";
+import { createDashboardsApi, type DashboardsApi } from "./dashboards-api";
+import type { ReportsApiClient } from "./reports-api";
 
-/** The report calls on the app's runtime client. */
-export function useReportsApi() {
+/** What the pages call: the dashboards of the backend (the mock backend serves the same routes). */
+export type ReportsPageApi = DashboardsApi;
+
+/** What the screens offer: dashboards have no filters, export, reload, drill-down or starting layouts. */
+export function useReportCapabilities(): ReportCapabilities {
+  return DASHBOARD_CAPABILITIES;
+}
+
+export function useReportsApi(): ReportsPageApi {
   const { api: runtimeClient } = useAppRuntime();
-  return useMemo(
-    () => createReportsApi(runtimeClient.api as unknown as ReportsApiClient),
-    [runtimeClient],
-  );
+  const { workspaceId, workspace } = useWorkspaceContext();
+  const copy = useReportsCopy();
+  const viewer = useWorkspaceViewer(workspaceId);
+  // Owner and Admin, less what a custom role removed. The server decides; this only shapes the dialog.
+  const manager =
+    (viewer.role === "owner" || viewer.role === "admin") &&
+    viewer.can("ManageDashboards");
+  const managerRef = useRef(manager);
+  managerRef.current = manager;
+  const workspaceName = workspace?.name ?? "";
+  return useMemo(() => {
+    const client = runtimeClient.api as unknown as ReportsApiClient;
+    return createDashboardsApi(client, {
+      workspaceName,
+      privateLabel: copy.dash.scopePrivate,
+      untitled: copy.list.unnamed,
+      shareTarget: formatCopy(copy.dash.share.target, {
+        workspace: workspaceName,
+      }),
+      canShareWithWorkspace: () => managerRef.current,
+    });
+  }, [runtimeClient, workspaceName, copy]);
 }
 
 /** Workspace-scoped query keys of the Reports pages. */
@@ -50,6 +83,15 @@ export function useReportLinks(): ReportLinks {
           void navigate({
             to: "/workspaces/$workspaceId/reports",
             params: { workspaceId },
+          } as never),
+      },
+      workReport: {
+        href: `${base}?view=work`,
+        onNavigate: () =>
+          void navigate({
+            to: "/workspaces/$workspaceId/reports",
+            params: { workspaceId },
+            search: { view: "work" },
           } as never),
       },
       report: (reportId) => ({

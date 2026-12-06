@@ -16,6 +16,9 @@ import { ChatWorkspace } from "../web/components/chat-workspace";
 import { createChatHooks } from "../state/query/create-chat-hooks";
 import { chatQueryKeys } from "../query/keys";
 
+// Taken before any test installs a fake clock: the one timer that keeps real time while the fake clock runs.
+const realSetTimeout = globalThis.setTimeout;
+
 const WORKSPACE = mockIds.workspaces.primary;
 
 beforeAll(() => {
@@ -38,6 +41,7 @@ async function setup() {
   const net = {
     hold: null as ((url: string, method: string) => boolean) | null,
     gate: null as Promise<void> | null,
+    held: 0,
     failNextSend: false,
   };
   const client = createNotrelixClient({
@@ -49,7 +53,10 @@ async function setup() {
         net.failNextSend = false;
         throw new TypeError("network down");
       }
-      if (net.hold?.(url, method) && net.gate) await net.gate;
+      if (net.hold?.(url, method) && net.gate) {
+        net.held += 1;
+        await net.gate;
+      }
       return createMockFetch(store)(input, init);
     },
   });
@@ -112,6 +119,31 @@ async function openGeneral(s: Awaited<ReturnType<typeof setup>>) {
 
 function copies(text: string) {
   return screen.queryAllByText(text).length;
+}
+
+/** True once the send has been stored by the server: its pending bubble then waits for a window that holds it. */
+function sendIsStored(s: Awaited<ReturnType<typeof setup>>) {
+  return (
+    s.queryClient
+      .getQueryData<{ storedMessageId?: string }[]>(
+        chatQueryKeys.pending(WORKSPACE, s.general.id),
+      )
+      ?.some((entry) => entry.storedMessageId !== undefined) ?? false
+  );
+}
+
+/**
+ * Runs the fake clock in small steps until `done` holds. A send answers through real I/O (the response body is read on the
+ * real event loop), so no fixed fake-time advance can say it has finished; each step also yields one real tick.
+ */
+async function advanceUntil(done: () => boolean) {
+  for (let step = 0; step < 500 && !done(); step += 1) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20);
+      await new Promise((resolve) => realSetTimeout(resolve, 5));
+    });
+  }
+  expect(done()).toBe(true);
 }
 
 /** Once the bubble shows, it must never blink out between the pending copy and the stored one. */
@@ -196,6 +228,8 @@ describe("ChatWorkspace first send from an older window", TEST_BUDGET, () => {
 
       fireEvent.change(box, { target: { value: "late window" } });
       fireEvent.keyDown(box, { key: "Enter" });
+      // The send is stored and the newest window's read is waiting at the gate, so what follows is only the clock.
+      await advanceUntil(() => sendIsStored(s) && s.net.held > 0);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(15_000);
       });
@@ -243,15 +277,7 @@ describe("ChatWorkspace first send from an older window", TEST_BUDGET, () => {
     fireEvent.change(box, { target: { value: "left behind" } });
     fireEvent.keyDown(box, { key: "Enter" });
     const pendingKey = chatQueryKeys.pending(WORKSPACE, s.general.id);
-    await waitFor(() =>
-      expect(
-        (
-          s.queryClient.getQueryData<{ storedMessageId?: string }[]>(
-            pendingKey,
-          ) ?? []
-        ).some((entry) => entry.storedMessageId !== undefined),
-      ).toBe(true),
-    );
+    await waitFor(() => expect(sendIsStored(s)).toBe(true));
     s.unmount();
     expect(s.queryClient.getQueryData(pendingKey)).toEqual([]);
   });

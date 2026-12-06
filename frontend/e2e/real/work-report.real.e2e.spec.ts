@@ -33,14 +33,16 @@ test("a workspace admin reads the work report of all boards, then of one board",
   await expect(
     page.getByRole("region", { name: "Finished per week, last 8 weeks" }),
   ).toBeVisible();
+  await expect(
+    page.getByText(/Figures counted live at .* UTC\./),
+  ).toBeVisible();
 
-  const boardSelect = page.getByLabel("Board");
-  // Boards that share a title are told apart by a suffix, so match the prefix.
-  const engineering = await boardSelect
-    .locator("option", { hasText: /^Engineering Tasks/ })
+  // The board picker is a styled Select; boards that share a title are told apart by a suffix, so match the prefix.
+  await page.getByLabel("Board").click();
+  await page
+    .getByRole("option", { name: /^Engineering Tasks/ })
     .first()
-    .getAttribute("value");
-  await boardSelect.selectOption(engineering!);
+    .click();
   await expect(
     page.getByRole("region", { name: "Items by assignee" }),
   ).toBeVisible();

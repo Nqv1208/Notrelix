@@ -59,6 +59,7 @@ const activeProvider: NonNullable<SsoSettings["provider"]> = {
   status: "Active",
   validationError: null,
   jitProvisioning: true,
+  version: 3,
 };
 
 function actionsOf(
@@ -67,7 +68,11 @@ function actionsOf(
   return {
     saveProvider: vi.fn(async () => ({
       ok: true as const,
-      value: { status: "Active" as const, validationError: null },
+      value: {
+        status: "Active" as const,
+        validationError: null,
+        version: 4,
+      },
     })),
     removeProvider: vi.fn(async () => ({ ok: true as const, value: null })),
     addDomain: vi.fn(async () => ({
@@ -220,7 +225,25 @@ describe("provider setup", () => {
     expect(sent).toMatchObject({
       name: "Minh An Entra",
       jitProvisioning: true,
+      expectedVersion: 3,
     });
+  });
+
+  it("closes the form and says so when someone else changed the provider first", async () => {
+    const actions = render(
+      ready({ provider: activeProvider }),
+      actionsOf({
+        saveProvider: vi.fn(async () => ({
+          ok: false as const,
+          failure: "stale" as const,
+        })),
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: t.provider.edit }));
+    fireEvent.click(screen.getByRole("button", { name: t.provider.save }));
+    await waitFor(() => expect(actions.saveProvider).toHaveBeenCalled());
+    await screen.findByText(t.provider.stale);
+    expect(screen.queryByLabelText(t.provider.secret)).toBeNull();
   });
 
   it("lets the Owner turn first-sign-in account creation off", async () => {

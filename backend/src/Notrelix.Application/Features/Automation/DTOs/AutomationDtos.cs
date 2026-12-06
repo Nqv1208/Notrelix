@@ -1,6 +1,8 @@
 
 namespace Notrelix.Application.Features.Automation.DTOs;
 
+/// <remarks><c>InvalidCode</c> (UC-AUT-B07) is the rule code of why a stored rule cannot run or be turned on (an unknown
+/// trigger or action type, a configuration that no longer validates); null for a valid rule.</remarks>
 public record AutomationRuleDto(
     Guid Id,
     Guid WorkspaceId,
@@ -17,7 +19,22 @@ public record AutomationRuleDto(
     string? TriggerConfiguration = null,
     long Version = 1,
     IReadOnlyList<AutomationActionDto>? Actions = null,
-    string? Conditions = null);
+    string? Conditions = null,
+    string? InvalidCode = null);
+
+/// <summary>
+/// UC-AUT-E07: what a person sees before turning a rule on. <c>Code</c> is stable (<c>invalid-configuration</c>,
+/// <c>no-runner</c>, <c>runner-lost-access</c>, <c>broken-reference</c>); <c>Severity</c> is <c>blocking</c> (the enable
+/// would refuse) or <c>warning</c>. A broken reference names its <c>Kind</c>, <c>Id</c> and <c>Field</c>; an invalid
+/// configuration names the rule code in <c>Detail</c>.
+/// </summary>
+public record AutomationRuleCheckItemDto(string Code, string Severity, string? Kind = null, Guid? Id = null, string? Field = null, string? Detail = null)
+{
+    public const string Blocking = "blocking";
+    public const string Warning = "warning";
+}
+
+public record AutomationRuleCheckDto(IReadOnlyList<AutomationRuleCheckItemDto> Items);
 
 /// <summary>One action of a rule, in the order it runs.</summary>
 public record AutomationActionDto(string Type, string? Configuration);
