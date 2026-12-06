@@ -51,6 +51,8 @@ export function AccountSsoSection({
     } catch (error) {
       const failure = ssoFailureOf(error);
       if (failure === "forbidden") setDenied(true);
+      // Someone else changed the provider: take the current one before anything is saved again.
+      if (failure === "stale") void query.refetch();
       return { ok: false, failure };
     }
   };
@@ -73,6 +75,7 @@ export function AccountSsoSection({
               status: saved.status,
               validationError: saved.validationError,
               jitProvisioning: input.jitProvisioning,
+              version: saved.version,
             },
           })),
       ),

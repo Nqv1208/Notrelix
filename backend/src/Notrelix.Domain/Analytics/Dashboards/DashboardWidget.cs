@@ -9,13 +9,13 @@ public class DashboardWidget : Entity, IWorkspaceScoped
     public Guid WorkspaceId { get; private set; }
     public Guid DashboardId { get; private set; }
     public string Title { get; private set; } = null!;
-    public DashboardWidgetType Type { get; private set; }
+    public WidgetType Type { get; private set; }
     public JsonValue Config { get; private set; } = null!;
     public WidgetPosition Position { get; private set; } = null!;
 
     private DashboardWidget() : base() { }
 
-    public static DashboardWidget Create(Guid accountId, Guid workspaceId, Guid dashboardId, string title, DashboardWidgetType type, JsonValue config, WidgetPosition position)
+    public static DashboardWidget Create(Guid accountId, Guid workspaceId, Guid dashboardId, string title, WidgetType type, JsonValue config, WidgetPosition position)
     {
         Guard.NotEmpty(accountId);
         Guard.NotEmpty(workspaceId);

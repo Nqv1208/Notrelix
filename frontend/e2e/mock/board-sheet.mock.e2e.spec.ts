@@ -56,9 +56,11 @@ test.describe("Board header, lanes and item sheet (owner)", () => {
 
   test("the header names the department", async ({ page }) => {
     await open(page);
-    await expect(page.getByText("Phòng Công nghệ · có 1 khách")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Phòng Công nghệ" }).first(),
+      page.getByText("Không gian Công nghệ · có 1 khách"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Không gian Công nghệ" }).first(),
     ).toBeVisible();
   });
 
@@ -73,7 +75,7 @@ test.describe("Board header, lanes and item sheet (owner)", () => {
     for (const key of ["ERP-142.1", "ERP-142.2", "ERP-142.3"])
       await expect(state(key)).toContainText("Hoàn thành");
     for (const key of ["ERP-142.4", "ERP-142.5"])
-      await expect(state(key)).toContainText("Chưa xong");
+      await expect(state(key)).toContainText("Cần làm");
   });
 
   test("the popup names the card and its vote chip flips and counts", async ({

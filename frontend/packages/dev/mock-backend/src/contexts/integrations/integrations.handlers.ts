@@ -2,11 +2,14 @@
  * Integrations — the producer's contract:
  *
  *   Integrations.Connections.List       — GET    /workspaces/:workspaceId/integrations
+ *   Integrations.Connections.Get        — GET    /workspaces/:workspaceId/integrations/:connectionId
+ *   Integrations.Connections.ListDeliveries — GET /workspaces/:workspaceId/integrations/:connectionId/deliveries
  *   Integrations.Connections.Authorize  — GET    /workspaces/:workspaceId/integrations/:provider/authorize
  *   Integrations.Webhooks.Connect       — POST   /workspaces/:workspaceId/integrations/webhooks
  *   Integrations.Connections.Pause      — POST   /workspaces/:workspaceId/integrations/:connectionId/pause
  *   Integrations.Connections.Resume     — POST   /workspaces/:workspaceId/integrations/:connectionId/resume
  *   Integrations.Connections.Test       — POST   /workspaces/:workspaceId/integrations/:connectionId/test
+ *   Integrations.Webhooks.RegenerateSecret — POST /workspaces/:workspaceId/integrations/:connectionId/secret
  *   Integrations.Connections.Disconnect — DELETE /workspaces/:workspaceId/integrations/:connectionId
  *
  * Who manages: workspace Owners and Admins (`ManageIntegrations`).
@@ -41,7 +44,11 @@ const dto = (connection: StoredConnection) => ({
   lastErrorAt: connection.lastErrorAt,
   lastError: connection.lastError,
   targetUrl: connection.targetUrl,
+  syncHealth: connection.status === "error" ? "failed" : "idle",
+  version: connection.version,
 });
+
+const PAGE = 50;
 
 type Ws = { workspaceId: string };
 type WithProvider = { workspaceId: string; provider: string };
@@ -62,6 +69,42 @@ export const integrationsOperations = [
         catalog: INTEGRATION_CATALOG,
         connections: store.integrations.list().map(dto),
       });
+    },
+  }),
+  defineMockOperation<WithConnection, never, unknown>({
+    id: "integrations.get",
+    contract: { kind: "openapi", operationId: "Integrations.Connections.Get" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/integrations/:connectionId",
+    async handle({ params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      const connection = store.integrations.find(params.connectionId);
+      if (!connection) return notFound();
+      return ok({
+        connection: dto(connection),
+        scopes:
+          connection.provider === "slack"
+            ? ["chat:write", "channels:read"]
+            : [],
+      });
+    },
+  }),
+  defineMockOperation<WithConnection, never, unknown>({
+    id: "integrations.listDeliveries",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Connections.ListDeliveries",
+    },
+    method: "GET",
+    route: "/workspaces/:workspaceId/integrations/:connectionId/deliveries",
+    async handle({ params, query, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      if (!store.integrations.find(params.connectionId)) return notFound();
+      const all = store.integrations.deliveriesOf(params.connectionId);
+      const start = Number(query.cursor ?? 0) || 0;
+      const items = all.slice(start, start + PAGE);
+      const next = start + PAGE < all.length ? String(start + PAGE) : null;
+      return ok({ items, nextCursor: next, hasNextPage: next !== null });
     },
   }),
   defineMockOperation<WithProvider, never, unknown>({
@@ -167,7 +210,50 @@ export const integrationsOperations = [
       }
       connection.lastSuccessAt = store.getClock().isoNow();
       if (connection.status === "error") connection.status = "active";
-      return ok({ deliveryId: "00000000-0000-7000-8000-00000000d001" });
+      return ok({
+        deliveryId: store.integrations.logTestDelivery(
+          connection.id,
+          store.getClock().isoNow(),
+        ),
+      });
+    },
+  }),
+  defineMockOperation<WithConnection, { expectedVersion?: number }, unknown>({
+    id: "integrations.regenerateSecret",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Webhooks.RegenerateSecret",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/integrations/:connectionId/secret",
+    async handle({ body, params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      const connection = store.integrations.find(params.connectionId);
+      if (!connection) return notFound();
+      if (connection.provider !== "webhook" || connection.status === "error") {
+        return {
+          status: 422,
+          body: {
+            message:
+              "The signing secret can be regenerated only for an active or paused outgoing webhook.",
+            code: "integrations.webhook.secret.connection-state",
+          },
+        };
+      }
+      if (body?.expectedVersion !== connection.version) {
+        return {
+          status: 412,
+          body: {
+            message: "The connection changed.",
+            code: "precondition-failed",
+          },
+        };
+      }
+      connection.version += 1;
+      return ok({
+        connection: dto(connection),
+        signingSecret: `whsec_mock_regenerated_${connection.version}`,
+      });
     },
   }),
   defineMockOperation<WithConnection, never, unknown>({

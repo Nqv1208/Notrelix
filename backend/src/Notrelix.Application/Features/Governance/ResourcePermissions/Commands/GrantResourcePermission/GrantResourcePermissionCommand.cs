@@ -3,6 +3,7 @@ using Notrelix.Application.Features.Governance.Abstractions;
 using Notrelix.Application.Features.Governance.DTOs;
 using Notrelix.Application.Features.Governance.Public.Access;
 using Notrelix.Application.Features.WorkManagement.Public.BoardAccess;
+using Notrelix.Application.Features.Workspaces.Public.Teams;
 
 namespace Notrelix.Application.Features.Governance.ResourcePermissions.Commands.GrantResourcePermission;
 
@@ -54,6 +55,7 @@ public class GrantResourcePermissionCommandHandler : IRequestHandler<GrantResour
     private readonly IBoardSharingSummary _sharing;
     private readonly IBoardAccessSubjectFacts _boards;
     private readonly IAccessChangeSignal _access;
+    private readonly ITeamMembershipFacts _teams;
 
     public GrantResourcePermissionCommandHandler(
         IGovernanceDbContext context,
@@ -64,8 +66,10 @@ public class GrantResourcePermissionCommandHandler : IRequestHandler<GrantResour
         IWorkspaceAccessResolver workspaceAccess,
         IBoardSharingSummary sharing,
         IBoardAccessSubjectFacts boards,
-        IAccessChangeSignal access)
+        IAccessChangeSignal access,
+        ITeamMembershipFacts teams)
     {
+        _teams = teams;
         _sharing = sharing;
         _access = access;
         _boards = boards;
@@ -102,6 +106,18 @@ public class GrantResourcePermissionCommandHandler : IRequestHandler<GrantResour
                 throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
                     "PermissionSubjectMustBelongToWorkspace",
                     "Permission subject must belong to the same workspace.");
+            }
+        }
+
+        // A Team subject must be an active Team of this workspace: a foreign, archived or unknown Team grants nothing.
+        if (subjectType == PermissionSubjectType.Team)
+        {
+            var active = await _teams.ActiveTeamIdsAsync(workspaceId, [request.SubjectId], cancellationToken);
+            if (!active.Contains(request.SubjectId))
+            {
+                throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
+                    "PermissionSubjectMustBelongToWorkspace",
+                    "Permission subject must be an active team of the same workspace.");
             }
         }
 
@@ -158,6 +174,12 @@ public class GrantResourcePermissionCommandHandler : IRequestHandler<GrantResour
                 }
                 existingPermission.ChangeLevel(level, actorId, now);
                 permission = existingPermission;
+                // A lowered level cuts or downgrades the live edit sessions that held the higher one.
+                if (kind.Value == PageResourceKind && level < previous)
+                {
+                    if (subjectType == PermissionSubjectType.User) _access.PagePerson(request.ResourceId, request.SubjectId);
+                    else _access.Page(request.ResourceId);
+                }
                 if (isBoard)
                 {
                     // A changed level cuts live subscriptions that held the higher one and tells the person's client.
@@ -225,6 +247,7 @@ public class GrantResourcePermissionCommandHandler : IRequestHandler<GrantResour
         permission.Version);
 
     private const string BoardResourceKind = "work-management.board";
+    private const string PageResourceKind = "documents.page";
 
     private static string LevelToken(PermissionLevel level) => AccessLevels.OfRank((int)level);
 }

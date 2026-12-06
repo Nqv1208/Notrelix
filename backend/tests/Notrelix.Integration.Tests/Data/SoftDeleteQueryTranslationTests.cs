@@ -138,7 +138,7 @@ public sealed class SoftDeleteQueryTranslationTests : IAsyncLifetime
         }
 
         await using var context = _db.CreateOwnerContext(SystemTenant());
-        var handler = new GetCommentsQueryHandler(context, new ActorLookupService(context), new FakeCurrentUser(), new CommentTombstoneReader(context));
+        var handler = new GetCommentsQueryHandler(context, new ActorLookupService(context), new FakeCurrentUser(), new CommentTombstoneReader(context), Mock.Of<Notrelix.Application.Features.Collaboration.Comments.Services.ICommentTargetAccess>());
 
         var result = await handler.Handle(GetCommentsQuery.ForBoardItem(itemId), CancellationToken.None);
 
@@ -166,7 +166,7 @@ public sealed class SoftDeleteQueryTranslationTests : IAsyncLifetime
         }
 
         await using var context = _db.CreateOwnerContext(SystemTenant());
-        var handler = new GetCommentsQueryHandler(context, new ActorLookupService(context), new FakeCurrentUser(), new CommentTombstoneReader(context));
+        var handler = new GetCommentsQueryHandler(context, new ActorLookupService(context), new FakeCurrentUser(), new CommentTombstoneReader(context), Mock.Of<Notrelix.Application.Features.Collaboration.Comments.Services.ICommentTargetAccess>());
 
         var result = await handler.Handle(GetCommentsQuery.ForBoardItem(itemId), CancellationToken.None);
 

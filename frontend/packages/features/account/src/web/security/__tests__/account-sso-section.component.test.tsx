@@ -78,6 +78,7 @@ describe("AccountSsoSection", () => {
     const saveSsoProvider = vi.fn(async () => ({
       status: "Active" as const,
       validationError: null,
+      version: 2,
     }));
     mount({ getSso: vi.fn(async () => base), saveSsoProvider });
     fireEvent.click(
@@ -107,6 +108,40 @@ describe("AccountSsoSection", () => {
     ).toBe("");
   });
 
+  it("reads the provider again when a save is refused as stale, and sends the version it read", async () => {
+    const stored = {
+      name: "E",
+      issuerUrl: "https://i.example",
+      clientId: "c",
+      hasClientSecret: true,
+      status: "Active" as const,
+      validationError: null,
+      jitProvisioning: true,
+      version: 2,
+    };
+    const getSso = vi
+      .fn<() => Promise<SsoSettings>>()
+      .mockResolvedValueOnce({ ...base, provider: stored })
+      .mockResolvedValue({
+        ...base,
+        provider: { ...stored, name: "Changed elsewhere", version: 3 },
+      });
+    const saveSsoProvider = vi.fn(async () => {
+      throw refusal(412, "common.precondition-failed");
+    });
+    mount({ getSso, saveSsoProvider });
+    fireEvent.click(
+      await screen.findByRole("button", { name: t.provider.edit }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: t.provider.save }));
+    expect(await screen.findByText(t.provider.stale)).toBeTruthy();
+    expect(saveSsoProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ expectedVersion: 2 }),
+    );
+    await waitFor(() => expect(getSso).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(/Changed elsewhere/)).toBeTruthy();
+  });
+
   it("turns a 403 on a write into the permission-denied state", async () => {
     mount({
       getSso: vi.fn(async () => ({
@@ -119,6 +154,7 @@ describe("AccountSsoSection", () => {
           status: "Active" as const,
           validationError: null,
           jitProvisioning: true,
+          version: 2,
         },
         domains: [
           {
@@ -154,6 +190,7 @@ describe("AccountSsoSection", () => {
           status: "Active" as const,
           validationError: null,
           jitProvisioning: true,
+          version: 2,
         },
         domains: [
           {

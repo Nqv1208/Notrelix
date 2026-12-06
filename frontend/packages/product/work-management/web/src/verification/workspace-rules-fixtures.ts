@@ -54,6 +54,7 @@ export function workspaceRulesPanel(
         version: 3,
         createdAt: "2026-10-12T03:40:00.000Z",
         changedAt: "2026-10-12T03:40:00.000Z",
+        executorUserId: "u-lan",
       },
       {
         id: "r-2",
@@ -86,6 +87,8 @@ export function workspaceRulesPanel(
     onUpdate: written,
     onDelete: written,
     onSetEnabled: written,
+    onSetRunner: written,
+    onCheck: async () => ({ ok: true, items: [] }),
     onCancelRun: written,
     deleted: {
       status: "ready",
@@ -149,4 +152,28 @@ export const WORKSPACE_RULE_RUNS: WorkspaceRulesPanelProps["runs"] = {
       createdAt: "2026-10-12T03:50:00.000Z",
     },
   ],
+};
+
+/** Runs that did not run: by their conditions, and by each reason the system keeps. */
+const SKIPPED: readonly (readonly [string, string | null])[] = [
+  ["x-s5", "automation.rate-limited"],
+  ["x-s4", "automation.chain-stopped"],
+  ["x-s3", "automation.conditions-unevaluable"],
+  ["x-s2", "account.suspended"],
+  ["x-s1", null],
+];
+
+export const WORKSPACE_RULE_SKIPPED_RUNS: WorkspaceRulesPanelProps["runs"] = {
+  status: "ready",
+  data: SKIPPED.map(([id, skipReason], index) => ({
+    id,
+    status: "skipped" as const,
+    attempts: 0,
+    error: skipReason,
+    failureClass: null,
+    ruleVersion: 3,
+    skipReason,
+    steps: [],
+    createdAt: `2026-10-12T03:5${index}:00.000Z`,
+  })),
 };

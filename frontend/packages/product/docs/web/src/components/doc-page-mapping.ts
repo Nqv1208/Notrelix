@@ -310,6 +310,7 @@ export function toCommentViews(
       ...(comment.anchor ? { anchored: true } : {}),
       ...(comment.resolved ? { resolved: true } : {}),
       ...(viewerId && comment.authorId === viewerId ? { mine: true } : {}),
+      ...(comment.canDelete ? { canDelete: true } : {}),
       // Comments here are top-level, so the author is the thread starter.
       ...(canEdit || (viewerId && comment.authorId === viewerId)
         ? { canResolve: true }

@@ -241,9 +241,10 @@ public sealed class AccountSsoAdminTests
         _k.Discovery.Serve(Issuer);
         await Save().Handle(new SaveSsoProviderCommand("Acme SSO", Issuer, "client-1", PlainSecret, true), default);
         await _k.Context.SaveChangesAsync();
-        var before = (await _k.Context.AccountIdentityProviders.SingleAsync()).ClientSecretProtected;
+        var existing = await _k.Context.AccountIdentityProviders.SingleAsync();
+        var before = existing.ClientSecretProtected;
 
-        var result = await Save().Handle(new SaveSsoProviderCommand("Renamed", Issuer, "client-2", null, false), default);
+        var result = await Save().Handle(new SaveSsoProviderCommand("Renamed", Issuer, "client-2", null, false, existing.Version), default);
         await _k.Context.SaveChangesAsync();
 
         result.Data!.Status.Should().Be("Active");
@@ -252,6 +253,42 @@ public sealed class AccountSsoAdminTests
         stored.ClientId.Should().Be("client-2");
         stored.JitProvisioningEnabled.Should().BeFalse();
         stored.ClientSecretProtected.Should().Be(before);
+    }
+
+    [Fact]
+    public async Task SaveProvider_WithAStaleVersion_ChangesNothing_AndAnswersWithTheCurrentVersion()
+    {
+        _k.Discovery.Serve(Issuer);
+        var first = await Save().Handle(new SaveSsoProviderCommand("Acme SSO", Issuer, "client-1", PlainSecret, true), default);
+        await _k.Context.SaveChangesAsync();
+        first.Data!.Version.Should().BeGreaterThan(0);
+        var current = await _k.Context.AccountIdentityProviders.SingleAsync();
+        var calls = _k.Discovery.Calls;
+
+        var act = () => Save().Handle(new SaveSsoProviderCommand("Hijacked", Issuer, "client-9", PlainSecret, false, first.Data.Version - 1), default);
+
+        var thrown = (await act.Should().ThrowAsync<PreconditionFailedException>()).Which;
+        thrown.CurrentVersion.Should().Be(current.Version);
+        _k.Discovery.Calls.Should().Be(calls, "a stale write is refused before the provider is contacted");
+        await _k.Context.SaveChangesAsync();
+        var stored = await _k.Context.AccountIdentityProviders.SingleAsync();
+        stored.Name.Should().Be("Acme SSO");
+        stored.ClientId.Should().Be("client-1");
+        stored.Version.Should().Be(current.Version);
+        (await _k.Context.AccountAdminChanges.CountAsync()).Should().Be(1, "the refused write leaves no audit line");
+    }
+
+    [Fact]
+    public async Task SaveProvider_ReplacingAnExistingProviderWithoutAVersion_IsRefused()
+    {
+        _k.Discovery.Serve(Issuer);
+        await Save().Handle(new SaveSsoProviderCommand("Acme SSO", Issuer, "client-1", PlainSecret, true), default);
+        await _k.Context.SaveChangesAsync();
+
+        var act = () => Save().Handle(new SaveSsoProviderCommand("Renamed", Issuer, "client-1", null, true), default);
+
+        await act.Should().ThrowAsync<PreconditionFailedException>();
+        (await _k.Context.AccountIdentityProviders.SingleAsync()).Name.Should().Be("Acme SSO");
     }
 
     [Fact]
@@ -284,7 +321,9 @@ public sealed class AccountSsoAdminTests
         _k.SetRequired(_k.AccountId, true);
         _k.Discovery.Refuse(Issuer, OidcDiscoveryFailure.Unreachable);
 
-        var act = () => Save().Handle(new SaveSsoProviderCommand("Acme SSO", Issuer, "client-1", null, true), default);
+        var version = (await _k.Context.AccountIdentityProviders.SingleAsync()).Version;
+
+        var act = () => Save().Handle(new SaveSsoProviderCommand("Acme SSO", Issuer, "client-1", null, true, version), default);
 
         (await act.Should().ThrowAsync<ConflictException>()).Which.ErrorCode.Should().Be("accounts.sso.required-in-use");
         (await _k.Context.AccountIdentityProviders.SingleAsync()).Status.Should().Be("Active");
@@ -414,7 +453,7 @@ public sealed class AccountSsoAdminTests
 
         dto.CanManage.Should().BeTrue();
         dto.RequireSso.Should().BeFalse();
-        dto.Provider.Should().BeEquivalentTo(new SsoProviderDto("Acme SSO", Issuer, "client-1", true, "Active", null, true));
+        dto.Provider.Should().BeEquivalentTo(new SsoProviderDto("Acme SSO", Issuer, "client-1", true, "Active", null, true, (await _k.Context.AccountIdentityProviders.SingleAsync()).Version));
         dto.Domains.Select(d => d.Domain).Should().Equal("acme.com", "acme.org");
         dto.Domains.Single(d => d.Domain == "acme.com").TxtValue.Should().BeNull();
         var org = dto.Domains.Single(d => d.Domain == "acme.org");

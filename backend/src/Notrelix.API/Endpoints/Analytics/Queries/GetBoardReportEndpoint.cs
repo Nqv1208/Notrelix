@@ -19,11 +19,12 @@ public static class GetBoardReportEndpoint
     private static async Task<IResult> HandleAsync(
         Guid boardId,
         int? weeks,
+        Guid? assigneeId,
         ISender sender,
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(
-            new GetBoardReportQuery(boardId, weeks ?? WorkReportPeriod.DefaultWeeks),
+            new GetBoardReportQuery(boardId, weeks ?? WorkReportPeriod.DefaultWeeks, assigneeId),
             cancellationToken);
         return result.ToApiResult();
     }

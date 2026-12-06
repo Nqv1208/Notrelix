@@ -38,6 +38,7 @@ const settingsWire = {
     status: "Active",
     validationError: null,
     jitProvisioning: true,
+    version: 3,
   },
   domains: [domainWire],
 };
@@ -95,14 +96,19 @@ describe("parseSsoDomain", () => {
 describe("parseSsoProviderSaved", () => {
   it("reads the status and the stated reason", () => {
     expect(
-      parseSsoProviderSaved({ status: "Draft", validationError: "no doc" }),
-    ).toEqual({ status: "Draft", validationError: "no doc" });
+      parseSsoProviderSaved({
+        status: "Draft",
+        validationError: "no doc",
+        version: 4,
+      }),
+    ).toEqual({ status: "Draft", validationError: "no doc", version: 4 });
   });
 });
 
 describe("ssoFailureOf", () => {
   it.each([
     [{ status: 403 }, "forbidden"],
+    [{ status: 412, code: "common.precondition-failed" }, "stale"],
     [{ status: 409, code: "accounts.domain.claimed" }, "claimed"],
     [{ status: 409, code: "accounts.sso.not-ready" }, "not-ready"],
     [{ status: 409, code: "accounts.sso.required-in-use" }, "in-use"],
@@ -193,7 +199,11 @@ describe("account service: single sign-on", () => {
 
   it("saves the provider with the secret only when one was typed", async () => {
     const { service, calls } = harness({
-      "PUT /sso/provider": { status: "Active", validationError: null },
+      "PUT /sso/provider": {
+        status: "Active",
+        validationError: null,
+        version: 2,
+      },
     });
     await service.saveSsoProvider({
       name: "Entra",

@@ -178,6 +178,7 @@ export {
 } from "./admin/account-role-usage-panel";
 export {
   AccountAdminSurface,
+  accountAdminStateOf,
   type AccountAdminLinks,
   type AccountAdminState,
   type AccountAdminSurfaceProps,

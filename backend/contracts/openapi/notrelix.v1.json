@@ -581,6 +581,14 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "assigneeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -637,6 +645,14 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "assigneeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -815,7 +831,7 @@
           "Analytics"
         ],
         "summary": "List the Active dashboards the caller may open in the Workspace, newest first",
-        "description": "Returns the caller's own Active dashboards as a cursor page: default 50, max 200 (limit). Pass nextCursor back as cursor for the next page. Archived and other members' private dashboards are not listed.",
+        "description": "Returns the caller's own Active dashboards as a cursor page: default 50, max 200 (limit). Pass nextCursor back as cursor for the next page. Includes dashboards other members made Workspace-visible. With archived=true it lists only the caller's own archived dashboards (so one can be restored); other members' private and archived dashboards are never listed.",
         "operationId": "Analytics.Dashboards.ListDashboards",
         "parameters": [
           {
@@ -840,6 +856,13 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -1086,6 +1109,60 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/visibility": {
+      "put": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Share a dashboard the caller owns with the Workspace, or make it private again",
+        "description": "Workspace needs the ManageDashboards action (Owner and Admin by default; 403 otherwise). Private needs only ownership. Public is 400. Viewers always see figures from the boards they may read.",
+        "operationId": "Analytics.Dashboards.ChangeDashboardVisibility",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "dashboardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Analytics.Dashboards.Requests.ChangeDashboardVisibilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/archive": {
       "post": {
         "tags": [
@@ -1180,6 +1257,107 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/widgets": {
+      "post": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Add a widget to a dashboard the caller owns",
+        "description": "The config must follow the contract of every kind: scope (boardIds and spaceIds the owner can read) and weeks (4, 8, 12 or 26). An unknown key or value is 422 Analytics_Dashboard_InvalidWidgetConfig; a board or space the owner cannot read is 404.",
+        "operationId": "Analytics.Dashboards.AddDashboardWidget",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "dashboardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Analytics.Dashboards.Requests.AddDashboardWidgetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Idempotency-Replayed": {
+                "description": "true when this response is a replay of a stored result",
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency key reused with a different payload",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Operation still being processed; retry after the indicated delay",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2058,6 +2236,156 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/automations/{automationId}/runner": {
+      "put": {
+        "tags": [
+          "Automation.Rules",
+          "Automation.Rules"
+        ],
+        "summary": "Name the person an automation rule runs as; the change is a new rule version",
+        "operationId": "Automation.Rules.SetRunner",
+        "parameters": [
+          {
+            "name": "automationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 8,
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Automation.Rules.Requests.SetAutomationRuleRunnerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "Idempotency-Replayed": {
+                "description": "true when this response is a replay of a stored result",
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency key reused with a different payload",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Operation still being processed; retry after the indicated delay",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/automations/{automationId}/check": {
+      "get": {
+        "tags": [
+          "Automation.Rules",
+          "Automation.Rules"
+        ],
+        "summary": "Check an automation rule before turning it on: what would refuse the enable, changing nothing",
+        "operationId": "Automation.Rules.Check",
+        "parameters": [
+          {
+            "name": "automationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "boardId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Automation.DTOs.AutomationRuleCheckDto"
                 }
               }
             }
@@ -10592,6 +10920,61 @@
         ]
       }
     },
+    "/api/v1/comments/{commentId}/restore": {
+      "post": {
+        "tags": [
+          "Collaboration.Comments",
+          "Collaboration.Comments"
+        ],
+        "summary": "Bring a deleted comment back",
+        "description": "The author may undo their own delete for ten minutes; a moderator of the target (workspace Owner or Admin, or the Manager of the board or page) may bring back any comment. A comment that is live, purged or unknown answers 404.",
+        "operationId": "Collaboration.Comments.Restore",
+        "parameters": [
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/comments/{commentId}/resolve": {
       "post": {
         "tags": [
@@ -12956,6 +13339,106 @@
         ]
       }
     },
+    "/api/v1/pages/{pageId}/collab/enable": {
+      "post": {
+        "tags": [
+          "Documents.Collab"
+        ],
+        "summary": "Hand a page to live co-editing",
+        "operationId": "Documents.Collab.EnableLiveEditing",
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Documents.Collab.Commands.EnableLiveEditing.LiveEditingDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/pages/{pageId}/collab-ticket": {
+      "post": {
+        "tags": [
+          "Documents.Collab"
+        ],
+        "summary": "Get a short-lived ticket to open the live editing socket of a page",
+        "operationId": "Documents.Collab.IssueTicket",
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Documents.Collab.Commands.IssueCollabTicket.CollabTicketDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/pages": {
       "get": {
         "tags": [
@@ -13815,6 +14298,37 @@
             "Cookie": [ ]
           }
         ]
+      }
+    },
+    "/api/v1/public/pages/{linkToken}": {
+      "get": {
+        "tags": [
+          "Documents.PublicPages"
+        ],
+        "summary": "Read a page through its public link, without signing in",
+        "operationId": "Documents.PublicPages.Get",
+        "parameters": [
+          {
+            "name": "linkToken",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/System.Void"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/workspaces/{workspaceId}/page-templates": {
@@ -15608,6 +16122,54 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/System.Void"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Governance.ShareLinks",
+          "Governance.ShareLinks"
+        ],
+        "summary": "List the open share links of a resource",
+        "description": "Active, unexpired links only, newest first, authorized with the action that creates a link on the resource. The token and its digest are never returned.",
+        "operationId": "Governance.ShareLinks.List",
+        "parameters": [
+          {
+            "name": "resourceType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -40648,6 +41210,11 @@
           },
           "jitProvisioning": {
             "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -40666,6 +41233,53 @@
         "properties": {
           "required": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.API.Contracts.Analytics.Dashboards.Requests.AddDashboardWidgetRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/Notrelix.Domain.Analytics.Widgets.WidgetType"
+          },
+          "config": { },
+          "x": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "w": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "h": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.API.Contracts.Analytics.Dashboards.Requests.ChangeDashboardVisibilityRequest": {
+        "type": "object",
+        "properties": {
+          "visibility": {
+            "$ref": "#/components/schemas/Notrelix.Domain.Analytics.Dashboards.DashboardVisibility"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "additionalProperties": false
@@ -40791,6 +41405,26 @@
         "properties": {
           "isEnabled": {
             "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "boardId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.API.Contracts.Automation.Rules.Requests.SetAutomationRuleRunnerRequest": {
+        "type": "object",
+        "properties": {
+          "runnerUserId": {
+            "type": "string",
+            "format": "uuid"
           },
           "expectedVersion": {
             "type": "integer",
@@ -42235,6 +42869,10 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "accessMode": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -45875,6 +46513,13 @@
             "format": "uuid",
             "nullable": true
           },
+          "ownerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
           "version": {
             "type": "integer",
             "format": "int64"
@@ -45922,6 +46567,17 @@
             "format": "uuid",
             "nullable": true
           },
+          "ownerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
+          "widgetCount": {
+            "type": "integer",
+            "format": "int32"
+          },
           "version": {
             "type": "integer",
             "format": "int64"
@@ -45967,6 +46623,121 @@
             "format": "int32"
           },
           "h": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetFiguresDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetFiguresDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "someBoardsHidden": {
+            "type": "boolean"
+          },
+          "boardCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "done": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "byStatus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.ReportStatusDto"
+            },
+            "nullable": true
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetWeekDto"
+            },
+            "nullable": true
+          },
+          "byAssignee": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Reports.ReportAssigneeDto"
+            },
+            "nullable": true
+          },
+          "overdueTotal": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetOverdueItemDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetOverdueItemDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "boardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "boardTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "itemKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetWeekDto": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created": {
             "type": "integer",
             "format": "int32"
           }
@@ -46250,6 +47021,50 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Automation.DTOs.AutomationRuleCheckDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Automation.DTOs.AutomationRuleCheckItemDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Automation.DTOs.AutomationRuleCheckItemDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "severity": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "field": {
+            "type": "string",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Automation.DTOs.AutomationRuleDto": {
         "type": "object",
         "properties": {
@@ -46319,6 +47134,10 @@
             "nullable": true
           },
           "conditions": {
+            "type": "string",
+            "nullable": true
+          },
+          "invalidCode": {
             "type": "string",
             "nullable": true
           }
@@ -48418,6 +49237,9 @@
           },
           "isDeleted": {
             "type": "boolean"
+          },
+          "canDelete": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -48634,6 +49456,54 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Documents.Collab.Commands.EnableLiveEditing.LiveEditingDto": {
+        "type": "object",
+        "properties": {
+          "pageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "editMode": {
+            "type": "string",
+            "nullable": true
+          },
+          "epoch": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Documents.Collab.Commands.IssueCollabTicket.CollabTicketDto": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "nullable": true
+          },
+          "webSocketUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mode": {
+            "type": "string",
+            "nullable": true
+          },
+          "epoch": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Documents.DTOs.BlockDto": {
         "type": "object",
         "properties": {
@@ -48813,6 +49683,10 @@
           },
           "canRestore": {
             "type": "boolean",
+            "nullable": true
+          },
+          "editMode": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -50176,6 +51050,10 @@
           "syncHealth": {
             "type": "string",
             "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "additionalProperties": false
@@ -55527,6 +56405,25 @@
           }
         },
         "additionalProperties": false
+      },
+      "Notrelix.Domain.Analytics.Dashboards.DashboardVisibility": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "Notrelix.Domain.Analytics.Widgets.WidgetType": {
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "Notrelix.Domain.Automation.Executions.AutomationExecutionStatus": {
         "enum": [

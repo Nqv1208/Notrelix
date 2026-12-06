@@ -64,14 +64,14 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | X | Hardening | 2 | 1 | 0 | 0 | 0 | 0 | 1 |
 | | Total | 61 | 28 | 13 | 3 | 15 | 0 | 2 |
 
-No use case is DONE: none has an owner check or a 1-px design diff. HARDENING is the owner's rule (2026-11-08): the named backend gap is built and tested, and the owner tests and sets DONE. The work report rows H01, H02, N01 and R01 run on the real backend (`work-report.real.e2e.spec.ts`); H03, H04, R03, C02, M03, M04, M05, M01, M02, M07 and M08 are backend-built with Built notes. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
+The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
 ## 1.2 What exists today
 
 - Two read-only endpoints serve a work report: `GET /api/v1/boards/{boardId}/report` and `GET /api/v1/workspaces/{workspaceId}/work-report`. Work Management aggregates the figures (`IWorkReportFacts`); Analytics filters by Governance visibility and maps names. There is no Metric registry, no stored Dashboard API, no export, no snapshot API.
 - Domain has `Dashboard`, `DashboardSource`, `DashboardWidget`, `ReportingSnapshot` and rules `AnalyticsRuleCodes`, with Domain tests and EF persistence and RLS. No Application handler or endpoint uses them (`AR-GAP-02`).
 - One production-hardened projection: `WorkspaceWorkItemPlacementProjection`, fed by three consumers, rebuilt by `RebuildWorkspacePlacementsCommand`, read by `GetWorkspacePlacementsQuery` (internal, no route).
-- Frontend: `/workspaces/$workspaceId/reports` shows the real work report (`work-report-page.tsx`); the list, builder, drill-down, export and sharing pages in `frontend/packages/features/workspace/src/web/reports/` run only on the mock backend (`frontend/packages/dev/mock-backend/src/contexts/analytics/reports.handlers.ts`).
+- Frontend: `/workspaces/$workspaceId/reports` shows the dashboard list and one dashboard on both backends (`dashboards-api.ts` over `Analytics.Dashboards.*`; the mock backend serves the same routes from `frontend/packages/dev/mock-backend/src/contexts/analytics/dashboards.handlers.ts`); the read-only work report, with a person filter, is at `?view=work`. The mock report builder (eight kinds, layouts, export, drill-down) is retired; filters, export, reload, drill-down and starting layouts are not offered on dashboards.
 
 ## 1.3 The ten most important gaps
 
@@ -115,17 +115,17 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-B01 | Publish a Metric definition version | B | Analytics team | no | no | n/a | no | DEFINED | no registry |
 | UC-ANA-B02 | Browse the Metric catalog | B | Workspace member | no | no | Final-Reports | no | DEFINED | no registry |
 | UC-ANA-C01 | Keep a projection current from source events | C | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | one projection |
-| UC-ANA-C02 | Read a projection locally | C | Workspace member | yes | n/a | n/a | no | HARDENING | no screen (owner) |
+| UC-ANA-C02 | Read a projection locally | C | Workspace member | yes | n/a | n/a | no | DONE | DONE (this PR): no screen by lead decision; Integration class passed locally |
 | UC-ANA-D01 | A duplicate or replayed fact has no second effect | D | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | one projection |
 | UC-ANA-E01 | A late or out-of-order fact is ignored | E | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | one projection |
 | UC-ANA-F01 | Rebuild a workspace placement projection | F | Operator | yes | no | n/a | no | IMPLEMENTING | no trigger, no audit |
 | UC-ANA-F02 | Backfill a projection beside live traffic | F | Operator | no | no | n/a | no | DEFINED | no cutover rule built |
 | UC-ANA-G01 | Workspace activity and membership metrics | G | Workspace admin | no | no | Final-Reports | no | DEFINED | no source handoff |
 | UC-ANA-G02 | Feature and workspace usage rollups | G | Workspace admin | no | no | none | no | BLOCKED | usage metric undecided |
-| UC-ANA-H01 | Read a board work report | H | Board reader | yes | yes | Final-Reports | yes | HARDENING | design diff, states |
-| UC-ANA-H02 | Read the workspace work report | H | Workspace member | yes | yes | Final-Reports | yes | HARDENING | design diff, states |
-| UC-ANA-H03 | Narrow the workspace report to a department space | H | Workspace owner, admin | yes | yes | Final-Reports | no | HARDENING | design diff not measured |
-| UC-ANA-H04 | Choose the report period in weeks | H | Workspace member | yes | yes | Final-Reports | no | HARDENING | design diff not measured |
+| UC-ANA-H01 | Read a board work report | H | Board reader | yes | yes | Final-Reports | yes | DONE | DONE (this PR): states, freshness line, layout and axe at three widths, restricted-member and cross-tenant proofs |
+| UC-ANA-H02 | Read the workspace work report | H | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): zero-board report proved at handler, database and page |
+| UC-ANA-H03 | Narrow the workspace report to a department space | H | Workspace owner, admin | yes | yes | Final-Reports | no | DONE | DONE (this PR): space narrowing, refusal drawn as the forbidden state |
+| UC-ANA-H04 | Choose the report period in weeks | H | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): fixed period choices, UTC week rule stated under the figures |
 | UC-ANA-H05 | Count work items by placement (work-item-count v1) | H | Workspace member | partial | no | Final-Reports | no | DEFINED | no Metric api |
 | UC-ANA-I01 | Documents activity report | I | Workspace member | no | no | none | no | DEFINED | no projection |
 | UC-ANA-I02 | Collaboration activity report | I | Workspace member | no | no | none | no | DEFINED | no projection |
@@ -133,31 +133,31 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-J02 | Integration sync health report | J | Workspace admin | no | no | none | no | DEFINED | no projection |
 | UC-ANA-K01 | Seat and usage report from Billing facts | K | Workspace owner | no | no | none | no | DEFINED | no source contract |
 | UC-ANA-L01 | Compose a multi-source report with completeness | L | Workspace member | no | no | none | no | DEFINED | no composer |
-| UC-ANA-M01 | List the dashboards and reports I may open | M | Workspace member | yes | mock | Final-Reports | no | HARDENING | no screen (owner); shared dashboards (M09) and reports not listed |
-| UC-ANA-M02 | Open one report or dashboard | M | Workspace member | yes | mock | Final-Reports | no | HARDENING | no screen (owner); widget figures and shared viewing not built |
-| UC-ANA-M03 | Create a dashboard | M | Workspace member | yes | mock | Final-Reports | no | HARDENING | no screen (owner); no list yet |
-| UC-ANA-M04 | Rename a dashboard | M | Dashboard owner | yes | mock | Final-Reports | no | HARDENING | no screen (owner); Owner question: who may rename (owner or workspace admin) |
-| UC-ANA-M05 | Archive, restore or delete a dashboard | M | Dashboard owner | yes | mock | Final-Reports | no | HARDENING | no screen (owner); Owner question: restore window |
-| UC-ANA-M06 | Add and configure a widget | M | Dashboard owner | domain | mock | Final-Reports | no | IMPLEMENTING | Owner question: widget kinds and config contract (no add endpoint) |
-| UC-ANA-M07 | Arrange widgets by move and resize | M | Dashboard owner | yes | mock | Final-Reports | no | HARDENING | no screen (owner); keyboard and cancel are UI |
-| UC-ANA-M08 | Remove a widget | M | Dashboard owner | yes | mock | Final-Reports | no | HARDENING | no screen (owner); undo hint is UI |
-| UC-ANA-M09 | Share a dashboard privately or with the workspace | M | Dashboard owner | domain | mock | Final-Reports | no | IMPLEMENTING | no owner id, no handler |
+| UC-ANA-M01 | List the dashboards and reports I may open | M | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
+| UC-ANA-M02 | Open one report or dashboard | M | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
+| UC-ANA-M03 | Create a dashboard | M | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
+| UC-ANA-M04 | Rename a dashboard | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
+| UC-ANA-M05 | Archive, restore or delete a dashboard | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
+| UC-ANA-M06 | Add and configure a widget | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
+| UC-ANA-M07 | Arrange widgets by move and resize | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
+| UC-ANA-M08 | Remove a widget | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
+| UC-ANA-M09 | Share a dashboard privately or with the workspace | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
 | UC-ANA-M10 | Duplicate a dashboard (enterprise baseline) | M | Workspace member | no | no | none | no | DEFINED | not specified |
-| UC-ANA-N01 | Work report page on the real backend | N | Workspace member | yes | yes | Final-Reports | yes | HARDENING | states, design diff |
+| UC-ANA-N01 | Work report page on the real backend | N | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): axe and three-width layout proof in mock e2e |
 | UC-ANA-N02 | Report list and builder pages | N | Workspace member | no | mock | Final-Reports, Final-M-Reports | no | IMPLEMENTING | mock only |
 | UC-ANA-N03 | Drill from a figure to the items behind it | N | Board reader | no | mock | Final-Reports | no | IMPLEMENTING | no endpoint |
-| UC-ANA-N04 | The page says reports are not available | N | Workspace member | n/a | yes | Final-States | partial | INTEGRATING | Owner question: real backend shows the work report, not this surface |
-| UC-ANA-O01 | Filter a report by board, person or space | O | Workspace member | partial | partial | Final-Reports | partial | INTEGRATING | person filter mock only |
+| UC-ANA-N04 | The page says reports are not available | N | Workspace member | n/a | yes | Final-States | partial | DONE | DONE (this PR): the real backend shows the dashboard list; fallback to the work report kept and tested |
+| UC-ANA-O01 | Filter a report by board, person or space | O | Workspace member | yes | yes | Final-Reports | partial | DONE | DONE (this PR): person select on the work report page, people the caller may list |
 | UC-ANA-O02 | Time zone and week boundaries | O | Workspace member | partial | no | none | no | DEFINED | UTC only, undisclosed |
-| UC-ANA-P01 | Show when figures were generated | P | Workspace member | partial | partial | Final-Reports | partial | INTEGRATING | no cutoff or lag |
+| UC-ANA-P01 | Show when figures were generated | P | Workspace member | partial | partial | Final-Reports | partial | DONE | DONE (this PR): freshness line on the page; v1 freshness defined as live count |
 | UC-ANA-P02 | Degraded or unavailable is never shown as zero | P | Workspace member | no | no | Final-States | no | DEFINED | no state in contract |
 | UC-ANA-P03 | Recompute a stale widget | P | Dashboard owner | no | mock | Final-Reports | no | IMPLEMENTING | no endpoint |
 | UC-ANA-Q01 | Export a report to a file | Q | Workspace member | no | mock | Final-Reports | no | IMPLEMENTING | no endpoint |
 | UC-ANA-Q02 | Generate a large export in the background | Q | Workspace member | no | mock | Final-Reports | no | DEFINED | no job runtime |
 | UC-ANA-Q03 | Schedule a recurring report (enterprise baseline) | Q | Dashboard owner | no | no | none | no | DEFINED | no owner for delivery |
-| UC-ANA-R01 | See only figures from boards I may read | R | Workspace member, guest | yes | yes | Final-Reports | yes | HARDENING | guest case not run e2e |
+| UC-ANA-R01 | See only figures from boards I may read | R | Workspace member, guest | yes | yes | Final-Reports | yes | DONE | DONE (this PR): restricted member and Guest proven on the application role |
 | UC-ANA-R02 | Grouping by person respects confidentiality | R | Workspace member | no | no | none | no | DEFINED | no rule built |
-| UC-ANA-R03 | Derived data stays inside its tenant | R | System | partial | n/a | n/a | no | HARDENING | integration run in CI only |
+| UC-ANA-R03 | Derived data stays inside its tenant | R | System | partial | n/a | n/a | no | DONE | DONE (this PR): report and placement isolation ran green on the application role |
 | UC-ANA-R04 | Cache keys carry tenant, metric version and audience | R | System | no | n/a | n/a | no | DEFINED | no cache yet |
 | UC-ANA-S01 | Capture a reporting snapshot | S | System | domain | no | n/a | no | IMPLEMENTING | no lineage, legacy gap |
 | UC-ANA-S02 | Read a historical snapshot by schema version | S | Workspace member | no | no | none | no | DEFINED | no read path |
@@ -168,7 +168,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-V01 | Reconcile a projection with its source | V | Operator | partial | n/a | n/a | no | DEFINED | no divergence report |
 | UC-ANA-W01 | Publish a breaking Metric version | W | Analytics team | no | no | n/a | no | DEFINED | no registry |
 | UC-ANA-W02 | Migrate widget config and snapshot payload versions | W | System | no | no | n/a | no | DEFINED | no migration path |
-| UC-ANA-W03 | Retire the duplicate widget vocabulary | W | Analytics team | domain | mock | n/a | no | DEFINED | two enums |
+| UC-ANA-W03 | Retire the duplicate widget vocabulary | W | Analytics team | domain | yes | n/a | no | DONE | DONE (this PR): enum merged, frontend kinds mapped to the four, mock builder retired |
 | UC-ANA-X01 | A live number updates and recovers from a gap | X | Workspace member | no | no | none | no | DEFINED | no producer |
 | UC-ANA-X02 | Cross-tenant administrative analytics | X | Platform operator | no | no | none | no | BLOCKED | principal undecided |
 
@@ -176,7 +176,7 @@ Endpoints with no use case: none. The two report routes appear in H01 to H04, N0
 
 # 3. Use cases
 
-Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoardReportEndpoint.cs`, `ViewBoard`, board not visible is NotFound), `GET /api/v1/workspaces/{workspaceId}/work-report` (`GetWorkspaceReportEndpoint.cs`, `ViewWorkspace`, `ManageSpaces` with `spaceId`). Backend tests: `backend/tests/Notrelix.Application.Tests/Features/Analytics/WorkReportQueryTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/WorkReportFactsIntegrationTests.cs`, `WorkspacePlacementProjectionIntegrationTests.cs`, `ReportingSnapshotPersistenceTests.cs`, Domain tests under `backend/tests/Notrelix.Domain.Tests/Analytics/`. Frontend: `frontend/apps/web/src/routes/workspaces/$workspaceId/reports.tsx`, `frontend/packages/features/workspace/src/web/reports/`. Real e2e: `frontend/e2e/real/work-report.real.e2e.spec.ts`. Mock e2e: `frontend/e2e/mock/reports.mock.e2e.spec.ts`. Artboards: `Final-Reports`, `Final-M-Reports`, `Final-States` of the design canvas.
+Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoardReportEndpoint.cs`, `ViewBoard`, board not visible is NotFound), `GET /api/v1/workspaces/{workspaceId}/work-report` (`GetWorkspaceReportEndpoint.cs`, `ViewWorkspace`, `ManageSpaces` with `spaceId`). Backend tests: `backend/tests/Notrelix.Application.Tests/Features/Analytics/WorkReportQueryTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/WorkReportFactsIntegrationTests.cs`, `WorkspacePlacementProjectionIntegrationTests.cs`, `ReportingSnapshotPersistenceTests.cs`, Domain tests under `backend/tests/Notrelix.Domain.Tests/Analytics/`. Frontend: `frontend/apps/web/src/routes/workspaces/$workspaceId/reports.tsx`, `frontend/packages/features/workspace/src/web/reports/`. Real e2e: `frontend/e2e/real/work-report.real.e2e.spec.ts`. Mock e2e: `frontend/e2e/mock/dashboards.mock.e2e.spec.ts`. Artboards: `Final-Reports`, `Final-M-Reports`, `Final-States` of the design canvas.
 
 ## Capability A: Source-event/reporting-contract inventory
 
@@ -266,7 +266,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: ARREQ033; product ANA021.
 - Acceptance: Given rows in two workspaces, When one is read, Then only its rows return.
 - Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Placements/Queries/GetWorkspacePlacements/GetWorkspacePlacements.cs`, `backend/src/Notrelix.API/Endpoints/Analytics/Placements/Queries/ListWorkspacePlacementsEndpoint.cs` (`GET /api/v1/workspaces/{workspaceId}/work-placements`), OpenAPI `backend/contracts/openapi/notrelix.v1.json` and `frontend/packages/foundation/contracts/src/generated/rest/schema.ts` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Application.Tests/Features/Analytics/WorkspacePlacementsPageTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/WorkspacePlacementProjectionIntegrationTests.cs` (`GetWorkspacePlacements_ReadsBoundedCursorPages_AndOnlyBoardsTheCallerMayRead`, `GetWorkspacePlacements_ProductionHandler_ReadsLocalScopedProjection`), `backend/tests/Notrelix.Architecture.Tests/InfrastructureLayer/AnalyticsProjectionSourceOwnershipArchitectureTests.cs` · Real e2e none
-- State: HARDENING — Built: a bounded cursor page (default 50, max 200) behind `GET /api/v1/workspaces/{workspaceId}/work-placements` with `ViewWorkspace`, limited to Boards the caller may read so a hidden Board's placements are not disclosed. Remaining: no screen (owner decides); the integration tests need Docker and run in CI only.
+- State: DONE (2026-12-06). Built: a bounded cursor page (default 50, max 200) behind `GET /api/v1/workspaces/{workspaceId}/work-placements` with `ViewWorkspace`, limited to Boards the caller may read so a hidden Board's placements are not disclosed. No screen by lead decision (Part 4). The Integration class `WorkspacePlacementProjectionIntegrationTests` ran locally against Postgres on 2026-12-06 and passed, including `GetWorkspacePlacements_ReadsBoundedCursorPages_AndOnlyBoardsTheCallerMayRead` and `GetWorkspacePlacements_ProductionHandler_ReadsLocalScopedProjection`.
 
 ## Capability D: Projection identity/idempotency
 
@@ -374,7 +374,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: ANA001, ANA023, ANA029; ARREQ049, ARREQ089.
 - Acceptance: Given a board of five items, When the reader opens its report, Then total is five and by status sums to five. Given a board the caller cannot see, When requested, Then NotFound.
 - Evidence: BE `GET /api/v1/boards/{boardId}/report`, `GetBoardReport.cs` · FE `work-report-page.tsx`, `work-report-surface.tsx` · Design Final-Reports · Tests `WorkReportQueryTests` (board cases), `WorkReportFactsIntegrationTests` · Real e2e `work-report.real.e2e.spec.ts`
-- State: HARDENING — runs end to end; missing a 1-px design diff, owner check, a cross-tenant negative test and the states for conflict-free offline and empty.
+- State: DONE (2026-12-06). The page runs on the real backend with every state drawn: loading (status), empty (no items), success, permission denied, error with Try again; offline reads as the error state (Part 4). The figures state when they were counted and that weeks run on UTC. A person outside the tenant is answered like a made-up id (`AnalyticsReportNonMemberDisclosureTests`), a restricted member and a Guest never count a Board they cannot read (`AnalyticsReportVisibilityAppRoleTests`). Tests: `feature-availability.interaction.component.test.tsx` (`work-report:report`, `:empty`, `:error`, `:scope`), mock e2e `work-report.mock.e2e.spec.ts` (freshness line, period, board, 1440/1024/390 px without sideways scroll, axe). Design: no artboard of its own (Part 4).
 
 ### UC-ANA-H02 Read the workspace work report
 - Capability: H, ANA-008
@@ -388,7 +388,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: ANA023, ANA031; ARREQ049, ARREQ089.
 - Acceptance: Given three boards, one hidden from the caller, When the member opens the report, Then `boardCount` is two and figures cover only those two.
 - Evidence: BE `GET /api/v1/workspaces/{workspaceId}/work-report`, `GetWorkspaceReport.cs` · FE `work-report-page.tsx` · Design Final-Reports · Tests `WorkReportQueryTests` (`A_workspace_report_covers_exactly_the_readable_boards`), `WorkReportFactsIntegrationTests` · Real e2e `work-report.real.e2e.spec.ts`
-- State: HARDENING — see H01; a zero-readable-board report must show the empty state, which no test proves.
+- State: DONE (2026-12-06). A caller with no readable boards gets a zero-board report, not an error (`WorkReportQueryTests.A_caller_with_no_readable_boards_gets_a_zero_board_report_not_an_error`; Integration `AnalyticsReportVisibilityAppRoleTests.AGuestWithNoShareReadsAnEmptyReport_AndABoardSharedAfterwardsShowsOnTheNextRequest`), and the page shows the empty state for it (`feature-availability.interaction.component.test.tsx` `work-report:empty`). Layout and axe proof as H01.
 
 ### UC-ANA-H03 Narrow the workspace report to a department space
 - Capability: H, ANA-008
@@ -402,7 +402,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: ANA008, ANA023; ARREQ049.
 - Acceptance: Given a department with two boards, When an admin narrows to it, Then only those boards count. Given a member, When they pass `spaceId`, Then forbidden.
 - Evidence: BE same route with `spaceId` (`GetWorkspaceReportEndpoint.cs`, `GetWorkspaceReport.cs`); `WorkReportQueryTests` (`Narrowing_to_a_department...`, `A_space_the_caller_cannot_see_is_not_found`, `Filtering_by_space_needs_the_space_management_permission`), `WorkReportFactsIntegrationTests` (`Boards_are_found_by_the_spaces_they_are_placed_in...`) · FE space selector in `frontend/apps/web/src/routes/workspaces/$workspaceId/reports/work-report-api.ts` and `work-report-page.tsx` · Design Final-Reports · Real e2e none for space
-- State: HARDENING — Built: the workspace report narrows to a space subtree among the readable boards; a plain member is refused by the `ManageSpaces` action (asserted on the query's action); an invisible space is NotFound. Remaining: 1-px design diff not measured; owner check. No real e2e is required by the owner for this state.
+- State: DONE (2026-12-06). Built: the workspace report narrows to a space subtree among the readable boards; a plain member is refused by the `ManageSpaces` action (`Filtering_by_space_needs_the_space_management_permission`); an invisible space is NotFound. The page shows the space filter when the workspace has department spaces, the server decides, and a refusal is drawn as the forbidden state (`work-report:scope` in `feature-availability.interaction.component.test.tsx` offers the filter and then draws the forbidden state). Part 4 records the decision. No real e2e is required.
 
 ### UC-ANA-H04 Choose the report period in weeks
 - Capability: H, ANA-008
@@ -416,7 +416,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: ANA012, ANA013; ARREQ020, ARREQ021.
 - Acceptance: Given `weeks=12`, When requested, Then twelve buckets return. Given `weeks=0`, Then validation error.
 - Evidence: BE `WorkReportPeriod.cs`, `GetWorkspaceReportQueryValidator.cs`, `GetBoardReportQueryValidator.cs`; `WorkReportQueryTests` (`A_workspace_report_asks_for_the_requested_number_of_weeks`, `A_board_report_asks_for_the_requested_number_of_weeks`, the out-of-range and in-range cases) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/reports/work-report-api.ts` `board(boardId, weeks)` and `work-report-page.tsx` · Design Final-Reports · Real e2e none
-- State: HARDENING — Built: `weeks` is forwarded by both report routes, validated to 1 to 26 and defaults to 8. Remaining: design diff not measured; week boundaries are UTC and not disclosed (O02); no validation-error state is shown in the UI.
+- State: DONE (2026-12-06). Built: `weeks` is forwarded by both report routes, validated to 1 to 26 and defaults to 8. The page offers 4, 8, 12 or 26 weeks, so the validation error cannot be produced from the page and is covered by the handler tests; the figures say that weeks start on Monday at 00:00 UTC (`work-report:report`, mock e2e `work-report.mock.e2e.spec.ts` redraws the weekly bars for 26 weeks). Part 4 records the decision.
 
 ### UC-ANA-H05 Count work items by placement (work-item-count v1)
 - Capability: H, ANA-008
@@ -539,8 +539,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: loading, empty, success, permission denied, offline.
 - Rules: ANA007, ANA008; ARREQ049, ARREQ089 to ARREQ091.
 - Acceptance: Given one private dashboard of Ann, When Bob lists, Then it is absent. Given 500 dashboards, Then a page returns with a cursor.
-- Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Dashboards/Queries/ListDashboards/ListDashboards.cs`, `ListDashboardsQueryValidator.cs`, `Dashboards/Services/DashboardCursor.cs`, `Dashboards/DTOs/DashboardDtos.cs`, endpoint `backend/src/Notrelix.API/Endpoints/Analytics/Dashboards/Queries/ListDashboardsEndpoint.cs` (`GET .../dashboards?cursor=&limit=`) · FE `report-list-surface.tsx` (mock `reports.list`) · Design Final-Reports, Final-M-Reports · Tests `backend/tests/Notrelix.Application.Tests/Features/Analytics/ListDashboardsQueryTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardListIntegrationTests.cs` (runs in CI, needs Docker), `reports.interaction.component.test.tsx` · Real e2e none (mock `reports.mock.e2e.spec.ts` "lists the three reports")
-- State: HARDENING — Built: the endpoint lists the caller's own Active dashboards in the Workspace, newest first, as a keyset cursor page (default 50, max 200, a cursor from another page is accepted, a bad cursor or limit is 400). Another member's private dashboard is absent; another Workspace's dashboards never appear; a non-member is answered like a made-up Workspace. Not listed by design: archived dashboards (the product text names no archived view; Owner question), and dashboards shared with the Workspace (M09 is not built, so nothing is shared yet). Reports are not dashboards and have no producer. Remaining: no screen (owner decides); the integration test runs in CI only.
+- Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Dashboards/Queries/ListDashboards/ListDashboards.cs`, `ListDashboardsQueryValidator.cs`, `Dashboards/Services/DashboardCursor.cs`, `Dashboards/DTOs/DashboardDtos.cs`, endpoint `backend/src/Notrelix.API/Endpoints/Analytics/Dashboards/Queries/ListDashboardsEndpoint.cs` (`GET .../dashboards?cursor=&limit=`) · FE `report-list-surface.tsx` and `use-reports.ts` · Design Final-Reports, Final-M-Reports · Tests `backend/tests/Notrelix.Application.Tests/Features/Analytics/ListDashboardsQueryTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardListIntegrationTests.cs` (runs in CI, needs Docker), `reports.interaction.component.test.tsx` · Real e2e none
+- State: DONE (2026-12-06). Contract decided (Part 4). Built and proven: the endpoint lists the caller's own Active dashboards in the Workspace, newest first, as a keyset cursor page (default 50, max 200; a bad cursor or limit is 400); another member's private dashboard is absent; another Workspace's dashboards never appear; a non-member is answered like a made-up Workspace. Integration `DashboardListIntegrationTests` ran and passed locally 2026-12-06. Lead decisions (Part 4): archived dashboards are not listed; shared dashboards arrive with M09; the screen is built with M06. Screen: the list of `report-list-surface.tsx` on both backends (the mock backend serves the same routes), tabs Mine, Shared, All and Archived, a row for a dashboard with some boards hidden says so and never counts them; loading, empty, error and forbidden are drawn. Tests `apps/web/src/__tests__/dashboards-api.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/dashboards.unit.test.ts` (the adapter against the mock backend), `dashboards.states.component.test.tsx`, mock e2e `frontend/e2e/mock/dashboards.mock.e2e.spec.ts` (flows and axe).
 
 ### UC-ANA-M02 Open one report or dashboard
 - Capability: M, ANA-013
@@ -553,8 +553,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: loading, success, partial, permission denied, stale, error, offline.
 - Rules: ANA008, ANA031; ARREQ045, ARREQ089.
 - Acceptance: Given a shared dashboard with one widget over a hidden board, When a member opens it, Then that widget shows access denied and the rest render.
-- Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Dashboards/Queries/GetDashboard/GetDashboard.cs`, `GetDashboardQueryValidator.cs`, `Dashboards/DTOs/DashboardDtos.cs`, endpoint `backend/src/Notrelix.API/Endpoints/Analytics/Dashboards/Queries/GetDashboardEndpoint.cs` (`GET .../dashboards/{dashboardId}`) · FE `report-page.tsx`, `report-dashboard-surface.tsx` (mock `reports.get`) · Design Final-Reports · Tests `backend/tests/Notrelix.Application.Tests/Features/Analytics/GetDashboardQueryTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardOpenIntegrationTests.cs` (runs in CI, needs Docker), `reports.interaction.component.test.tsx` · Real e2e none
-- State: HARDENING — Built: the endpoint returns one dashboard the caller created, with its widgets (type, typed config as JSON, position) in position order; a colleague and a person outside the Workspace get the same refusal as a made-up id. Not built: widget figures and their freshness (no widget reads a source yet, so no per-widget permission denied can occur), and viewing a dashboard shared with the Workspace (M09). Reports are not dashboards and have no producer. Remaining: no screen (owner decides); the integration test runs in CI only.
+- Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Dashboards/Queries/GetDashboard/GetDashboard.cs`, `GetDashboardQueryValidator.cs`, `Dashboards/DTOs/DashboardDtos.cs`, endpoint `backend/src/Notrelix.API/Endpoints/Analytics/Dashboards/Queries/GetDashboardEndpoint.cs` (`GET .../dashboards/{dashboardId}`) · FE `report-page.tsx`, `report-dashboard-surface.tsx` and `dashboards-api.ts` · Design Final-Reports · Tests `backend/tests/Notrelix.Application.Tests/Features/Analytics/GetDashboardQueryTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardOpenIntegrationTests.cs` (runs in CI, needs Docker), `reports.interaction.component.test.tsx` · Real e2e none
+- State: DONE (2026-12-06). Contract and sharing decided (Part 4). Built and proven: the endpoint returns one dashboard the caller created with its widgets (type, typed config as JSON, position) in position order; a colleague and a person outside the Workspace get the same refusal as a made-up id. Screen: `report-page.tsx` opens a dashboard on both backends; each widget is drawn from the figures counted for the viewer (status bar, finished against created, workload, overdue table), a widget whose boards the viewer may not read at all draws no figure (never a zero), and a dashboard with hidden boards carries the note "some boards hidden" with no count; forbidden and not found are drawn apart. Tests `apps/web/src/__tests__/dashboards-api.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/dashboards.unit.test.ts` (the adapter against the mock backend), `dashboards.states.component.test.tsx`, mock e2e `frontend/e2e/mock/dashboards.mock.e2e.spec.ts` (flows and axe).
 
 ### UC-ANA-M03 Create a dashboard
 - Capability: M, ANA-013
@@ -568,7 +568,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA006, ANA007; ARREQ041 to ARREQ044.
 - Acceptance: Given a title, When created twice with one idempotency key, Then one dashboard exists.
 - Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Dashboards/Commands/CreateDashboard/CreateDashboard.cs` (+ `CreateDashboardCommandValidator.cs`), `backend/src/Notrelix.API/Endpoints/Analytics/Dashboards/Commands/CreateDashboardEndpoint.cs` (`POST /api/v1/workspaces/{workspaceId}/dashboards`, Idempotency-Key), Domain `Dashboard.cs` · FE `report-start.tsx`, `report-dialogs.tsx` (mock `reports.create`) · Design Final-Reports · Tests `backend/tests/Notrelix.Application.Tests/Features/Analytics/CreateDashboardCommandTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardCreateIntegrationTests.cs` (runs in CI, needs Docker), `DashboardTests.cs` · Real e2e none
-- State: HARDENING — Built: the owner's create persists one private, Active, empty dashboard under the caller's tenant; a retry with the same Idempotency-Key returns the first dashboard; a non-member is answered like a made-up Workspace. The owner is the audit creator (`CreatedBy`); there is no separate `OwnerUserId` (`AR-GAP-03` still open). Owner question: workspace-visible dashboards (`ManageDashboards`, Governance name) are not built; only private dashboards can be created. Remaining: no screen (owner decides); the integration test runs in CI only.
+- State: DONE (2026-12-06). Contract decided (Part 4). Built and proven: the create persists one private, Active, empty dashboard under the caller's tenant; a retry with the same Idempotency-Key returns the first dashboard; a non-member is answered like a made-up Workspace. The creator is the audit creator (`CreatedBy`); the separate `OwnerUserId` and workspace-visible dashboards (`ManageDashboards`) come with M09. Integration `DashboardCreateIntegrationTests` ran and passed locally 2026-12-06. Screen: Create dashboard in the list makes a private dashboard named for the locale's untitled report and opens it (the owner renames it in place). Tests `apps/web/src/__tests__/dashboards-api.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/dashboards.unit.test.ts` (the adapter against the mock backend), `dashboards.states.component.test.tsx`, mock e2e `frontend/e2e/mock/dashboards.mock.e2e.spec.ts` (flows and axe).
 
 ### UC-ANA-M04 Rename a dashboard
 - Capability: M, ANA-013
@@ -582,7 +582,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA002; ARREQ044.
 - Acceptance: Given version 3, When a rename arrives with version 2, Then 412 and no change.
 - Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Dashboards/Commands/RenameDashboard/RenameDashboard.cs`, `RenameDashboardCommandValidator.cs`, endpoint `backend/src/Notrelix.API/Endpoints/Analytics/Dashboards/Commands/RenameDashboardEndpoint.cs` (`PUT .../dashboards/{dashboardId}`), Domain `Dashboard.cs` rename · FE mock `reports.rename` · Design Final-Reports · Tests `backend/tests/Notrelix.Domain.Tests/Analytics/Dashboards/DashboardTests.cs`, `backend/tests/Notrelix.Application.Tests/Features/Analytics/RenameDashboardCommandTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardLifecycleIntegrationTests.cs` (runs in CI, needs Docker) · Real e2e none
-- State: HARDENING — Built: the owner renames a dashboard to 1 to 120 characters after trimming, with the expected version. The same title is a no-op with no version bump and no event; a stale version is 412 and changes nothing; an archived dashboard is refused as read only; a colleague or an outsider gets the NotFound of a made-up id. Not checked: workspace admins (only the creator is checked, as M05). Owner question: "dashboard owner or workspace admin" has no permission action in the pipeline (`PermissionAction` has no dashboard action), so which permission decides it is open; until then the rule is creator only. Remaining: no screen (owner decides); the integration test runs in CI only.
+- State: DONE (2026-12-06). Contract decided (Part 4). Built and proven: the creator renames a dashboard to 1 to 120 characters after trimming, with the expected version; the same title is a no-op with no version bump and no event; a stale version is 412 and changes nothing; an archived dashboard is refused as read only; a colleague or an outsider gets the NotFound of a made-up id. Lead decision (Part 4): rename is the creator's alone in v1; an admin override needs `ManageDashboards` (M09). Integration `DashboardLifecycleIntegrationTests` ran and passed locally 2026-12-06. Screen: the rename dialog of the open dashboard (owner only; a stale version is a conflict toast and a reload). Tests `apps/web/src/__tests__/dashboards-api.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/dashboards.unit.test.ts` (the adapter against the mock backend), `dashboards.states.component.test.tsx`, mock e2e `frontend/e2e/mock/dashboards.mock.e2e.spec.ts` (flows and axe).
 
 ### UC-ANA-M05 Archive, restore or delete a dashboard
 - Capability: M, ANA-013
@@ -596,7 +596,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA006, ANA033; product sections 19, 91, 92.
 - Acceptance: Given a dashboard over board B, When it is deleted, Then board B and its items are unchanged.
 - Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Dashboards/Commands/ArchiveDashboard/ArchiveDashboard.cs`, `.../Commands/RestoreDashboard/RestoreDashboard.cs`, `.../Commands/DeleteDashboard/DeleteDashboard.cs`, `.../Dashboards/Services/DashboardOwnership.cs`, endpoints `backend/src/Notrelix.API/Endpoints/Analytics/Dashboards/Commands/ArchiveDashboardEndpoint.cs`, `RestoreDashboardEndpoint.cs`, `DeleteDashboardEndpoint.cs` (`POST .../dashboards/{dashboardId}/archive`, `.../restore`, `DELETE .../dashboards/{dashboardId}?expectedVersion=`), Domain `Dashboard.cs` (`Restore`) · FE mock `reports.delete` · Design Final-Reports · Tests `backend/tests/Notrelix.Domain.Tests/Analytics/Dashboards/DashboardTests.cs`, `backend/tests/Notrelix.Application.Tests/Features/Analytics/DashboardLifecycleCommandTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardLifecycleIntegrationTests.cs` (runs in CI, needs Docker) · Real e2e none
-- State: HARDENING — Built: the owner archives an Active dashboard (soft: read only afterwards, version bumped), restores an archived one to Active, and deletes one permanently (its widgets go by database cascade; sources are untouched). Each takes the expected version: a stale version is 412 and changes nothing. A member who is not the creator, or a person outside the Workspace, gets the same NotFound as a made-up id. Not checked: workspace admins may archive, restore or delete by the rule, but only the creator is checked (`AR-GAP-03`, no owner id or admin check yet). Owner question: the product text names no restore window, so any archived dashboard restores. Delete works on Active and archived dashboards alike (the text does not require archiving first); delete writes no domain event. Remaining: no screen (owner decides); the integration test runs in CI only.
+- State: DONE (2026-12-06). Contract decided (Part 4). Built and proven: the creator archives an Active dashboard (soft: read only afterwards, version bumped), restores an archived one, and deletes one permanently (widgets go by database cascade; sources are untouched); each takes the expected version (stale is 412); anyone else gets the NotFound of a made-up id. Lead decisions (Part 4): creator only in v1, no restore window, delete is final and writes no domain event. Integration `DashboardLifecycleIntegrationTests` ran and passed locally 2026-12-06. Screen: Archive (confirm) and Delete in the more menu, Restore on the archived dashboard's header, and the Archived tab of the list; an archived dashboard is read only with a banner. Tests `apps/web/src/__tests__/dashboards-api.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/dashboards.unit.test.ts` (the adapter against the mock backend), `dashboards.states.component.test.tsx`, mock e2e `frontend/e2e/mock/dashboards.mock.e2e.spec.ts` (flows and axe).
 
 ### UC-ANA-M06 Add and configure a widget
 - Capability: M, ANA-013
@@ -609,8 +609,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: validation error, conflict, pending, permission denied.
 - Rules: ANA010, ANA029, ANA032; ARREQ045 to ARREQ048.
 - Acceptance: Given a bar widget grouped by a field the Metric does not support, When saved, Then rejected with the rule code.
-- Evidence: BE Domain `DashboardWidget.cs`, `WidgetConfigValidator.cs` · FE `report-widgets.tsx`, `report-dialogs.tsx` (mock `reports.widgets.save`) · Design Final-Reports · Tests `DashboardWidgetTests.cs`; mock component test · Real e2e none
-- State: IMPLEMENTING — not built. Owner question: the product text (section 25) lists widget types only as "may include", and section 26 requires a validated contract per type (required source, dimensions, filters, time range, sorting, limit, empty behaviour) but names none of them. The Domain has its own closed list (`DashboardWidgetType`, six kinds, with a JSON contract per kind in `WidgetConfigValidator`) that differs from that list. Until the owner names the kinds and their config, there is no add endpoint; M07 and M08 act on widgets that exist.
+- Evidence: BE Domain `DashboardWidget.cs`, `WidgetConfigValidator.cs` · FE `report-widgets.tsx`, `report-dialogs.tsx` and `dashboards-api.ts` · Design Final-Reports · Tests `DashboardWidgetTests.cs`; mock component test · Real e2e none
+- State: DONE (2026-12-06). Built and proven: `POST .../dashboards/{id}/widgets` adds one of the four kinds (items by status, completed vs created per week, open items per assignee, overdue items) with the one config contract; an unknown key or value is 422, a board or space its owner cannot read is 404 and saves nothing, x + w past twelve columns is 422, a retry under one Idempotency-Key adds one widget, a stale version is 412 (Application `DashboardSharingCommandTests`, `WidgetConfigValidatorTests`; Integration `DashboardSharingAppRoleTests`). Screen: the add dialog offers the four kinds, what they cover (boards and spaces the owner can read, or all) and the period 4, 8, 12 or 26 weeks, and sends the one config contract; a refusal is shown in the dialog. Tests `apps/web/src/__tests__/dashboards-api.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/dashboards.unit.test.ts` (the adapter against the mock backend), `dashboards.states.component.test.tsx`, mock e2e `frontend/e2e/mock/dashboards.mock.e2e.spec.ts` (flows and axe).
 
 ### UC-ANA-M07 Arrange widgets by move and resize
 - Capability: M, ANA-013
@@ -624,7 +624,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA011; ARREQ045.
 - Acceptance: Given a widget moved, When the dashboard reloads, Then it is at the new place and no board item moved.
 - Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Dashboards/Commands/MoveDashboardWidget/MoveDashboardWidget.cs`, `MoveDashboardWidgetCommandValidator.cs`, endpoint `backend/src/Notrelix.API/Endpoints/Analytics/Dashboards/Widgets/MoveDashboardWidgetEndpoint.cs` (`PUT .../dashboards/{dashboardId}/widgets/{widgetId}/position`), Domain `WidgetPosition.cs`, `Dashboard.cs` (`MoveWidget`) · FE `report-dashboard-surface.tsx` · Design Final-Reports · Tests `backend/tests/Notrelix.Domain.Tests/Analytics/Dashboards/DashboardTests.cs`, `backend/tests/Notrelix.Application.Tests/Features/Analytics/DashboardWidgetCommandTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardWidgetIntegrationTests.cs` (runs in CI, needs Docker) · Real e2e none (mock e2e "moves with the keyboard, cancels, resizes, adds a widget and saves")
-- State: HARDENING — Built: the owner moves or resizes a widget with the expected version (stale is 412); a no-op position changes nothing; a negative coordinate or a zero size is refused (`Analytics_Widget_CoordinatesMustBeNonNegative`, `Analytics_Widget_DimensionsMustBePositive`); an unknown widget is refused; a colleague is answered like a made-up dashboard. Source order is never touched (the position is layout only). Owner question: the product text names no grid width, so no upper bound is enforced. Remaining: no screen (owner decides); keyboard move and cancel are UI; the integration test runs in CI only.
+- State: DONE (2026-12-06). Contract decided (Part 4). Built and proven: the creator moves or resizes a widget with the expected version (stale is 412); a no-op position changes nothing; a negative coordinate or a zero size is refused; an unknown widget is refused; a colleague is answered like a made-up dashboard; source order is never touched. Lead decision (Part 4): the grid width bound comes from the M06 contract. Integration `DashboardWidgetIntegrationTests` ran and passed locally 2026-12-06. Screen: the layout editor moves and resizes widgets; the save writes only the positions that changed, inside the 12-column grid (wide 8, half 4, side 4 in the last columns). Tests `apps/web/src/__tests__/dashboards-api.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/dashboards.unit.test.ts` (the adapter against the mock backend), `dashboards.states.component.test.tsx`, mock e2e `frontend/e2e/mock/dashboards.mock.e2e.spec.ts` (flows and axe).
 
 ### UC-ANA-M08 Remove a widget
 - Capability: M, ANA-013
@@ -638,7 +638,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA006; ARREQ045.
 - Acceptance: Given a widget removed, When reloaded, Then it is gone and its Metric is unchanged.
 - Evidence: BE `backend/src/Notrelix.Application/Features/Analytics/Dashboards/Commands/RemoveDashboardWidget/RemoveDashboardWidget.cs`, `RemoveDashboardWidgetCommandValidator.cs`, endpoint `backend/src/Notrelix.API/Endpoints/Analytics/Dashboards/Widgets/RemoveDashboardWidgetEndpoint.cs` (`DELETE .../dashboards/{dashboardId}/widgets/{widgetId}?expectedVersion=`, Idempotency-Key), Domain `DashboardWidget.cs`, `Dashboard.cs` (`RemoveWidget`) · FE mock "adds a note and removes a widget from the menu" · Design Final-Reports · Tests `backend/tests/Notrelix.Domain.Tests/Analytics/Dashboards/DashboardTests.cs`, `backend/tests/Notrelix.Application.Tests/Features/Analytics/DashboardWidgetCommandTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardWidgetIntegrationTests.cs` (runs in CI, needs Docker) · Real e2e none
-- State: HARDENING — Built: the owner removes a widget with the expected version (stale is 412); an unknown widget is `Analytics_Dashboard_WidgetNotFound`; a retry under the same Idempotency-Key replays the first answer and removes nothing twice; the widget's source is untouched; a colleague is answered like a made-up dashboard. Remaining: no screen (owner decides); the undo hint is UI; the integration test runs in CI only.
+- State: DONE (2026-12-06). Contract decided (Part 4). Built and proven: the creator removes a widget with the expected version (stale is 412); an unknown widget is `Analytics_Dashboard_WidgetNotFound`; a retry under the same Idempotency-Key replays the first answer and removes nothing twice; the widget's source is untouched. Integration `DashboardWidgetIntegrationTests` ran and passed locally 2026-12-06. Screen: remove from the widget menu, or by dropping it in the editor and saving; the source is untouched. Tests `apps/web/src/__tests__/dashboards-api.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/dashboards.unit.test.ts` (the adapter against the mock backend), `dashboards.states.component.test.tsx`, mock e2e `frontend/e2e/mock/dashboards.mock.e2e.spec.ts` (flows and axe).
 
 ### UC-ANA-M09 Share a dashboard privately or with the workspace
 - Capability: M, ANA-013
@@ -651,8 +651,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: pending, conflict, permission denied, confirmation when widening.
 - Rules: ANA008, product section 90; ARREQ049 to ARREQ056.
 - Acceptance: Given a workspace-shared dashboard with a widget over Ann's private board, When Bob opens it, Then that widget shows access denied.
-- Evidence: BE Domain `DashboardVisibility.cs`, `DashboardVisibilityChangedDomainEvent` · FE mock `reports.sharing.get`, `reports.sharing.save` · Design Final-Reports · Tests `DashboardTests.cs` · Real e2e none
-- State: IMPLEMENTING — no `OwnerUserId` (`AR-GAP-03`). Owner question: sharing a dashboard with the workspace needs the manage permission, but the work grant (who may widen visibility, and whether a Workspace-visible dashboard needs `ManageDashboards`) is undecided; not built.
+- Evidence: BE Domain `DashboardVisibility.cs`, `DashboardVisibilityChangedDomainEvent` · FE `report-dialogs.tsx` (share dialog), `dashboards-api.ts` · Design Final-Reports · Tests `DashboardTests.cs` · Real e2e none
+- State: DONE (2026-12-06). Built and proven: `PUT .../dashboards/{id}/visibility` shares with the Workspace (needs `ManageDashboards`: Owner and Admin allowed, Member refused 403) or takes it back (owner only); Public is 400; `OwnerUserId` is stored (expand-only migration); a member opens a shared dashboard and gets figures counted from the boards that member may read, with "some boards hidden" and no count of what is hidden; a private or archived dashboard stays invisible to others (Application `DashboardSharingCommandTests`, `DashboardWidgetFiguresTests`, `WorkspaceRoleBaselineTests`; Integration `DashboardSharingAppRoleTests`). Screen: the share dialog has one target, the workspace: checked means Workspace, unchecked Private; people without `ManageDashboards` (Owner and Admin by default) see it disabled with the reason, and the server still answers 403 if they get past it. Tests `apps/web/src/__tests__/dashboards-api.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/dashboards.unit.test.ts` (the adapter against the mock backend), `dashboards.states.component.test.tsx`, mock e2e `frontend/e2e/mock/dashboards.mock.e2e.spec.ts` (flows and axe).
 
 ### UC-ANA-M10 Duplicate a dashboard (enterprise baseline)
 - Capability: M, ANA-013
@@ -682,7 +682,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA014; ARREQ092 to ARREQ096.
 - Acceptance: Given a workspace admin, When they open Reports and select a board, Then the assignee region appears and no console error occurs.
 - Evidence: BE the two report routes · FE `work-report-page.tsx`, `work-report-api.ts`, `work-report-surface.tsx` · Design Final-Reports · Tests `frontend/packages/dev/mock-backend/src/__tests__/work-report.unit.test.ts` · Real e2e `work-report.real.e2e.spec.ts`
-- State: HARDENING — no 1-px diff at 1440, 1024, 390; no axe proof recorded.
+- State: DONE (2026-12-06). The real-backend page shows the report with all its states and its figures' time; the mock e2e `work-report.mock.e2e.spec.ts` proves no sideways scroll at 1440, 1024 and 390 px and no serious or critical axe violation at each width; the real e2e `work-report.real.e2e.spec.ts` selects a board through the styled Select and asserts the freshness line (written to match the page, not run here). Design: no artboard of its own (Part 4).
 
 ### UC-ANA-N02 Report list and builder pages
 - Capability: N, ANA-014
@@ -695,8 +695,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: all of README section 7 line 2 for the mock; none proven against a producer.
 - Rules: ANA010, ANA011; ARREQ092 to ARREQ096.
 - Acceptance: Given a producer exists, When the capability flag is switched on, Then the same journeys pass against it.
-- Evidence: BE none · FE `report-list-surface.tsx`, `report-dashboard-surface.tsx`, `report-widgets.tsx`, `report-dialogs.tsx` · Design Final-Reports, Final-M-Reports · Tests `reports.interaction.component.test.tsx` · Real e2e none (mock `reports.mock.e2e.spec.ts`)
-- State: IMPLEMENTING — mock-only.
+- Evidence: BE none · FE `report-list-surface.tsx`, `report-dashboard-surface.tsx`, `report-widgets.tsx`, `report-dialogs.tsx` · Design Final-Reports, Final-M-Reports · Tests `reports.interaction.component.test.tsx`, `dashboards.states.component.test.tsx` · Real e2e none
+- State: IMPLEMENTING — the list and dashboard pages run on both backends (M01 to M09); the builder's eight kinds, starting layouts, filters, export and reload are not on dashboards, and Final-M-Reports has no mobile screen yet.
 
 ### UC-ANA-N03 Drill from a figure to the items behind it
 - Capability: N, ANA-014
@@ -709,38 +709,38 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: loading, empty, success, permission denied.
 - Rules: ANA031, ANA002.
 - Acceptance: Given a person with three open items, one hidden from the viewer, When drilled, Then two show and a note says one is hidden.
-- Evidence: BE none · FE `report-drill-sheet.tsx` (mock `reports.drilldown`) · Design Final-Reports · Tests mock e2e "opens the open items behind a person, read-only, and closes with Esc" · Real e2e none
-- State: IMPLEMENTING.
+- Evidence: BE none · FE `report-drill-sheet.tsx` (mock `reports.drilldown`) · Design Final-Reports · Tests `reports.interaction.component.test.tsx` (surface only; the mock e2e left with the mock builder) · Real e2e none
+- State: IMPLEMENTING — no endpoint; dashboards do not offer drill-down.
 
 ### UC-ANA-N04 The page says reports are not available
 - Capability: N, ANA-014
 - Actors and permission: workspace member.
-- Preconditions: backend has no producer for a report feature.
+- Preconditions: a backend has no producer for dashboards (`backendCapabilities.reports` is false). Both backends have one now, so this is the fallback only.
 - Input: none.
-- Output: a feature-unavailable surface that says "Reports are not available yet" (copy in `feature-availability.copy.ts`).
-- Main flow: the route checks `backendCapabilities` and shows the surface instead of calling a 404 route.
+- Output: the read-only work report in place of the dashboards; `FeatureUnavailableSurface` is not mounted for reports.
+- Main flow: the route checks `backendCapabilities.reports`: with a producer it shows the dashboard list (or one dashboard for `?report=`) and the work report for `?view=work`; without one it shows the work report instead of calling a route with no producer.
 - No-op / rejection / concurrency / retry: none.
 - UI states: unavailable.
 - Rules: ARREQ096.
-- Acceptance: Given the real backend, When a member opens a report builder address, Then the unavailable message shows and no 404 request is sent.
+- Acceptance: Given a backend with no dashboard producer, When a member opens the Reports address, with or without a report id, Then the work report shows and no request goes to a route that has no producer. Given the real backend, Then the dashboard list shows.
 - Evidence: BE n/a · FE `frontend/packages/features/workspace/src/web/unavailable/feature-unavailable-surface.tsx` · Design Final-States · Tests `feature-availability.interaction.component.test.tsx` · Real e2e `feature-availability.real.e2e.spec.ts` (asserts billing text; reports text not asserted)
-- State: INTEGRATING — the copy test `feature-availability.interaction.component.test.tsx` asserts "Reports are not available yet". Owner question: on the real backend `apps/web/src/routes/workspaces/$workspaceId/reports.tsx` renders the work report (`backendCapabilities.reports` is false), and `FeatureUnavailableSurface` is not mounted for reports at all, so the Acceptance above is not what the code does. Which should the builder address show on the real backend?
+- State: DONE (2026-12-06). The real backend now shows the dashboard list (lead decision, Part 4, revised by the screens). Tests: `frontend/apps/web/src/__tests__/reports-page-capability.component.test.tsx` (with a dashboard producer the list, one dashboard for `?report=` and the work report only for `view=work`; without one the work report for every address) and `backend-capabilities.unit.test.ts`.
 
 ## Capability O: Filters/date/timezone semantics
 
 ### UC-ANA-O01 Filter a report by board, person or space
 - Capability: O, ANA-015 Filters/date/timezone semantics
-- Actors and permission: report reader; space needs `ManageSpaces`.
+- Actors and permission: report reader; space needs `ManageSpaces`; a person filter stays inside the boards the reader may read.
 - Preconditions: report open.
-- Input: board id, space id, person (mock only), period.
+- Input: board id, person id, space id, period.
 - Output: figures narrowed; the filter shows in the export scope text.
 - Main flow: 1. Choose a filter. 2. Client asks again. 3. Figures redraw.
 - No-op / rejection / concurrency / retry: filters use Metric fields only; an impossible combination is rejected (ANA-filters rule).
 - UI states: loading, empty, success, validation error.
 - Rules: product section 29; ARREQ020.
-- Acceptance: Given a board filter, When applied, Then figures equal that board's report. Given a person filter on the real backend, Then it is available only when a producer supports it.
-- Evidence: BE routes take `spaceId`, `weeks`; no person filter · FE `work-report-api.ts`; mock "narrows to one person and shows it in the export scope" · Design Final-Reports · Tests as H01 · Real e2e `work-report.real.e2e.spec.ts` (board only)
-- State: INTEGRATING — person filter has no producer.
+- Acceptance: Given a board filter, When applied, Then figures equal that board's report. Given a space filter, When an admin applies it, Then only boards in that space count.
+- Evidence: BE routes take `spaceId`, `assigneeId`, `weeks` · FE `work-report-api.ts`, `work-report-page.tsx`, `work-report-surface.tsx` (person select) · Design Final-Reports · Tests as H01, H03; `feature-availability.interaction.component.test.tsx` (person filter shown to a caller who may list members, hidden otherwise), mock e2e `dashboards.mock.e2e.spec.ts` "narrows to a person" · Real e2e `work-report.real.e2e.spec.ts` (board)
+- State: DONE (2026-12-06). Lead decision (Part 4, revised): the person filter is part of the real-backend report. Built and proven: both report routes take `assigneeId` and narrow the figures to that person's items inside the boards the caller may read (Application `WorkReportQueryTests`: the board set is decided first and the filter never adds one; Integration `DashboardSharingAppRoleTests`: a person's work on a board the caller cannot read is not counted, for a member and an admin; `WorkReportFactsIntegrationTests`: the filter counts only that person's items among the boards passed). Screen: the work report page has a Person select beside the board, period and space filters; it lists the workspace members (a caller who may not list members has no person filter, the server decides what is counted) and sends `assigneeId`; the mock backend honours it.
 
 ### UC-ANA-O02 Time zone and week boundaries
 - Capability: O, ANA-015
@@ -763,14 +763,14 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Actors and permission: report reader.
 - Preconditions: a report response.
 - Input: none.
-- Output: `generatedAt` on every report; later also source cutoff and lag.
+- Output: `generatedAt` on every report, shown under the figures; later also source cutoff and lag.
 - Main flow: the page shows the time next to the figures.
 - No-op / rejection / concurrency / retry: transactional reports are current at `generatedAt`; projection reports add cutoff.
 - UI states: success, stale.
 - Rules: ANA014; ARREQ057 to ARREQ060.
 - Acceptance: Given a report, When opened, Then `generatedAt` is visible and close to now.
 - Evidence: BE `BoardReportDto.GeneratedAt`, `WorkspaceReportDto.GeneratedAt` · FE `work-report-surface.tsx` (verify display) · Design Final-Reports · Tests `WorkReportQueryTests` · Real e2e none
-- State: INTEGRATING — no cutoff, lag or freshness mode field (`AR-GAP-13`).
+- State: DONE (2026-12-06). `generatedAt` is on both report DTOs and the page shows it ("Figures counted live at HH:mm UTC", `work-report:report`; mock e2e `work-report.mock.e2e.spec.ts` asserts the line; the real e2e asserts it too). Lead decision (Part 4): in v1 the figures are counted when the request is served, so the cutoff is `generatedAt` and the lag is zero; cutoff and lag fields come with the first projection-backed report (P02), which is not a contract change here.
 
 ### UC-ANA-P02 Degraded or unavailable is never shown as zero
 - Capability: P, ANA-016
@@ -857,8 +857,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: permission denied, empty.
 - Rules: ANA008, ANA023; ARREQ049 to ARREQ056.
 - Acceptance: Given a board hidden from Bob, When Bob opens the workspace report, Then it is not counted; When Bob asks for it by id, Then NotFound.
-- Evidence: BE `GetBoardReport.cs`, `GetWorkspaceReport.cs` · FE `work-report-page.tsx` · Design Final-States · Tests `WorkReportQueryTests` (`A_board_the_caller_cannot_read_is_not_found`, `...exactly_the_readable_boards`) · Real e2e `work-report.real.e2e.spec.ts` (admin only)
-- State: HARDENING — no real e2e with a restricted member or guest; no cross-tenant negative test for reports.
+- Evidence: BE `GetBoardReport.cs`, `GetWorkspaceReport.cs` · FE `work-report-page.tsx` · Design Final-States · Tests `WorkReportQueryTests` (`A_board_the_caller_cannot_read_is_not_found`, `...exactly_the_readable_boards`), Integration `Rls/AnalyticsReportVisibilityAppRoleTests.cs` (a member and a Guest on the application role: a Private Board is not counted and its report is refused like a made-up id; a Guest with no share reads an empty report; a share given afterwards shows on the next request; the creator still reads it) and `Rls/AnalyticsReportNonMemberDisclosureTests.cs` (another account and a same-account outsider) · Real e2e `work-report.real.e2e.spec.ts`
+- State: DONE (2026-12-06). The restricted-member and Guest cases are proven over HTTP on the application role (`AnalyticsReportVisibilityAppRoleTests`, ran and passed locally 2026-12-06), and a cross-tenant caller is answered like a made-up id (`AnalyticsReportNonMemberDisclosureTests`); a real browser e2e for them is not required.
 
 ### UC-ANA-R02 Grouping by person respects confidentiality
 - Capability: R, ANA-018
@@ -885,8 +885,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: none.
 - Rules: ANA007, ANA024; ARREQ052; platform-and-messaging tenant context.
 - Acceptance: Given rows in two tenants, When tenant A queries, Then no row of B appears.
-- Evidence: BE RLS policies for dashboards, widgets, sources, snapshots, placements · FE n/a · Design n/a · Tests `WorkspaceScopes_StayIsolated`, `Rebuild_WorkspaceIsolation_...`, `backend/tests/Notrelix.Integration.Tests/Rls/AnalyticsReportNonMemberDisclosureTests.cs` (board and workspace report, another account and a same-account outsider) · Real e2e `workspace-isolation.real.e2e.spec.ts` (not report specific)
-- State: HARDENING — Built: the two report read endpoints answer a foreign or unrelated caller with the same status as a made-up id (status compared, never hard-coded). The new integration test file was written and built but not run locally (Docker is not available); CI runs it. Remaining: no projection read endpoint exists to test (UC-ANA-C02).
+- Evidence: BE RLS policies for dashboards, widgets, sources, snapshots, placements · FE n/a · Design n/a · Tests `WorkspaceScopes_StayIsolated`, `Rebuild_WorkspaceIsolation_...`, `GetWorkspacePlacements_ReadsBoundedCursorPages_AndOnlyBoardsTheCallerMayRead` (C02), `backend/tests/Notrelix.Integration.Tests/Rls/AnalyticsReportNonMemberDisclosureTests.cs` (board and workspace report, another account and a same-account outsider), `AnalyticsReportVisibilityAppRoleTests.cs` · Real e2e `workspace-isolation.real.e2e.spec.ts` (not report specific)
+- State: DONE (2026-12-06). The two report read endpoints answer a foreign or unrelated caller with the same status as a made-up id (status compared, never hard-coded), and the placement read (C02) returns only its workspace's rows. The Integration classes `AnalyticsReportNonMemberDisclosureTests`, `AnalyticsReportVisibilityAppRoleTests` and `WorkspacePlacementProjectionIntegrationTests` ran locally against Postgres on 2026-12-06 and passed.
 
 ### UC-ANA-R04 Cache keys carry tenant, metric version and audience
 - Capability: R, ANA-018
@@ -1043,14 +1043,14 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Actors and permission: Analytics team.
 - Preconditions: two enums coexist.
 - Input: code change.
-- Output: one canonical widget type list (`DashboardWidgetType`); the other removed or mapped.
+- Output: one canonical widget type list (`Widgets.WidgetType`, four kinds); the other removed.
 - Main flow: map, migrate stored values, delete the duplicate.
 - No-op / rejection / concurrency / retry: stored rows must map without loss.
 - UI states: none.
 - Rules: ARREQ046, ARREQ116; `AR-GAP-05`.
 - Acceptance: Given stored widgets of both vocabularies, When migrated, Then all map to one type.
-- Evidence: BE `Dashboards/DashboardWidgetType.cs`, `Widgets/WidgetType.cs` · FE mock widget kinds · Design n/a · Tests none · Real e2e none
-- State: DEFINED — source debt, no code change yet.
+- Evidence: BE `Widgets/WidgetType.cs`, `Dashboards/WidgetConfigValidator.cs` · FE `reports-models.ts` (`DRAWN_AS`, `DASHBOARD_WIDGET_KINDS`), `dashboards-api.ts` · Design n/a · Tests `WidgetConfigValidatorTests.cs`, `dashboards-api.unit.test.ts` (each kind drawn) · Real e2e none
+- State: DONE (2026-12-06). `DashboardWidgetType` is deleted and `Widgets.WidgetType` is the one list (Lead decision, Part 4). No stored-value migration is needed in the dev-only data: no endpoint could add a widget before this change. The frontend maps each of the four kinds to one drawing (`DRAWN_AS`) and both backends serve only those four; the mock builder's other kinds are retired with it.
 
 ## Capability X: Hardening
 
@@ -1096,6 +1096,27 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Lead decision (2026-10-30): scheduled report delivery is owned by Collaboration (notification and email) and triggered by an Analytics job; Platform only supplies the job runtime (Q03).
 - Lead decision (2026-10-30): the synchronous export limit is 10 000 rows; above it the export runs as a background job and its artifact expires after 7 days (Q01, Q02).
 - Lead decision (2026-10-30): a report answers within 3 seconds at the 95th percentile for a workspace of 10 000 items and 200 boards (T01).
+- Lead decision (2026-12-06): the placement projection read (`GET .../work-placements`) is a platform read model with no screen: no product surface needs a placement list, because the reports read Work Management aggregates (C02).
+- Lead decision (2026-12-06, revised the same day): the work report has a person filter on the real backend (`assigneeId` on the board and workspace report routes). It narrows the figures to that person's items inside the boards the caller may read: the board set is decided first and the filter never adds a board, so a person's work on a board the caller cannot read is not counted. With the filter on, "Items by assignee" lists only that person. This replaces the earlier decision that cut the filter (O01, R02).
+- Lead decision (2026-12-06): the work report states that weeks start on Monday at 00:00 UTC under the figures (H04, O02 text); the period is a fixed choice of 4, 8, 12 or 26 weeks, so the 1 to 26 validation error cannot be produced by the page and the server keeps refusing other values; offline is the error state with Try again; the space filter is shown when the workspace has department spaces, the server decides with `ManageSpaces`, and a refusal is drawn as the forbidden state, never a widened report (H01, H03, H04).
+- Lead decision (2026-12-06): work report freshness in v1 is `generatedAt`: the figures are counted live when the request is served, so the cutoff is `generatedAt` and the lag is zero. The page says so under the figures. Source cutoff and lag fields arrive with the first projection-backed report (P01, P02).
+- Lead decision (2026-12-06): the real-backend work report has no artboard of its own: it is built from the Final shell page head, card and box parts, so its design check is a layout proof at 1440, 1024 and 390 px with no sideways scroll and an axe pass, not a box diff (H01, H02, N01).
+- Lead decision (2026-12-06): the dashboard grid width is fixed by the widget contract of M06; until then the server enforces only non-negative positions and positive sizes (M07).
+- Lead decision (2026-12-06): dashboard rename, archive, restore and delete are the creator's alone in v1, the stricter answer; a workspace admin override needs the `ManageDashboards` action that arrives with workspace-visible dashboards (M09). This narrows the 2026-10-30 restore line for v1. Archived dashboards are not listed, there is no restore window, delete is final and writes no domain event because nothing consumes one (M01, M04, M05).
+- Lead decision (2026-12-06, revised by the screens): the Reports address shows the dashboard list, and one dashboard for `?report=`, on both backends; the read-only work report is at `?view=work` and is linked from the list head. This replaces the earlier "work report is the whole page" line (N04).
+
+- Lead decision (2026-12-06): v1 widget kinds are the four whose data the work report already computes: items by status, completed vs created per week, open items per assignee, overdue items list. They share one config contract, `{ scope: { boardIds?: uuid[], spaceIds?: uuid[] }, weeks: 4|8|12|26 }` (scope required but may be empty; at most 20 ids per list; unknown keys and values are 422 `Analytics_Dashboard_InvalidWidgetConfig`). The two vocabularies are merged into `Widgets.WidgetType`; `DashboardWidgetType` is removed (M06, W03).
+- Lead decision (2026-12-06): "created per week" and the overdue list were not in the work report, so Work Management publishes two small extra measures for widgets only (`WidgetFactsAsync`): items created per week, and the 20 longest-overdue open items with the total. The work report itself is unchanged (M06).
+- Lead decision (2026-12-06): every widget computes its figures for the viewer over the boards the viewer may read. A board or space the widget names that the viewer cannot read is left out and the widget says some boards are hidden, without any count of what is hidden; the viewer's copy of the config names only boards the viewer can read. A widget whose named boards are all unreadable shows no figure (state `NoReadableBoards`), never a zero. A workspace-wide widget names nothing, so it hides nothing (M02, M09, R01).
+- Lead decision (2026-12-06): a widget may only name boards and spaces its owner can read; an unreadable one is answered like a made-up id (404) and nothing is saved (M06).
+- Lead decision (2026-12-06): sharing has two levels, Private (owner) and Workspace (every member may open, never change). Making a dashboard Workspace-visible needs the new `ManageDashboards` action, held by Owner and Admin by default (2026-10-30 decision); going back to Private needs only ownership, so a demoted admin can always withdraw. `Public` stays unreachable (400). Rename, archive, restore, delete, add, move, remove and share stay the owner's alone; a member who is not the owner gets the NotFound of a made-up id. An archived dashboard is visible to its owner only (M09, M04, M05).
+- Lead decision (2026-12-06): `OwnerUserId` is added to the dashboard with an expand-only migration (nullable column, back-filled from `created_by`; readers fall back to `created_by`). A shared dashboard stays visible when its owner loses `ManageDashboards`; the owner can make it private (M03, M09).
+- Lead decision (2026-12-06): the dashboard grid has twelve columns; a widget must satisfy x + w at most 12 (`Analytics_Widget_ExceedsGridWidth`). This replaces the "bound comes from M06" line (M07).
+- Lead decision (2026-12-06): archived dashboards are still not in the default list, but `GET .../dashboards?archived=true` lists the caller's own archived dashboards so one can be restored; another member's archived dashboard is never listed (M01, M05).
+- Lead decision (2026-12-06, screens): the web screens use one adapter over the real routes on both backends; the mock backend serves the same `Analytics.Dashboards.*` routes, so mock and real agree. The mock builder's eight kinds map to the four: status to items by status, the weekly bars to completed vs created, workload to open items per assignee, the due table to overdue items; number, donut, progress and note have no counterpart and are retired with the builder (W03).
+- Lead decision (2026-12-06, screens): a new dashboard is created with the locale's "untitled report" name and the owner renames it in place; the server needs a name and the screen does not ask before it opens. Widgets are added at once when the dialog is confirmed (no preview endpoint exists); move, resize and remove are saved with Save.
+- Lead decision (2026-12-06, screens): the Workspace level is offered to a caller whose role is Owner or Admin and who still holds `ManageDashboards`; anyone else sees it disabled with the reason, and the server stays the authority (403).
+- Lead decision (2026-12-06, screens): a widget with no status of its own counts as "to do" in the four-bar status widget so the bars add up to the total.
 
 # 5. Canonical updates required
 

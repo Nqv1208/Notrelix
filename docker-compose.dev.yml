@@ -329,6 +329,39 @@ services:
       - backend-network
     logging: *default-logging
 
+  # Live co-editing sidecar (Hocuspocus). Off by default: start it with `--profile collab`. The metrics port (9464) is
+  # reachable only on the compose networks, never published; the WebSocket port is published on loopback only.
+  # COLLAB_SERVICE_TOKEN must equal the value the backend is configured with; the default below is a local dev value.
+  backend-collab:
+    profiles: ["collab"]
+    build:
+      context: ./frontend
+      dockerfile: packages/runtimes/collab-server/Dockerfile
+    container_name: notrelix-backend-collab-dev
+    restart: unless-stopped
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:${COLLAB_PORT:-1234}:1234"
+    environment:
+      COLLAB_PORT: "1234"
+      COLLAB_METRICS_PORT: "9464"
+      COLLAB_API_URL: http://backend:8000
+      COLLAB_SERVICE_TOKEN: ${COLLAB_SERVICE_TOKEN:-ncs_dev-only-collab-service-token-change-me}
+      COLLAB_REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9464/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - backend-network
+      - data-network
+    logging: *default-logging
+
   pgadmin:
     profiles: ["tools"]
     image: dpage/pgadmin4:9

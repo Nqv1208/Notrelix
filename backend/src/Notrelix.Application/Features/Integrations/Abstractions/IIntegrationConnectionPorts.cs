@@ -1,3 +1,5 @@
+using Notrelix.Application.Features.Integrations.Public.Secrets;
+
 namespace Notrelix.Application.Features.Integrations.Abstractions;
 
 /// <summary>Which providers have a client id and secret in configuration (`Integrations:{Provider}:ClientId`/`ClientSecret`).</summary>
@@ -13,9 +15,19 @@ public interface IIntegrationOAuthClient
 {
     string BuildAuthorizeUrl(IntegrationProvider provider, string redirectUri, string state);
 
-    /// <summary>Redeems the authorization code; null when the provider refuses it.</summary>
+    /// <summary>Redeems the authorization code (with the protected `state` it was issued for); null when the provider refuses it.</summary>
     Task<IntegrationOAuthTokens?> ExchangeCodeAsync(
-        IntegrationProvider provider, string code, string redirectUri, CancellationToken cancellationToken);
+        IntegrationProvider provider, string code, string redirectUri, string state, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Revokes the grant at the provider when a connection is disconnected (UC-INT-B04). A token the provider already
+/// considers gone is a success; a provider outage is retryable. Never logs or returns a token.
+/// </summary>
+public interface IIntegrationProviderGrantRevoker
+{
+    Task<ProviderCleanupResult> RevokeAsync(
+        IntegrationProvider provider, string accessToken, string? refreshToken, CancellationToken cancellationToken);
 }
 
 public sealed record IntegrationOAuthState(

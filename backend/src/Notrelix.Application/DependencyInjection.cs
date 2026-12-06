@@ -149,6 +149,7 @@ public static class DependencyInjection
         services.AddScoped<Notrelix.Application.Features.Governance.Roles.CustomRoleChangeRecorder>();
         services.AddScoped<Notrelix.Application.Features.Chat.Messages.Services.ChatSystemMessages>();
         services.AddScoped<Notrelix.Application.Features.Chat.Audit.Services.ChatAuditFacts>();
+        services.AddScoped<Notrelix.Application.Features.Analytics.Dashboards.Services.DashboardWidgetFigures>();
         services.AddScoped<Notrelix.Application.Features.Chat.Links.Services.ChatResourceViews>();
         services.AddScoped<Notrelix.Application.Features.Chat.Members.Services.ChatWorkspaceExit>();
         services.AddSingleton<Notrelix.Application.Common.Realtime.Gateway.IRealtimePresenceRegistry, Notrelix.Application.Common.Realtime.Gateway.RealtimePresenceRegistry>();
@@ -238,6 +239,7 @@ public static class DependencyInjection
             Notrelix.Application.Features.Workspaces.Spaces.Services.SpaceReachReader>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Boards.Services.BoardAccessChangeLog>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Forms.Services.PublicFormScope>();
+        services.AddScoped<Notrelix.Application.Features.Documents.Pages.Services.PublicPageScope>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Boards.Services.IBoardSpacePlacement,
             Notrelix.Application.Features.WorkManagement.Boards.Services.BoardSpacePlacement>();
         services.AddScoped<Notrelix.Application.Features.Documents.Pages.Services.IPageSpacePlacement,
@@ -256,6 +258,8 @@ public static class DependencyInjection
             Notrelix.Application.Features.Documents.Pages.Services.PageViewAccess>();
         services.AddScoped<Notrelix.Application.Features.Documents.Pages.Services.IPageEditAccess,
             Notrelix.Application.Features.Documents.Pages.Services.PageEditAccess>();
+        services.AddScoped<Notrelix.Application.Features.Documents.Collab.Services.CollabAccessResolver>();
+        services.AddScoped<Notrelix.Application.Features.Documents.Collab.Services.CollabStateLoader>();
         services.AddScoped<Notrelix.Application.Features.Documents.Versions.Services.IPageVersionRecorder,
             Notrelix.Application.Features.Documents.Versions.Services.PageVersionRecorder>();
         services.AddScoped<Notrelix.Application.Features.Governance.Public.Access.IResourceAccessSummary,
@@ -302,6 +306,11 @@ public static class DependencyInjection
         services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationExecutorLifecycle>();
         services.AddScoped<
             global::Notrelix.Application.Features.Automation.Executions.Services.AutomationMoveItemUseCase>();
+
+        // Integrations execution principal: an integration runs as the person who connected it (UC-INT-H07)
+        services.AddScoped<
+            Notrelix.Application.Features.Integrations.Execution.IIntegrationExecutionPrincipal,
+            Notrelix.Application.Features.Integrations.Execution.IntegrationExecutionPrincipal>();
 
         // Integrations-owned calendar webhook processing seam (provider-neutral
         // processing under the derived tenant — Wave E of TAC v2.6 closure).

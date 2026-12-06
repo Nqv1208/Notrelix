@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.WebUtilities;
 using Notrelix.Application.Features.Integrations.Abstractions;
+using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Domain.Integrations.Connections;
 
 namespace Notrelix.Infrastructure.Integrations.Connections;
@@ -42,6 +44,8 @@ internal sealed class IntegrationOAuthClient : IIntegrationOAuthClient
             query["scope"] = string.Join(' ', options.Scopes);
             query["access_type"] = "offline";
             query["prompt"] = "consent";
+            query["code_challenge"] = CodeChallenge(CodeVerifier(options, state));
+            query["code_challenge_method"] = "S256";
         }
 
         var separator = options.AuthorizationEndpoint.Contains('?') ? '&' : '?';
@@ -49,20 +53,36 @@ internal sealed class IntegrationOAuthClient : IIntegrationOAuthClient
             query.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value ?? string.Empty)}"));
     }
 
+    /// <summary>
+    /// PKCE (S256) for Google, with no stored state: the verifier is derived (HKDF-SHA256) from the provider client secret
+    /// with the protected `state` as salt, so it is the same at the start and at the callback and nobody holding only the
+    /// redirect can compute it. Slack is left out on purpose: its PKCE is an app setting that makes the app a public client without a secret,
+    /// which is weaker than the secret this flow already sends.
+    /// </summary>
+    internal static string CodeVerifier(IntegrationProviderOptions options, string state)
+        => WebEncoders.Base64UrlEncode(HKDF.DeriveKey(
+            HashAlgorithmName.SHA256, Encoding.UTF8.GetBytes(options.ClientSecret!), 32,
+            salt: Encoding.UTF8.GetBytes(state), info: "notrelix.integrations.pkce.v1"u8.ToArray()));
+
+    internal static string CodeChallenge(string verifier)
+        => WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+
     public async Task<IntegrationOAuthTokens?> ExchangeCodeAsync(
-        IntegrationProvider provider, string code, string redirectUri, CancellationToken cancellationToken)
+        IntegrationProvider provider, string code, string redirectUri, string state, CancellationToken cancellationToken)
     {
         var options = Require(provider);
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["code"] = code,
+            ["redirect_uri"] = redirectUri,
+            ["client_id"] = options.ClientId!,
+            ["client_secret"] = options.ClientSecret!,
+        };
+        if (provider != IntegrationProvider.Slack) form["code_verifier"] = CodeVerifier(options, state);
         using var request = new HttpRequestMessage(HttpMethod.Post, options.TokenEndpoint)
         {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["grant_type"] = "authorization_code",
-                ["code"] = code,
-                ["redirect_uri"] = redirectUri,
-                ["client_id"] = options.ClientId!,
-                ["client_secret"] = options.ClientSecret!,
-            }),
+            Content = new FormUrlEncodedContent(form),
         };
 
         try
@@ -70,7 +90,9 @@ internal sealed class IntegrationOAuthClient : IIntegrationOAuthClient
             using var response = await _http.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("The {Provider} token endpoint answered {Status}", provider, (int)response.StatusCode);
+                _logger.LogWarning(
+                    "The {Provider} token endpoint answered {Status}: {Outcome}",
+                    provider, (int)response.StatusCode, ProviderOutcomes.FromHttpStatus((int)response.StatusCode));
                 return null;
             }
 

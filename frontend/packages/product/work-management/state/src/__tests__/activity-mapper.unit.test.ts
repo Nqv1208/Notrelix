@@ -36,6 +36,32 @@ describe("mapActivityResponse", () => {
     });
   });
 
+  it("carries the rule that made a change, so the history can say it", () => {
+    const [line] = mapActivityResponse(
+      response([
+        {
+          id: "a3",
+          actorId: "u1",
+          actorName: "An",
+          action: "moved this item from To do to Done",
+          resourceType: "work-management.board-item",
+          resourceId: "c1",
+          createdAt: "2026-10-28T08:30:00Z",
+          type: "work.item-moved",
+          change: { from: "To do", to: "Done", ruleName: "Close done items" },
+        },
+      ]),
+      "c1",
+    );
+
+    expect(line?.actor).toBe("An");
+    expect(line?.change).toEqual({
+      from: "To do",
+      to: "Done",
+      ruleName: "Close done items",
+    });
+  });
+
   it("reads a side the API sends as null as absent", () => {
     const [line] = mapActivityResponse(
       response([

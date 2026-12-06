@@ -71,7 +71,7 @@ public sealed class PublicAndSystemPrincipalTests
             "ConfirmEmailCommand", "DeclineInvitationByTokenCommand",
             // Native app sign-in: the one-time code plus its PKCE verifier are the credential; it uses the code up and answers the session.
             "ExchangeNativeAuthCodeCommand",
-            "ForgotPasswordCommand", "GetInvitationByTokenQuery", "GetPublicFormQuery", "HandleCalendarWebhookCommand", "HandleCallMediaWebhookCommand",
+            "ForgotPasswordCommand", "GetInvitationByTokenQuery", "GetPublicFormQuery", "GetPublicPageQuery", "HandleCalendarWebhookCommand", "HandleCallMediaWebhookCommand",
             "IdentifySignInQuery", "LoginCommand", "ProvisionPersonalWorkspaceCommand", "RefreshTokenCommand",
             "RegisterCommand", "ResendEmailVerificationCommand", "ResetPasswordCommand", "ResolveSlugQuery",
             "SendWelcomeEmailCommand",

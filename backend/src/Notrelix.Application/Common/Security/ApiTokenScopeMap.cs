@@ -85,6 +85,7 @@ public static class ApiTokenScopeMap
         ["Notrelix.Application.Features.Collaboration.Comments.Commands.DeleteComment.DeleteCommentCommand"] = null,
         ["Notrelix.Application.Features.Collaboration.Comments.Commands.ResolveComment.ResolveCommentCommand"] = null,
         ["Notrelix.Application.Features.Collaboration.Comments.Commands.ReopenComment.ReopenCommentCommand"] = null,
+        ["Notrelix.Application.Features.Collaboration.Comments.Commands.RestoreComment.RestoreCommentCommand"] = null,
         ["Notrelix.Application.Features.Collaboration.Attachments.Commands.DeleteAttachment.DeleteAttachmentCommand"] = "work-management.board-item",
     };
 

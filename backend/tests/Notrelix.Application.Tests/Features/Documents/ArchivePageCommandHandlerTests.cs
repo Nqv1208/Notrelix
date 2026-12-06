@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Realtime;
 using Notrelix.Application.Features.Documents.Pages.Commands.ArchivePage;
 using Notrelix.Domain.Documents.Pages;
 using Notrelix.Domain.Documents.Pages.Events;
@@ -76,7 +77,8 @@ public sealed class ArchivePageCommandHandlerTests
         alreadyTrashed.Archive(Guid.CreateVersion7(), Now.AddDays(-1));
         var subtree = new RecordingSubtreeAuthorizer();
         var sut = new ArchivePageCommandHandler(
-            new InMemoryPageSubtreeStore(parent, child, alreadyTrashed), subtree, PageRequestContext.For(parent), new FixedClock());
+            new InMemoryPageSubtreeStore(parent, child, alreadyTrashed), subtree, PageRequestContext.For(parent), new FixedClock(),
+            new Mock<IAccessChangeSignal>().Object);
 
         var result = await sut.Handle(new ArchivePageCommand(parent.Id), CancellationToken.None);
 
@@ -86,6 +88,21 @@ public sealed class ArchivePageCommandHandlerTests
         child.UpdatedAt.Should().Be(parent.UpdatedAt, "one archive time says what went to the trash together");
         alreadyTrashed.UpdatedAt.Should().Be(Now.AddDays(-1), "a page trashed earlier is left alone");
         subtree.Checked.Should().Equal(child.Id);
+    }
+
+    [Fact]
+    public async Task ArchivingAPage_SignalsEveryPageThatWentToTheTrash_SoLiveEditSessionsDropAtOnce()
+    {
+        var parent = NewActivePage();
+        var child = Page.Create(parent.AccountId, parent.WorkspaceId, "Child", Guid.CreateVersion7(), Now, parentId: parent.Id);
+        var signal = new Mock<IAccessChangeSignal>();
+        var sut = new ArchivePageCommandHandler(
+            new InMemoryPageSubtreeStore(parent, child), new RecordingSubtreeAuthorizer(), PageRequestContext.For(parent), new FixedClock(), signal.Object);
+
+        await sut.Handle(new ArchivePageCommand(parent.Id), CancellationToken.None);
+
+        signal.Verify(s => s.Page(parent.Id), Times.Once);
+        signal.Verify(s => s.Page(child.Id), Times.Once);
     }
 
     private static Page NewActivePage()
@@ -107,7 +124,7 @@ public sealed class ArchivePageCommandHandlerTests
             ? new FakeCurrentRequestContext().AsUser(Guid.CreateVersion7())
             : PageRequestContext.For(existingPage);
         if (existingPage is null) context.Tenant.SetWorkspace(Guid.CreateVersion7(), Guid.CreateVersion7(), context.UserId);
-        return (new ArchivePageCommandHandler(store, subtree, context, new FixedClock()), subtree);
+        return (new ArchivePageCommandHandler(store, subtree, context, new FixedClock(), new Mock<IAccessChangeSignal>().Object), subtree);
     }
 
     private sealed class FixedClock : IDateTimeProvider

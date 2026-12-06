@@ -177,7 +177,12 @@ public sealed class AutomationTriggerMatrixIntegrationTests : IAsyncLifetime
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), executionId, Now);
 
         (await EvaluateAsync(graph, caused)).Should().Be(0, "the self-trigger loop stops");
-        (await CountExecutionsForRuleAsync(graph.RuleId)).Should().Be(1);
+        // Only the first run started; the stop is kept as one Skipped note that the history tells.
+        await using var after = _db.CreateOwnerContext(SystemTenant());
+        var rows = await after.AutomationExecutions.IgnoreQueryFilters().Where(e => e.RuleId == graph.RuleId).ToListAsync();
+        rows.Where(e => e.Status != AutomationExecutionStatus.Skipped).Should().ContainSingle();
+        rows.Where(e => e.Status == AutomationExecutionStatus.Skipped).Should().ContainSingle()
+            .Which.Error.Should().Be(AutomationSkipReasons.ChainStopped);
     }
 
     [Fact]

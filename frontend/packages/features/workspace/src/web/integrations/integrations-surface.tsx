@@ -337,6 +337,9 @@ export interface IntegrationDetailProps extends Shared {
   readonly onTest: () => void;
   readonly onPause: (paused: boolean) => void;
   readonly onRegenerate: () => void;
+  /** The live delivery log: read it again after a failure, or read older rows. */
+  readonly onReloadDeliveries?: () => void;
+  readonly onMoreDeliveries?: () => void;
 }
 
 const LIST_T =
@@ -590,120 +593,169 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               <div className={LIST_T}>
                 <span id="dl-t">{copy.deliveries}</span>
                 <span className="grow" />
-                <span className="text-caption tracking-normal font-normal text-meta-foreground">
-                  {formatCopy(copy.retryAt, { time: d.deliveries.retryAt })}
-                </span>
+                {d.deliveries.retryAt ? (
+                  <span className="text-caption tracking-normal font-normal text-meta-foreground">
+                    {formatCopy(copy.retryAt, { time: d.deliveries.retryAt })}
+                  </span>
+                ) : null}
               </div>
-              <div role="table" aria-labelledby="dl-t">
-                <div
-                  role="row"
-                  className={cn(
-                    DL,
-                    "h-[34px] border-b border-line bg-background text-micro font-semibold text-meta-foreground",
-                  )}
+              {d.deliveries.live?.state === "loading" ? (
+                <p
+                  role="status"
+                  className="m-0 px-3.5 py-3 text-compact text-meta-foreground"
                 >
-                  {[
-                    copy.dl.time,
-                    copy.dl.event,
-                    copy.dl.item,
-                    copy.dl.result,
-                    copy.dl.next,
-                  ].map((h) => (
-                    <span key={h} role="columnheader">
-                      {h}
-                    </span>
-                  ))}
-                </div>
+                  {copy.dl.loading}
+                </p>
+              ) : d.deliveries.live?.state === "error" ? (
                 <div
-                  role="rowgroup"
-                  aria-label={formatCopy(copy.waiting, {
-                    count: d.deliveries.waiting.length,
-                  })}
+                  role="alert"
+                  className="flex items-center gap-3 px-3.5 py-3"
                 >
-                  <div
-                    aria-hidden="true"
-                    className="flex items-center gap-2 border-t border-line bg-background px-3.5 py-2 text-caption tracking-normal leading-[1.45] font-semibold text-meta-foreground"
+                  <p className="m-0 text-compact text-muted-foreground">
+                    {copy.dl.error}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={props.onReloadDeliveries}
+                    className={BILLING_BTN_SM}
                   >
-                    {formatCopy(copy.waiting, {
-                      count: d.deliveries.waiting.length,
-                    })}
-                  </div>
-                  {d.deliveries.waiting.map((r) => (
-                    <div
-                      key={r.ref}
-                      role="row"
-                      className={cn(
-                        DL,
-                        "min-h-[42px] border-t border-line text-compact leading-[1.45]",
-                      )}
-                    >
-                      <span
-                        role="cell"
-                        className="text-crumb text-muted-foreground"
-                      >
-                        {r.t}
-                      </span>
-                      <span role="cell">{d.config?.event}</span>
-                      <span
-                        role="cell"
-                        className="font-semibold text-brand-ink"
-                      >
-                        {r.ref}
-                      </span>
-                      <span role="cell">
-                        <Rc tone="warn">{r.result}</Rc>
-                      </span>
-                      <span
-                        role="cell"
-                        className="text-crumb text-meta-foreground"
-                      >
-                        {r.next}
-                      </span>
-                    </div>
-                  ))}
+                    {copy.retry}
+                  </button>
                 </div>
-                <div role="rowgroup" aria-label={copy.sent}>
+              ) : d.deliveries.live &&
+                d.deliveries.waiting.length === 0 &&
+                d.deliveries.sent.length === 0 ? (
+                <p className="m-0 px-3.5 py-3 text-compact text-meta-foreground">
+                  {copy.dl.empty}
+                </p>
+              ) : (
+                <div role="table" aria-labelledby="dl-t">
                   <div
-                    aria-hidden="true"
-                    className="flex items-center gap-2 border-t border-line bg-background px-3.5 py-2 text-caption tracking-normal leading-[1.45] font-semibold text-meta-foreground"
+                    role="row"
+                    className={cn(
+                      DL,
+                      "h-[34px] border-b border-line bg-background text-micro font-semibold text-meta-foreground",
+                    )}
                   >
-                    {copy.sent}
+                    {[
+                      copy.dl.time,
+                      copy.dl.event,
+                      copy.dl.item,
+                      copy.dl.result,
+                      copy.dl.next,
+                    ].map((h) => (
+                      <span key={h} role="columnheader">
+                        {h}
+                      </span>
+                    ))}
                   </div>
-                  {d.deliveries.sent.map((r) => (
+                  {!d.deliveries.live || d.deliveries.waiting.length > 0 ? (
                     <div
-                      key={r.ref}
-                      role="row"
-                      className={cn(
-                        DL,
-                        "min-h-[42px] border-t border-line text-compact leading-[1.45]",
-                      )}
+                      role="rowgroup"
+                      aria-label={formatCopy(copy.waiting, {
+                        count: d.deliveries.waiting.length,
+                      })}
                     >
-                      <span
-                        role="cell"
-                        className="text-crumb text-muted-foreground"
+                      <div
+                        aria-hidden="true"
+                        className="flex items-center gap-2 border-t border-line bg-background px-3.5 py-2 text-caption tracking-normal leading-[1.45] font-semibold text-meta-foreground"
                       >
-                        {r.t}
-                      </span>
-                      <span role="cell">{d.config?.event}</span>
-                      <span
-                        role="cell"
-                        className="font-semibold text-brand-ink"
-                      >
-                        {r.ref}
-                      </span>
-                      <span role="cell">
-                        <Rc tone="ok">{r.result}</Rc>
-                      </span>
-                      <span
-                        role="cell"
-                        className="text-crumb text-meta-foreground"
-                      >
-                        {copy.done}
-                      </span>
+                        {formatCopy(copy.waiting, {
+                          count: d.deliveries.waiting.length,
+                        })}
+                      </div>
+                      {d.deliveries.waiting.map((r) => (
+                        <div
+                          key={r.ref}
+                          role="row"
+                          className={cn(
+                            DL,
+                            "min-h-[42px] border-t border-line text-compact leading-[1.45]",
+                          )}
+                        >
+                          <span
+                            role="cell"
+                            className="text-crumb text-muted-foreground"
+                          >
+                            {r.t}
+                          </span>
+                          <span role="cell">{r.event ?? d.config?.event}</span>
+                          <span
+                            role="cell"
+                            className="font-semibold text-brand-ink"
+                          >
+                            {r.ref}
+                          </span>
+                          <span role="cell">
+                            <Rc tone="warn">{r.result}</Rc>
+                          </span>
+                          <span
+                            role="cell"
+                            className="text-crumb text-meta-foreground"
+                          >
+                            {r.next}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  ) : null}
+                  {!d.deliveries.live || d.deliveries.sent.length > 0 ? (
+                    <div role="rowgroup" aria-label={copy.sent}>
+                      <div
+                        aria-hidden="true"
+                        className="flex items-center gap-2 border-t border-line bg-background px-3.5 py-2 text-caption tracking-normal leading-[1.45] font-semibold text-meta-foreground"
+                      >
+                        {copy.sent}
+                      </div>
+                      {d.deliveries.sent.map((r) => (
+                        <div
+                          key={r.ref}
+                          role="row"
+                          className={cn(
+                            DL,
+                            "min-h-[42px] border-t border-line text-compact leading-[1.45]",
+                          )}
+                        >
+                          <span
+                            role="cell"
+                            className="text-crumb text-muted-foreground"
+                          >
+                            {r.t}
+                          </span>
+                          <span role="cell">{r.event ?? d.config?.event}</span>
+                          <span
+                            role="cell"
+                            className="font-semibold text-brand-ink"
+                          >
+                            {r.ref}
+                          </span>
+                          <span role="cell">
+                            <Rc tone={r.tone ?? "ok"}>{r.result}</Rc>
+                          </span>
+                          <span
+                            role="cell"
+                            className="text-crumb text-meta-foreground"
+                          >
+                            {r.next ?? copy.done}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              </div>
+              )}
+              {d.deliveries.live?.more ? (
+                <div className="border-t border-line px-3.5 py-3">
+                  <button
+                    type="button"
+                    disabled={d.deliveries.live.moreBusy}
+                    onClick={props.onMoreDeliveries}
+                    className={BILLING_BTN_SM}
+                  >
+                    {copy.dl.more}
+                  </button>
+                </div>
+              ) : null}
             </section>
           ) : null}
           {d.activity.length > 0 ? (
@@ -877,7 +929,7 @@ function Rc({
   tone,
   children,
 }: {
-  tone: "ok" | "warn";
+  tone: "ok" | "warn" | "off";
   children: React.ReactNode;
 }) {
   return (
@@ -886,7 +938,9 @@ function Rc({
         "inline-flex h-[22px] items-center justify-self-start rounded-[5px] px-2 text-caption tracking-normal font-semibold whitespace-nowrap",
         tone === "ok"
           ? "bg-success-subtle text-success-text"
-          : "bg-warning-subtle text-warning-text",
+          : tone === "warn"
+            ? "bg-warning-subtle text-warning-text"
+            : "bg-muted text-muted-foreground",
       )}
     >
       {children}
@@ -1213,6 +1267,64 @@ export function IntegrationSecretDialog(props: IntegrationSecretDialogProps) {
             className={BILLING_BTN_PRIMARY}
           >
             {c.done}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export interface IntegrationRegenerateDialogProps extends Shared {
+  readonly open: boolean;
+  readonly submitting: boolean;
+  readonly onConfirm: () => void;
+  readonly onClose: () => void;
+}
+
+/** Confirms replacing a webhook's signing secret; the new secret then shows once in the secret dialog. */
+export function IntegrationRegenerateDialog(
+  props: IntegrationRegenerateDialogProps,
+) {
+  const c = props.copy.regenerateDialog;
+  return (
+    <Dialog
+      open={props.open}
+      onOpenChange={(next) => (next ? undefined : props.onClose())}
+    >
+      <DialogContent
+        showCloseButton={false}
+        role="alertdialog"
+        overlayClassName={DIALOG_OVERLAY}
+        aria-labelledby="rg-t"
+        aria-describedby="rg-d"
+        className={cn(DIALOG_PANEL, "top-[110px] w-[600px]")}
+      >
+        <DialogHead
+          id="rg-t"
+          title={c.title}
+          closeLabel={props.copy.connectDialog.close}
+          onClose={props.onClose}
+        />
+        <div className="px-5 pt-3.5 pb-4">
+          <DialogDescription
+            id="rg-d"
+            className="m-0 text-nav leading-[1.55] text-foreground"
+          >
+            {c.body}
+          </DialogDescription>
+        </div>
+        <div className={FOOT}>
+          <span className="grow" />
+          <button type="button" onClick={props.onClose} className={BILLING_BTN}>
+            {c.cancel}
+          </button>
+          <button
+            type="button"
+            disabled={props.submitting}
+            onClick={props.onConfirm}
+            className={BILLING_BTN_PRIMARY}
+          >
+            {c.confirm}
           </button>
         </div>
       </DialogContent>

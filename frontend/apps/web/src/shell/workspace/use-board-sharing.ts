@@ -200,6 +200,11 @@ export function useBoardSharing(
         runAll([
           { kind: "grant", subjectType: "User", subjectId: userId, level },
         ]),
+      /** Gives a Team of the workspace a permission on the Board; the producer refuses a Team that is not an active one of this workspace. */
+      inviteTeam: (teamId: string, level: SharingLevel) =>
+        runAll([
+          { kind: "grant", subjectType: "Team", subjectId: teamId, level },
+        ]),
       /**
        * Sends a pending guest invitation again: a new link, the old one stops working (UC-WM-A20). The issuer
        * uses the resource endpoint; a workspace Owner or Admin acting on another person's row uses the workspace one.

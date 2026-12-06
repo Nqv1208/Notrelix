@@ -24,8 +24,10 @@ public static class DependencyInjection
     {
         var runtime = roles ?? RuntimeRoles.All;
 
-        services.Configure<OutboxHealthCheckOptions>(
-            configuration.GetSection("HealthChecks:Outbox"));
+        services.AddOptions<OutboxHealthCheckOptions>()
+            .Bind(configuration.GetSection(OutboxHealthCheckOptionsValidator.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<OutboxHealthCheckOptions>, OutboxHealthCheckOptionsValidator>();
 
         // Every role reaches the database (RLS, requests, subscription authorization) and Redis (cache, fan-out).
         // The outbox backlog and the broker are the worker's dependencies, so only a worker probes them.
@@ -53,6 +55,7 @@ public static class DependencyInjection
         services.AddApiRouting();
         services.AddApiForwardedHeaders(configuration, environment);
         services.AddRealtimeGateway(configuration, environment);
+        services.AddScoped<Notrelix.API.Collab.ICollabSessionAuthorizer, Notrelix.API.Collab.CollabSessionAuthorizer>();
 
         services.ConfigureHttpJsonOptions(options =>
         {
@@ -65,11 +68,15 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<RateLimitingOptions>, RateLimitingOptionsValidator>();
         services.AddSingleton<IRateLimitPolicyProvider, RateLimitPolicyProvider>();
 
-        services.Configure<SecurityHeaderOptions>(
-            configuration.GetSection(SecurityHeaderOptions.SectionName));
+        services.AddOptions<SecurityHeaderOptions>()
+            .Bind(configuration.GetSection(SecurityHeaderOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<SecurityHeaderOptions>, SecurityHeaderOptionsValidator>();
 
-        services.Configure<OAuthRedirectOptions>(
-            configuration.GetSection("OAuth"));
+        services.AddOptions<OAuthRedirectOptions>()
+            .Bind(configuration.GetSection("OAuth"))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<OAuthRedirectOptions>, OAuthRedirectOptionsValidator>();
         services.Configure<SsoRedirectOptions>(
             configuration.GetSection("Sso"));
 

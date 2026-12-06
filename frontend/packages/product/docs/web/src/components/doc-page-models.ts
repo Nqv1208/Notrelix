@@ -249,8 +249,10 @@ export interface DocCommentView {
   readonly at?: string;
   /** The thread was marked resolved; its text is no longer highlighted. */
   readonly resolved?: boolean;
-  /** The viewer wrote it (only the author is offered Delete). */
+  /** The viewer wrote it. */
   readonly mine?: boolean;
+  /** The viewer may delete it: its author, or a moderator of the page (the server decides; owner decision 2026-12-06). */
+  readonly canDelete?: boolean;
   /** The viewer started the thread or may edit the page: only they resolve or reopen it. */
   readonly canResolve?: boolean;
   /** Answers to this comment, oldest first (one level deep). */
@@ -308,8 +310,28 @@ export interface DocShareMember {
   readonly fixed?: boolean;
 }
 
+/**
+ * The public link section of the Share dialog (owner decision 2026-12-06): the workspace switch, the page's open public
+ * links and, for a moment after one is made, its address. Absent for a person who may not share the page.
+ */
+export interface DocPublicLinkView {
+  readonly status: "loading" | "ready" | "error";
+  /** The workspace setting "Allow public page links"; `null` while it is unknown. */
+  readonly allowed: boolean | null;
+  readonly links: readonly {
+    readonly id: string;
+    readonly createdAt: string | null;
+    readonly expiresAt: string | null;
+  }[];
+  /** The address of the link made a moment ago: shown once, never read back from the server. */
+  readonly createdUrl: string | null;
+  readonly busy: boolean;
+  readonly failed: "create" | "revoke" | null;
+}
+
 export interface DocShareView {
   readonly space: DocSpaceView;
+  readonly publicLink?: DocPublicLinkView;
   readonly spaceMemberCount: number | null;
   readonly members: readonly DocShareMember[];
   /**
@@ -752,4 +774,10 @@ export interface DocPageCallbacks {
   readonly onAddBlock?: (type: BlockType) => void;
   /** Gives a workspace member access to the page at the edit level. */
   readonly onShareInvite?: (userId: string) => Promise<void>;
+  /** Makes a read-only public link that ends after this many days. */
+  readonly onPublicLinkCreate?: (days: number) => void;
+  readonly onPublicLinkRevoke?: (linkId: string) => void;
+  /** Forgets the address shown after a link was made. */
+  readonly onPublicLinkDismiss?: () => void;
+  readonly onPublicLinkRetry?: () => void;
 }

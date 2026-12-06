@@ -448,6 +448,154 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Get_LeavesOutRevokedRows_OrdersByGrantTime_AndEveryRowCarriesItsVersion()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        var second = Guid.CreateVersion7();
+        var third = Guid.CreateVersion7();
+        await SeedResourcePermissionAsync(accountId, workspaceId, "documents.page", pageId, memberId, PermissionLevel.Viewer);
+        await SeedResourcePermissionAsync(accountId, workspaceId, "documents.page", pageId, second, PermissionLevel.Editor);
+        await SeedResourcePermissionAsync(accountId, workspaceId, "documents.page", pageId, third, PermissionLevel.Commenter);
+
+        using var provider = CreateProvider(accountId, ownerId);
+        var listed = (await SendAsync<Result<List<ResourcePermissionDto>>>(provider,
+            new GetResourcePermissionsQuery("documents.page", pageId))).Data;
+        listed.Select(p => p.SubjectId).Should().Equal(new[] { memberId, second, third },
+            "entries come back in the order they were given");
+        listed.Should().OnlyContain(p => p.Version > 0 && !p.IsRevoked);
+
+        (await SendAsync<Result>(provider,
+            new RevokeResourcePermissionCommand("documents.page", pageId, listed[1].Id))).Succeeded.Should().BeTrue();
+
+        var after = (await SendAsync<Result<List<ResourcePermissionDto>>>(provider,
+            new GetResourcePermissionsQuery("documents.page", pageId))).Data;
+        after.Select(p => p.SubjectId).Should().Equal(new[] { memberId, third },
+            "a revoked entry is not an entry any more");
+    }
+
+    [Fact]
+    public async Task Get_HoldsAtMost500Entries()
+    {
+        var (accountId, ownerId, workspaceId, pageId, _) = await SeedPageStackAsync();
+        await using (var seed = _db.CreateOwnerContext(SystemTenant()))
+        {
+            for (var i = 0; i < 501; i++)
+            {
+                seed.ResourcePermissions.Add(ResourcePermission.Grant(
+                    accountId, workspaceId, ResourceKind.Create("documents.page"), pageId,
+                    PermissionSubjectType.User, Guid.CreateVersion7(), PermissionLevel.Viewer, ownerId, DateTimeOffset.UtcNow));
+            }
+            await seed.SaveChangesAsync();
+        }
+
+        using var provider = CreateProvider(accountId, ownerId);
+        var listed = (await SendAsync<Result<List<ResourcePermissionDto>>>(provider,
+            new GetResourcePermissionsQuery("documents.page", pageId))).Data;
+        listed.Should().HaveCount(500, "the list is a guard of 500 entries, not a page");
+    }
+
+    // ── F03 — audit evidence of grant and revoke ─────────────────────────────
+
+    [Fact]
+    public async Task Grant_RecordsOneAuditRow_WithSubjectLevelAndCorrelation_AChangeRecordsTheLevelBeforeAndAfter()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+
+        using var provider = CreateProvider(accountId, ownerId);
+        var viewer = (await SendAsync<Result<ResourcePermissionDto>>(provider,
+            new GrantResourcePermissionCommand("documents.page", pageId, "User", memberId, "Viewer"))).Data;
+
+        await using (var verify = _db.CreateOwnerContext(SystemTenant()))
+        {
+            var row = await verify.EnterpriseAuditLogs.SingleAsync(a =>
+                a.WorkspaceId == workspaceId && a.Action == "GrantResourcePermission" && a.ResourceId == pageId);
+            row.ActorUserId.Should().Be(ownerId);
+            row.ResourceKind.Should().Be("documents.page");
+            row.SubjectType.Should().Be("User");
+            row.SubjectId.Should().Be(memberId);
+            row.Outcome.Should().Be("Succeeded");
+            row.CorrelationId.Should().NotBeNullOrEmpty();
+            row.BeforeJson.Should().BeNull("a first grant has no level before");
+            row.AfterJson!.RootElement.GetProperty("level").GetString().Should().Be("viewer");
+            row.AfterJson.RootElement.EnumerateObject().Select(p => p.Name).Should().Equal(
+                new[] { "level" }, "the row names a level word only, no secret");
+        }
+
+        await SendAsync<Result<ResourcePermissionDto>>(provider,
+            new GrantResourcePermissionCommand("documents.page", pageId, "User", memberId, "Editor", ExpectedVersion: viewer.Version));
+
+        await using var after = _db.CreateOwnerContext(SystemTenant());
+        var rows = await after.EnterpriseAuditLogs
+            .Where(a => a.WorkspaceId == workspaceId && a.Action == "GrantResourcePermission" && a.ResourceId == pageId)
+            .OrderBy(a => a.Id).ToListAsync();
+        rows.Should().HaveCount(2);
+        rows[1].BeforeJson!.RootElement.GetProperty("level").GetString().Should().Be("viewer");
+        rows[1].AfterJson!.RootElement.GetProperty("level").GetString().Should().Be("editor");
+    }
+
+    [Fact]
+    public async Task Grant_AtTheLevelTheSubjectAlreadyHolds_RecordsNoSecondAuditRow()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+
+        using var provider = CreateProvider(accountId, ownerId);
+        await SendAsync<Result<ResourcePermissionDto>>(provider,
+            new GrantResourcePermissionCommand("documents.page", pageId, "User", memberId, "Viewer"));
+        await SendAsync<Result<ResourcePermissionDto>>(provider,
+            new GrantResourcePermissionCommand("documents.page", pageId, "User", memberId, "Viewer"));
+
+        await using var verify = _db.CreateOwnerContext(SystemTenant());
+        (await verify.EnterpriseAuditLogs.CountAsync(a =>
+            a.WorkspaceId == workspaceId && a.Action == "GrantResourcePermission" && a.ResourceId == pageId))
+            .Should().Be(1, "a grant that changes nothing is a semantic no-op and is not recorded");
+    }
+
+    [Fact]
+    public async Task AFailedGrant_LeavesNoAuditRow_AndNoPermission()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+        var outsiderId = Guid.CreateVersion7();
+
+        using var provider = CreateProvider(accountId, ownerId);
+        var viewer = (await SendAsync<Result<ResourcePermissionDto>>(provider,
+            new GrantResourcePermissionCommand("documents.page", pageId, "User", memberId, "Viewer"))).Data;
+
+        var outside = () => SendAsync<Result<ResourcePermissionDto>>(provider,
+            new GrantResourcePermissionCommand("documents.page", pageId, "User", outsiderId, "Viewer"));
+        await outside.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>();
+        var stale = () => SendAsync<Result<ResourcePermissionDto>>(provider,
+            new GrantResourcePermissionCommand("documents.page", pageId, "User", memberId, "Editor", ExpectedVersion: viewer.Version + 9));
+        await stale.Should().ThrowAsync<Notrelix.Application.Common.Exceptions.PreconditionFailedException>();
+
+        await using var verify = _db.CreateOwnerContext(SystemTenant());
+        (await verify.EnterpriseAuditLogs.CountAsync(a =>
+            a.WorkspaceId == workspaceId && a.Action == "GrantResourcePermission" && a.ResourceId == pageId))
+            .Should().Be(1, "only the first, successful grant is recorded");
+        (await verify.EnterpriseAuditLogs.AnyAsync(a => a.SubjectId == outsiderId)).Should().BeFalse();
+        (await verify.ResourcePermissions.IgnoreQueryFilters().SingleAsync(p => p.Id == viewer.Id))
+            .Level.Should().Be(PermissionLevel.Viewer);
+    }
+
+    [Fact]
+    public async Task Revoke_RecordsTheSubjectAndTheLevelItHeld()
+    {
+        var (accountId, ownerId, workspaceId, pageId, memberId) = await SeedPageStackAsync();
+
+        using var provider = CreateProvider(accountId, ownerId);
+        var granted = (await SendAsync<Result<ResourcePermissionDto>>(provider,
+            new GrantResourcePermissionCommand("documents.page", pageId, "User", memberId, "Commenter"))).Data;
+        await SendAsync<Result>(provider, new RevokeResourcePermissionCommand("documents.page", pageId, granted.Id));
+
+        await using var verify = _db.CreateOwnerContext(SystemTenant());
+        var row = await verify.EnterpriseAuditLogs.SingleAsync(a =>
+            a.WorkspaceId == workspaceId && a.Action == "RevokeResourcePermission" && a.ResourceId == pageId);
+        row.SubjectType.Should().Be("User");
+        row.SubjectId.Should().Be(memberId);
+        row.ActorUserId.Should().Be(ownerId);
+        row.BeforeJson!.RootElement.GetProperty("level").GetString().Should().Be("commenter");
+    }
+
+    [Fact]
     public async Task Get_OrdinaryMember_OnWorkspacePage_IsForbidden()
     {
         var (accountId, _, _, pageId, memberId) = await SeedPageStackAsync();

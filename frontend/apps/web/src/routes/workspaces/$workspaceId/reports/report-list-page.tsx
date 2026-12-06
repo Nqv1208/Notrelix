@@ -11,9 +11,23 @@ import {
 import { useFormatters } from "@notrelix/i18n";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import type { ReportsSearch } from "../../../../router/schemas/reports-search-schema";
-import { reportsKeys, useReportLinks, useReportsApi } from "./use-reports";
+import {
+  reportsKeys,
+  useReportCapabilities,
+  useReportLinks,
+  useReportsApi,
+} from "./use-reports";
 
 const ROUTE = "/workspaces/$workspaceId/reports";
+
+function isForbidden(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "kind" in error &&
+    error.kind === "forbidden"
+  );
+}
 
 /** The list of reports (Final-Reports `danh-sach`). */
 export function ReportListPage() {
@@ -22,6 +36,7 @@ export function ReportListPage() {
   const formatters = useFormatters();
   const api = useReportsApi();
   const links = useReportLinks();
+  const capabilities = useReportCapabilities();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const search: ReportsSearch = useSearch({ from: ROUTE });
@@ -38,9 +53,12 @@ export function ReportListPage() {
       list.data
         ? { status: "ready", data: list.data.reports }
         : list.isError
-          ? { status: "error" }
+          ? {
+              status: "error",
+              reason: isForbidden(list.error) ? "forbidden" : undefined,
+            }
           : { status: "loading" },
-    [list.data, list.isError],
+    [list.data, list.error, list.isError],
   );
 
   const create = useMutation({
@@ -85,6 +103,7 @@ export function ReportListPage() {
       createFailed={createFailed}
       onCreate={() => create.mutate()}
       onRetry={() => void list.refetch()}
+      capabilities={capabilities}
     />
   );
 }

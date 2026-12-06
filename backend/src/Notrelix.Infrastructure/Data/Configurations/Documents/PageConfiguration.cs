@@ -20,6 +20,9 @@ public class PageConfiguration : IEntityTypeConfiguration<Page>
         builder.Property(x => x.Status).HasColumnName("status").HasConversion<string>().IsRequired().HasMaxLength(50);
         builder.Property(x => x.Visibility).HasColumnName("visibility").HasConversion<string>().IsRequired().HasMaxLength(50);
 
+        builder.Property(x => x.EditMode).HasColumnName("edit_mode").HasConversion<string>().IsRequired().HasMaxLength(16)
+            .HasDefaultValue(PageEditMode.Classic);
+
         builder.Ignore(x => x.IsDeleted);
         builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
         builder.Property(x => x.DeletedBy).HasColumnName("deleted_by");

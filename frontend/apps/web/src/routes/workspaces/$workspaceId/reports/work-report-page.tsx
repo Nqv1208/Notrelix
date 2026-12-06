@@ -9,6 +9,7 @@ import {
   type WorkReportState,
 } from "@notrelix/features-workspace/web";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
+import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
 import {
   createWorkReportApi,
   type WorkReportApiClient,
@@ -38,7 +39,16 @@ export function WorkReportPage() {
   );
   const [boardId, setBoardId] = useState<string | null>(null);
   const [spaceId, setSpaceId] = useState<string | null>(null);
+  const [personId, setPersonId] = useState<string | null>(null);
   const [weeks, setWeeks] = useState<number>(DEFAULT_REPORT_WEEKS);
+  // A person who may not list members has no person filter.
+  const members = useWorkspaceViewer(workspaceId).members.data;
+  const people = useMemo(
+    () =>
+      members?.map((member) => ({ id: member.userId, name: member.name })) ??
+      undefined,
+    [members],
+  );
 
   const boards = useQuery({
     queryKey: workspaceQueryKey(workspaceId, "work-report", "boards"),
@@ -55,11 +65,12 @@ export function WorkReportPage() {
       boardId,
       spaceId,
       weeks,
+      personId,
     }),
     queryFn: () =>
       boardId
-        ? api.board(boardId, weeks)
-        : api.workspace(workspaceId, spaceId, weeks),
+        ? api.board(boardId, weeks, personId)
+        : api.workspace(workspaceId, spaceId, weeks, personId),
     retry: false,
   });
 
@@ -81,10 +92,13 @@ export function WorkReportPage() {
           boardId,
           spaces: departments.data?.length ? departments.data : undefined,
           spaceId,
+          people,
+          personId,
           weeks,
         }}
         onBoard={setBoardId}
         onSpace={setSpaceId}
+        onPerson={setPersonId}
         onWeeks={setWeeks}
         onRetry={() => void report.refetch()}
       />

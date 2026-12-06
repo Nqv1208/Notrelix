@@ -9,5 +9,6 @@ public record ShareLinkDto(
     string AccessMode,
     string Level,
     bool IsEnabled,
-    DateTimeOffset? ExpiresAt
+    DateTimeOffset? ExpiresAt,
+    DateTimeOffset? CreatedAt = null
 );

@@ -56,7 +56,12 @@ export interface AccessCheckQuestion {
 export type AccessCheckState =
   | { readonly kind: "idle" }
   | { readonly kind: "pending" }
-  | { readonly kind: "failed"; readonly gone: boolean }
+  | {
+      readonly kind: "failed";
+      readonly gone: boolean;
+      /** The server refused the asker (a Member or Guest): say who may use the check. */
+      readonly forbidden?: boolean;
+    }
   | {
       readonly kind: "done";
       readonly question: AccessCheckQuestion;
@@ -225,7 +230,7 @@ export function MemberAccessCheck({
             role="alert"
             className="rounded-lg border border-danger-subtle bg-danger-subtle p-4 text-body text-danger-text"
           >
-            {state.gone ? a.gone : a.failed}
+            {state.forbidden ? a.forbidden : state.gone ? a.gone : a.failed}
           </p>
         ) : (
           <div className="flex flex-col items-center gap-1.5 rounded-lg border border-dashed border-border px-6 py-10 text-center">

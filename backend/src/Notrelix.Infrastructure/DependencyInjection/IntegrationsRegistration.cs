@@ -21,6 +21,10 @@ public static class IntegrationsRegistration
         {
             client.Timeout = TimeSpan.FromSeconds(15);
         });
+        services.AddHttpClient<IIntegrationProviderGrantRevoker, IntegrationProviderGrantRevoker>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
         services.AddSingleton<IIntegrationOAuthStateProtector, IntegrationOAuthStateProtector>();
         services.AddSingleton<IWebhookTargetPolicy, WebhookTargetPolicy>();
         services.AddScoped<OutboundWebhookSender>();

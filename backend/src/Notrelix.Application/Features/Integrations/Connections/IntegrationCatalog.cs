@@ -46,7 +46,8 @@ public sealed record IntegrationConnectionDto(
     DateTimeOffset? LastErrorAt,
     string? LastError,
     string? TargetUrl,
-    string SyncHealth);
+    string SyncHealth,
+    long Version);
 
 /// <summary>One connection in detail. The base carries the status, the last success and error, and the address; Scopes are the granted scope names.</summary>
 public sealed record IntegrationConnectionDetailDto(IntegrationConnectionDto Connection, IReadOnlyList<string> Scopes);
@@ -78,5 +79,6 @@ public static class IntegrationConnectionMapper
         connection.LastErrorAt,
         connection.ErrorDetail,
         connection.TargetUrl,
-        IntegrationSyncHealth.Of(connection.Status));
+        IntegrationSyncHealth.Of(connection),
+        connection.Version);
 }

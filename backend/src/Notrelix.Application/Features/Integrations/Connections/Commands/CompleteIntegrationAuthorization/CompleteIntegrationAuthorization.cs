@@ -68,7 +68,7 @@ public class CompleteIntegrationAuthorizationCommandHandler
             return Failure("integrations.provider.not-configured", "The provider is not configured.");
         }
 
-        var tokens = await _client.ExchangeCodeAsync(entry.Provider, request.Code, state.RedirectUri, cancellationToken);
+        var tokens = await _client.ExchangeCodeAsync(entry.Provider, request.Code, state.RedirectUri, request.State, cancellationToken);
         if (tokens is null)
         {
             return Failure("integrations.authorization.refused", "The provider did not accept the authorization.");

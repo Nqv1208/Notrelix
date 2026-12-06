@@ -44,6 +44,7 @@ using Notrelix.API.Endpoints.Governance.ResourcePermissions;
 using Notrelix.API.Endpoints.Governance.ShareLinks;
 using Notrelix.API.Endpoints.Governance.Roles;
 using Notrelix.API.Endpoints.Health;
+using Notrelix.API.Endpoints.Documents.Collab;
 using Notrelix.API.Endpoints.Operator;
 using Notrelix.API.Endpoints.Identity.ApiTokens;
 using Notrelix.API.Endpoints.Identity.Auth;
@@ -125,6 +126,7 @@ public static class EndpointRouteBuilderExtensions
         // Document
         app.AddPageEndpoints();
         app.AddBlockEndpoints();
+        app.AddCollabEndpoints();
         app.AddVersionEndpoints();
         app.AddTemplateEndpoints();
 

@@ -8,6 +8,7 @@ import type {
 } from "@notrelix/features-workspace/web";
 import { formatCopy } from "@notrelix/features-workspace/web";
 import type {
+  DeliveryEntry,
   IntegrationConnection,
   IntegrationsOverview,
 } from "./integrations-api";
@@ -32,6 +33,9 @@ function timeLabel(iso: string | null | undefined, locale: string): string {
   }).format(new Date(iso));
 }
 
+const needsReauthorization = (connection: IntegrationConnection) =>
+  connection.syncHealth === "reauthorization-required";
+
 function connStatus(
   connection: IntegrationConnection,
   copy: IntegrationsCopy,
@@ -40,32 +44,59 @@ function connStatus(
     case "paused":
       return { tone: "off", label: copy.real.status.paused };
     case "error":
-      return { tone: "warn", label: copy.real.status.error };
+      // An expired grant is not a failure of the connection itself: it needs a new authorization.
+      return {
+        tone: "warn",
+        label: needsReauthorization(connection)
+          ? copy.real.reauthStatus
+          : copy.real.status.error,
+      };
     default:
       return { tone: "ok", label: copy.real.status.active };
   }
 }
 
+/** Sync health is its own field, apart from the connection status: a valid grant can have a failing sync. */
 function syncStatus(
   connection: IntegrationConnection,
   copy: IntegrationsCopy,
 ): IntegrationStatus {
+  const health =
+    connection.syncHealth ??
+    (connection.status === "error" ? "failed" : "idle");
+  switch (health) {
+    case "failed":
+      return { tone: "warn", label: copy.real.syncFailed };
+    case "syncing":
+      return { tone: "ok", label: copy.real.syncHealth.syncing };
+    case "degraded":
+    case "rate-limited":
+    case "reauthorization-required":
+    case "resync-required":
+      return { tone: "warn", label: copy.real.syncHealth[health] };
+  }
   if (connection.provider !== "webhook") {
     return { tone: "ok", label: copy.real.syncOauth };
-  }
-  if (connection.status === "error") {
-    return { tone: "warn", label: copy.real.syncFailed };
   }
   return connection.lastSuccessAt
     ? { tone: "ok", label: copy.real.syncOk }
     : { tone: "off", label: copy.real.syncNever };
 }
 
-function nameOf(
+/** The product name of a provider key, or "" for one the page does not know. */
+export function providerNameOf(
   provider: string | null | undefined,
   copy: IntegrationsCopy,
 ): string {
   return isProvider(provider) ? copy.real.providers[provider].name : "";
+}
+
+/** What the member reads when the provider's redirect lands back with `error`: refused consent or a failed exchange. */
+export function authErrorMessage(
+  error: string,
+  copy: IntegrationsCopy,
+): string {
+  return error === "refused" ? copy.authRefused : copy.authFailed;
 }
 
 function rowOf(
@@ -80,7 +111,7 @@ function rowOf(
   return {
     key: connection.id ?? "",
     mono: provider ? copy.real.providers[provider].mono : "?",
-    name: nameOf(connection.provider, copy),
+    name: providerNameOf(connection.provider, copy),
     sub: `${copy.real.connectedBy} ${who} · ${timeLabel(connection.connectedAt, locale)}`,
     scope: { kind: "workspace", name: "" },
     conn: connStatus(connection, copy),
@@ -160,6 +191,104 @@ export function listOf(
   };
 }
 
+/** What the detail page knows about a webhook's delivery log. */
+export interface DeliveryLogInput {
+  readonly rows: readonly DeliveryEntry[];
+  readonly state: "ready" | "loading" | "error";
+  readonly more: boolean;
+  readonly moreBusy: boolean;
+}
+
+const failureClassLabel = (entry: DeliveryEntry, copy: IntegrationsCopy) =>
+  (copy.real.delivery.failureClass as Record<string, string>)[
+    entry.failureClass ?? ""
+  ] ?? "";
+const statusWhat = (entry: DeliveryEntry, copy: IntegrationsCopy) =>
+  entry.responseStatusCode != null
+    ? String(entry.responseStatusCode)
+    : failureClassLabel(entry, copy);
+
+/** How a delivery that is no longer waiting ended: received, never sent, or given up. */
+export function settledResultOf(
+  entry: DeliveryEntry,
+  copy: IntegrationsCopy,
+): { readonly text: string; readonly tone: "ok" | "warn" | "off" } {
+  const text = copy.real.delivery;
+  switch (entry.status) {
+    case "Sent":
+      return {
+        text: formatCopy(text.received, { code: statusWhat(entry, copy) }),
+        tone: "ok",
+      };
+    case "Skipped":
+      return {
+        text:
+          (text.skip as Record<string, string>)[entry.skipReason ?? ""] ??
+          text.notSent,
+        tone: "off",
+      };
+    default:
+      return {
+        text: formatCopy(text.gaveUp, { what: statusWhat(entry, copy) }),
+        tone: "warn",
+      };
+  }
+}
+
+type DeliveriesDto = NonNullable<IntegrationDetailDto["deliveries"]>;
+
+/** The log's rows as the detail screen draws them: waiting (queued, retrying) apart from settled (sent, failed, skipped). */
+export function deliveriesOf(
+  log: DeliveryLogInput,
+  copy: IntegrationsCopy,
+  locale: string,
+): DeliveriesDto {
+  const text = copy.real.delivery;
+  const waiting: DeliveriesDto["waiting"][number][] = [];
+  const sent: DeliveriesDto["sent"][number][] = [];
+  for (const entry of log.rows) {
+    const base = {
+      t: timeLabel(entry.createdAt, locale),
+      ref: (entry.id ?? "").slice(0, 8),
+      event: entry.eventType ?? "",
+    };
+    switch (entry.status) {
+      case "Pending":
+        waiting.push({ ...base, result: text.queued, next: "" });
+        break;
+      case "Retrying":
+        waiting.push({
+          ...base,
+          result: formatCopy(text.attempt, {
+            what: statusWhat(entry, copy),
+            n: String(entry.attemptCount ?? 0),
+          }),
+          next: text.retrying,
+        });
+        break;
+      default: {
+        const settled = settledResultOf(entry, copy);
+        sent.push({
+          ...base,
+          result: settled.text,
+          ...(settled.tone === "ok"
+            ? {}
+            : {
+                tone: settled.tone,
+                next: settled.tone === "off" ? text.notSent : text.stopped,
+              }),
+        });
+      }
+    }
+  }
+  return {
+    retryAt: "",
+    waiting,
+    sent,
+    live: { state: log.state, more: log.more, moreBusy: log.moreBusy },
+  };
+}
+
 export function detailOf(
   connection: IntegrationConnection,
   copy: IntegrationsCopy,
@@ -167,6 +296,10 @@ export function detailOf(
     readonly now: Date;
     readonly locale: string;
     readonly members: ReadonlyMap<string, string>;
+    /** The scopes the detail endpoint reports, when it has answered. */
+    readonly scopes?: readonly string[];
+    /** The webhook's delivery log, when this is a webhook. */
+    readonly deliveries?: DeliveryLogInput;
   },
 ): IntegrationDetailDto {
   const provider = isProvider(connection.provider) ? connection.provider : null;
@@ -191,6 +324,9 @@ export function detailOf(
         ? timeLabel(connection.lastSuccessAt, options.locale)
         : copy.real.lastNever,
     },
+    ...(options.scopes && options.scopes.length > 0
+      ? [{ k: copy.real.scopes, v: options.scopes.join(", ") }]
+      : []),
   ];
   return {
     key: connection.id ?? "",
@@ -212,8 +348,15 @@ export function detailOf(
     },
     overview,
     activity: [],
-    callout:
-      connection.status === "error" && connection.lastError
+    callout: needsReauthorization(connection)
+      ? {
+          title: formatCopy(copy.real.reauthTitle, { name }),
+          body: copy.real.reauthBody,
+          hint: null,
+          cta: webhook ? null : copy.reauthorize,
+        }
+      : (connection.status === "error" || connection.syncHealth === "failed") &&
+          connection.lastError
         ? {
             title: copy.real.errorTitle,
             body: formatCopy(copy.real.errorBody, {
@@ -230,8 +373,19 @@ export function detailOf(
     nots: (text?.wont.split("|") ?? []).map((t) => ({ t })),
     permNote: null,
     notNote: null,
-    deliveries: null,
-    config: null,
+    deliveries:
+      webhook && options.deliveries
+        ? deliveriesOf(options.deliveries, copy, options.locale)
+        : null,
+    config:
+      webhook && connection.targetUrl
+        ? {
+            url: connection.targetUrl,
+            event: copy.real.webhookEvents,
+            scope: copy.real.webhookScope,
+            secret: "••••••••••••",
+          }
+        : null,
     dedupe: [],
     disconnect: {
       intro: formatCopy(copy.real.disconnect.intro, { name }),

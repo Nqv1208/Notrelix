@@ -8,13 +8,21 @@
  * pages and presence have no producer yet; the host reports them as absent so
  * the page hides those parts (gap register).
  */
-import { createElement, useCallback, useMemo } from "react";
+import {
+  createElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useQueries } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import {
   CREATABLE_BLOCK_TYPES,
   createUsePagePermissions,
+  createUsePublicLinkMutations,
+  createUsePublicLinks,
   createUseSharePage,
   type Page,
 } from "@notrelix/docs-state";
@@ -38,6 +46,7 @@ import {
 import {
   createUseTogglePin,
   createUseWorkspacePins,
+  createUseWorkspaceSettings,
 } from "@notrelix/features-workspace/web";
 import { createUseMentionSuggestions } from "@notrelix/features-collaboration";
 import { PageDiscuss } from "../workspace/page-discuss";
@@ -157,6 +166,24 @@ export const useDocPageHost: UseDocPageHost = (
     [featureDeps],
   );
 
+  // The page's public link (owner decision 2026-12-06): the links come from Governance, the switch from the workspace.
+  const usePublicLinks = useMemo(
+    () => createUsePublicLinks(featureDeps.api, featureDeps.endpoints),
+    [featureDeps],
+  );
+  const usePublicLinkMutations = useMemo(
+    () => createUsePublicLinkMutations(featureDeps.api, featureDeps.endpoints),
+    [featureDeps],
+  );
+  const useWorkspaceSettings = useMemo(
+    () =>
+      createUseWorkspaceSettings({
+        api: runtime.api.api,
+        endpoints: runtime.api.endpoints,
+      }),
+    [runtime.api],
+  );
+
   // The viewer's pins are Workspaces' own (the sidebar's pinned section reads the same cache entry).
   const usePins = useMemo(
     () =>
@@ -183,6 +210,65 @@ export const useDocPageHost: UseDocPageHost = (
   const boards = useWorkspaceBoards(workspaceId);
   const permissions = usePagePermissions(workspaceId, pageId);
   const sharePage = useSharePage(workspaceId, pageId);
+  const publicLinks = usePublicLinks(workspaceId, pageId);
+  const publicMutations = usePublicLinkMutations(workspaceId, pageId);
+  const workspaceSettings = useWorkspaceSettings(workspaceId);
+  // The address of a link made a moment ago lives here only: the server keeps a digest and cannot show it again.
+  const [createdUrl, setCreatedUrl] = useState<string | null>(null);
+  const [publicFailed, setPublicFailed] = useState<"create" | "revoke" | null>(
+    null,
+  );
+  useEffect(() => {
+    setCreatedUrl(null);
+    setPublicFailed(null);
+  }, [pageId]);
+  const publicLink = useMemo<DocPageHost["publicLink"]>(() => {
+    // A person who may not share the page is refused the list: the section is simply not offered.
+    if ((publicLinks.error as { status?: number } | null)?.status === 403) {
+      return undefined;
+    }
+    return {
+      view: {
+        status: publicLinks.isError
+          ? "error"
+          : publicLinks.isPending || workspaceSettings.isPending
+            ? "loading"
+            : "ready",
+        allowed: workspaceSettings.data?.allowPublicSharing ?? null,
+        links: publicLinks.data ?? [],
+        createdUrl,
+        busy:
+          publicMutations.create.isPending || publicMutations.revoke.isPending,
+        failed: publicFailed,
+      },
+      create: (days) => {
+        setPublicFailed(null);
+        publicMutations.create.mutate(days, {
+          onSuccess: (token) =>
+            setCreatedUrl(`${window.location.origin}/p/${token}`),
+          onError: () => setPublicFailed("create"),
+        });
+      },
+      revoke: (linkId) => {
+        setPublicFailed(null);
+        publicMutations.revoke.mutate(linkId, {
+          onError: () => setPublicFailed("revoke"),
+        });
+      },
+      dismissCreated: () => setCreatedUrl(null),
+      retry: () => {
+        void publicLinks.refetch();
+        void workspaceSettings.refetch();
+      },
+    };
+  }, [
+    createdUrl,
+    publicFailed,
+    publicLinks,
+    publicMutations.create,
+    publicMutations.revoke,
+    workspaceSettings,
+  ]);
 
   const now = useMemo(() => new Date(), []);
   const role = viewer.role;
@@ -616,6 +702,7 @@ export const useDocPageHost: UseDocPageHost = (
         to: "/workspaces/$workspaceId/home",
         params: { workspaceId },
       }),
+    publicLink,
     onShareInvite: candidates
       ? (userId) => sharePage.mutateAsync({ userId, level: "edit" })
       : undefined,

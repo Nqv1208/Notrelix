@@ -45,6 +45,7 @@ export const workspaceRulesEn = {
   },
   unknown: "something that no longer exists",
   version: "Version {{version}}",
+  runsAs: "Runs as {{person}}",
   disabledBy: "Turned off by the system: {{reason}}",
   disabledReasons: {
     executorRemoved:
@@ -96,6 +97,17 @@ export const workspaceRulesEn = {
     actionsTitle: "Then, in this order",
     addAction: "Add action",
     actionLimit: "A rule runs at most 5 actions.",
+    errors: {
+      name: "The server did not accept the name. Give the rule a name of up to 160 characters.",
+      trigger:
+        "The server did not accept the trigger. Choose the trigger again.",
+      conditions:
+        "The server did not accept the conditions. Each one must name something that exists on this board.",
+      actions:
+        "The server did not accept the actions. Each one must name something that exists on this board.",
+      secret:
+        "A rule cannot hold a password, token or key. Remove it from the actions: secrets belong in Integrations.",
+    },
     action: "Action {{index}}",
     actionTypes: {
       MoveItem: "Move the item to a group",
@@ -160,7 +172,17 @@ export const workspaceRulesEn = {
       succeeded: "Succeeded",
       failed: "Failed",
       cancelled: "Cancelled",
-      skipped: "Skipped, conditions not met",
+      skipped: "Skipped",
+    },
+    skipReason: {
+      conditions: "The conditions were not met.",
+      "account.suspended": "The account is suspended, so nothing runs.",
+      "automation.conditions-unevaluable":
+        "The conditions could not be checked: the item is gone or the person the rule runs as can no longer see it.",
+      "automation.chain-stopped":
+        "A chain of rules stopped here so that rules cannot trigger each other without end.",
+      "automation.rate-limited":
+        "This rule started too many runs in a short time, so it paused new runs for a moment.",
     },
     cancel: "Cancel run",
     cancelName: "Cancel run from {{time}}",
@@ -183,6 +205,45 @@ export const workspaceRulesEn = {
     restore: "Restore",
     restoreName: "Restore the rule {{name}}",
   },
+  invalid:
+    "This rule cannot run: a trigger or action it uses is no longer supported. Edit it, or delete it.",
+  runner: {
+    change: "Change who it runs as",
+    changeName: "Change who the rule {{name}} runs as",
+    title: "Run this rule as",
+    intro:
+      "The rule acts with this person's permissions, so they must be able to edit the board and everything its actions touch.",
+    label: "Person",
+    choose: "Choose a person",
+    save: "Change runner",
+    cancel: "Cancel",
+    refused:
+      "That person cannot run this rule: they need permission to edit this board and what its actions touch. Choose someone else.",
+    conflict:
+      "This rule was changed by someone else, so nothing was saved. The list now shows the current rule; try again.",
+    gone: "This rule no longer exists.",
+    failed: "The change could not be saved. Try again.",
+  },
+  check: {
+    run: "Check",
+    runName: "Check the rule {{name}} before turning it on",
+    loading: "Checking the rule",
+    clear: "All clear: nothing would stop this rule from being turned on.",
+    blocking: "These would stop the rule from being turned on:",
+    warning: "Worth a look:",
+    error: "The check could not be read. Try again.",
+    forbidden: "You cannot check this rule.",
+    gone: "This rule no longer exists.",
+    retry: "Try again",
+    close: "Close",
+    items: {
+      "invalid-configuration":
+        "The rule is not valid as saved. Edit it and save it again.",
+      "no-runner": "The rule has no person to run as. Choose who it runs as.",
+      "runner-lost-access":
+        "The person it runs as can no longer do what an action needs. Change who it runs as.",
+    },
+  },
   broken: {
     title:
       "The rule cannot be turned on: something it points at is archived or deleted.",
@@ -200,7 +261,9 @@ export const workspaceRulesEn = {
     },
   },
   feedback: {
-    limit: "The limit of automation rules in this workspace's plan is reached.",
+    limit:
+      "Your plan's limit of rules that are on is reached, so this rule was not turned on. Turn another rule off, or upgrade the plan.",
+    upgrade: "See plans",
     "too-many":
       "This workspace already has the most rules it can hold (200). Delete a rule you no longer need.",
     "restore-gone":
@@ -215,6 +278,8 @@ export const workspaceRulesEn = {
       "This run has already started or finished, so it cannot be cancelled.",
     conflict:
       "This rule was changed by someone else, so nothing was switched. The list now shows the current rule; try again.",
+    "runner-refused":
+      "That person cannot run this rule: they need permission to edit this board and what its actions touch.",
   },
 } as const;
 
@@ -260,6 +325,7 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
   },
   unknown: "một mục không còn tồn tại",
   version: "Phiên bản {{version}}",
+  runsAs: "Chạy với quyền của {{person}}",
   disabledBy: "Hệ thống đã tắt: {{reason}}",
   disabledReasons: {
     executorRemoved:
@@ -311,6 +377,16 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     actionsTitle: "Thì, theo thứ tự này",
     addAction: "Thêm hành động",
     actionLimit: "Một quy tắc chạy tối đa 5 hành động.",
+    errors: {
+      name: "Máy chủ không nhận tên này. Hãy đặt tên quy tắc tối đa 160 ký tự.",
+      trigger: "Máy chủ không nhận điều kiện kích hoạt. Hãy chọn lại.",
+      conditions:
+        "Máy chủ không nhận các điều kiện. Mỗi điều kiện phải trỏ tới thứ có trên board này.",
+      actions:
+        "Máy chủ không nhận các hành động. Mỗi hành động phải trỏ tới thứ có trên board này.",
+      secret:
+        "Quy tắc không được chứa mật khẩu, token hay khoá. Hãy bỏ nó khỏi các hành động: bí mật thuộc về Tích hợp.",
+    },
     action: "Hành động {{index}}",
     actionTypes: {
       MoveItem: "Chuyển việc sang một nhóm",
@@ -375,7 +451,17 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
       succeeded: "Thành công",
       failed: "Thất bại",
       cancelled: "Đã huỷ",
-      skipped: "Bỏ qua, điều kiện không đạt",
+      skipped: "Bỏ qua",
+    },
+    skipReason: {
+      conditions: "Điều kiện không đạt.",
+      "account.suspended": "Tài khoản đang bị tạm ngưng nên không có gì chạy.",
+      "automation.conditions-unevaluable":
+        "Không kiểm tra được điều kiện: việc đã mất hoặc người mà quy tắc chạy thay không còn thấy việc đó.",
+      "automation.chain-stopped":
+        "Chuỗi quy tắc dừng ở đây để các quy tắc không kích hoạt nhau mãi.",
+      "automation.rate-limited":
+        "Quy tắc này bắt đầu quá nhiều lần chạy trong thời gian ngắn nên tạm dừng các lần chạy mới.",
     },
     cancel: "Huỷ lần chạy",
     cancelName: "Huỷ lần chạy từ {{time}}",
@@ -398,6 +484,45 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     restore: "Khôi phục",
     restoreName: "Khôi phục quy tắc {{name}}",
   },
+  invalid:
+    "Quy tắc này không chạy được: loại sự kiện hoặc hành động nó dùng không còn được hỗ trợ. Hãy sửa hoặc xoá quy tắc.",
+  runner: {
+    change: "Đổi người chạy",
+    changeName: "Đổi người chạy quy tắc {{name}}",
+    title: "Chạy quy tắc này với quyền của",
+    intro:
+      "Quy tắc hành động bằng quyền của người này, nên họ phải sửa được bảng và mọi thứ các hành động chạm tới.",
+    label: "Người chạy",
+    choose: "Chọn một người",
+    save: "Đổi người chạy",
+    cancel: "Huỷ",
+    refused:
+      "Người này không chạy được quy tắc: họ cần quyền sửa bảng này và những gì hành động chạm tới. Hãy chọn người khác.",
+    conflict:
+      "Quy tắc vừa được người khác thay đổi nên chưa lưu gì. Danh sách đang hiện quy tắc hiện tại; hãy thử lại.",
+    gone: "Quy tắc này không còn nữa.",
+    failed: "Chưa lưu được thay đổi. Hãy thử lại.",
+  },
+  check: {
+    run: "Kiểm tra",
+    runName: "Kiểm tra quy tắc {{name}} trước khi bật",
+    loading: "Đang kiểm tra quy tắc",
+    clear: "Ổn cả: không có gì cản việc bật quy tắc này.",
+    blocking: "Những điều này sẽ cản việc bật quy tắc:",
+    warning: "Cần xem lại:",
+    error: "Chưa đọc được kết quả kiểm tra. Hãy thử lại.",
+    forbidden: "Bạn không kiểm tra được quy tắc này.",
+    gone: "Quy tắc này không còn nữa.",
+    retry: "Thử lại",
+    close: "Đóng",
+    items: {
+      "invalid-configuration":
+        "Quy tắc đã lưu chưa hợp lệ. Hãy sửa rồi lưu lại.",
+      "no-runner": "Quy tắc chưa có người chạy. Hãy chọn người chạy.",
+      "runner-lost-access":
+        "Người chạy quy tắc không còn làm được việc một hành động cần. Hãy đổi người chạy.",
+    },
+  },
   broken: {
     title: "Chưa bật được quy tắc: có thứ nó trỏ tới đã bị lưu trữ hoặc xoá.",
     item: "{{where}} trỏ tới {{kind}} đã bị lưu trữ hoặc xoá.",
@@ -414,7 +539,9 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     },
   },
   feedback: {
-    limit: "Gói của workspace đã hết số quy tắc tự động hoá được tạo.",
+    limit:
+      "Gói của bạn đã hết số quy tắc được bật nên chưa bật quy tắc này. Hãy tắt một quy tắc khác hoặc nâng cấp gói.",
+    upgrade: "Xem các gói",
     "too-many":
       "Workspace đã có số quy tắc tối đa (200). Hãy xoá quy tắc không còn dùng.",
     "restore-gone":
@@ -428,6 +555,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     "not-queued": "Lần chạy này đã bắt đầu hoặc đã xong nên không huỷ được.",
     conflict:
       "Quy tắc này vừa được người khác thay đổi nên chưa bật hay tắt. Danh sách đã cập nhật, hãy thử lại.",
+    "runner-refused":
+      "Người này không chạy được quy tắc: họ cần quyền sửa bảng này và những gì hành động chạm tới.",
   },
 };
 

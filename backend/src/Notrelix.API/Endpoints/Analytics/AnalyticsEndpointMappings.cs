@@ -36,9 +36,15 @@ public static class AnalyticsEndpointMappings
             .WithOpenApi()
             .MapGetDashboard()
             .MapRenameDashboard()
+            .MapChangeDashboardVisibility()
             .MapArchiveDashboard()
             .MapRestoreDashboard()
             .MapDeleteDashboard();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/widgets")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapAddDashboardWidget();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/widgets/{widgetId:guid}")
             .WithTags("Analytics")

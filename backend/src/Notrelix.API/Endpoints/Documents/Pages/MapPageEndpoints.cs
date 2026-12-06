@@ -1,4 +1,5 @@
 using Notrelix.API.Endpoints.Documents.Pages.Commands;
+using Notrelix.API.Endpoints.Documents.Pages.Public;
 using Notrelix.API.Endpoints.Documents.Pages.Queries;
 
 namespace Notrelix.API.Endpoints.Documents.Pages;
@@ -34,6 +35,8 @@ public static class MapPageEndpoints
         pageGroup.MapGetPageBacklinks();
         pageGroup.MapMovePageToSpace();
         pageGroup.MapMovePage();
+
+        app.MapPublicPages();
 
         return app;
     }

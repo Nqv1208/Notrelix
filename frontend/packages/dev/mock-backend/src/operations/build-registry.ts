@@ -14,7 +14,7 @@ import { accountOperations } from "../contexts/account/account.handlers";
 import { notificationsOperations } from "../contexts/notifications/notifications.handlers";
 import { workManagementOperations } from "../contexts/work-management";
 import { documentsOperations } from "../contexts/documents";
-import { reportsOperations } from "../contexts/analytics/reports.handlers";
+import { dashboardsOperations } from "../contexts/analytics/dashboards.handlers";
 import { workReportOperations } from "../contexts/analytics/work-report.handlers";
 import { billingOperations } from "../contexts/billing/billing.handlers";
 import { integrationsOperations } from "../contexts/integrations/integrations.handlers";
@@ -39,10 +39,10 @@ export function buildOperationRegistry(): MockOperationRegistry {
     ...documentsOperations,
     // Work feed (CTR-GAP-WS-*): Home, My work and Inbox beyond the contract
     ...workFeedOperations,
-    // Analytics (CTR-GAP-REPORTS): the Reports pages
-    ...reportsOperations,
     // Analytics: the read-only work reports the producer serves
     ...workReportOperations,
+    // Analytics: the dashboards the producer serves
+    ...dashboardsOperations,
     // Billing (CTR-GAP-BILLING): the Plans and billing pages
     ...billingOperations,
     // Integrations: the connections, the OAuth redirect and the outgoing webhook

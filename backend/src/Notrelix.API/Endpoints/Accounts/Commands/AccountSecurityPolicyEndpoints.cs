@@ -81,7 +81,7 @@ public static class AccountSecurityPolicyEndpoints
     private static async Task<IResult> SaveSsoProviderAsync(SaveSsoProviderRequest request, ISender sender)
     {
         var result = await sender.Send(new SaveSsoProviderCommand(
-            request.Name, request.IssuerUrl, request.ClientId, request.ClientSecret, request.JitProvisioning));
+            request.Name, request.IssuerUrl, request.ClientId, request.ClientSecret, request.JitProvisioning, request.ExpectedVersion));
         return result.ToApiResult();
     }
 

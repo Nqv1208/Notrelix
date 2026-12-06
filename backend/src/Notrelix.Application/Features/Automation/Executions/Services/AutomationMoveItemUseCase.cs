@@ -72,6 +72,15 @@ public sealed class AutomationMoveItemUseCase
             return true;
         }
 
+        // UC-AUT-G04: a finished execution (done, failed, cancelled or skipped) is never run again. A second
+        // delivery of the same intent, or one that arrives after a cancel, is a terminal no-op: no action runs
+        // and no state changes.
+        if (execution.Status is AutomationExecutionStatus.Succeeded or AutomationExecutionStatus.Failed
+            or AutomationExecutionStatus.Cancelled or AutomationExecutionStatus.Skipped)
+        {
+            return true;
+        }
+
         // A deleted rule is gone from the lists, but its in-flight executions still finish.
         var rule = await _context.AutomationRules
             .FirstOrDefaultAsync(r => r.Id == message.RuleId, cancellationToken);

@@ -98,6 +98,38 @@ public sealed class ItemActivityConsumersTests
     }
 
     [Fact]
+    public async Task AChangeARuleMade_NamesTheRule_AndKeepsTheRunnerAsTheActor()
+    {
+        await using var db = CreateDb();
+        var execution = Guid.CreateVersion7();
+        var automation = new Moq.Mock<Notrelix.Application.Features.Automation.Public.ActivityAttribution.IAutomationActivityFacts>();
+        automation.Setup(a => a.FindRuleNameAsync(WorkspaceId, execution, It.IsAny<CancellationToken>())).ReturnsAsync("Close done items");
+        var recorder = new ItemActivityRecorder(db, NullLogger<ItemActivityRecorder>.Instance, automation.Object);
+        var message = new BoardItemFieldValueChangedIntegrationEvent(
+            Guid.CreateVersion7(), AccountId, ItemId, BoardId, StatusFieldId, WorkspaceId,
+            $"\"{Todo}\"", $"\"{Doing}\"", Guid.CreateVersion7(), Actor, execution, Now);
+
+        await new ItemFieldChangedActivityConsumer(recorder, Facts().Object).Consume(Context(message));
+
+        var row = await db.WorkspaceActivityLogs.SingleAsync();
+        row.ActorUserId.Should().Be(Actor, "the history names the person the rule runs as");
+        row.DataJson.RootElement.GetProperty("rule").GetString().Should().Be("Close done items");
+    }
+
+    [Fact]
+    public async Task APersonsChange_CarriesNoRuleName()
+    {
+        await using var db = CreateDb();
+        var message = new BoardItemFieldValueChangedIntegrationEvent(
+            Guid.CreateVersion7(), AccountId, ItemId, BoardId, StatusFieldId, WorkspaceId,
+            $"\"{Todo}\"", $"\"{Doing}\"", Guid.CreateVersion7(), Actor, null, Now);
+
+        await new ItemFieldChangedActivityConsumer(Recorder(db), Facts().Object).Consume(Context(message));
+
+        (await db.WorkspaceActivityLogs.SingleAsync()).DataJson.RootElement.TryGetProperty("rule", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ASensitiveFieldChange_RecordsThatItChanged_NeverTheValues()
     {
         await using var db = CreateDb();

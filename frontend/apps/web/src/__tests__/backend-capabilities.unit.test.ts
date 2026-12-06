@@ -15,7 +15,7 @@ describe("backendCapabilitiesOf", () => {
     expect(backendCapabilitiesOf(false)).toEqual({
       billingPlans: false,
       integrations: true,
-      reports: false,
+      reports: true,
       planItems: false,
     });
   });

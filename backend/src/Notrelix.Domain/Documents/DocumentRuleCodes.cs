@@ -14,6 +14,9 @@ public static class DocumentRuleCodes
     public const string Documents_Page_NotInTrash = "Documents_Page_NotInTrash";
     public const string Documents_Page_BlockLimitReached = "Documents_Page_BlockLimitReached";
 
+    // ── Collab ────────────────────────────────────────────────────────────
+    public const string Documents_Collab_StateTooLarge = "Documents_Collab_StateTooLarge";
+
     // ── Version ───────────────────────────────────────────────────────────
     public const string Documents_Version_NameRequired = "Documents_Version_NameRequired";
     public const string Documents_Version_NameTooLong = "Documents_Version_NameTooLong";

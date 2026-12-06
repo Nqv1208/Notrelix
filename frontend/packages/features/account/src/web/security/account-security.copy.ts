@@ -315,6 +315,8 @@ export const en = {
       inUse: 'Turn off "Require single sign-on" before removing the provider.',
       inUseReplace:
         "Single sign-on is required, so the provider cannot be replaced by one that does not validate. Turn it off first.",
+      stale:
+        "Someone else changed this provider. The current setup is shown; edit it again if you still want to change it.",
     },
     domains: {
       title: "Domains",
@@ -694,6 +696,8 @@ export const vi: AccountSecurityCopy = {
       inUse: 'Hãy tắt "Bắt buộc đăng nhập một lần" trước khi gỡ nhà cung cấp.',
       inUseReplace:
         "Đang bắt buộc đăng nhập một lần nên không thể thay nhà cung cấp bằng một nhà cung cấp chưa hợp lệ. Hãy tắt bắt buộc trước.",
+      stale:
+        "Người khác vừa đổi nhà cung cấp này. Thiết lập hiện tại đang hiển thị; hãy sửa lại nếu bạn vẫn muốn đổi.",
     },
     domains: {
       title: "Tên miền",

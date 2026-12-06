@@ -8,14 +8,13 @@ import { WorkReportPage } from "./reports/work-report-page";
 const ROUTE = "/workspaces/$workspaceId/reports";
 
 /**
- * Reports (Final-Reports): the reports a person sees, or one report when the
+ * Reports (Final-Reports): the dashboards a person sees, or one when the
  * address names it. Both live at one path so the sidebar's "Báo cáo" stays
- * current while a report is open.
+ * current while one is open. The read-only work report is at `?view=work`.
  */
 export function ReportsPage() {
   const search: ReportsSearch = useSearch({ from: ROUTE });
-  // The report builder needs the mock backend; the read-only work report is served by the real one
-  // and is what the page shows there. `view=work` opens it on the mock backend too.
+  // `view=work` opens the read-only work report; otherwise the dashboards, on either backend.
   return backendCapabilities.reports && search.view !== "work" ? (
     <AvailableReportsPage />
   ) : (

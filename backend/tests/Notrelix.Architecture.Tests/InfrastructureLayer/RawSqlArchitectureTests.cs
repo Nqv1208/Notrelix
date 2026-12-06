@@ -52,6 +52,7 @@ public class RawSqlArchitectureTests
         // Documents: transaction-scoped advisory locks (pg_advisory_xact_lock) serializing the block
         // writes of one page and the page-tree shape writes of one workspace inside the request transaction.
         "src/Notrelix.Infrastructure/Documents/Blocks/PostgresPageBlockWriteLock.cs",
+        "src/Notrelix.Infrastructure/Documents/Collab/PostgresPageCollabWriteLock.cs",
         "src/Notrelix.Infrastructure/Documents/Pages/PageSubtreeStore.cs",
         // Attachment cap: transaction-scoped advisory lock (pg_advisory_xact_lock)
         // taken only at the commit point of an attachment upload/link, serializing
@@ -71,6 +72,9 @@ public class RawSqlArchitectureTests
         // Security activity retention: bounded DELETE ... FOR UPDATE SKIP LOCKED sweep of
         // identity.user_security_activity under the system context.
         "src/Notrelix.Infrastructure/BackgroundJobs/SecurityActivityRetention.cs",
+        // Automation run history retention: bounded DELETE ... FOR UPDATE SKIP LOCKED of finished
+        // automation.automation_executions (and their steps) under the system context, all parameters.
+        "src/Notrelix.Infrastructure/BackgroundJobs/AutomationHistoryRetention.cs",
         "src/Notrelix.Infrastructure/BackgroundJobs/NotificationRetention.cs",
         "src/Notrelix.Infrastructure/BackgroundJobs/DeletedPagePurge.cs",
         // Onboarding draft sweep: bounded DELETE ... FOR UPDATE SKIP LOCKED of expired

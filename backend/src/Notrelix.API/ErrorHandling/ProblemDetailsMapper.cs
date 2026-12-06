@@ -98,6 +98,20 @@ public static class ProblemDetailsMapper
                 ex.Message,
                 null
             ),
+            Notrelix.Domain.Common.Exceptions.BusinessRuleException { RuleCode: Notrelix.Domain.Analytics.AnalyticsRuleCodes.Analytics_Dashboard_InvalidWidgetConfig } ex => (
+                StatusCodes.Status422UnprocessableEntity,
+                Notrelix.Domain.Analytics.AnalyticsRuleCodes.Analytics_Dashboard_InvalidWidgetConfig,
+                "Invalid widget config",
+                ex.Message,
+                null
+            ),
+            Notrelix.Domain.Common.Exceptions.BusinessRuleException { RuleCode: Notrelix.Domain.Analytics.AnalyticsRuleCodes.Analytics_Widget_ExceedsGridWidth } ex => (
+                StatusCodes.Status422UnprocessableEntity,
+                Notrelix.Domain.Analytics.AnalyticsRuleCodes.Analytics_Widget_ExceedsGridWidth,
+                "Widget outside the grid",
+                ex.Message,
+                null
+            ),
             Notrelix.Domain.Common.Exceptions.BusinessRuleException { RuleCode: Notrelix.Domain.Chat.Rules.ChatRuleCodes.MessageDeleted } ex => (
                 StatusCodes.Status409Conflict,
                 Notrelix.Domain.Chat.Rules.ChatRuleCodes.MessageDeleted,

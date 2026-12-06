@@ -2,9 +2,9 @@ import { useCallback, useMemo } from "react";
 import { useRouter } from "@tanstack/react-router";
 import {
   AccountAdminSurface,
+  accountAdminStateOf,
   createUseAccountAdminOverview,
   useAccountAdminCopy,
-  type AccountAdminState,
 } from "@notrelix/features-account";
 import { useLocale } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
@@ -28,13 +28,10 @@ export function AccountAdminPage() {
   );
   const { overview, isError, refetch } = useOverview(workspaceId);
 
-  const state = useMemo<AccountAdminState>(() => {
-    if (isError) return { status: "error" };
-    if (!overview) return { status: "loading" };
-    const role = overview.account.myRole;
-    if (role !== "Owner" && role !== "Admin") return { status: "forbidden" };
-    return { status: "ready", overview };
-  }, [overview, isError]);
+  const state = useMemo(
+    () => accountAdminStateOf(overview, isError),
+    [overview, isError],
+  );
 
   // Built from parts: vi-VN alone formats the day as "28-10".
   const parts = useMemo(

@@ -41,7 +41,7 @@ public class RegenerateWebhookSecretTests : IDisposable
             AccountId, WorkspaceId, IntegrationProvider.Webhook, UserId, Now, targetUrl: "https://hooks.example.test/inbox");
         connection.RotateSecret("1", SecretRef.Create("ref-1"), UserId, Now);
         if (status == IntegrationConnectionStatus.Paused) connection.Pause(UserId, Now);
-        if (status == IntegrationConnectionStatus.Error) connection.RecordFailure("boom", Now);
+        if (status == IntegrationConnectionStatus.Error) connection.MarkError("boom", UserId, Now);
         _context.IntegrationConnections.Add(connection);
         _context.IntegrationSecretVersions.Add(IntegrationSecretVersion.Create(connection.Id, "1", SecretRef.Create("ref-1"), Now));
         _context.SaveChanges();

@@ -15,4 +15,10 @@ public interface ICommentTombstoneReader
         TimeCursorPosition? after,
         int? limit,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The soft-deleted comment with this id, tracked so a restore can be saved, or null when it is live, purged or unknown.
+    /// Row-level security still bounds it to the caller's account; the caller checks the target rights.
+    /// </summary>
+    Task<Comment?> FindDeletedAsync(Guid commentId, CancellationToken cancellationToken);
 }

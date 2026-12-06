@@ -6,6 +6,7 @@ import type {
   DocMentionPeople,
   DocPerson,
   DocPickerBoardView,
+  DocPublicLinkView,
   DocShareView,
   DocSpaceView,
   DocTaskRef,
@@ -52,6 +53,14 @@ export interface DocPageHost {
   readonly isWorkspaceAdmin?: boolean;
   /** The block types the producer stores; omitted offers every type. */
   readonly blockTypes?: readonly BlockType[];
+  /** The page's public link: absent for a person who may not share the page, which hides the section. */
+  readonly publicLink?: {
+    readonly view: DocPublicLinkView;
+    readonly create: (days: number) => void;
+    readonly revoke: (linkId: string) => void;
+    readonly dismissCreated: () => void;
+    readonly retry: () => void;
+  };
   /** Gives a workspace member access to the page; omitted offers no invite. */
   readonly onShareInvite?: (userId: string) => Promise<void>;
   /** Whether a checklist line can become a work item; omitted offers it. */

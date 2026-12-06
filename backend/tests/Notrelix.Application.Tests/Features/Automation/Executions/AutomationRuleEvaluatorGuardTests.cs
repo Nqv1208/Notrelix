@@ -49,7 +49,16 @@ public class AutomationRuleEvaluatorGuardTests
     private static async Task<List<AutomationExecution>> ExecutionsAsync(TestAutomationDbContext context, Guid ruleId)
     {
         await context.SaveChangesAsync();
-        return await context.AutomationExecutions.Where(e => e.RuleId == ruleId).ToListAsync();
+        // A Skipped row is a note in the history, not a started execution (UC-AUT-G03 tells the stops below).
+        return await context.AutomationExecutions
+            .Where(e => e.RuleId == ruleId && e.Status != AutomationExecutionStatus.Skipped).ToListAsync();
+    }
+
+    private static async Task<List<AutomationExecution>> SkippedAsync(TestAutomationDbContext context, Guid ruleId)
+    {
+        await context.SaveChangesAsync();
+        return await context.AutomationExecutions
+            .Where(e => e.RuleId == ruleId && e.Status == AutomationExecutionStatus.Skipped).ToListAsync();
     }
 
     private static AutomationExecution CausedBy(TestAutomationDbContext context, AutomationRule rule, AutomationExecution? parent, DateTimeOffset at)
@@ -153,6 +162,59 @@ public class AutomationRuleEvaluatorGuardTests
 
         (await ExecutionsAsync(context, a.Id)).Should().BeEmpty("depth 3 exceeds the cap of 2");
         (await ExecutionsAsync(context, c.Id)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ChainDeeperThanTheCap_IsToldInTheHistoryAsStopped()
+    {
+        using var context = NewContext();
+        var a = NewRule(context, "A");
+        AutomationExecution? parent = null;
+        var rules = new[] { NewRule(context, "r1"), NewRule(context, "r2"), NewRule(context, "r3") };
+        for (var i = 0; i < rules.Length; i++)
+            parent = CausedBy(context, rules[i], parent, T0.AddMinutes(1 + i));
+        await context.SaveChangesAsync();
+
+        await Evaluator(context, new AutomationGuardOptions { MaxChainDepth = 2 })
+            .ExecuteAsync(Trigger(parent!.Id), CancellationToken.None);
+
+        var stopped = (await SkippedAsync(context, a.Id)).Should().ContainSingle().Subject;
+        stopped.Error.Should().Be(AutomationSkipReasons.ChainStopped);
+        stopped.FailureClass.Should().BeNull("a stopped chain is not a failure");
+    }
+
+    [Fact]
+    public async Task FactCausedByOwnExecution_IsToldInTheHistoryAsStopped_ButStaysEnabled()
+    {
+        using var context = NewContext();
+        var rule = NewRule(context);
+        var own = CausedBy(context, rule, null, T0.AddMinutes(1));
+        own.Start(T0.AddMinutes(1));
+        own.Succeed(T0.AddMinutes(1));
+        await context.SaveChangesAsync();
+
+        await Evaluator(context).ExecuteAsync(Trigger(own.Id), CancellationToken.None);
+
+        (await SkippedAsync(context, rule.Id)).Should().ContainSingle().Which.Error.Should().Be(AutomationSkipReasons.ChainStopped);
+        rule.IsEnabled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task RateLimitedRule_IsToldOncePerWindow_SoARunawayCannotFillItsHistory()
+    {
+        using var context = NewContext();
+        var rule = NewRule(context);
+        var options = new AutomationGuardOptions { MaxExecutionsPerWindow = 3, RateWindowSeconds = 60 };
+        for (var i = 0; i < 3; i++) AddFinished(context, rule, T0.AddMinutes(30).AddSeconds(-10 - i), failed: false);
+        await context.SaveChangesAsync();
+
+        await Evaluator(context, options).ExecuteAsync(Trigger(null, T0.AddMinutes(30)), CancellationToken.None);
+        await context.SaveChangesAsync(); // each fact is its own unit of work
+        await Evaluator(context, options).ExecuteAsync(Trigger(null, T0.AddMinutes(30).AddSeconds(5)), CancellationToken.None);
+
+        (await SkippedAsync(context, rule.Id)).Should().ContainSingle("the second stopped fact of the same window adds no row")
+            .Which.Error.Should().Be(AutomationSkipReasons.RateLimited);
+        (await ExecutionsAsync(context, rule.Id)).Should().HaveCount(3, "nothing new started");
     }
 
     [Fact]

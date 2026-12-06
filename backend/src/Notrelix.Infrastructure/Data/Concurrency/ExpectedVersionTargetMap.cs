@@ -20,7 +20,9 @@ using Notrelix.Application.Features.Chat.Permissions.Commands.ClearChannelPermis
 using Notrelix.Application.Features.Chat.Permissions.Commands.SetChannelPermissions;
 using Notrelix.Application.Features.Chat.Retention.Commands.SetRetentionPolicy;
 using Notrelix.Application.Features.Accounts.Accounts.Commands.RenameAccount;
+using Notrelix.Application.Features.Analytics.Dashboards.Commands.AddDashboardWidget;
 using Notrelix.Application.Features.Analytics.Dashboards.Commands.ArchiveDashboard;
+using Notrelix.Application.Features.Analytics.Dashboards.Commands.ChangeDashboardVisibility;
 using Notrelix.Application.Features.Analytics.Dashboards.Commands.DeleteDashboard;
 using Notrelix.Application.Features.Analytics.Dashboards.Commands.MoveDashboardWidget;
 using Notrelix.Application.Features.Analytics.Dashboards.Commands.RemoveDashboardWidget;
@@ -365,6 +367,8 @@ public sealed class ExpectedVersionTargetMap
         [typeof(DeleteDashboardCommand)] = new(DashboardKind, typeof(Dashboard)),
         [typeof(MoveDashboardWidgetCommand)] = new(DashboardKind, typeof(Dashboard)),
         [typeof(RemoveDashboardWidgetCommand)] = new(DashboardKind, typeof(Dashboard)),
+        [typeof(AddDashboardWidgetCommand)] = new(DashboardKind, typeof(Dashboard)),
+        [typeof(ChangeDashboardVisibilityCommand)] = new(DashboardKind, typeof(Dashboard)),
 
         // Workspaces
         [typeof(ArchiveWorkspaceCommand)] = new(WorkspaceKind, typeof(Workspace)),

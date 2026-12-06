@@ -10,6 +10,8 @@ public class Dashboard : AggregateRoot, IWorkspaceScoped
     public Guid AccountId { get; private set; }
     public Guid WorkspaceId { get; private set; }
     public string Name { get; private set; } = null!;
+    /// <summary>The member who owns the dashboard; only the owner changes it. Null for a dashboard made before ownership was recorded (its creator owns it).</summary>
+    public Guid? OwnerUserId { get; private set; }
     public DashboardVisibility Visibility { get; private set; }
     public DashboardStatus Status { get; private set; }
 
@@ -31,6 +33,7 @@ public class Dashboard : AggregateRoot, IWorkspaceScoped
             AccountId = accountId,
             WorkspaceId = workspaceId,
             Name = name.Trim(),
+            OwnerUserId = createdBy,
             Visibility = DashboardVisibility.Private,
             Status = DashboardStatus.Active
         };
@@ -60,6 +63,8 @@ public class Dashboard : AggregateRoot, IWorkspaceScoped
     {
         EnsureActive();
         Guard.NotEmpty(updatedBy);
+        if (visibility == DashboardVisibility.Public)
+            throw new BusinessRuleException(Analytics_Dashboard_PublicVisibilityUnavailable, "A dashboard cannot be made public.");
         if (Visibility == visibility) return;
 
         var pending = PrepareAuditUpdate(updatedBy, updatedAt);
@@ -69,7 +74,7 @@ public class Dashboard : AggregateRoot, IWorkspaceScoped
         RaiseDomainEvent(new DashboardVisibilityChangedDomainEvent(AccountId, WorkspaceId, Id, Visibility, updatedBy, updatedAt));
     }
 
-    public void AddWidget(string title, DashboardWidgetType type, JsonValue config, WidgetPosition position, Guid updatedBy, DateTimeOffset updatedAt)
+    public DashboardWidget AddWidget(string title, WidgetType type, JsonValue config, WidgetPosition position, Guid updatedBy, DateTimeOffset updatedAt)
     {
         EnsureActive();
         Guard.NotEmpty(updatedBy);
@@ -85,6 +90,7 @@ public class Dashboard : AggregateRoot, IWorkspaceScoped
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new DashboardWidgetAddedDomainEvent(AccountId, WorkspaceId, Id, widget.Id, updatedBy, updatedAt));
+        return widget;
     }
 
     public void RemoveWidget(Guid widgetId, Guid updatedBy, DateTimeOffset updatedAt)

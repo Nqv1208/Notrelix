@@ -152,4 +152,12 @@ public class SecurityAuditMiddlewareTests
             dir = dir.Parent;
         return Path.Combine(dir!.FullName, "contracts", "openapi", "notrelix.v1.json");
     }
+
+    [Theory]
+    [InlineData("/api/v1/public/pages/0123456789abcdef", "/api/v1/public/pages/{linkToken}")]
+    [InlineData("/API/V1/PUBLIC/PAGES/0123456789abcdef", "/api/v1/public/pages/{linkToken}")]
+    [InlineData("/api/v1/public/pages/0123456789abcdef/", "/api/v1/public/pages/{linkToken}")]
+    [InlineData("/api/v1/pages/0123", "/api/v1/pages/0123")]
+    public void ThePublicPageLinkToken_IsNeverKeptInASecurityEvent(string path, string expected) =>
+        SecurityAuditMiddleware.RedactedPath(new PathString(path)).Should().Be(expected);
 }

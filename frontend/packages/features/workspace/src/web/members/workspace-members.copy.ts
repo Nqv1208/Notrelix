@@ -72,6 +72,8 @@ export const en = {
       denies: "Denies",
       applies: "Considered",
       failed: "The check did not run. Try again.",
+      forbidden:
+        "Only the workspace Owner and Admins can use the access check.",
       gone: "This person is no longer in the workspace.",
       why: "Why can this person…",
       source: {
@@ -502,6 +504,8 @@ export const vi: WorkspaceMembersCopy = {
       denies: "Từ chối",
       applies: "Đã xét",
       failed: "Chưa kiểm tra được. Thử lại.",
+      forbidden:
+        "Chỉ Chủ sở hữu và Quản trị của workspace dùng được mục kiểm tra quyền.",
       gone: "Người này không còn ở workspace.",
       why: "Vì sao người này làm được…",
       source: {

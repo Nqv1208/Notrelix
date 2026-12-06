@@ -21,13 +21,16 @@ public class ArchivePageCommandHandler : IRequestHandler<ArchivePageCommand, Res
     private readonly IPageSubtreeAuthorizer _subtree;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly IAccessChangeSignal _access;
 
     public ArchivePageCommandHandler(
         IPageSubtreeStore pages,
         IPageSubtreeAuthorizer subtree,
         ICurrentRequestContext requestContext,
-        IDateTimeProvider dateTimeProvider)
+        IDateTimeProvider dateTimeProvider,
+        IAccessChangeSignal access)
     {
+        _access = access;
         _pages = pages;
         _subtree = subtree;
         _requestContext = requestContext;
@@ -52,6 +55,9 @@ public class ArchivePageCommandHandler : IRequestHandler<ArchivePageCommand, Res
         var now = _dateTimeProvider.UtcNow;
         foreach (var descendant in below) descendant.Archive(_requestContext.UserId, now);
         page.Archive(_requestContext.UserId, now);
+        // A live edit session on a trashed page drops to read-only now, not at the next periodic recheck.
+        foreach (var descendant in below) _access.Page(descendant.Id);
+        _access.Page(page.Id);
         return Result.Success();
     }
 }

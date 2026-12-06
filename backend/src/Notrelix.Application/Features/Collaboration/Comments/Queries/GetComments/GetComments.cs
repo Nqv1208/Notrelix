@@ -30,6 +30,7 @@ public class GetCommentsQueryHandler : IRequestHandler<GetCommentsQuery, Result<
     private readonly IActorLookupService _actorLookup;
     private readonly ICurrentUser _currentUser;
     private readonly ICommentTombstoneReader _tombstones;
+    private readonly ICommentTargetAccess _access;
     private readonly ICollaborationTargetAvailability? _availability;
 
     public GetCommentsQueryHandler(
@@ -37,8 +38,10 @@ public class GetCommentsQueryHandler : IRequestHandler<GetCommentsQuery, Result<
         IActorLookupService actorLookup,
         ICurrentUser currentUser,
         ICommentTombstoneReader tombstones,
+        ICommentTargetAccess access,
         ICollaborationTargetAvailability? availability = null)
     {
+        _access = access;
         _availability = availability;
         _context = context;
         _actorLookup = actorLookup;
@@ -81,6 +84,10 @@ public class GetCommentsQueryHandler : IRequestHandler<GetCommentsQuery, Result<
         var actors = await _actorLookup.FindManyAsync(userIds, ct);
         var actorMap = actors.ToDictionary(a => a.UserId);
 
+        // One answer for the whole thread: the moderator right belongs to the target, not to a comment.
+        var canModerate = rows.Any(c => !c.IsDeleted && c.CreatedBy != me)
+            && await _access.HasAsync(request.Resource, CommentTargetRight.Moderate, ct);
+
         var result = rows.Select(c =>
         {
             if (c.IsDeleted) return Tombstone(c);
@@ -104,7 +111,8 @@ public class GetCommentsQueryHandler : IRequestHandler<GetCommentsQuery, Result<
                 c.Anchor is { IsTextRange: true } anchor
                     ? new CommentAnchorDto(anchor.BlockId!.Value, anchor.Quote!, anchor.StartOffset!.Value, anchor.EndOffset!.Value)
                     : null,
-                c.Version);
+                c.Version,
+                CanDelete: c.CreatedBy == me || canModerate);
         }).ToList();
 
         return Result<List<CommentDto>>.Success(result);

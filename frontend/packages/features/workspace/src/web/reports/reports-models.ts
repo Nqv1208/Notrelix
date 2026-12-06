@@ -43,6 +43,8 @@ export interface ReportWidgetSpec {
   readonly id: string;
   readonly kind: string;
   readonly size: ReportWidgetSize;
+  /** A dashboard widget's contract: what it covers and for how many weeks. */
+  readonly config?: DashboardWidgetConfig;
   readonly title?: string | null;
   readonly titleKey?: string | null;
   readonly boardId?: string | null;
@@ -53,6 +55,84 @@ export interface ReportWidgetSpec {
   readonly authorId?: string | null;
   readonly writtenOn?: string | null;
 }
+
+/**
+ * What a dashboard widget covers (`{ scope: { boardIds?, spaceIds? }, weeks }`). No ids = every board the
+ * viewer may read.
+ */
+export interface DashboardWidgetConfig {
+  readonly scope: {
+    readonly boardIds?: readonly string[];
+    readonly spaceIds?: readonly string[];
+  };
+  readonly weeks: DashboardWeeks;
+}
+
+export type DashboardWeeks = 4 | 8 | 12 | 26;
+export const DASHBOARD_WEEKS: readonly DashboardWeeks[] = [4, 8, 12, 26];
+
+/** The four widget kinds a dashboard has, as the server names them. */
+export type DashboardWidgetKind =
+  | "ItemsByStatus"
+  | "CompletedVsCreated"
+  | "OpenItemsPerAssignee"
+  | "OverdueItems";
+export const DASHBOARD_WIDGET_KINDS: readonly DashboardWidgetKind[] = [
+  "ItemsByStatus",
+  "CompletedVsCreated",
+  "OpenItemsPerAssignee",
+  "OverdueItems",
+];
+
+/**
+ * The widget a dashboard kind is drawn as (the kind of `ReportWidgetDto`). The mock builder's other kinds
+ * (number, columns, line, donut, progress, note) have no dashboard counterpart: the real backend does not
+ * offer them.
+ */
+export const DRAWN_AS: Readonly<
+  Record<DashboardWidgetKind, ReportWidgetDto["kind"]>
+> = {
+  ItemsByStatus: "status",
+  CompletedVsCreated: "flow",
+  OpenItemsPerAssignee: "workload",
+  OverdueItems: "table",
+};
+
+/** What the screens may offer, by what the connected backend serves. */
+export interface ReportCapabilities {
+  /** Archive, restore and the archived tab (dashboards). */
+  readonly archive: boolean;
+  /** The filter bar and its toggle. */
+  readonly filters: boolean;
+  readonly export: boolean;
+  readonly reload: boolean;
+  /** The list behind a workload row. */
+  readonly drill: boolean;
+  /** The starting layouts of an empty report. */
+  readonly layouts: boolean;
+  /** Real dashboards: the add dialog of dashboard widgets (kind, scope, weeks), the work report link, the hidden-boards note. */
+  readonly dashboards: boolean;
+}
+
+export const FULL_CAPABILITIES: ReportCapabilities = {
+  archive: false,
+  filters: true,
+  export: true,
+  reload: true,
+  drill: true,
+  layouts: true,
+  dashboards: false,
+};
+
+export const DASHBOARD_CAPABILITIES: ReportCapabilities = {
+  archive: true,
+  filters: false,
+  export: false,
+  reload: false,
+  drill: false,
+  layouts: false,
+  dashboards: true,
+};
 
 export interface ReportGroupRow {
   readonly key: string;
@@ -79,6 +159,8 @@ export interface ReportDueItem {
   readonly overdueDays: number;
   readonly module: string | null;
   readonly awaitingViewer: boolean;
+  /** The board the item is on, shown when the item has no status of its own to show. */
+  readonly boardName?: string | null;
 }
 
 export interface ReportVelocityWeek {
@@ -96,6 +178,8 @@ interface WidgetBase {
   readonly titleKey: string | null;
   /** Set while the widget is recomputed: the moment its numbers are from. */
   readonly staleAsOf: string | null;
+  /** The widget names boards the viewer may not read; they are left out and never counted. */
+  readonly someBoardsHidden?: boolean;
 }
 
 export type ReportWidgetDto = WidgetBase &
@@ -145,6 +229,20 @@ export type ReportWidgetDto = WidgetBase &
           readonly open: number;
           readonly overdue: number;
         }[];
+      }
+    | {
+        /** Completed against created per week (a dashboard widget). */
+        readonly kind: "flow";
+        readonly weeks: readonly {
+          readonly from: string;
+          readonly completed: number;
+          readonly created: number;
+        }[];
+        readonly max: number;
+      }
+    | {
+        /** The widget names boards and the viewer may read none: no figure, never a zero. */
+        readonly kind: "unavailable";
       }
     | {
         readonly kind: "note";
@@ -209,6 +307,11 @@ export interface ReportFiltersDto {
 
 export interface ReportDto {
   readonly id: string;
+  /** The version a write quotes (dashboards). */
+  readonly version?: number;
+  readonly archived?: boolean;
+  /** Some widget leaves out boards the viewer may not read (dashboards): said, never counted. */
+  readonly someBoardsHidden?: boolean;
   /** null = a report nobody named yet. */
   readonly name: string | null;
   readonly scope: ReportScopeDto;
@@ -229,6 +332,8 @@ export interface ReportDto {
 
 export interface ReportListItemDto {
   readonly id: string;
+  readonly archived?: boolean;
+  readonly someBoardsHidden?: boolean;
   readonly name: string | null;
   readonly scope: ReportScopeDto;
   readonly owner: ReportPersonDto | null;
@@ -262,6 +367,8 @@ export interface ReportExportJobDto {
 }
 
 export interface ReportWidgetOptionsDto {
+  /** The spaces a dashboard widget may cover (dashboards). */
+  readonly spaces?: readonly { readonly id: string; readonly name: string }[];
   readonly boards: readonly {
     readonly id: string;
     readonly name: string;
@@ -275,11 +382,13 @@ export interface ReportSharingDto {
   readonly targets: readonly ReportScopeDto[];
   readonly selected: readonly string[];
   readonly canEdit: boolean;
+  /** Why a person who may not change it cannot (dashboards: sharing with the workspace needs a manager). */
+  readonly needsManager?: boolean;
 }
 
 export type ReportLayoutId = "project" | "team" | "deadline";
 
-export type ReportListFilter = "mine" | "shared" | "all";
+export type ReportListFilter = "mine" | "shared" | "all" | "archived";
 
 export const DEFAULT_WIDGET_NAME_LIMIT = 80;
 

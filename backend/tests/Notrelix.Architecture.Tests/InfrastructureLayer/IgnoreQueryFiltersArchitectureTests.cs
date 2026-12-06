@@ -22,6 +22,7 @@ public class IgnoreQueryFiltersArchitectureTests
         "src/Notrelix.Infrastructure/CrossContext/Identity/Bootstrap/IdentityBootstrapReadAdapter.cs",
         "src/Notrelix.Infrastructure/Data/Collaboration/CommentTombstoneReader.cs",
         "src/Notrelix.Infrastructure/Integrations/Webhooks/CalendarWebhookBindingResolver.cs",
+        "src/Notrelix.Infrastructure/CrossContext/Governance/ShareLinks/PublicShareLinkFacts.cs",
     };
 
     [Fact]

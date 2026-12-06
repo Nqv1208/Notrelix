@@ -13,7 +13,7 @@ public static class ListDashboardsEndpoint
             .WithName("Analytics.Dashboards.ListDashboards")
             .WithTags("Analytics")
             .WithSummary("List the Active dashboards the caller may open in the Workspace, newest first")
-            .WithDescription("Returns the caller's own Active dashboards as a cursor page: default 50, max 200 (limit). Pass nextCursor back as cursor for the next page. Archived and other members' private dashboards are not listed.")
+            .WithDescription("Returns the caller's own Active dashboards as a cursor page: default 50, max 200 (limit). Pass nextCursor back as cursor for the next page. Includes dashboards other members made Workspace-visible. With archived=true it lists only the caller's own archived dashboards (so one can be restored); other members' private and archived dashboards are never listed.")
             .Produces<CursorPage<DashboardSummaryDto>>(StatusCodes.Status200OK, "application/json")
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound);
         return group;
@@ -23,10 +23,11 @@ public static class ListDashboardsEndpoint
         Guid workspaceId,
         string? cursor,
         int? limit,
+        bool? archived,
         ISender sender,
         CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListDashboardsQuery(workspaceId, cursor, limit), cancellationToken);
+        var result = await sender.Send(new ListDashboardsQuery(workspaceId, cursor, limit, archived ?? false), cancellationToken);
         return result.ToApiResult();
     }
 }

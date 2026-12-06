@@ -88,6 +88,7 @@ export function BoardSettingsRoutePage() {
             : undefined
         }
         boardHref={boardPath}
+        billingHref={`/workspaces/${workspaceId}/billing`}
         onMoveBoard={() =>
           mover.openForBoard({ id: boardId, name: board?.title ?? "" })
         }

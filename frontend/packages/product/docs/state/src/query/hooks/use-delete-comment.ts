@@ -26,3 +26,22 @@ export function createUseDeleteComment(
     });
   };
 }
+
+/** Brings a deleted comment back: the Undo of the delete toast, or a moderator restoring one. */
+export function createUseRestoreComment(
+  api: DocsApiClient,
+  endpoints: PageApiEndpoints,
+) {
+  const commentApi = createCommentApi(api, endpoints);
+  return function useRestoreComment(workspaceId: string, pageId: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: (commentId: string) => commentApi.restore(commentId),
+      onSettled: () => {
+        queryClient.invalidateQueries({
+          queryKey: docsQueryKeys.comments(workspaceId, pageId),
+        });
+      },
+    });
+  };
+}

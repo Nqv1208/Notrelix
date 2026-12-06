@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Notrelix.Application.Events.Integrations;
 using Notrelix.Application.Features.Accounts.Public.Status;
+using Notrelix.Application.Features.Integrations.Execution;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
 using Notrelix.Domain.Integrations.Connections;
 using Notrelix.Domain.Integrations.Webhooks;
@@ -21,7 +22,9 @@ namespace Notrelix.Infrastructure.Messaging.Consumers.Integrations;
 ///   <item>Any other answer or a refused address: the failure is recorded at once and the message is done.</item>
 /// </list>
 ///
-/// A revoked or deleted connection is a converged no-op; a paused one receives only a test delivery.
+/// A revoked or deleted connection is a converged no-op; a paused one receives only a test delivery. A delivery runs as
+/// the person who connected the webhook (<see cref="IIntegrationExecutionPrincipal"/>): when they have left the
+/// workspace it is skipped and recorded with that reason, and nothing is sent.
 /// </summary>
 [OrderingNotApplicable("Each message is one independent delivery whose outcome is recorded on the connection; the receiver orders by the delivery identity.")]
 public sealed class IntegrationWebhookDispatchRequestedConsumer : IConsumer<IntegrationWebhookDispatchRequestedV1>
@@ -31,6 +34,7 @@ public sealed class IntegrationWebhookDispatchRequestedConsumer : IConsumer<Inte
     private readonly OutboundWebhookSender _sender;
     private readonly IDateTimeProvider _clock;
     private readonly IAccountStatusFacts _accountStatus;
+    private readonly IIntegrationExecutionPrincipal _principal;
     private readonly ILogger<IntegrationWebhookDispatchRequestedConsumer> _logger;
 
     public IntegrationWebhookDispatchRequestedConsumer(
@@ -39,9 +43,11 @@ public sealed class IntegrationWebhookDispatchRequestedConsumer : IConsumer<Inte
         OutboundWebhookSender sender,
         IDateTimeProvider clock,
         IAccountStatusFacts accountStatus,
+        IIntegrationExecutionPrincipal principal,
         ILogger<IntegrationWebhookDispatchRequestedConsumer> logger)
     {
         _accountStatus = accountStatus;
+        _principal = principal;
         _db = db;
         _secrets = secrets;
         _sender = sender;
@@ -75,6 +81,17 @@ public sealed class IntegrationWebhookDispatchRequestedConsumer : IConsumer<Inte
         var skip = (await _accountStatus.GetAsync(message.AccountIdValue, ct)).IsOperating()
             ? SkipReasonFor(connection, isTest)
             : OutboundDeliverySkipReason.AccountSuspended;
+        if (skip is null && !isTest)
+        {
+            var runAs = await _principal.ResolveAsync(message.WorkspaceIdValue, connection!.Id, ct);
+            if (!runAs.Succeeded)
+            {
+                skip = runAs.TypedErrors[0].Code == IntegrationExecutionPrincipal.ConnectorRemoved
+                    ? OutboundDeliverySkipReason.ConnectorRemoved
+                    : OutboundDeliverySkipReason.ConnectionRevoked;
+            }
+        }
+
         if (skip is { } reason)
         {
             _logger.LogDebug("Webhook delivery {DeliveryId} skipped: {Reason}", message.DeliveryId, reason.Code());

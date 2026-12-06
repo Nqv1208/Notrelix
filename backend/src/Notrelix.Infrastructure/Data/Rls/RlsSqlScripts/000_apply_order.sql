@@ -34,3 +34,5 @@
 \i 034_form_submit_scope.sql
 \i 035_sso_scope.sql
 \i 036_sso_identity_scope.sql
+\i 037_public_page_scope.sql
+\i 038_page_collab.sql

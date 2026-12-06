@@ -75,7 +75,7 @@ Collaboration has no dedicated capability for inbox, preferences, attachments, w
 7. Mention privacy is incomplete: page-comment mentions skip the view check, and no mention re-checks access at delivery (UC-COL-B02, D04).
 8. Email, digest, quiet hours do not exist; the preference matrix is read by only one producer (UC-COL-D13, D14, G12, G13).
 9. Read state and unread markers are Domain-only classes with no use case (UC-COL-G14). Presence is the gateway's, in memory, on the page stream (UC-COL-E03); the Domain PresenceSession class stays unused.
-10. Identity anonymization, Workspace deletion and moderator delete wait for owner or sibling-context decisions (UC-COL-F04, F05, C02).
+10. Identity anonymization and Workspace deletion wait for owner or sibling-context decisions (UC-COL-F04, F05). Moderator delete was decided and built 2026-12-06 (UC-COL-C02, F07).
 
 ### 1.3 Defects in shipped code
 
@@ -163,7 +163,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-B17 | Follow a page (enterprise baseline) | B | Anyone who can view the page | yes | yes | no | no | DONE | DONE — follow, read and unfollow a page proved on PostgreSQL; a commenter follows the page. |
 | UC-COL-B18 | Add a new collaboration target kind | B | A team that owns a resource kind (system change, not an end-user flow) | yes | no | no | no | DONE | DONE — a kind with no contract is refused by every route; decided: fixed kinds, no registry (L29). |
 | UC-COL-C01 | Author-only edit and delete of a comment | C | The comment's author (Lead decision L1) | yes | yes | yes | yes | DONE | DONE — non-author edit 403 and the UI offers Edit only to the author (comment-author-actions, 1 passed). Real e2e frontend/e2e/real/comment-lifecycle.real.e2e.spec.ts (2 passed on the real stack, 2026-11-14). design-fidelity-card-popup-comments (1440, light and dark, with axe; 17 passed, the loading-skeleton case is timing-flaky under load and fails the same on the commit before). frontend/e2e/mock/comment-touch-targets.mock.e2e.spec.ts (390 px: each action hit in a 44 px band; the glyph and layout stay as drawn). Screenshot review 2026-11-14 at 1024 and 390, light and dark, Vietnamese: no overflow. |
-| UC-COL-C02 | Moderator removes another person's comment | C | A person Governance names as moderator of the target (not yet decided) | no | no | no | no | BLOCKED | BLOCKED — needs the owner's moderator permission (README section 9 decision 4); nothing built, nothing widened. |
+| UC-COL-C02 | Moderator removes another person's comment | C | Owner and Admin of the workspace; Manager of the board or page | yes | yes | no | no | DONE | DONE — owner decision 2026-12-06: Owner, Admin and the board or page Manager delete others' comments, audited with actor and author; proven on real PostgreSQL. |
 | UC-COL-C03 | Viewer reads comments but cannot write | C | Viewer level on the target (ViewBoard or ViewPage only) | yes | yes | yes | yes | DONE | DONE — a Viewer grant on a board and on a page reads comments and gets 403 on comment, reply, resolve and react; nothing stored; page panel shows the read-only note and no field. Real e2e frontend/e2e/real/comment-rejections.real.e2e.spec.ts (3 passed, 2026-11-15). |
 | UC-COL-C04 | Guest reads only where explicitly shared, never comments (GOV-030) | C | A Guest with explicit access to the item or page | yes | no | no | partial | DONE | DONE — a Guest without access gets NotFound, with a grant reads and gets Forbidden on every write; proved on PostgreSQL for items and pages. |
 | UC-COL-C05 | Identical NotFound across tenants and targets | C | Any caller | yes | yes | yes | yes | DONE | DONE — outsider with no membership gets the identical 404 as for a made-up id on item comment create, edit, resolve, delete and on page comment create. Real e2e frontend/e2e/real/comment-lifecycle.real.e2e.spec.ts (2 passed on the real stack, 2026-11-14). design-fidelity-card-popup-comments (1440, light and dark, with axe; 17 passed, the loading-skeleton case is timing-flaky under load and fails the same on the commit before). frontend/e2e/mock/comment-touch-targets.mock.e2e.spec.ts (390 px: each action hit in a 44 px band; the glyph and layout stay as drawn). Screenshot review 2026-11-14 at 1024 and 390, light and dark, Vietnamese: no overflow. |
@@ -193,7 +193,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-F04 | A person is anonymized or leaves: history stays | F | System, on an Identity event | yes | yes | n/a | no | DONE | Collaboration stores only user ids and reads names from Identity at read time, so a member who left keeps their name and an anonymized person shows the name Identity holds with no avatar; an id with no row shows "Deleted user". The anonymize action itself belongs to account deletion (UC-ACC-D05). |
 | UC-COL-F05 | Workspace deleted or archived: retention, export and purge | F | System | yes | n/a | n/a | no | DONE | A workspace deleted more than 30 days ago loses its comments, pages and Inbox entries, an active one keeps its own (proven). Export during the window is the Owner restoring the workspace and using the existing exports. Decided 2026-12-06. |
 | UC-COL-F06 | Notification retention | F | System (daily job) | yes | n/a | n/a | no | DONE | The daily sweep removes read or done entries after 180 days and any entry after 365 days, in batches, leaving Activity and Audit alone; a second pass removes nothing. Proven on the worker login. |
-| UC-COL-F07 | Restore a deleted comment | F | A moderator or the author within a window (undecided) | partial | no | no | no | BLOCKED | Depends on UC-COL-C02 (who may restore). |
+| UC-COL-F07 | Restore a deleted comment | F | A moderator (same holders as UC-COL-C02), or the author within 10 minutes | yes | yes | no | no | DONE | DONE — owner decision 2026-12-06: moderators restore any comment, the author undoes their own delete; Undo toast on the web. |
 | UC-COL-G01 | List the comments of an item or page | G | ViewBoard on the item or view on the page | yes | yes | yes | no | DONE | Built: GET .../comments/page on items and pages (cursor, default 50, max 200, oldest first, deleted left out, a deleted parent kept as a placeholder while live replies remain); page comments read under ViewPage, item comments under ViewBoard; the card feed and the docs panel follow nextCursor (load more). Proof: GetCommentsResolvedTests.Handle_Given5000Comments_TheFirstPageIsAtMost50AndTheCursorReachesTheRest_UCCOLG01 (5,000 comments: first page 50, the cursor continues at the 51st), the tombstone and paging tests in the same class, page-comment-list-paging.unit, comments-column.component (loading, empty, error with retry, composer states). A caller without access gets NotFound before any list (CollaborationNonMemberNotFoundTests). Under the 2026-11-19 DoD (no real-stack e2e). |
 | UC-COL-G02 | Comment counts on cards and lists | G | Anyone who can see the card | yes | yes | yes | no | DONE | Decided L28 (2026-11-29): live comments, replies and resolved threads count, a deleted comment does not. Proof: WorkManagementCollaborationReadAdapterTests.GetCountsAsync_CountsRepliesAndResolvedThreads_L28 and GetCountsAsync_ExcludesSoftDeletedComments (real Postgres), GetFullBoardCommentCountTests, kanban-card.interaction (badge, vi and en wording, cap). Under the 2026-11-19 DoD (no real-stack e2e). |
 | UC-COL-G03 | Open the Inbox list | G | Any active member | yes | yes | yes | no | DONE | Design line holds: design-fidelity-inbox (Final-Inbox boxes, 2 passed) and design-fidelity-inbox-states (18 passed) rerun 2026-12-06. Proof: WorkspaceInboxTests (25 notifications: first page 20 with a cursor, a revoked board's entries not shown, bad cursor or state 400), InboxStatesIntegrationTests (done, snoozed, mute, needs-reply on real Postgres), workspace-inbox.interaction (loading, empty, error, forbidden, filters, load more). The list handler stays in the Work Management feature folder on purpose: its DTO types name the OpenAPI schemas and the desktop client's Rust types, so a move renames them (decision recorded in the pull request). Under the 2026-11-19 DoD (no real-stack e2e). |
@@ -216,7 +216,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-H04 | Comment content is safe to render | H | Any reader | yes | yes | n/a | no | DONE | One 10,000-character limit for the Domain and both validators; comments render as plain text (a script shows as text); the card Markdown renderer allows only http, https and mailto links with noopener. A URL in a comment stays text, by decision. |
 | UC-COL-H05 | Rate limits and abuse controls | H | Any caller | yes | yes | n/a | no | DONE | Comment, reaction and upload handlers count one person in one workspace (30, 60, 20 a minute) and answer 429 with Retry-After; the web app shows a toast naming what was limited and the wait, in English and Vietnamese. |
 | UC-COL-H06 | A mention retry notifies once | H | System | yes | n/a | n/a | no | DONE | A mention delivered twice makes one entry: a delivery that loses the insert race on the deduplication key is a no-op and any other violation still throws; concurrent delivery is proven on PostgreSQL. |
-| UC-COL-H07 | Provider comment sync maps through Collaboration operations | H | An integration (provider adapter) | no | no | no | no | BLOCKED | Needs the integration execution principal ([automation-integrations.md](automation-integrations.md)); a security-principal decision. |
+| UC-COL-H07 | Provider comment sync maps through Collaboration operations | H | An integration (provider adapter) | no | no | no | no | IMPLEMENTING | The integration execution principal is decided and built (an integration runs as the person who connected it, limited to their own permissions at run time: `IIntegrationExecutionPrincipal`, [automation-integrations.md](automation-integrations.md)). The provider comment adapter that would call it does not exist yet. |
 | UC-COL-H08 | Guest and public comments | H | Anonymous or public-link visitors | no | no | no | no | BLOCKED | Anonymous principal and abuse controls are an owner decision. |
 
 ## 3. Use cases
@@ -295,7 +295,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 
 ### UC-COL-A06 Delete a comment
 - Capability: A, COL-001 Comment lifecycle
-- Actors and permission: The author (Lead decision L1); moderator delete is BLOCKED (UC-COL-C02).
+- Actors and permission: The author (Lead decision L1); a moderator of the target may delete too (owner decision 2026-12-06, UC-COL-C02).
 - Preconditions: The comment is live.
 - Input: Comment id; ExpectedVersion (Lead decision L2).
 - Output: Soft delete (DeletedAt); comment-deleted event. A top-level comment with replies stays as a placeholder "This comment was deleted" with its replies (Lead decision L3); without replies it disappears. Delete of a deleted comment is a no-op.
@@ -649,17 +649,18 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 
 ### UC-COL-C02 Moderator removes another person's comment
 - Capability: C, COL-003 Comment authorization
-- Actors and permission: A person Governance names as moderator of the target (not yet decided).
-- Preconditions: None.
-- Input: Comment id; optional reason.
-- Output: Comment deleted with the moderator as actor; the author is not notified by default.
-- Main flow: To be set after the decision.
-- No-op / rejection / concurrency / retry: Not a moderator: 403.
-- UI states: destructive confirmation with reason (proposed).
-- Rules: Product Author versus moderator, section 106 (Governance owns moderation policy), COL-003 team capability.
-- Acceptance: Given a moderator, when they delete another member's comment, then it disappears and the Domain records the moderator as the actor.
-- Evidence: BE none; Comment.Delete accepts a reason argument that no use case passes · FE none · Design none · Tests none · Real e2e none
-- State: BLOCKED — Decide in Governance which permission (for example a new Moderate action held by Board Manager, Page Manager and workspace Admin and Owner) allows deleting others' comments. Security-principal choice; the lead does not settle it here. Checked 2026-12-06: no recorded owner decision resolves it (decision 4 in README section 9 is open; the 2026-10-31 custom-role rules only say a role adds or removes actions inside the workspace baseline), and a moderator delete would widen who may delete, so the author-only rule of UC-COL-C01 stands. Owner ask: which roles hold the moderator permission for deleting others' comments?
+- Actors and permission: A moderator of the comment's target (owner decision 2026-12-06): the workspace Owner and Admin, and the Manager of the board (for a comment on one of its items) or the page the comment belongs to. A Member, Commenter, Viewer or Guest does not hold it, a board Manager holds it on their own board only, and a person of another tenant gets the answer for a missing comment. A moderator needs view access to the target, as every comment change does.
+- Preconditions: The comment is live.
+- Input: Comment id and the version the reader saw.
+- Output: Comment deleted with the moderator as actor; the author is not notified; an audit fact `ModerateDeleteComment` names the moderator (actor) and the original author, and never the comment text.
+- Main flow: The reader's comment list says per comment whether Delete is theirs (`canDelete`); Delete asks for a confirmation, then `DELETE /api/v1/comments/{id}`; a toast offers Undo (UC-COL-F07).
+- No-op / rejection / concurrency / retry: Not a moderator: 403 with the stable code `collaboration.comment_author_only`; no view of the target: 404, the same as a missing comment; stale version: 412.
+- UI states: destructive confirmation (no reason field: the decision names none), undo toast, Delete hidden for people who may not moderate.
+- Rules: Product Author versus moderator, section 106 (Governance owns moderation policy), COL-003 team capability; owner decision 2026-12-06 (authorization widening), superseding the author-only rule of Lead decision L1 for moderators only. Edit stays with the author alone.
+- Acceptance: Given a moderator, when they delete another member's comment, then it disappears, the Domain records the moderator as the actor and the audit fact names the author; a Member is refused.
+- Evidence: BE `Comments/Services/CommentTargetAccess.cs` (`Moderate`: Owner and Admin by workspace role, board Manager by `ManageBoard`, page Manager by `ManagePagePermission`, a Guest never), `CommentAccessRules.RequireAuthorOrModeratorAsync`, `DeleteCommentCommand`, `CommentModerationAudit`, `CommentDto.CanDelete` · FE docs comment panel (Delete for `canDelete`, with the confirmation) and the card popup comment (`canDelete` from the server beside the board-manager capability) · Design none (the card and page comment surfaces) · Tests Application `CommentAuthorizationTests` and `CommentTargetAccessModeratorTests` (41 together: roles, audit actor and author, no fact for the author's own delete or a refusal), Integration `CommentModeratorAppRoleTests` (10 on real PostgreSQL through the production host: a Member, a Guest and another tenant refused, a board Manager on their own board only, a page Manager on their page only, Owner and Admin, the audit row, `canDelete` per reader), frontend `doc-public-link.interaction.component.test.tsx` (Delete for a moderator after a confirmation, hidden otherwise), `comments-column.component.test.tsx` · Real e2e none
+- State: DONE — owner decision (2026-12-06, authorization widening): the workspace Owner and Admin and the Manager of the board or page that the comment belongs to may delete another person's comment; Members, Commenters, Viewers and Guests may not. Lead decisions in this build: a moderator still needs view access to the target (an Admin who cannot see a private board cannot reach its comments); a Guest never moderates even with a Manager grant; no reason is asked. Proof, failing-first: reverting the role rule and the page mapping fails the page-Manager, Owner/Admin and `canDelete` tests; removing the audit call fails the audit assertions.
+
 
 ### UC-COL-C03 Viewer reads comments but cannot write
 - Capability: C, COL-003 Comment authorization
@@ -1082,17 +1083,18 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 
 ### UC-COL-F07 Restore a deleted comment
 - Capability: F, COL-006 Target deletion/retention
-- Actors and permission: A moderator or the author within a window (undecided).
+- Actors and permission: A moderator of the target (owner decision 2026-12-06, the same holders as UC-COL-C02) for any deleted comment; the author only for their own delete, within 10 minutes of deleting it. The author cannot undo a delete a moderator made.
 - Preconditions: Comment soft-deleted.
 - Input: Comment id.
-- Output: Comment returns; comment-restored event.
-- Main flow: Comment.Restore exists in Domain; no use case.
-- No-op / rejection / concurrency / retry: Purged: refused.
-- UI states: Undo toast after delete (proposed).
-- Rules: Product Comment delete; Domain Restore.
+- Output: Comment returns; comment-restored event; an audit fact `ModerateRestoreComment` (moderator as actor, original author named, no text) when someone other than the author restores it.
+- Main flow: After a delete a toast offers Undo for a few seconds (docs page and card popup); Undo calls `POST /api/v1/comments/{id}/restore`.
+- No-op / rejection / concurrency / retry: Purged, live or unknown: 404; no view of the target: 404; not a moderator and not the author within the window: 403 with `collaboration.comment_author_only`.
+- UI states: Undo toast after delete.
+- Rules: Product Comment delete; Domain Restore; owner decision 2026-12-06.
 - Acceptance: Given an undo within 10 seconds, then the comment returns.
-- Evidence: BE Domain only: Comment.Restore, CommentRestoredDomainEvent · FE none · Design none · Tests backend/tests/Notrelix.Domain.Tests/Collaboration/Comments/CommentTests.cs · Real e2e none
-- State: BLOCKED — Depends on UC-COL-C02 (who may restore).
+- Evidence: BE `RestoreCommentCommand` (`POST /api/v1/comments/{id}/restore`), `ICommentTombstoneReader.FindDeletedAsync`, `CommentModerationAudit`, `Comment.Restore` · FE Undo on the delete toast in the docs page (`createUseRestoreComment`) and the card popup (`useRestoreCardUpdate`) · Design none · Tests Application `CommentAuthorizationTests` (author within the window, after it, after a moderator's delete; moderator any time with the audit fact; a Member refused; live, missing and hidden are 404), Integration `CommentModeratorAppRoleTests` (restore by the author, by a moderator, refused for a Member and for the wrong manager, audit row) · Real e2e none
+- State: DONE — owner decision (2026-12-06): the same moderator holders as UC-COL-C02 may bring a deleted comment back; the author may undo their own delete. Lead decision in this build: the author's window is 10 minutes (the web toast offers Undo for a few seconds), a moderator has no window, and an author cannot undo a moderator's delete.
+
 
 ### Capability G: COL-007 Collaboration query/state
 
@@ -1421,7 +1423,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Rules: Product Integrations (103), Activity actor (64); spec DCREQ218.
 - Acceptance: Not defined.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: BLOCKED — Needs the integration execution principal ([automation-integrations.md](automation-integrations.md)); a security-principal decision.
+- State: IMPLEMENTING — The integration execution principal is decided and built (an integration runs as the person who connected it, limited to their own permissions at run time: `IIntegrationExecutionPrincipal`, [automation-integrations.md](automation-integrations.md)). The provider comment adapter that would call it does not exist yet.
 
 ### UC-COL-H08 Guest and public comments
 - Capability: H, COL-008 Collaboration hardening

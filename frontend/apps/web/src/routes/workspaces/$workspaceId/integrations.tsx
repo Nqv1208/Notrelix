@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   IntegrationConnectDialog,
   IntegrationDetailSurface,
   IntegrationDisconnectDialog,
+  IntegrationRegenerateDialog,
   IntegrationSecretDialog,
   FeatureUnavailableSurface,
   IntegrationsListSurface,
@@ -24,7 +30,10 @@ import type { IntegrationsSearch } from "../../../router/schemas/integrations-se
 import {
   detailOf,
   listOf,
+  authErrorMessage,
   memberListOf,
+  providerNameOf,
+  settledResultOf,
 } from "./integrations/integrations-view";
 import {
   integrationsKeys,
@@ -45,14 +54,16 @@ function stateOf<T>(query: {
       : { status: "loading" };
 }
 
-function isForbidden(error: unknown): boolean {
+function isKind(error: unknown, kind: string): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
     "kind" in error &&
-    error.kind === "forbidden"
+    error.kind === kind
   );
 }
+
+const isForbidden = (error: unknown) => isKind(error, "forbidden");
 
 /**
  * Integrations: the connections in use and the catalog, or one connection when
@@ -95,6 +106,8 @@ function AvailableIntegrationsPage() {
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
+  const [testDelivery, setTestDelivery] = useState<string | null>(null);
   const locale = document.documentElement.lang || "vi";
 
   const list = useQuery({
@@ -132,13 +145,91 @@ function AvailableIntegrationsPage() {
   const connection = list.data?.connections?.find(
     (entry) => entry.id === itemKey,
   );
+  // The detail endpoint adds the granted scopes; the page keeps working from the list while it answers or if it fails.
+  const detail = useQuery({
+    queryKey: integrationsKeys.detail(workspaceId, itemKey ?? ""),
+    queryFn: () => api.get(workspaceId, itemKey ?? ""),
+    enabled: connection !== undefined,
+    retry: false,
+  });
+  const isWebhookConnection = connection?.provider === "webhook";
+  const log = useInfiniteQuery({
+    queryKey: [
+      ...integrationsKeys.detail(workspaceId, itemKey ?? ""),
+      "deliveries",
+    ],
+    queryFn: ({ pageParam }) =>
+      api.deliveries(workspaceId, itemKey ?? "", pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: isWebhookConnection,
+    retry: false,
+    refetchInterval: () => (Date.now() < pollUntil ? 1000 : false),
+  });
+  const logRows = useMemo(
+    () => (log.data?.pages ?? []).flatMap((page) => page.items ?? []),
+    [log.data],
+  );
   const detailDto = useMemo(
     () =>
       connection
-        ? detailOf(connection, copy, { now, locale, members })
+        ? detailOf(connection, copy, {
+            now,
+            locale,
+            members,
+            scopes: detail.data?.scopes ?? [],
+            ...(isWebhookConnection
+              ? {
+                  deliveries: {
+                    rows: logRows,
+                    state: log.isError
+                      ? ("error" as const)
+                      : log.data
+                        ? ("ready" as const)
+                        : ("loading" as const),
+                    more: log.hasNextPage,
+                    moreBusy: log.isFetchingNextPage,
+                  },
+                }
+              : {}),
+          })
         : undefined,
-    [connection, copy, locale, members],
+    [
+      connection,
+      copy,
+      locale,
+      members,
+      detail.data,
+      isWebhookConnection,
+      logRows,
+      log.isError,
+      log.data,
+      log.hasNextPage,
+      log.isFetchingNextPage,
+    ],
   );
+
+  // The test delivery settles a moment after it was queued: say how it ended.
+  useEffect(() => {
+    if (testDelivery === null) return;
+    const entry = logRows.find((row) => row.id === testDelivery);
+    if (!entry || entry.status === "Pending" || entry.status === "Retrying") {
+      return;
+    }
+    setTestDelivery(null);
+    setPollUntil(0);
+    if (entry.status === "Sent") {
+      toast.success(
+        formatCopy(copy.testSent, { result: String(entry.responseStatusCode) }),
+      );
+    } else {
+      toast.error(
+        formatCopy(copy.real.testFailed, {
+          result: settledResultOf(entry, copy).text,
+        }),
+      );
+    }
+  }, [testDelivery, logRows, copy]);
 
   const refresh = useCallback(
     () =>
@@ -162,18 +253,15 @@ function AvailableIntegrationsPage() {
   // The provider's redirect lands here with `connected` or `error`.
   useEffect(() => {
     if (search.connected === undefined && search.error === undefined) return;
-    const entry = listDto?.catalog.find(
-      (item) => item.key === search.connected,
-    );
     if (search.connected !== undefined) {
       toast.success(
         formatCopy(copy.connected, {
-          name: entry?.name ?? copy.real.providers["slack"].name,
+          name: providerNameOf(search.connected, copy),
         }),
       );
       void refresh();
-    } else {
-      toast.error(formatCopy(copy.authFailed, { name: "" }).trim());
+    } else if (search.error !== undefined) {
+      toast.error(authErrorMessage(search.error, copy));
     }
     setSearch({});
     // Once per arrival.
@@ -199,7 +287,8 @@ function AvailableIntegrationsPage() {
   });
   const test = useMutation({
     mutationFn: () => api.test(workspaceId, itemKey ?? ""),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      setTestDelivery(result.deliveryId);
       setPollUntil(Date.now() + 15_000);
       toast.message(copy.testQueued);
     },
@@ -215,6 +304,26 @@ function AvailableIntegrationsPage() {
       setSearch({}, false);
     },
     onError: failed,
+  });
+  const regenerate = useMutation({
+    mutationFn: () =>
+      api.regenerateSecret(
+        workspaceId,
+        itemKey ?? "",
+        connection?.version ?? 0,
+      ),
+    onSuccess: async (result) => {
+      setConfirmRegenerate(false);
+      setSecret(result.signingSecret);
+      await refresh();
+    },
+    onError: async (error) => {
+      setConfirmRegenerate(false);
+      // 412: the connection moved on since it was read; read it again so the next try carries the new version.
+      const stale = isKind(error, "conflict");
+      await refresh();
+      toast.error(stale ? copy.regenerateStale : copy.unavailable);
+    },
   });
   const connectItem =
     listDto?.catalog.find((entry) => entry.key === search.connect) ?? null;
@@ -253,7 +362,9 @@ function AvailableIntegrationsPage() {
       onDisconnect={() => setSearch({ item: itemKey, disconnect: true })}
       onTest={() => test.mutate()}
       onPause={(paused) => pause.mutate(paused)}
-      onRegenerate={() => undefined}
+      onRegenerate={() => setConfirmRegenerate(true)}
+      onReloadDeliveries={() => void log.refetch()}
+      onMoreDeliveries={() => void log.fetchNextPage()}
     />
   ) : (
     <IntegrationsListSurface
@@ -310,6 +421,14 @@ function AvailableIntegrationsPage() {
           Promise.reject(new Error("no clipboard"))
         }
         onClose={() => setSecret(null)}
+      />
+      <IntegrationRegenerateDialog
+        copy={copy}
+        links={links}
+        open={canManage && confirmRegenerate && itemKey !== undefined}
+        submitting={regenerate.isPending}
+        onConfirm={() => regenerate.mutate()}
+        onClose={() => setConfirmRegenerate(false)}
       />
       <IntegrationDisconnectDialog
         copy={copy}

@@ -131,4 +131,43 @@ public sealed class IntegrationConnectionCrossTenantTests : IAsyncLifetime
         paused.StatusCode.Should().Be(HttpStatusCode.OK);
         (await ConnectionBAsync()).Status.Should().Be(IntegrationConnectionStatus.Paused);
     }
+
+    [Fact]
+    public async Task TheDeliveryLog_IsReadNewestFirst_InCursorPages_WithNoPayloadOrSecret()
+    {
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        var ids = new List<Guid>();
+        await using (var ctx = _fixture.CreateOwnerContext(system))
+        {
+            for (var minute = 0; minute < 3; minute++)
+            {
+                var entry = Notrelix.Domain.Integrations.Webhooks.OutboundDeliveryLogEntry.Create(
+                    Guid.CreateVersion7(), _b.AccountId, _b.WorkspaceId, _connectionB, "item.created", Now.AddMinutes(minute));
+                entry.RecordDelivered(200, Now.AddMinutes(minute));
+                ctx.OutboundDeliveryLog.Add(entry);
+                ids.Add(entry.Id);
+            }
+
+            await ctx.SaveChangesAsync();
+        }
+
+        using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        using var client = ClientFor(_b.User, factory);
+        var url = $"{Base(_b.WorkspaceId)}/{_connectionB}/deliveries";
+
+        var first = await client.GetFromJsonAsync<System.Text.Json.JsonElement>($"{url}?limit=2");
+        var firstIds = first.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()).ToList();
+        var cursor = first.GetProperty("nextCursor").GetString();
+        var second = await client.GetFromJsonAsync<System.Text.Json.JsonElement>($"{url}?limit=2&cursor={Uri.EscapeDataString(cursor!)}");
+        var secondIds = second.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()).ToList();
+
+        firstIds.Should().Equal(new[] { ids[2], ids[1] }, "newest first");
+        secondIds.Should().Equal(new[] { ids[0] }, "the next page continues where the first stopped, with no overlap");
+        second.GetProperty("nextCursor").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
+        var names = first.GetProperty("items")[0].EnumerateObject().Select(p => p.Name).ToList();
+        names.Should().BeEquivalentTo(
+            "id", "eventType", "status", "attemptCount", "responseStatusCode", "failureClass", "skipReason",
+            "createdAt", "updatedAt", "deliveredAt");
+    }
 }

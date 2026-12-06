@@ -4,6 +4,7 @@ import type {
   AutomationFieldValueType,
   AutomationConditionInput,
   CreateWorkspaceAutomationInput,
+  WorkspaceAutomationCheckItem,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationRuleDto,
   WorkspaceAutomationRunDto,
@@ -12,6 +13,7 @@ import type {
 
 type RuleRow = NonNullable<OperationResponse<"Automation.Rules.List">>[number];
 type ActionRow = NonNullable<RuleRow["actions"]>[number];
+type CheckBody = NonNullable<OperationResponse<"Automation.Rules.Check">>;
 type RunRow = NonNullable<
   OperationResponse<"Automation.Executions.List">
 >[number];
@@ -153,6 +155,8 @@ function toRule(row: RuleRow): WorkspaceAutomationRuleDto {
     version: row.version ?? 1,
     createdAt: row.createdAt ?? "",
     changedAt: row.updatedAt ?? null,
+    executorUserId: row.executorUserId ?? null,
+    invalidCode: row.invalidCode ?? null,
   };
 }
 
@@ -344,6 +348,41 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         { idempotencyKey: crypto.randomUUID(), ...quiet },
       );
     },
+    /**
+     * Names the person the rule runs as: a new rule version. `expectedVersion` is the version the screen read; a rule
+     * that changed since answers 412. The person must hold the permission every action needs, or the call is refused.
+     */
+    setRunner(
+      workspaceId: string,
+      boardId: string,
+      ruleId: string,
+      runnerUserId: string,
+      expectedVersion: number,
+    ): Promise<void> {
+      return api.put<void>(
+        `${base(workspaceId)}/${encodeURIComponent(ruleId)}/runner`,
+        { runnerUserId, boardId, expectedVersion },
+        { idempotencyKey: crypto.randomUUID(), ...quiet },
+      );
+    },
+    /** What would refuse turning the rule on, read without changing anything. */
+    async check(
+      workspaceId: string,
+      boardId: string,
+      ruleId: string,
+    ): Promise<WorkspaceAutomationCheckItem[]> {
+      const body = await api.get<CheckBody>(
+        `${base(workspaceId)}/${encodeURIComponent(ruleId)}/check?${claim(boardId)}`,
+        quiet,
+      );
+      return (body.items ?? []).map((item) => ({
+        code: item.code ?? "",
+        severity: item.severity === "warning" ? "warning" : "blocking",
+        kind: item.kind ?? null,
+        id: item.id ?? null,
+        field: item.field ?? null,
+      }));
+    },
     /** Cancels a Queued run: it ends Cancelled and no action runs. A run that started or finished is refused (409). */
     cancelRun(
       workspaceId: string,
@@ -372,6 +411,9 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         error: row.error ?? null,
         failureClass: row.failureClass ?? null,
         ruleVersion: row.ruleVersion ?? null,
+        // A Skipped run keeps the stable code of why in `error`; a condition not met has none.
+        skipReason:
+          runStatus(row.status) === "skipped" ? (row.error ?? null) : null,
         steps: (row.steps ?? []).map((step) => ({
           index: step.index ?? 0,
           type: step.type ?? "",

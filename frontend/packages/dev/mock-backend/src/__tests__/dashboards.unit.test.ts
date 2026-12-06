@@ -1,0 +1,161 @@
+import { describe, expect, it } from "vitest";
+import { createNotrelixClient } from "@notrelix/contracts";
+import {
+  createDashboardsApi,
+  type DashboardLabels,
+} from "../../../../../apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api";
+import type { ReportsApiClient } from "../../../../../apps/web/src/routes/workspaces/$workspaceId/reports/reports-api";
+import { defaultConfig, type MockPersona } from "../config/mock-config";
+import { MockStore } from "../state/mock-store";
+import { DASHBOARD_IDS } from "../state/mock-dashboards";
+import { mockIds } from "../state/mock-ids";
+import { createMockFetch } from "../transport/create-mock-fetch";
+
+const ws = mockIds.workspaces.primary;
+const labels = (manager: boolean): DashboardLabels => ({
+  workspaceName: "Acme",
+  privateLabel: "Only you",
+  untitled: "Untitled",
+  shareTarget: "Everyone",
+  canShareWithWorkspace: () => manager,
+});
+
+function setup(persona: MockPersona = "owner") {
+  const store = new MockStore({ ...defaultConfig, persona });
+  const client = createNotrelixClient({
+    baseUrl: "http://localhost:8000/api/v1",
+    fetchImpl: createMockFetch(store),
+  });
+  return createDashboardsApi(
+    client.api as unknown as ReportsApiClient,
+    labels(persona === "owner" || persona === "admin"),
+  );
+}
+
+describe("dashboards in the mock world", () => {
+  it("lists a person's own and the shared dashboards, and the archived ones apart", async () => {
+    const { reports } = await setup().list(ws);
+    expect(
+      reports
+        .filter((r) => !r.archived)
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(
+      [DASHBOARD_IDS.erp, DASHBOARD_IDS.mine, DASHBOARD_IDS.team].sort(),
+    );
+    expect(reports.filter((r) => r.archived).map((r) => r.id)).toEqual([
+      DASHBOARD_IDS.old,
+    ]);
+  });
+
+  it("shows a member only what is shared with the workspace, never another person's private or archived one", async () => {
+    const { reports } = await setup("member").list(ws);
+    expect(reports.map((r) => r.id).sort()).toEqual(
+      [DASHBOARD_IDS.erp, DASHBOARD_IDS.team].sort(),
+    );
+    await expect(
+      setup("member").get(ws, DASHBOARD_IDS.mine, null),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      setup("member").get(ws, DASHBOARD_IDS.old, null),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("counts a widget over the boards the viewer may read, and flags the rest without a count", async () => {
+    const report = await setup().get(ws, DASHBOARD_IDS.team, null);
+    const mixed = report.widgets.find((w) => w.id === "mock-dwidget-mixed")!;
+    expect(mixed.kind).toBe("status");
+    expect(mixed.someBoardsHidden).toBe(true);
+    const none = report.widgets.find((w) => w.id === "mock-dwidget-none")!;
+    expect(none.kind).toBe("unavailable");
+    expect(report.someBoardsHidden).toBe(true);
+    expect(report.excludedBoardCount).toBe(0);
+  });
+
+  it("lets only the owner change a dashboard: a member's write answers like a made-up id", async () => {
+    await expect(
+      setup("member").rename(ws, DASHBOARD_IDS.erp, "Mine now"),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("creates, renames, adds a widget of each kind, archives, restores and deletes", async () => {
+    const api = setup();
+    const made = await api.create(ws);
+    expect(made).toMatchObject({ name: "Untitled", access: "edit" });
+    await api.rename(ws, made.id, "Quý 4");
+    for (const [index, kind] of [
+      "ItemsByStatus",
+      "CompletedVsCreated",
+      "OpenItemsPerAssignee",
+      "OverdueItems",
+    ].entries()) {
+      const { widget } = await api.addWidget(ws, made.id, {
+        id: `x${index}`,
+        kind,
+        size: "wide",
+        title: kind,
+        config: { scope: { boardIds: [mockIds.boards.erp] }, weeks: 8 },
+      });
+      expect(widget).not.toBeNull();
+      expect(widget?.kind).not.toBe("unavailable");
+    }
+    const archived = await api.archive(ws, made.id);
+    expect(archived.archived).toBe(true);
+    await expect(
+      api.addWidget(ws, made.id, {
+        id: "late",
+        kind: "ItemsByStatus",
+        size: "half",
+        title: "Late",
+        config: { scope: {}, weeks: 8 },
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await api.restore(ws, made.id)).archived).toBe(false);
+    await api.remove(ws, made.id);
+    await expect(api.get(ws, made.id, null)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it("refuses a config outside the contract and a board the owner cannot read", async () => {
+    const api = setup();
+    const spec = (config: unknown) => ({
+      id: "x",
+      kind: "ItemsByStatus",
+      size: "half" as const,
+      title: "T",
+      config: config as never,
+    });
+    await expect(
+      api.addWidget(ws, DASHBOARD_IDS.mine, spec({ scope: {}, weeks: 5 })),
+    ).rejects.toMatchObject({ status: 422 });
+    await expect(
+      api.addWidget(
+        ws,
+        DASHBOARD_IDS.mine,
+        spec({ scope: {}, weeks: 8, extra: true }),
+      ),
+    ).rejects.toMatchObject({ status: 422 });
+    await expect(
+      api.addWidget(
+        ws,
+        DASHBOARD_IDS.mine,
+        spec({ scope: { boardIds: ["nope"] }, weeks: 8 }),
+      ),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("shares with the workspace for an owner or admin and refuses a member's own dashboard", async () => {
+    const api = setup();
+    const shared = await api.saveSharing(ws, DASHBOARD_IDS.mine, [ws]);
+    expect(shared.scope.id).toBe(ws);
+    expect((await api.saveSharing(ws, DASHBOARD_IDS.mine, [])).scope.id).toBe(
+      "private",
+    );
+    const member = setup("member");
+    const made = await member.create(ws);
+    await expect(member.saveSharing(ws, made.id, [ws])).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+});

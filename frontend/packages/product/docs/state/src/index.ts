@@ -84,6 +84,8 @@ export { createAttachmentApi, mapPageAttachment } from "./api/attachment.api";
 export type { PageAttachmentDtoApi } from "./api/attachment.api";
 export { createBlockApi } from "./api/block.api";
 export { createCommentApi } from "./api/comment.api";
+export { createPublicPageApi } from "./api/public-page.api";
+export type { PublicPage, PublicPageLink } from "./api/public-page.api";
 export { createVersionApi } from "./api/version.api";
 export type { RestoredPageVersion, SeenBlockVersion } from "./api/version.api";
 export { createTemplateApi } from "./api/template.api";
