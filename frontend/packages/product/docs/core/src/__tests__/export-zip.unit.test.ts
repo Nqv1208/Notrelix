@@ -109,6 +109,17 @@ describe("buildPagesZip", () => {
     expect(safeName("x".repeat(200))).toHaveLength(80);
   });
 
+  it("trims edge dots, keeps inner dots and stays fast on a long run of dots", () => {
+    expect(safeName("..a.b..")).toBe("a.b");
+    // One pass, as before: a dot that a space shielded from the edge stays.
+    expect(safeName(". ..a. .")).toBe("..a.");
+    expect(safeName("...")).toBe("Untitled");
+    const started = performance.now();
+    expect(safeName(`${".".repeat(100_000)}a`)).toBe("a");
+    expect(safeName(`a${".".repeat(100_000)}a`)).toHaveLength(80);
+    expect(performance.now() - started).toBeLessThan(50);
+  });
+
   it("reports progress and stops when cancelled", async () => {
     const seen: string[] = [];
     await buildPagesZip({
