@@ -1340,6 +1340,14 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("payload");
 
+                    b.Property<Guid?>("RerunOfExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rerun_of_execution_id");
+
+                    b.Property<int?>("RerunStepIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("rerun_step_index");
+
                     b.Property<Guid>("RuleId")
                         .HasColumnType("uuid")
                         .HasColumnName("rule_id");
@@ -1358,9 +1366,17 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("status");
 
+                    b.Property<Guid?>("TriggerActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trigger_actor_user_id");
+
                     b.Property<Guid>("TriggerId")
                         .HasColumnType("uuid")
                         .HasColumnName("trigger_id");
+
+                    b.Property<Guid?>("TriggerItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trigger_item_id");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1383,6 +1399,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_automation_executions");
+
+                    b.HasIndex("RerunOfExecutionId")
+                        .HasDatabaseName("idx_automation_executions_rerun_of")
+                        .HasFilter("rerun_of_execution_id IS NOT NULL");
 
                     b.HasIndex("RuleId")
                         .HasDatabaseName("idx_automation_executions_rule_id");

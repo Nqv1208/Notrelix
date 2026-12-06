@@ -80,7 +80,9 @@ public class GetAutomationExecutionsQueryHandler : IRequestHandler<GetAutomation
                 // A run that went on to succeed keeps no stale class.
                 item.Status is AutomationExecutionStatus.Failed or AutomationExecutionStatus.Queued
                     ? item.FailureClass?.Code()
-                    : null))
+                    : null,
+                item.RerunOfExecutionId,
+                item.RerunStepIndex))
             .ToList();
 
         return Result<IReadOnlyList<AutomationExecutionDto>>.Success(executions);

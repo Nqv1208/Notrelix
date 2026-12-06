@@ -199,7 +199,10 @@ public sealed class N8nAutomationRuleEvaluator
                 ancestry is null ? 0 : ancestry.ParentDepth + 1,
                 // AU-4: the execution finishes on the version it started with.
                 rule.ConfigurationVersion,
-                AutomationRuleSnapshot.From(rule).Serialize());
+                AutomationRuleSnapshot.From(rule).Serialize(),
+                // I03: kept so a manual rerun acts on the same item as the fact's actor.
+                rule.BoardId is null ? null : trigger.ItemId,
+                trigger.ActorUserId);
 
             _context.AutomationExecutions.Add(execution);
 

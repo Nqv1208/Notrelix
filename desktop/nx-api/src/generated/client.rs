@@ -261,6 +261,66 @@ pub mod types {
                 })
         }
     }
+    ///`AutomationExecutionsRerunStepIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct AutomationExecutionsRerunStepIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for AutomationExecutionsRerunStepIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<AutomationExecutionsRerunStepIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: AutomationExecutionsRerunStepIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for AutomationExecutionsRerunStepIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for AutomationExecutionsRerunStepIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for AutomationExecutionsRerunStepIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for AutomationExecutionsRerunStepIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`AutomationRulesCreateIdempotencyKey`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -8923,6 +8983,16 @@ pub mod types {
         pub id: ::std::option::Option<::uuid::Uuid>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub payload: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "rerunOfExecutionId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub rerun_of_execution_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "rerunStepIndex",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub rerun_step_index: ::std::option::Option<i32>,
         #[serde(
             rename = "ruleId",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -56840,6 +56910,14 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            rerun_of_execution_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            rerun_step_index: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
             rule_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -56877,6 +56955,8 @@ pub mod types {
                     failure_class: Ok(Default::default()),
                     id: Ok(Default::default()),
                     payload: Ok(Default::default()),
+                    rerun_of_execution_id: Ok(Default::default()),
+                    rerun_step_index: Ok(Default::default()),
                     rule_id: Ok(Default::default()),
                     rule_version: Ok(Default::default()),
                     status: Ok(Default::default()),
@@ -56955,6 +57035,34 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for payload: {e}")
+                    });
+                self
+            }
+            pub fn rerun_of_execution_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rerun_of_execution_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for rerun_of_execution_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn rerun_step_index<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rerun_step_index = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for rerun_step_index: {e}"
+                        )
                     });
                 self
             }
@@ -57043,6 +57151,8 @@ pub mod types {
                     failure_class: value.failure_class?,
                     id: value.id?,
                     payload: value.payload?,
+                    rerun_of_execution_id: value.rerun_of_execution_id?,
+                    rerun_step_index: value.rerun_step_index?,
                     rule_id: value.rule_id?,
                     rule_version: value.rule_version?,
                     status: value.status?,
@@ -57064,6 +57174,8 @@ pub mod types {
                     failure_class: Ok(value.failure_class),
                     id: Ok(value.id),
                     payload: Ok(value.payload),
+                    rerun_of_execution_id: Ok(value.rerun_of_execution_id),
+                    rerun_step_index: Ok(value.rerun_step_index),
                     rule_id: Ok(value.rule_id),
                     rule_version: Ok(value.rule_version),
                     status: Ok(value.status),
@@ -110524,6 +110636,33 @@ let response = client.automation_executions_cancel()
     ) -> builder::AutomationExecutionsCancel<'_> {
         builder::AutomationExecutionsCancel::new(self)
     }
+    /**Rerun the failed step of a failed automation execution as a new execution linked to it; the original is never changed
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/executions/{executionId}/steps/{stepIndex}/rerun`
+
+Arguments:
+- `workspace_id`
+- `automation_id`
+- `execution_id`
+- `step_index`
+- `board_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+```ignore
+let response = client.automation_executions_rerun_step()
+    .workspace_id(workspace_id)
+    .automation_id(automation_id)
+    .execution_id(execution_id)
+    .step_index(step_index)
+    .board_id(board_id)
+    .idempotency_key(idempotency_key)
+    .send()
+    .await;
+```*/
+    pub fn automation_executions_rerun_step(
+        &self,
+    ) -> builder::AutomationExecutionsRerunStep<'_> {
+        builder::AutomationExecutionsRerunStep::new(self)
+    }
     /**Restore a deleted automation rule within 90 days: it comes back Disabled and takes no plan slot
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/restore`
@@ -151521,6 +151660,158 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::automation_executions_rerun_step`]
+
+[`Client::automation_executions_rerun_step`]: super::Client::automation_executions_rerun_step*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationExecutionsRerunStep<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        automation_id: Result<::uuid::Uuid, String>,
+        execution_id: Result<::uuid::Uuid, String>,
+        step_index: Result<i32, String>,
+        board_id: Result<Option<::uuid::Uuid>, String>,
+        idempotency_key: Result<
+            types::AutomationExecutionsRerunStepIdempotencyKey,
+            String,
+        >,
+    }
+    impl<'a> AutomationExecutionsRerunStep<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                automation_id: Err("automation_id was not initialized".to_string()),
+                execution_id: Err("execution_id was not initialized".to_string()),
+                step_index: Err("step_index was not initialized".to_string()),
+                board_id: Ok(None),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn automation_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.automation_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for automation_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn execution_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.execution_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for execution_id failed".to_string()
+                });
+            self
+        }
+        pub fn step_index<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.step_index = value
+                .try_into()
+                .map_err(|_| "conversion to `i32` for step_index failed".to_string());
+            self
+        }
+        pub fn board_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.board_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for board_id failed".to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::AutomationExecutionsRerunStepIdempotencyKey>,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `AutomationExecutionsRerunStepIdempotencyKey` for idempotency_key failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/executions/{executionId}/steps/{stepIndex}/rerun`
+        pub async fn send(self) -> Result<ResponseValue<::uuid::Uuid>, Error<()>> {
+            let Self {
+                client,
+                workspace_id,
+                automation_id,
+                execution_id,
+                step_index,
+                board_id,
+                idempotency_key,
+            } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let automation_id = automation_id.map_err(Error::InvalidRequest)?;
+            let execution_id = execution_id.map_err(Error::InvalidRequest)?;
+            let step_index = step_index.map_err(Error::InvalidRequest)?;
+            let board_id = board_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/{}/executions/{}/steps/{}/rerun",
+                client.baseurl, encode_path(& workspace_id.to_string()), encode_path(&
+                automation_id.to_string()), encode_path(& execution_id.to_string()),
+                encode_path(& step_index.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("boardId", &board_id))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_executions_rerun_step",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                201u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
