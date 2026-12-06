@@ -83,9 +83,10 @@ public sealed class DashboardOpenIntegrationTests : IAsyncLifetime
         dashboard.Status.Should().Be("Active");
         dashboard.Widgets.Should().ContainSingle();
         dashboard.Widgets[0].Title.Should().Be("Status note");
-        dashboard.Widgets[0].Type.Should().Be("TextWidget");
+        dashboard.Widgets[0].Type.Should().Be("ItemsByStatus");
         dashboard.Widgets[0].W.Should().Be(4);
-        dashboard.Widgets[0].Config.GetProperty("content").GetString().Should().Be("hello");
+        dashboard.Widgets[0].Config.GetProperty("weeks").GetInt32().Should().Be(8);
+        dashboard.Widgets[0].Figures.State.Should().Be("Ready");
     }
 
     [Fact]
