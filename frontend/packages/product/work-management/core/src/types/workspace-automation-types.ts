@@ -77,7 +77,34 @@ export interface WorkspaceAutomationRuleDto {
   readonly changedAt: string | null;
   /** The person the rule runs as (the one who saved it last); null when the rule has none. */
   readonly executorUserId?: string | null;
+  /**
+   * The stable rule code of why a stored rule cannot run or be turned on (an unknown trigger or action type, a
+   * configuration that no longer validates); null for a valid rule.
+   */
+  readonly invalidCode?: string | null;
 }
+
+/** One finding of the check a person runs before turning a rule on. */
+export interface WorkspaceAutomationCheckItem {
+  /** "invalid-configuration", "no-runner", "runner-lost-access" or "broken-reference". */
+  readonly code: string;
+  /** `blocking`: the turn-on would be refused; `warning`: it would go through. */
+  readonly severity: "blocking" | "warning";
+  /** A broken reference names the kind ("group", "option", "field", "member"), the id and where it sits. */
+  readonly kind: string | null;
+  readonly id: string | null;
+  readonly field: string | null;
+}
+
+export type WorkspaceAutomationCheckResult =
+  | {
+      readonly ok: true;
+      readonly items: readonly WorkspaceAutomationCheckItem[];
+    }
+  | {
+      readonly ok: false;
+      readonly reason: "forbidden" | "not-found" | "failed";
+    };
 
 export type WorkspaceAutomationRunStatus =
   "queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped";
@@ -143,7 +170,7 @@ export type WorkspaceAutomationWriteResult =
         | "cancel-forbidden"
         | "not-found"
         | "not-queued"
-        | "conflict";
+        | "runner-refused";
       /** Present on a refused enable: every archived or deleted target the rule names. */
       brokenReferences?: readonly { kind: string; id: string; field: string }[];
       /** Present on an `invalid` write the server tied to one part of the form, so the form can say it there. */

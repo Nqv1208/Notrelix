@@ -189,6 +189,29 @@ public class AutomationRule : SoftDeletableAggregateRoot, IWorkspaceScoped
     }
 
     /// <summary>
+    /// UC-AUT-E04: names the person the rule runs as, without touching its definition. The change is a new
+    /// version (runs already queued keep the one they started with); naming the current runner is a no-op.
+    /// The caller proves the new runner holds the action permissions before this is called.
+    /// </summary>
+    public void ChangeRunner(Guid runnerUserId, Guid updatedBy, DateTimeOffset updatedAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotEmpty(runnerUserId);
+        Guard.NotEmpty(updatedBy);
+        EnsureNotRemoved();
+
+        if (ExecutorUserId == runnerUserId)
+            return;
+
+        var pending = PrepareAuditUpdate(updatedBy, updatedAt);
+        ExecutorUserId = runnerUserId;
+        ConfigurationVersion++;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        RaiseDomainEvent(new AutomationConfigurationChangedDomainEvent(AccountId, WorkspaceId, Id, updatedBy, updatedAt));
+    }
+
+    /// <summary>
     /// Deletes the rule as a person sees it: it stops triggering and leaves the lists. Executions
     /// already queued or running finish on the version they started with.
     /// </summary>

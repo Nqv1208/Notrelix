@@ -56,6 +56,14 @@ public static class BackgroundJobsRegistration
         services.AddScoped<SecurityActivityRetentionSweeper>();
         AddWorker<SecurityActivityRetentionService>();
 
+        // Automation run history: finished runs of a live rule after 400 days, of a deleted rule after 90 days.
+        services.AddOptions<AutomationHistoryRetentionOptions>()
+            .Bind(configuration.GetSection(AutomationHistoryRetentionOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<AutomationHistoryRetentionOptions>, AutomationHistoryRetentionOptionsValidator>();
+        services.AddScoped<AutomationHistoryRetentionSweeper>();
+        AddWorker<AutomationHistoryRetentionService>();
+
         // Collaboration: Inbox entries read or done 180 days ago, any entry after 365 days.
         services.AddOptions<NotificationRetentionOptions>()
             .Bind(configuration.GetSection(NotificationRetentionOptions.SectionName))

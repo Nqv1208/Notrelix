@@ -383,6 +383,36 @@ public sealed class AutomationMoveItemExecutorCompositionIntegrationTests : IAsy
             "the retried delivery performs exactly one logical move");
     }
 
+    /// <summary>UC-AUT-G04: two workers handed the same execution at once move the item exactly once.</summary>
+    [Fact]
+    public async Task MoveItemComposition_TwoParallelDeliveriesOfOneExecution_MoveTheItemExactlyOnce()
+    {
+        var graph = await SeedGraphAsync();
+        var execution = await SeedExecutionAsync(graph);
+
+        // One of the two may lose the race and be refused or retried by the broker; neither may add a second effect.
+        async Task DeliverAsync()
+        {
+            try
+            {
+                await RunCompositionAsync(graph, graph.OwnerUserId, execution.Id);
+            }
+            catch (Exception)
+            {
+                // the loser of the claim; the outcome below is what counts
+            }
+        }
+
+        await Task.WhenAll(DeliverAsync(), DeliverAsync());
+        // The broker would redeliver the loser: the redelivery finds the finished execution and does nothing.
+        await RunCompositionAsync(graph, graph.OwnerUserId, execution.Id);
+
+        var outcome = await ReadOutcomeAsync(graph, execution.Id);
+        outcome.Status.Should().Be(AutomationExecutionStatus.Succeeded);
+        outcome.ItemGroupId.Should().Be(graph.TargetGroupId);
+        outcome.ItemVersion.Should().Be(2, "creation seeds version 1 and exactly one move increments it to 2");
+    }
+
     [Fact]
     public async Task MoveItemComposition_OrderingCollisionAtCommit_PropagatesTheStableConflict_AndRedeliveryReResolves()
     {

@@ -80,7 +80,8 @@ public class GetWorkspaceAutomationsQueryHandler : IRequestHandler<GetWorkspaceA
                 item.Configuration.Actions
                     .Select(action => new AutomationActionDto(action.Type, action.Configuration))
                     .ToList(),
-                item.Configuration.Condition?.RawJson))
+                item.Configuration.Condition?.RawJson,
+                request.Deleted ? null : AutomationRuleInvalidity.CodeOf(item)))
             .ToList();
 
         return Result<IReadOnlyList<AutomationRuleDto>>.Success(dtos);

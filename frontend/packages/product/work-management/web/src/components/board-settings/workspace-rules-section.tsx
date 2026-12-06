@@ -33,6 +33,7 @@ import type {
 } from "./board-settings-types";
 import { disabledReasonText } from "./automation-disabled-reason";
 import { WorkspaceRuleEditor } from "./workspace-rule-editor";
+import { RuleCheck, RunnerForm } from "./workspace-rule-tools";
 import type { WorkspaceRulesCopy } from "./workspace-rules.copy";
 
 type Lookup = (
@@ -499,6 +500,8 @@ function RuleCard({
   const [editorKey, setEditorKey] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [confirmingOff, setConfirmingOff] = useState(false);
+  // UC-AUT-E07, E04: the check and the runner form grow under the card, one at a time.
+  const [tool, setTool] = useState<"check" | "runner" | null>(null);
   // UC-AUT-M04: a refused turn-on says so under its own switch, not only above the list.
   const [limitHit, setLimitHit] = useState(false);
   const runner = panel.people.find(
@@ -552,6 +555,11 @@ function RuleCard({
               <span> · {fillCopy(copy.runsAs, { person: runner.name })}</span>
             ) : null}
           </p>
+          {rule.invalidCode ? (
+            <p className="mt-1.5 mb-0" data-testid="rule-invalid">
+              <Tag_ tone="warning">{copy.invalid}</Tag_>
+            </p>
+          ) : null}
           {rule.disabledReason ? (
             <p className="mt-1.5 mb-0">
               <Tag_ tone="warning">
@@ -564,7 +572,7 @@ function RuleCard({
         </div>
         <SwitchControl
           checked={rule.enabled}
-          disabled={busy}
+          disabled={busy || (Boolean(rule.invalidCode) && !rule.enabled)}
           label={fillCopy(copy.toggle, { name: rule.name })}
           describedBy={sentenceId}
           onChange={(next) => {
@@ -614,6 +622,24 @@ function RuleCard({
         </button>
         <button
           type="button"
+          aria-label={fillCopy(copy.check.runName, { name: rule.name })}
+          aria-expanded={tool === "check"}
+          onClick={() => setTool(tool === "check" ? null : "check")}
+          className={BUTTON_CLASS.ghost}
+        >
+          {copy.check.run}
+        </button>
+        <button
+          type="button"
+          aria-label={fillCopy(copy.runner.changeName, { name: rule.name })}
+          aria-expanded={tool === "runner"}
+          onClick={() => setTool(tool === "runner" ? null : "runner")}
+          className={BUTTON_CLASS.ghost}
+        >
+          {copy.runner.change}
+        </button>
+        <button
+          type="button"
           aria-label={fillCopy(copy.deleteName, { name: rule.name })}
           aria-expanded={confirming}
           onClick={() => setConfirming((value) => !value)}
@@ -623,6 +649,26 @@ function RuleCard({
           {copy.delete}
         </button>
       </div>
+      {tool === "check" ? (
+        <RuleCheck
+          rule={rule}
+          panel={panel}
+          copy={copy}
+          onClose={() => setTool(null)}
+        />
+      ) : null}
+      {tool === "runner" ? (
+        <RunnerForm
+          rule={rule}
+          panel={panel}
+          copy={copy}
+          onSaved={(result) => {
+            onResult(result);
+            setTool(null);
+          }}
+          onCancel={() => setTool(null)}
+        />
+      ) : null}
       {confirmingOff && rule.enabled ? (
         <div
           role="alertdialog"

@@ -160,6 +160,28 @@ ConsecutiveFailureLimit  5    most recent finished executions that must all fail
 
 These are technical safety limits owned by Automation (AUT-022); they never change what a Rule means.
 
+## Automation history retention
+
+Section `Automation:History:Retention` (validated on start; hosted sweep, `AutomationHistoryRetentionOptions`):
+
+```text
+Enabled     true   when false the sweep deletes nothing
+Retention   400d   how long the finished runs of a live rule are kept (at least 91 days)
+Interval    1h     time between sweeps (10 seconds to 1 day)
+BatchSize   1000   most runs deleted per transaction (1..10000)
+```
+
+The sweep deletes a finished run (Succeeded, Failed, Cancelled or Skipped) of a live rule once it is older than `Retention`, and the finished runs of a rule deleted for more than the 90 days its history stays readable. A Queued or Running run is never selected. It runs over the worker connection under the system context with `FOR UPDATE SKIP LOCKED`, so several instances can sweep at once and a second pass finds nothing (UC-AUT-J04).
+
+## Stuck provider claim (Automation runbook)
+
+An Automation Webhook step claims its dispatch in `messaging.processed_events` (consumer `N8nDispatchConsumer`, `status = 'Processing'`) before it calls n8n. The system never calls n8n again by itself for a claim, however old it is: after `N8n:ProviderEffectClaimStaleAfterSeconds` (300 by default) a redelivery may only reconcile the stored state, never fire the call (UC-AUT-G04, UC-AUT-H05, UC-AUT-N03).
+
+1. Find the run: the execution is Running (the redelivery settles it Failed with "outcome unknown, reconciliation required") or Queued with a `Processing` claim older than the stale window (the redelivery leaves it for this procedure).
+2. Ask n8n, by the stable operation identity (the execution id), whether the call was received. Never infer it from the claim age.
+3. Decide, and record who decided and why in the incident or change record: **received** means the run is done, so set the claim `Succeeded` and the execution `Succeeded`; **not received** means set the execution `Failed` (a person then repeats the action by hand from the rule, since there is no automatic re-fire) and the claim `Succeeded` so the next delivery is not blocked.
+4. Make the change in one transaction on the owner connection under the change process, and keep the transaction text with the record. There is no in-app operator action in version one; the run log shows the run as "outcome unknown" until the change is made.
+
 ---
 
 # 4. BE-OPS-CFG-002 — Base defaults are safe, not production credentials
