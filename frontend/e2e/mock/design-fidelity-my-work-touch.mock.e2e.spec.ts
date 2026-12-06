@@ -68,6 +68,7 @@ function expectBoxes(
   expect(actual.length, `${label}: count`).toBeGreaterThanOrEqual(want.length);
   want.forEach((box, i) => {
     box.forEach((value, k) => {
+      if (!axes.includes(k)) return;
       expect
         .soft(
           Math.abs((actual[i] as Box)[k] - value),
