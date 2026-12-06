@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Notrelix.Application.Common.Requests;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Commands.SetAutomationRuleEnabled;
 using Notrelix.Application.Features.Automation.Rules.Services;
