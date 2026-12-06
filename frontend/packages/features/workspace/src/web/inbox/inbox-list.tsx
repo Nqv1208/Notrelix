@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { useEdgeFade } from "../home/my-work-edge-fade";
 import {
   AtSign,
   Bell,
@@ -87,7 +88,7 @@ export function InboxAvatar({
       <span
         data-f="av"
         aria-hidden="true"
-        className="relative grid size-[30px] shrink-0 place-items-center rounded-full bg-danger-text text-danger-foreground"
+        className="relative grid size-[30px] shrink-0 place-items-center rounded-full bg-danger-text text-danger-foreground max-md:size-10"
       >
         <Clock className="size-[15px]" strokeWidth={1.8} />
       </span>
@@ -98,7 +99,7 @@ export function InboxAvatar({
       data-f="av"
       aria-hidden="true"
       className={cn(
-        "relative grid size-[30px] shrink-0 place-items-center rounded-full text-avatar-lg font-bold",
+        "relative grid size-[30px] shrink-0 place-items-center rounded-full text-avatar-lg font-bold max-md:size-10",
         person
           ? IDENTITY_MARK_CLASS[person.tone]
           : "bg-meta-foreground text-primary-foreground",
@@ -167,7 +168,7 @@ export function InboxRow({
   onToggleBundle: () => void;
 }) {
   const className = cn(
-    "relative flex gap-[11px] border-b border-border px-4 py-[11px] text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
+    "relative flex gap-[11px] border-b border-border px-4 py-[11px] text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset max-md:min-h-[72px] max-md:gap-3 max-md:py-3 max-md:pr-4 max-md:pl-7",
     selected ? "bg-row-selected" : "bg-transparent hover:bg-state-hover",
     item.bundle ? "" : "cursor-pointer",
   );
@@ -177,7 +178,7 @@ export function InboxRow({
         <span
           data-f="ud"
           aria-hidden="true"
-          className="absolute top-[22px] left-[5px] size-[7px] rounded-full bg-primary"
+          className="absolute top-[22px] left-[5px] size-[7px] rounded-full bg-primary max-md:top-[30px] max-md:left-3 max-md:size-2"
         />
       ) : null}
       <InboxAvatar item={item} />
@@ -185,7 +186,7 @@ export function InboxRow({
         <p
           data-f="what"
           className={cn(
-            "m-0 text-nav leading-[1.45] font-normal",
+            "m-0 text-nav leading-[1.45] font-normal max-md:text-[15px] max-md:leading-[21px]",
             item.unread ? "text-foreground" : "text-muted-foreground",
           )}
         >
@@ -262,7 +263,7 @@ export function InboxRow({
             type="button"
             aria-expanded={expanded}
             onClick={onToggleBundle}
-            className="mt-1 block cursor-pointer border-0 bg-transparent p-0 text-left text-xs leading-[normal] font-semibold text-state-selected-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="mt-1 block cursor-pointer border-0 bg-transparent p-0 text-left text-xs leading-[normal] font-semibold text-state-selected-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring max-md:flex max-md:min-h-11 max-md:items-center"
           >
             {formatCopy(expanded ? copy.bundleClose : copy.bundleOpen, {
               count: item.bundle.count,
@@ -273,7 +274,7 @@ export function InboxRow({
       <time
         data-f="time"
         dateTime={item.at}
-        className="text-xs leading-[1.45] whitespace-nowrap text-meta-foreground"
+        className="text-xs leading-[1.45] whitespace-nowrap text-meta-foreground max-md:min-w-12 max-md:text-right max-md:text-[13px]"
       >
         {timeLabel}
       </time>
@@ -335,10 +336,10 @@ export function InboxListHeader({
 }) {
   return (
     <>
-      <div data-f="lh" className="flex items-center gap-2 px-4 pt-4">
+      <div data-f="lh" className="flex items-center gap-2 px-4 pt-4 max-md:pt-1">
         <h1
           data-f="h1"
-          className="m-0 text-sheet-title leading-[1.45] text-foreground"
+          className="m-0 text-sheet-title leading-[1.45] text-foreground max-md:text-[32px] max-md:leading-10 max-md:font-bold max-md:tracking-[-0.02em]"
         >
           {copy.title}
         </h1>
@@ -348,7 +349,7 @@ export function InboxListHeader({
           type="button"
           aria-disabled={onMarkAllRead ? undefined : true}
           onClick={onMarkAllRead ?? undefined}
-          className="box-border inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[7px] border border-transparent bg-transparent px-3 text-compact leading-[1.45] font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-not-allowed"
+          className="box-border inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[7px] border border-transparent bg-transparent px-3 text-compact leading-[1.45] font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-not-allowed max-md:h-11"
         >
           {copy.markAllRead}
         </button>
@@ -362,7 +363,7 @@ export function InboxListHeader({
               event.preventDefault();
               onOpenSettings();
             }}
-            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-[7px] text-meta-foreground outline-none hover:bg-state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-[7px] text-meta-foreground max-md:size-11 outline-none hover:bg-state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <SlidersHorizontal
               aria-hidden="true"
@@ -377,7 +378,7 @@ export function InboxListHeader({
             aria-label={copy.settings}
             aria-disabled="true"
             title={copy.settingsUnavailable}
-            className="grid size-8 shrink-0 cursor-not-allowed place-items-center rounded-[7px] border-0 bg-transparent text-meta-foreground outline-none"
+            className="grid size-8 shrink-0 cursor-not-allowed place-items-center rounded-[7px] border-0 bg-transparent text-meta-foreground outline-none max-md:size-11"
           >
             <SlidersHorizontal
               aria-hidden="true"
@@ -428,12 +429,18 @@ export function InboxTabs({
   available: Record<InboxTab, boolean>;
   onTab: (tab: InboxTab) => void;
 }) {
+  const strip = useEdgeFade<HTMLDivElement>(tab);
   return (
     <div
       data-f="tabs"
       role="tablist"
       aria-label={copy.tabsLabel}
-      className="flex flex-wrap gap-0.5 border-b border-border px-3 pt-2.5"
+      ref={strip.ref}
+      onScroll={strip.onScroll}
+      className={cn(
+        "relative flex flex-wrap gap-0.5 border-b border-border px-3 pt-2.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:pt-0 max-md:[scrollbar-width:none]",
+        strip.fadeClass,
+      )}
     >
       {INBOX_TABS.map((id) => {
         const on = tab === id;
@@ -453,7 +460,7 @@ export function InboxTabs({
             tabIndex={on ? 0 : -1}
             onClick={usable ? () => onTab(id) : undefined}
             className={cn(
-              "-mb-px inline-flex h-9 items-center gap-1.5 border-0 border-b-2 border-transparent bg-transparent px-[9px] text-compact leading-[1.45] font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "-mb-px inline-flex h-9 shrink-0 items-center gap-1.5 border-0 max-md:h-11 border-b-2 border-transparent bg-transparent px-[9px] text-compact leading-[1.45] font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               on
                 ? "border-primary font-semibold text-foreground"
                 : "text-muted-foreground",
@@ -502,11 +509,11 @@ function FilterToggle({
       title={icon ? label : undefined}
       onClick={filter.onToggle}
       className={cn(
-        "box-border inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] border px-[9px] text-crumb leading-[1.45] outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+        "box-border inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] border px-[9px] text-crumb leading-[1.45] outline-none focus-visible:ring-2 focus-visible:ring-focus-ring max-md:h-11",
         filter.active
           ? "border-transparent bg-state-selected font-semibold text-state-selected-foreground"
           : "border-line-strong bg-popover font-medium text-muted-foreground dark:bg-card",
-        icon ? "w-7 justify-center px-0" : "",
+        icon ? "w-7 justify-center px-0 max-md:w-11" : "",
       )}
     >
       {icon ?? label}
@@ -540,7 +547,7 @@ export function InboxToolbar({
         aria-pressed={unreadOnly}
         onClick={onToggleUnread}
         className={cn(
-          "box-border inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] border px-[9px] text-crumb leading-[1.45] outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+          "box-border inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] border px-[9px] text-crumb leading-[1.45] outline-none focus-visible:ring-2 focus-visible:ring-focus-ring max-md:h-11",
           unreadOnly
             ? "border-transparent bg-state-selected font-semibold text-state-selected-foreground"
             : "border-line-strong bg-popover font-medium text-muted-foreground dark:bg-card",
@@ -562,7 +569,7 @@ export function InboxToolbar({
         />
       ) : null}
       <span className="flex-1" />
-      <span className="text-xs leading-[1.45] text-meta-foreground">
+      <span className="text-xs leading-[1.45] text-meta-foreground max-md:hidden">
         {copy.grouped}
       </span>
     </div>
@@ -573,7 +580,7 @@ export function InboxDayHeader({ children }: { children: ReactNode }) {
   return (
     <div
       data-f="day"
-      className="px-4 pt-3 pb-1 text-xs leading-[1.45] font-semibold text-meta-foreground"
+      className="px-4 pt-3 pb-1 text-xs leading-[1.45] font-semibold text-meta-foreground max-md:pt-5 max-md:pb-2 max-md:text-[13px] max-md:leading-[18px]"
     >
       {children}
     </div>
