@@ -466,7 +466,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get workspace automation rules */
+        /** Get workspace automation rules (deleted=true lists the rules deleted within the restore window) */
         get: operations["Automation.Rules.List"];
         put?: never;
         /** Create a workspace automation rule */
@@ -502,7 +502,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Edit an automation rule (creates a new version) */
+        /**
+         * Edit an automation rule (creates a new version)
+         * @description Pass the version you read as expectedVersion; answers 412 when it is stale. A save that changes nothing creates no version.
+         */
         put: operations["Automation.Rules.Update"];
         post?: never;
         /** Delete an automation rule: it is disabled, in-flight executions finish, its history stays readable for 90 days */
@@ -8977,6 +8980,8 @@ export interface components {
             conditions?: string | null;
             /** Format: uuid */
             boardId?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number | null;
         };
         "Notrelix.API.Contracts.Automation.Rules.Responses.AutomationBrokenReferenceResponse": {
             kind?: string | null;
@@ -14757,6 +14762,7 @@ export interface operations {
         parameters: {
             query?: {
                 boardId?: string;
+                deleted?: boolean;
             };
             header?: never;
             path: {
@@ -14910,11 +14916,47 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["System.Void"];
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
             /** @description Idempotency key reused with a different payload */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };

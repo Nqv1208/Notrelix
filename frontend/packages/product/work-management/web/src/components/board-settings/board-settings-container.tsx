@@ -357,17 +357,26 @@ export function BoardSettingsPage(props: BoardSettingsPageProps) {
         id: person.userId,
         name: person.name,
       })),
-      fields: (settings?.fields ?? [])
-        .filter((field) => field.type === "text" || field.type === "number")
-        .map((field) => ({ id: field.id, name: field.name })),
+      fields: (settings?.fields ?? []).flatMap((field) =>
+        field.type === "text" ||
+        field.type === "number" ||
+        field.type === "date" ||
+        field.type === "checkbox"
+          ? [{ id: field.id, name: field.name, type: field.type }]
+          : [],
+      ),
       onReload: () => void rules.refetch(),
       onCreate: rules.create,
       onUpdate: rules.update,
       onDelete: rules.remove,
       onSetEnabled: rules.setEnabled,
       onCancelRun: rules.cancelRun,
+      deleted: rules.deleted,
+      onOpenDeleted: rules.onOpenDeleted,
+      onRestore: rules.restore,
       openRuleId: rules.openRuleId,
       onOpenRuns: rules.openRuns,
+      onReloadRuns: rules.reloadRuns,
       runs: {
         status: rules.runsLoading
           ? "loading"

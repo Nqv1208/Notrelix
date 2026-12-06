@@ -11,6 +11,12 @@ export type WorkspaceAutomationTrigger =
 /** The most actions one rule runs. */
 export const MAX_AUTOMATION_ACTIONS = 5;
 
+/**
+ * How a Set-field value is stored, which the field's type decides: text is a JSON string (so "007" stays "007"),
+ * a number a JSON number, a checkbox a boolean and a date a round-trip date text. Work Management refuses any other kind.
+ */
+export type AutomationFieldValueType = "text" | "number" | "date" | "checkbox";
+
 /** An action of a rule; the ones the runtime can execute. */
 export type AutomationActionInput =
   | { readonly type: "MoveItem"; readonly groupId: string }
@@ -19,7 +25,9 @@ export type AutomationActionInput =
   | {
       readonly type: "UpdateField";
       readonly fieldId: string;
+      /** Text as typed; a date as yyyy-mm-dd; a checkbox as "true" or "false". */
       readonly value: string;
+      readonly valueType: AutomationFieldValueType;
     }
   | {
       readonly type: "NotifyMember";
@@ -43,6 +51,7 @@ export type AutomationConditionInput =
       readonly type: "field";
       readonly fieldId: string;
       readonly value: string;
+      readonly valueType: "text" | "number";
     };
 
 export interface WorkspaceAutomationRuleDto {
@@ -64,6 +73,8 @@ export interface WorkspaceAutomationRuleDto {
   /** The rule's version: an edit creates a new one. */
   readonly version: number;
   readonly createdAt: string;
+  /** When the rule last changed; for a deleted rule, when it was deleted. */
+  readonly changedAt: string | null;
 }
 
 export type WorkspaceAutomationRunStatus =
@@ -73,7 +84,8 @@ export type WorkspaceAutomationRunStatus =
 export interface WorkspaceAutomationRunStepDto {
   readonly index: number;
   readonly type: string;
-  readonly status: "succeeded" | "failed";
+  /** `not-run`: the run ended before this action, so it never started. */
+  readonly status: "succeeded" | "failed" | "not-run";
   readonly error: string | null;
 }
 
@@ -113,6 +125,9 @@ export type WorkspaceAutomationWriteResult =
       ok: false;
       reason:
         | "limit"
+        | "too-many"
+        | "conflict"
+        | "restore-gone"
         | "invalid"
         | "forbidden"
         | "failed"
