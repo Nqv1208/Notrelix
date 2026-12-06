@@ -109,9 +109,16 @@ async function flush() {
     });
 }
 
-async function mount(page: "settings" | "security", role: string) {
+async function mount(
+  page: "settings" | "security",
+  role: string,
+  options: { putFails?: unknown } = {},
+) {
   h.role = role;
-  const put = vi.fn(async () => ({}));
+  const put = vi.fn(async () => {
+    if (options.putFails) throw options.putFails;
+    return {};
+  });
   h.api = {
     get: vi.fn(async () => ({})),
     post: vi.fn(),
@@ -189,5 +196,44 @@ describe("Workspace settings are Owner-only (ManageWorkspace)", () => {
     await act(async () => toggle?.click());
     await flush();
     expect(put).toHaveBeenCalledTimes(1);
+  });
+
+  it("UC-GOV-H01 reads the guest count of the workspace extras on the sharing page", async () => {
+    await mount("security", "owner");
+    expect(document.body.textContent).toContain("2 guests now");
+  });
+
+  it("UC-GOV-G06 says nothing changed when the workspace moved on (stale version, 412)", async () => {
+    const put = await mount("security", "owner", {
+      putFails: {
+        kind: "conflict",
+        status: 412,
+        details: { detail: "The workspace changed. Reload and try again." },
+      },
+    });
+    const toggle = document.querySelector<HTMLButtonElement>('[role="switch"]');
+    await act(async () => toggle?.click());
+    await flush();
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(document.body.textContent).toContain(
+      "The workspace changed. Reload and try again.",
+    );
+    expect(
+      document.querySelector('[role="switch"]')?.getAttribute("aria-disabled"),
+    ).toBeNull();
+  });
+
+  it("UC-GOV-G06 sends the workspace version the page was read at", async () => {
+    const put = await mount("security", "owner");
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[role="switch"]')?.click(),
+    );
+    await flush();
+    const [, body] = put.mock.calls[0] as unknown as [
+      string,
+      { expectedVersion: number; allowPublicSharing: boolean },
+    ];
+    expect(body.expectedVersion).toBe(7);
+    expect(body.allowPublicSharing).toBe(true);
   });
 });
