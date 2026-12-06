@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Notrelix.API;
 using Notrelix.Domain.Accounts.Members;
 using Notrelix.Domain.Identity.Users;
@@ -347,22 +350,76 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
         }
     }
 
+    private sealed class CapturedLogs : ILoggerProvider
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Category, string Message)> Entries { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => new Capture(this, categoryName);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class Capture(CapturedLogs owner, string category) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+                owner.Entries.Enqueue((logLevel, category, formatter(state, exception)));
+        }
+    }
+
+    private WebApplicationFactory<Program> WithLogs(CapturedLogs logs, Action<IServiceCollection>? services = null) =>
+        Factory.WithWebHostBuilder(b =>
+        {
+            b.ConfigureLogging(l => l.AddProvider(logs).SetMinimumLevel(LogLevel.Warning));
+            if (services is not null) b.ConfigureTestServices(services);
+        });
+
     [Fact]
     public async Task AnErrorInsideTheHook_NeverFailsTheSignIn()
     {
         await SeedDomainAsync(_a.AccountId, "corp.test", verified: true, autoJoin: true);
         var joiner = await PersonAsync("p@corp.test");
+        var logs = new CapturedLogs();
+        using var logged = WithLogs(logs);
         await OwnerExecAsync("REVOKE EXECUTE ON FUNCTION ops.join_account_by_verified_domain(uuid, timestamptz) FROM notrelix_app");
         try
         {
-            var response = await LoginAsync("p@corp.test");
+            using var client = logged.CreateClient();
+            var response = await client.PostAsJsonAsync("/api/v1/auth/login", new { email = "p@corp.test", password = Password });
             response.StatusCode.Should().Be(HttpStatusCode.OK, "the hook logs and continues");
             (await MembershipsAsync(joiner.Id)).Should().Be(0);
+            logs.Entries.Should().Contain(e => e.Level == LogLevel.Error && e.Message.Contains("Domain auto-join failed"), "the failure is not silent");
         }
         finally
         {
             await OwnerExecAsync("GRANT EXECUTE ON FUNCTION ops.join_account_by_verified_domain(uuid, timestamptz) TO notrelix_app");
         }
+    }
+
+    private sealed class ThrowingAutoJoin : Notrelix.Application.Features.Accounts.Public.Domains.IAccountDomainAutoJoin
+    {
+        public Task TryJoinAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("secret-detail p@corp.test");
+    }
+
+    [Fact]
+    public async Task AHookThatThrows_IsLoggedAsAWarningWithTheUserIdAndTheExceptionTypeOnly_AndTheSignInGoesOn()
+    {
+        var joiner = await PersonAsync("p@corp.test");
+        var logs = new CapturedLogs();
+        using var logged = WithLogs(logs, s => s.AddScoped<Notrelix.Application.Features.Accounts.Public.Domains.IAccountDomainAutoJoin, ThrowingAutoJoin>());
+
+        using var client = logged.CreateClient();
+        var response = await client.PostAsJsonAsync("/api/v1/auth/login", new { email = "p@corp.test", password = Password });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, "a hook that throws never fails the sign-in");
+        var warning = logs.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning && e.Category.EndsWith("AuthSessionIssuer")).Subject;
+        warning.Message.Should().Contain(joiner.Id.ToString()).And.Contain(nameof(InvalidOperationException));
+        warning.Message.Should().NotContain("p@corp.test").And.NotContain("secret-detail");
     }
 
     [Fact]

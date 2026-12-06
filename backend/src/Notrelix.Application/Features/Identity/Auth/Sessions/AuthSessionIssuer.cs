@@ -13,6 +13,7 @@ public sealed class AuthSessionIssuer : IAuthSessionIssuer
     private readonly IClientMetadata _clientMetadata;
     private readonly ISecurityActivityRecorder _activity;
     private readonly IAccountDomainAutoJoin _autoJoin;
+    private readonly ILogger<AuthSessionIssuer> _logger;
 
     public AuthSessionIssuer(
         IJwtService jwtService,
@@ -20,7 +21,8 @@ public sealed class AuthSessionIssuer : IAuthSessionIssuer
         IDateTimeProvider dateTimeProvider,
         IClientMetadata clientMetadata,
         ISecurityActivityRecorder activity,
-        IAccountDomainAutoJoin autoJoin)
+        IAccountDomainAutoJoin autoJoin,
+        ILogger<AuthSessionIssuer> logger)
     {
         _jwtService = jwtService;
         _identityContext = identityContext;
@@ -28,6 +30,7 @@ public sealed class AuthSessionIssuer : IAuthSessionIssuer
         _clientMetadata = clientMetadata;
         _activity = activity;
         _autoJoin = autoJoin;
+        _logger = logger;
     }
 
     public async Task<AuthResult> IssueAsync(User user, DateTimeOffset now, CancellationToken ct)
@@ -49,8 +52,10 @@ public sealed class AuthSessionIssuer : IAuthSessionIssuer
         {
             await _autoJoin.TryJoinAsync(user.Id, now, ct);
         }
-        catch (Exception) when (!ct.IsCancellationRequested)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
+            // Only the user id and the exception type: the exception message could carry an address.
+            _logger.LogWarning("Domain auto-join hook threw for user {UserId} ({ExceptionType}); the sign-in continues", user.Id, ex.GetType().Name);
         }
 
         return new AuthResult

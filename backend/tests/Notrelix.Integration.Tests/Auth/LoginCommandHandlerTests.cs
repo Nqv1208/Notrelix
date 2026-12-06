@@ -68,7 +68,7 @@ public class LoginCommandHandlerTests : IAsyncLifetime
         var dateTimeProvider = new Mock<IDateTimeProvider>();
         dateTimeProvider.Setup(x => x.UtcNow).Returns(() => DateTimeOffset.UtcNow);
 
-        var sessionIssuer = new AuthSessionIssuer(jwtService.Object, context, dateTimeProvider.Object, new Mock<IClientMetadata>().Object, Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>(), Mock.Of<Notrelix.Application.Features.Accounts.Public.Domains.IAccountDomainAutoJoin>());
+        var sessionIssuer = new AuthSessionIssuer(jwtService.Object, context, dateTimeProvider.Object, new Mock<IClientMetadata>().Object, Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>(), Mock.Of<Notrelix.Application.Features.Accounts.Public.Domains.IAccountDomainAutoJoin>(), NullLogger<AuthSessionIssuer>.Instance);
         var handler = new LoginCommandHandler(context, passwordHasher.Object, sessionIssuer, Mock.Of<IMfaChallengeStore>(), new Notrelix.Application.Features.Accounts.Security.AccountSecurityPolicyFactsProvider(context), Mock.Of<ILoginThrottle>(), Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>(), dateTimeProvider.Object, NullLogger<LoginCommandHandler>.Instance, new Notrelix.Testing.Application.Fakes.FakeAccountSsoFacts());
 
         var before = DateTimeOffset.UtcNow;
@@ -105,11 +105,12 @@ public class LoginCommandHandlerTests : IAsyncLifetime
         jwtService.Setup(x => x.GenerateRefreshToken()).Returns("refresh-token");
         var dateTimeProvider = new Mock<IDateTimeProvider>();
         dateTimeProvider.Setup(x => x.UtcNow).Returns(() => DateTimeOffset.UtcNow);
+        var logger = new Mock<Microsoft.Extensions.Logging.ILogger<AuthSessionIssuer>>();
         var hook = new Mock<Notrelix.Application.Features.Accounts.Public.Domains.IAccountDomainAutoJoin>();
         hook.Setup(h => h.TryJoinAsync(It.IsAny<Guid>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("the hook exploded"));
 
-        var sessionIssuer = new AuthSessionIssuer(jwtService.Object, context, dateTimeProvider.Object, new Mock<IClientMetadata>().Object, Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>(), hook.Object);
+        var sessionIssuer = new AuthSessionIssuer(jwtService.Object, context, dateTimeProvider.Object, new Mock<IClientMetadata>().Object, Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>(), hook.Object, logger.Object);
         var handler = new LoginCommandHandler(context, passwordHasher.Object, sessionIssuer, Mock.Of<IMfaChallengeStore>(), new Notrelix.Application.Features.Accounts.Security.AccountSecurityPolicyFactsProvider(context), Mock.Of<ILoginThrottle>(), Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>(), dateTimeProvider.Object, NullLogger<LoginCommandHandler>.Instance, new Notrelix.Testing.Application.Fakes.FakeAccountSsoFacts());
 
         var result = await handler.Handle(new LoginCommand { Email = "hook-throws@example.com", Password = "Password1!" }, CancellationToken.None);
@@ -119,5 +120,10 @@ public class LoginCommandHandlerTests : IAsyncLifetime
         result.Data!.AccessToken.Should().Be("access-token");
         hook.Verify(h => h.TryJoinAsync(user.Id, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
         (await context.Sessions.ToListAsync()).Should().HaveCount(1);
+        logger.Verify(l => l.Log(
+            Microsoft.Extensions.Logging.LogLevel.Warning, It.IsAny<Microsoft.Extensions.Logging.EventId>(),
+            It.Is<It.IsAnyType>((v, _) => v.ToString()!.Contains(user.Id.ToString()) && v.ToString()!.Contains(nameof(InvalidOperationException))
+                && !v.ToString()!.Contains("hook-throws@example.com") && !v.ToString()!.Contains("exploded")),
+            null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 }
