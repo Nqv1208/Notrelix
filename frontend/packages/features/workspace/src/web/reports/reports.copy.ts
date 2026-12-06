@@ -220,6 +220,7 @@ export const en = {
     workload: {
       subtitle:
         "Unfinished items · {{total}} items · select a person to see the items",
+      subtitleBare: "Unfinished items · {{total}} items",
       itemsAxis: "{{max}} items",
       overdue: "{{count}} overdue",
       aria: "{{name}} · {{count}} unfinished items{{overdue}}. See the item list",
@@ -749,6 +750,7 @@ export const vi: ReportsCopy = {
     workload: {
       subtitle:
         "Việc chưa hoàn thành · {{total}} việc · bấm một người để xem việc",
+      subtitleBare: "Việc chưa hoàn thành · {{total}} việc",
       itemsAxis: "{{max}} việc",
       overdue: "{{count}} quá hạn",
       aria: "{{name}} · {{count}} việc chưa hoàn thành{{overdue}}. Xem danh sách việc",

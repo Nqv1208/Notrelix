@@ -363,6 +363,44 @@ h1{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-0.01
 .side .user small{font-size:12px;color:var(--meta);display:block}
 .dm{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff;flex:none}
 .dm.xs{width:16px;height:16px;border-radius:5px;font-size:7px}
+/* dashboards as shipped: four widget kinds, no filter bar, export or reload */
+.schip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--muted);font-weight:500;box-sizing:border-box;margin-top:16px;white-space:nowrap}
+.espc{height:12px;border-bottom:1px solid var(--line);box-sizing:border-box;flex:none}
+.cvp{display:flex;height:96px;border-bottom:1px solid var(--line2);box-sizing:border-box}
+.cvg{flex:1 1 0;min-width:0;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%}
+.cvb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.cvb em{font-style:normal;font-size:11px;line-height:1.45;font-variant-numeric:tabular-nums}
+.cvb i{display:block;width:8px}
+.cvx{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));justify-items:center;margin-top:5px}
+.cvx span{max-width:100%;font-size:11px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}
+.nf{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.rate.nx2{margin-top:8px}
+.addw.sh{min-height:64px;border:1px dashed var(--line2);box-sizing:border-box}
+.wk.st{cursor:default}.wk.st:hover{background:transparent}
+.scrim2{position:absolute;inset:0;background:var(--modal-scrim);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:40px}
+.dlg2{width:560px;background:var(--panel);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.28);overflow:hidden;color:var(--text)}
+.dlg2 .dh{padding:16px 20px 4px}
+.dlg2 .dsub{padding:0 20px;font-size:12.5px;line-height:1.5}
+.dlg2 .db{padding:14px 20px 16px;gap:14px}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kd{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);font:inherit;font-size:13px;line-height:1.45;color:var(--text);text-align:left;box-sizing:border-box;cursor:pointer}
+.kd b{font-weight:600}
+.kd small{font-size:12px;line-height:1.5;color:var(--meta)}
+.kd.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.scope{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:hidden;border:1px solid var(--line);border-radius:8px;padding:10px;box-sizing:border-box}
+.scope p{margin:0;font-size:12px;line-height:1.5;color:var(--meta)}
+.scope fieldset{margin:0;border:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:4px}
+.scope legend{padding:0;font-size:12px;line-height:1.5;font-weight:600;color:var(--meta)}
+.scope label{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.45}
+.scope label i{width:16px;height:16px;border:1px solid var(--line2);border-radius:4px;background:var(--panel);box-sizing:border-box;flex:none}
+.dlg2 .sel{height:36px;padding:0 8px 0 10px}
+.dlg2 .inp{height:34px}
+.dlg2 .df{padding:12px 20px 16px;border-top:1px solid var(--line)}
+.dlg2 .df .btn{font-size:13px}
+
+.nx>.main{background:var(--bg)}
+.dlg2 .sel span{flex:1;font-size:13px;line-height:20px}
+.dlg2 .sel .i{width:16px;height:16px}
 </style>
 </helmet>
 <div class="nx mode-{{mode}} nav-{{nav}}" style="display:flex;width:100%;min-height:900px;height:900px;position:relative;overflow:hidden">
@@ -415,7 +453,8 @@ h1{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-0.01
     </div>
   </nav>
 
-  <!-- ============ Main dashboard: tong-quan / sua-bo-cuc / them-widget / khoan-sau / xuat ============ -->
+
+  <!-- ============ Dashboard: tong-quan / sua-bo-cuc / them-widget ============ -->
   <sc-if value="{{isDash}}" hint-placeholder-val="{{ true }}">
   <main class="main">
     <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}">
@@ -429,284 +468,103 @@ h1{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-0.01
       </span>
     </div>
     </sc-if>
-    <div class="dhd">
+    <div class="dhd" data-f="dhd">
       <div class="title-row">
-        <div class="crumbt"><small><a href="Final-Reports.dc.html">Báo cáo</a> › Phòng Công nghệ</small><h1>Tổng quan triển khai ERP Q4</h1></div>
-        <span class="chip" style="margin-top:16px"><span class="dm xs" style="background:#1E6FD0">CN</span>Phòng Công nghệ</span>
+        <div class="crumbt"><small data-f="crumb"><a href="Final-Reports.dc.html">Báo cáo</a> › Minh An Group</small><h1 data-f="h1">Tổng quan triển khai ERP Q4</h1></div>
+        <span class="schip" data-f="chip"><span class="dm xs" style="background:#1666CC">MA</span>Minh An Group</span>
         <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}">
-        <div class="acts">
-          <button class="btn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"></path></svg>Bộ lọc</button>
-          <button class="btn" type="button" aria-haspopup="dialog" aria-expanded="{{exportOpen}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>Xuất</button>
-          <button class="btn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Sửa</button>
+        <div class="acts" data-f="acts">
+          <button class="btn" data-f="hbtn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Sửa</button>
           <button class="icon-btn" type="button" aria-label="Thêm thao tác cho báo cáo" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button>
         </div>
         </sc-if>
       </div>
-      <div class="dmeta">
-        <span>Lê Hoàng Phúc tạo</span><span class="sp"></span>
-        <span>Chia sẻ với Phòng Công nghệ, Ban giám đốc</span><span class="sp"></span>
+      <div class="dmeta" data-f="dmeta">
+        <span>Nguyễn Thu Hà tạo</span><span class="sp"></span>
+        <span>Chia sẻ với Minh An Group và bạn</span><span class="sp"></span>
         <span>Bạn: <b>Có thể sửa</b></span><span class="sp"></span>
-        <span>Cập nhật 10:38 · số liệu đến 10:37 (GMT+7)</span>
-        <button class="lnk" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"></path></svg>Tải lại</button>
+        <span>Cập nhật 10:38 · số liệu đến 10:40 (GMT+7)</span>
       </div>
     </div>
-    <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}">
-    <div class="fbar" role="group" aria-label="Bộ lọc đang dùng">
-      <button class="fchip" type="button"><span>Board:</span>Triển khai ERP Q4<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-      <button class="fchip" type="button"><span>Thời gian:</span>đến 01/11<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-      <button class="fchip" type="button">Tất cả người phụ trách<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-      <span class="basis"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Tuần bắt đầu Thứ Hai · múi giờ (GMT+7) Hà Nội</span>
-    </div>
-    </sc-if>
-    <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><div style="height:12px;border-bottom:1px solid var(--line);flex:none"></div></sc-if>
-
-    <div class="dcol {{editCls}}">
-      <div class="sum" role="list" aria-label="Tóm tắt board Triển khai ERP Q4, số liệu đến 10:37">
-        <span class="si" role="listitem"><b>5/16</b> việc hoàn thành · <b>31%</b></span>
-        <span class="si over" role="listitem"><b>1</b> việc quá hạn</span>
-        <span class="si" role="listitem"><b>4</b> việc đến hạn trong 7 ngày</span>
-        <span class="si" role="listitem"><b>20</b> ngày tới go-live 01/11</span>
-      </div>
-
+    <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><div class="espc"></div></sc-if>
+    <div class="dcol {{editCls}}" data-f="dcol">
       <div class="dgrid">
         <div class="dl">
-          <!-- Theo trạng thái -->
-          <section class="wg" aria-labelledby="w-st">
-            <div class="wh"><h2 id="w-st">Theo trạng thái</h2>
-              <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Theo trạng thái" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></sc-if>
-              <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><span class="wtools"><button class="icon-btn grip" type="button" aria-label="Kéo để di chuyển widget Theo trạng thái"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></button><button class="btn sm" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg>Di chuyển</button><button class="btn sm" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"></path></svg>Đổi kích thước</button></span></sc-if>
+          <section class="wg" data-f="wg" aria-labelledby="w-cv">
+            <div class="wh"><h2 id="w-cv" data-f="wgh">Hoàn thành so với tạo mới</h2><sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Hoàn thành so với tạo mới" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></sc-if><sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><span class="wtools"><button class="icon-btn grip" type="button" aria-label="Kéo để di chuyển widget Hoàn thành so với tạo mới"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></button><button class="btn sm" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg>Di chuyển</button><button class="btn sm" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"></path></svg>Đổi kích thước</button></span></sc-if></div>
+            <p class="wu" data-f="wu">Số việc hoàn thành và số việc tạo mới mỗi tuần (Thứ Hai đến Chủ nhật)</p>
+            <div role="img" data-f="flow" aria-label="Hoàn thành so với tạo mới theo tuần: tuần 21/09 hoàn thành 1, tạo mới 16; tuần 28/09 hoàn thành 1, tạo mới 0; tuần 05/10 hoàn thành 3, tạo mới 0">
+              <div class="cvp" aria-hidden="true"><span class="cvg"><span class="cvb"><em>0</em></span><span class="cvb"><em>0</em></span></span><span class="cvg"><span class="cvb"><em>0</em></span><span class="cvb"><em>0</em></span></span><span class="cvg"><span class="cvb"><em>0</em></span><span class="cvb"><em>0</em></span></span><span class="cvg"><span class="cvb"><em>0</em></span><span class="cvb"><em>0</em></span></span><span class="cvg"><span class="cvb"><em>1</em><i style="height:5px;background:var(--accent)"></i></span><span class="cvb"><em>16</em><i style="height:80px;background:var(--meta)"></i></span></span><span class="cvg"><span class="cvb"><em>1</em><i style="height:5px;background:var(--accent)"></i></span><span class="cvb"><em>0</em></span></span><span class="cvg"><span class="cvb"><em>3</em><i style="height:15px;background:var(--accent)"></i></span><span class="cvb"><em>0</em></span></span><span class="cvg"><span class="cvb"><em>0</em></span><span class="cvb"><em>0</em></span></span></div>
+              <div class="cvx" aria-hidden="true"><span>24/08</span><span>31/08</span><span>07/09</span><span>14/09</span><span>21/09</span><span>28/09</span><span>05/10</span><span>12/10</span></div>
             </div>
-            <p class="wu">Số việc theo trạng thái hiện tại · 16 việc chưa lưu trữ</p>
-            <div class="sbar" role="img" aria-label="Theo trạng thái: Cần làm 6, Đang làm 3, Chờ duyệt 2, Hoàn thành 5; tổng 16 việc"><span class="c-todo" style="flex:6"></span><span class="c-doing" style="flex:3"></span><span class="c-review" style="flex:2"></span><span class="c-done" style="flex:5"></span></div>
-            <div class="slab" aria-hidden="true">
+            <div class="lg" data-f="lg" aria-hidden="true"><span><i style="background:var(--accent)"></i>Hoàn thành</span><span><i style="background:var(--meta)"></i>Tạo mới</span></div>
+          </section>
+          <section class="wg" data-f="wg" aria-labelledby="w-st">
+            <div class="wh"><h2 id="w-st" data-f="wgh">Việc theo trạng thái</h2><sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Việc theo trạng thái" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></sc-if><sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><span class="wtools"><button class="icon-btn grip" type="button" aria-label="Kéo để di chuyển widget Việc theo trạng thái"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></button><button class="icon-btn" type="button" aria-label="Di chuyển widget Việc theo trạng thái" title="Di chuyển"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg></button><button class="icon-btn" type="button" aria-label="Đổi kích thước widget Việc theo trạng thái" title="Đổi kích thước"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"></path></svg></button></span></sc-if></div>
+            <p class="wu" data-f="wu">Số việc theo trạng thái hiện tại · 16 việc chưa lưu trữ</p>
+            <div class="sbar" data-f="sbar" role="img" aria-label="Việc theo trạng thái: Cần làm 6, Đang làm 3, Chờ duyệt 2, Hoàn thành 5; tổng 16 việc"><span class="c-todo" style="flex:6"></span><span class="c-doing" style="flex:3"></span><span class="c-review" style="flex:2"></span><span class="c-done" style="flex:5"></span></div>
+            <div class="slab" data-f="slab" aria-hidden="true">
               <span style="flex:6"><b>6</b><small><i class="dot c-todo"></i>Cần làm</small></span>
               <span style="flex:3"><b>3</b><small><i class="dot c-doing"></i>Đang làm</small></span>
               <span style="flex:2"><b>2</b><small><i class="dot c-review"></i>Chờ duyệt</small></span>
               <span style="flex:5"><b>5</b><small><i class="dot c-done"></i>Hoàn thành</small></span>
             </div>
-            <p class="rate"><b>31%</b> hoàn thành = 5 việc Hoàn thành / 16 việc chưa lưu trữ. Việc đã lưu trữ không tính.</p>
+            <p class="rate" data-f="rate"><b>31%</b> hoàn thành = 5 việc Hoàn thành / 16 việc chưa lưu trữ. Việc đã lưu trữ không tính.</p>
           </section>
-
-          <!-- Tốc độ hoàn thành -->
-          <section class="wg {{moveCls}}" aria-labelledby="w-vel">
-            <div class="wh"><h2 id="w-vel">Tốc độ hoàn thành</h2>
-              <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Tốc độ hoàn thành" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></sc-if>
-              <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><span class="wtools"><button class="icon-btn grip" type="button" aria-label="Kéo để di chuyển widget Tốc độ hoàn thành"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></button><button class="btn sm" type="button" aria-pressed="{{moveP}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg>Di chuyển</button><button class="btn sm" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"></path></svg>Đổi kích thước</button></span></sc-if>
-            </div>
-            <sc-if value="{{isMoving}}" hint-placeholder-val="{{ false }}"><div class="mvhint" role="status">Đang di chuyển · vị trí 2/6 · <span class="kbd">← ↑ → ↓</span> để đổi chỗ, <span class="kbd">Enter</span> để đặt, <span class="kbd">Esc</span> để huỷ</div></sc-if>
-            <p class="wu">Số việc chuyển sang Hoàn thành mỗi tuần (Thứ Hai–Chủ nhật, GMT+7) · trục dọc: việc/tuần</p>
-            <div class="vel" role="img" aria-label="Tốc độ hoàn thành theo tuần: 21–27/09 2 việc, 28/09–04/10 2 việc, 05–11/10 1 việc, tuần này 12–18/10 0 việc tính đến 10:37. Trung bình 3 tuần gần nhất 1,7 việc mỗi tuần. Nhịp cần từ tuần này tới 01/11 là 3,7 việc mỗi tuần.">
-                            <div class="yax" aria-hidden="true"><span style="bottom:-6px">0</span><span style="bottom:14px">1</span><span style="bottom:34px">2</span><span style="bottom:54px">3</span><span style="bottom:74px">4</span><span style="bottom:94px">5</span></div>
-              <div class="plot" aria-hidden="true">
-                <span class="gl" style="bottom:20px"></span><span class="gl" style="bottom:40px"></span><span class="gl" style="bottom:60px"></span><span class="gl" style="bottom:80px"></span><span class="gl" style="bottom:100px"></span>
-                <div class="future"><em>Từ tuần này tới go-live</em></div>
-                <div class="vcols">
-                  <span class="vcol"><span class="vv">2</span><span class="vb" style="height:40px"></span></span>
-                  <span class="vcol"><span class="vv">2</span><span class="vb" style="height:40px"></span></span>
-                  <span class="vcol"><span class="vv">1</span><span class="vb" style="height:20px"></span></span>
-                  <span class="vcol cur"><span class="vv">0</span><span class="vb" style="height:0"></span></span>
-                  <span class="vcol"></span>
-                  <span class="vcol"></span>
-                </div>
-                <span class="avg" style="bottom:33px"><em>TB 1,7</em></span>
-                <span class="pace" style="bottom:74px"><em>Cần 3,7/tuần</em></span>
-              </div>
-              <div class="xax" aria-hidden="true">
-                <span>21–27/09</span><span>28/09–04/10</span><span>05–11/10</span><span style="color:var(--text);font-weight:600">12–18/10<small>tuần này</small></span><span>19–25/10</span><span>26/10–01/11<small>go-live</small></span>
-              </div>
-            </div>
-            <div class="lg" aria-hidden="true"><span><i style="background:var(--st-done)"></i>Việc hoàn thành trong tuần</span><span><i class="ld"></i>Trung bình 3 tuần gần nhất</span><span><i class="ln"></i>Nhịp cần để kịp 01/11</span></div>
-            <div class="obs" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2 20h20z"></path><path d="M12 10v4M12 17h.01"></path></svg><span><b>Có nguy cơ trễ go-live.</b> 3 tuần gần nhất: trung bình 1,7 việc/tuần (2 + 2 + 1). Còn 11 việc và 3 tuần tới 01/11 nên cần khoảng 3,7 việc/tuần. Đây là so sánh nhịp, không phải dự báo.</span></div>
-          </section>
-
-          <div class="pair">
-            <section class="wg" aria-labelledby="w-ph">
-              <div class="wh"><h2 id="w-ph">Theo phân hệ</h2>
-                <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Theo phân hệ" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></sc-if>
-                <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><span class="wtools"><button class="icon-btn grip" type="button" aria-label="Kéo để di chuyển widget Theo phân hệ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></button><button class="icon-btn" type="button" aria-label="Di chuyển widget Theo phân hệ" title="Di chuyển"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg></button><button class="icon-btn" type="button" aria-label="Đổi kích thước widget Theo phân hệ" title="Đổi kích thước"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"></path></svg></button></span></sc-if>
-              </div>
-              <p class="wu">Việc chưa hoàn thành · 11 việc</p>
-              <div class="hb" role="img" aria-label="Việc chưa hoàn thành theo phân hệ: Kế toán 5, Kho 2, Mua hàng 2, Chưa đặt 2">
-                <div class="hr"><span class="l">Kế toán</span><span class="trk"><span class="f" style="width:100%"></span></span><span class="n">5</span></div>
-                <div class="hr"><span class="l">Kho</span><span class="trk"><span class="f" style="width:40%"></span></span><span class="n">2</span></div>
-                <div class="hr"><span class="l">Mua hàng</span><span class="trk"><span class="f" style="width:40%"></span></span><span class="n">2</span></div>
-                <div class="hr"><span class="l" style="color:var(--meta)">Chưa đặt</span><span class="trk"><span class="u" style="width:40%"></span></span><span class="n">2</span></div>
-              </div>
-              <div class="hax" aria-hidden="true"><span></span><span class="ax"><span>0</span><span>5 việc</span></span><span></span></div>
-            </section>
-            <section class="wg" aria-labelledby="w-pr">
-              <div class="wh"><h2 id="w-pr">Theo mức ưu tiên</h2>
-                <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Theo mức ưu tiên" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></sc-if>
-                <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><span class="wtools"><button class="icon-btn grip" type="button" aria-label="Kéo để di chuyển widget Theo mức ưu tiên"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></button><button class="icon-btn" type="button" aria-label="Di chuyển widget Theo mức ưu tiên" title="Di chuyển"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg></button><button class="icon-btn" type="button" aria-label="Đổi kích thước widget Theo mức ưu tiên" title="Đổi kích thước"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"></path></svg></button></span></sc-if>
-              </div>
-              <p class="wu">Tất cả việc, kể cả đã hoàn thành · 16 việc</p>
-              <div class="hb" role="img" aria-label="Tất cả việc theo mức ưu tiên: Khẩn 1, Cao 5, Trung bình 7, Thấp 3">
-                <div class="hr"><span class="l"><svg class="i pf-u" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>Khẩn</span><span class="trk"><span class="f" style="width:14%"></span></span><span class="n">1</span></div>
-                <div class="hr"><span class="l"><svg class="i pf-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>Cao</span><span class="trk"><span class="f" style="width:71%"></span></span><span class="n">5</span></div>
-                <div class="hr"><span class="l"><svg class="i pf-m" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>Trung bình</span><span class="trk"><span class="f" style="width:100%"></span></span><span class="n">7</span></div>
-                <div class="hr"><span class="l"><svg class="i pf-m" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"></path></svg>Thấp</span><span class="trk"><span class="f" style="width:43%"></span></span><span class="n">3</span></div>
-              </div>
-              <div class="hax" aria-hidden="true"><span></span><span class="ax"><span>0</span><span>7 việc</span></span><span></span></div>
-            </section>
-          </div>
-        </div>
-
-        <div class="dr">
-          <!-- Đến hạn trong 7 ngày -->
-          <section class="wg" aria-labelledby="w-due">
-            <div class="wh"><h2 id="w-due">Đến hạn trong 7 ngày</h2>
-              <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Đến hạn trong 7 ngày" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></sc-if>
-              <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><span class="wtools"><button class="icon-btn grip" type="button" aria-label="Kéo để di chuyển widget Đến hạn trong 7 ngày"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></button><button class="icon-btn" type="button" aria-label="Di chuyển widget Đến hạn trong 7 ngày" title="Di chuyển"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg></button><button class="icon-btn" type="button" aria-label="Đổi kích thước widget Đến hạn trong 7 ngày" title="Đổi kích thước"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"></path></svg></button></span></sc-if>
-            </div>
-            <p class="wu">Việc chưa hoàn thành có hạn 13–19/10 · 4 việc · sắp theo hạn</p>
+          <section class="wg" data-f="wg" aria-labelledby="w-due">
+            <div class="wh"><h2 id="w-due" data-f="wgh">Việc quá hạn</h2><sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Việc quá hạn" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></sc-if><sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><span class="wtools"><button class="icon-btn grip" type="button" aria-label="Kéo để di chuyển widget Việc quá hạn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></button><button class="btn sm" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg>Di chuyển</button><button class="btn sm" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"></path></svg>Đổi kích thước</button></span></sc-if></div>
+            <p class="wu" data-f="wu">Việc chưa hoàn thành trước, theo hạn · 2 việc</p>
             <div class="due">
-              <a class="dr-row" href="Final-Detail.dc.html"><span class="k">ERP-138</span><span class="t"><b>Thiết lập đăng nhập một lần (SSO) cho toàn công ty</b><small><i class="dot c-review"></i>Chờ duyệt · Trần Minh Quân</small></span><span class="d">14/10<small>Thứ Tư</small></span></a>
-              <a class="dr-row" href="Final-Board.dc.html"><span class="k">ERP-140</span><span class="t"><b>Mẫu báo cáo doanh thu theo chi nhánh</b><small><i class="dot c-review"></i>Chờ duyệt · Phan Ngọc Anh</small></span><span class="d">15/10<small>Thứ Năm</small></span></a>
-              <a class="dr-row" href="Final-Board.dc.html"><span class="k">ERP-146</span><span class="t"><b>Đồng bộ tồn kho giữa kho Bình Dương và kho Long An</b><small><i class="dot c-doing"></i>Đang làm · Vũ Thanh</small></span><span class="d">16/10<small>Thứ Sáu</small></span></a>
-              <a class="dr-row" href="Final-Board.dc.html"><span class="k">ERP-151</span><span class="t"><b>Cấu hình quyền truy cập theo phòng ban cho phân hệ Kế toán</b><small><i class="dot c-todo"></i>Cần làm · Phan Ngọc Anh</small></span><span class="d">18/10<small>Chủ nhật</small></span></a>
+              <a class="dr-row" data-f="drrow" href="Final-Detail.dc.html"><span class="k">ERP-142</span><span class="t"><b>Chuyển dữ liệu khách hàng từ hệ thống cũ sang ERP</b><small>Triển khai ERP Q4</small></span><span class="d">10/10<small>Thứ Bảy</small></span></a>
+              <a class="dr-row" data-f="drrow" href="Final-Detail.dc.html"><span class="k">ERP-144</span><span class="t"><b>Kiểm thử phân hệ công nợ với số liệu tháng 9</b><small>Triển khai ERP Q4</small></span><span class="d">11/10<small>Chủ Nhật</small></span></a>
             </div>
           </section>
-
-          <!-- Khối lượng theo người phụ trách -->
-          <section class="wg" aria-labelledby="w-wl">
-            <div class="wh"><h2 id="w-wl">Khối lượng theo người phụ trách</h2>
-              <sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Khối lượng theo người phụ trách" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></sc-if>
-              <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><span class="wtools"><button class="icon-btn grip" type="button" aria-label="Kéo để di chuyển widget Khối lượng theo người phụ trách"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></button><button class="icon-btn" type="button" aria-label="Di chuyển widget Khối lượng theo người phụ trách" title="Di chuyển"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg></button><button class="icon-btn" type="button" aria-label="Đổi kích thước widget Khối lượng theo người phụ trách" title="Đổi kích thước"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"></path></svg></button></span></sc-if>
+        </div>
+        <div class="dr">
+          <section class="wg" data-f="wg" aria-labelledby="w-wl">
+            <div class="wh"><h2 id="w-wl" data-f="wgh">Việc đang mở theo người</h2><sc-if value="{{isView}}" hint-placeholder-val="{{ true }}"><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Việc đang mở theo người" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></sc-if><sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><span class="wtools"><button class="icon-btn grip" type="button" aria-label="Kéo để di chuyển widget Việc đang mở theo người"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"></circle><circle cx="15" cy="6" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="9" cy="18" r="1"></circle><circle cx="15" cy="18" r="1"></circle></svg></button><button class="icon-btn" type="button" aria-label="Di chuyển widget Việc đang mở theo người" title="Di chuyển"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg></button><button class="icon-btn" type="button" aria-label="Đổi kích thước widget Việc đang mở theo người" title="Đổi kích thước"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"></path></svg></button></span></sc-if></div>
+            <p class="wu" data-f="wu">Việc chưa hoàn thành · 11 việc</p>
+            <div class="wkh" data-f="wkh" aria-hidden="true"><span></span><span></span><span class="ax"><span>0</span><span>1</span><span>2 việc</span></span><span></span></div>
+            <div role="list" aria-label="Việc đang mở theo người">
+              <div role="listitem"><div class="wk st" data-f="wk"><span class="av" style="background:#0E7490">VT</span><span class="nm">Vũ Thanh</span><span class="trk"><span class="f" style="width:100%"></span></span><span class="c"><b>2</b></span></div></div>
+              <div role="listitem"><div class="wk st" data-f="wk"><span class="av" style="background:#7C4DDB">NA</span><span class="nm">Phan Ngọc Anh</span><span class="trk"><span class="f" style="width:100%"></span></span><span class="c"><b>2</b></span></div></div>
+              <div role="listitem"><div class="wk st" data-f="wk"><span class="av" style="background:#9A6A12">KL</span><span class="nm">Đỗ Khánh Linh</span><span class="trk"><span class="f" style="width:50%"></span></span><span class="c"><b>1</b></span></div></div>
+              <div role="listitem"><div class="wk st" data-f="wk"><span class="av" style="background:#4E8574">TH</span><span class="nm">Nguyễn Thu Hà</span><span class="trk"><span class="f" style="width:50%"></span></span><span class="c"><b>1</b></span></div></div>
+              <div role="listitem"><div class="wk st" data-f="wk"><span class="av" style="background:#1E6FD0">MQ</span><span class="nm">Trần Minh Quân</span><span class="trk"><span class="f" style="width:calc(50% - 1px)"></span><span class="o" style="width:calc(50% - 1px)"></span></span><span class="c"><b>2</b> · <span class="ov">1 quá hạn</span></span></div></div>
+              <div role="listitem"><div class="wk st" data-f="wk"><span class="av" style="background:#B4500B">HP</span><span class="nm">Lê Hoàng Phúc</span><span class="trk"><span class="o" style="width:50%"></span></span><span class="c"><b>1</b> · <span class="ov">1 quá hạn</span></span></div></div>
+              <div role="listitem"><div class="wk st" data-f="wk"><span class="av" style="background:#475569">TT</span><span class="nm">Bùi Thanh Tâm</span><span class="trk"><span class="f" style="width:50%"></span></span><span class="c"><b>1</b></span></div></div>
+              <div role="listitem"><div class="wk st" data-f="wk"><span class="av none" aria-hidden="true">?</span><span class="nm un">Chưa giao</span><span class="trk"><span class="u" style="width:50%"></span></span><span class="c"><b>1</b></span></div></div>
             </div>
-            <p class="wu">Việc chưa hoàn thành · 11 việc · bấm một người để xem việc</p>
-            <div class="wkh" aria-hidden="true"><span></span><span></span><span class="ax"><span>0</span><span>1</span><span>2 việc</span></span><span></span></div>
-            <div role="list" aria-label="Khối lượng theo người phụ trách">
-              <div role="listitem"><button class="wk {{quanCls}}" type="button" aria-expanded="{{quanExp}}" aria-label="Trần Minh Quân · 2 việc chưa hoàn thành, 1 quá hạn. Xem danh sách việc"><span class="av" style="background:#1E6FD0">MQ</span><span class="nm">Trần Minh Quân</span><span class="trk"><span class="f" style="width:calc(50% - 1px)"></span><span class="o" style="width:calc(50% - 1px)"></span></span><span class="c"><b>2</b> · <span class="ov">1 quá hạn</span></span></button></div>
-              <div role="listitem"><button class="wk" type="button" aria-label="Phan Ngọc Anh · 2 việc chưa hoàn thành"><span class="av" style="background:#7C4DDB">NA</span><span class="nm">Phan Ngọc Anh</span><span class="trk"><span class="f" style="width:100%"></span></span><span class="c"><b>2</b></span></button></div>
-              <div role="listitem"><button class="wk" type="button" aria-label="Vũ Thanh · 2 việc chưa hoàn thành"><span class="av" style="background:#0E7490">VT</span><span class="nm">Vũ Thanh</span><span class="trk"><span class="f" style="width:100%"></span></span><span class="c"><b>2</b></span></button></div>
-              <div role="listitem"><button class="wk" type="button" aria-label="Lê Hoàng Phúc · 1 việc chưa hoàn thành"><span class="av" style="background:#B4500B">HP</span><span class="nm">Lê Hoàng Phúc</span><span class="trk"><span class="f" style="width:50%"></span></span><span class="c"><b>1</b></span></button></div>
-              <div role="listitem"><button class="wk" type="button" aria-label="Bùi Thanh Tâm · 1 việc chưa hoàn thành"><span class="av" style="background:#475569">TT</span><span class="nm">Bùi Thanh Tâm</span><span class="trk"><span class="f" style="width:50%"></span></span><span class="c"><b>1</b></span></button></div>
-              <div role="listitem"><button class="wk" type="button" aria-label="Đỗ Khánh Linh · 1 việc chưa hoàn thành"><span class="av" style="background:#9A6A12">KL</span><span class="nm">Đỗ Khánh Linh</span><span class="trk"><span class="f" style="width:50%"></span></span><span class="c"><b>1</b></span></button></div>
-              <div role="listitem"><button class="wk" type="button" aria-label="Nguyễn Thu Hà · 1 việc chưa hoàn thành"><span class="av" style="background:#4E8574">HA</span><span class="nm">Nguyễn Thu Hà</span><span class="trk"><span class="f" style="width:50%"></span></span><span class="c"><b>1</b></span></button></div>
-              <div role="listitem"><button class="wk" type="button" aria-label="Chưa giao · 1 việc chưa có người phụ trách"><span class="av none" aria-hidden="true">?</span><span class="nm un">Chưa giao</span><span class="trk"><span class="u" style="width:50%"></span></span><span class="c"><b>1</b></span></button></div>
-            </div>
-            <div class="lg" aria-hidden="true"><span><i style="background:var(--accent)"></i>Chưa hoàn thành</span><span><i style="background:var(--danger)"></i>Quá hạn</span><span><i style="background:var(--meta)"></i>Chưa giao</span></div>
+            <div class="lg" data-f="lg" aria-hidden="true"><span><i style="background:var(--accent)"></i>Chưa hoàn thành</span><span><i style="background:var(--danger)"></i>Quá hạn</span><span><i style="background:var(--meta)"></i>Chưa giao</span></div>
           </section>
-          <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><button class="addw" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Thêm widget</button></sc-if>
+          <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}"><button class="addw sh" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Thêm widget</button></sc-if>
         </div>
       </div>
     </div>
-
-    <!-- drill-down side sheet -->
-    <sc-if value="{{isDrill}}" hint-placeholder-val="{{ false }}">
-    <aside class="sheet" role="dialog" aria-modal="false" aria-labelledby="dd-title">
-      <div class="shh">
-        <span class="av" style="background:#1E6FD0;width:32px;height:32px;font-size:11px">MQ</span>
-        <span><h2 id="dd-title">Trần Minh Quân · 2 việc chưa hoàn thành</h2><small>Từ widget Khối lượng theo người phụ trách · board Triển khai ERP Q4 · số liệu đến 10:37</small></span>
-        <button class="icon-btn" type="button" aria-label="Đóng danh sách"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
-      </div>
-      <div class="shb">
-        <div class="dri">
-          <div class="top"><span class="k">ERP-142</span><span class="stc"><i class="dot c-doing"></i>Đang làm</span></div>
-          <b>Chuyển dữ liệu khách hàng từ hệ thống cũ sang ERP</b>
-          <div class="mt"><span class="ov"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Quá hạn 2 ngày · hạn 10/10</span><span class="pr pf-u"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>Khẩn</span><span>Phân hệ Kế toán</span></div>
-          <a class="btn sm go" href="Final-Detail.dc.html">Mở trên board<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg></a>
-        </div>
-        <div class="dri">
-          <div class="top"><span class="k">ERP-138</span><span class="stc"><i class="dot c-review"></i>Chờ duyệt</span></div>
-          <b>Thiết lập đăng nhập một lần (SSO) cho toàn công ty</b>
-          <div class="mt"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg> Hạn Thứ Tư 14/10</span><span class="pr pf-h"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>Cao</span><span>Đang chờ bạn duyệt</span></div>
-          <a class="btn sm go" href="Final-Detail.dc.html">Mở trên board<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg></a>
-        </div>
-        <div class="ro"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span><b>Báo cáo chỉ đọc. Sửa việc trên board.</b> Danh sách chỉ gồm việc bạn được xem; số trên widget và ở đây dùng cùng một cách đếm.</span></div>
-      </div>
-      <div class="shf"><a class="btn" href="Final-Table.dc.html">Mở danh sách này trên board</a></div>
-    </aside>
-    </sc-if>
-
-    <!-- export dialog -->
-    <sc-if value="{{isExport}}" hint-placeholder-val="{{ false }}">
-    <div class="scrim">
-      <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="ex-title">
-        <div class="dh"><h2 id="ex-title">Xuất báo cáo</h2><button class="icon-btn" type="button" aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
-        <p class="dsub">Tổng quan triển khai ERP Q4</p>
-        <div class="db">
-          <div class="fg" role="radiogroup" aria-labelledby="ex-fmt">
-            <span class="lbl" id="ex-fmt">Định dạng</span>
-            <div class="rad on" role="radio" aria-checked="true" tabindex="0"><span class="o"></span><span><b>PDF</b><small>Bố cục như trên màn hình, khổ ngang</small></span></div>
-            <div class="rad" role="radio" aria-checked="false" tabindex="-1"><span class="o"></span><span><b>CSV</b><small>Bảng số liệu của từng widget, cùng cách đếm như trên màn hình</small></span></div>
-          </div>
-          <div class="fg">
-            <span class="lbl">Phạm vi</span>
-            <div class="box"><span>Bộ lọc đang dùng: board Triển khai ERP Q4 · đến 01/11 · tất cả người phụ trách</span><small>Số liệu đến 10:37 (GMT+7) · tuần bắt đầu Thứ Hai</small></div>
-            <span class="hint">Tệp chỉ chứa dữ liệu bạn được xem.</span>
-          </div>
-          <div class="gen" role="status">
-            <span class="spin" aria-hidden="true"></span>
-            <span><b>Đang tạo tệp… thường dưới 1 phút</b><small>Bắt đầu 10:41. Bạn có thể đóng hộp thoại; khi xong, liên kết tải xuống sẽ có trong Hộp thư.</small><small>Liên kết tải xuống hết hạn sau 7 ngày.</small></span>
-          </div>
-        </div>
-        <div class="df"><span class="cap">Quá 5 phút chưa xong? <button class="lnk" type="button" style="font-size:12px">Kiểm tra lại</button></span><button class="btn" type="button">Đóng</button><button class="btn" type="button" aria-disabled="true" style="background:var(--hover);color:var(--muted);cursor:not-allowed">Đang tạo…</button></div>
-      </div>
-    </div>
-    </sc-if>
-
-    <!-- add widget dialog -->
-    <sc-if value="{{isAdd}}" hint-placeholder-val="{{ false }}">
-    <div class="scrim" style="padding-top:40px">
-      <div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="aw-title">
-        <div class="dh"><h2 id="aw-title">Thêm widget</h2><button class="icon-btn" type="button" aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
-        <p class="dsub">Vào báo cáo Tổng quan triển khai ERP Q4</p>
-        <div class="db">
-          <div class="aw">
-            <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
-              <div class="fg">
-                <span class="lbl" id="aw-type">Loại widget</span>
-                <div class="types" role="radiogroup" aria-labelledby="aw-type">
-                  <button class="ty" type="button" role="radio" aria-checked="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h4v10M14 8h5l-3 5a3 3 0 1 1-2 4"></path></svg>Số liệu</button>
-                  <button class="ty on" type="button" role="radio" aria-checked="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"></path></svg>Cột</button>
-                  <button class="ty off" type="button" role="radio" aria-checked="false" aria-disabled="true" aria-describedby="aw-line"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path></svg>Đường</button>
-                  <button class="ty" type="button" role="radio" aria-checked="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v9l7 5"></path></svg>Tròn</button>
-                  <button class="ty" type="button" role="radio" aria-checked="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="18" height="5" rx="2.5"></rect><path d="M3 12.5h10"></path></svg>Tiến độ</button>
-                  <button class="ty" type="button" role="radio" aria-checked="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h16M4 18h8"></path></svg>Khối lượng</button>
-                  <button class="ty" type="button" role="radio" aria-checked="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18M3 15h18M9 4v16"></path></svg>Bảng</button>
-                  <button class="ty" type="button" role="radio" aria-checked="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h10"></path></svg>Ghi chú</button>
-                </div>
-                <span class="hint" id="aw-line">Đường: Cần chọn chiều thời gian. Đổi Nhóm theo sang Tuần để dùng.</span>
-              </div>
-              <div class="fg"><span class="lbl">Nguồn</span><button class="sel" type="button" aria-haspopup="listbox"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16M15 4v10"></path></svg>Board Triển khai ERP Q4<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                <div class="fg"><span class="lbl">Chỉ số</span><button class="sel" type="button" aria-haspopup="listbox" aria-describedby="aw-def">Số việc<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>
-                <div class="fg"><span class="lbl">Nhóm theo</span><button class="sel" type="button" aria-haspopup="listbox">Người phụ trách<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>
-                <span class="hint" id="aw-def" style="grid-column:1 / 3;margin-top:-6px;font-size:12px;color:var(--meta)">Số việc · định nghĩa: mỗi việc chưa lưu trữ đếm 1</span>
-              </div>
-              <div class="fg"><span class="lbl">Lọc</span>
-                <div class="flt"><span class="tk">Trạng thái không phải Hoàn thành<button type="button" aria-label="Bỏ điều kiện lọc Trạng thái"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span><button class="lnk" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Thêm điều kiện</button></div>
-              </div>
-              <div class="fg"><label class="lbl" for="aw-name">Tên widget</label><input class="inp" id="aw-name" type="text" value="Việc chưa hoàn thành theo người phụ trách"></div>
-            </div>
-            <div class="pv" aria-labelledby="aw-pv">
-              <h3 id="aw-pv">Xem trước</h3>
-              <p class="wu">Số việc · 11 việc · số liệu đến 10:37</p>
-              <div class="pvc" role="img" aria-label="Xem trước: Trần Minh Quân 2, Phan Ngọc Anh 2, Vũ Thanh 2, Lê Hoàng Phúc 1, Bùi Thanh Tâm 1, Đỗ Khánh Linh 1, Nguyễn Thu Hà 1, Chưa giao 1">
-                <div class="pvy" aria-hidden="true"><span style="bottom:-5px">0</span><span style="bottom:35px">1</span><span style="bottom:75px">2</span></div>
-                <div class="pvp" aria-hidden="true">
-                  <span class="gl" style="bottom:40px"></span><span class="gl" style="bottom:80px"></span>
-                  <span class="col"><span class="vv">2</span><span class="vb" style="height:80px"></span></span>
-                  <span class="col"><span class="vv">2</span><span class="vb" style="height:80px"></span></span>
-                  <span class="col"><span class="vv">2</span><span class="vb" style="height:80px"></span></span>
-                  <span class="col"><span class="vv">1</span><span class="vb" style="height:40px"></span></span>
-                  <span class="col"><span class="vv">1</span><span class="vb" style="height:40px"></span></span>
-                  <span class="col"><span class="vv">1</span><span class="vb" style="height:40px"></span></span>
-                  <span class="col"><span class="vv">1</span><span class="vb" style="height:40px"></span></span>
-                  <span class="col"><span class="vv">1</span><span class="vb un" style="height:40px"></span></span>
-                </div>
-                <div class="pvx" aria-hidden="true"><span class="av" style="background:#1E6FD0">MQ</span><span class="av" style="background:#7C4DDB">NA</span><span class="av" style="background:#0E7490">VT</span><span class="av" style="background:#B4500B">HP</span><span class="av" style="background:#475569">TT</span><span class="av" style="background:#9A6A12">KL</span><span class="av" style="background:#4E8574">HA</span><span class="av none">?</span></div>
-              </div>
-              <p class="note" style="font-size:12px">Trục dọc: số việc. ? = Chưa giao. Xem trước dùng dữ liệu bạn được xem.</p>
-            </div>
-          </div>
-        </div>
-        <div class="df"><span class="cap">Widget mới đặt ở cuối báo cáo; kéo hoặc dùng Di chuyển để đổi chỗ.</span><button class="btn" type="button">Huỷ</button><button class="btn pri" type="button">Thêm</button></div>
-      </div>
-    </div>
-    </sc-if>
   </main>
+  </sc-if>
+  
+  <sc-if value="{{isAdd}}" hint-placeholder-val="{{ false }}">
+  <div class="scrim2">
+    <div class="dlg2" role="dialog" aria-modal="true" aria-labelledby="aw-title">
+      <div class="dh"><h2 id="aw-title">Thêm widget</h2><button class="icon-btn" type="button" aria-label="Đóng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+      <p class="dsub">Vào bảng điều khiển Tổng quan triển khai ERP Q4</p>
+      <div class="db">
+        <div class="fg"><span class="lbl" id="aw-kind">Loại widget</span><div class="kinds" role="radiogroup" aria-labelledby="aw-kind"><button class="kd on" type="button" role="radio" aria-checked="true"><b>Việc theo trạng thái</b><small>Bao nhiêu việc đang chờ, đang làm, chờ duyệt và đã xong.</small></button><button class="kd" type="button" role="radio" aria-checked="false"><b>Hoàn thành so với tạo mới</b><small>Việc hoàn thành và việc tạo mới, theo từng tuần.</small></button><button class="kd" type="button" role="radio" aria-checked="false"><b>Việc đang mở theo người</b><small>Ai đang có bao nhiêu việc mở, bao nhiêu việc trễ.</small></button><button class="kd" type="button" role="radio" aria-checked="false"><b>Việc quá hạn</b><small>Các việc đã quá hạn, lâu nhất trước.</small></button></div></div>
+        <div class="fg"><span class="lbl">Bao gồm</span>
+          <div class="scope"><p>Mọi board bạn đọc được</p>
+            <fieldset><legend>Không gian</legend><label><i></i>Kế toán</label><label><i></i>Công nghệ</label><label><i></i>Ban giám đốc</label><label><i></i>Nhân sự</label><label><i></i>Nhóm Ứng dụng</label><label><i></i>Nhóm Hạ tầng</label><label><i></i>Marketing</label></fieldset>
+            <fieldset><legend>Board</legend><label><i></i>Product Roadmap</label><label><i></i>Sự kiện khách hàng Q4</label><label><i></i>Triển khai ERP Q4</label><label><i></i>Đóng sổ tháng 10</label><label><i></i>Công nợ nhà cung cấp</label><label><i></i>Ra mắt sản phẩm Q4</label><label><i></i>Hạ tầng &amp; bảo mật</label><label><i></i>Hỗ trợ nội bộ</label><label><i></i>Ngân sách CNTT 2027</label></fieldset>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="fg"><span class="lbl">Khoảng thời gian</span><button class="sel" type="button" aria-haspopup="listbox"><span>8 tuần gần nhất</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>
+          <div class="fg"><label class="lbl" for="aw-name">Tên widget</label><input class="inp" id="aw-name" type="text" value="Việc theo trạng thái"></div>
+        </div>
+      </div>
+      <div class="df"><button class="btn" type="button">Huỷ</button><button class="btn pri" type="button">Thêm widget</button></div>
+    </div>
+  </div>
   </sc-if>
 
   <!-- ============ danh-sach ============ -->
@@ -714,16 +572,17 @@ h1{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-0.01
   <main class="main">
     <div class="lhd">
       <div class="title-row">
-        <div class="crumbt"><small>Minh An Group</small><h1>Báo cáo</h1></div>
-        <div class="acts"><button class="btn pri" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Tạo báo cáo</button></div>
+        <div class="crumbt"><small data-f="crumb">Minh An Group</small><h1 data-f="h1">Báo cáo</h1></div>
+        <div class="acts"><a class="btn" href="Final-Reports.dc.html">Báo cáo công việc</a><button class="btn pri" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Tạo báo cáo</button></div>
       </div>
       <p class="lede">Báo cáo tổng hợp số liệu từ các board bạn xem được. Báo cáo chỉ đọc: muốn sửa việc, mở việc đó trên board.</p>
     </div>
     <div class="fbar" style="border-bottom:0;padding-top:16px">
       <div class="seg" role="group" aria-label="Lọc báo cáo">
-        <button type="button" aria-pressed="false">Của tôi <span>0</span></button>
-        <button type="button" aria-pressed="false">Được chia sẻ <span>3</span></button>
+        <button type="button" aria-pressed="false">Của tôi <span>2</span></button>
+        <button type="button" aria-pressed="false">Được chia sẻ <span>1</span></button>
         <button type="button" aria-pressed="true">Tất cả <span>3</span></button>
+        <button type="button" aria-pressed="false">Đã lưu trữ <span>1</span></button>
       </div>
       <span class="basis">Chỉ hiện báo cáo bạn được xem</span>
     </div>
@@ -731,25 +590,25 @@ h1{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-0.01
       <div class="list" role="table" aria-label="Báo cáo">
         <div class="lh" role="row"><span role="columnheader">Báo cáo</span><span role="columnheader">Phạm vi</span><span role="columnheader">Người tạo</span><span role="columnheader">Quyền của bạn</span><span role="columnheader" style="text-align:right">Cập nhật</span></div>
         <a class="br" href="Final-Reports.dc.html" role="row">
-          <span class="nm" role="cell"><span class="bi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"></path></svg></span><span style="min-width:0"><b>Tổng quan triển khai ERP Q4</b><small>Nguồn: board Triển khai ERP Q4 · 6 widget · chia sẻ với Phòng Công nghệ, Ban giám đốc</small></span></span>
-          <span role="cell"><span class="chip"><span class="dm xs" style="background:#1E6FD0">CN</span>Phòng Công nghệ</span></span>
-          <span class="own" role="cell"><span class="av" style="background:#B4500B">HP</span>Lê Hoàng Phúc</span>
+          <span class="nm" role="cell"><span class="bi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"></path></svg></span><span style="min-width:0"><b>Tổng quan triển khai ERP Q4</b><small>4 widget · chia sẻ với Minh An Group và bạn</small></span></span>
+          <span role="cell"><span class="chip"><span class="dm xs" style="background:#1666CC">MA</span>Minh An Group</span></span>
+          <span class="own" role="cell"><span class="av" style="background:#C8143F">TH</span>Nguyễn Thu Hà</span>
           <span role="cell"><span class="acc-c ed"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Có thể sửa</span></span>
           <span class="when" role="cell">10:38 hôm nay</span>
         </a>
         <a class="br" href="Final-Reports.dc.html" role="row">
-          <span class="nm" role="cell"><span class="bi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"></path></svg></span><span style="min-width:0"><b>Đóng sổ tháng 10</b><small>Nguồn: board Đóng sổ tháng 10 · chia sẻ với Phòng Kế toán và bạn</small></span></span>
-          <span role="cell"><span class="chip"><span class="dm xs" style="background:#9A6A12">KT</span>Phòng Kế toán</span></span>
-          <span class="own" role="cell"><span class="av" style="background:#9A6A12">KL</span>Đỗ Khánh Linh</span>
-          <span role="cell"><span class="acc-c"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Chỉ xem</span></span>
-          <span class="when" role="cell">10:35 hôm nay</span>
+          <span class="nm" role="cell"><span class="bi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"></path></svg></span><span style="min-width:0"><b>Bảng nháp của tôi</b><small>0 widget</small></span></span>
+          <span role="cell"><span class="chip"><span class="dm xs" style="background:#9A6A12">CM</span>Chỉ mình bạn</span></span>
+          <span class="own" role="cell"><span class="av" style="background:#C8143F">TH</span>Nguyễn Thu Hà</span>
+          <span role="cell"><span class="acc-c ed"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Có thể sửa</span></span>
+          <span class="when" role="cell">09:00 hôm nay</span>
         </a>
         <a class="br" href="Final-Reports.dc.html" role="row">
-          <span class="nm" role="cell"><span class="bi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"></path></svg></span><span style="min-width:0"><b>Báo cáo tuần Ban giám đốc</b><small>Nguồn: board ở nhiều phòng ban · không tính 1 board bạn không có quyền xem</small></span></span>
-          <span role="cell"><span class="chip"><span class="dm xs" style="background:#C8143F">GĐ</span>Ban giám đốc</span></span>
-          <span class="own" role="cell"><span class="av" style="background:#C8143F">QH</span>Trịnh Quốc Hưng</span>
+          <span class="nm" role="cell"><span class="bi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"></path></svg></span><span style="min-width:0"><b>Báo cáo tuần Ban giám đốc</b><small>2 widget · chia sẻ với Minh An Group và bạn</small></span></span>
+          <span role="cell"><span class="chip"><span class="dm xs" style="background:#1666CC">MA</span>Minh An Group</span></span>
+          <span class="own" role="cell"><span class="av" style="background:#B4500B">AR</span>Alex Rivera (Admin)</span>
           <span role="cell"><span class="acc-c"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Chỉ xem</span></span>
-          <span class="when" role="cell">10:36 hôm nay</span>
+          <span class="when" role="cell">09/10</span>
         </a>
       </div>
       <p class="note" style="margin:0">Xoá một báo cáo chỉ xoá cách trình bày; board, việc và số liệu gốc không bị ảnh hưởng.</p>
@@ -760,72 +619,43 @@ h1{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-0.01
   <!-- ============ mot-phan: Báo cáo tuần Ban giám đốc ============ -->
   <sc-if value="{{isPartial}}" hint-placeholder-val="{{ false }}">
   <main class="main">
-    <div class="dhd">
+    <div class="dhd" data-f="dhd">
       <div class="title-row">
-        <div class="crumbt"><small><a href="Final-Reports.dc.html">Báo cáo</a> › Ban giám đốc</small><h1>Báo cáo tuần Ban giám đốc</h1></div>
-        <span class="chip" style="margin-top:16px"><span class="dm xs" style="background:#C8143F">GĐ</span>Ban giám đốc</span>
-        <div class="acts">
-          <button class="btn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"></path></svg>Bộ lọc</button>
-          <button class="btn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>Xuất</button>
+        <div class="crumbt"><small data-f="crumb"><a href="Final-Reports.dc.html">Báo cáo</a> › Minh An Group</small><h1 data-f="h1">Báo cáo tuần Ban giám đốc</h1></div>
+        <span class="schip" data-f="chip"><span class="dm xs" style="background:#1666CC">MA</span>Minh An Group</span>
+        <div class="acts" data-f="acts">
           <button class="icon-btn" type="button" aria-label="Thêm thao tác cho báo cáo" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button>
         </div>
       </div>
-      <div class="dmeta">
-        <span>Trịnh Quốc Hưng tạo</span><span class="sp"></span>
-        <span>Chia sẻ với Ban giám đốc và bạn</span><span class="sp"></span>
+      <div class="dmeta" data-f="dmeta">
+        <span>Alex Rivera (Admin) tạo</span><span class="sp"></span>
+        <span>Chia sẻ với Minh An Group và bạn</span><span class="sp"></span>
         <span>Bạn: <b>Chỉ xem</b></span><span class="sp"></span>
-        <span>Cập nhật 10:36 · số liệu đến 10:35 (GMT+7)</span>
-        <button class="lnk" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"></path></svg>Tải lại</button>
+        <span>Cập nhật 16:00 · số liệu đến 10:40 (GMT+7)</span>
       </div>
     </div>
-    <div class="fbar" role="group" aria-label="Bộ lọc đang dùng">
-      <button class="fchip" type="button"><span>Nguồn:</span>board ở 5 phòng ban<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-      <button class="fchip" type="button"><span>Thời gian:</span>tuần 05–11/10<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-      <span class="basis"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Tuần bắt đầu Thứ Hai · múi giờ (GMT+7) Hà Nội</span>
-    </div>
-    <div class="dcol">
-      <div class="calm" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span>Không tính 1 board bạn không có quyền xem. Số liệu có thể khác với bản người khác thấy.</span></div>
+    <div class="dcol" data-f="dcol">
+      <div class="calm" data-f="hidden" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span>Một số board trong bảng điều khiển này bị ẩn với bạn. Số liệu chỉ tính các board bạn đọc được, không bao giờ nêu số lượng phần bị bỏ.</span></div>
       <div class="dgrid">
         <div class="dl">
-          <section class="wg" aria-labelledby="p-done">
-            <div class="wh"><h2 id="p-done">Việc hoàn thành theo phòng</h2><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Việc hoàn thành theo phòng" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></div>
-            <p class="wu">Số việc chuyển sang Hoàn thành trong tuần 05–11/10 (tuần gần nhất đã kết thúc) · 10 việc · chỉ tính board bạn xem được</p>
-            <div class="hb" role="img" aria-label="Việc hoàn thành tuần 05–11/10 theo phòng: Kế toán 4, Marketing 3, Nhân sự 2, Công nghệ 1, Ban giám đốc 0" style="gap:9px">
-              <div class="hr" style="grid-template-columns:130px minmax(0,1fr) 22px"><span class="l"><span class="dm xs" style="background:#9A6A12">KT</span>Kế toán</span><span class="trk"><span class="f" style="width:100%"></span></span><span class="n">4</span></div>
-              <div class="hr" style="grid-template-columns:130px minmax(0,1fr) 22px"><span class="l"><span class="dm xs" style="background:#C2410C">MK</span>Marketing</span><span class="trk"><span class="f" style="width:75%"></span></span><span class="n">3</span></div>
-              <div class="hr" style="grid-template-columns:130px minmax(0,1fr) 22px"><span class="l"><span class="dm xs" style="background:#4E8574">NS</span>Nhân sự</span><span class="trk"><span class="f" style="width:50%"></span></span><span class="n">2</span></div>
-              <div class="hr" style="grid-template-columns:130px minmax(0,1fr) 22px"><span class="l"><span class="dm xs" style="background:#1E6FD0">CN</span>Công nghệ</span><span class="trk"><span class="f" style="width:25%"></span></span><span class="n">1</span></div>
-              <div class="hr" style="grid-template-columns:130px minmax(0,1fr) 22px"><span class="l"><span class="dm xs" style="background:#C8143F">GĐ</span>Ban giám đốc</span><span class="trk"></span><span class="n">0</span></div>
+          <section class="wg" data-f="wg" aria-labelledby="w-st">
+            <div class="wh"><h2 id="w-st" data-f="wgh">Việc theo trạng thái</h2><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Việc theo trạng thái" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></div>
+            <p class="wu" data-f="wu">Số việc theo trạng thái hiện tại · 16 việc chưa lưu trữ</p>
+            <div class="sbar" data-f="sbar" role="img" aria-label="Việc theo trạng thái: Cần làm 6, Đang làm 3, Chờ duyệt 2, Hoàn thành 5; tổng 16 việc"><span class="c-todo" style="flex:6"></span><span class="c-doing" style="flex:3"></span><span class="c-review" style="flex:2"></span><span class="c-done" style="flex:5"></span></div>
+            <div class="slab" data-f="slab" aria-hidden="true">
+              <span style="flex:6"><b>6</b><small><i class="dot c-todo"></i>Cần làm</small></span>
+              <span style="flex:3"><b>3</b><small><i class="dot c-doing"></i>Đang làm</small></span>
+              <span style="flex:2"><b>2</b><small><i class="dot c-review"></i>Chờ duyệt</small></span>
+              <span style="flex:5"><b>5</b><small><i class="dot c-done"></i>Hoàn thành</small></span>
             </div>
-            <div class="hax" aria-hidden="true" style="grid-template-columns:130px minmax(0,1fr) 22px"><span></span><span class="ax"><span>0</span><span>4 việc</span></span><span></span></div>
-            <div class="wfoot">0 nghĩa là không có việc nào hoàn thành, không phải thiếu số liệu.</div>
-          </section>
-          <section class="wg" aria-labelledby="p-over" aria-busy="true">
-            <div class="wh"><h2 id="p-over">Việc quá hạn theo phòng</h2><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Việc quá hạn theo phòng" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></div>
-            <p class="wu">Việc chưa hoàn thành đã qua hạn · tại thời điểm số liệu</p>
-            <div class="stale" role="status"><span class="spin" aria-hidden="true"></span><span><b style="color:var(--text);font-weight:600">Đang tính lại</b> · số liệu đến 10:20, cũ hơn phần còn lại của báo cáo</span><button class="lnk" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"></path></svg>Tải lại</button></div>
-            <div class="hb" role="img" aria-label="Việc quá hạn theo phòng, số liệu đến 10:20: Công nghệ 3, Kế toán 1, Nhân sự 1, Marketing 0, Ban giám đốc 0">
-              <div class="hr" style="grid-template-columns:130px minmax(0,1fr) 22px"><span class="l"><span class="dm xs" style="background:#1E6FD0">CN</span>Công nghệ</span><span class="trk"><span class="o" style="width:100%"></span></span><span class="n">3</span></div>
-              <div class="hr" style="grid-template-columns:130px minmax(0,1fr) 22px"><span class="l"><span class="dm xs" style="background:#9A6A12">KT</span>Kế toán</span><span class="trk"><span class="o" style="width:33%"></span></span><span class="n">1</span></div>
-              <div class="hr" style="grid-template-columns:130px minmax(0,1fr) 22px"><span class="l"><span class="dm xs" style="background:#4E8574">NS</span>Nhân sự</span><span class="trk"><span class="o" style="width:33%"></span></span><span class="n">1</span></div>
-              <div class="hr" style="grid-template-columns:130px minmax(0,1fr) 22px"><span class="l"><span class="dm xs" style="background:#C2410C">MK</span>Marketing</span><span class="trk"></span><span class="n">0</span></div>
-              <div class="hr" style="grid-template-columns:130px minmax(0,1fr) 22px"><span class="l"><span class="dm xs" style="background:#C8143F">GĐ</span>Ban giám đốc</span><span class="trk"></span><span class="n">0</span></div>
-            </div>
-            <div class="hax" aria-hidden="true" style="grid-template-columns:130px minmax(0,1fr) 22px"><span></span><span class="ax"><span>0</span><span>3 việc</span></span><span></span></div>
+            <p class="rate" data-f="rate"><b>31%</b> hoàn thành = 5 việc Hoàn thành / 16 việc chưa lưu trữ. Việc đã lưu trữ không tính.</p><p class="rate" data-f="hid">Một số board của widget này bị ẩn với bạn. Số liệu chỉ tính các board bạn đọc được.</p>
           </section>
         </div>
         <div class="dr">
-          <section class="wg txtw" aria-labelledby="p-note">
-            <div class="wh"><h2 id="p-note">Ghi chú tuần</h2><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Ghi chú tuần" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></div>
-            <p class="wu">Trịnh Quốc Hưng viết · 09/10</p>
-            <p>Trọng tâm tuần 12–18/10: giữ mốc go-live ERP 01/11 và đóng sổ tháng 10.</p>
-            <p>Các phòng cập nhật trạng thái việc trước 17:00 thứ Sáu để số liệu tuần sau đầy đủ.</p>
-          </section>
-          <section class="wg" aria-labelledby="p-erp">
-            <div class="wh"><h2 id="p-erp">Tiến độ Triển khai ERP Q4</h2><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Tiến độ Triển khai ERP Q4" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></div>
-            <p class="wu">Việc Hoàn thành / việc chưa lưu trữ · board Triển khai ERP Q4 · đến 10:35</p>
-            <div class="prg" role="img" aria-label="5 trên 16 việc hoàn thành, 31 phần trăm"><span class="trk"><span style="width:31%"></span></span><b style="font-variant-numeric:tabular-nums">5/16 · 31%</b></div>
-            <div class="wfoot"><span>Go-live 01/11 · còn 20 ngày · <span style="color:var(--danger);font-weight:600">1 quá hạn</span></span><a href="Final-Reports.dc.html">Mở báo cáo chi tiết</a></div>
+          <section class="wg" data-f="wg" aria-labelledby="w-wl">
+            <div class="wh"><h2 id="w-wl">Việc đang mở theo người</h2><button class="icon-btn wm" type="button" aria-label="Tuỳ chọn widget Việc đang mở theo người" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button></div>
+            <p class="nf">Bạn không mở được board nào mà widget này bao gồm, nên widget không hiện số liệu.</p>
+            <p class="rate" data-f="hid">Một số board của widget này bị ẩn với bạn. Số liệu chỉ tính các board bạn đọc được.</p>
           </section>
         </div>
       </div>
@@ -833,76 +663,50 @@ h1{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-0.01
   </main>
   </sc-if>
 
-  <!-- ============ trong: new empty dashboard ============ -->
+  <!-- ============ trong: empty dashboard ============ -->
   <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
   <main class="main">
-    <div class="dhd" style="padding-bottom:14px;border-bottom:1px solid var(--line)">
+    <div class="dhd" data-f="dhd" style="padding-bottom:14px;border-bottom:1px solid var(--line)">
       <div class="title-row">
-        <div class="crumbt"><small><a href="Final-Reports.dc.html">Báo cáo</a> › Phòng Công nghệ</small><h1 style="color:var(--muted)">Báo cáo chưa đặt tên</h1></div>
+        <div class="crumbt"><small data-f="crumb"><a href="Final-Reports.dc.html">Báo cáo</a> › Chỉ mình bạn</small><h1 data-f="h1">Bảng nháp của tôi</h1></div>
         <button class="icon-btn" type="button" aria-label="Đổi tên báo cáo" style="margin-top:16px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></button>
-        <span class="chip" style="margin-top:16px"><span class="dm xs" style="background:#1E6FD0">CN</span>Phòng Công nghệ</span>
-        <div class="acts">
-          <button class="btn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"></path></svg>Chia sẻ</button>
-          <button class="btn pri" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Thêm widget</button>
+        <span class="schip" data-f="chip"><span class="dm xs" style="background:#9A6A12">CM</span>Chỉ mình bạn</span>
+        <div class="acts" data-f="acts">
+          <button class="btn" data-f="hbtn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"></path></svg>Chia sẻ</button>
+          <button class="btn pri" data-f="hbtn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Thêm widget</button>
+          <button class="icon-btn" type="button" aria-label="Thêm thao tác cho báo cáo" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></button>
         </div>
       </div>
-      <div class="dmeta"><span>Bạn tạo lúc 10:40</span><span class="sp"></span><span>Chưa chia sẻ, chỉ bạn thấy</span><span class="sp"></span><span>Chưa có widget</span></div>
+      <div class="dmeta" data-f="dmeta"><span>Bạn tạo lúc 09:00</span><span class="sp"></span><span>Chưa chia sẻ, chỉ bạn thấy</span><span class="sp"></span><span>Chưa có widget</span></div>
     </div>
     <div class="ecol">
       <div class="estart">
-        <h2>Bắt đầu từ một bố cục</h2>
-        <p>Mỗi bố cục là vài widget đặt sẵn. Bạn chọn board nguồn sau, rồi đổi, bỏ hay thêm widget tuỳ ý.</p>
-        <div class="lay">
-          <span class="wf" aria-hidden="true" style="grid-template-columns:2fr 1fr;grid-template-rows:1fr 2fr"><span><em></em></span><span style="grid-row:span 2;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;padding:5px"><em style="width:90%"></em><em style="width:80%"></em><em style="width:85%"></em></span><span><i style="height:14px"></i><i style="height:20px"></i><i style="height:9px"></i><i style="height:4px"></i></span></span>
-          <span><b>Theo dõi dự án</b><small>Theo trạng thái · Tốc độ hoàn thành so với hạn chót · Đến hạn trong 7 ngày. Hợp với board có mốc go-live.</small></span>
-          <button class="btn" type="button">Dùng bố cục</button>
-        </div>
-        <div class="lay">
-          <span class="wf" aria-hidden="true" style="grid-template-columns:1fr 1fr"><span style="flex-direction:column;align-items:flex-start;justify-content:center;gap:4px"><em style="width:90%;align-self:flex-start"></em><em style="width:60%;align-self:flex-start"></em><em style="width:75%;align-self:flex-start"></em><em style="width:40%;align-self:flex-start"></em></span><span style="flex-direction:column;align-items:flex-start;justify-content:center;gap:4px"><em style="width:50%;align-self:flex-start"></em><em style="width:80%;align-self:flex-start"></em><em style="width:30%;align-self:flex-start"></em></span></span>
-          <span><b>Khối lượng nhóm</b><small>Khối lượng theo người phụ trách · Việc quá hạn theo người · Việc chưa giao. Hợp để chia lại việc hằng tuần.</small></span>
-          <button class="btn" type="button">Dùng bố cục</button>
-        </div>
-        <div class="lay">
-          <span class="wf" aria-hidden="true" style="grid-template-rows:1fr 2fr"><span><em style="width:45%"></em></span><span style="flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;padding:6px"><em style="width:95%"></em><em style="width:95%"></em><em style="width:95%"></em></span></span>
-          <span><b>Hạn chót</b><small>Việc quá hạn · Đến hạn trong 7 ngày · Bảng việc theo hạn chót. Hợp để họp giao ban đầu tuần.</small></span>
-          <button class="btn" type="button">Dùng bố cục</button>
-        </div>
-        <button class="addw" type="button" style="margin-top:4px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Hoặc thêm từng widget</button>
-        <p class="note" style="margin:0">Báo cáo chỉ đọc số liệu từ board. Mỗi người xem chỉ thấy số liệu từ những gì họ được xem.</p>
+        <h2>Bảng điều khiển này chưa có widget nào</h2>
+        <p>Thêm widget để xem việc theo trạng thái, hoàn thành so với tạo mới, việc đang mở theo người, hoặc việc quá hạn. Mỗi người xem thấy số liệu từ các board họ đọc được.</p>
+        <button class="addw sh" type="button" style="font-size:13.5px;margin-top:4px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Thêm widget</button>
       </div>
     </div>
   </main>
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["tong-quan","danh-sach","sua-bo-cuc","them-widget","khoan-sau","mot-phan","xuat","trong"],"default":"tong-quan","section":"Trạng thái minh hoạ"},"mode":{"editor":"enum","options":["sang","dem"],"default":"sang","section":"Giao diện"},"nav":{"editor":"enum","options":["an","hien-de","hien-day"],"default":"an","section":"Thanh hệ thống"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["tong-quan","danh-sach","sua-bo-cuc","them-widget","mot-phan","trong"],"default":"tong-quan","section":"Trạng thái minh hoạ"},"mode":{"editor":"enum","options":["sang","dem"],"default":"sang","section":"Giao diện"},"nav":{"editor":"enum","options":["an","hien-de","hien-day"],"default":"an","section":"Thanh hệ thống"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const s = this.props.state ?? 'tong-quan';
-    const dashStates = ['tong-quan', 'sua-bo-cuc', 'them-widget', 'khoan-sau', 'xuat'];
-    const isDash = dashStates.indexOf(s) >= 0;
     const isEdit = s === 'sua-bo-cuc' || s === 'them-widget';
-    const isMoving = s === 'sua-bo-cuc';
-    const isDrill = s === 'khoan-sau';
+    const isDash = s === 'tong-quan' || isEdit;
     return {
       mode: this.props.mode ?? 'sang',
       nav: this.props.nav ?? 'an',
       isDash,
       isEdit,
       isView: isDash && !isEdit,
-      isMoving,
-      isDrill,
       isAdd: s === 'them-widget',
-      isExport: s === 'xuat',
       isList: s === 'danh-sach',
       isPartial: s === 'mot-phan',
       isEmpty: s === 'trong',
       editCls: isEdit ? 'editing' : '',
-      moveCls: isMoving ? 'moving' : '',
-      moveP: isMoving ? 'true' : 'false',
-      quanCls: isDrill ? 'sel' : '',
-      quanExp: isDrill ? 'true' : 'false',
-      exportOpen: s === 'xuat' ? 'true' : 'false',
       addOpen: s === 'them-widget' ? 'true' : 'false'
     };
   }

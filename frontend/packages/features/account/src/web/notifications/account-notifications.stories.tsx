@@ -69,7 +69,7 @@ export const Conflict: Story = {
       {...callbacks}
     />
   ),
-  tags: ["fui-surface--account.notifications", "fui-state--Conflict"],
+  // Not a state of the evidence vocabulary: kept as a story to look at, outside the governed set.
 };
 
 export const EdgeData: Story = {

@@ -1,4 +1,4 @@
-/** The Board share dialog's model lives in the state package (the phone reads it too); this keeps the web import path. */
+/** The Board share dialog's model lives in the core package (the phone reads it too); this keeps the web import path. */
 export type {
   ShareLevel,
   SharePersonTone,
@@ -17,7 +17,7 @@ export type {
   SharingWrite,
   SharingWords,
   SharingLogWords,
-} from "@notrelix/work-management-state";
+} from "@notrelix/work-management-core";
 export {
   levelOfBoardRole,
   shareToneFor,
@@ -30,4 +30,4 @@ export {
   buildSharingRows,
   buildSharingLog,
   buildSharingImpact,
-} from "@notrelix/work-management-state";
+} from "@notrelix/work-management-core";

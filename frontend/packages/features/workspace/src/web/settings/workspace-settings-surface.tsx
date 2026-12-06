@@ -1091,7 +1091,7 @@ export function WorkspaceSettingsSurface({
   return (
     <div className="flex w-full max-w-5xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-page-title text-foreground">{copy.title}</h1>
+        <h2 className="text-page-title text-foreground">{copy.title}</h2>
         <p className="text-body text-muted-foreground">
           {workspaceName
             ? formatCopy(copy.description, { workspace: workspaceName })

@@ -48,7 +48,7 @@ Device comes from the file's preview size. Phase and owner come from the roadmap
 | `Final-Members.dc.html` | Desktop 1440 | `state`: `danh-sach`, `doi-vai-tro`, `them-nguoi`, `quan-tri-cuoi`, `go-nhom`; `nav`: `an`, `hien-de`, `hien-day` | P8 | features/workspace |
 | `Final-MyWork.dc.html` | Desktop 1440 | `state`: `tat-ca`, `theo-board`, `chon-nhieu`, `da-xong`, `trong`, `chi-tiet`, `chon-nhom`, `doi-trang-thai`, `them-viec`; `nav`: `an`, `hien-de`, `hien-day` | P6 | features/workspace |
 | `Final-Onboarding.dc.html` | Desktop 1440 | `state`: `tao-workspace`, `dia-chi-trung`, `phong-ban`, `moi-nguoi`, `mau-board`, `xong`, `tham-gia` | P12 | features/workspace |
-| `Final-Reports.dc.html` | Desktop 1440 | `state`: `tong-quan`, `danh-sach`, `sua-bo-cuc`, `them-widget`, `khoan-sau`, `mot-phan`, `xuat`, `trong`; `nav`: `an`, `hien-de`, `hien-day` | P14 | to be decided (product/analytics or features) |
+| `Final-Reports.dc.html` | Desktop 1440 | `state`: `tong-quan`, `danh-sach`, `sua-bo-cuc`, `them-widget`, `mot-phan`, `trong` (the four shipped widget kinds; drawn from the shipped dashboards); `nav`: `an`, `hien-de`, `hien-day` | P14 | features/workspace (`web/reports`) |
 | `Final-Settings.dc.html` | Desktop 1440 | `state`: `truong`, `them-truong`, `luu-tru`, `che-do-xem`, `xem-loi`, `khong-co-quyen`, `chung`, `nhom-viec`, `tu-dong`; `nav`: `an`, `hien-de`, `hien-day` | P9 | product/work-management/web |
 | `Final-Share.dc.html` | Desktop 1440 | `state`: `chia-se`, `doi-quyen`, `rieng-tu`, `nhat-ky` | P8 | features/governance |
 | `Final-Space.dc.html` | Desktop 1440 | `state`: `tong-quan`, `tao-moi`, `phong-moi`, `thiet-lap`, `chi-xem`; `nav`: `an`, `hien-de`, `hien-day` | P8 | features/workspace |

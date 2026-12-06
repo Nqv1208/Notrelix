@@ -45,9 +45,10 @@ export function DocPublicLinkSection({
 
   const copyAddress = () => {
     if (!view.createdUrl) return;
-    void navigator.clipboard
-      ?.writeText(view.createdUrl)
-      .then(() => setCopied(true));
+    void Promise.resolve(callbacks?.onPublicLinkCopy?.(view.createdUrl)).then(
+      () => setCopied(true),
+      () => undefined,
+    );
   };
 
   let body: ReactNode;

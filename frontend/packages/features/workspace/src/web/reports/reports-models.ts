@@ -486,7 +486,12 @@ export function mainBlocks<T extends { readonly size: ReportWidgetSize }>(
 
 /** A person's two-letter mark. */
 export function personInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
+  // "Alex Rivera (Admin)": a trailing role in brackets is not part of the name.
+  const words = name
+    .replace(/\s{0,16}\([^)]{0,64}\)\s{0,16}$/, "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   const pick =
     words.length >= 2
       ? [words[words.length - 2], words[words.length - 1]]
