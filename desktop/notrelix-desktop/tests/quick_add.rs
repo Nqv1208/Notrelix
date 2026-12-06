@@ -173,8 +173,12 @@ fn open(cx: &mut TestAppContext, rig: &Rig, api: Api) -> (AnyWindowHandle, Entit
 
 fn frame(cx: &mut TestAppContext, handle: AnyWindowHandle) {
     cx.run_until_parked();
-    cx.update_window(handle, |_, window, cx| window.render_frame(cx))
-        .expect("window");
+    // The form closes itself when its last call is answered, and that answer can land while the queue drains above,
+    // so the window is checked after the drain, not before it.
+    if cx.windows().contains(&handle) {
+        cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+            .expect("window");
+    }
 }
 
 fn wait_until(
@@ -184,11 +188,7 @@ fn wait_until(
 ) {
     for _ in 0..3000 {
         cx.executor().advance_clock(Duration::from_millis(10));
-        if cx.windows().contains(&handle) {
-            frame(cx, handle);
-        } else {
-            cx.run_until_parked();
-        }
+        frame(cx, handle);
         if done(cx) {
             return;
         }
