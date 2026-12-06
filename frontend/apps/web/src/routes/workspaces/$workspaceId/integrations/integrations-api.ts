@@ -30,6 +30,9 @@ export interface CreatedWebhook {
   readonly signingSecret: string;
 }
 
+/** A regenerated webhook secret and the connection after it, known only in this answer. */
+export type RegeneratedSecret = CreatedWebhook;
+
 const QUIET = { skipGlobalErrorToast: true } as const;
 const root = (workspaceId: string) =>
   `/workspaces/${encodeURIComponent(workspaceId)}/integrations`;
@@ -70,6 +73,21 @@ export function createIntegrationsApi(api: IntegrationsApiClient) {
         `${one(workspaceId, connectionId)}/test`,
         {},
         { ...QUIET, idempotencyKey: crypto.randomUUID() },
+      );
+    },
+    /**
+     * No idempotency key on purpose: the answer holds the one-time secret, which no result store may keep. The version
+     * the caller read makes a repeat with a stale version a 412, so a lost answer cannot rotate twice.
+     */
+    regenerateSecret(
+      workspaceId: string,
+      connectionId: string,
+      expectedVersion: number,
+    ) {
+      return api.post<RegeneratedSecret>(
+        `${one(workspaceId, connectionId)}/secret`,
+        { expectedVersion },
+        QUIET,
       );
     },
     disconnect(workspaceId: string, connectionId: string) {

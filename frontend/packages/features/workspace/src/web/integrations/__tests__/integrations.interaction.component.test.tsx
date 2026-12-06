@@ -11,6 +11,7 @@ import {
 import {
   IntegrationConnectDialog,
   IntegrationDetailSurface,
+  IntegrationRegenerateDialog,
   IntegrationSecretDialog,
   IntegrationsListSurface,
 } from "../integrations-surface";
@@ -188,5 +189,26 @@ describe("Integrations", () => {
     expect(screen.getByRole("button", { name: "Sao chép" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Xong" }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("FUI[workspace.integrations:regenerate] asks before replacing the secret and does nothing until confirmed", () => {
+    const onConfirm = vi.fn();
+    const onClose = vi.fn();
+    const props = { copy, links, open: true, onConfirm, onClose };
+    const { rerender } = renderPureUi(
+      <IntegrationRegenerateDialog {...props} submitting={false} />,
+    );
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Tạo lại" }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    rerender(<IntegrationRegenerateDialog {...props} submitting />);
+    expect(
+      (screen.getByRole("button", { name: "Tạo lại" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 });

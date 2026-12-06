@@ -12057,6 +12057,8 @@ export interface components {
             lastError?: string | null;
             targetUrl?: string | null;
             syncHealth?: string | null;
+            /** Format: int64 */
+            version?: number;
         };
         "Notrelix.Application.Features.Integrations.Connections.IntegrationTestDto": {
             /** Format: uuid */

@@ -231,7 +231,15 @@ export function detailOf(
     permNote: null,
     notNote: null,
     deliveries: null,
-    config: null,
+    config:
+      webhook && connection.targetUrl
+        ? {
+            url: connection.targetUrl,
+            event: copy.real.webhookEvents,
+            scope: copy.real.webhookScope,
+            secret: "••••••••••••",
+          }
+        : null,
     dedupe: [],
     disconnect: {
       intro: formatCopy(copy.real.disconnect.intro, { name }),

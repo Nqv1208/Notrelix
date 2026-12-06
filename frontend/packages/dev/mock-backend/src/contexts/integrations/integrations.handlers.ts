@@ -7,6 +7,7 @@
  *   Integrations.Connections.Pause      — POST   /workspaces/:workspaceId/integrations/:connectionId/pause
  *   Integrations.Connections.Resume     — POST   /workspaces/:workspaceId/integrations/:connectionId/resume
  *   Integrations.Connections.Test       — POST   /workspaces/:workspaceId/integrations/:connectionId/test
+ *   Integrations.Webhooks.RegenerateSecret — POST /workspaces/:workspaceId/integrations/:connectionId/secret
  *   Integrations.Connections.Disconnect — DELETE /workspaces/:workspaceId/integrations/:connectionId
  *
  * Who manages: workspace Owners and Admins (`ManageIntegrations`).
@@ -41,6 +42,7 @@ const dto = (connection: StoredConnection) => ({
   lastErrorAt: connection.lastErrorAt,
   lastError: connection.lastError,
   targetUrl: connection.targetUrl,
+  version: connection.version,
 });
 
 type Ws = { workspaceId: string };
@@ -168,6 +170,44 @@ export const integrationsOperations = [
       connection.lastSuccessAt = store.getClock().isoNow();
       if (connection.status === "error") connection.status = "active";
       return ok({ deliveryId: "00000000-0000-7000-8000-00000000d001" });
+    },
+  }),
+  defineMockOperation<WithConnection, { expectedVersion?: number }, unknown>({
+    id: "integrations.regenerateSecret",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Webhooks.RegenerateSecret",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/integrations/:connectionId/secret",
+    async handle({ body, params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      const connection = store.integrations.find(params.connectionId);
+      if (!connection) return notFound();
+      if (connection.provider !== "webhook" || connection.status === "error") {
+        return {
+          status: 422,
+          body: {
+            message:
+              "The signing secret can be regenerated only for an active or paused outgoing webhook.",
+            code: "integrations.webhook.secret.connection-state",
+          },
+        };
+      }
+      if (body?.expectedVersion !== connection.version) {
+        return {
+          status: 412,
+          body: {
+            message: "The connection changed.",
+            code: "precondition-failed",
+          },
+        };
+      }
+      connection.version += 1;
+      return ok({
+        connection: dto(connection),
+        signingSecret: `whsec_mock_regenerated_${connection.version}`,
+      });
     },
   }),
   defineMockOperation<WithConnection, never, unknown>({

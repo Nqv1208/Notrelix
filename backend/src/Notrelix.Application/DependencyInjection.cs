@@ -303,6 +303,11 @@ public static class DependencyInjection
         services.AddScoped<
             global::Notrelix.Application.Features.Automation.Executions.Services.AutomationMoveItemUseCase>();
 
+        // Integrations execution principal: an integration runs as the person who connected it (UC-INT-H07)
+        services.AddScoped<
+            Notrelix.Application.Features.Integrations.Execution.IIntegrationExecutionPrincipal,
+            Notrelix.Application.Features.Integrations.Execution.IntegrationExecutionPrincipal>();
+
         // Integrations-owned calendar webhook processing seam (provider-neutral
         // processing under the derived tenant — Wave E of TAC v2.6 closure).
         services.AddScoped<

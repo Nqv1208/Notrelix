@@ -12971,6 +12971,8 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub target_url: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
     }
     impl NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationConnectionDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationConnectionDto {
@@ -74896,6 +74898,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
         }
         impl ::std::default::Default
         for NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationConnectionDto {
@@ -74911,6 +74917,7 @@ pub mod types {
                     status: Ok(Default::default()),
                     sync_health: Ok(Default::default()),
                     target_url: Ok(Default::default()),
+                    version: Ok(Default::default()),
                 }
             }
         }
@@ -75041,6 +75048,18 @@ pub mod types {
                     });
                 self
             }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
         }
         impl ::std::convert::TryFrom<
             NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationConnectionDto,
@@ -75061,6 +75080,7 @@ pub mod types {
                     status: value.status?,
                     sync_health: value.sync_health?,
                     target_url: value.target_url?,
+                    version: value.version?,
                 })
             }
         }
@@ -75082,6 +75102,7 @@ pub mod types {
                     status: Ok(value.status),
                     sync_health: Ok(value.sync_health),
                     target_url: Ok(value.target_url),
+                    version: Ok(value.version),
                 }
             }
         }
