@@ -186,7 +186,7 @@ export function InboxRow({
         <p
           data-f="what"
           className={cn(
-            "m-0 text-nav leading-[1.45] font-normal max-md:text-[15px] max-md:leading-[21px]",
+            "m-0 text-nav leading-[1.45] font-normal max-md:text-(length:--type-scale-15) max-md:leading-[21px]",
             item.unread ? "text-foreground" : "text-muted-foreground",
           )}
         >
@@ -274,7 +274,7 @@ export function InboxRow({
       <time
         data-f="time"
         dateTime={item.at}
-        className="text-xs leading-[1.45] whitespace-nowrap text-meta-foreground max-md:min-w-12 max-md:text-right max-md:text-[13px]"
+        className="text-xs leading-[1.45] whitespace-nowrap text-meta-foreground max-md:min-w-12 max-md:text-right max-md:text-(length:--type-scale-13)"
       >
         {timeLabel}
       </time>
@@ -342,7 +342,7 @@ export function InboxListHeader({
       >
         <h1
           data-f="h1"
-          className="m-0 text-sheet-title leading-[1.45] text-foreground max-md:shrink-0 max-md:text-[32px] max-md:leading-10 max-md:font-bold max-md:tracking-[-0.02em]"
+          className="m-0 text-sheet-title leading-[1.45] text-foreground max-md:shrink-0 max-md:text-(length:--type-scale-4xl) max-md:leading-10 max-md:font-bold max-md:tracking-[-0.02em]"
         >
           {copy.title}
         </h1>
@@ -583,7 +583,7 @@ export function InboxDayHeader({ children }: { children: ReactNode }) {
   return (
     <div
       data-f="day"
-      className="px-4 pt-3 pb-1 text-xs leading-[1.45] font-semibold text-meta-foreground max-md:pt-5 max-md:pb-2 max-md:text-[13px] max-md:leading-[18px]"
+      className="px-4 pt-3 pb-1 text-xs leading-[1.45] font-semibold text-meta-foreground max-md:pt-5 max-md:pb-2 max-md:text-(length:--type-scale-13) max-md:leading-[18px]"
     >
       {children}
     </div>

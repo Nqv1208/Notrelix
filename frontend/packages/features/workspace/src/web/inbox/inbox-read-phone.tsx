@@ -39,11 +39,11 @@ import type { WorkspaceInboxCopy } from "./workspace-inbox.copy";
 const BAR_BUTTON_CLASS =
   "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-40";
 const BIG_BUTTON_CLASS =
-  "box-border inline-flex h-[52px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-[14px] border-0 px-3 text-[17px] leading-[22px] font-semibold whitespace-nowrap no-underline outline-none focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-60";
+  "box-border inline-flex h-[52px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-[14px] border-0 px-3 text-(length:--type-scale-17) leading-[22px] font-semibold whitespace-nowrap no-underline outline-none focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-60";
 const PRIMARY_CLASS = "bg-primary text-primary-foreground";
 const SECONDARY_CLASS = "bg-state-hover-strong text-foreground";
 const SHEET_ROW_CLASS =
-  "flex h-14 w-full cursor-pointer items-center rounded-none border-0 border-b border-border bg-transparent px-5 text-left text-[17px] leading-[22px] text-foreground outline-none last:border-b-0 focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset aria-disabled:cursor-not-allowed aria-disabled:opacity-60";
+  "flex h-14 w-full cursor-pointer items-center rounded-none border-0 border-b border-border bg-transparent px-5 text-left text-(length:--type-scale-17) leading-[22px] text-foreground outline-none last:border-b-0 focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset aria-disabled:cursor-not-allowed aria-disabled:opacity-60";
 
 /** The words of a line: the strong parts in 600, the rest as the block's own text (so the line is one box). */
 function Words({ segments }: { segments: readonly InboxSegment[] }) {
@@ -76,7 +76,9 @@ function Mark({
       aria-hidden="true"
       className={cn(
         "grid shrink-0 place-items-center rounded-full leading-none font-semibold",
-        size === 40 ? "size-10 text-[15.2px]" : "size-8 text-[12.16px]",
+        size === 40
+          ? "size-10 text-(length:--type-scale-15)"
+          : "size-8 text-(length:--type-scale-xs)",
         person
           ? IDENTITY_MARK_CLASS[person.tone]
           : "bg-meta-foreground text-primary-foreground",
@@ -211,7 +213,7 @@ export function InboxReadPhone({
             type="button"
             aria-label={copy.read.back}
             onClick={onBack}
-            className="inline-flex h-11 cursor-pointer items-center gap-0 rounded-[10px] border-0 bg-transparent pr-2 pl-0.5 text-[17px] leading-[22px] whitespace-nowrap text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex h-11 cursor-pointer items-center gap-0 rounded-[10px] border-0 bg-transparent pr-2 pl-0.5 text-(length:--type-scale-17) leading-[22px] whitespace-nowrap text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <ChevronLeft
               aria-hidden="true"
@@ -287,10 +289,10 @@ export function InboxReadPhone({
                 text={item.avatarText}
               />
               <div className="min-w-0 flex-1">
-                <div className="text-[15px] leading-[21px]">
+                <div className="text-(length:--type-scale-15) leading-[21px]">
                   <Words segments={detail.event.segments} />
                 </div>
-                <div className="text-[13px] leading-[18px] text-muted-foreground">
+                <div className="text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
                   {copy.kinds[item.kind]} · {timeLabel}
                 </div>
               </div>
@@ -304,7 +306,7 @@ export function InboxReadPhone({
               <nav
                 data-f="crumb"
                 aria-label={copy.read.crumb}
-                className="text-[13px] leading-[18px] text-muted-foreground"
+                className="text-(length:--type-scale-13) leading-[18px] text-muted-foreground"
               >
                 {[crumb.department?.name, crumb.board]
                   .filter(Boolean)
@@ -333,12 +335,12 @@ export function InboxReadPhone({
                 className="mt-4 rounded-2xl border border-border bg-popover p-4 dark:bg-card"
               >
                 {card.approvable ? (
-                  <div className="text-[15px] leading-[21px]">
+                  <div className="text-(length:--type-scale-15) leading-[21px]">
                     {detail.event.when}
                   </div>
                 ) : null}
                 {card.changes.length > 0 ? (
-                  <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[15px] leading-[21px]">
+                  <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-2 text-(length:--type-scale-15) leading-[21px]">
                     {card.changes.map((change) => (
                       <PhoneChange key={change.label} change={change} />
                     ))}
@@ -374,7 +376,7 @@ export function InboxReadPhone({
                         {copy.read.requestChanges}
                       </button>
                     </div>
-                    <div className="mt-2.5 text-[13px] leading-[18px] text-muted-foreground">
+                    <div className="mt-2.5 text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
                       {copy.read.approveNote}
                     </div>
                   </>
@@ -409,21 +411,21 @@ export function InboxReadPhone({
 
             {detail.comment ? (
               <section aria-label={copy.read.commentsLatest}>
-                <h2 className="m-0 pt-2 pb-0.5 text-[17px] leading-[22px] font-semibold">
+                <h2 className="m-0 pt-2 pb-0.5 text-(length:--type-scale-17) leading-[22px] font-semibold">
                   {copy.read.commentsLatest}
                 </h2>
                 <div data-f="cm" className="flex gap-2.5 py-2.5">
                   <Mark person={detail.comment.person} size={32} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
-                      <b className="text-[15px] leading-5 font-semibold">
+                      <b className="text-(length:--type-scale-15) leading-5 font-semibold">
                         {detail.comment.person.name}
                       </b>
-                      <time className="text-[13px] leading-[18px] text-muted-foreground">
+                      <time className="text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
                         {detail.comment.time}
                       </time>
                     </div>
-                    <p className="m-0 mt-0.5 text-[15px] leading-[21px]">
+                    <p className="m-0 mt-0.5 text-(length:--type-scale-15) leading-[21px]">
                       {detail.comment.text}
                     </p>
                   </div>
@@ -453,7 +455,7 @@ export function InboxReadPhone({
                   <button
                     type="submit"
                     aria-disabled={busy ? true : undefined}
-                    className="inline-flex h-9 cursor-pointer items-center rounded-[18px] border-0 bg-primary px-4 text-[15px] font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    className="inline-flex h-9 cursor-pointer items-center rounded-[18px] border-0 bg-primary px-4 text-(length:--type-scale-15) font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     {copy.read.send}
                   </button>

@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const FADE = {
   none: "",
-  start: "[mask-image:linear-gradient(to_right,transparent,#000_24px)]",
-  end: "[mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)]",
-  both: "[mask-image:linear-gradient(to_right,transparent,#000_24px,#000_calc(100%-24px),transparent)]",
+  start: "[mask-image:linear-gradient(to_right,transparent,black_24px)]",
+  end: "[mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]",
+  both: "[mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]",
 } as const;
 
 /**

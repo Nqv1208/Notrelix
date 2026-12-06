@@ -349,7 +349,7 @@ function Option({
         disabled
           ? "cursor-not-allowed text-muted-foreground"
           : "cursor-pointer",
-        large && "min-h-14 text-[17px]",
+        large && "min-h-14 text-(length:--type-scale-17)",
       )}
     >
       {leading}
@@ -881,7 +881,7 @@ function RowMenu(props: MyWorkTouchRowProps & { name: string }) {
             className="gap-0 rounded-t-[22px] pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
             <div className="flex min-h-[52px] items-center justify-between pr-2 pl-5">
-              <SheetTitle className="min-w-0 truncate text-[17px] leading-[22px] font-semibold">
+              <SheetTitle className="min-w-0 truncate text-(length:--type-scale-17) leading-[22px] font-semibold">
                 {props.item.name}
               </SheetTitle>
               <SheetClose
