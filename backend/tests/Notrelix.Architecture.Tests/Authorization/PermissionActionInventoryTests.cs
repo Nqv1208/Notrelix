@@ -174,6 +174,7 @@ public class PermissionActionInventoryTests
         "ChatCallStart",
         "ManageAccountSecurity",
         "ManageDashboards",
+        "ManageAccountLifecycle",
     ];
 
     [Fact]
