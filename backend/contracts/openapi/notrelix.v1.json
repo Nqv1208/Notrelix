@@ -13011,6 +13011,106 @@
         ]
       }
     },
+    "/api/v1/pages/{pageId}/collab/enable": {
+      "post": {
+        "tags": [
+          "Documents.Collab"
+        ],
+        "summary": "Hand a page to live co-editing",
+        "operationId": "Documents.Collab.EnableLiveEditing",
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Documents.Collab.Commands.EnableLiveEditing.LiveEditingDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/pages/{pageId}/collab-ticket": {
+      "post": {
+        "tags": [
+          "Documents.Collab"
+        ],
+        "summary": "Get a short-lived ticket to open the live editing socket of a page",
+        "operationId": "Documents.Collab.IssueTicket",
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Documents.Collab.Commands.IssueCollabTicket.CollabTicketDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/pages": {
       "get": {
         "tags": [
@@ -48780,6 +48880,54 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Documents.Collab.Commands.EnableLiveEditing.LiveEditingDto": {
+        "type": "object",
+        "properties": {
+          "pageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "editMode": {
+            "type": "string",
+            "nullable": true
+          },
+          "epoch": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Documents.Collab.Commands.IssueCollabTicket.CollabTicketDto": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "nullable": true
+          },
+          "webSocketUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mode": {
+            "type": "string",
+            "nullable": true
+          },
+          "epoch": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Documents.DTOs.BlockDto": {
         "type": "object",
         "properties": {
@@ -48959,6 +49107,10 @@
           },
           "canRestore": {
             "type": "boolean",
+            "nullable": true
+          },
+          "editMode": {
+            "type": "string",
             "nullable": true
           }
         },

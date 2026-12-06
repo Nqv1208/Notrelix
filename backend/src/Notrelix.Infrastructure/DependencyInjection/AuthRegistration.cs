@@ -1,4 +1,5 @@
 using Notrelix.Infrastructure.Auth.ApiTokens;
+using Notrelix.Infrastructure.Documents.Collab;
 using Notrelix.Infrastructure.Auth.Cookies;
 using Notrelix.Infrastructure.Auth.Credentials;
 using Notrelix.Infrastructure.Auth.Jwt;
@@ -124,6 +125,12 @@ public static class AuthRegistration
                         return ApiTokenAuthenticationOptions.SchemeName;
                     }
 
+                    if (TryReadBearerToken(authorization, out var serviceToken) &&
+                        serviceToken.StartsWith(CollabServiceAuthentication.TokenPrefix, StringComparison.Ordinal))
+                    {
+                        return CollabServiceAuthentication.SchemeName;
+                    }
+
                     return JwtBearerDefaults.AuthenticationScheme;
                 };
             })
@@ -193,7 +200,9 @@ public static class AuthRegistration
                 };
             })
             .AddScheme<ApiTokenAuthenticationOptions, ApiTokenAuthenticationHandler>(
-                ApiTokenAuthenticationOptions.SchemeName, _ => { });
+                ApiTokenAuthenticationOptions.SchemeName, _ => { })
+            .AddScheme<CollabServiceAuthenticationOptions, CollabServiceAuthenticationHandler>(
+                CollabServiceAuthentication.SchemeName, _ => { });
 
         return services;
     }

@@ -174,6 +174,12 @@ public class GrantResourcePermissionCommandHandler : IRequestHandler<GrantResour
                 }
                 existingPermission.ChangeLevel(level, actorId, now);
                 permission = existingPermission;
+                // A lowered level cuts or downgrades the live edit sessions that held the higher one.
+                if (kind.Value == PageResourceKind && level < previous)
+                {
+                    if (subjectType == PermissionSubjectType.User) _access.PagePerson(request.ResourceId, request.SubjectId);
+                    else _access.Page(request.ResourceId);
+                }
                 if (isBoard)
                 {
                     // A changed level cuts live subscriptions that held the higher one and tells the person's client.
@@ -241,6 +247,7 @@ public class GrantResourcePermissionCommandHandler : IRequestHandler<GrantResour
         permission.Version);
 
     private const string BoardResourceKind = "work-management.board";
+    private const string PageResourceKind = "documents.page";
 
     private static string LevelToken(PermissionLevel level) => AccessLevels.OfRank((int)level);
 }

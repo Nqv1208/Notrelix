@@ -44,6 +44,7 @@ public sealed class RlsPolicyApplier
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.035_sso_scope.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.036_sso_identity_scope.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.037_public_page_scope.sql",
+        "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.038_page_collab.sql",
     ];
 
     public RlsPolicyApplier(ApplicationDbContext context, ILogger<RlsPolicyApplier> logger)

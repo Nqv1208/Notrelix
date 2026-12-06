@@ -4434,6 +4434,124 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.ToTable("blocks", "docs");
                 });
 
+            modelBuilder.Entity("Notrelix.Domain.Documents.Collab.PageCollabState", b =>
+                {
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<int>("Epoch")
+                        .HasColumnType("integer")
+                        .HasColumnName("epoch");
+
+                    b.Property<string>("Health")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("health");
+
+                    b.Property<long>("LastProjectedSeq")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("last_projected_seq");
+
+                    b.Property<long>("LastSeq")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("last_seq");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("schema_version");
+
+                    b.Property<long?>("SeededFromVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("seeded_from_version");
+
+                    b.Property<byte[]>("Snapshot")
+                        .HasColumnType("bytea")
+                        .HasColumnName("snapshot");
+
+                    b.Property<long>("SnapshotSeq")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("snapshot_seq");
+
+                    b.Property<int>("StateBytes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("state_bytes");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("PageId")
+                        .HasName("pk_page_collab_state");
+
+                    b.HasIndex("WorkspaceId")
+                        .HasDatabaseName("idx_page_collab_state_workspace_id");
+
+                    b.ToTable("page_collab_state", "docs");
+                });
+
+            modelBuilder.Entity("Notrelix.Domain.Documents.Collab.PageCollabUpdate", b =>
+                {
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
+
+                    b.Property<int>("Epoch")
+                        .HasColumnType("integer")
+                        .HasColumnName("epoch");
+
+                    b.Property<long>("Seq")
+                        .HasColumnType("bigint")
+                        .HasColumnName("seq");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.PrimitiveCollection<Guid[]>("ActorUserIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("actor_user_ids");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("Update")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("update");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("PageId", "Epoch", "Seq")
+                        .HasName("pk_page_collab_update");
+
+                    b.HasIndex("WorkspaceId")
+                        .HasDatabaseName("idx_page_collab_update_workspace_id");
+
+                    b.ToTable("page_collab_update", "docs");
+                });
+
             modelBuilder.Entity("Notrelix.Domain.Documents.Pages.Page", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4467,6 +4585,14 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.Property<Guid?>("DeletedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("deleted_by");
+
+                    b.Property<string>("EditMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("Classic")
+                        .HasColumnName("edit_mode");
 
                     b.Property<string>("Icon")
                         .IsRequired()
@@ -14325,6 +14451,26 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.Navigation("Properties")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Notrelix.Domain.Documents.Collab.PageCollabState", b =>
+                {
+                    b.HasOne("Notrelix.Domain.Documents.Pages.Page", null)
+                        .WithOne()
+                        .HasForeignKey("Notrelix.Domain.Documents.Collab.PageCollabState", "PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_page_collab_state_pages_page_id");
+                });
+
+            modelBuilder.Entity("Notrelix.Domain.Documents.Collab.PageCollabUpdate", b =>
+                {
+                    b.HasOne("Notrelix.Domain.Documents.Collab.PageCollabState", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_page_collab_update_page_collab_state_page_id");
                 });
 
             modelBuilder.Entity("Notrelix.Domain.Documents.Pages.Page", b =>

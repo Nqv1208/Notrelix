@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddApiRouting();
         services.AddApiForwardedHeaders(configuration, environment);
         services.AddRealtimeGateway(configuration, environment);
+        services.AddScoped<Notrelix.API.Collab.ICollabSessionAuthorizer, Notrelix.API.Collab.CollabSessionAuthorizer>();
 
         services.ConfigureHttpJsonOptions(options =>
         {

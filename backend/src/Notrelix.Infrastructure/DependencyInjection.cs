@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddSsoInfrastructure(configuration);
         services.AddBilling(configuration, environment);
         services.AddOperatorConsole(configuration);
+        services.AddCollab(configuration);
         services.AddOperations(configuration, environment);
         services.AddObservability(configuration);
 

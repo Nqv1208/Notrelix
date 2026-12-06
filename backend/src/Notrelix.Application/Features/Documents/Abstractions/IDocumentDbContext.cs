@@ -1,3 +1,4 @@
+using Notrelix.Domain.Documents.Collab;
 using Notrelix.Domain.Documents.Templates;
 using Notrelix.Domain.Documents.Versions;
 // ReSharper disable InconsistentNaming — intentionally mirrors DbContext member naming
@@ -10,4 +11,6 @@ public interface IDocumentDbContext
     DbSet<Block> Blocks { get; }
     DbSet<DocumentVersion> DocumentVersions { get; }
     DbSet<PageTemplate> PageTemplates { get; }
+    DbSet<PageCollabState> PageCollabStates { get; }
+    DbSet<PageCollabUpdate> PageCollabUpdates { get; }
 }

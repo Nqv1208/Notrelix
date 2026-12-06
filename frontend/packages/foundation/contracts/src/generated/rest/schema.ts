@@ -2583,6 +2583,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pages/{pageId}/collab/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand a page to live co-editing */
+        post: operations["Documents.Collab.EnableLiveEditing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{pageId}/collab-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get a short-lived ticket to open the live editing socket of a page */
+        post: operations["Documents.Collab.IssueTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/pages": {
         parameters: {
             query?: never;
@@ -11609,6 +11643,24 @@ export interface components {
             following?: boolean;
             followers?: components["schemas"]["Notrelix.Application.Features.Collaboration.Watchers.Queries.GetBoardItemFollowing.BoardItemFollowerDto"][] | null;
         };
+        "Notrelix.Application.Features.Documents.Collab.Commands.EnableLiveEditing.LiveEditingDto": {
+            /** Format: uuid */
+            pageId?: string;
+            editMode?: string | null;
+            /** Format: int32 */
+            epoch?: number;
+        };
+        "Notrelix.Application.Features.Documents.Collab.Commands.IssueCollabTicket.CollabTicketDto": {
+            ticket?: string | null;
+            webSocketUrl?: string | null;
+            /** Format: date-time */
+            expiresAt?: string;
+            mode?: string | null;
+            /** Format: int32 */
+            epoch?: number;
+            /** Format: int32 */
+            schemaVersion?: number;
+        };
         "Notrelix.Application.Features.Documents.DTOs.BlockDto": {
             /** Format: uuid */
             id?: string;
@@ -11675,6 +11727,7 @@ export interface components {
             /** Format: date-time */
             trashedAt?: string | null;
             canRestore?: boolean | null;
+            editMode?: string | null;
         };
         "Notrelix.Application.Features.Documents.DTOs.PageFromTemplateDto": {
             /** Format: uuid */
@@ -21658,6 +21711,68 @@ export interface operations {
             };
             /** @description Precondition Failed */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Documents.Collab.EnableLiveEditing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Documents.Collab.Commands.EnableLiveEditing.LiveEditingDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Documents.Collab.IssueTicket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Documents.Collab.Commands.IssueCollabTicket.CollabTicketDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

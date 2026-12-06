@@ -257,6 +257,8 @@ public static class DependencyInjection
             Notrelix.Application.Features.Documents.Pages.Services.PageViewAccess>();
         services.AddScoped<Notrelix.Application.Features.Documents.Pages.Services.IPageEditAccess,
             Notrelix.Application.Features.Documents.Pages.Services.PageEditAccess>();
+        services.AddScoped<Notrelix.Application.Features.Documents.Collab.Services.CollabAccessResolver>();
+        services.AddScoped<Notrelix.Application.Features.Documents.Collab.Services.CollabStateLoader>();
         services.AddScoped<Notrelix.Application.Features.Documents.Versions.Services.IPageVersionRecorder,
             Notrelix.Application.Features.Documents.Versions.Services.PageVersionRecorder>();
         services.AddScoped<Notrelix.Application.Features.Governance.Public.Access.IResourceAccessSummary,
