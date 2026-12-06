@@ -8,6 +8,7 @@ import {
   EmptyTitle,
   Skeleton,
   cn,
+  useIsMobile,
 } from "@notrelix/ui-web";
 import {
   markToneFor,
@@ -35,6 +36,11 @@ import {
   SetupSection,
   WorkloadBlock,
 } from "./space-overview";
+import {
+  PhoneAttention,
+  PhoneBoards,
+  PhoneWorkload,
+} from "./space-overview-phone";
 import { FOCUS, Glyph, BTN_SM, SpaceHead, SpaceTabs } from "./space-page-parts";
 import type {
   SpaceAccessView,
@@ -203,6 +209,7 @@ function ContentSkeleton({ label }: { label: string }) {
  */
 export function WorkspaceSpaceSurface(props: WorkspaceSpaceSurfaceProps) {
   const { copy, navigation, space, tab } = props;
+  const phone = useIsMobile();
   const [menuOpen, setMenuOpen] = React.useState(
     props.initialMenuOpen ?? false,
   );
@@ -288,6 +295,16 @@ export function WorkspaceSpaceSurface(props: WorkspaceSpaceSurfaceProps) {
       spaceId: node.id,
       tab: target === "overview" ? undefined : target,
     });
+  const boardsNote =
+    props.content.status === "ready"
+      ? asMember
+        ? formatCopy(copy.overview.viewAsNote, {
+            count: props.content.data.boardTotal,
+          })
+        : props.content.data.boards.some((b) => b.isPrivate)
+          ? copy.overview.boardNote
+          : null
+      : null;
   const banner = (children: React.ReactNode, action: React.ReactNode) => (
     <div
       data-f="viewas"
@@ -424,23 +441,35 @@ export function WorkspaceSpaceSurface(props: WorkspaceSpaceSurfaceProps) {
                 />
               ) : (
                 <>
-                  <BoardsSection
-                    copy={copy}
-                    navigation={navigation}
-                    now={props.now}
-                    rows={props.content.data.boards}
-                    total={props.content.data.boardTotal}
-                    libraryHref={LIBRARY}
-                    note={
-                      asMember
-                        ? formatCopy(copy.overview.viewAsNote, {
-                            count: props.content.data.boardTotal,
-                          })
-                        : props.content.data.boards.some((b) => b.isPrivate)
-                          ? copy.overview.boardNote
-                          : null
-                    }
-                  />
+                  {phone ? (
+                    <div className="-mx-4 flex flex-col">
+                      {props.attention ? (
+                        <PhoneAttention
+                          title={copy.overview.listHead.attention}
+                          rows={props.attention}
+                        />
+                      ) : null}
+                      <PhoneBoards
+                        copy={copy}
+                        navigation={navigation}
+                        now={props.now}
+                        rows={props.content.data.boards}
+                        total={props.content.data.boardTotal}
+                        libraryHref={LIBRARY}
+                        note={boardsNote}
+                      />
+                    </div>
+                  ) : (
+                    <BoardsSection
+                      copy={copy}
+                      navigation={navigation}
+                      now={props.now}
+                      rows={props.content.data.boards}
+                      total={props.content.data.boardTotal}
+                      libraryHref={LIBRARY}
+                      note={boardsNote}
+                    />
+                  )}
                   {props.childSpaces.length > 0 || caps.canCreateChild ? (
                     <ChildrenSection
                       copy={copy}
@@ -459,6 +488,11 @@ export function WorkspaceSpaceSurface(props: WorkspaceSpaceSurfaceProps) {
                     total={props.content.data.docTotal}
                     libraryHref={LIBRARY}
                   />
+                  {phone && props.workload ? (
+                    <div className="-mx-4 flex flex-col">
+                      <PhoneWorkload copy={copy} rows={props.workload} />
+                    </div>
+                  ) : null}
                 </>
               )}
             </div>
@@ -468,10 +502,10 @@ export function WorkspaceSpaceSurface(props: WorkspaceSpaceSurfaceProps) {
                 aria-label={copy.aside.label}
                 className="box-border flex w-[340px] shrink-0 flex-col gap-[22px] overflow-auto border-l border-line max-md:w-full max-md:overflow-visible max-md:border-t max-md:border-l-0 bg-popover px-5 pt-5 pb-7 dark:bg-card"
               >
-                {!props.firstSteps && props.attention ? (
+                {!phone && !props.firstSteps && props.attention ? (
                   <AttentionBlock copy={copy} rows={props.attention} />
                 ) : null}
-                {!props.firstSteps && props.workload ? (
+                {!phone && !props.firstSteps && props.workload ? (
                   <WorkloadBlock copy={copy} rows={props.workload} />
                 ) : null}
                 {props.access ? (

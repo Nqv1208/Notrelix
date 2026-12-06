@@ -10,9 +10,9 @@ import {
   AlertDialogTitle,
   Button,
   Field,
-  FieldDescription,
+  FieldDescription as UiFieldDescription,
   FieldError,
-  FieldLabel,
+  FieldLabel as UiFieldLabel,
   Input,
   Select,
   SelectContent,
@@ -23,6 +23,7 @@ import {
   Switch,
   Textarea,
   cn,
+  useIsMobile,
 } from "@notrelix/ui-web";
 import { ASSIGNABLE_ROLES } from "../../core/model/members";
 import {
@@ -40,6 +41,47 @@ import {
   type TransferFailure,
 } from "./transfer-ownership-flow";
 import type { OwnershipStepUp } from "./ownership-step-up";
+
+/** Phone (`Workspace-Settings`): a field label is 13 px muted, its help 13 px, an input 52 px with a 12 px corner. */
+function FieldLabel({
+  className,
+  ...props
+}: React.ComponentProps<typeof UiFieldLabel>) {
+  return (
+    <UiFieldLabel
+      {...props}
+      className={cn(
+        "max-md:text-(length:--type-scale-13) max-md:leading-[18px] max-md:font-semibold max-md:text-muted-foreground",
+        className,
+      )}
+    />
+  );
+}
+function FieldDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof UiFieldDescription>) {
+  return (
+    <UiFieldDescription
+      {...props}
+      className={cn(
+        "max-md:text-(length:--type-scale-13) max-md:leading-[18px]",
+        className,
+      )}
+    />
+  );
+}
+const PHONE_INPUT =
+  "max-md:h-[52px] max-md:rounded-[12px] max-md:border-line-strong max-md:px-3.5 max-md:text-(length:--type-scale-17) max-md:leading-6";
+/** A row of the `Mặc định` group: 16 px inset, a rule from 16 px under it (a pseudo element, no box). */
+const PHONE_ROW =
+  "max-md:relative max-md:px-4 max-md:py-3 max-md:not-last:after:absolute max-md:not-last:after:right-0 max-md:not-last:after:bottom-0 max-md:not-last:after:left-4 max-md:not-last:after:h-px max-md:not-last:after:bg-line";
+/** The 51 x 31 switch of the board with its 27 px knob. */
+const PHONE_SWITCH =
+  "max-md:data-[size=default]:h-[31px] max-md:data-[size=default]:w-[51px] max-md:[&_[data-slot=switch-thumb]]:size-[27px] max-md:[&_[data-slot=switch-thumb]]:ml-px max-md:data-checked:[&_[data-slot=switch-thumb]]:translate-x-[20px]";
+/** The form is one card of the grouped page. */
+const PHONE_CARD =
+  "max-md:rounded-[14px] max-md:bg-popover max-md:p-4 dark:max-md:bg-card";
 
 /** Phone: a locked field reads as plain text (no grey box), so it does not look broken. */
 const READ_ONLY_PHONE =
@@ -134,32 +176,38 @@ function SettingsSection({
   title,
   description,
   tone = "default",
+  summarized = false,
   children,
 }: {
   id: string;
   title: string;
   description: string;
   tone?: "default" | "danger";
+  /** Phone, read-only: the summary above shows these values, the section is left out. */
+  summarized?: boolean;
   children: React.ReactNode;
 }) {
+  if (summarized) return null;
   return (
     <section
       aria-labelledby={id}
-      className="grid gap-4 border-t border-border py-8 first:border-t-0 first:pt-0 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10"
+      className="grid gap-4 border-t border-border py-8 first:border-t-0 first:pt-0 max-md:gap-0 max-md:border-0 max-md:py-0 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10"
     >
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 max-md:gap-0">
         <h2
           id={id}
           className={cn(
-            "text-subheading",
+            "text-subheading max-md:px-4 max-md:pt-5 max-md:pb-2 max-md:text-(length:--type-scale-13) max-md:leading-[18px] max-md:font-medium max-md:text-muted-foreground",
             tone === "danger" ? "text-danger-text" : "text-foreground",
           )}
         >
           {title}
         </h2>
-        <p className="text-metadata text-muted-foreground">{description}</p>
+        <p className="text-metadata text-muted-foreground max-md:sr-only">
+          {description}
+        </p>
       </div>
-      <div className="flex min-w-0 flex-col gap-5">{children}</div>
+      <div className="flex min-w-0 flex-col gap-5 max-md:gap-3">{children}</div>
     </section>
   );
 }
@@ -308,11 +356,11 @@ function ProfileForm({
         if (locked || nameError || descriptionError || !dirty || saving) return;
         onSave({ name: name.trim(), description: description.trim() });
       }}
-      className="flex flex-col gap-5"
+      className={cn("flex flex-col gap-5 max-md:gap-4", PHONE_CARD)}
     >
       <Field
         data-invalid={dirty && nameError ? true : undefined}
-        className="gap-2"
+        className="gap-2 max-md:gap-1.5"
       >
         <FieldLabel htmlFor={nameId}>{copy.profile.nameLabel}</FieldLabel>
         <Input
@@ -323,7 +371,7 @@ function ProfileForm({
           aria-invalid={dirty && nameError ? true : undefined}
           aria-describedby={cn(nameHelpId, dirty && nameError && nameErrorId)}
           onChange={(event) => setName(event.target.value)}
-          className={cn("max-w-md max-md:h-touch", READ_ONLY_PHONE)}
+          className={cn("max-w-md", PHONE_INPUT, READ_ONLY_PHONE)}
         />
         <FieldDescription id={nameHelpId}>
           {copy.profile.nameHelp}
@@ -334,7 +382,7 @@ function ProfileForm({
       </Field>
       <Field
         data-invalid={descriptionError ? true : undefined}
-        className="gap-2"
+        className="gap-2 max-md:gap-1.5"
       >
         <FieldLabel htmlFor={descriptionId}>
           {copy.profile.descriptionLabel}
@@ -351,7 +399,10 @@ function ProfileForm({
             descriptionError && descriptionErrorId,
           )}
           onChange={(event) => setDescription(event.target.value)}
-          className={cn("max-w-xl resize-y", READ_ONLY_PHONE)}
+          className={cn(
+            "max-w-xl resize-y max-md:min-h-[104px] max-md:rounded-[12px] max-md:border-line-strong max-md:px-3.5 max-md:py-3 max-md:text-(length:--type-scale-17) max-md:leading-6",
+            READ_ONLY_PHONE,
+          )}
         />
         <div className="flex max-w-xl items-start justify-between gap-3 max-md:flex-col max-md:gap-1">
           <FieldDescription id={descriptionHelpId}>
@@ -492,9 +543,12 @@ function AddressForm({
         setTried(normalized);
         address.onSave(normalized);
       }}
-      className="flex flex-col gap-5"
+      className={cn("flex flex-col gap-5", PHONE_CARD)}
     >
-      <Field data-invalid={blocked ? true : undefined} className="gap-2">
+      <Field
+        data-invalid={blocked ? true : undefined}
+        className="gap-2 max-md:gap-1.5"
+      >
         <FieldLabel htmlFor={inputId}>{copy.address.label}</FieldLabel>
         <div className="flex max-w-md items-center gap-2">
           <span aria-hidden="true" className="text-body text-muted-foreground">
@@ -510,7 +564,7 @@ function AddressForm({
             aria-invalid={blocked ? true : undefined}
             aria-describedby={cn(helpId, (blocked || dirty) && messageId)}
             onChange={(event) => setValue(event.target.value)}
-            className={cn("min-w-0 flex-1 max-md:h-touch", READ_ONLY_PHONE)}
+            className={cn("min-w-0 flex-1", PHONE_INPUT, READ_ONLY_PHONE)}
           />
         </div>
         <FieldDescription id={helpId}>
@@ -591,10 +645,18 @@ function SwitchField({
   return (
     <Field
       orientation="horizontal"
-      className="items-start justify-between gap-4 max-md:min-h-touch"
+      className={cn(
+        "items-start justify-between gap-4 max-md:min-h-16 max-md:items-center",
+        PHONE_ROW,
+      )}
     >
       <div className="flex min-w-0 flex-col gap-0.5">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldLabel
+          htmlFor={id}
+          className="max-md:text-base max-md:leading-[22px] max-md:font-normal max-md:text-foreground"
+        >
+          {label}
+        </FieldLabel>
         <FieldDescription id={helpId}>{help}</FieldDescription>
       </div>
       <Switch
@@ -603,6 +665,7 @@ function SwitchField({
         disabled={disabled}
         aria-describedby={helpId}
         onCheckedChange={onCheckedChange}
+        className={PHONE_SWITCH}
       />
     </Field>
   );
@@ -672,9 +735,9 @@ function DefaultsForm({
         if (locked || !expiryValid || !zoneValid || !dirty || saving) return;
         onSave(next);
       }}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-5 max-md:gap-0 max-md:overflow-hidden max-md:rounded-[14px] max-md:bg-popover dark:max-md:bg-card"
     >
-      <Field className="gap-2">
+      <Field className={cn("gap-2 max-md:gap-0.5", PHONE_ROW)}>
         <FieldLabel htmlFor={roleId}>{copy.defaults.roleLabel}</FieldLabel>
         <Select
           value={draft.defaultMemberRole}
@@ -690,7 +753,7 @@ function DefaultsForm({
           <SelectTrigger
             id={roleId}
             aria-describedby={roleHelpId}
-            className="max-w-48 max-md:h-touch!"
+            className="max-w-48 max-md:h-auto! max-md:max-w-none max-md:min-h-0 max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:text-base max-md:shadow-none dark:max-md:bg-transparent"
           >
             <SelectValue />
           </SelectTrigger>
@@ -706,7 +769,10 @@ function DefaultsForm({
           {copy.defaults.roleHelp}
         </FieldDescription>
       </Field>
-      <Field data-invalid={!expiryValid ? true : undefined} className="gap-2">
+      <Field
+        data-invalid={!expiryValid ? true : undefined}
+        className={cn("gap-2 max-md:gap-1.5", PHONE_ROW)}
+      >
         <FieldLabel htmlFor={expiryId}>{copy.defaults.expiryLabel}</FieldLabel>
         <Input
           id={expiryId}
@@ -716,10 +782,7 @@ function DefaultsForm({
           aria-invalid={!expiryValid ? true : undefined}
           aria-describedby={cn(expiryHelpId, !expiryValid && expiryErrorId)}
           onChange={(event) => setExpiryText(event.target.value)}
-          className={cn(
-            "max-w-24 tabular-nums max-md:h-touch",
-            READ_ONLY_PHONE,
-          )}
+          className={cn("max-w-24 tabular-nums", PHONE_INPUT, READ_ONLY_PHONE)}
         />
         <FieldDescription id={expiryHelpId}>
           {copy.defaults.expiryHelp}
@@ -730,7 +793,7 @@ function DefaultsForm({
           </FieldError>
         ) : null}
       </Field>
-      <Field className="gap-2">
+      <Field className={cn("gap-2 max-md:gap-0.5", PHONE_ROW)}>
         <FieldLabel htmlFor={zoneId}>{copy.defaults.timeZoneLabel}</FieldLabel>
         <Input
           id={zoneId}
@@ -741,7 +804,7 @@ function DefaultsForm({
           placeholder={copy.defaults.timeZonePlaceholder}
           aria-describedby={zoneHelpId}
           aria-invalid={!zoneValid ? true : undefined}
-          className={cn("max-w-64 max-md:h-touch", READ_ONLY_PHONE)}
+          className={cn("max-w-64", PHONE_INPUT, READ_ONLY_PHONE)}
           onChange={(event) =>
             setDraft((current) => ({
               ...current,
@@ -769,7 +832,7 @@ function DefaultsForm({
           {copy.defaults.timeZoneHelp}
         </FieldDescription>
       </Field>
-      <Field className="gap-2">
+      <Field className={cn("gap-2 max-md:gap-0.5", PHONE_ROW)}>
         <FieldLabel htmlFor={weekId}>{copy.defaults.weekStartLabel}</FieldLabel>
         <Select
           value={draft.weekStart}
@@ -781,7 +844,10 @@ function DefaultsForm({
             }))
           }
         >
-          <SelectTrigger id={weekId} className="max-w-48 max-md:h-touch!">
+          <SelectTrigger
+            id={weekId}
+            className="max-w-48 max-md:h-auto! max-md:max-w-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:text-base max-md:shadow-none dark:max-md:bg-transparent"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -790,7 +856,7 @@ function DefaultsForm({
           </SelectContent>
         </Select>
       </Field>
-      <div className="flex max-w-xl flex-col gap-4">
+      <div className="flex max-w-xl flex-col gap-4 max-md:max-w-none max-md:gap-0">
         <SwitchField
           label={copy.defaults.guestsLabel}
           help={copy.defaults.guestsHelp}
@@ -813,7 +879,10 @@ function DefaultsForm({
         <Field
           orientation="horizontal"
           data-f="account-mfa"
-          className="items-start justify-between gap-4 max-md:min-h-touch"
+          className={cn(
+            "items-start justify-between gap-4 max-md:min-h-16 max-md:items-center",
+            PHONE_ROW,
+          )}
         >
           <div className="flex min-w-0 flex-col gap-0.5">
             <FieldLabel>{copy.defaults.mfaLabel}</FieldLabel>
@@ -1052,6 +1121,113 @@ function UnarchiveCard({
 }
 
 /**
+ * Phone, read-only (`Workspace-Settings-ReadOnly`): the values as label and value rows of grouped lists, so a
+ * locked page reads as a summary and not as a form with its fields greyed out.
+ */
+function ReadOnlySummary({
+  copy,
+  profile,
+  address,
+  defaults,
+}: {
+  copy: WorkspaceSettingsCopy;
+  profile: WorkspaceProfileValues | null;
+  address: WorkspaceAddressProps | undefined;
+  defaults: WorkspaceSettings | null;
+}) {
+  const group = "overflow-hidden rounded-[14px] bg-popover dark:bg-card";
+  const rule =
+    "relative not-last:after:absolute not-last:after:right-0 not-last:after:bottom-0 not-last:after:left-4 not-last:after:h-px not-last:after:bg-line";
+  const label =
+    "px-4 pt-5 pb-2 text-(length:--type-scale-13) leading-[18px] font-medium text-muted-foreground";
+  const kv = (k: string, v: string) => (
+    <div key={k} className={cn("flex flex-col gap-0.5 px-4 py-3", rule)}>
+      <span className="text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
+        {k}
+      </span>
+      <span className="text-base leading-[22px] [overflow-wrap:anywhere]">
+        {v}
+      </span>
+    </div>
+  );
+  const row = (title: string, help: string | null, value: string) => (
+    <div
+      key={title}
+      className={cn("flex min-h-16 items-center gap-3 px-4 py-2", rule)}
+    >
+      <div className="min-w-0 flex-1">
+        <div className="text-base leading-[22px]">{title}</div>
+        {help ? (
+          <div className="text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
+            {help}
+          </div>
+        ) : null}
+      </div>
+      <span className="max-w-[104px] text-right text-(length:--type-scale-15) text-muted-foreground">
+        {value}
+      </span>
+    </div>
+  );
+  return (
+    <div data-f="settings-summary" className="flex flex-col">
+      {profile ? (
+        <>
+          <h2 className={cn(label, "pt-2")}>{copy.profile.title}</h2>
+          <div className={group}>
+            {kv(copy.profile.nameLabel, profile.name)}
+            {kv(copy.profile.descriptionLabel, profile.description || "-")}
+          </div>
+        </>
+      ) : null}
+      {address ? (
+        <div className={cn(group, "mt-3")}>
+          {kv(copy.address.label, `${copy.address.prefix}${address.slug}`)}
+        </div>
+      ) : null}
+      {defaults ? (
+        <>
+          <h2 className={label}>{copy.defaults.title}</h2>
+          <div className={group}>
+            {kv(
+              copy.defaults.roleLabel,
+              copy.roles[defaults.defaultMemberRole],
+            )}
+            {kv(
+              copy.defaults.expiryLabel,
+              String(defaults.invitationExpiryDays),
+            )}
+            {row(
+              copy.defaults.guestsLabel,
+              copy.defaults.guestsHelp,
+              defaults.allowGuestInvites
+                ? copy.defaults.switchOn
+                : copy.defaults.switchOff,
+            )}
+            {row(
+              copy.defaults.sharingLabel,
+              copy.defaults.sharingHelp,
+              defaults.allowPublicSharing
+                ? copy.defaults.switchOn
+                : copy.defaults.switchOff,
+            )}
+            {row(
+              copy.defaults.mfaLabel,
+              copy.defaults.mfaHelp,
+              defaults.enforceMfa ? copy.defaults.mfaOn : copy.defaults.mfaOff,
+            )}
+            {kv(copy.defaults.timeZoneLabel, defaults.timeZone)}
+            {kv(
+              copy.defaults.weekStartLabel,
+              copy.weekDays[defaults.weekStart],
+            )}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * Workspace settings (WX-SET-001) in grouped sections — Profile, Defaults,
  * Danger zone — each saved on its own with bound labels, inline validation
  * and conflict recovery. Archiving and deleting (Owner only) confirm by typing the workspace name.
@@ -1087,6 +1263,7 @@ export function WorkspaceSettingsSurface({
   onRetryDefaults,
 }: WorkspaceSettingsSurfaceProps) {
   const locked = !canManage || !versionAvailable || archived;
+  const summary = useIsMobile() && locked && profile.status === "ready";
   const notice = !canManage
     ? copy.readOnly
     : archived
@@ -1115,9 +1292,19 @@ export function WorkspaceSettingsSurface({
         </p>
       ) : null}
 
+      {summary ? (
+        <ReadOnlySummary
+          copy={copy}
+          profile={profile.data}
+          address={address}
+          defaults={defaults.status === "ready" ? defaults.data : null}
+        />
+      ) : null}
       <div className="flex flex-col">
         <SettingsSection
           id="settings-profile"
+          summarized={summary}
+          summarized={summary}
           title={copy.profile.title}
           description={copy.profile.description}
         >
@@ -1151,6 +1338,8 @@ export function WorkspaceSettingsSurface({
 
         <SettingsSection
           id="settings-defaults"
+          summarized={summary}
+          summarized={summary}
           title={copy.defaults.title}
           description={copy.defaults.description}
         >

@@ -35,14 +35,16 @@ export function PageHead({
   title,
   description,
   action,
+  className,
 }: {
   id?: string;
   title: string;
   description: string;
   action?: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <div data-f="ph" className="flex items-start gap-4">
+    <div data-f="ph" className={cn("flex items-start gap-4", className)}>
       <div className="min-w-0">
         <h2
           id={id}

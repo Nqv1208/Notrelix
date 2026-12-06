@@ -8,7 +8,7 @@ import {
   Tablet,
   type LucideIcon,
 } from "lucide-react";
-import { Skeleton, cn } from "@notrelix/ui-web";
+import { Skeleton, cn, useIsMobile } from "@notrelix/ui-web";
 import {
   BTN_DANGER,
   BTN_PRIMARY,
@@ -232,17 +232,48 @@ function Icon({ icon: Glyph }: { icon: LucideIcon }) {
   );
 }
 
+/** Phone (`Account-Security`): an outline button is 44 px with a 12 px corner, a text action has no frame. */
+const PHONE_OUT =
+  "max-md:h-11 max-md:rounded-[12px] max-md:px-4 max-md:text-(length:--type-scale-15) max-md:font-medium";
+/** Phone (`.stt`): a 24 px status pill. */
+const PHONE_CHIP =
+  "max-md:h-6 max-md:rounded-[12px] max-md:px-2.5 max-md:text-xs";
+const PHONE_PRIMARY =
+  "max-md:border-primary max-md:bg-primary max-md:font-semibold max-md:text-primary-foreground";
+const PHONE_TEXT_ACTION =
+  "max-md:h-11 max-md:rounded-[12px] max-md:border-0 max-md:bg-transparent max-md:px-3.5 max-md:text-(length:--type-scale-15) max-md:font-semibold max-md:text-link";
+
 function Block({
   titleId,
   title,
   aside,
+  phoneAside = "chip",
   children,
 }: {
   titleId: string;
   title: string;
   aside: React.ReactNode;
+  /** Phone: the aside is the status chip of the first row (`chip`) or ends the group label (`label`). */
+  phoneAside?: "chip" | "label";
   children: React.ReactNode;
 }) {
+  const phone = useIsMobile();
+  if (phone) {
+    return (
+      <section aria-labelledby={titleId} className="flex flex-col">
+        <h3
+          id={titleId}
+          className="m-0 px-8 pt-5 pb-2 text-(length:--type-scale-13) leading-[18px] font-medium text-muted-foreground first:pt-3"
+        >
+          {title}
+          {phoneAside === "label" ? <> · {aside}</> : null}
+        </h3>
+        <div className="mx-4 overflow-hidden rounded-[14px] bg-popover dark:bg-card">
+          {children}
+        </div>
+      </section>
+    );
+  }
   return (
     <section
       aria-labelledby={titleId}
@@ -267,12 +298,72 @@ function Row({
   title,
   text,
   control,
+  chip,
+  phoneLayout = "stack",
 }: {
   icon: LucideIcon;
   title: React.ReactNode;
   text: string;
   control: React.ReactNode;
+  /** Phone: the status chip beside the title. */
+  chip?: React.ReactNode;
+  /** Phone: the action under the text (`stack`), beside it (`side`), or the text on the right (`meta`). */
+  phoneLayout?: "stack" | "side" | "meta";
 }) {
+  const phone = useIsMobile();
+  if (phone) {
+    const rule =
+      "relative not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-4 not-first:before:h-px not-first:before:bg-line";
+    if (phoneLayout === "stack")
+      return (
+        <div data-f="row" className={cn("px-4 py-4", rule)}>
+          <div className="flex items-center gap-2">
+            <b className="flex-1 text-base leading-[22px] font-semibold text-foreground">
+              {title}
+            </b>
+            {chip}
+          </div>
+          <p className="m-0 mt-0.5 text-sm leading-5 text-muted-foreground">
+            {text}
+          </p>
+          {control ? (
+            <div className="mt-3 flex [&>*]:w-full [&>*]:justify-center">
+              {control}
+            </div>
+          ) : null}
+        </div>
+      );
+    if (phoneLayout === "meta")
+      return (
+        <div
+          data-f="row"
+          className={cn("flex min-h-[52px] items-center gap-3 px-4 py-2", rule)}
+        >
+          <b className="min-w-0 flex-1 text-base leading-[22px] font-normal text-foreground">
+            {title}
+          </b>
+          <small className="max-w-[60%] text-right text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
+            {text}
+          </small>
+        </div>
+      );
+    return (
+      <div
+        data-f="row"
+        className={cn("flex min-h-16 items-center gap-3 px-4 py-2", rule)}
+      >
+        <span className="min-w-0 flex-1">
+          <b className="block truncate text-base leading-[22px] font-semibold text-foreground">
+            {title}
+          </b>
+          <small className="mt-0.5 block truncate text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
+            {text}
+          </small>
+        </span>
+        {control}
+      </div>
+    );
+  }
   return (
     <div
       data-f="row"
@@ -664,6 +755,16 @@ function SecurityBody({
   // Signs in with a provider only: there is no password to change, one can be set.
   const noPassword =
     data.hasPassword === false && (data.linkedProviders ?? []).length > 0;
+  const phone = useIsMobile();
+  const othersText =
+    others.length > 0
+      ? fillCopy(copy.others.text, {
+          others: others
+            .map((session) => shortName(session))
+            .join(copy.others.and),
+          current: current ? shortName(current) : "",
+        })
+      : copy.others.nobody;
   return (
     <>
       <Block
@@ -681,6 +782,15 @@ function SecurityBody({
       >
         <Row
           icon={Lock}
+          chip={
+            data.ssoProvider ? (
+              <Tag className={PHONE_CHIP}>
+                {fillCopy(copy.password.managed, {
+                  workspace: data.workspaceName,
+                })}
+              </Tag>
+            ) : null
+          }
           title={
             data.ssoProvider
               ? fillCopy(copy.password.ssoTitle, {
@@ -722,7 +832,7 @@ function SecurityBody({
                 type="button"
                 disabled={busy}
                 onClick={onSetPassword}
-                className={cn(BTN_SM, FOCUS)}
+                className={cn(BTN_SM, PHONE_OUT, FOCUS)}
               >
                 {copy.password.set}
               </button>
@@ -731,7 +841,7 @@ function SecurityBody({
                 type="button"
                 disabled={busy}
                 onClick={onChangePassword}
-                className={cn(BTN_SM, FOCUS)}
+                className={cn(BTN_SM, PHONE_OUT, FOCUS)}
               >
                 {copy.password.change}
               </button>
@@ -757,6 +867,16 @@ function SecurityBody({
       >
         <Row
           icon={Smartphone}
+          chip={
+            <Tag
+              tone={data.twoFactorEnabled ? "ok" : "neutral"}
+              className={PHONE_CHIP}
+            >
+              {data.twoFactorEnabled
+                ? copy.twoFactor.enabled
+                : copy.twoFactor.disabled}
+            </Tag>
+          }
           title={copy.twoFactor.appTitle}
           text={
             data.twoFactorEnabled
@@ -778,7 +898,7 @@ function SecurityBody({
                 type="button"
                 disabled={busy}
                 onClick={() => onSetTwoFactor(true)}
-                className={cn(BTN_SM, FOCUS)}
+                className={cn(BTN_SM, PHONE_OUT, PHONE_PRIMARY, FOCUS)}
               >
                 {copy.twoFactor.enable}
               </button>
@@ -801,7 +921,7 @@ function SecurityBody({
                 type="button"
                 disabled={busy}
                 onClick={onRenewBackupCodes}
-                className={cn(BTN_SM, FOCUS)}
+                className={cn(BTN_SM, PHONE_OUT, FOCUS)}
               >
                 {copy.twoFactor.backupRenew}
               </button>
@@ -824,6 +944,16 @@ function SecurityBody({
         >
           <Row
             icon={ShieldCheck}
+            chip={
+              <Tag
+                tone={data.accountMfaPolicy.required ? "ok" : "neutral"}
+                className={PHONE_CHIP}
+              >
+                {data.accountMfaPolicy.required
+                  ? copy.policy.required
+                  : copy.policy.notRequired}
+              </Tag>
+            }
             title={copy.policy.rowTitle}
             text={
               data.accountMfaPolicy.canChange
@@ -906,8 +1036,9 @@ function SecurityBody({
       <Block
         titleId={ids.sessions}
         title={copy.sessions.title}
+        phoneAside="label"
         aside={
-          <span className="text-crumb leading-[1.45] text-meta-foreground">
+          <span className="text-crumb leading-[1.45] text-meta-foreground max-md:text-inherit max-md:leading-[inherit]">
             {pluralCopy(
               {
                 one: copy.sessions.count_one,
@@ -928,6 +1059,7 @@ function SecurityBody({
           return (
             <Row
               key={session.id}
+              phoneLayout="side"
               icon={SESSION_ICON[session.kind]}
               title={
                 <>
@@ -951,7 +1083,7 @@ function SecurityBody({
                     { device: session.device },
                   )}
                   onClick={() => onSignOut(session.id)}
-                  className={cn(BTN_SM, FOCUS)}
+                  className={cn(BTN_SM, PHONE_TEXT_ACTION, FOCUS)}
                 >
                   {copy.sessions.signOut}
                 </button>
@@ -966,6 +1098,7 @@ function SecurityBody({
           {data.activity.map((line) => (
             <Row
               key={line.id}
+              phoneLayout="meta"
               icon={KeyRound}
               title={
                 copy.activity.types[
@@ -987,7 +1120,7 @@ function SecurityBody({
               <button
                 type="button"
                 onClick={onLoadMoreActivity}
-                className={cn(BTN_SM, FOCUS)}
+                className={cn(BTN_SM, PHONE_OUT, FOCUS)}
               >
                 {copy.activity.more}
               </button>
@@ -996,41 +1129,59 @@ function SecurityBody({
         </Block>
       ) : null}
 
-      <div
-        data-f="dz"
-        className="flex items-center gap-3.5 rounded-[12px] border border-danger-text bg-danger-subtle px-4 py-[13px] max-sm:flex-wrap max-sm:gap-y-2"
-      >
-        <span className="min-w-0 flex-1">
-          <b
-            id={ids.others}
-            className="block text-nav leading-[1.45] font-semibold text-danger-text"
-          >
-            {copy.others.title}
-          </b>
-          <small
+      {phone ? (
+        <div className="flex flex-col">
+          <div className="mx-4 mt-3 overflow-hidden rounded-[14px] bg-popover dark:bg-card">
+            <button
+              type="button"
+              disabled={busy || others.length === 0}
+              aria-describedby={ids.othersText}
+              onClick={onSignOutOthers}
+              className={cn(
+                "flex min-h-[52px] w-full items-center justify-center text-base leading-[22px] font-semibold text-danger-text disabled:text-meta-foreground disabled:opacity-70",
+                FOCUS,
+              )}
+            >
+              {copy.others.action}
+            </button>
+          </div>
+          <p
             id={ids.othersText}
-            className="block text-crumb leading-[1.45] text-foreground"
+            className="m-0 px-8 pt-2 text-(length:--type-scale-13) leading-[18px] text-muted-foreground"
           >
-            {others.length > 0
-              ? fillCopy(copy.others.text, {
-                  others: others
-                    .map((session) => shortName(session))
-                    .join(copy.others.and),
-                  current: current ? shortName(current) : "",
-                })
-              : copy.others.nobody}
-          </small>
-        </span>
-        <button
-          type="button"
-          disabled={busy || others.length === 0}
-          aria-describedby={ids.othersText}
-          onClick={onSignOutOthers}
-          className={cn(BTN_DANGER, FOCUS)}
+            {othersText}
+          </p>
+        </div>
+      ) : (
+        <div
+          data-f="dz"
+          className="flex items-center gap-3.5 rounded-[12px] border border-danger-text bg-danger-subtle px-4 py-[13px] max-sm:flex-wrap max-sm:gap-y-2"
         >
-          {copy.others.action}
-        </button>
-      </div>
+          <span className="min-w-0 flex-1">
+            <b
+              id={ids.others}
+              className="block text-nav leading-[1.45] font-semibold text-danger-text"
+            >
+              {copy.others.title}
+            </b>
+            <small
+              id={ids.othersText}
+              className="block text-crumb leading-[1.45] text-foreground"
+            >
+              {othersText}
+            </small>
+          </span>
+          <button
+            type="button"
+            disabled={busy || others.length === 0}
+            aria-describedby={ids.othersText}
+            onClick={onSignOutOthers}
+            className={cn(BTN_DANGER, FOCUS)}
+          >
+            {copy.others.action}
+          </button>
+        </div>
+      )}
       {actionError ? (
         <p role="alert" className="m-0 text-crumb text-danger-text">
           {copy.actionError}
@@ -1055,11 +1206,15 @@ export function AccountSecuritySurface(props: AccountSecuritySurfaceProps) {
   const { copy, security } = props;
   const titleId = React.useId();
   return (
-    <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4">
+    <section
+      aria-labelledby={titleId}
+      className="flex min-w-0 flex-col gap-4 max-md:-mx-4 max-md:-mb-8 max-md:gap-0 max-md:bg-state-hover max-md:pb-8 max-md:dark:bg-background"
+    >
       <PageHead
         id={titleId}
         title={copy.title}
         description={copy.description}
+        className="max-md:px-4 max-md:pb-1"
       />
       {security.status === "loading" ? (
         <div
