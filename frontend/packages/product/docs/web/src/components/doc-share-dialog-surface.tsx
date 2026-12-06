@@ -19,6 +19,7 @@ import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import type {
   DocPageCallbacks,
   DocPerson,
+  DocShareInviteLevel,
   DocShareMember,
   DocShareView,
 } from "./doc-page-models";
@@ -49,6 +50,25 @@ function Chevron() {
       className="size-[13px] stroke-[1.8] text-meta-foreground"
     />
   );
+}
+
+const INVITE_LEVELS: readonly DocShareInviteLevel[] = ["view", "comment", "edit"];
+
+/** Which sentence a refused invite gets (UC-GOV-D06); `null` falls back to the general line. */
+export function shareRefusalKey(
+  error: unknown,
+): "forbidden" | "gone" | "notInWorkspace" | "invalid" | "network" | null {
+  const e = (error ?? {}) as {
+    status?: unknown;
+    details?: { ruleCode?: unknown } | null;
+  };
+  if (e.details?.ruleCode === "PermissionSubjectMustBelongToWorkspace")
+    return "notInWorkspace";
+  if (e.status === 403) return "forbidden";
+  if (e.status === 404) return "gone";
+  if (e.status === 400 || e.status === 422) return "invalid";
+  if (typeof e.status !== "number" || e.status === 0) return "network";
+  return null;
 }
 
 function levelLabel(copy: DocPageCopy, level: DocShareMember["level"]): string {
@@ -191,17 +211,22 @@ export function DocShareDialogSurface({
           .filter((person) => person.name.toLowerCase().includes(needle))
           .slice(0, 5)
       : [];
-  const [failed, setFailed] = useState(false);
+  // Least privilege first: the person is given view unless the manager picks more.
+  const [level, setLevel] = useState<DocShareInviteLevel>("view");
+  const [failed, setFailed] = useState<string | null>(null);
   const invite = () => {
     if (!picked) return;
-    setFailed(false);
+    setFailed(null);
     void callbacks
-      ?.onShareInvite?.(picked.id)
+      ?.onShareInvite?.(picked.id, level)
       .then(() => {
         setPicked(null);
         setQuery("");
       })
-      .catch(() => setFailed(true));
+      .catch((error: unknown) => {
+        const key = shareRefusalKey(error);
+        setFailed(key ? s.refusal[key] : s.inviteFailed);
+      });
   };
 
   return (
@@ -267,17 +292,21 @@ export function DocShareDialogSurface({
                 className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-nav text-foreground outline-none placeholder:text-meta-foreground leading-[1.45]"
               />
             </label>
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-disabled="true"
-              title={s.unavailable}
-              aria-label={fillDocCopy(s.level, { level: s.levelEdit })}
+            <select
+              aria-label={s.levelPick}
+              value={level}
+              disabled={!inviteEnabled}
+              onChange={(event) =>
+                setLevel(event.target.value as DocShareInviteLevel)
+              }
               className={LEVEL}
             >
-              {s.levelEdit}
-              <Chevron />
-            </button>
+              {INVITE_LEVELS.map((value) => (
+                <option key={value} value={value}>
+                  {levelLabel(copy, value)}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               aria-disabled={picked ? undefined : "true"}
@@ -294,7 +323,7 @@ export function DocShareDialogSurface({
 
           {failed ? (
             <p role="alert" className="-mt-3 mb-0 text-crumb text-danger-text">
-              {s.inviteFailed}
+              {failed}
             </p>
           ) : null}
           {suggestions.length > 0 ? (

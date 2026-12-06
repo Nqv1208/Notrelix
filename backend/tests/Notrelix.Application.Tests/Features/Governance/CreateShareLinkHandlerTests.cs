@@ -112,6 +112,25 @@ public class CreateShareLinkHandlerTests
     }
 
     [Fact]
+    public async Task Handle_RefusesAnExpiryBeyondTheNinetyDayMaximum_AndStoresNothing()
+    {
+        var act = () => CreateSut().Handle(Command("Viewer", Now.AddDays(90).AddMinutes(1).UtcDateTime), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>()).Which.RuleCode
+            .Should().Be("ShareLinkExpiryTooFar");
+        _links.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_AcceptsAnExpiryAtTheNinetyDayMaximum()
+    {
+        var result = await CreateSut().Handle(Command("Viewer", Now.AddDays(90).UtcDateTime), CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        _links.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Handle_RecordsOneAuditFact_WhosePayloadNeverCarriesTheRawToken()
     {
         AuditChange? recorded = null;

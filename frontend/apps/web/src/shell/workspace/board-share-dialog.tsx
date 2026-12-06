@@ -26,6 +26,7 @@ import {
   buildSharingRows,
   fillBoardShareCopy,
   guestInviteConflict,
+  grantRefusalMessage,
   guestInviteFailureHint,
   SHARING_LEVEL_OF,
   shareToneFor,
@@ -38,7 +39,7 @@ import {
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useBoardPlacements } from "./board-placement-bridge";
 import { useBoardSharing } from "./use-board-sharing";
-import { toastFailure } from "./failure-toast";
+import { toastFailure, toastNamedFailure } from "./failure-toast";
 import { useSpaceHooks } from "./use-workspace-spaces";
 import { useWorkspaceViewer } from "./use-workspace-viewer";
 
@@ -354,8 +355,12 @@ export function BoardShareDialog({
           setRefused(subject);
           return;
         }
-        toastFailure(copy.footer.writeFailed, error, (failure) =>
-          failure.kind === "conflict" ? copy.footer.writeConflict : "",
+        toastNamedFailure(
+          copy.footer.writeFailed,
+          error,
+          (failure) => grantRefusalMessage(failure, copy),
+          (failure) =>
+            failure.kind === "conflict" ? copy.footer.writeConflict : "",
         );
       });
     },
@@ -462,7 +467,12 @@ export function BoardShareDialog({
                 }
                 return true;
               } catch (error: unknown) {
-                toastFailure(copy.footer.writeFailed, error, "");
+                toastNamedFailure(
+                  copy.footer.writeFailed,
+                  error,
+                  (failure) => grantRefusalMessage(failure, copy),
+                  "",
+                );
                 return false;
               }
             }

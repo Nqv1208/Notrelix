@@ -69,6 +69,7 @@ export {
   guestInviteConflict,
   guestInviteFailureHint,
 } from "./components/board-share/board-share-guest";
+export { grantRefusalMessage } from "./components/board-share/board-share-refusal";
 export {
   BoardShareDialogSurface,
   type BoardShareDialogSurfaceProps,

@@ -133,6 +133,17 @@ export const en = {
     publicOff: "Public: workspace admins turned it off",
     publicOn: "Public links have no page here yet",
   },
+  refusal: {
+    forbidden:
+      "You can't give this access. You may not hold the level you tried to give, or you no longer manage this board.",
+    gone: "This board is no longer available to you.",
+    notInWorkspace:
+      "That person or team isn't in this workspace any more. Refresh the list and pick again.",
+    viewerCap:
+      "This person is a viewer of the board, so they can only view. Change their board role first.",
+    invalid: "That level or person can't be used. Pick again.",
+    network: "You're offline. Reconnect and try again.",
+  },
   footer: {
     log: "Permission history",
     logUnavailable: "The permission history has no read behind it yet.",
@@ -386,6 +397,17 @@ export const vi: BoardShareCopy = {
     hint: "Chỉ người đã có quyền mở được. Gửi liên kết không cấp thêm quyền.",
     publicOff: "Công khai: quản trị workspace đã tắt",
     publicOn: "Liên kết công khai chưa có trang ở đây",
+  },
+  refusal: {
+    forbidden:
+      "Bạn không thể cấp quyền này. Có thể bạn không giữ mức quyền định cấp, hoặc bạn không còn quản lý bảng này.",
+    gone: "Bảng này không còn mở được với bạn.",
+    notInWorkspace:
+      "Người hoặc nhóm này không còn trong workspace. Tải lại danh sách rồi chọn lại.",
+    viewerCap:
+      "Người này chỉ xem bảng, nên chỉ có thể xem. Hãy đổi vai trò của họ trên bảng trước.",
+    invalid: "Mức quyền hoặc người này không dùng được. Hãy chọn lại.",
+    network: "Bạn đang ngoại tuyến. Hãy kết nối lại rồi thử lại.",
   },
   footer: {
     log: "Nhật ký thay đổi quyền",
