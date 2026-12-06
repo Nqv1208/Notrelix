@@ -18,6 +18,27 @@ public record CompleteIntegrationAuthorizationCommand(Guid WorkspaceId, string P
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("workspaces.workspace"), WorkspaceId);
 }
 
+/// <summary>
+/// The failure that says the provider account is not the one used before: nothing was stored, and the two names
+/// travel in the error's target so the callback can show the member both before they confirm.
+/// </summary>
+public static class IntegrationAccountChange
+{
+    public const string Code = "integrations.authorization.account-changed";
+
+    public sealed record Names(string Previous, string Next);
+
+    public static ApplicationError Error(string previous, string next)
+        => new(Code, "The provider account is not the one used before.", ApplicationErrorType.BusinessRule, $"{previous}\n{next}");
+
+    public static Names? TryRead(Result result)
+    {
+        var error = result.TypedErrors.FirstOrDefault(e => e.Code == Code);
+        var parts = error?.Target?.Split('\n', 2);
+        return parts is { Length: 2 } ? new Names(parts[0], parts[1]) : null;
+    }
+}
+
 public class CompleteIntegrationAuthorizationCommandHandler
     : IRequestHandler<CompleteIntegrationAuthorizationCommand, Result<IntegrationConnectionDto>>
 {
@@ -76,8 +97,6 @@ public class CompleteIntegrationAuthorizationCommandHandler
 
         var now = _clock.UtcNow;
         var accountId = _requestContext.RequireAccountId();
-        var tokenSet = JsonSerializer.Serialize(new { accessToken = tokens.AccessToken, refreshToken = tokens.RefreshToken });
-        var secretReference = SecretRef.Create(await _secretStore.StoreAsync(tokenSet, cancellationToken));
 
         var connection = await _context.IntegrationConnections.FirstOrDefaultAsync(c =>
             c.WorkspaceId == request.WorkspaceId
@@ -85,11 +104,46 @@ public class CompleteIntegrationAuthorizationCommandHandler
             && c.DeletedAt == null
             && c.Status != IntegrationConnectionStatus.Revoked, cancellationToken);
 
+        // B06/C04: a different provider account than the one used before is only taken after the member confirmed it.
+        // The comparison is with the live connection, or with the last disconnected one when none is live; an account
+        // the provider did not name on either side cannot be compared and is accepted as before.
+        var previous = connection ?? await _context.IntegrationConnections
+            .Where(c => c.WorkspaceId == request.WorkspaceId
+                && c.Provider == entry.Provider
+                && c.DeletedAt == null
+                && c.Status == IntegrationConnectionStatus.Revoked)
+            .OrderByDescending(c => c.UpdatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        var changed = previous?.ProviderAccountId is { } before
+            && tokens.ProviderAccountId is { } after
+            && !string.Equals(before, after, StringComparison.OrdinalIgnoreCase);
+        if (changed && !state.AcceptAccountChange)
+        {
+            return Result<IntegrationConnectionDto>.Failure(IntegrationAccountChange.Error(
+                previous!.ProviderAccountName ?? previous.ProviderAccountId!,
+                tokens.ProviderAccountName ?? tokens.ProviderAccountId!));
+        }
+
+        var tokenSet = JsonSerializer.Serialize(new { accessToken = tokens.AccessToken, refreshToken = tokens.RefreshToken });
+        var secretReference = SecretRef.Create(await _secretStore.StoreAsync(tokenSet, cancellationToken));
+
+        if (changed && connection is not null)
+        {
+            // The old account's connection is not revived: it ends here, like any disconnect (its grant is revoked and its secret destroyed).
+            var bindings = await _context.CalendarIntegrations
+                .Where(ci => ci.ConnectionId == connection.Id && ci.IsActive && ci.DeletedAt == null)
+                .ToListAsync(cancellationToken);
+            foreach (var binding in bindings) binding.Deactivate(actorId, now);
+            connection.Disconnect(actorId, now);
+            connection = null;
+        }
+
         string version;
         if (connection is null)
         {
             connection = IntegrationConnection.Create(
-                accountId, request.WorkspaceId, entry.Provider, actorId, now, tokens.ProviderAccountId);
+                accountId, request.WorkspaceId, entry.Provider, actorId, now, tokens.ProviderAccountId,
+                providerAccountName: tokens.ProviderAccountName);
             version = "1";
             connection.RotateSecret(version, secretReference, actorId, now);
             _context.IntegrationConnections.Add(connection);
@@ -99,7 +153,7 @@ public class CompleteIntegrationAuthorizationCommandHandler
             version = (int.Parse(connection.CurrentSecretVersion ?? "0") + 1).ToString();
             if (connection.Status is IntegrationConnectionStatus.Expired or IntegrationConnectionStatus.Error)
             {
-                connection.Reconnect(tokens.ProviderAccountId, expiresAt: null, actorId, now);
+                connection.Reconnect(tokens.ProviderAccountId, expiresAt: null, actorId, now, tokens.ProviderAccountName);
             }
 
             connection.RotateSecret(version, secretReference, actorId, now);

@@ -114,6 +114,20 @@ public sealed class IntegrationOAuthCallbackRedirectTests : IClassFixture<Integr
     }
 
     [Fact]
+    public async Task ADifferentProviderAccount_RedirectsWithBothNames_SoThePageCanAskFirst()
+    {
+        _host.Outcome = Result<IntegrationConnectionDto>.Failure(
+            IntegrationAccountChange.Error("Minh An Workspace", "Minh An & Đà Nẵng"));
+
+        var response = await CallAsync("code=good&state=s");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.OriginalString.Should().EndWith(
+            $"{IntegrationsPage}?error=account-changed&provider=google-calendar"
+            + $"&previous={Uri.EscapeDataString("Minh An Workspace")}&next={Uri.EscapeDataString("Minh An & Đà Nẵng")}");
+    }
+
+    [Fact]
     public async Task SuccessfulAuthorization_RedirectsWithConnectedProvider()
     {
         _host.Outcome = Result<IntegrationConnectionDto>.Success(new IntegrationConnectionDto(

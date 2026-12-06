@@ -10,7 +10,7 @@ public sealed class IntegrationsOptions
         AuthorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth",
         TokenEndpoint = "https://oauth2.googleapis.com/token",
         RevokeEndpoint = "https://oauth2.googleapis.com/revoke",
-        Scopes = ["https://www.googleapis.com/auth/calendar.events"],
+        Scopes = ["https://www.googleapis.com/auth/calendar.events", "openid", "email"],
     };
 
     public IntegrationProviderOptions Slack { get; init; } = new()

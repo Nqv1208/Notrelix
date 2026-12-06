@@ -115,17 +115,41 @@ internal sealed class IntegrationOAuthClient : IIntegrationOAuthClient
             var scopes = root.TryGetProperty("scope", out var scope) && scope.GetString() is { } granted
                 ? granted.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries)
                 : options.Scopes;
-            var account = provider == IntegrationProvider.Slack
-                && root.TryGetProperty("team", out var team)
-                && team.TryGetProperty("id", out var teamId)
-                    ? teamId.GetString()
-                    : null;
-            return new IntegrationOAuthTokens(access, refresh, account, scopes);
+            var (account, accountName) = provider == IntegrationProvider.Slack ? SlackTeam(root) : GoogleAccount(root);
+            return new IntegrationOAuthTokens(access, refresh, account, scopes, accountName);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             _logger.LogWarning(ex, "The {Provider} token endpoint could not be reached", provider);
             return null;
+        }
+    }
+
+    private static (string? Id, string? Name) SlackTeam(JsonElement root)
+    {
+        if (!root.TryGetProperty("team", out var team) || team.ValueKind != JsonValueKind.Object) return (null, null);
+        var id = team.TryGetProperty("id", out var teamId) ? teamId.GetString() : null;
+        var name = team.TryGetProperty("name", out var teamName) ? teamName.GetString() : null;
+        return (id, name);
+    }
+
+    /// <summary>
+    /// Who granted a Google authorization: the `sub` and `email` of the id_token that came back from the token endpoint over TLS
+    /// (OpenID Connect Core 3.1.3.7 lets a client skip checking the signature of a token it received there). Nothing else of it is kept.
+    /// </summary>
+    internal static (string? Id, string? Name) GoogleAccount(JsonElement root)
+    {
+        if (!root.TryGetProperty("id_token", out var idToken) || idToken.GetString()?.Split('.') is not { Length: 3 } parts) return (null, null);
+        try
+        {
+            using var claims = JsonDocument.Parse(WebEncoders.Base64UrlDecode(parts[1]));
+            var sub = claims.RootElement.TryGetProperty("sub", out var s) ? s.GetString() : null;
+            var email = claims.RootElement.TryGetProperty("email", out var e) ? e.GetString() : null;
+            return (sub ?? email, email);
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException)
+        {
+            return (null, null);
         }
     }
 

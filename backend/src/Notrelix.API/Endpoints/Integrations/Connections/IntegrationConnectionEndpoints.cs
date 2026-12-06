@@ -98,9 +98,9 @@ public static class IntegrationConnectionEndpoints
         => (await sender.Send(new ListConnectionDeliveryLogQuery(workspaceId, connectionId, cursor, limit))).ToApiResult();
 
     private static async Task<IResult> AuthorizeAsync(
-        Guid workspaceId, string provider, HttpRequest request, IConfiguration configuration, ISender sender)
+        Guid workspaceId, string provider, bool? acceptAccountChange, HttpRequest request, IConfiguration configuration, ISender sender)
         => (await sender.Send(new StartIntegrationAuthorizationQuery(
-            workspaceId, provider, CallbackBaseUrl(request, configuration)))).ToApiResult();
+            workspaceId, provider, CallbackBaseUrl(request, configuration), acceptAccountChange == true))).ToApiResult();
 
     private static async Task<IResult> ConnectWebhookAsync(Guid workspaceId, ConnectWebhookRequest body, ISender sender)
     {
@@ -146,9 +146,14 @@ public static class IntegrationConnectionEndpoints
         }
 
         var result = await sender.Send(new CompleteIntegrationAuthorizationCommand(named.WorkspaceId, provider, code, state!));
-        return Results.Redirect(result.Succeeded
-            ? $"{page}?connected={Uri.EscapeDataString(named.ProviderKey)}"
-            : $"{page}?error=failed");
+        if (result.Succeeded) return Results.Redirect($"{page}?connected={Uri.EscapeDataString(named.ProviderKey)}");
+
+        // A different provider account than before: nothing was stored, the page asks the member to confirm and starts again.
+        return IntegrationAccountChange.TryRead(result) is { } change
+            ? Results.Redirect(
+                $"{page}?error=account-changed&provider={Uri.EscapeDataString(named.ProviderKey)}"
+                + $"&previous={Uri.EscapeDataString(change.Previous)}&next={Uri.EscapeDataString(change.Next)}")
+            : Results.Redirect($"{page}?error=failed");
     }
 
     private static string CallbackBaseUrl(HttpRequest request, IConfiguration configuration)

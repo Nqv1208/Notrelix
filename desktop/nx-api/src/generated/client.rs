@@ -13491,6 +13491,11 @@ pub mod types {
         >,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub provider: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "providerAccountName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub provider_account_name: ::std::option::Option<::std::string::String>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub status: ::std::option::Option<::std::string::String>,
         #[serde(
@@ -77101,6 +77106,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            provider_account_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
             status: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -77129,6 +77138,7 @@ pub mod types {
                     last_error_at: Ok(Default::default()),
                     last_success_at: Ok(Default::default()),
                     provider: Ok(Default::default()),
+                    provider_account_name: Ok(Default::default()),
                     status: Ok(Default::default()),
                     sync_health: Ok(Default::default()),
                     target_url: Ok(Default::default()),
@@ -77227,6 +77237,20 @@ pub mod types {
                     });
                 self
             }
+            pub fn provider_account_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.provider_account_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for provider_account_name: {e}"
+                        )
+                    });
+                self
+            }
             pub fn status<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
@@ -77292,6 +77316,7 @@ pub mod types {
                     last_error_at: value.last_error_at?,
                     last_success_at: value.last_success_at?,
                     provider: value.provider?,
+                    provider_account_name: value.provider_account_name?,
                     status: value.status?,
                     sync_health: value.sync_health?,
                     target_url: value.target_url?,
@@ -77314,6 +77339,7 @@ pub mod types {
                     last_error_at: Ok(value.last_error_at),
                     last_success_at: Ok(value.last_success_at),
                     provider: Ok(value.provider),
+                    provider_account_name: Ok(value.provider_account_name),
                     status: Ok(value.status),
                     sync_health: Ok(value.sync_health),
                     target_url: Ok(value.target_url),
@@ -112746,6 +112772,7 @@ Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/{provide
 let response = client.integrations_connections_authorize()
     .workspace_id(workspace_id)
     .provider(provider)
+    .accept_account_change(accept_account_change)
     .send()
     .await;
 ```*/
@@ -164370,6 +164397,7 @@ pub mod builder {
         client: &'a super::Client,
         workspace_id: Result<::uuid::Uuid, String>,
         provider: Result<::std::string::String, String>,
+        accept_account_change: Result<Option<bool>, String>,
     }
     impl<'a> IntegrationsConnectionsAuthorize<'a> {
         pub fn new(client: &'a super::Client) -> Self {
@@ -164377,6 +164405,7 @@ pub mod builder {
                 client: client,
                 workspace_id: Err("workspace_id was not initialized".to_string()),
                 provider: Err("provider was not initialized".to_string()),
+                accept_account_change: Ok(None),
             }
         }
         pub fn workspace_id<V>(mut self, value: V) -> Self
@@ -164402,6 +164431,18 @@ pub mod builder {
                 });
             self
         }
+        pub fn accept_account_change<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<bool>,
+        {
+            self.accept_account_change = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `bool` for accept_account_change failed".to_string()
+                });
+            self
+        }
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/{provider}/authorize`
         pub async fn send(
             self,
@@ -164411,9 +164452,11 @@ pub mod builder {
             >,
             Error<()>,
         > {
-            let Self { client, workspace_id, provider } = self;
+            let Self { client, workspace_id, provider, accept_account_change } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let provider = provider.map_err(Error::InvalidRequest)?;
+            let accept_account_change = accept_account_change
+                .map_err(Error::InvalidRequest)?;
             let url = format!(
                 "{}/api/v1/workspaces/{}/integrations/{}/authorize", client.baseurl,
                 encode_path(& workspace_id.to_string()), encode_path(& provider
@@ -164435,6 +164478,7 @@ pub mod builder {
                     ::reqwest::header::ACCEPT,
                     ::reqwest::header::HeaderValue::from_static("application/json"),
                 )
+                .query(&QueryParam::new("acceptAccountChange", &accept_account_change))
                 .headers(header_map)
                 .build()?;
             let info = OperationInfo {

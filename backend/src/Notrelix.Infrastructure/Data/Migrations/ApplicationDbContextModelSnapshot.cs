@@ -6869,6 +6869,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("provider_account_id");
 
+                    b.Property<string>("ProviderAccountName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("provider_account_name");
+
                     b.Property<DateTimeOffset?>("SecretRotatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("secret_rotated_at");

@@ -55,6 +55,9 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
     public IntegrationProvider Provider { get; private set; }
     public IntegrationConnectionStatus Status { get; private set; }
     public string? ProviderAccountId { get; private set; }
+
+    /// <summary>What the member recognizes the provider account by (an email, a workspace name); the identity is <see cref="ProviderAccountId"/>.</summary>
+    public string? ProviderAccountName { get; private set; }
     public string? ErrorDetail { get; private set; }
     public DateTimeOffset? ExpiresAt { get; private set; }
 
@@ -88,7 +91,8 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         DateTimeOffset createdAt,
         string? providerAccountId = null,
         DateTimeOffset? expiresAt = null,
-        string? targetUrl = null)
+        string? targetUrl = null,
+        string? providerAccountName = null)
     {
         Guard.NotEmpty(accountId);
         Guard.NotEmpty(workspaceId);
@@ -108,6 +112,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
             Provider = provider,
             Status = IntegrationConnectionStatus.Active,
             ProviderAccountId = normalizedProviderAccountId,
+            ProviderAccountName = NormalizeProviderAccountId(providerAccountName),
             ExpiresAt = expiresAt,
             TargetUrl = string.IsNullOrWhiteSpace(targetUrl) ? null : targetUrl.Trim()
         };
@@ -188,7 +193,8 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         IncrementVersion();
     }
 
-    public void Reconnect(string? providerAccountId, DateTimeOffset? expiresAt, Guid updatedBy, DateTimeOffset occurredAt)
+    public void Reconnect(
+        string? providerAccountId, DateTimeOffset? expiresAt, Guid updatedBy, DateTimeOffset occurredAt, string? providerAccountName = null)
     {
         EnsureNotDeleted();
         if (expiresAt.HasValue && expiresAt.Value <= occurredAt)
@@ -197,10 +203,12 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         }
 
         var normalizedProviderAccountId = NormalizeProviderAccountId(providerAccountId);
+        var normalizedProviderAccountName = NormalizeProviderAccountId(providerAccountName);
 
         // No-op detection: already Active with same values and no pending error
         if (Status == IntegrationConnectionStatus.Active &&
             ProviderAccountId == normalizedProviderAccountId &&
+            ProviderAccountName == normalizedProviderAccountName &&
             ExpiresAt == expiresAt &&
             ErrorDetail is null)
         {
@@ -210,6 +218,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         var pending = PrepareAuditUpdate(updatedBy, occurredAt);
         Status = IntegrationConnectionStatus.Active;
         ProviderAccountId = normalizedProviderAccountId;
+        ProviderAccountName = normalizedProviderAccountName;
         ExpiresAt = expiresAt;
         ErrorDetail = null;
         ApplyAuditUpdate(pending);
