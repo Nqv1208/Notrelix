@@ -4,10 +4,11 @@
  * (the producer asks for ManageWorkspaceSettings); anyone else gets 403.
  *
  * Operations:
- *   Automation.Rules.List         GET   /workspaces/:workspaceId/automations
+ *   Automation.Rules.List         GET   /workspaces/:workspaceId/automations (deleted=true: the restore window)
  *   Automation.Rules.Create       POST  /workspaces/:workspaceId/automations
  *   Automation.Rules.Update       PUT   /workspaces/:workspaceId/automations/:automationId
  *   Automation.Rules.Delete       DELETE /workspaces/:workspaceId/automations/:automationId
+ *   Automation.Rules.Restore      POST  /workspaces/:workspaceId/automations/:automationId/restore
  *   Automation.Rules.SetEnabled   PATCH /workspaces/:workspaceId/automations/:automationId/enabled
  *   Automation.Executions.List    GET   /automations/:automationId/executions
  *   Automation.Executions.Cancel  POST  /workspaces/:workspaceId/automations/:automationId/executions/:executionId/cancel
@@ -38,6 +39,7 @@ interface DefinitionBody {
   actions?: { type?: string | null; configuration?: string | null }[] | null;
   conditions?: string | null;
   boardId?: string | null;
+  expectedVersion?: number | null;
 }
 
 const MAX_ACTIONS = 5;
@@ -99,7 +101,11 @@ export const workspaceAutomationsOperations = [
       const boardId = query.boardId ?? null;
       if (!mayManageBoard(store, params.workspaceId, boardId))
         return forbidden();
-      return ok(store.workspaceAutomations.list(params.workspaceId, boardId));
+      return ok(
+        query.deleted === "true"
+          ? store.workspaceAutomations.listDeleted(params.workspaceId, boardId)
+          : store.workspaceAutomations.list(params.workspaceId, boardId),
+      );
     },
   }),
   defineMockOperation<{ workspaceId: string }, DefinitionBody, unknown>({
@@ -146,6 +152,23 @@ export const workspaceAutomationsOperations = [
         (body?.boardId && rule.boardId !== body.boardId)
       )
         return notFound("Automation rule not found");
+      if (typeof body?.expectedVersion !== "number")
+        return {
+          status: 400,
+          body: {
+            message: "expectedVersion is required.",
+            code: "BAD_REQUEST",
+          },
+        } as unknown as MockHttpResult<void>;
+      // The producer's 412: someone saved first, so nothing changes and the editor says so.
+      if (body.expectedVersion !== rule.version)
+        return {
+          status: 412,
+          body: {
+            message: "The rule was changed by someone else.",
+            code: "automation.rule.version-conflict",
+          },
+        } as unknown as MockHttpResult<void>;
       const definition = definitionOf(body);
       if (!definition) {
         return validationError({
@@ -182,6 +205,38 @@ export const workspaceAutomationsOperations = [
       )
         return notFound("Automation rule not found");
       store.workspaceAutomations.remove(rule);
+      return noContent();
+    },
+  }),
+  defineMockOperation<
+    { workspaceId: string; automationId: string },
+    never,
+    void
+  >({
+    id: "automation.rules.restore",
+    contract: { kind: "openapi", operationId: "Automation.Rules.Restore" },
+    method: "POST",
+    route: "/workspaces/:workspaceId/automations/:automationId/restore",
+    async handle({ params, query, store }) {
+      const boardId = query.boardId ?? null;
+      if (!mayManageBoard(store, params.workspaceId, boardId))
+        return forbidden() as MockHttpResult<void>;
+      const rule = store.workspaceAutomations.find(params.automationId);
+      if (
+        !rule ||
+        rule.workspaceId !== params.workspaceId ||
+        (boardId && rule.boardId !== boardId)
+      )
+        return notFound("Automation rule not found");
+      // A live rule has nothing to restore; one deleted past the window is gone.
+      if (!rule.removed) return noContent();
+      if (
+        !store.workspaceAutomations
+          .listDeleted(params.workspaceId, boardId)
+          .includes(rule)
+      )
+        return notFound("Automation rule not found");
+      store.workspaceAutomations.restore(rule);
       return noContent();
     },
   }),

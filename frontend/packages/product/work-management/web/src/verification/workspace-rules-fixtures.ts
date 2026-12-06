@@ -20,8 +20,10 @@ const PEOPLE = [
   { id: "u-minh", name: "Minh Trần" },
 ];
 const FIELDS = [
-  { id: "f-note", name: "Ghi chú" },
-  { id: "f-points", name: "Điểm" },
+  { id: "f-note", name: "Ghi chú", type: "text" as const },
+  { id: "f-points", name: "Điểm", type: "number" as const },
+  { id: "f-handover", name: "Ngày bàn giao", type: "date" as const },
+  { id: "f-signed", name: "Đã ký", type: "checkbox" as const },
 ];
 
 export function workspaceRulesPanel(
@@ -51,6 +53,7 @@ export function workspaceRulesPanel(
         disabledReason: null,
         version: 3,
         createdAt: "2026-10-12T03:40:00.000Z",
+        changedAt: "2026-10-12T03:40:00.000Z",
       },
       {
         id: "r-2",
@@ -71,6 +74,7 @@ export function workspaceRulesPanel(
         disabledReason: "Disabled after 5 consecutive failed executions.",
         version: 1,
         createdAt: "2026-10-11T03:40:00.000Z",
+        changedAt: null,
       },
     ],
     groups: GROUPS,
@@ -83,8 +87,30 @@ export function workspaceRulesPanel(
     onDelete: written,
     onSetEnabled: written,
     onCancelRun: written,
+    deleted: {
+      status: "ready",
+      data: [
+        {
+          id: "r-gone",
+          name: "Nhắc người duyệt",
+          trigger: "ItemCreated",
+          actions: [{ type: "NotifyMember", userId: "u-lan", message: "" }],
+          conditions: [],
+          boardId: "b-1",
+          triggerGroupId: null,
+          enabled: false,
+          disabledReason: null,
+          version: 2,
+          createdAt: "2026-09-01T03:40:00.000Z",
+          changedAt: "2026-10-02T03:40:00.000Z",
+        },
+      ],
+    },
+    onOpenDeleted: noop,
+    onRestore: written,
     openRuleId: null,
     onOpenRuns: noop,
+    onReloadRuns: noop,
     runs: { status: "ready", data: [] },
     ...overrides,
   };
@@ -108,6 +134,7 @@ export const WORKSPACE_RULE_RUNS: WorkspaceRulesPanelProps["runs"] = {
           status: "failed",
           error: "Target action business rejection.",
         },
+        { index: 2, type: "NotifyMember", status: "not-run", error: null },
       ],
       createdAt: "2026-10-12T04:10:00.000Z",
     },

@@ -262,6 +262,20 @@ export const WorkspaceRules: Story = {
   ],
 };
 
+/** No rule yet, and none deleted in the last 90 days. */
+export const WorkspaceRulesEmpty: Story = {
+  render: () => (
+    <SettingsStory
+      initialSection="automations"
+      workspaceRules={workspaceRulesPanel({
+        rules: [],
+        deleted: { status: "ready", data: [] },
+      })}
+    />
+  ),
+  tags: ["fui-surface--wm.board-settings.workspace-rules", "fui-state--Empty"],
+};
+
 export const WorkspaceRulesLoading: Story = {
   render: () => (
     <SettingsStory

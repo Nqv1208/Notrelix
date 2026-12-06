@@ -3268,10 +3268,15 @@
           "id": "work-management-board-settings-surface--workspace-rules-forbidden",
           "state": "ReadOnly",
           "visualTargets": []
+        },
+        {
+          "id": "work-management-board-settings-surface--workspace-rules-empty",
+          "state": "Empty",
+          "visualTargets": []
         }
       ],
       "stateCoverage": {
-        "required": ["Default", "Loading", "Error", "ReadOnly"],
+        "required": ["Default", "Empty", "Loading", "Error", "ReadOnly"],
         "delegated": [],
         "notApplicable": [
           {
@@ -3342,7 +3347,35 @@
           "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
         },
         {
+          "id": "workspace-rules-edit-conflict",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
           "id": "workspace-rules-reason-known",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-broken",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-too-many",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-deleted",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-deleted-states",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-typed-values",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-runs-error",
           "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
         }
       ]

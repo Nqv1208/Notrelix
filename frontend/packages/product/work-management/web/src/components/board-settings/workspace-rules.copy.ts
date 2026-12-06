@@ -110,6 +110,13 @@ export const workspaceRulesEn = {
     person: "Person",
     field: "Field",
     value: "Value",
+    checked: "Checked",
+    unchecked: "Unchecked",
+    conflict: {
+      title: "This rule was changed by someone else.",
+      body: "It is now at version {{version}} and your changes were not saved. Reload to start again from their version.",
+      reload: "Reload the rule",
+    },
     message: "Message (optional)",
     subject: "Subject",
     body: "Text (optional)",
@@ -129,6 +136,7 @@ export const workspaceRulesEn = {
     loading: "Loading the runs",
     error: "The runs could not be loaded.",
     empty: "This rule has not run yet.",
+    note: "The run log shows what ran. It is not the audit log of who changed the rule.",
     attempts: "{{count}} attempts",
     retrying: "Retrying, attempt {{count}}",
     failureClass: {
@@ -145,7 +153,7 @@ export const workspaceRulesEn = {
     },
     version: "Version {{version}}",
     step: "Action {{index}}: {{type}}",
-    stepStatus: { succeeded: "Done", failed: "Failed" },
+    stepStatus: { succeeded: "Done", failed: "Failed", "not-run": "Not run" },
     status: {
       queued: "Waiting",
       running: "Running",
@@ -163,8 +171,40 @@ export const workspaceRulesEn = {
       cancel: "Keep it",
     },
   },
+  deleted: {
+    show: "Deleted rules",
+    hide: "Hide the deleted rules",
+    intro:
+      "Rules deleted in the last 90 days. A restored rule comes back off, with its history, until you turn it on.",
+    loading: "Loading the deleted rules",
+    error: "The deleted rules could not be loaded.",
+    empty: "No rule was deleted in the last 90 days.",
+    deletedOn: "Deleted {{date}}",
+    restore: "Restore",
+    restoreName: "Restore the rule {{name}}",
+  },
+  broken: {
+    title:
+      "The rule cannot be turned on: something it points at is archived or deleted.",
+    item: "{{where}} points at an archived or deleted {{kind}}.",
+    fix: "Edit the rule to choose another one, then turn it on again.",
+    whereTrigger: "The trigger",
+    whereStep: "Action {{n}}",
+    whereCondition: "Condition {{n}}",
+    kinds: {
+      board: "board",
+      group: "group",
+      option: "status",
+      field: "field",
+      member: "person",
+    },
+  },
   feedback: {
     limit: "The limit of automation rules in this workspace's plan is reached.",
+    "too-many":
+      "This workspace already has the most rules it can hold (200). Delete a rule you no longer need.",
+    "restore-gone":
+      "This rule can no longer be restored: it was deleted more than 90 days ago.",
     invalid:
       "The rule is not valid. Check the name, the actions and what they point at.",
     forbidden: "You cannot change this rule.",
@@ -285,6 +325,13 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     person: "Người",
     field: "Trường",
     value: "Giá trị",
+    checked: "Đã chọn",
+    unchecked: "Chưa chọn",
+    conflict: {
+      title: "Quy tắc này vừa được người khác sửa.",
+      body: "Nó đang ở phiên bản {{version}} và thay đổi của bạn chưa được lưu. Hãy tải lại để bắt đầu từ phiên bản của họ.",
+      reload: "Tải lại quy tắc",
+    },
     message: "Nội dung (tuỳ chọn)",
     subject: "Tiêu đề",
     body: "Nội dung (tuỳ chọn)",
@@ -304,6 +351,7 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     loading: "Đang tải các lần chạy",
     error: "Không tải được các lần chạy.",
     empty: "Quy tắc này chưa chạy lần nào.",
+    note: "Nhật ký chạy cho biết những gì đã chạy. Đây không phải nhật ký kiểm toán về người đã sửa quy tắc.",
     attempts: "{{count}} lần thử",
     retrying: "Đang thử lại, lần {{count}}",
     failureClass: {
@@ -320,7 +368,7 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     },
     version: "Phiên bản {{version}}",
     step: "Hành động {{index}}: {{type}}",
-    stepStatus: { succeeded: "Xong", failed: "Lỗi" },
+    stepStatus: { succeeded: "Xong", failed: "Lỗi", "not-run": "Chưa chạy" },
     status: {
       queued: "Đang chờ",
       running: "Đang chạy",
@@ -338,8 +386,39 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
       cancel: "Giữ lại",
     },
   },
+  deleted: {
+    show: "Quy tắc đã xoá",
+    hide: "Ẩn các quy tắc đã xoá",
+    intro:
+      "Các quy tắc đã xoá trong 90 ngày qua. Quy tắc được khôi phục sẽ ở trạng thái tắt, kèm lịch sử, cho đến khi bạn bật lại.",
+    loading: "Đang tải các quy tắc đã xoá",
+    error: "Không tải được các quy tắc đã xoá.",
+    empty: "Không có quy tắc nào bị xoá trong 90 ngày qua.",
+    deletedOn: "Đã xoá {{date}}",
+    restore: "Khôi phục",
+    restoreName: "Khôi phục quy tắc {{name}}",
+  },
+  broken: {
+    title: "Chưa bật được quy tắc: có thứ nó trỏ tới đã bị lưu trữ hoặc xoá.",
+    item: "{{where}} trỏ tới {{kind}} đã bị lưu trữ hoặc xoá.",
+    fix: "Sửa quy tắc để chọn thứ khác, rồi bật lại.",
+    whereTrigger: "Điều kiện kích hoạt",
+    whereStep: "Hành động {{n}}",
+    whereCondition: "Điều kiện {{n}}",
+    kinds: {
+      board: "board",
+      group: "nhóm",
+      option: "trạng thái",
+      field: "trường",
+      member: "người",
+    },
+  },
   feedback: {
     limit: "Gói của workspace đã hết số quy tắc tự động hoá được tạo.",
+    "too-many":
+      "Workspace đã có số quy tắc tối đa (200). Hãy xoá quy tắc không còn dùng.",
+    "restore-gone":
+      "Không khôi phục được quy tắc này nữa: nó đã bị xoá hơn 90 ngày.",
     invalid:
       "Quy tắc chưa hợp lệ. Kiểm tra tên, các hành động và những gì chúng trỏ tới.",
     forbidden: "Bạn không đổi được quy tắc này.",

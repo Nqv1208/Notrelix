@@ -9,6 +9,7 @@ import type {
   BoardSettingsViewDto,
   BoardSettingsViewPatch,
   BoardSettingsWriteResult,
+  AutomationFieldValueType,
   CreateWorkspaceAutomationInput,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationRuleDto,
@@ -290,6 +291,11 @@ export interface WorkspaceRuleChoice {
   readonly name: string;
 }
 
+/** A field of the board a rule can write or test, with the kind of value it stores. */
+export interface WorkspaceRuleField extends WorkspaceRuleChoice {
+  readonly type: AutomationFieldValueType;
+}
+
 /**
  * The automation rules of the board shown in the "Tự động hoá" section: a rule
  * has one trigger, optional conditions that must all hold, and up to five
@@ -304,15 +310,17 @@ export interface WorkspaceRulesPanelProps {
   readonly groups: readonly WorkspaceRuleChoice[];
   readonly statuses: readonly WorkspaceRuleChoice[];
   readonly people: readonly WorkspaceRuleChoice[];
-  /** The fields a rule can write or test (text and number fields). */
-  readonly fields: readonly WorkspaceRuleChoice[];
+  /** The fields a rule can write (text, number, date and checkbox) or test (text and number). */
+  readonly fields: readonly WorkspaceRuleField[];
   readonly onReload: () => void;
   readonly onCreate: (
     input: CreateWorkspaceAutomationInput,
   ) => Promise<WorkspaceAutomationWriteResult>;
+  /** Saves an edit as a new version; `expectedVersion` is the version the editor was opened on. */
   readonly onUpdate: (
     ruleId: string,
     definition: WorkspaceAutomationDefinition,
+    expectedVersion: number,
   ) => Promise<WorkspaceAutomationWriteResult>;
   readonly onDelete: (
     ruleId: string,
@@ -326,9 +334,20 @@ export interface WorkspaceRulesPanelProps {
     ruleId: string,
     runId: string,
   ) => Promise<WorkspaceAutomationWriteResult>;
+  /** The rules deleted in the last 90 days: read when the list is opened, restored one by one. */
+  readonly deleted: {
+    readonly status: "loading" | "error" | "ready";
+    readonly data: readonly WorkspaceAutomationRuleDto[];
+  };
+  readonly onOpenDeleted: (open: boolean) => void;
+  readonly onRestore: (
+    ruleId: string,
+  ) => Promise<WorkspaceAutomationWriteResult>;
   /** The rule whose runs are open, with the runs read for it. */
   readonly openRuleId: string | null;
   readonly onOpenRuns: (ruleId: string | null) => void;
+  /** Reads the open rule's runs again after a failed read. */
+  readonly onReloadRuns: () => void;
   readonly runs: {
     readonly status: "loading" | "error" | "ready";
     readonly data: readonly WorkspaceAutomationRunDto[];

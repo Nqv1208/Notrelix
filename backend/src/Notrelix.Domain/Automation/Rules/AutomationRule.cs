@@ -174,6 +174,10 @@ public class AutomationRule : SoftDeletableAggregateRoot, IWorkspaceScoped
         EnsureNotRemoved();
         AutomationRuleValidator.ValidateForActivation(name, configuration);
 
+        // A save that changes nothing is not a new version and emits nothing (UC-AUT-A04).
+        if (Name == name.Trim() && Configuration == configuration && ExecutorUserId == updatedBy)
+            return;
+
         var pending = PrepareAuditUpdate(updatedBy, updatedAt);
         Name = name.Trim();
         Configuration = configuration;
