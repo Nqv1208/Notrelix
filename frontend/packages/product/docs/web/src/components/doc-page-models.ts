@@ -780,4 +780,6 @@ export interface DocPageCallbacks {
   /** Forgets the address shown after a link was made. */
   readonly onPublicLinkDismiss?: () => void;
   readonly onPublicLinkRetry?: () => void;
+  /** Writes the shown address to the clipboard (the container owns the clipboard); a rejection shows no "copied". */
+  readonly onPublicLinkCopy?: (url: string) => Promise<void> | void;
 }

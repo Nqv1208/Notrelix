@@ -1,4 +1,5 @@
-import type { BoardAccess, BoardMember } from "@notrelix/work-management-core";
+import type { BoardAccess } from "../types/board-access-types";
+import type { BoardMember } from "../types/board-types";
 
 /**
  * What the Board share dialog draws (Final-Share). The host builds it from the

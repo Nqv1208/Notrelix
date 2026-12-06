@@ -77,15 +77,11 @@ describe("the public link of the Share dialog (UC-DCT-A15)", () => {
   });
 
   it("shows the address of a link made a moment ago, with Copy, and tells it is shown once", () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText },
-      configurable: true,
-    });
+    const onPublicLinkCopy = vi.fn().mockResolvedValue(undefined);
     const onPublicLinkDismiss = vi.fn();
     const dialog = open(
       { ...READY, createdUrl: "https://app.example/p/abc" },
-      { onPublicLinkDismiss },
+      { onPublicLinkDismiss, onPublicLinkCopy },
     );
     expect(
       (within(dialog).getByLabelText(c.address) as HTMLInputElement).value,
@@ -93,7 +89,7 @@ describe("the public link of the Share dialog (UC-DCT-A15)", () => {
     expect(within(dialog).getByText(c.created)).toBeTruthy();
     expect(within(dialog).queryByRole("button", { name: c.create })).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: c.copy }));
-    expect(writeText).toHaveBeenCalledWith("https://app.example/p/abc");
+    expect(onPublicLinkCopy).toHaveBeenCalledWith("https://app.example/p/abc");
     fireEvent.click(
       within(dialog).getByRole("button", { name: c.doneCreated }),
     );

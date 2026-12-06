@@ -1798,6 +1798,7 @@ export function createDocPageScreen({
           }
         : {}),
       onShareInvite: host.onShareInvite,
+      onPublicLinkCopy: (url) => navigator.clipboard?.writeText(url),
       ...(host.publicLink
         ? {
             onPublicLinkCreate: host.publicLink.create,
