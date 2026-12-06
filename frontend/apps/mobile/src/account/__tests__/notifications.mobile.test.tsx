@@ -165,6 +165,7 @@ describe("preferences model", () => {
       to: "07:00",
       days: "weekdays" as const,
     },
+    pausedUntil: null,
   };
   it("sends nothing when nothing changed", () => {
     expect(diffPreferences(base, base)).toBeNull();

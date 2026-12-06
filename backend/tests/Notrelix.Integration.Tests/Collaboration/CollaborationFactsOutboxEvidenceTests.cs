@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Notrelix.Application.EventMappers.Collaboration;
+using Notrelix.Application.Features.Collaboration.Reactions.Commands.AddPageCommentReaction;
+using Notrelix.Application.Features.Collaboration.Reactions.Commands.RemovePageCommentReaction;
 using Notrelix.Domain.Collaboration.Attachments;
 using Notrelix.Domain.Collaboration.Comments;
 using Notrelix.Domain.Collaboration.Reactions;
@@ -45,7 +47,7 @@ public sealed class CollaborationFactsOutboxEvidenceTests : IAsyncLifetime
         return tenant;
     }
 
-    private static DomainEventInterceptor Outbox() => new(
+    private static DomainEventInterceptor Outbox(IIntegrationEventCollector? collector = null) => new(
         new FixedClock(Now),
         new EventTypeRegistry(),
         ClassificationPolicy.CreateBuilder().Build(),
@@ -55,7 +57,7 @@ public sealed class CollaborationFactsOutboxEvidenceTests : IAsyncLifetime
                 .AddScoped<IIntegrationEventMapper, CommentEventMapper>()
                 .AddScoped<IIntegrationEventMapper, CollaborationFactEventMapper>()
                 .BuildServiceProvider()),
-        new IntegrationEventCollector());
+        collector ?? new IntegrationEventCollector());
 
     private async Task<Dictionary<string, int>> OutboxCountsAsync(Guid workspaceId)
     {
@@ -69,6 +71,57 @@ public sealed class CollaborationFactsOutboxEvidenceTests : IAsyncLifetime
     private sealed class FixedClock(DateTimeOffset now) : IDateTimeProvider
     {
         public DateTimeOffset UtcNow => now;
+    }
+
+    [Fact]
+    public async Task APageCommentReaction_StagesOnePageFrame_ThroughTheRealHandlers_AndARepeatOrAMissingWithdrawalStagesNone()
+    {
+        var accountId = Guid.NewGuid();
+        var authorId = Guid.NewGuid();
+        var workspace = Workspace.Create(accountId, authorId, "Frame WS", $"frame-{Guid.NewGuid():N}", Now);
+        var page = Page.Create(accountId, workspace.Id, "Frame page", authorId, Now);
+        var pageRef = ResourceRef.Create(ResourceKind.Create("documents.page"), page.Id, workspace.Id);
+        var comment = Comment.Create(accountId, workspace.Id, pageRef, "React to me", authorId, Now);
+        await using (var seed = _db.CreateOwnerContext(SystemTenant()))
+        {
+            seed.Workspaces.Add(workspace);
+            seed.Pages.Add(page);
+            seed.Comments.Add(comment);
+            await seed.SaveChangesAsync();
+        }
+
+        var collector = new IntegrationEventCollector();
+        await using var context = _db.CreateOwnerContext(SystemTenant(), Outbox(collector));
+        var request = new Mock<ICurrentRequestContext>();
+        request.Setup(r => r.UserId).Returns(authorId);
+        request.Setup(r => r.RequireAccountId()).Returns(accountId);
+        request.Setup(r => r.RequireWorkspaceId()).Returns(workspace.Id);
+        var user = new Mock<ICurrentUser>();
+        user.Setup(u => u.UserId).Returns(authorId);
+        var gate = new Mock<Notrelix.Application.Features.Collaboration.Abstractions.IReactionWriteLock>();
+        var clock = new FixedClock(Now);
+        var add = new AddPageCommentReactionCommandHandler(context, request.Object, clock, gate.Object, events: collector);
+        var remove = new RemovePageCommentReactionCommandHandler(context, user.Object, clock, collector);
+
+        async Task<int> FramesAsync()
+        {
+            await using var probe = _db.CreateOwnerContext(SystemTenant());
+            return await probe.Set<MessagingOutboxMessage>().IgnoreQueryFilters()
+                .CountAsync(m => m.WorkspaceId == workspace.Id && m.MessageName == "realtime.resource-changed" && m.ResourceId == page.Id);
+        }
+
+        await add.Handle(new AddPageCommentReactionCommand(page.Id, comment.Id, "🎉"), default);
+        await context.SaveChangesAsync();
+        (await FramesAsync()).Should().Be(1, "readers of the open page reread the comments");
+
+        await add.Handle(new AddPageCommentReactionCommand(page.Id, comment.Id, "🎉"), default);
+        await remove.Handle(new RemovePageCommentReactionCommand(page.Id, comment.Id, "👀"), default);
+        await context.SaveChangesAsync();
+        (await FramesAsync()).Should().Be(1, "a repeat and a missing withdrawal change nothing");
+
+        await remove.Handle(new RemovePageCommentReactionCommand(page.Id, comment.Id, "🎉"), default);
+        await context.SaveChangesAsync();
+        (await FramesAsync()).Should().Be(2);
     }
 
     [Fact]

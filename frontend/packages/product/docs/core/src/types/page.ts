@@ -30,7 +30,6 @@ export interface Page {
   deadline: string | null;
   status: PageStatus;
   isPublished: boolean;
-  isFavorited: boolean;
   isShared: boolean;
   tags: string[];
   authorId: ID;
@@ -56,6 +55,10 @@ export interface Page {
   spaceId?: ID | null;
   /** Whether the caller may edit the page, as the server decides it for a write; absent when it did not say. */
   canEdit?: boolean;
+  /** When the page went to the trash; absent for an active page. */
+  trashedAt?: string;
+  /** Whether the caller may restore the trashed page; absent when the server did not say. */
+  canRestore?: boolean;
   /** People the page names (on it, editors, commenters) with their names (gap `CTR-GAP-DOCS-PAGE-EXT`). */
   people?: { id: ID; name: string }[];
 }
@@ -124,6 +127,5 @@ export interface UpdatePagePayload {
   coverColor?: string;
   status?: PageStatus;
   isPublished?: boolean;
-  isFavorited?: boolean;
   tags?: string[];
 }

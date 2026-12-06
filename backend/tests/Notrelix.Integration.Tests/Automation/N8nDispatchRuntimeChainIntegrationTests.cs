@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Notrelix.Application.Events.Automation;
+using Notrelix.Application.Features.Automation.Executions.Commands.CancelAutomationExecution;
 using Notrelix.Application.Features.Integrations.N8n.Providers;
 using Notrelix.Application.Features.Integrations.Public.Commands;
 using Notrelix.Domain.Automation.Executions;
@@ -241,6 +242,53 @@ public sealed class N8nDispatchRuntimeChainIntegrationTests : IAsyncLifetime
                 "a Workspace-scoped dispatch must not execute its consumer as System");
             tenantRecorder.ClearedAfterWorkspace.Should().BeTrue(
                 "TenantContextConsumeFilter must clear tenant state after consume completion");
+        }
+        finally
+        {
+            foreach (var hosted in hostedServices.Reverse())
+            {
+                await hosted.StopAsync(CancellationToken.None);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task CancelledBeforeItStarted_NoActionRuns_WhenItsDispatchIsDelivered_AndItStaysCancelled()
+    {
+        var graph = await SeedRuleAndExecutionAsync(urlOnlyConfiguration: false);
+        var providerN8n = new RecordingN8nClient();
+
+        // A person cancels the queued run (the same handler the endpoint runs), as the app role would persist it.
+        await using (var cancelContext = _db.CreateOwnerContext(SystemTenant()))
+        {
+            var handler = new CancelAutomationExecutionCommandHandler(
+                cancelContext,
+                Mock.Of<Notrelix.Application.Common.Context.ICurrentRequestContext>(r => r.UserId == Guid.NewGuid()),
+                new Notrelix.Infrastructure.Data.DateTimeProvider());
+            (await handler.Handle(new CancelAutomationExecutionCommand(graph.RuleId, graph.ExecutionId), CancellationToken.None))
+                .Succeeded.Should().BeTrue();
+            await cancelContext.SaveChangesAsync();
+        }
+        (await ExecutionStatusAsync(graph.ExecutionId)).Should().Be(AutomationExecutionStatus.Cancelled);
+
+        await using var provider = BuildProvider(providerN8n);
+        var hostedServices = provider.GetServices<IHostedService>().ToArray();
+        foreach (var hosted in hostedServices)
+        {
+            await hosted.StartAsync(CancellationToken.None);
+        }
+
+        try
+        {
+            var message = NewDispatchMessage(graph);
+            await provider.GetRequiredService<IIntegrationEventBus>().PublishAsync(message);
+            (await WaitForAsync(() => Task.FromResult(
+                RecordingDeduplicationStore.ClaimAttempts(message.EventId, N8nDispatchEndpoint) >= 1))).Should().BeTrue();
+            await Task.Delay(500);
+
+            providerN8n.CallCount.Should().Be(0, "a cancelled run never reaches the provider");
+            (await ExecutionStatusAsync(graph.ExecutionId)).Should().Be(AutomationExecutionStatus.Cancelled,
+                "a finished execution never changes state");
         }
         finally
         {

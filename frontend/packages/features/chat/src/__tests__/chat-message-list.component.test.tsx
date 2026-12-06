@@ -504,7 +504,7 @@ describe("ChatMessageList jump to latest", () => {
     expect(layer.querySelector("button")?.getAttribute("data-visible")).toBe(
       "false",
     );
-    scrolledUp(0);
+    scrolledUp(-1000);
     expect(
       screen
         .getByRole("button", { name: en.list.jumpLatest })
@@ -525,11 +525,11 @@ describe("ChatMessageList jump to latest", () => {
     render(
       <ChatMessageList {...props({ messages: [message(1)], onJumpLatest })} />,
     );
-    const { log, scrollTo } = scrolledUp(0);
+    const { log, scrollTo } = scrolledUp(-4500);
     fireEvent.click(screen.getByRole("button", { name: en.list.jumpLatest }));
     expect(onJumpLatest).toHaveBeenCalledTimes(1);
-    expect(log.scrollTop).toBe(4000);
-    await waitFor(() => expect(log.scrollTop).toBe(4500));
+    expect(log.scrollTop).toBe(-500);
+    await waitFor(() => expect(log.scrollTop).toBe(0));
     expect(scrollTo).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(log);
   });

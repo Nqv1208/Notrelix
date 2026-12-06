@@ -102,6 +102,8 @@ export interface NotificationPreferenceSet {
     to: string;
     days: "weekdays" | "every-day";
   };
+  /** Email held until this ISO instant; null when not paused. */
+  pausedUntil: string | null;
 }
 
 /** The value of a cell nobody changed: in-app on everywhere, email on for four types. */
@@ -117,6 +119,7 @@ const defaultNotificationSet = (): NotificationPreferenceSet => ({
     digest: { inApp: true, email: false },
   },
   quietHours: { enabled: false, from: "21:00", to: "07:00", days: "weekdays" },
+  pausedUntil: null,
 });
 
 const defaultPreferences = (): AccountPreferences => ({

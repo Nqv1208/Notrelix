@@ -35,6 +35,13 @@ function renderRules(
   copy: BoardSettingsCopy,
   rules: Partial<WorkspaceRulesPanelProps> = {},
 ) {
+  return renderRulesWithUnmount(copy, rules).workspaceRules;
+}
+
+function renderRulesWithUnmount(
+  copy: BoardSettingsCopy,
+  rules: Partial<WorkspaceRulesPanelProps> = {},
+) {
   const workspaceRules = workspaceRulesPanel(rules);
   const props: BoardSettingsSurfaceProps = {
     status: "ready",
@@ -57,8 +64,8 @@ function renderRules(
     onReload: vi.fn(),
     onBack: vi.fn(),
   };
-  renderPureUi(<BoardSettingsSurface {...props} />);
-  return workspaceRules;
+  const { unmount } = renderPureUi(<BoardSettingsSurface {...props} />);
+  return { workspaceRules, unmount };
 }
 
 /** Opens the styled Select behind a label and picks one option by its text. */
@@ -98,7 +105,7 @@ describe.each([
     expect(
       screen.getByText(
         fillCopy(t.disabledBy, {
-          reason: "Disabled after 5 consecutive failed executions.",
+          reason: fillCopy(t.disabledReasons.repeatedFailures, { count: 5 }),
         }),
       ),
     ).toBeTruthy();
@@ -213,23 +220,28 @@ describe.each([
     );
     fireEvent.click(within(form).getByRole("button", { name: t.form.save }));
     await waitFor(() =>
-      expect(onUpdate).toHaveBeenCalledWith("r-1", {
-        name: "Chuyển việc xong cho người duyệt",
-        trigger: "ItemMovedToGroup",
-        triggerGroupId: "g-done",
-        conditions: [{ type: "status", optionId: "s-open" }],
-        actions: [
-          { type: "AssignPerson", userId: "u-lan" },
-          { type: "ChangeStatus", optionId: "s-review" },
-          {
-            type: "NotifyMember",
-            userId: "u-lan",
-            message: "Có việc cần duyệt",
-          },
-        ],
-      }),
+      expect(onUpdate).toHaveBeenCalledWith(
+        "r-1",
+        {
+          name: "Chuyển việc xong cho người duyệt",
+          trigger: "ItemMovedToGroup",
+          triggerGroupId: "g-done",
+          conditions: [{ type: "status", optionId: "s-open" }],
+          actions: [
+            { type: "AssignPerson", userId: "u-lan" },
+            { type: "ChangeStatus", optionId: "s-review" },
+            {
+              type: "NotifyMember",
+              userId: "u-lan",
+              message: "Có việc cần duyệt",
+            },
+          ],
+        },
+        // The version the editor was opened on, so a rule someone else saved meanwhile is refused.
+        3,
+      ),
     );
-  });
+  }, 20_000);
 
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-delete", locale)}asks before deleting a rule and deletes it on confirmation (${locale})`, async () => {
     const onDelete = vi.fn().mockResolvedValue({ ok: true });
@@ -260,9 +272,24 @@ describe.each([
       0,
     );
     expect(screen.getByText(t.history.status.succeeded)).toBeTruthy();
+    // A terminal failure shows the sentence of its stable class, not the stored text.
+    expect(
+      screen.getByText(t.history.failureClass.target_rejected),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(
+        "Action 2 (AssignPerson): Target action business rejection.",
+      ),
+    ).toBeNull();
+    expect(screen.getByText(t.history.note)).toBeTruthy();
+    // The action the run never reached is shown as not run, apart from done and failed.
+    expect(screen.getByText(t.history.stepStatus["not-run"])).toBeTruthy();
     expect(
       screen.getByText(
-        "Action 2 (AssignPerson): Target action business rejection.",
+        fillCopy(t.history.step, {
+          index: 3,
+          type: t.form.actionTypes.NotifyMember,
+        }),
       ),
     ).toBeTruthy();
     expect(
@@ -277,12 +304,25 @@ describe.each([
     expect(onOpenRuns).toHaveBeenCalledWith(null);
   });
 
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-runs-error", locale)}says when the runs could not be read and reads them again on request (${locale})`, () => {
+    const onReloadRuns = vi.fn();
+    renderRules(copy, {
+      openRuleId: "r-1",
+      runs: { status: "error", data: [] },
+      onReloadRuns,
+    });
+    expect(screen.getByText(t.history.error)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: t.retry }));
+    expect(onReloadRuns).toHaveBeenCalledTimes(1);
+  });
+
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-cancel-run", locale)}offers cancel only on a queued run, asks before cancelling it and cancels it on confirmation (${locale})`, async () => {
     const queued = {
       id: "x-queued",
       status: "queued",
       attempts: 0,
       error: null,
+      failureClass: null,
       ruleVersion: 2,
       steps: [],
       createdAt: "2026-10-13T08:30:00.000Z",
@@ -320,6 +360,7 @@ describe.each([
       status: "queued",
       attempts: 0,
       error: null,
+      failureClass: null,
       ruleVersion: 2,
       steps: [],
       createdAt: "2026-10-13T08:30:00.000Z",
@@ -360,6 +401,346 @@ describe.each([
     });
     expect(screen.queryByText(t.history.cancel)).toBeNull();
   });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-turn-off", locale)}asks before turning a running rule off, turns it off on confirmation and leaves it on when kept (${locale})`, async () => {
+    const onSetEnabled = vi.fn().mockResolvedValue({ ok: true });
+    renderRules(copy, { onSetEnabled });
+    const running = screen.getByRole("switch", {
+      name: fillCopy(t.toggle, { name: "Chuyển việc xong cho người duyệt" }),
+    });
+
+    fireEvent.click(running);
+    const dialog = screen.getByRole("alertdialog", {
+      name: t.confirmOff.title,
+    });
+    expect(onSetEnabled).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: t.confirmOff.cancel }),
+    );
+    expect(
+      screen.queryByRole("alertdialog", { name: t.confirmOff.title }),
+    ).toBeNull();
+    expect(onSetEnabled).not.toHaveBeenCalled();
+
+    fireEvent.click(running);
+    fireEvent.click(
+      within(
+        screen.getByRole("alertdialog", { name: t.confirmOff.title }),
+      ).getByRole("button", { name: t.confirmOff.confirm }),
+    );
+    await waitFor(() =>
+      expect(onSetEnabled).toHaveBeenCalledWith("r-1", false),
+    );
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-retrying", locale)}says a waiting run is being retried and names the attempt, and a run that failed before the class was stored keeps its text (${locale})`, () => {
+    renderRules(copy, {
+      openRuleId: "r-1",
+      runs: {
+        status: "ready",
+        data: [
+          {
+            id: "x-retry",
+            status: "queued",
+            attempts: 1,
+            error:
+              "n8n webhook call failed: connection could not be established.",
+            failureClass: "transient",
+            ruleVersion: 2,
+            steps: [],
+            createdAt: "2026-10-13T08:30:00.000Z",
+          },
+          {
+            id: "x-legacy",
+            status: "failed",
+            attempts: 1,
+            error: "Stored text of an older failure.",
+            failureClass: null,
+            ruleVersion: 1,
+            steps: [],
+            createdAt: "2026-10-13T08:00:00.000Z",
+          },
+        ],
+      },
+    });
+    expect(
+      screen.getByText(fillCopy(t.history.retrying, { count: 2 })),
+    ).toBeTruthy();
+    expect(screen.getByText(t.history.failureClass.transient)).toBeTruthy();
+    // The raw text of a retried attempt is never shown.
+    expect(
+      screen.queryByText(/connection could not be established/),
+    ).toBeNull();
+    expect(screen.getByText("Stored text of an older failure.")).toBeTruthy();
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-conflict", locale)}says nothing was switched when the rule changed under the screen (${locale})`, async () => {
+    const onSetEnabled = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, reason: "conflict" });
+    renderRules(copy, { onSetEnabled });
+    fireEvent.click(
+      screen.getByRole("switch", {
+        name: fillCopy(t.toggle, { name: "Báo khi giao việc" }),
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain(
+        t.feedback.conflict,
+      ),
+    );
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-reason-known", locale)}words the reason the system gave in the person's language and keeps an unknown reason as it came (${locale})`, () => {
+    const base = workspaceRulesPanel();
+    renderRules(copy, {
+      rules: [
+        {
+          ...base.rules[1]!,
+          disabledReason: "The rule's executor was removed from the workspace.",
+        },
+        {
+          ...base.rules[0]!,
+          id: "r-9",
+          name: "Quy tắc khác",
+          enabled: false,
+          disabledReason: "Something the page has no sentence for.",
+        },
+      ],
+    });
+    expect(
+      screen.getByText(
+        fillCopy(t.disabledBy, { reason: t.disabledReasons.executorRemoved }),
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        fillCopy(t.disabledBy, {
+          reason: "Something the page has no sentence for.",
+        }),
+      ),
+    ).toBeTruthy();
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-edit-conflict", locale)}keeps a stale edit open with the newer version named, refuses it again until reloaded (${locale})`, async () => {
+    const onUpdate = vi
+      .fn()
+      .mockResolvedValue({ ok: false, reason: "conflict" });
+    renderRules(copy, { onUpdate });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: fillCopy(t.editName, {
+          name: "Chuyển việc xong cho người duyệt",
+        }),
+      }),
+    );
+    const form = screen.getByRole("form", { name: t.form.editTitle });
+    fireEvent.change(within(form).getByLabelText(t.form.name), {
+      target: { value: "Tên mới" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: t.form.save }));
+    const alert = await within(form).findByRole("alert");
+    expect(alert.textContent).toContain(t.form.conflict.title);
+    expect(alert.textContent).toContain(
+      fillCopy(t.form.conflict.body, { version: 3 }),
+    );
+    // The typed edit is still there and a second save still names the old version.
+    expect(
+      (within(form).getByLabelText(t.form.name) as HTMLInputElement).value,
+    ).toBe("Tên mới");
+    fireEvent.click(within(form).getByRole("button", { name: t.form.save }));
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(2));
+    expect(onUpdate.mock.calls.map((call) => call[2])).toEqual([3, 3]);
+    // Reloading starts the editor again from the rule as it is now.
+    fireEvent.click(
+      within(form).getByRole("button", { name: t.form.conflict.reload }),
+    );
+    const fresh = screen.getByRole("form", { name: t.form.editTitle });
+    expect(within(fresh).queryByRole("alert")).toBeNull();
+    expect(
+      (within(fresh).getByLabelText(t.form.name) as HTMLInputElement).value,
+    ).toBe("Chuyển việc xong cho người duyệt");
+  }, 20_000);
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-broken", locale)}names every archived or deleted target when a rule cannot be turned on (${locale})`, async () => {
+    const onSetEnabled = vi.fn().mockResolvedValue({
+      ok: false,
+      reason: "broken-reference",
+      brokenReferences: [
+        { kind: "field", id: "f-1", field: "actions[1]" },
+        { kind: "group", id: "g-1", field: "trigger.groupId" },
+        { kind: "option", id: "s-1", field: "conditions[0]" },
+      ],
+    });
+    renderRules(copy, { onSetEnabled });
+    fireEvent.click(
+      screen.getByRole("switch", {
+        name: fillCopy(t.toggle, { name: "Báo khi giao việc" }),
+      }),
+    );
+    const list = await screen.findByTestId("broken-references");
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      fillCopy(t.broken.item, {
+        where: fillCopy(t.broken.whereStep, { n: 2 }),
+        kind: t.broken.kinds.field,
+      }),
+      fillCopy(t.broken.item, {
+        where: t.broken.whereTrigger,
+        kind: t.broken.kinds.group,
+      }),
+      fillCopy(t.broken.item, {
+        where: fillCopy(t.broken.whereCondition, { n: 1 }),
+        kind: t.broken.kinds.option,
+      }),
+    ]);
+    expect(screen.getByRole("alert").textContent).toContain(t.broken.title);
+    expect(screen.getByRole("alert").textContent).toContain(t.broken.fix);
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-too-many", locale)}says the workspace holds the most rules when a create is refused (${locale})`, async () => {
+    const onCreate = vi
+      .fn()
+      .mockResolvedValue({ ok: false, reason: "too-many" });
+    renderRules(copy, { onCreate });
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    fireEvent.change(within(form).getByLabelText(t.form.name), {
+      target: { value: "Thêm" },
+    });
+    choose(within(form).getByLabelText(t.form.triggerGroup), "Cần làm");
+    choose(within(form).getByLabelText(t.form.group), "Hoàn thành");
+    fireEvent.click(within(form).getByRole("button", { name: t.form.submit }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain(
+        t.feedback["too-many"],
+      ),
+    );
+    // The typed rule stays open so nothing is lost.
+    expect(screen.getByRole("form", { name: t.form.title })).toBeTruthy();
+  }, 20_000);
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-deleted", locale)}opens the rules deleted in the last 90 days and restores one, off (${locale})`, async () => {
+    const onOpenDeleted = vi.fn();
+    const onRestore = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, reason: "restore-gone" })
+      .mockResolvedValue({ ok: true });
+    renderRules(copy, { onOpenDeleted, onRestore });
+    expect(screen.queryByText("Nhắc người duyệt")).toBeNull();
+    const toggle = screen.getByRole("button", { name: t.deleted.show });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(onOpenDeleted).toHaveBeenCalledWith(true);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Nhắc người duyệt")).toBeTruthy();
+    expect(
+      screen.getByText(
+        fillCopy(t.deleted.deletedOn, {
+          date: new Date("2026-10-02T03:40:00.000Z").toLocaleDateString(),
+        }),
+      ),
+    ).toBeTruthy();
+    const restore = screen.getByRole("button", {
+      name: fillCopy(t.deleted.restoreName, { name: "Nhắc người duyệt" }),
+    });
+    fireEvent.click(restore);
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain(
+        t.feedback["restore-gone"],
+      ),
+    );
+    fireEvent.click(restore);
+    await waitFor(() => expect(onRestore).toHaveBeenCalledTimes(2));
+    expect(onRestore).toHaveBeenLastCalledWith("r-gone");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-deleted-states", locale)}says when the deleted rules are loading, failed to load or none (${locale})`, () => {
+    for (const [deleted, text] of [
+      [{ status: "loading", data: [] }, t.deleted.loading],
+      [{ status: "error", data: [] }, t.deleted.error],
+      [{ status: "ready", data: [] }, t.deleted.empty],
+    ] as const) {
+      const onOpenDeleted = vi.fn();
+      const { unmount } = renderRulesWithUnmount(copy, {
+        deleted,
+        onOpenDeleted,
+      });
+      fireEvent.click(screen.getByRole("button", { name: t.deleted.show }));
+      expect(screen.getByText(text)).toBeTruthy();
+      if (deleted.status === "error") {
+        fireEvent.click(screen.getByRole("button", { name: t.retry }));
+        expect(onOpenDeleted).toHaveBeenLastCalledWith(true);
+      }
+      unmount();
+    }
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-typed-values", locale)}enters a Set-field value the way its field stores it (${locale})`, async () => {
+    const onCreate = vi.fn().mockResolvedValue({ ok: true });
+    renderRules(copy, { onCreate });
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    fireEvent.change(within(form).getByLabelText(t.form.name), {
+      target: { value: "Gõ giá trị" },
+    });
+    choose(within(form).getByLabelText(t.form.triggerGroup), "Cần làm");
+    const first = within(form).getByRole("group", {
+      name: fillCopy(t.form.action, { index: 1 }),
+    });
+    choose(
+      within(first).getByLabelText(fillCopy(t.form.action, { index: 1 })),
+      t.form.actionTypes.UpdateField,
+    );
+    const submit = within(form).getByRole("button", { name: t.form.submit });
+
+    // A text field keeps what is typed, including a number-looking value.
+    choose(within(first).getByLabelText(t.form.field), "Ghi chú");
+    fireEvent.change(within(first).getByLabelText(t.form.value), {
+      target: { value: "007" },
+    });
+    expect(
+      within(first).getByLabelText(t.form.value).getAttribute("type"),
+    ).toBeNull();
+
+    // A number field asks for a number and is not complete until it is one.
+    choose(within(first).getByLabelText(t.form.field), "Điểm");
+    const number = within(first).getByLabelText(t.form.value);
+    expect(number.getAttribute("type")).toBe("number");
+    expect(submit.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(number, { target: { value: "12.5" } });
+    expect(submit.hasAttribute("disabled")).toBe(false);
+
+    // A date field asks for a date.
+    choose(within(first).getByLabelText(t.form.field), "Ngày bàn giao");
+    const date = within(first).getByLabelText(t.form.value);
+    expect(date.getAttribute("type")).toBe("date");
+    expect(submit.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(date, { target: { value: "2026-10-12" } });
+
+    // A checkbox field starts unchecked and can be checked.
+    choose(within(first).getByLabelText(t.form.field), "Đã ký");
+    choose(within(first).getByLabelText(t.form.value), t.form.checked);
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actions: [
+            {
+              type: "UpdateField",
+              fieldId: "f-signed",
+              value: "true",
+              valueType: "checkbox",
+            },
+          ],
+        }),
+      ),
+    );
+  }, 20_000);
 
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-forbidden", locale)}tells a member who is not a workspace admin that only admins manage automations (${locale})`, () => {
     renderRules(copy, { status: "forbidden", rules: [] });

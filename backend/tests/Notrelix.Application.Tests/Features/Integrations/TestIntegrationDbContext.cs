@@ -10,7 +10,7 @@ namespace Notrelix.Application.Tests.Features.Integrations;
 
 /// <summary>
 /// Test-only Integrations context on EF InMemory, for the connection and secret-version rows that the OAuth
-/// callback reads and writes. Only those two sets are public; the other interface members are explicit and
+/// callback reads and writes, plus the calendar bindings a disconnect deactivates. Only those sets are public; the other interface members are explicit and
 /// unmapped. InMemory proves orchestration semantics only, never PostgreSQL or row-level security.
 /// </summary>
 public sealed class TestIntegrationDbContext(DbContextOptions<TestIntegrationDbContext> options)
@@ -25,7 +25,7 @@ public sealed class TestIntegrationDbContext(DbContextOptions<TestIntegrationDbC
     DbSet<WebhookDelivery> IIntegrationDbContext.WebhookDeliveries => null!;
     DbSet<OutboundDeliveryLogEntry> IIntegrationDbContext.OutboundDeliveryLog => null!;
     DbSet<InboundWebhookEvent> IIntegrationDbContext.InboundWebhookEvents => null!;
-    DbSet<CalendarIntegration> IIntegrationDbContext.CalendarIntegrations => null!;
+    public DbSet<CalendarIntegration> CalendarIntegrations { get; set; } = null!;
     DbSet<CalendarEvent> IIntegrationDbContext.CalendarEvents => null!;
     DbSet<CalendarEventLink> IIntegrationDbContext.CalendarEventLinks => null!;
 
@@ -39,7 +39,6 @@ public sealed class TestIntegrationDbContext(DbContextOptions<TestIntegrationDbC
         modelBuilder.Ignore<WebhookDelivery>();
         modelBuilder.Ignore<OutboundDeliveryLogEntry>();
         modelBuilder.Ignore<InboundWebhookEvent>();
-        modelBuilder.Ignore<CalendarIntegration>();
         modelBuilder.Ignore<CalendarEvent>();
         modelBuilder.Ignore<CalendarEventLink>();
 
@@ -51,6 +50,13 @@ public sealed class TestIntegrationDbContext(DbContextOptions<TestIntegrationDbC
             entity.Property(x => x.CurrentSecretRef).HasConversion(
                 secret => secret == null ? null : secret.Value,
                 value => value == null ? null : SecretRef.Create(value));
+        });
+
+        modelBuilder.Entity<CalendarIntegration>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Ignore(x => x.DomainEvents);
+            entity.Ignore(x => x.EventLinks);
         });
 
         modelBuilder.Entity<IntegrationScope>(entity =>

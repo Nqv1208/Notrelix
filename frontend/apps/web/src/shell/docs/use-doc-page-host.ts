@@ -14,7 +14,6 @@ import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import {
   CREATABLE_BLOCK_TYPES,
-  createUsePageHistory,
   createUsePagePermissions,
   createUseSharePage,
   type Page,
@@ -32,6 +31,14 @@ import type {
   UseDocPageHost,
 } from "@notrelix/docs-web";
 import { useCurrentUser } from "@notrelix/features-auth";
+import {
+  NAVIGATION_RESOURCE_KIND,
+  navigationEntryKey,
+} from "@notrelix/features-workspace/core";
+import {
+  createUseTogglePin,
+  createUseWorkspacePins,
+} from "@notrelix/features-workspace/web";
 import { createUseMentionSuggestions } from "@notrelix/features-collaboration";
 import { PageDiscuss } from "../workspace/page-discuss";
 import {
@@ -136,10 +143,6 @@ export const useDocPageHost: UseDocPageHost = (
   const runtime = useAppRuntime();
   const services = useWorkManagementServices();
   const spaceHooks = useSpaceHooks();
-  const usePageHistory = useMemo(
-    () => createUsePageHistory(featureDeps.api, featureDeps.endpoints),
-    [featureDeps],
-  );
 
   const useMentionSuggestions = useMemo(
     () => createUseMentionSuggestions(featureDeps.api, featureDeps.endpoints),
@@ -154,11 +157,30 @@ export const useDocPageHost: UseDocPageHost = (
     [featureDeps],
   );
 
+  // The viewer's pins are Workspaces' own (the sidebar's pinned section reads the same cache entry).
+  const usePins = useMemo(
+    () =>
+      createUseWorkspacePins({
+        api: runtime.api.api,
+        endpoints: runtime.api.endpoints,
+      }),
+    [runtime.api],
+  );
+  const useTogglePin = useMemo(
+    () =>
+      createUseTogglePin({
+        api: runtime.api.api,
+        endpoints: runtime.api.endpoints,
+      }),
+    [runtime.api],
+  );
+  const pins = usePins(workspaceId);
+  const togglePin = useTogglePin(workspaceId);
+
   const viewer = useWorkspaceViewer(workspaceId);
   const members = viewer.members;
   const spaceTree = spaceHooks.useSpaceTree(workspaceId);
   const boards = useWorkspaceBoards(workspaceId);
-  const history = usePageHistory(workspaceId, pageId);
   const permissions = usePagePermissions(workspaceId, pageId);
   const sharePage = useSharePage(workspaceId, pageId);
 
@@ -482,7 +504,7 @@ export const useDocPageHost: UseDocPageHost = (
 
   const share = useMemo<DocShareView | null>(() => {
     const shareSpace = space ?? workspaceSpace;
-    // Permissions given on the page itself; a page without any lists its creator.
+    // Permissions given on the page itself (the creator's Manager grant is one of them).
     const given = permissions.data?.members ?? [];
     if (given.length > 0) {
       return {
@@ -517,32 +539,15 @@ export const useDocPageHost: UseDocPageHost = (
         }),
       };
     }
-    const created = (history.data ?? []).find(
-      (entry) => entry.action === "created",
-    );
+    // A page the server lists no grant for: the creator holds a Manager grant, so this is an empty list.
     return {
       space: shareSpace,
       spaceMemberCount: spaceMembers.data ? spaceMembers.data.length : null,
       candidates,
-      members: created
-        ? [
-            {
-              id: created.actorId,
-              kind: "person" as const,
-              person: personFor(created.actorId),
-              name: personFor(created.actorId).name,
-              detail: "",
-              level: "manage" as const,
-              creator: true,
-              fixed: true,
-              you: created.actorId === user?.id,
-            },
-          ]
-        : [],
+      members: [],
     };
   }, [
     candidates,
-    history.data,
     permissions.data,
     personFor,
     space,
@@ -574,11 +579,31 @@ export const useDocPageHost: UseDocPageHost = (
     headerAction: createElement(PageDiscuss, { workspaceId, pageId }),
     // The server's decision for a write of this page; a producer that does not say falls back to the role.
     canEdit: page?.canEdit ?? role !== "guest",
+    isWorkspaceAdmin: role === "owner" || role === "admin",
     blockTypes: CREATABLE_BLOCK_TYPES,
     canConvertTodo: convertBoards.length > 0,
     convertBoards,
     convertGroups,
     spaceNameFor,
+    pin: pins.data
+      ? {
+          pinned: pins.data.some(
+            (reference) =>
+              navigationEntryKey(reference.kind, reference.resourceId) ===
+              navigationEntryKey(NAVIGATION_RESOURCE_KIND.doc, pageId),
+          ),
+          pending: togglePin.isPending,
+          toggle: (pinned, onError) =>
+            togglePin.mutate(
+              {
+                kind: NAVIGATION_RESOURCE_KIND.doc,
+                resourceId: pageId,
+                pinned,
+              },
+              { onError },
+            ),
+        }
+      : undefined,
     notify: (message, action) =>
       void toast.warning(
         message,

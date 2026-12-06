@@ -1,8 +1,15 @@
 //! The Notrelix desktop app: windows, menus and app lifecycle. Screens come from the feature crates and
 //! components from `nx-ui`.
 pub mod app;
+pub mod board;
+#[rustfmt::skip]
+pub mod board_catalog;
 #[rustfmt::skip]
 pub mod catalog;
+pub mod chat;
+#[rustfmt::skip]
+pub mod chat_catalog;
+pub mod chat_state;
 pub mod config;
 pub mod copy;
 pub mod deps;
@@ -11,6 +18,10 @@ pub mod format;
 pub mod gallery;
 pub mod home;
 pub mod hotkeys;
+pub mod inbox;
+pub mod item_popup;
+#[rustfmt::skip]
+pub mod inbox_catalog;
 #[rustfmt::skip]
 pub mod home_catalog;
 pub mod menus;
@@ -18,6 +29,7 @@ pub mod palette;
 pub mod preferences;
 pub mod queries;
 pub mod quick_add;
+pub mod realtime;
 pub mod route;
 pub mod search;
 pub mod shell;

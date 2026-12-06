@@ -1241,6 +1241,8 @@ UI MAY show stale cached data with degraded/reconnecting indication according to
 
 Do not present offline stale data as freshly confirmed server state.
 
+The web host shows an offline banner while the browser reports no network (state-query-mutations.md section 25), which also marks the cached data on screen as possibly old. Writes are not queued; a write attempted offline fails with a message and a retry.
+
 ---
 
 # 95. Background mobile lifecycle

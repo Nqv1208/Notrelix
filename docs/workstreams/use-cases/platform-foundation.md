@@ -80,7 +80,7 @@ The spec's preparation-time posture table (spec section 5) is a snapshot; where 
 ## 1.3 The ten most important gaps
 
 1. FIXED: readiness and full health now answer 503 when a check is Unhealthy (Degraded stays 200), so a load balancer can take a broken instance out (`HealthEndpoints.cs`). N03, N04.
-2. No offline behaviour in the web app beyond the realtime client's `offline` state: no banner, no query pause policy, no queued writes. L02.
+2. FIXED: the web app shows an offline banner, keeps reads on cached data, never queues a write, and says a write that could not reach the server was not saved, with a retry (`offline-bridge.tsx`, `offline-banner-host.tsx`). L02.
 3. Account is not a first-class id in the browser (TEMPORARY MODEL), so an account switch cannot be told apart from a user change. B04.
 4. Ordered delivery is undecided for any consumer that needs it: no stream identity or contiguous sequence exists on integration events, and the Platform ordering and poison classes are not in the production graph. H03, H04.
 5. Replay and forced replay (`ReplayEngine` and strategies) have no operator trigger, no audit and no production wiring. H05.
@@ -146,17 +146,17 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-I03 | Keep the connection alive and reconnect | I | Gateway, client | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I04 | Recover from a gap, duplicate or reset | I | Client | n/a | yes | BC-Realtime-1440 | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I05 | Close a subscription when permission is lost | I | Gateway | yes | yes | n/a | no | HARDENING | none open; gateway tests cover revocation |
-| UC-PLT-J01 | Export OpenAPI and regenerate the client | J | CI, developer | yes | yes | n/a | yes | HARDENING | drift check per release |
-| UC-PLT-J02 | Return one error shape for every failure | J | API | yes | yes | n/a | yes | HARDENING | per-context catalogue |
-| UC-PLT-J03 | Rate-limit before and after authentication | J | API middleware | yes | n/a | n/a | no | HARDENING | none open; tier tests in `RateLimitTiersTests` |
+| UC-PLT-J01 | Export OpenAPI and regenerate the client | J | CI, developer | yes | yes | n/a | yes | DONE | set DONE by the platform web lane; codegen runs on every pull request |
+| UC-PLT-J02 | Return one error shape for every failure | J | API | yes | yes | n/a | yes | DONE | set DONE by the platform web lane; 412 and idempotency mismatch problems proven |
+| UC-PLT-J03 | Rate-limit before and after authentication | J | API middleware | yes | n/a | n/a | no | DONE | set DONE by the platform web lane, see the State line |
 | UC-PLT-K01 | Scope every cached query by global, account or workspace | K | Frontend runtime | n/a | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-K02 | Roll back an optimistic mutation on rejection | K | Frontend runtime | n/a | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-K03 | Ignore a late response from a previous scope | K | Frontend runtime | n/a | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
-| UC-PLT-L01 | Bootstrap the session and providers | L | Frontend runtime | yes | yes | Final-Auth | yes | HARDENING | no 1-px or axe line |
-| UC-PLT-L02 | Behave sensibly offline (enterprise baseline) | L | Frontend runtime | n/a | partial | Final-States | no | DEFINED | no policy |
+| UC-PLT-L01 | Bootstrap the session and providers | L | Frontend runtime | yes | yes | Final-Auth | yes | DONE | set DONE by the platform web lane; verifying screen is the shared primitive, axe clean |
+| UC-PLT-L02 | Behave sensibly offline (enterprise baseline) | L | Frontend runtime | n/a | yes | Final-States | no | DONE | set DONE by the platform web lane; banner, not-saved notice and retry; no queue |
 | UC-PLT-L03 | Run the mobile runtime with bearer tokens | L | Mobile runtime | yes | partial | Final-M-Auth | no | IMPLEMENTING | owner question: which mobile host ships this runtime |
-| UC-PLT-L04 | Show a recoverable error instead of a blank screen | L | Frontend runtime | n/a | yes | Final-States | no | HARDENING | none open; component tests in `runtime-error-boundary.component.test.tsx` |
-| UC-PLT-M01 | Serve design tokens from one package | M | Frontend build | n/a | yes | Themes | no | HARDENING | none open; token tests in `tokens.unit.test.ts` |
+| UC-PLT-L04 | Show a recoverable error instead of a blank screen | L | Frontend runtime | n/a | yes | Final-States | no | DONE | set DONE by the platform web lane; one mounted boundary, localized, retry remounts |
+| UC-PLT-M01 | Serve design tokens from one package | M | Frontend build | n/a | yes | Themes | no | DONE | set DONE by the platform web lane, see the State line |
 | UC-PLT-N01 | Carry a correlation id on every request and log | N | API middleware | yes | yes | n/a | no | HARDENING | none open; API tests in `CorrelationIdProblemTests` |
 | UC-PLT-N02 | Answer a liveness probe | N | Orchestrator | yes | n/a | n/a | no | HARDENING | none open; route tests `GetLive_*` in `HealthEndpointTests` |
 | UC-PLT-N03 | Answer a readiness probe | N | Orchestrator | yes | n/a | n/a | no | HARDENING | no probe proof against the real compose stack |
@@ -724,7 +724,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ072 to PFREQ078; NRX-008.
 - Acceptance: Given a new route, When the producer is regenerated, Then the frontend type exists and the drift check passes.
 - Evidence: BE `backend/tests/Notrelix.Architecture.Tests/EndpointContracts/OpenApiConventionTests.cs` · FE `pnpm codegen:check` · Design n/a · Tests `backend/tests/Notrelix.API.Tests/Contracts/` · Real e2e used by all (typed client)
-- State: HARDENING — drift check is run per release candidate.
+- State: DONE — Lane 2026-12-06 (branch feat/platform-web). Backend: Architecture `OpenApiConventionTests` and `IdempotencyEndpointContractTests` (8 passed) and the API `Notrelix.API.Tests.Contracts` namespace (293 passed: OpenAPI shape tests per route family). Frontend: `turbo codegen --force` regenerates `schema.ts` with no diff (`git diff --exit-code` exit 0), and `pnpm codegen:check` runs on every pull request (`.github/workflows/ci.yml` step "codegen:check"), not only per release candidate. Design: not applicable.
 
 ### UC-PLT-J02 Return one error shape for every failure
 - Capability: J, PF-10
@@ -738,7 +738,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ074.
 - Acceptance: Given a validation failure, When returned, Then it lists field errors in problem-details.
 - Evidence: BE `backend/src/Notrelix.API/ErrorHandling/ProblemDetailsMapper.cs` · FE `frontend/packages/foundation/contracts/src/client/api-client.ts`, `frontend/apps/web/src/providers/query-error-policy.ts` · Design Final-States · Tests `GlobalExceptionHandlerTests.cs`, `api-client.unit.test.ts` · Real e2e every spec indirectly
-- State: HARDENING.
+- State: DONE — Lane 2026-12-06 (branch feat/platform-web). Backend: `GlobalExceptionHandlerTests` now also proves a stale `If-Match` answers 412 with its own stable code and type, and an idempotency key reused with another payload answers 409 `idempotency_payload_mismatch` (not the plain conflict code); validation lists field errors, unknown failures answer 500 without a stack, and `traceId` and `instance` are present (28 passed with the rate-limit classes). Frontend: `api-client.unit.test.ts` and the query error policy (node suite passed). Design: the error, conflict and permission states use the shared feedback primitives (axe scan passed, see L01).
 
 ### UC-PLT-J03 Rate-limit before and after authentication
 - Capability: J, PF-10
@@ -752,7 +752,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ076.
 - Acceptance: Given the limit exceeded, When another request arrives, Then 429.
 - Evidence: BE `Middleware/PreAuthenticationRateLimitMiddleware.cs`, `AuthenticatedRateLimitMiddleware.cs` · FE error policy · Design Final-States · Tests `backend/tests/Notrelix.API.Tests/RateLimiting/RateLimitTiersTests.cs`, `RateLimitPolicyCatalogTests.cs` · Real e2e none
-- State: HARDENING — Built: the credential tier answers 429 with Retry-After after its budget, the CSRF tier and sensitive tier are limited per request and per user, and an unauthenticated sensitive call answers 401 rather than failing (`RateLimitTiersTests`, 429 cases; run in the API suite). Real e2e runs with limits relaxed, which is not a gap for this use case.
+- State: DONE — Lane 2026-12-06 (branch feat/platform-web). Backend: `RateLimitTiersTests` and `RateLimitPolicyCatalogTests` pass: the credential and CSRF tiers answer 429 with `Retry-After` per client address (`PreAuthenticationRateLimitMiddleware`), the sensitive tier answers 429 per signed-in user (`AuthenticatedRateLimitMiddleware`) and answers 401, not a failure, without a session. Frontend: the query error policy retries a `rate_limited` answer at most twice and shows the wait through the problem body. Real e2e runs with limits relaxed, which is not a gap here.
 
 ## Capability K: Frontend query/server-state foundation
 
@@ -812,7 +812,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ086 to PFREQ092.
 - Acceptance: Given a valid session, When the app loads, Then the shell shows without a second sign-in.
 - Evidence: BE session profile endpoint (Identity) · FE `frontend/packages/runtimes/web/src/runtime/app-runtime.tsx`, `frontend/apps/web/src/providers/app-providers.tsx` · Design Final-Auth · Tests `application-services.unit.test.ts` · Real e2e every spec via sign-in
-- State: HARDENING — no design diff or axe line for the verifying state.
+- State: DONE — Lane 2026-12-06 (branch feat/platform-web). Frontend: `auth-guard.component.test.tsx` (7: the verifying state is announced as a status, the page opens once the person is read, a rejected session goes to sign-in and remembers the page, an unreachable server and a 503 keep the person on the page with a retry and never read as signed out, a later failed read keeps the page, Vietnamese with no English fallback); `account-scope-bridge.component.test.tsx` (10: loading, failure with retry, no Account, re-key on a change of person); `application-services.unit.test.ts`; composition integration tests (6 files, 29 passed). Design: the verifying and error screens are the shared `LoadingState` and `ErrorState` primitives, whose axe scan passes (`foundation-gallery--feedback-states`, `ui-web-critical-surfaces--feedback-states`: 0 serious or critical); there is no per-screen 1-px box-tree diff for the verifying state, which no board draws on its own (decision: the primitive freeze is the design line).
 
 ### UC-PLT-L02 Behave sensibly offline (enterprise baseline)
 - Capability: L, PF-12
@@ -825,8 +825,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: offline, reconnecting, pending.
 - Rules: README section 7 line 2 (offline state); FE-RT rules.
 - Acceptance: Given the network drops, When the user edits, Then a message says the edit was not saved and offers retry.
-- Evidence: BE n/a · FE only the realtime client's `offline` state in `realtime-client.ts` · Design Final-States · Tests none · Real e2e none
-- State: DEFINED — see Part 4 for the rule.
+- Evidence: BE n/a · FE `frontend/apps/web/src/providers/offline-bridge.tsx`, `frontend/apps/web/src/shell/workspace/offline-banner-host.tsx`, `frontend/packages/foundation/query/src/query-client.ts` · Design Final-States (queued changes replaced by Part 4 decision 6) · Tests `frontend/apps/web/src/__tests__/offline-policy.component.test.tsx`, `frontend/packages/foundation/query/src/__tests__/offline-policy.unit.test.ts` · Real e2e none
+- State: DONE — Lane 2026-12-06 (branch feat/platform-web). Web policy of Part 4 built: reads stay on cached data (the query client pauses refetching offline and resumes on return: `offline-policy.unit.test.ts`); a visible banner says the browser is offline (`OfflineBannerHost` in the workspace shell, status role, vi and en); a write is never held back and replayed (`createQueryClient` sets mutations to `networkMode: "always"`), so one that cannot reach the server fails at once and `OfflineWriteBridge` says "Not saved" once, with a Try again that sends the same write again, while the form keeps its input (`offline-policy.component.test.tsx`, 4 passed; stays quiet for a refused write). Not built: a separate reconnecting state; the banner leaves when the network is back and stale queries refetch. Design: Final-States draws the Detail page with queued changes ("will save when the network is back"), which Part 4 decision 6 replaces for v1; the banner follows the shipped warning banners.
 
 ### UC-PLT-L03 Run the mobile runtime with bearer tokens
 - Capability: L, PF-12
@@ -848,13 +848,13 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Preconditions: a render or query error.
 - Input: error.
 - Output: an error boundary with retry and a safe message.
-- Main flow: `runtime-error-boundary.tsx` and `global-error-boundary.tsx` catch and render.
+- Main flow: `global-error-boundary.tsx` catches, reports with redaction and renders.
 - No-op / rejection / concurrency / retry: retry remounts the subtree; the error is reported with redaction (N07).
 - UI states: error.
 - Rules: PFREQ090.
 - Acceptance: Given a thrown render error, When it happens, Then the page shows an error state with retry.
-- Evidence: BE n/a · FE `frontend/apps/web/src/providers/runtime-error-boundary.tsx` (now with a Try again button that clears the error and remounts the subtree), `frontend/apps/web/src/providers/global-error-boundary.tsx` (re-export) · Design Final-States · Tests `frontend/apps/web/src/providers/__tests__/runtime-error-boundary.component.test.tsx` (3 cases: children render, error state with retry and report, retry renders again) · Real e2e none
-- State: HARDENING — Built: a render error shows a safe error state with a Try again button instead of a blank screen, and the error is reported with the component stack (web component tests, 3 passed locally). No design line for the error state is compared here.
+- Evidence: BE n/a · FE `frontend/apps/web/src/components/global-error-boundary.tsx` (mounted by `app-providers.tsx`), `global-error-boundary.copy.ts` · Design Final-States · Tests `frontend/apps/web/src/components/__tests__/global-error-boundary.component.test.tsx` · Real e2e none
+- State: DONE — Lane 2026-12-06 (branch feat/platform-web). The boundary in the tree was a different component from the one the evidence named (`providers/runtime-error-boundary.tsx` was never mounted, and the mounted `components/global-error-boundary.tsx` had no test, English only and a full reload as its only way out). One boundary now: an alert with a safe message (details redacted in production), Vietnamese or English by the document language, a Try again that mounts the subtree again, a report with the release and component stack, and the failure shown again when the retry fails too (`global-error-boundary.component.test.tsx`, 5 passed). Design: same shared primitives and card as the other error states; no 1-px diff.
 
 ## Capability M: UI tokens and primitive foundation
 
@@ -870,7 +870,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ093 to PFREQ099.
 - Acceptance: Given the build, When a host imports `@notrelix/ui-tokens/css`, Then the tokens resolve.
 - Evidence: BE n/a · FE `frontend/packages/ui/tokens/package.json` export `./css`, `src/css/build-css.ts`, host import `frontend/apps/web/src/styles/globals.css` line 9 · Design Themes · Tests `frontend/packages/ui/tokens/src/__tests__/tokens.unit.test.ts` (generator match, `./css` export, every role in every appearance, OKLCH only) · Real e2e none
-- State: HARDENING — Built: the `./css` export resolves to `src/css/index.css`, the committed file matches `build-css.ts` (unit test), and the web host imports it with no own colour definitions. Unit run: 2242 passed, 2 skipped. Primitive inventory is out of scope (Part 6).
+- State: DONE — Lane 2026-12-06 (branch feat/platform-web). Frontend: `tokens.unit.test.ts` and the token package tests pass (generator match, `./css` export resolves to `src/css/index.css`, every role in every appearance, OKLCH only; node run 2350 passed, 2 skipped); the web host imports the export with no own colour definitions; the Storybook axe scan of `tokens--colors` and `tokens--motion-and-semantics` shows 0 serious or critical. Primitive inventory stays out of scope (Part 6).
 
 ## Capability N: Observability and health
 

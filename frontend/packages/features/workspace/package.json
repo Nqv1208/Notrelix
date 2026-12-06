@@ -16,7 +16,8 @@
     "clean": "rm -rf node_modules dist",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "generate:rust-copy": "tsx scripts/generate-rust-copy.ts"
+    "generate:rust-copy": "tsx scripts/generate-rust-copy.ts",
+    "generate:rust-copy:inbox": "tsx scripts/generate-inbox-rust-copy.ts"
   },
   "dependencies": {
     "@notrelix/contracts": "workspace:*",

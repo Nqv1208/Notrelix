@@ -29,7 +29,12 @@ public class DisconnectIntegrationCommandHandler : IRequestHandler<DisconnectInt
 
     public async Task<Result> Handle(DisconnectIntegrationCommand request, CancellationToken cancellationToken)
     {
-        var connection = await IntegrationConnectionLookup.RequireAsync(_context, request.WorkspaceId, request.ConnectionId, cancellationToken);
+        // A connection that is already disconnected is found too: repeating the request is a no-op, not a 404.
+        var connection = await _context.IntegrationConnections.FirstOrDefaultAsync(c =>
+                c.Id == request.ConnectionId && c.WorkspaceId == request.WorkspaceId && c.DeletedAt == null, cancellationToken)
+            ?? throw new NotFoundException(nameof(IntegrationConnection), request.ConnectionId);
+        if (connection.Status == IntegrationConnectionStatus.Revoked) return Result.Success();
+
         var actorId = _requestContext.UserId;
         var now = _clock.UtcNow;
 

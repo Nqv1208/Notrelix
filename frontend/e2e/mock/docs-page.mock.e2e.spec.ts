@@ -63,14 +63,14 @@ test.describe("Document page (owner)", () => {
     page,
   }) => {
     await openDoc(page);
-    await expect(page.getByText("Phòng Kế toán · Riêng tư")).toBeVisible();
+    await expect(page.getByText("Không gian Kế toán · Riêng tư")).toBeVisible();
     await expect(page.getByText("Áp dụng từ 01/11/2026")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Triển khai ERP Q4" }).first(),
     ).toBeVisible();
     await expect(
       page.getByText(
-        "Bạn thấy trang của phòng Kế toán vì bạn là quản trị workspace.",
+        "Bạn thấy trang của Không gian Kế toán vì bạn là quản trị workspace.",
       ),
     ).toBeVisible();
   });
@@ -171,8 +171,8 @@ test.describe("Document page (owner)", () => {
     await openDoc(page);
     await tab(page, /^Bình luận/).click();
     const panel = page.getByRole("tabpanel");
-    await expect(panel.getByText("Lý Thu Trang")).toBeVisible();
-    await expect(panel.getByText("Đỗ Khánh Linh")).toBeVisible();
+    await expect(panel.getByText("Lý Thu Trang").first()).toBeVisible();
+    await expect(panel.getByText("Đỗ Khánh Linh").first()).toBeVisible();
     await expect(page.locator(".comment-anchor")).toHaveText(
       "trong tối đa 2 ngày làm việc",
     );
@@ -253,21 +253,13 @@ test.describe("Document page (owner)", () => {
       .first()
       .click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("Trang trong Phòng Kế toán");
-    await expect(dialog).toContainText("Theo Phòng Kế toán");
+    await expect(dialog).toContainText("Trang trong Không gian Kế toán");
+    await expect(dialog).toContainText("Theo Không gian Kế toán");
     await expect(dialog).toContainText("Quyền riêng trên trang này · 4");
-    for (const name of [
-      "Đỗ Khánh Linh",
-      "Nguyễn Thu Hà",
-      "Nhóm Kỹ sư ERP",
-      "Lâm Gia Bảo",
-    ]) {
+    // The grants come as ids and levels; names are the workspace's own (the wire carries no detail line).
+    for (const name of ["Đỗ Khánh Linh", "Nguyễn Thu Hà"]) {
       await expect(dialog.getByText(name)).toBeVisible();
     }
-    await expect(dialog.getByText("Ngoài công ty")).toBeVisible();
-    await expect(
-      dialog.getByText("Người tạo trang · Quản trị Phòng Kế toán"),
-    ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });

@@ -35,6 +35,7 @@ const TO_PRODUCER: Readonly<Partial<Record<BlockType, string>>> = {
   code: "Code",
   image: "Image",
   file: "File",
+  video: "Video",
   board_reference: "Board",
   table: "Table",
   callout: "Callout",

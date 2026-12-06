@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import {
+  Clapperboard,
   Code2,
   FileText,
   ImageIcon,
@@ -104,6 +105,11 @@ export const SLASH_ITEMS: readonly SlashItem[] = [
     keywords: "tep dinh kem file attachment document",
   },
   {
+    type: "video",
+    icon: Clapperboard,
+    keywords: "video phim clip movie mp4",
+  },
+  {
     type: "page_reference",
     icon: FileText,
     keywords: "lien ket trang page link",
@@ -186,7 +192,10 @@ export function SlashMenu({
   const items = (match ? matchSlashItems(copy, match.query) : []).filter(
     (item) =>
       (item.type !== "board_reference" || onPickBoard) &&
-      ((item.type !== "image" && item.type !== "file") || mediaOf(editor)),
+      ((item.type !== "image" &&
+        item.type !== "file" &&
+        item.type !== "video") ||
+        mediaOf(editor)),
   );
   const [active, setActive] = useState(0);
   const latest = useRef({ items, match, active, dismissed });

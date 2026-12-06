@@ -269,7 +269,7 @@ test("a channel is created and its messages are sent, edited, deleted, paged and
       ]
         .filter((e) => e.scrollHeight > e.clientHeight + 50)
         .pop();
-      if (scroller) scroller.scrollTop = 0;
+      if (scroller) scroller.scrollTop = -scroller.scrollHeight;
     });
     await page.waitForTimeout(500);
   }

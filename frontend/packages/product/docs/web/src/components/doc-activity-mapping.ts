@@ -1,6 +1,6 @@
 import type { PageActivityEntryDtoApi } from "@notrelix/docs-state";
 import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
-import { dayMonth } from "./doc-page-mapping";
+import { dayMonth, editedAtLabel } from "./doc-page-mapping";
 import type { DocActivityEntry, DocActivityPanel } from "./doc-page-models";
 
 /** The phrase for a fact in the reader's language; an unknown type falls back to the server's English phrase. */
@@ -63,4 +63,30 @@ export function activityStatusOf(query: {
   if (query.hasData) return "ready";
   if (query.isError) return "error";
   return query.isLoading ? "loading" : "ready";
+}
+
+/**
+ * The header's "edited by / edited at": who made the newest history entry and
+ * when (entries are captured from content edits), else the page's own
+ * `updatedAt` with no name (no entry yet, or the read failed).
+ */
+export function editedLineOf(
+  newest: {
+    readonly createdBy: string | null;
+    readonly createdAt: string;
+  } | null,
+  updatedAt: string,
+  copy: DocPageCopy,
+  now: Date,
+  nameOf: (actorId: string) => string,
+): { readonly by: string | null; readonly at: string | null } {
+  if (newest)
+    return {
+      by: newest.createdBy ? nameOf(newest.createdBy) : null,
+      at: editedAtLabel(copy, newest.createdAt, now),
+    };
+  return {
+    by: null,
+    at: updatedAt ? editedAtLabel(copy, updatedAt, now) : null,
+  };
 }

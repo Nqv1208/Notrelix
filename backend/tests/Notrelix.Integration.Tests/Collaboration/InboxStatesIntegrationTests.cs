@@ -118,6 +118,32 @@ public sealed class InboxStatesIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ReadAll_MarksOnlyTheCallersUnreadInThatWorkspace_AnswersTheCount_AndAnEmptyRunIsANoOp_UCCOLG06()
+    {
+        var (account, ws, user, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var elsewhere = Guid.NewGuid();
+        for (var i = 0; i < 7; i++)
+            await SeedAsync(account, ws, user, Guid.NewGuid());
+        var alreadyDone = await SeedAsync(account, ws, user, Guid.NewGuid());
+        await SeedAsync(account, ws, other, Guid.NewGuid());
+        await SeedAsync(account, elsewhere, user, Guid.NewGuid());
+        var inbox = InboxAt(T0.AddMinutes(1));
+        await inbox.MarkDoneAsync(ws, user, alreadyDone, T0, CancellationToken.None);
+
+        (await inbox.UnreadByWorkspaceAsync(user, CancellationToken.None)).Single(c => c.WorkspaceId == ws).Unread.Should().Be(7);
+
+        (await inbox.MarkAllReadAsync(ws, user, T0.AddMinutes(1), CancellationToken.None)).Should().Be(7);
+
+        (await inbox.UnreadByWorkspaceAsync(user, CancellationToken.None)).Should().ContainSingle(c => c.WorkspaceId == elsewhere && c.Unread == 1,
+            "the badge of this workspace is 0 and another workspace is untouched");
+        (await inbox.UnreadByWorkspaceAsync(other, CancellationToken.None)).Should().ContainSingle(c => c.Unread == 1,
+            "another person's entry is not the caller's to mark");
+        (await IdsAsync(inbox, ws, user, InboxView.Unread)).Should().BeEmpty();
+        (await IdsAsync(inbox, ws, user, InboxView.Done)).Should().Equal([alreadyDone], "a done entry stays done");
+        (await inbox.MarkAllReadAsync(ws, user, T0.AddMinutes(2), CancellationToken.None)).Should().Be(0, "nothing unread is a no-op");
+    }
+
+    [Fact]
     public async Task Snooze_HidesTheEntryUntilItsTime_ThenItReturnsUnread()
     {
         var (account, ws, user) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

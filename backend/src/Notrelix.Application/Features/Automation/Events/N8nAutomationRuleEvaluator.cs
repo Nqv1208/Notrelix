@@ -4,6 +4,7 @@ using Notrelix.Application.Events.Automation;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Notrelix.Application.Events.WorkManagement;
+using Notrelix.Application.Features.Automation.Ports;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Services;
 
@@ -31,6 +32,7 @@ public sealed class N8nAutomationRuleEvaluator
     private readonly ILogger<N8nAutomationRuleEvaluator> _logger;
     private readonly IWorkActionPort? _workActions;
     private readonly IAccountStatusFacts? _accountStatus;
+    private readonly IAutomationMessagePort? _messages;
 
     private const string NoExecutorReason = "The rule has no executor and cannot run; recreate it.";
 
@@ -41,8 +43,10 @@ public sealed class N8nAutomationRuleEvaluator
         IOptions<AutomationGuardOptions>? guards = null,
         ILogger<N8nAutomationRuleEvaluator>? logger = null,
         IWorkActionPort? workActions = null,
-        IAccountStatusFacts? accountStatus = null)
+        IAccountStatusFacts? accountStatus = null,
+        IAutomationMessagePort? messages = null)
     {
+        _messages = messages;
         _accountStatus = accountStatus;
         _workActions = workActions;
         _context = context;
@@ -362,6 +366,21 @@ public sealed class N8nAutomationRuleEvaluator
     }
 
     /// <summary>
+    /// UC-AUT-E05: tells the person the rule runs as that it stopped, once per stop (the operation id is
+    /// the rule and its new version, so a redelivered fact never notifies twice). The notice names the item whose
+    /// fact tripped the rule, because a notification belongs to an item the person can see.
+    /// </summary>
+    private async Task NotifyRunnerAsync(AutomationRule rule, AutomationTriggerContext trigger, string reason, CancellationToken cancellationToken)
+    {
+        if (_messages is null || rule.ExecutorUserId is not { } runner || runner == Guid.Empty) return;
+        var operationId = new Guid(System.Security.Cryptography.MD5.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"auto-disable:{rule.Id:N}:{rule.Version}")));
+        await _messages.NotifyMemberAsync(
+            rule.AccountId, rule.WorkspaceId, runner, trigger.ItemId, null, operationId,
+            $"The rule \"{rule.Name}\" was turned off", reason, cancellationToken);
+    }
+
+    /// <summary>
     /// Per-rule runaway protection: true when the rule must not start another
     /// execution for this fact. A rule whose most recent finished executions
     /// (since it was last enabled or edited) all failed is disabled; a rule
@@ -389,9 +408,9 @@ public sealed class N8nAutomationRuleEvaluator
         if (recent.Count >= _guards.ConsecutiveFailureLimit
             && recent.All(status => status == AutomationExecutionStatus.Failed))
         {
-            rule.DisableAutomatically(
-                $"Disabled after {_guards.ConsecutiveFailureLimit} consecutive failed executions.",
-                _clock.UtcNow);
+            var reason = $"Disabled after {_guards.ConsecutiveFailureLimit} consecutive failed executions.";
+            rule.DisableAutomatically(reason, _clock.UtcNow);
+            await NotifyRunnerAsync(rule, trigger, reason, cancellationToken);
             _logger.LogWarning(
                 "Automation rule {RuleId} was disabled after {Failures} consecutive failed executions.",
                 rule.Id, _guards.ConsecutiveFailureLimit);

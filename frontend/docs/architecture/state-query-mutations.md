@@ -2250,4 +2250,12 @@ old cache/subscription cannot bleed
 new authoritative fetch/rebind
 ```
 
+---
+
+# 25. Web offline policy
+
+Reads stay on cached data: the query client pauses refetching while the browser is offline and resumes when it returns, and the workspace shell shows an offline banner meanwhile.
+
+Writes are not queued in v1. `createQueryClient` runs mutations with `networkMode: "always"`, so a write that cannot reach the server fails at once with a `network` error instead of waiting to be replayed. The web host's `OfflineWriteBridge` says it was not saved (one notice, however many writes fail) and offers Try again, which sends the same write again. The form that made the write keeps its input, so the person loses nothing.
+
 The state architecture succeeds when the client remains fast and interactive without becoming a second database, leaking data across scopes, or allowing optimistic/realtime convenience to outrank server truth.

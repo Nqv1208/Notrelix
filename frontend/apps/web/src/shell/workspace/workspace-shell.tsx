@@ -78,6 +78,7 @@ import { useInboxSummary } from "./work-feed-bridge";
 import { flattenMyWork, useMyWorkItems } from "./work-management-bridge";
 import { useCommandPaletteData } from "./use-command-palette-data";
 import { AccountReadOnlyBannerHost } from "./account-read-only-banner-host";
+import { OfflineBannerHost } from "./offline-banner-host";
 import { ArchivedWorkspaceBannerHost } from "./archived-workspace-banner-host";
 import { EmailNotConfirmedBannerHost } from "./email-not-confirmed-banner-host";
 import { useCommandSearch } from "./use-command-search";
@@ -309,25 +310,35 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   });
   const docsTree = useMemo<SidebarDocsTree | null>(
     () =>
-      docsTreeModel
+      activeDocId && !pages.data && (pages.isLoading || pages.isError)
         ? {
-            departments: docsTreeModel.departments,
+            departments: [],
             activeDocId,
             expandedIds: docsExpanded,
-            onExpandedChange: (id, expanded) =>
-              setDocsExpanded((current) => {
-                const next = new Set(current);
-                if (expanded) next.add(id);
-                else next.delete(id);
-                return next;
-              }),
-            onAddChild: addChild.onAddChild,
-            addingChildOf: addChild.addingChildOf,
-            isPending: addChild.isPending,
+            onExpandedChange: () => undefined,
+            status: pages.isError ? "error" : "loading",
+            onRetry: () => void pages.refetch(),
           }
-        : null,
+        : docsTreeModel
+          ? {
+              departments: docsTreeModel.departments,
+              activeDocId,
+              expandedIds: docsExpanded,
+              onExpandedChange: (id, expanded) =>
+                setDocsExpanded((current) => {
+                  const next = new Set(current);
+                  if (expanded) next.add(id);
+                  else next.delete(id);
+                  return next;
+                }),
+              onAddChild: addChild.onAddChild,
+              addingChildOf: addChild.addingChildOf,
+              isPending: addChild.isPending,
+            }
+          : null,
     [
       activeDocId,
+      pages,
       addChild.addingChildOf,
       addChild.isPending,
       addChild.onAddChild,
@@ -810,6 +821,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             }
           />
         ) : null}
+        <OfflineBannerHost />
         <EmailNotConfirmedBannerHost />
         <AccountReadOnlyBannerHost navigation={navigation} />
         <ArchivedWorkspaceBannerHost />

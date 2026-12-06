@@ -1,6 +1,6 @@
 import * as React from "react";
 import { ChevronDown, LoaderCircle, Plus } from "lucide-react";
-import { cn } from "@notrelix/ui-web";
+import { Button, cn } from "@notrelix/ui-web";
 import { markInitialsFor } from "../../core/model/navigation";
 import { ShellLink } from "./shell-link";
 import {
@@ -163,6 +163,35 @@ function PageRows({
 /** The document tree under the Docs row: departments, folders and pages. */
 export function SidebarDocsTreeNav(props: SidebarDocsTreeNavProps) {
   const { copy, navigation, tree, onNavigated } = props;
+  if (tree.status === "loading") {
+    return (
+      <div
+        role="status"
+        className={cn(ROW, "pl-7 text-muted-foreground")}
+        aria-label={copy.sidebar.docsTreeLoading}
+      >
+        <LoaderCircle
+          aria-hidden="true"
+          className="size-3.5 shrink-0 motion-safe:animate-spin"
+        />
+        <span className="truncate">{copy.sidebar.docsTreeLoading}</span>
+      </div>
+    );
+  }
+  if (tree.status === "error") {
+    return (
+      <div role="alert" className={cn(ROW, "justify-between gap-2 pl-7")}>
+        <span className="truncate text-metadata text-muted-foreground">
+          {copy.sidebar.docsTreeError}
+        </span>
+        {tree.onRetry ? (
+          <Button variant="ghost" size="xs" onClick={tree.onRetry}>
+            {copy.sidebar.pinnedRetry}
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div
       role="group"

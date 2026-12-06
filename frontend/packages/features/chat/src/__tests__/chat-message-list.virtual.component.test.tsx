@@ -106,28 +106,29 @@ describe("ChatMessageList: a long history", () => {
     expect(log.querySelectorAll('li[role="presentation"]')).toHaveLength(0);
   });
 
-  it("puts the reader's row back at the same offset when an older page lands above it", async () => {
-    const tops = new Map<string, number>();
-    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(
-      function (this: HTMLElement) {
-        return tops.get(this.dataset.rowKey ?? "") ?? 0;
-      },
-    );
-    const layout = (rows: ReturnType<typeof listProps>["rows"]) => {
-      // 50 px rows, the first one starting at 0.
-      rows.forEach((row, i) => tops.set(row.key, i * 50));
-    };
+  it("leaves a reader's scroll offset alone when an older page lands above it", async () => {
+    // The bottom is the origin: rows added above the view cannot move it, so nothing is compensated.
     const first = listProps(60);
     const recent = { ...first, rows: first.rows.slice(30) };
-    layout(recent.rows);
     const { rerender } = render(<ChatMessageList {...recent} />);
     const log = screen.getByRole("log");
     await waitFor(() => expect(log.querySelector("li")).not.toBeNull());
-    log.scrollTop = 100;
+    let writes = 0;
+    let top = -100;
+    Object.defineProperty(log, "scrollTop", {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        writes += 1;
+        top = value;
+      },
+    });
     fireEvent.scroll(log);
-    layout(first.rows);
     rerender(<ChatMessageList {...first} />);
-    // Thirty rows of 50 px were added above: the same row stays 100 px under the top edge.
-    await waitFor(() => expect(log.scrollTop).toBe(30 * 50 + 100));
+    await waitFor(() =>
+      expect(log.querySelectorAll("li").length).toBeGreaterThan(30),
+    );
+    expect(writes).toBe(0);
+    expect(top).toBe(-100);
   });
 });

@@ -62,7 +62,7 @@ for (const width of [1024, 1280, 1300]) {
 
     // The "latest" pill is centred on the visible message column.
     await log.evaluate((el) => {
-      el.scrollTop = 0;
+      el.scrollTop = -el.scrollHeight;
     });
     const pill = page.getByRole("button", {
       name: /Xem tin mới nhất|Jump to latest|latest/i,

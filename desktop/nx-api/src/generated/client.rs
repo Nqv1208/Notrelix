@@ -377,6 +377,66 @@ pub mod types {
                 })
         }
     }
+    ///`AutomationRulesSetEnabledIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct AutomationRulesSetEnabledIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for AutomationRulesSetEnabledIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<AutomationRulesSetEnabledIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: AutomationRulesSetEnabledIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for AutomationRulesSetEnabledIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for AutomationRulesSetEnabledIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for AutomationRulesSetEnabledIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for AutomationRulesSetEnabledIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`AutomationRulesUpdateIdempotencyKey`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -2360,6 +2420,11 @@ pub mod types {
         )]
         pub board_id: ::std::option::Option<::uuid::Uuid>,
         #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
             rename = "isEnabled",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
@@ -2387,6 +2452,11 @@ pub mod types {
         pub board_id: ::std::option::Option<::uuid::Uuid>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub conditions: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<::std::string::String>,
         #[serde(
@@ -3301,6 +3371,18 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub until: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    }
+    impl NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+        pub fn builder() -> builder::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsCollaborationPreferencesRequestsNotificationPreferenceRowRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -3347,6 +3429,10 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub expected_version: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub pause: ::std::option::Option<
+            NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+        >,
         #[serde(
             rename = "quietHours",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -8472,6 +8558,11 @@ pub mod types {
         pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub error: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "failureClass",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub failure_class: ::std::option::Option<::std::string::String>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub id: ::std::option::Option<::uuid::Uuid>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -11053,6 +11144,13 @@ pub mod types {
     #[serde(deny_unknown_fields)]
     pub struct NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto {
         #[serde(
+            rename = "pausedUntil",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub paused_until: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
             rename = "quietHours",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
@@ -11283,6 +11381,11 @@ pub mod types {
         )]
         pub can_edit: ::std::option::Option<bool>,
         #[serde(
+            rename = "canRestore",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_restore: ::std::option::Option<bool>,
+        #[serde(
             rename = "coverImage",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
@@ -11313,6 +11416,11 @@ pub mod types {
         pub space_id: ::std::option::Option<::uuid::Uuid>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub title: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "trashedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub trashed_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
         #[serde(
             rename = "updatedAt",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -11348,35 +11456,6 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesDocumentsDtOsPageFromTemplateDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesDocumentsDtOsPageFromTemplateDto {
-            Default::default()
-        }
-    }
-    ///`NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
-    #[serde(deny_unknown_fields)]
-    pub struct NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub action: ::std::option::Option<::std::string::String>,
-        #[serde(
-            rename = "actorId",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub actor_id: ::std::option::Option<::uuid::Uuid>,
-        #[serde(
-            rename = "createdAt",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub id: ::std::option::Option<::uuid::Uuid>,
-        #[serde(
-            rename = "resourceTitle",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub resource_title: ::std::option::Option<::std::string::String>,
-    }
-    impl NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-        pub fn builder() -> builder::NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
             Default::default()
         }
     }
@@ -14188,6 +14267,52 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListBoardLaneItemsBoardLaneItemPageDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListBoardLaneItemsBoardLaneItemPageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+        #[serde(
+            rename = "boardId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub board_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "itemId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub item_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "linkedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub linked_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    }
+    impl NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+        #[serde(
+            rename = "hiddenCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub hidden_count: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+            >,
+        >,
+    }
+    impl NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
             Default::default()
         }
     }
@@ -28568,6 +28693,10 @@ pub mod types {
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
             >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
             is_enabled: ::std::result::Result<
                 ::std::option::Option<bool>,
                 ::std::string::String,
@@ -28578,6 +28707,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     board_id: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
                     is_enabled: Ok(Default::default()),
                 }
             }
@@ -28592,6 +28722,20 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for board_id: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
                     });
                 self
             }
@@ -28618,6 +28762,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     board_id: value.board_id?,
+                    expected_version: value.expected_version?,
                     is_enabled: value.is_enabled?,
                 })
             }
@@ -28631,6 +28776,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     board_id: Ok(value.board_id),
+                    expected_version: Ok(value.expected_version),
                     is_enabled: Ok(value.is_enabled),
                 }
             }
@@ -28653,6 +28799,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
             name: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -28673,6 +28823,7 @@ pub mod types {
                     actions: Ok(Default::default()),
                     board_id: Ok(Default::default()),
                     conditions: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
                     name: Ok(Default::default()),
                     trigger_configuration: Ok(Default::default()),
                     trigger_event: Ok(Default::default()),
@@ -28719,6 +28870,20 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for conditions: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
                     });
                 self
             }
@@ -28773,6 +28938,7 @@ pub mod types {
                     actions: value.actions?,
                     board_id: value.board_id?,
                     conditions: value.conditions?,
+                    expected_version: value.expected_version?,
                     name: value.name?,
                     trigger_configuration: value.trigger_configuration?,
                     trigger_event: value.trigger_event?,
@@ -28789,6 +28955,7 @@ pub mod types {
                     actions: Ok(value.actions),
                     board_id: Ok(value.board_id),
                     conditions: Ok(value.conditions),
+                    expected_version: Ok(value.expected_version),
                     name: Ok(value.name),
                     trigger_configuration: Ok(value.trigger_configuration),
                     trigger_event: Ok(value.trigger_event),
@@ -32695,6 +32862,58 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            until: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            fn default() -> Self {
+                Self {
+                    until: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            pub fn until<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.until = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for until: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+        >
+        for super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { until: value.until? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+        >
+        for NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest {
+            fn from(
+                value: super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+            ) -> Self {
+                Self { until: Ok(value.until) }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsCollaborationPreferencesRequestsNotificationPreferenceRowRequest {
             email: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -32901,6 +33120,12 @@ pub mod types {
                 ::std::option::Option<i64>,
                 ::std::string::String,
             >,
+            pause: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+                >,
+                ::std::string::String,
+            >,
             quiet_hours: ::std::result::Result<
                 ::std::option::Option<
                     super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationQuietHoursRequest,
@@ -32921,6 +33146,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     expected_version: Ok(Default::default()),
+                    pause: Ok(Default::default()),
                     quiet_hours: Ok(Default::default()),
                     rows: Ok(Default::default()),
                 }
@@ -32938,6 +33164,22 @@ pub mod types {
                         format!(
                             "error converting supplied value for expected_version: {e}"
                         )
+                    });
+                self
+            }
+            pub fn pause<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApiContractsCollaborationPreferencesRequestsNotificationPauseRequest,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.pause = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for pause: {e}")
                     });
                 self
             }
@@ -32986,6 +33228,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     expected_version: value.expected_version?,
+                    pause: value.pause?,
                     quiet_hours: value.quiet_hours?,
                     rows: value.rows?,
                 })
@@ -33000,6 +33243,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     expected_version: Ok(value.expected_version),
+                    pause: Ok(value.pause),
                     quiet_hours: Ok(value.quiet_hours),
                     rows: Ok(value.rows),
                 }
@@ -54987,6 +55231,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            failure_class: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
             id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -55029,6 +55277,7 @@ pub mod types {
                     attempt_count: Ok(Default::default()),
                     created_at: Ok(Default::default()),
                     error: Ok(Default::default()),
+                    failure_class: Ok(Default::default()),
                     id: Ok(Default::default()),
                     payload: Ok(Default::default()),
                     rule_id: Ok(Default::default()),
@@ -55075,6 +55324,18 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for error: {e}")
+                    });
+                self
+            }
+            pub fn failure_class<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failure_class = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for failure_class: {e}")
                     });
                 self
             }
@@ -55182,6 +55443,7 @@ pub mod types {
                     attempt_count: value.attempt_count?,
                     created_at: value.created_at?,
                     error: value.error?,
+                    failure_class: value.failure_class?,
                     id: value.id?,
                     payload: value.payload?,
                     rule_id: value.rule_id?,
@@ -55202,6 +55464,7 @@ pub mod types {
                     attempt_count: Ok(value.attempt_count),
                     created_at: Ok(value.created_at),
                     error: Ok(value.error),
+                    failure_class: Ok(value.failure_class),
                     id: Ok(value.id),
                     payload: Ok(value.payload),
                     rule_id: Ok(value.rule_id),
@@ -66827,6 +67090,10 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto {
+            paused_until: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
             quiet_hours: ::std::result::Result<
                 ::std::option::Option<
                     super::NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationQuietHoursDto,
@@ -66850,6 +67117,7 @@ pub mod types {
         for NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto {
             fn default() -> Self {
                 Self {
+                    paused_until: Ok(Default::default()),
                     quiet_hours: Ok(Default::default()),
                     rows: Ok(Default::default()),
                     version: Ok(Default::default()),
@@ -66857,6 +67125,20 @@ pub mod types {
             }
         }
         impl NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto {
+            pub fn paused_until<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.paused_until = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for paused_until: {e}")
+                    });
+                self
+            }
             pub fn quiet_hours<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<
@@ -66913,6 +67195,7 @@ pub mod types {
                 value: NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
+                    paused_until: value.paused_until?,
                     quiet_hours: value.quiet_hours?,
                     rows: value.rows?,
                     version: value.version?,
@@ -66927,6 +67210,7 @@ pub mod types {
                 value: super::NotrelixApplicationFeaturesCollaborationPreferencesDtOsNotificationPreferencesDto,
             ) -> Self {
                 Self {
+                    paused_until: Ok(value.paused_until),
                     quiet_hours: Ok(value.quiet_hours),
                     rows: Ok(value.rows),
                     version: Ok(value.version),
@@ -67887,6 +68171,10 @@ pub mod types {
                 ::std::option::Option<bool>,
                 ::std::string::String,
             >,
+            can_restore: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             cover_image: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -67919,6 +68207,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            trashed_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
             updated_at: ::std::result::Result<
                 ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
                 ::std::string::String,
@@ -67937,6 +68229,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     can_edit: Ok(Default::default()),
+                    can_restore: Ok(Default::default()),
                     cover_image: Ok(Default::default()),
                     created_at: Ok(Default::default()),
                     icon: Ok(Default::default()),
@@ -67945,6 +68238,7 @@ pub mod types {
                     parent_title: Ok(Default::default()),
                     space_id: Ok(Default::default()),
                     title: Ok(Default::default()),
+                    trashed_at: Ok(Default::default()),
                     updated_at: Ok(Default::default()),
                     version: Ok(Default::default()),
                     workspace_id: Ok(Default::default()),
@@ -67961,6 +68255,18 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for can_edit: {e}")
+                    });
+                self
+            }
+            pub fn can_restore<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_restore = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_restore: {e}")
                     });
                 self
             }
@@ -68060,6 +68366,20 @@ pub mod types {
                     });
                 self
             }
+            pub fn trashed_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.trashed_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for trashed_at: {e}")
+                    });
+                self
+            }
             pub fn updated_at<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<
@@ -68107,6 +68427,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     can_edit: value.can_edit?,
+                    can_restore: value.can_restore?,
                     cover_image: value.cover_image?,
                     created_at: value.created_at?,
                     icon: value.icon?,
@@ -68115,6 +68436,7 @@ pub mod types {
                     parent_title: value.parent_title?,
                     space_id: value.space_id?,
                     title: value.title?,
+                    trashed_at: value.trashed_at?,
                     updated_at: value.updated_at?,
                     version: value.version?,
                     workspace_id: value.workspace_id?,
@@ -68128,6 +68450,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     can_edit: Ok(value.can_edit),
+                    can_restore: Ok(value.can_restore),
                     cover_image: Ok(value.cover_image),
                     created_at: Ok(value.created_at),
                     icon: Ok(value.icon),
@@ -68136,6 +68459,7 @@ pub mod types {
                     parent_title: Ok(value.parent_title),
                     space_id: Ok(value.space_id),
                     title: Ok(value.title),
+                    trashed_at: Ok(value.trashed_at),
                     updated_at: Ok(value.updated_at),
                     version: Ok(value.version),
                     workspace_id: Ok(value.workspace_id),
@@ -68212,136 +68536,6 @@ pub mod types {
                 Self {
                     dropped_block_count: Ok(value.dropped_block_count),
                     page_id: Ok(value.page_id),
-                }
-            }
-        }
-        #[derive(Clone, Debug)]
-        pub struct NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-            action: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-            actor_id: ::std::result::Result<
-                ::std::option::Option<::uuid::Uuid>,
-                ::std::string::String,
-            >,
-            created_at: ::std::result::Result<
-                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
-                ::std::string::String,
-            >,
-            id: ::std::result::Result<
-                ::std::option::Option<::uuid::Uuid>,
-                ::std::string::String,
-            >,
-            resource_title: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-        }
-        impl ::std::default::Default
-        for NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-            fn default() -> Self {
-                Self {
-                    action: Ok(Default::default()),
-                    actor_id: Ok(Default::default()),
-                    created_at: Ok(Default::default()),
-                    id: Ok(Default::default()),
-                    resource_title: Ok(Default::default()),
-                }
-            }
-        }
-        impl NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-            pub fn action<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.action = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for action: {e}")
-                    });
-                self
-            }
-            pub fn actor_id<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.actor_id = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for actor_id: {e}")
-                    });
-                self
-            }
-            pub fn created_at<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<
-                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
-                >,
-                T::Error: ::std::fmt::Display,
-            {
-                self.created_at = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for created_at: {e}")
-                    });
-                self
-            }
-            pub fn id<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.id = value
-                    .try_into()
-                    .map_err(|e| format!("error converting supplied value for id: {e}"));
-                self
-            }
-            pub fn resource_title<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.resource_title = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!(
-                            "error converting supplied value for resource_title: {e}"
-                        )
-                    });
-                self
-            }
-        }
-        impl ::std::convert::TryFrom<
-            NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto,
-        > for super::NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-            type Error = super::error::ConversionError;
-            fn try_from(
-                value: NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto,
-            ) -> ::std::result::Result<Self, super::error::ConversionError> {
-                Ok(Self {
-                    action: value.action?,
-                    actor_id: value.actor_id?,
-                    created_at: value.created_at?,
-                    id: value.id?,
-                    resource_title: value.resource_title?,
-                })
-            }
-        }
-        impl ::std::convert::From<
-            super::NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto,
-        > for NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto {
-            fn from(
-                value: super::NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto,
-            ) -> Self {
-                Self {
-                    action: Ok(value.action),
-                    actor_id: Ok(value.actor_id),
-                    created_at: Ok(value.created_at),
-                    id: Ok(value.id),
-                    resource_title: Ok(value.resource_title),
                 }
             }
         }
@@ -80652,6 +80846,183 @@ pub mod types {
                     items: Ok(value.items),
                     next_cursor: Ok(value.next_cursor),
                     option_id: Ok(value.option_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            board_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            item_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            linked_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            fn default() -> Self {
+                Self {
+                    board_id: Ok(Default::default()),
+                    item_id: Ok(Default::default()),
+                    linked_at: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            pub fn board_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.board_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for board_id: {e}")
+                    });
+                self
+            }
+            pub fn item_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.item_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for item_id: {e}")
+                    });
+                self
+            }
+            pub fn linked_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.linked_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for linked_at: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+        >
+        for super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    board_id: value.board_id?,
+                    item_id: value.item_id?,
+                    linked_at: value.linked_at?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+        >
+        for NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+            ) -> Self {
+                Self {
+                    board_id: Ok(value.board_id),
+                    item_id: Ok(value.item_id),
+                    linked_at: Ok(value.linked_at),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            hidden_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            fn default() -> Self {
+                Self {
+                    hidden_count: Ok(Default::default()),
+                    items: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            pub fn hidden_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.hidden_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for hidden_count: {e}")
+                    });
+                self
+            }
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto,
+        >
+        for super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    hidden_count: value.hidden_count?,
+                    items: value.items?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto,
+        >
+        for NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto,
+            ) -> Self {
+                Self {
+                    hidden_count: Ok(value.hidden_count),
+                    items: Ok(value.items),
                 }
             }
         }
@@ -106754,20 +107125,22 @@ let response = client.collaboration_watchers_unfollow_page()
     ) -> builder::CollaborationWatchersUnfollowPage<'_> {
         builder::CollaborationWatchersUnfollowPage::new(self)
     }
-    /**Get page history
+    /**List the board items linked to a Documents page that the caller may open
 
-Sends a `GET` request to `/api/v1/pages/{pageId}/history`
+Items the caller cannot see, or that were deleted, are not named; they are counted in hiddenCount.
+
+Sends a `GET` request to `/api/v1/pages/{pageId}/linked-items`
 
 ```ignore
-let response = client.documents_pages_get_page_history()
+let response = client.work_management_board_items_list_page_linked_items()
     .page_id(page_id)
     .send()
     .await;
 ```*/
-    pub fn documents_pages_get_page_history(
+    pub fn work_management_board_items_list_page_linked_items(
         &self,
-    ) -> builder::DocumentsPagesGetPageHistory<'_> {
-        builder::DocumentsPagesGetPageHistory::new(self)
+    ) -> builder::WorkManagementBoardItemsListPageLinkedItems<'_> {
+        builder::WorkManagementBoardItemsListPageLinkedItems::new(self)
     }
     /**Suggest people to mention on a page
 
@@ -107028,7 +107401,7 @@ let response = client.collaboration_preferences_get_notification_preferences()
     }
     /**Change the caller's notification preferences (every workspace)
 
-Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.
+Partial and all-or-nothing: only the named channels of the named types change, and quietHours, when given, replaces the daily quiet hours (UC-COL-G13; times HH:mm on a quarter hour in the caller's profile time zone, days weekdays or every-day) and pause, when given, sets email held until a future time within 90 days, or clears it with a null until (UC-COL-G13). Answers the full matrix, 412 when expectedVersion is stale, 400 or 422 for an unknown type or no change requested. Setting values that already hold changes nothing and keeps the version.
 
 Sends a `PATCH` request to `/api/v1/profile/notification-preferences`
 
@@ -107809,7 +108182,7 @@ let response = client.workspaces_workspaces_unarchive_workspace()
     ) -> builder::WorkspacesWorkspacesUnarchiveWorkspace<'_> {
         builder::WorkspacesWorkspacesUnarchiveWorkspace::new(self)
     }
-    /**Get workspace automation rules
+    /**Get workspace automation rules (deleted=true lists the rules deleted within the restore window)
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations`
 
@@ -107817,6 +108190,7 @@ Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations`
 let response = client.automation_rules_list()
     .workspace_id(workspace_id)
     .board_id(board_id)
+    .deleted(deleted)
     .send()
     .await;
 ```*/
@@ -107843,6 +108217,8 @@ let response = client.automation_rules_create()
         builder::AutomationRulesCreate::new(self)
     }
     /**Edit an automation rule (creates a new version)
+
+Pass the version you read as expectedVersion; answers 412 when it is stale. A save that changes nothing creates no version.
 
 Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}`
 
@@ -107888,10 +108264,16 @@ let response = client.automation_rules_delete()
 
 Sends a `PATCH` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/enabled`
 
+Arguments:
+- `workspace_id`
+- `automation_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+- `body`
 ```ignore
 let response = client.automation_rules_set_enabled()
     .workspace_id(workspace_id)
     .automation_id(automation_id)
+    .idempotency_key(idempotency_key)
     .body(body)
     .send()
     .await;
@@ -141907,15 +142289,15 @@ pub mod builder {
             }
         }
     }
-    /**Builder for [`Client::documents_pages_get_page_history`]
+    /**Builder for [`Client::work_management_board_items_list_page_linked_items`]
 
-[`Client::documents_pages_get_page_history`]: super::Client::documents_pages_get_page_history*/
+[`Client::work_management_board_items_list_page_linked_items`]: super::Client::work_management_board_items_list_page_linked_items*/
     #[derive(Debug, Clone)]
-    pub struct DocumentsPagesGetPageHistory<'a> {
+    pub struct WorkManagementBoardItemsListPageLinkedItems<'a> {
         client: &'a super::Client,
         page_id: Result<::uuid::Uuid, String>,
     }
-    impl<'a> DocumentsPagesGetPageHistory<'a> {
+    impl<'a> WorkManagementBoardItemsListPageLinkedItems<'a> {
         pub fn new(client: &'a super::Client) -> Self {
             Self {
                 client: client,
@@ -141933,21 +142315,19 @@ pub mod builder {
                 });
             self
         }
-        ///Sends a `GET` request to `/api/v1/pages/{pageId}/history`
+        ///Sends a `GET` request to `/api/v1/pages/{pageId}/linked-items`
         pub async fn send(
             self,
         ) -> Result<
             ResponseValue<
-                ::std::vec::Vec<
-                    types::NotrelixApplicationFeaturesDocumentsDtOsPageHistoryDto,
-                >,
+                types::NotrelixApplicationFeaturesWorkManagementBoardItemsQueriesListPageLinkedItemsPageLinkedItemListDto,
             >,
             Error<()>,
         > {
             let Self { client, page_id } = self;
             let page_id = page_id.map_err(Error::InvalidRequest)?;
             let url = format!(
-                "{}/api/v1/pages/{}/history", client.baseurl, encode_path(& page_id
+                "{}/api/v1/pages/{}/linked-items", client.baseurl, encode_path(& page_id
                 .to_string()),
             );
             let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
@@ -141969,7 +142349,7 @@ pub mod builder {
                 .headers(header_map)
                 .build()?;
             let info = OperationInfo {
-                operation_id: "documents_pages_get_page_history",
+                operation_id: "work_management_board_items_list_page_linked_items",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
@@ -147643,6 +148023,7 @@ pub mod builder {
         client: &'a super::Client,
         workspace_id: Result<::uuid::Uuid, String>,
         board_id: Result<Option<::uuid::Uuid>, String>,
+        deleted: Result<Option<bool>, String>,
     }
     impl<'a> AutomationRulesList<'a> {
         pub fn new(client: &'a super::Client) -> Self {
@@ -147650,6 +148031,7 @@ pub mod builder {
                 client: client,
                 workspace_id: Err("workspace_id was not initialized".to_string()),
                 board_id: Ok(None),
+                deleted: Ok(None),
             }
         }
         pub fn workspace_id<V>(mut self, value: V) -> Self
@@ -147675,6 +148057,16 @@ pub mod builder {
                 });
             self
         }
+        pub fn deleted<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<bool>,
+        {
+            self.deleted = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `bool` for deleted failed".to_string());
+            self
+        }
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations`
         pub async fn send(
             self,
@@ -147686,9 +148078,10 @@ pub mod builder {
             >,
             Error<()>,
         > {
-            let Self { client, workspace_id, board_id } = self;
+            let Self { client, workspace_id, board_id, deleted } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let board_id = board_id.map_err(Error::InvalidRequest)?;
+            let deleted = deleted.map_err(Error::InvalidRequest)?;
             let url = format!(
                 "{}/api/v1/workspaces/{}/automations", client.baseurl, encode_path(&
                 workspace_id.to_string()),
@@ -147710,6 +148103,7 @@ pub mod builder {
                     ::reqwest::header::HeaderValue::from_static("application/json"),
                 )
                 .query(&QueryParam::new("boardId", &board_id))
+                .query(&QueryParam::new("deleted", &deleted))
                 .headers(header_map)
                 .build()?;
             let info = OperationInfo {
@@ -148117,6 +148511,7 @@ pub mod builder {
         client: &'a super::Client,
         workspace_id: Result<::uuid::Uuid, String>,
         automation_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<types::AutomationRulesSetEnabledIdempotencyKey, String>,
         body: Result<
             types::builder::NotrelixApiContractsAutomationRulesRequestsSetAutomationRuleEnabledRequest,
             String,
@@ -148128,6 +148523,7 @@ pub mod builder {
                 client: client,
                 workspace_id: Err("workspace_id was not initialized".to_string()),
                 automation_id: Err("automation_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
                 body: Ok(::std::default::Default::default()),
             }
         }
@@ -148150,6 +148546,18 @@ pub mod builder {
                 .try_into()
                 .map_err(|_| {
                     "conversion to `:: uuid :: Uuid` for automation_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::AutomationRulesSetEnabledIdempotencyKey>,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `AutomationRulesSetEnabledIdempotencyKey` for idempotency_key failed"
                         .to_string()
                 });
             self
@@ -148185,9 +148593,10 @@ pub mod builder {
         }
         ///Sends a `PATCH` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/enabled`
         pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
-            let Self { client, workspace_id, automation_id, body } = self;
+            let Self { client, workspace_id, automation_id, idempotency_key, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let automation_id = automation_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
             let body = body
                 .and_then(|v| {
                     types::NotrelixApiContractsAutomationRulesRequestsSetAutomationRuleEnabledRequest::try_from(
@@ -148201,7 +148610,7 @@ pub mod builder {
                 encode_path(& workspace_id.to_string()), encode_path(& automation_id
                 .to_string()),
             );
-            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
             header_map
                 .append(
                     ::reqwest::header::HeaderName::from_static("api-version"),
@@ -148209,6 +148618,8 @@ pub mod builder {
                         super::Client::api_version(),
                     ),
                 );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
             #[allow(unused_mut)]
             let mut request = client
                 .client

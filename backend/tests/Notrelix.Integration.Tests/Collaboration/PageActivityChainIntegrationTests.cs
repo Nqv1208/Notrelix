@@ -10,6 +10,7 @@ using Notrelix.Domain.Collaboration.Comments;
 using Notrelix.Domain.Common;
 using Notrelix.Domain.Documents.Pages;
 using Notrelix.Domain.SharedKernel;
+using Notrelix.Domain.Workspaces.Spaces;
 using Notrelix.Domain.Workspaces.Workspaces;
 using Notrelix.Infrastructure.Data.Interceptors;
 using Notrelix.Infrastructure.Data.Messaging;
@@ -175,5 +176,45 @@ public sealed class PageActivityChainIntegrationTests : IAsyncLifetime
         rows.Should().OnlyContain(r => r.ActorUserId == authorId);
         rows[1].Title.Should().Be("renamed the page from \"Plan\" to \"Plan v2\"");
         rows.Should().NotContain(r => r.Title.Contains("Looks good"), "the comment text stays in the comment");
+    }
+
+    [Fact]
+    public async Task MovingARootPageToASeededSpace_StagesOnePageSpaceChangedMessage_WithThePinnedFields()
+    {
+        var accountId = Guid.NewGuid();
+        var authorId = Guid.NewGuid();
+        var workspace = Workspace.Create(accountId, authorId, "Space WS", $"spc-{Guid.NewGuid():N}", T0);
+        var space = Space.Create(accountId, workspace.Id, "Finance", SpaceVisibility.Private, authorId, T0);
+        await using (var seed = _db.CreateOwnerContext(SystemTenant()))
+        {
+            seed.Workspaces.Add(workspace);
+            await seed.SaveChangesAsync();
+            seed.Spaces.Add(space);
+            seed.SpacePaths.Add(new Notrelix.Infrastructure.Data.Workspaces.SpacePathRecord(accountId, workspace.Id, space.Id, space.Id, 0));
+            await seed.SaveChangesAsync();
+        }
+
+        await using var context = _db.CreateOwnerContext(SystemTenant(), Outbox());
+        var page = Page.Create(accountId, workspace.Id, "Budget", authorId, T0);
+        context.Pages.Add(page);
+        await context.SaveChangesAsync();
+
+        page.PlaceInSpace(space.Id, authorId, T0.AddMinutes(1));
+        await context.SaveChangesAsync();
+        page.PlaceInSpace(space.Id, authorId, T0.AddMinutes(2)); // same Space: no change, no message
+        await context.SaveChangesAsync();
+
+        await using var probe = _db.CreateOwnerContext(SystemTenant());
+        var staged = await probe.Set<MessagingOutboxMessage>().IgnoreQueryFilters()
+            .Where(m => m.WorkspaceId == workspace.Id && m.MessageName == "page.space-changed")
+            .ToListAsync();
+        var message = staged.Should().ContainSingle("a Space change is announced once").Subject;
+        var payload = message.PayloadJson.RootElement;
+        payload.GetProperty("pageId").GetGuid().Should().Be(page.Id);
+        payload.GetProperty("oldSpaceId").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
+        payload.GetProperty("newSpaceId").GetGuid().Should().Be(space.Id);
+        payload.GetProperty("accountId").GetGuid().Should().Be(accountId);
+        payload.GetProperty("workspaceId").GetGuid().Should().Be(workspace.Id);
+        payload.GetProperty("actorUserId").GetGuid().Should().Be(authorId);
     }
 }

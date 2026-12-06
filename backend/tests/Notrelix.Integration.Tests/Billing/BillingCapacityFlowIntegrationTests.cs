@@ -580,7 +580,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
         {
             BindKey(scope, "disable-rule-attempt");
             var disabled = await scope.ServiceProvider.GetRequiredService<ISender>()
-                .Send(new SetAutomationRuleEnabledCommand(created.Data, false));
+                .Send(new SetAutomationRuleEnabledCommand(created.Data, false, ExpectedVersion: 1));
             disabled.Succeeded.Should().BeTrue();
         }
 
@@ -686,7 +686,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
         using var scope = provider.CreateScope();
         BindKey(scope, key);
         return await scope.ServiceProvider.GetRequiredService<ISender>()
-            .Send(new SetAutomationRuleEnabledCommand(ruleId, true));
+            .Send(new SetAutomationRuleEnabledCommand(ruleId, true, ExpectedVersion: 1));
     }
 
     private static async Task<CreateRuleAttempt> SendEnableOnceAsync(IServiceScope scope, Guid ruleId, string name)
@@ -694,7 +694,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
         try
         {
             var result = await scope.ServiceProvider.GetRequiredService<ISender>()
-                .Send(new SetAutomationRuleEnabledCommand(ruleId, true));
+                .Send(new SetAutomationRuleEnabledCommand(ruleId, true, ExpectedVersion: 1));
             return result.Succeeded
                 ? new CreateRuleAttempt(CreateRuleOutcome.Succeeded, name, ruleId)
                 : new CreateRuleAttempt(CreateRuleOutcome.GateRejected, name, null);
@@ -716,6 +716,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
     private static async Task<CreateRuleAttempt> SendEnableOnceAsync(ServiceProvider provider, Guid ruleId, string name)
     {
         using var scope = provider.CreateScope();
+        BindKey(scope, $"enable-once-{ruleId:N}");
         return await SendEnableOnceAsync(scope, ruleId, name);
     }
 

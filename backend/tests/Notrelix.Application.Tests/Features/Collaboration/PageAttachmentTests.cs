@@ -150,6 +150,31 @@ public sealed class PageAttachmentTests
         _rows.Should().HaveCount(1);
     }
 
+    [Theory]
+    [InlineData("setup.exe", new byte[] { 1, 2, 3 })]
+    [InlineData("report.pdf", new byte[] { 0x4D, 0x5A, 0x90, 0x00 })]
+    [InlineData("run.txt", new byte[] { 0x23, 0x21, 0x2F, 0x62, 0x69, 0x6E })]
+    public async Task Upload_ExecutableByExtensionOrSignature_IsRefusedOnAPage_WithNoObject(string name, byte[] bytes)
+    {
+        var act = () => UploadHandler().Handle(new UploadPageAttachmentCommand(PageId, name, new MemoryStream(bytes)), default);
+
+        await act.Should().ThrowAsync<UnsupportedMediaTypeException>("an .exe renamed .pdf is still an executable (UC-COL-C06)");
+        _objects.Should().BeEmpty();
+        _rows.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Upload_LargerThanTheCap_IsRefusedOnAPage_WithNoRowAndNoObject()
+    {
+        var options = new AttachmentUploadOptions { MaxFileSizeBytes = 2048 };
+
+        var act = () => UploadHandler(options).Handle(new UploadPageAttachmentCommand(PageId, "big.bin", new MemoryStream(new byte[10_000])), default);
+
+        await act.Should().ThrowAsync<PayloadTooLargeException>();
+        _objects.Should().BeEmpty();
+        _rows.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Upload_UsesThePerPageLimit_NotThePerItemLimit()
     {

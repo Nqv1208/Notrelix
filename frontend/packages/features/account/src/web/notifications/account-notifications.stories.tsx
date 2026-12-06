@@ -5,6 +5,7 @@ import {
   notificationsLoadingScenario,
   notificationsErrorScenario,
   notificationsSavedScenario,
+  notificationsConflictScenario,
   notificationsEdgeDataScenario,
 } from "../../verification/account-notifications-fixtures";
 import { AccountNotificationsSurface } from "./account-notifications-surface";
@@ -59,6 +60,16 @@ export const Saved: Story = {
     />
   ),
   tags: ["fui-surface--account.notifications", "fui-state--Success"],
+};
+
+export const Conflict: Story = {
+  render: () => (
+    <AccountNotificationsSurface
+      {...notificationsConflictScenario()}
+      {...callbacks}
+    />
+  ),
+  tags: ["fui-surface--account.notifications", "fui-state--Conflict"],
 };
 
 export const EdgeData: Story = {

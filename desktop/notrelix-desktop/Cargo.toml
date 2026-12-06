@@ -11,6 +11,7 @@ doctest = false
 nx-ui = { path = "../nx-ui" }
 nx-api = { path = "../nx-api" }
 nx-native = { path = "../nx-native" }
+nx-realtime = { path = "../nx-realtime" }
 gpui-kit.workspace = true
 reqwest.workspace = true
 serde.workspace = true
@@ -21,6 +22,7 @@ uuid = { version = "1", features = ["v4", "serde"] }
 unicode-normalization = "0.1"
 
 [dev-dependencies]
+nx-realtime = { path = "../nx-realtime" }
 gpui-kit = { workspace = true, features = ["test-support"] }
 nx-api = { path = "../nx-api" }
 reqwest.workspace = true

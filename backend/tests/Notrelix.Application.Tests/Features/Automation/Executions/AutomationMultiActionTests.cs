@@ -209,7 +209,7 @@ public class AutomationMultiActionTests
         rule.IsRemoved.Should().BeTrue();
         released!.Operation.LogicalOperationId.Should().NotBe(rule.Id);
         (await new Notrelix.Application.Features.Automation.Rules.Queries.GetWorkspaceAutomations.GetWorkspaceAutomationsQueryHandler(
-            context, Mock.Of<Notrelix.Application.Common.Context.ICurrentUser>())
+            context, Mock.Of<IDateTimeProvider>())
             .Handle(new Notrelix.Application.Features.Automation.Rules.Queries.GetWorkspaceAutomations.GetWorkspaceAutomationsQuery(WorkspaceId, BoardId), default))
             .Data.Should().BeEmpty();
     }

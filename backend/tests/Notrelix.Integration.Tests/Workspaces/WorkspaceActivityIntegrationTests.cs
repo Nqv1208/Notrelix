@@ -106,14 +106,19 @@ public sealed class WorkspaceActivityIntegrationTests : IAsyncLifetime
             resourceKind: "documents.page", resourceId: openPage);
         await SeedFactAsync(stack, "docs.page-renamed", "Page", deniedPage, 5, sourceContext: "documents",
             resourceKind: "documents.page", resourceId: deniedPage);
-        // A comment on an Item names no Board, so no reader is shown it.
+        // A comment on an Item that names no Board (a row recorded before it did) is shown to no reader.
         await SeedFactAsync(stack, "collab.comment-created", "Comment", Guid.CreateVersion7(), 4, sourceContext: "collaboration",
             targetType: "work-management.board-item", targetId: Guid.CreateVersion7());
+        // A comment on an Item that names its Board follows that Board's readers.
+        await SeedFactAsync(stack, "collab.comment-created", "Comment", Guid.CreateVersion7(), 3, sourceContext: "collaboration",
+            targetType: "work-management.board-item", targetId: Guid.CreateVersion7(), resourceKind: "work-management.board", resourceId: shared);
+        await SeedFactAsync(stack, "collab.comment-created", "Comment", Guid.CreateVersion7(), 2, sourceContext: "collaboration",
+            targetType: "work-management.board-item", targetId: Guid.CreateVersion7(), resourceKind: "work-management.board", resourceId: secret);
 
         (await ReadAsync(stack, member)).Types.Should().Equal(
-            ["docs.page-renamed", "work.board-created"],
-            "the member reads the shared Board and the open Page only: nothing about the Private Board, its Items, the denied Page or the Item comment");
-        (await ReadAsync(stack, stack.OwnerId)).Types.Should().HaveCount(5, "the Owner reads every Board and Page; the Item comment stays unresolved for everyone");
+            ["collab.comment-created", "docs.page-renamed", "work.board-created"],
+            "the member reads the shared Board, the open Page and the comment on a shared Board's Item only: nothing about the Private Board, its Items or their comments, the denied Page or a comment that names no Board");
+        (await ReadAsync(stack, stack.OwnerId)).Types.Should().HaveCount(7, "the Owner reads every Board and Page; a comment that names no Board stays unresolved for everyone");
     }
 
     [Fact]

@@ -21,6 +21,9 @@ namespace Notrelix.Infrastructure.Messaging.Consumers.Integrations;
 ///   <item>Completed → "Processed" (semantic success, future seam).</item>
 ///   <item>TerminalFailure → "Failed" — explicit terminal, never a false
 ///   Processed and never retried.</item>
+///   <item>UnsupportedKind → "Failed" with code UnsupportedEventKind — the
+///   verified event names a resource kind that is not mapped; marked and
+///   skipped, no business state changes.</item>
 ///   <item>RetryableFailure → retryable exception; the wrapping dedup claim
 ///   rolls back so delivery retries under the same message identity.</item>
 ///   <item>Non-retryable technical failure (missing/corrupt payload) →
@@ -157,6 +160,13 @@ public sealed class CalendarWebhookProcessingRequestedConsumer
                     "Calendar webhook processing for receipt {ReceiptId} requires another delivery attempt",
                     message.ReceiptId);
                 throw new CalendarWebhookProcessingRetryableException(message.ReceiptId);
+
+            case CalendarWebhookProcessingOutcome.UnsupportedKind:
+                receipt.MarkFailed(
+                    "calendar webhook names a resource kind that is not mapped to a calendar event",
+                    _clock.UtcNow,
+                    "UnsupportedEventKind");
+                break;
 
             case CalendarWebhookProcessingOutcome.TerminalFailure:
                 receipt.MarkFailed(

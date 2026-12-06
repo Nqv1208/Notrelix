@@ -38,6 +38,7 @@ import {
   type Run,
   type UploadFailure,
 } from "@notrelix/docs-core";
+import { cn } from "@notrelix/ui-web";
 import { fillDocCopy } from "../components/doc-page.copy";
 import { renderMarked } from "../components/doc-marks";
 import { UPLOAD_PLACEHOLDER } from "./block-mapping";
@@ -303,6 +304,113 @@ function ImageContent({
   );
 }
 
+// ─── Video ─────────────────────────────────────────────────────────────────
+
+function VideoContent({
+  media,
+  context,
+  node,
+  editor,
+  updateAttributes,
+  deleteNode,
+}: NodeViewProps & { media: DocMediaHost; context: ContextHolder }) {
+  const copy = context.current.copy.media.video;
+  const attachmentId = (node.attrs.attachmentId as string | null) ?? null;
+  const caption = (node.attrs.caption as string | null) ?? "";
+  const captionRuns = captionRunsOf(
+    node.attrs.captionRuns as Run[] | null,
+    caption,
+  );
+  const editable = editor.isEditable;
+  // The bytes come through the authorised content read, never a public address.
+  const content = media.useContent(attachmentId);
+  const url = useObjectUrl(content.blob);
+
+  let body;
+  if (!attachmentId) {
+    body = <Unavailable>{copy.unavailable}</Unavailable>;
+  } else if (content.status === "error") {
+    body = (
+      <div
+        role="alert"
+        className="flex items-center gap-3 rounded-[9px] border border-line-strong px-3 py-3 text-compact text-meta-foreground"
+      >
+        <span className="min-w-0 flex-1">{copy.error}</span>
+        <button type="button" className={ACTION} onClick={content.retry}>
+          {copy.retry}
+        </button>
+      </div>
+    );
+  } else if (!url) {
+    body = (
+      <div
+        role="status"
+        aria-label={copy.loading}
+        className="aspect-video w-full rounded-[9px] bg-state-hover motion-safe:animate-pulse"
+      />
+    );
+  } else {
+    body = (
+      <video
+        src={url}
+        controls
+        preload="metadata"
+        className="block h-auto w-full rounded-[9px] bg-black"
+      />
+    );
+  }
+
+  return (
+    <NodeViewWrapper
+      data-block={String(node.attrs.blockId)}
+      contentEditable={false}
+      className="my-3"
+    >
+      <figure className="m-0 max-w-[68ch]">
+        {body}
+        {editable || caption ? (
+          <figcaption className="mt-1.5 flex items-start gap-1.5">
+            {editable ? (
+              <CaptionEditor
+                runs={captionRuns}
+                copy={context.current.copy}
+                label={copy.caption}
+                onCommit={(runs) =>
+                  updateAttributes({
+                    caption: plainTextOfRuns(runs) || null,
+                    captionRuns: runs.some((run) => run.marks.length > 0)
+                      ? runs
+                      : null,
+                  })
+                }
+              />
+            ) : (
+              <span className="text-compact text-meta-foreground">
+                {captionRuns.map((run, index) => (
+                  <Fragment key={index}>
+                    {renderMarked(run.text, run.marks)}
+                  </Fragment>
+                ))}
+              </span>
+            )}
+            {editable ? (
+              <button
+                type="button"
+                aria-label={copy.remove}
+                title={copy.remove}
+                onClick={() => deleteNode()}
+                className={ICON_ACTION}
+              >
+                <Trash2 aria-hidden="true" className="size-4" />
+              </button>
+            ) : null}
+          </figcaption>
+        ) : null}
+      </figure>
+    </NodeViewWrapper>
+  );
+}
+
 function MediaBlockView({
   props,
   context,
@@ -357,6 +465,7 @@ function FileContent({
   const copy = context.current.copy.media.file;
   const { files, loading, failed, retry } = media.useFiles();
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const attachmentId = (node.attrs.attachmentId as string | null) ?? null;
   const file = attachmentId ? files.get(attachmentId) : undefined;
 
@@ -396,49 +505,77 @@ function FileContent({
             {file.fileName}
           </span>
           <span className="block text-micro text-meta-foreground">
-            {formatFileSize(file.sizeBytes)} ·{" "}
-            {typeLabel(file.fileName, file.contentType)}
+            {confirming
+              ? fillDocCopy(copy.deleteConfirm, { name: file.fileName })
+              : `${formatFileSize(file.sizeBytes)} · ${typeLabel(file.fileName, file.contentType)}`}
           </span>
         </div>
-        <button
-          type="button"
-          disabled={busy}
-          aria-label={fillDocCopy(copy.download, { name: file.fileName })}
-          title={fillDocCopy(copy.download, { name: file.fileName })}
-          onClick={() => {
-            setBusy(true);
-            void media.download(file).finally(() => setBusy(false));
-          }}
-          className={ICON_ACTION}
-        >
-          <Download aria-hidden="true" className="size-4" />
-        </button>
-        {editor.isEditable ? (
-          <button
-            type="button"
-            aria-label={copy.remove}
-            title={copy.remove}
-            onClick={() => deleteNode()}
-            className={ICON_ACTION}
-          >
-            <Trash2 aria-hidden="true" className="size-4" />
-          </button>
-        ) : null}
-        {editor.isEditable ? (
-          <button
-            type="button"
-            disabled={busy}
-            aria-label={fillDocCopy(copy.deleteFile, { name: file.fileName })}
-            title={fillDocCopy(copy.deleteFile, { name: file.fileName })}
-            onClick={() => {
-              setBusy(true);
-              void media.remove(file).finally(() => setBusy(false));
-            }}
-            className={ICON_ACTION}
-          >
-            <FileX aria-hidden="true" className="size-4" />
-          </button>
-        ) : null}
+        {confirming ? (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true);
+                void media.remove(file).finally(() => {
+                  setBusy(false);
+                  setConfirming(false);
+                });
+              }}
+              className={cn(ACTION, "text-danger-text")}
+            >
+              {copy.delete}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setConfirming(false)}
+              className={ACTION}
+            >
+              {copy.deleteKeep}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              aria-label={fillDocCopy(copy.download, { name: file.fileName })}
+              title={fillDocCopy(copy.download, { name: file.fileName })}
+              onClick={() => {
+                setBusy(true);
+                void media.download(file).finally(() => setBusy(false));
+              }}
+              className={ICON_ACTION}
+            >
+              <Download aria-hidden="true" className="size-4" />
+            </button>
+            {editor.isEditable ? (
+              <button
+                type="button"
+                aria-label={copy.remove}
+                title={copy.remove}
+                onClick={() => deleteNode()}
+                className={ICON_ACTION}
+              >
+                <Trash2 aria-hidden="true" className="size-4" />
+              </button>
+            ) : null}
+            {editor.isEditable ? (
+              <button
+                type="button"
+                aria-label={fillDocCopy(copy.deleteFile, {
+                  name: file.fileName,
+                })}
+                title={fillDocCopy(copy.deleteFile, { name: file.fileName })}
+                onClick={() => setConfirming(true)}
+                className={ICON_ACTION}
+              >
+                <FileX aria-hidden="true" className="size-4" />
+              </button>
+            ) : null}
+          </>
+        )}
       </div>
     );
   }
@@ -602,6 +739,11 @@ export const ImageBlock = mediaNode(
   ImageContent,
 );
 export const FileBlock = mediaNode("fileBlock", ["attachmentId"], FileContent);
+export const VideoBlock = mediaNode(
+  "videoBlock",
+  ["attachmentId", "caption", "captionRuns"],
+  VideoContent,
+);
 export const UploadPlaceholder = mediaNode(
   UPLOAD_PLACEHOLDER,
   ["uploadId", "kind", "fileName"],

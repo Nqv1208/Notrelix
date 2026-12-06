@@ -202,7 +202,10 @@ export function diffBlockDrafts(
   const updates: BlockDiff["updates"] = [];
   for (const draft of next) {
     const old = before.get(draft.id);
-    if (!old || draftEquals(old, draft)) continue;
+    // A block this client does not know is never rewritten (UC-DCT-E09).
+    if (!old || draft.type === "unsupported" || draftEquals(old, draft)) {
+      continue;
+    }
     const patch: BlockDraftPatch = {};
     if (old.type !== draft.type) patch.type = draft.type;
     if (
@@ -232,6 +235,7 @@ export function diffBlockDrafts(
   const creates: BlockDiff["creates"] = [];
   next.forEach((draft, index) => {
     const afterId = index > 0 ? (next[index - 1] as BlockDraft).id : null;
+    if (draft.type === "unsupported" && !before.has(draft.id)) return;
     if (!before.has(draft.id)) creates.push({ draft, afterId });
     else if (!staying.has(draft.id)) moves.push({ id: draft.id, afterId });
   });

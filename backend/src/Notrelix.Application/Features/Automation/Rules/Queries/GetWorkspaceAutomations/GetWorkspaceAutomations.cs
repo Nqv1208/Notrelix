@@ -2,15 +2,18 @@ using System.Text.Json;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Automation.Abstractions;
 using Notrelix.Application.Features.Automation.DTOs;
+using Notrelix.Application.Features.Automation.Executions.Queries.GetAutomationExecutions;
+using Notrelix.Application.Features.Automation.Rules.Services;
 
 namespace Notrelix.Application.Features.Automation.Rules.Queries.GetWorkspaceAutomations;
 
 /// <summary>
 /// AUT-020/AUT-029: a Rule's configuration (webhook path, targets) is automation
 /// management data, so listing Rules needs the same permission that manages them
-/// (ManageWorkspaceSettings), not workspace-wide ViewWorkspace.
+/// (ManageWorkspaceSettings), not workspace-wide ViewWorkspace. With <see cref="Deleted"/> the query lists the
+/// rules deleted within the restore window (UC-AUT-A07), newest first, instead of the live ones.
 /// </summary>
-public record GetWorkspaceAutomationsQuery(Guid WorkspaceId, Guid? BoardId = null)
+public record GetWorkspaceAutomationsQuery(Guid WorkspaceId, Guid? BoardId = null, bool Deleted = false)
     : IQuery<Result<IReadOnlyList<AutomationRuleDto>>>, IAuthenticatedRequest, IReadRequest, IWorkspaceRequest, IRequirePermission
 {
     // AU-6: with a board the caller is a board Manager (or workspace Owner/Admin) and sees that board's rules.
@@ -23,25 +26,41 @@ public record GetWorkspaceAutomationsQuery(Guid WorkspaceId, Guid? BoardId = nul
 public class GetWorkspaceAutomationsQueryHandler : IRequestHandler<GetWorkspaceAutomationsQuery, Result<IReadOnlyList<AutomationRuleDto>>>
 {
     private readonly IAutomationDbContext _context;
-    private readonly ICurrentUser _currentUser;
+    private readonly IDateTimeProvider _clock;
 
     public GetWorkspaceAutomationsQueryHandler(
         IAutomationDbContext context,
-        ICurrentUser currentUser)
+        IDateTimeProvider clock)
     {
         _context = context;
-        _currentUser = currentUser;
+        _clock = clock;
     }
 
     public async Task<Result<IReadOnlyList<AutomationRuleDto>>> Handle(GetWorkspaceAutomationsQuery request, CancellationToken cancellationToken)
     {
-        var automations = await _context.AutomationRules
+        // Live rules are bounded by AutomationRuleLimits; deleted ones are bounded by the restore window and a take.
+        var query = _context.AutomationRules
             .AsNoTracking()
             .Where(item => item.WorkspaceId == request.WorkspaceId
-                && item.Status != AutomationRuleStatus.Archived
-                && (request.BoardId == null || item.BoardId == request.BoardId))
-            .OrderBy(item => item.Name)
-            .ToListAsync(cancellationToken);
+                && (request.BoardId == null || item.BoardId == request.BoardId));
+        List<AutomationRule> automations;
+        if (request.Deleted)
+        {
+            var since = _clock.UtcNow - GetAutomationExecutionsQueryHandler.DeletedRuleRetention;
+            automations = await query
+                .Where(item => item.Status == AutomationRuleStatus.Archived && item.UpdatedAt >= since)
+                .OrderByDescending(item => item.UpdatedAt)
+                .Take(AutomationRuleLimits.MaxRulesPerWorkspace)
+                .ToListAsync(cancellationToken);
+        }
+        else
+        {
+            automations = await query
+                .Where(item => item.Status != AutomationRuleStatus.Archived)
+                .OrderBy(item => item.Name)
+                .Take(AutomationRuleLimits.MaxRulesPerWorkspace)
+                .ToListAsync(cancellationToken);
+        }
 
         var dtos = automations.Select(item => new AutomationRuleDto(
                 item.Id,

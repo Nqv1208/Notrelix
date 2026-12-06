@@ -1442,7 +1442,7 @@ describe("AccountNotificationsPage container", () => {
     });
   });
 
-  it("announces a failed save without losing the cells and refetches after a 412", async () => {
+  it("says the choices changed on another device, keeps the cells and refetches after a 412 (UC-COL-G12)", async () => {
     let reads412 = 0;
     runtime.get = (u) => {
       if (u === url) reads412 += 1;
@@ -1456,9 +1456,23 @@ describe("AccountNotificationsPage container", () => {
     await act(async () => cell("Tóm tắt hằng ngày: Email")?.click());
     await clickButton("Lưu tùy chọn");
     await until(() =>
-      expect(text()).toContain("Không thể lưu tùy chọn thông báo của bạn."),
+      expect(text()).toContain("Tùy chọn của bạn đã đổi trên thiết bị khác."),
     );
     await until(() => expect(reads412).toBeGreaterThan(1));
+  });
+
+  it("announces any other failed save as a plain failure", async () => {
+    runtime.get = reads(table);
+    runtime.patch = () => {
+      throw Object.assign(new Error("down"), { status: 500 });
+    };
+    await mount(<AccountNotificationsPage />, "vi");
+    await until(() => expect(text()).toContain("mọi workspace của bạn"));
+    await act(async () => cell("Tóm tắt hằng ngày: Email")?.click());
+    await clickButton("Lưu tùy chọn");
+    await until(() =>
+      expect(text()).toContain("Không thể lưu tùy chọn thông báo của bạn."),
+    );
   });
 
   it("explains a failed load and retries", async () => {

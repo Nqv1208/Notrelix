@@ -51,10 +51,10 @@ dev-tools:
 	$(COMPOSE_DEV) $(ENV_DEV) --profile tools up -d
 
 messaging-up:
-	$(COMPOSE_DEV) $(ENV_DEV) --profile messaging up -d rabbitmq
+	$(COMPOSE_DEV) $(ENV_DEV) up -d rabbitmq
 
 messaging-down:
-	$(COMPOSE_DEV) $(ENV_DEV) --profile messaging down
+	$(COMPOSE_DEV) $(ENV_DEV) stop rabbitmq
 
 dev-clean:
 	$(COMPOSE_DEV) $(ENV_DEV) down -v

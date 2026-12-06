@@ -118,7 +118,7 @@ public static class BlockPropertiesValidator
             case BlockType.Toggle: keys.Add("collapsed"); break;
             case BlockType.Image: keys.UnionWith(["attachmentId", "width", "caption", "alt"]); break;
             case BlockType.File: keys.Add("attachmentId"); break;
-            case BlockType.Video: keys.Add("attachmentId"); break;
+            case BlockType.Video: keys.UnionWith(["attachmentId", "caption"]); break;
             case BlockType.Board: keys.UnionWith(["boardId", "viewId"]); break;
             case BlockType.PageReference: keys.Add("pageId"); break;
             case BlockType.Table: keys.UnionWith(["rows", "headerRow", "colWidths"]); break;

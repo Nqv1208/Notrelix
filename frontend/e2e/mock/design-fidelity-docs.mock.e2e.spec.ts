@@ -227,7 +227,7 @@ const NORMAL: Entry[] = [
   { name: "share", at: "#workspace-main header button[aria-haspopup=\"dialog\"]", box: [855.4, 8, 73.5, 32], keys: "xywh", style: { fs: "13px", fw: "500", c: "rgb(22, 26, 33)", r: "7px", bg: "rgb(255, 255, 255)" } }, // .dbar .btn@0
   { name: "approve", at: "#workspace-main header button[title=\"Duyệt tài liệu chưa khả dụng.\"]", box: [938.8, 8, 111.2, 32], keys: "xywh", style: { fs: "13px", fw: "600", c: "rgb(255, 255, 255)", r: "7px", bg: "rgb(22, 102, 204)" } }, // .dbar .btn.pri
   { name: "more", at: "#workspace-main header button[aria-label=\"Thêm tuỳ chọn\"]", box: [1060, 8, 32, 32], keys: "xywh", style: { r: "7px" } }, // .dbar .ib@1
-  { name: "tbar", at: "#workspace-main header + div", box: [0, 49, 1108, 77], keys: "xywh", style: { bg: "rgb(255, 255, 255)" } }, // .tbar
+  { name: "tbar", at: "#workspace-main div:has(> div > [role=menubar])", box: [0, 49, 1108, 77], keys: "xywh", style: { bg: "rgb(255, 255, 255)" } }, // .tbar
   { name: "menus", at: "#workspace-main [role=menubar]", box: [0, 49, 1108, 30], keys: "xywh", style: {  } }, // .menus
   { name: "menuFile", at: "#workspace-main [role=menubar] button@0", box: [16, 51, 42.8, 28], keys: "xywh", style: { fs: "13px", fw: "400", c: "rgb(79, 88, 102)", r: "6px" } }, // .menus button@0
   { name: "menuTools", at: "#workspace-main [role=menubar] button@5", box: [318.7, 51, 71, 28], keys: "xywh", style: { fs: "13px", fw: "400", c: "rgb(79, 88, 102)", r: "6px" } }, // .menus button@5
@@ -266,7 +266,8 @@ const NORMAL: Entry[] = [
   { name: "rp", at: "#workspace-main aside[aria-label=\"Bảng bên của tài liệu\"]", box: [799, 126, 309, 1214], keys: "xyw", style: { bg: "rgb(255, 255, 255)" } }, // .rp
   { name: "rtabs", at: "#workspace-main aside [role=tablist]", box: [800, 126, 308, 44], keys: "xywh", style: {  } }, // .rtabs
   { name: "rtab1", at: "#workspace-main aside [role=tab]@0", box: [812, 126, 83.4, 44], keys: "xywh", style: { fs: "13px", fw: "600", c: "rgb(22, 26, 33)" } }, // .rtab@0
-  { name: "rtab3", at: "#workspace-main aside [role=tab]@2", box: [968.6, 126, 89.3, 44], keys: "xywh", style: { fs: "13px", fw: "500", c: "rgb(79, 88, 102)" } }, // .rtab@2
+  // The board draws three tabs; Files and Activity were added after it, so the Comments tab is found by name and only its row is measured.
+  { name: "rtab3", at: "#workspace-main aside [role=tab][aria-label^=\"Bình luận\"]", box: [968.6, 126, 89.3, 44], keys: "yh", style: { fs: "13px", fw: "500", c: "rgb(79, 88, 102)" } }, // .rtab@2
   { name: "rbody", at: "#workspace-main aside [role=tabpanel]", box: [800, 170, 308, 1170], keys: "xyw", style: {  } }, // .rbody
   { name: "rh3", at: "#workspace-main aside [role=tabpanel] h3@0", box: [816, 184, 276, 18.1], keys: "xywh", style: { fs: "12.5px", fw: "600", c: "rgb(79, 88, 102)" } }, // .rbody h3@0
   { name: "rli1", at: "#workspace-main aside [role=tabpanel] a@0", box: [808, 210.1, 292, 71.8], keys: "xywh", style: { r: "8px" } }, // .rbody .li@0
@@ -283,7 +284,7 @@ const DARK: Entry[] = [
   { name: "share", at: "#workspace-main header button[aria-haspopup=\"dialog\"]", box: [855.4, 8, 73.5, 32], keys: "", style: { c: "rgb(230, 233, 238)", bg: "rgb(21, 26, 33)" } }, // .dbar .btn@0
   { name: "approve", at: "#workspace-main header button[title=\"Duyệt tài liệu chưa khả dụng.\"]", box: [938.8, 8, 111.2, 32], keys: "", style: {  } }, // .dbar .btn.pri
   { name: "more", at: "#workspace-main header button[aria-label=\"Thêm tuỳ chọn\"]", box: [1060, 8, 32, 32], keys: "", style: {  } }, // .dbar .ib@1
-  { name: "tbar", at: "#workspace-main header + div", box: [0, 49, 1108, 77], keys: "", style: { bg: "rgb(18, 22, 28)" } }, // .tbar
+  { name: "tbar", at: "#workspace-main div:has(> div > [role=menubar])", box: [0, 49, 1108, 77], keys: "", style: { bg: "rgb(18, 22, 28)" } }, // .tbar
   { name: "menus", at: "#workspace-main [role=menubar]", box: [0, 49, 1108, 30], keys: "", style: {  } }, // .menus
   { name: "menuFile", at: "#workspace-main [role=menubar] button@0", box: [16, 51, 42.8, 28], keys: "", style: { c: "rgb(170, 179, 192)" } }, // .menus button@0
   { name: "menuTools", at: "#workspace-main [role=menubar] button@5", box: [318.7, 51, 71, 28], keys: "", style: { c: "rgb(170, 179, 192)" } }, // .menus button@5
@@ -322,7 +323,7 @@ const DARK: Entry[] = [
   { name: "rp", at: "#workspace-main aside[aria-label=\"Bảng bên của tài liệu\"]", box: [799, 126, 309, 1214], keys: "", style: { bg: "rgb(21, 26, 33)" } }, // .rp
   { name: "rtabs", at: "#workspace-main aside [role=tablist]", box: [800, 126, 308, 44], keys: "", style: {  } }, // .rtabs
   { name: "rtab1", at: "#workspace-main aside [role=tab]@0", box: [812, 126, 83.4, 44], keys: "", style: { c: "rgb(230, 233, 238)" } }, // .rtab@0
-  { name: "rtab3", at: "#workspace-main aside [role=tab]@2", box: [968.6, 126, 89.3, 44], keys: "", style: { c: "rgb(170, 179, 192)" } }, // .rtab@2
+  { name: "rtab3", at: "#workspace-main aside [role=tab][aria-label^=\"Bình luận\"]", box: [968.6, 126, 89.3, 44], keys: "", style: { c: "rgb(170, 179, 192)" } }, // .rtab@2
   { name: "rbody", at: "#workspace-main aside [role=tabpanel]", box: [800, 170, 308, 1170], keys: "", style: {  } }, // .rbody
   { name: "rh3", at: "#workspace-main aside [role=tabpanel] h3@0", box: [816, 184, 276, 18.1], keys: "", style: { c: "rgb(170, 179, 192)" } }, // .rbody h3@0
   { name: "rli1", at: "#workspace-main aside [role=tabpanel] a@0", box: [808, 210.1, 292, 71.8], keys: "", style: {  } }, // .rbody .li@0

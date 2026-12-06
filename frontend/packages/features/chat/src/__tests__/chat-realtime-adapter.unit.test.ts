@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import {
   createChatRealtimeAdapter,
@@ -376,6 +376,60 @@ describe("ChatRealtimeAdapter: channel frames", () => {
       ),
       context,
     );
+    expect(queryClient.getQueryData<PendingMessage[]>(pendingKey)).toEqual([
+      entry,
+    ]);
+  });
+
+  it("a created frame of an own send that only a window off screen holds keeps the pending bubble", async () => {
+    // Sent from an older window on screen; the cached newest window of the channel is not mounted and takes the message in.
+    const { adapter, context, queryClient, key } = setup([message(1)]);
+    const onScreen = [...chatQueryKeys.messages(WS, CH), "around-101"];
+    queryClient.setQueryData<ChatMessagesCache>(onScreen, {
+      pageParams: [{}],
+      pages: [{ items: [message(1)], hasOlder: false, hasNewer: true }],
+    });
+    const observer = new QueryObserver(queryClient, {
+      queryKey: onScreen,
+      queryFn: () => new Promise<never>(() => undefined),
+      staleTime: Infinity,
+    });
+    const stop = observer.subscribe(() => undefined);
+    const pendingKey = chatQueryKeys.pending(WS, CH);
+    const entry: PendingMessage = {
+      clientMessageId: "cmid-9",
+      spaceId: CH,
+      content: "mine",
+      authorId: "me",
+      createdAt: AT,
+      status: "sending",
+      failure: null,
+    };
+    queryClient.setQueryData<PendingMessage[]>(pendingKey, [entry]);
+    queryClient.setQueryData<ChatMessagesCache>(key, (cache) =>
+      cache
+        ? appendToNewest(
+            cache,
+            message(2, {
+              id: "m-2",
+              authorId: "me",
+              clientMessageId: "cmid-9",
+            }),
+          )
+        : cache,
+    );
+    await adapter.validateAndHandle(
+      envelope(
+        "chat.message.created",
+        createMessagePayload(2, {
+          id: "m-2",
+          authorId: "me",
+          clientMessageId: "cmid-9",
+        }),
+      ),
+      context,
+    );
+    stop();
     expect(queryClient.getQueryData<PendingMessage[]>(pendingKey)).toEqual([
       entry,
     ]);

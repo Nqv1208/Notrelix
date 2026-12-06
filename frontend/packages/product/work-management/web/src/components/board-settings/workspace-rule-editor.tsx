@@ -1,10 +1,11 @@
 import { useId, useState, type FormEvent } from "react";
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, TriangleAlert, X } from "lucide-react";
 import {
   MAX_AUTOMATION_ACTIONS,
   type AutomationActionInput,
   type AutomationActionType,
   type AutomationConditionInput,
+  type AutomationFieldValueType,
   type WorkspaceAutomationDefinition,
   type WorkspaceAutomationRuleDto,
   type WorkspaceAutomationTrigger,
@@ -18,9 +19,15 @@ import {
   SelectValue,
 } from "@notrelix/ui-web";
 import { fillCopy } from "./board-settings-format";
-import { BUTTON_CLASS, FormGroup, INPUT_CLASS } from "./board-settings-parts";
+import {
+  BUTTON_CLASS,
+  Callout,
+  FormGroup,
+  INPUT_CLASS,
+} from "./board-settings-parts";
 import type {
   WorkspaceRuleChoice,
+  WorkspaceRuleField,
   WorkspaceRulesPanelProps,
 } from "./board-settings-types";
 import type { WorkspaceRulesCopy } from "./workspace-rules.copy";
@@ -52,7 +59,7 @@ function blankAction(type: AutomationActionType): AutomationActionInput {
     case "AssignPerson":
       return { type, userId: "" };
     case "UpdateField":
-      return { type, fieldId: "", value: "" };
+      return { type, fieldId: "", value: "", valueType: "text" };
     case "NotifyMember":
       return { type, userId: "", message: "" };
     case "SendEmail":
@@ -69,8 +76,16 @@ function blankCondition(
     case "status":
       return { type, optionId: "" };
     case "field":
-      return { type, fieldId: "", value: "" };
+      return { type, fieldId: "", value: "", valueType: "text" };
   }
+}
+
+/** Whether a typed value is complete: a number parses, a checkbox is chosen, text and dates are not empty. */
+function valueReady(value: string, valueType: AutomationFieldValueType) {
+  if (valueType === "number")
+    return value.trim() !== "" && Number.isFinite(Number(value));
+  if (valueType === "checkbox") return value === "true" || value === "false";
+  return value.trim() !== "";
 }
 
 function actionReady(action: AutomationActionInput): boolean {
@@ -83,7 +98,9 @@ function actionReady(action: AutomationActionInput): boolean {
     case "NotifyMember":
       return action.userId !== "";
     case "UpdateField":
-      return action.fieldId !== "" && action.value.trim() !== "";
+      return (
+        action.fieldId !== "" && valueReady(action.value, action.valueType)
+      );
     case "SendEmail":
       return action.userId !== "" && action.subject.trim() !== "";
   }
@@ -96,7 +113,10 @@ function conditionReady(condition: AutomationConditionInput): boolean {
     case "status":
       return condition.optionId !== "";
     case "field":
-      return condition.fieldId !== "" && condition.value.trim() !== "";
+      return (
+        condition.fieldId !== "" &&
+        valueReady(condition.value, condition.valueType)
+      );
   }
 }
 
@@ -166,6 +186,64 @@ function TextInput({
   );
 }
 
+/** A condition compares text and numbers; a date or a checkbox is only written by an action. */
+const testableFields = (fields: readonly WorkspaceRuleField[]) =>
+  fields.filter((field) => field.type === "text" || field.type === "number");
+
+/** The value of a Set-field action or a field condition, entered the way its field type stores it. */
+function ValueInput({
+  id,
+  label,
+  value,
+  valueType,
+  copy,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  valueType: AutomationFieldValueType;
+  copy: WorkspaceRulesCopy;
+  onChange: (value: string) => void;
+}) {
+  if (valueType === "checkbox")
+    return (
+      <ChoiceSelect
+        id={id}
+        label={label}
+        value={value}
+        choices={[
+          { id: "true", name: copy.form.checked },
+          { id: "false", name: copy.form.unchecked },
+        ]}
+        choose={copy.form.choose}
+        onChange={onChange}
+      />
+    );
+  if (valueType === "number" || valueType === "date")
+    return (
+      <FormGroup label={label} htmlFor={id}>
+        <input
+          id={id}
+          type={valueType}
+          value={value}
+          step={valueType === "number" ? "any" : undefined}
+          onChange={(event) => onChange(event.target.value)}
+          className={INPUT_CLASS}
+        />
+      </FormGroup>
+    );
+  return <TextInput id={id} label={label} value={value} onChange={onChange} />;
+}
+
+/** The field of a choice list and the kind of value it stores. */
+function fieldType(
+  fields: readonly WorkspaceRuleField[],
+  fieldId: string,
+): AutomationFieldValueType {
+  return fields.find((field) => field.id === fieldId)?.type ?? "text";
+}
+
 /** The fields one action asks for. */
 function ActionParams({
   id,
@@ -224,12 +302,23 @@ function ActionParams({
             value={action.fieldId}
             choices={panel.fields}
             choose={t.choose}
-            onChange={(fieldId) => onChange({ ...action, fieldId })}
+            onChange={(fieldId) => {
+              const valueType = fieldType(panel.fields, fieldId);
+              // A new field starts with an empty value of its own kind (a checkbox starts unchecked).
+              onChange({
+                ...action,
+                fieldId,
+                valueType,
+                value: valueType === "checkbox" ? "false" : "",
+              });
+            }}
           />
-          <TextInput
+          <ValueInput
             id={`${id}-value`}
             label={t.value}
             value={action.value}
+            valueType={action.valueType}
+            copy={copy}
             onChange={(value) => onChange({ ...action, value })}
           />
         </>
@@ -326,14 +415,26 @@ function ConditionParams({
             id={`${id}-field`}
             label={t.field}
             value={condition.fieldId}
-            choices={panel.fields}
+            choices={testableFields(panel.fields)}
             choose={t.choose}
-            onChange={(fieldId) => onChange({ ...condition, fieldId })}
+            onChange={(fieldId) =>
+              onChange({
+                ...condition,
+                fieldId,
+                value: "",
+                valueType:
+                  fieldType(panel.fields, fieldId) === "number"
+                    ? "number"
+                    : "text",
+              })
+            }
           />
-          <TextInput
+          <ValueInput
             id={`${id}-value`}
             label={t.value}
             value={condition.value}
+            valueType={condition.valueType}
+            copy={copy}
             onChange={(value) => onChange({ ...condition, value })}
           />
         </>
@@ -348,12 +449,15 @@ export function WorkspaceRuleEditor({
   rule,
   onDone,
   onCancel,
+  onReload,
 }: {
   panel: WorkspaceRulesPanelProps;
   copy: WorkspaceRulesCopy;
   rule?: WorkspaceAutomationRuleDto;
   onDone: (result: WorkspaceAutomationWriteResult) => void;
   onCancel: () => void;
+  /** Starts the editor again from the rule as it is now (after someone else saved first). */
+  onReload?: () => void;
 }) {
   const t = copy.form;
   const id = useId();
@@ -372,6 +476,9 @@ export function WorkspaceRuleEditor({
     readonly Keyed<AutomationActionInput>[]
   >((rule?.actions ?? [blankAction("MoveItem")]).map(keyed));
   const [busy, setBusy] = useState(false);
+  // The version this editor was opened on: a retry after a conflict stays stale until the editor is reloaded.
+  const [baseVersion] = useState(rule?.version ?? 0);
+  const [conflict, setConflict] = useState(false);
 
   const needsTriggerGroup = trigger === "ItemMovedToGroup";
   const ready =
@@ -406,9 +513,14 @@ export function WorkspaceRuleEditor({
       actions: actions.map((entry) => entry.value),
     };
     const write = rule
-      ? panel.onUpdate(rule.id, definition)
+      ? panel.onUpdate(rule.id, definition, baseVersion)
       : panel.onCreate({ ...definition, boardId: panel.boardId });
-    void write.then(onDone).finally(() => setBusy(false));
+    void write
+      .then((result) => {
+        if (!result.ok && result.reason === "conflict") setConflict(true);
+        else onDone(result);
+      })
+      .finally(() => setBusy(false));
   }
 
   return (
@@ -628,6 +740,27 @@ export function WorkspaceRuleEditor({
         </div>
       </fieldset>
 
+      {conflict && rule ? (
+        <Callout icon={TriangleAlert} tone="warning" role="alert">
+          <span className="flex flex-1 flex-col gap-2">
+            <span>
+              <b className="font-semibold">{t.conflict.title}</b>{" "}
+              {fillCopy(t.conflict.body, { version: rule.version })}
+            </span>
+            {onReload ? (
+              <span>
+                <button
+                  type="button"
+                  onClick={onReload}
+                  className={BUTTON_CLASS.outline}
+                >
+                  {t.conflict.reload}
+                </button>
+              </span>
+            ) : null}
+          </span>
+        </Callout>
+      ) : null}
       <p className="m-0 text-crumb text-meta-foreground">{t.hint}</p>
       <div className="flex items-center gap-2">
         <button

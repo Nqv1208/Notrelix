@@ -24,6 +24,7 @@ import {
   createUseDocSaver,
   useRefreshPageBlocks,
   createUseVersionSnapshot,
+  createUsePageNewestVersion,
   createUsePageVersions,
   createUseCreateVersion,
   createUseRestoreVersion,
@@ -40,13 +41,13 @@ import {
   createUseConvertTodo,
   createUseDeletePage,
   createUsePageBacklinks,
+  createUsePageLinkedItems,
   createUsePageList,
   createUseRestorePage,
   createUseTrashedPages,
   createUsePageBreadcrumb,
   createUsePageComments,
   createUsePageCommentReadState,
-  createUsePageHistory,
   type Block,
   type BlockType,
   type DocsApiClient,
@@ -65,7 +66,11 @@ import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import { useLocale } from "@notrelix/i18n";
 import { useDocPageCopy } from "./use-doc-page-copy";
 import { filesStatusOf, linkHost, toFileEntries } from "./doc-files-mapping";
-import { activityStatusOf, toActivityEntries } from "./doc-activity-mapping";
+import {
+  activityStatusOf,
+  editedLineOf,
+  toActivityEntries,
+} from "./doc-activity-mapping";
 import type { UseDocPageHost } from "./doc-page-host";
 import {
   blockText,
@@ -100,6 +105,8 @@ import type {
 import { isRestrictedTask, type DocSaveState } from "./doc-page-models";
 import { readImportFile } from "../import/read-import-file";
 import { DocPageScreenSurface } from "./doc-page-screen-surface";
+import { customPageIcon } from "./doc-page-icon-surface";
+import { createUseDocExportZip } from "./use-doc-export-zip";
 import { useDocPanelOpen } from "./use-doc-panel-open";
 import { useDocViewPrefs } from "./use-doc-view-prefs";
 import { runClipboardAction } from "../editor/clipboard-actions";
@@ -287,8 +294,8 @@ export function createDocPageScreen({
   const usePageBreadcrumb = createUsePageBreadcrumb(api, endpoints);
   const usePageComments = createUsePageComments(api, endpoints);
   const usePageCommentReadState = createUsePageCommentReadState(api, endpoints);
-  const usePageHistory = createUsePageHistory(api, endpoints);
   const useDocEditor = createUseDocEditor(api, endpoints);
+  const useDocExportZip = createUseDocExportZip(api, endpoints);
   const useDocSaver = createUseDocSaver(api, endpoints);
   const useCreateComment = createUseCreateComment(api, endpoints);
   const useDeleteComment = createUseDeleteComment(api, endpoints);
@@ -298,9 +305,11 @@ export function createDocPageScreen({
   const usePageFollowing = createUsePageFollowing(api, endpoints);
   const useCreatePage = createUseCreatePage(api, endpoints);
   const usePageBacklinks = createUsePageBacklinks(api, endpoints);
+  const usePageLinkedItems = createUsePageLinkedItems(api, endpoints);
   const useConvertTodo = createUseConvertTodo(api, endpoints);
   const useVersionSnapshot = createUseVersionSnapshot(api, endpoints);
   const usePageVersions = createUsePageVersions(api, endpoints);
+  const usePageNewestVersion = createUsePageNewestVersion(api, endpoints);
   const useCreateVersion = createUseCreateVersion(api, endpoints);
   const useRestoreVersion = createUseRestoreVersion(api, endpoints);
   const useCreatePageTemplate = createUseCreatePageTemplate(api, endpoints);
@@ -333,8 +342,8 @@ export function createDocPageScreen({
       retryRest?: () => void;
     };
     const breadcrumbQuery = usePageBreadcrumb(workspaceId, pageId);
+    const newestVersionQuery = usePageNewestVersion(workspaceId, pageId);
     const commentsQuery = usePageComments(workspaceId, pageId);
-    const historyQuery = usePageHistory(workspaceId, pageId);
     const editor = useDocEditor(workspaceId, pageId);
     const createComment = useCreateComment(workspaceId, pageId);
     const deleteComment = useDeleteComment(workspaceId, pageId);
@@ -344,6 +353,7 @@ export function createDocPageScreen({
     const pageFollowing = usePageFollowing(workspaceId, pageId);
     const createPage = useCreatePage(workspaceId);
     const backlinksQuery = usePageBacklinks(workspaceId, pageId);
+    const linkedItemsQuery = usePageLinkedItems(workspaceId, pageId);
     const convertTodo = useConvertTodo(workspaceId, pageId);
     const pageListQuery = usePageList(workspaceId);
     const archivePage = useArchivePage(workspaceId);
@@ -410,7 +420,21 @@ export function createDocPageScreen({
 
     const pendingFocus = useRef<string | null>(null);
 
-    const { taskIds, boardIds } = useMemo(() => referencesOf(blocks), [blocks]);
+    const { taskIds: mentionedTaskIds, boardIds } = useMemo(
+      () => referencesOf(blocks),
+      [blocks],
+    );
+    // Tasks named in the text, then the items Work Management linked to the page.
+    const linkedItems = linkedItemsQuery.data?.items;
+    const taskIds = useMemo(
+      () => [
+        ...new Set([
+          ...mentionedTaskIds,
+          ...(linkedItems ?? []).map((item) => item.itemId),
+        ]),
+      ],
+      [mentionedTaskIds, linkedItems],
+    );
     const host = useHost({
       workspaceId,
       pageId,
@@ -485,6 +509,15 @@ export function createDocPageScreen({
       },
       [host.tasks, host.tasksReady],
     );
+    const exportZip = useDocExportZip({
+      workspaceId,
+      pageId,
+      fileName: (scope) =>
+        scope === "workspace" ? "workspace" : (page?.title ?? "page"),
+      toMarkdown: (title, pageBlocks) =>
+        toMarkdown(title, pageBlocks, resolveTask),
+      save: saveBlob,
+    });
 
     const comments = useMemo(
       () =>
@@ -632,13 +665,22 @@ export function createDocPageScreen({
         isRestrictedTask(task)
           ? 4
           : ({ doing: 0, review: 1, todo: 2, done: 3 } as const)[task.status];
-      return taskIds
-        .filter((id) => !backlinkTaskIds.has(id))
-        .map(resolveTask)
+      // A linked item the reader may not see, or one deleted, is a locked row without a name.
+      const hidden = Array.from(
+        { length: linkedItemsQuery.data?.hiddenCount ?? 0 },
+        (_, index): DocTaskResolution => ({
+          id: `linked-hidden-${index}`,
+          restricted: true,
+        }),
+      );
+      return [
+        ...taskIds.filter((id) => !backlinkTaskIds.has(id)).map(resolveTask),
+        ...hidden,
+      ]
         .map((task, index) => ({ task, index }))
         .sort((a, b) => rank(a.task) - rank(b.task) || a.index - b.index)
         .map((entry) => entry.task);
-    }, [backlinkTaskIds, resolveTask, taskIds]);
+    }, [backlinkTaskIds, linkedItemsQuery.data, resolveTask, taskIds]);
     const relatedDocs = useMemo<readonly DocRelatedDoc[]>(
       () => [
         ...(backlinksQuery.data?.docs ?? []).map((doc) => {
@@ -880,7 +922,6 @@ export function createDocPageScreen({
         createLinkAsync,
       ],
     );
-    // The page's activity: read only while its tab is open.
     const activityQuery = usePageActivity(
       workspaceId,
       pageId,
@@ -1160,27 +1201,30 @@ export function createDocPageScreen({
     const crumbs = [
       ...(host.space ? [host.space.name] : []),
       ...(breadcrumbQuery.data?.map((item) =>
-        item.unavailable ? copy.crumbUnavailable : item.title,
+        item.unavailable
+          ? copy.crumbUnavailable
+          : customPageIcon(item.icon)
+            ? `${item.icon} ${item.title}`
+            : item.title,
       ) ?? [title]),
     ];
     const latest = versionList[0];
-    const latestActivity = (historyQuery.data ?? [])
-      .slice()
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    const edited = editedLineOf(
+      newestVersionQuery.data ?? null,
+      page.updatedAt,
+      copy,
+      now,
+      (id) => host.personFor(id).name,
+    );
     const viewedVersion = selectedVersionId
       ? (versionList.find((entry) => entry.id === selectedVersionId) ?? null)
       : null;
     const header: DocHeaderView = {
       title: snapshotQuery.data?.title ?? title,
+      icon: page.icon,
       crumbs,
-      editedBy: latestActivity
-        ? host.personFor(latestActivity.actorId).name
-        : null,
-      editedAt: latestActivity
-        ? editedAtLabel(copy, latestActivity.createdAt, now)
-        : latest
-          ? latest.time
-          : null,
+      editedBy: edited.by,
+      editedAt: edited.at ?? latest?.time ?? null,
       presence: [...new Set([...livePresence, ...page.metadata.activeUserIds])]
         .filter((id) => id !== host.viewerId)
         .map(host.personFor),
@@ -1315,6 +1359,11 @@ export function createDocPageScreen({
     const liveCallbacks: DocPageCallbacks = {
       onRetryBlocks: blocksQuery.retryRest,
       onTitleCommit: host.canEdit ? editor.updateTitle : undefined,
+      // A page in the trash is read-only: the producer refuses its icon too.
+      onIconChange:
+        host.canEdit && page.status === "active" && !accessLost
+          ? editor.updateIcon
+          : undefined,
       onBlockCommit: host.canEdit
         ? (blockId, text) => {
             const block = blockById(blockId);
@@ -1389,6 +1438,7 @@ export function createDocPageScreen({
       onLoadMoreTrash: () => void trashQuery.fetchNextPage(),
       onRetryTrash: () => void trashQuery.refetch(),
       onRestorePage: (id) => restorePage.mutate(id),
+      onRestoreOpenPage: () => restorePage.mutate(pageId),
       onDeletePage: (id) => deletePage.mutate(id),
       onOpenPagePicker: host.canEdit
         ? (blockId) => setOverlay({ kind: "pagePicker", blockId })
@@ -1488,6 +1538,13 @@ export function createDocPageScreen({
               sorted[index > 0 ? index - 1 : 1]?.id ?? null;
             editor.deleteBlock(blockId);
           }
+        : undefined,
+      onBlockDeleted: host.canEdit
+        ? (undo) =>
+            host.notify?.(copy.blockHandle.deleted, {
+              label: copy.blockHandle.undo,
+              run: undo,
+            })
         : undefined,
       onOpenFileMenu: () => setOverlay({ kind: "fileMenu" }),
       onCloseOverlay: () => setOverlay(NONE),
@@ -1667,6 +1724,14 @@ export function createDocPageScreen({
           toMarkdown(title, blocks, resolveTask),
         );
       },
+      canExportWorkspace: host.isWorkspaceAdmin === true,
+      onExportZip: (scope) => {
+        if (scope === "workspace" && host.isWorkspaceAdmin !== true) return;
+        setOverlay(NONE);
+        void exportZip.start(scope);
+      },
+      onExportRetry: exportZip.retry,
+      onExportCancel: exportZip.cancel,
       onPrint: () => {
         setOverlay(NONE);
         window.print();
@@ -1713,6 +1778,18 @@ export function createDocPageScreen({
                 {
                   onError: () => host.notify?.(copy.header.followFailed),
                 },
+              );
+            },
+          }
+        : {}),
+      ...(host.pin
+        ? {
+            pinned: host.pin.pinned,
+            pinPending: host.pin.pending,
+            onTogglePin: () => {
+              if (host.pin?.pending) return;
+              host.pin?.toggle(!host.pin.pinned, () =>
+                host.notify?.(copy.header.pinFailed),
               );
             },
           }
@@ -2017,6 +2094,8 @@ export function createDocPageScreen({
           onMovePageTo: undefined,
           onDuplicatePage: undefined,
           onImportOpen: undefined,
+          onExportZip: undefined,
+          onRestoreOpenPage: undefined,
         };
     callbacksRef.current = callbacks;
     const saveState: DocSaveState =
@@ -2038,6 +2117,16 @@ export function createDocPageScreen({
         recoveries={recoveryViews}
         copiedRecoveryId={copiedRecoveryId}
         accessLost={accessLost ?? undefined}
+        trashed={
+          page.trashedAt
+            ? {
+                when: editedAtLabel(copy, page.trashedAt, now),
+                canRestore: page.canRestore === true,
+                busy: restorePage.isPending,
+                failed: restorePage.isError,
+              }
+            : undefined
+        }
         chips={chips}
         why={why}
         blocks={blockViews}
@@ -2146,8 +2235,14 @@ export function createDocPageScreen({
         importState={importing}
         templateAction={{
           saving: createTemplate.isPending,
-          failed: createTemplate.isError,
+          failed:
+            createTemplate.isError &&
+            (createTemplate.error as { status?: unknown }).status !== 403,
+          forbidden:
+            createTemplate.isError &&
+            (createTemplate.error as { status?: unknown }).status === 403,
         }}
+        exportState={exportZip.view}
         templates={{
           status: templatesQuery.isError
             ? "error"

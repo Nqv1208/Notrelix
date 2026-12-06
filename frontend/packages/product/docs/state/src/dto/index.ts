@@ -14,6 +14,10 @@ export type PageDtoApi = {
   spaceId?: string | null;
   /** Whether the caller may edit the page (the decision a write gets); the single-page read only. */
   canEdit?: boolean | null;
+  /** When the page went to the trash; absent for an active page. A trashed page stays readable. */
+  trashedAt?: string | null;
+  /** Whether the caller may take the trashed page out of the trash; sent for a trashed page only. */
+  canRestore?: boolean | null;
   /**
    * Beyond the producer's `PageDto` (gap `CTR-GAP-DOCS-PAGE-EXT`): the review
    * state, who is on the page and the short tree name. A producer that does
@@ -72,16 +76,6 @@ export type CommentDtoApi = {
     start: number;
     end: number;
   } | null;
-};
-
-export type HistoryDtoApi = {
-  id: string;
-  actorId: string;
-  action: string;
-  resourceTitle?: string | null;
-  /** Gap `CTR-GAP-DOCS-PAGE-EXT`: a version the member named. */
-  versionName?: string | null;
-  createdAt: string;
 };
 
 /** One fact of `Documents.Pages.GetPageActivity` (`ActivityLogDto`): a page renamed, moved, trashed or restored. */

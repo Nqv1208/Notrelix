@@ -12,8 +12,12 @@ using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Automation.Abstractions;
 using Notrelix.Application.Features.Automation.Executions.Queries.GetAutomationExecutions;
 using Notrelix.Application.Features.Automation.Rules.Commands.CreateAutomationRule;
+using Notrelix.Application.Features.Automation.Rules.Commands.DeleteAutomationRule;
+using Notrelix.Application.Features.Automation.Rules.Commands.RestoreAutomationRule;
+using Notrelix.Application.Features.Automation.Rules.Commands.UpdateAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Commands.SetAutomationRuleEnabled;
 using Notrelix.Application.Features.Automation.Rules.Queries.GetWorkspaceAutomations;
+using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Application.Features.Automation.DTOs;
 using Notrelix.Application.Features.Billing.Public.Capacity;
 using Notrelix.Application.Features.Billing.Public.Facts;
@@ -26,6 +30,7 @@ using Notrelix.Application.Features.WorkManagement.Abstractions;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 using Notrelix.Domain.Accounts.Accounts;
 using Notrelix.Domain.Accounts.Members;
+using Notrelix.Domain.Automation.Rules;
 using Notrelix.Domain.Identity.Users;
 using Notrelix.Domain.Workspaces.Members;
 using Notrelix.Domain.Workspaces.Workspaces;
@@ -155,10 +160,62 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
 
         using (var scope = provider.CreateScope())
         {
+            BindKey(scope, "automation-admin-enable");
             var enabled = await scope.ServiceProvider.GetRequiredService<ISender>()
-                .Send(new SetAutomationRuleEnabledCommand(ruleId, true));
+                .Send(new SetAutomationRuleEnabledCommand(ruleId, true, ExpectedVersion: 1));
             enabled.Succeeded.Should().BeTrue();
         }
+    }
+
+    [Fact]
+    public async Task Switch_QuotesTheRuleVersion_ARetryReplaysTheFirstResult_AndANoOpKeepsTheVersion()
+    {
+        var (accountId, ownerId, workspaceId) = await SeedWorkspaceStackAsync();
+        using var provider = CreateProvider(accountId, ownerId);
+
+        Guid ruleId;
+        using (var scope = provider.CreateScope())
+        {
+            BindKey(scope, "switch-create");
+            ruleId = (await scope.ServiceProvider.GetRequiredService<ISender>().Send(
+                new CreateAutomationRuleCommand(workspaceId, "Switch rule", "ItemCreated", "Webhook", """{"webhookPath":"switch/hook"}"""))).Data;
+        }
+
+        async Task<Result> SwitchAsync(string key, bool on, long version)
+        {
+            using var scope = provider.CreateScope();
+            BindKey(scope, key);
+            return await scope.ServiceProvider.GetRequiredService<ISender>()
+                .Send(new SetAutomationRuleEnabledCommand(ruleId, on, ExpectedVersion: version));
+        }
+
+        async Task<(AutomationRuleStatus Status, long Version)> ReadAsync()
+        {
+            await using var verify = _db.CreateOwnerContext(SystemTenant());
+            var rule = await verify.AutomationRules.IgnoreQueryFilters().AsNoTracking().SingleAsync(r => r.Id == ruleId);
+            return (rule.Status, rule.Version);
+        }
+
+        // A switch quoting a version the rule is not at changes nothing.
+        var stale = () => SwitchAsync("switch-stale", true, version: 7);
+        await stale.Should().ThrowAsync<PreconditionFailedException>();
+        (await ReadAsync()).Status.Should().Be(AutomationRuleStatus.Draft);
+
+        // The current version switches it on; the same key again replays the first result.
+        (await SwitchAsync("switch-on", true, version: 1)).Succeeded.Should().BeTrue();
+        var enabled = await ReadAsync();
+        enabled.Status.Should().Be(AutomationRuleStatus.Active);
+        (await SwitchAsync("switch-on", true, version: 1)).Succeeded.Should().BeTrue("a retry under the same key replays");
+
+        // Switching to the state it already has is a no-op: no version bump.
+        (await SwitchAsync("switch-on-again", true, version: 1)).Succeeded.Should().BeTrue();
+        (await ReadAsync()).Version.Should().Be(enabled.Version);
+
+        (await SwitchAsync("switch-off", false, version: 1)).Succeeded.Should().BeTrue();
+        var disabled = await ReadAsync();
+        disabled.Status.Should().Be(AutomationRuleStatus.Disabled);
+        (await SwitchAsync("switch-off-again", false, version: 1)).Succeeded.Should().BeTrue();
+        (await ReadAsync()).Version.Should().Be(disabled.Version, "disabling a disabled rule is a no-op");
     }
 
     [Theory]
@@ -189,9 +246,85 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
 
         await DeniedAsync(s => s.Send(new CreateAutomationRuleCommand(
             workspaceId, "Denied", "ItemCreated", "Webhook", """{"webhookPath":"denied/hook"}""")), "denied-create");
-        await DeniedAsync(s => s.Send(new SetAutomationRuleEnabledCommand(ruleId, true)), "denied-enable");
+        await DeniedAsync(s => s.Send(new SetAutomationRuleEnabledCommand(ruleId, true, ExpectedVersion: 1)), "denied-enable");
         await DeniedAsync(s => s.Send(new GetWorkspaceAutomationsQuery(workspaceId)), "denied-list");
         await DeniedAsync(s => s.Send(new GetAutomationExecutionsQuery(ruleId)), "denied-executions");
+    }
+
+    [Fact]
+    public async Task EditThroughThePipeline_AStaleVersionIsRefused_AndAnEditIsOneNewVersion()
+    {
+        var (accountId, ownerId, workspaceId) = await SeedWorkspaceStackAsync();
+        using var provider = CreateProvider(accountId, ownerId);
+        Guid ruleId;
+        using (var scope = provider.CreateScope())
+        {
+            BindKey(scope, "edit-create");
+            ruleId = (await scope.ServiceProvider.GetRequiredService<ISender>().Send(
+                new CreateAutomationRuleCommand(workspaceId, "Hook", "ItemCreated", "Webhook", """{"webhookPath":"edit/hook"}"""))).Data;
+        }
+
+        UpdateAutomationRuleCommand Edit(string name, long expected) => new(
+            ruleId, name, "ItemCreated", null, [new RuleActionInput("Webhook", """{"webhookPath":"edit/hook"}""")], expected);
+
+        using (var scope = provider.CreateScope())
+        {
+            BindKey(scope, "edit-key-first");
+            (await scope.ServiceProvider.GetRequiredService<ISender>().Send(Edit("Hook v2", 1))).Succeeded.Should().BeTrue();
+        }
+
+        using (var scope = provider.CreateScope())
+        {
+            BindKey(scope, "edit-stale");
+            await FluentActions.Awaiting(() => scope.ServiceProvider.GetRequiredService<ISender>().Send(Edit("Lost update", 1)))
+                .Should().ThrowAsync<PreconditionFailedException>();
+        }
+
+        using (var scope = provider.CreateScope())
+        {
+            var rules = (await scope.ServiceProvider.GetRequiredService<ISender>()
+                .Send(new GetWorkspaceAutomationsQuery(workspaceId))).Data!;
+            rules.Should().ContainSingle().Which.Should().Match<AutomationRuleDto>(r => r.Name == "Hook v2" && r.Version == 2);
+        }
+    }
+
+    [Fact]
+    public async Task AnotherWorkspacesOwner_CannotCreateEditDeleteRestoreOrListRules_AndNothingChanges()
+    {
+        var (accountId, ownerId, workspaceId) = await SeedWorkspaceStackAsync();
+        var (otherAccount, otherOwner, otherWorkspace) = await SeedWorkspaceStackAsync();
+        Guid ruleId;
+        using (var ownerProvider = CreateProvider(accountId, ownerId))
+        using (var scope = ownerProvider.CreateScope())
+        {
+            BindKey(scope, "tenant-create");
+            ruleId = (await scope.ServiceProvider.GetRequiredService<ISender>().Send(
+                new CreateAutomationRuleCommand(workspaceId, "Private hook", "ItemCreated", "Webhook", """{"webhookPath":"mine/hook"}"""))).Data;
+        }
+
+        using var stranger = CreateProvider(otherAccount, otherOwner);
+        async Task DeniedAsync<T>(Func<ISender, Task<T>> send, string key)
+        {
+            using var scope = stranger.CreateScope();
+            BindKey(scope, key);
+            // The refusal comes from the access check, never from a missing handler.
+            (await FluentActions.Awaiting(() => send(scope.ServiceProvider.GetRequiredService<ISender>())).Should().ThrowAsync<Exception>())
+                .Which.Should().NotBeOfType<InvalidOperationException>();
+        }
+
+        await DeniedAsync(s => s.Send(new CreateAutomationRuleCommand(
+            workspaceId, "Planted", "ItemCreated", "Webhook", """{"webhookPath":"planted/hook"}""")), "tenant-denied-create");
+        await DeniedAsync(s => s.Send(new UpdateAutomationRuleCommand(
+            ruleId, "Hijacked", "ItemCreated", null, [new RuleActionInput("Webhook", """{"webhookPath":"mine/hook"}""")], 1)), "tenant-denied-edit");
+        await DeniedAsync(s => s.Send(new DeleteAutomationRuleCommand(ruleId)), "tenant-denied-delete");
+        await DeniedAsync(s => s.Send(new RestoreAutomationRuleCommand(ruleId)), "tenant-denied-restore");
+        await DeniedAsync(s => s.Send(new GetWorkspaceAutomationsQuery(workspaceId)), "tenant-denied-list");
+        await DeniedAsync(s => s.Send(new GetWorkspaceAutomationsQuery(workspaceId, Deleted: true)), "tenant-denied-deleted");
+
+        using var owner = CreateProvider(accountId, ownerId);
+        using var verify = owner.CreateScope();
+        var rules = (await verify.ServiceProvider.GetRequiredService<ISender>().Send(new GetWorkspaceAutomationsQuery(workspaceId))).Data!;
+        rules.Should().ContainSingle().Which.Should().Match<AutomationRuleDto>(r => r.Name == "Private hook" && r.Version == 1);
     }
 
     [Fact]
@@ -391,6 +524,15 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
         services.AddScoped<
             IRequestHandler<SetAutomationRuleEnabledCommand, Result>,
             SetAutomationRuleEnabledCommandHandler>();
+        services.AddScoped<
+            IRequestHandler<UpdateAutomationRuleCommand, Result>,
+            UpdateAutomationRuleCommandHandler>();
+        services.AddScoped<
+            IRequestHandler<DeleteAutomationRuleCommand, Result>,
+            DeleteAutomationRuleCommandHandler>();
+        services.AddScoped<
+            IRequestHandler<RestoreAutomationRuleCommand, Result>,
+            RestoreAutomationRuleCommandHandler>();
         services.AddScoped<
             IRequestHandler<GetWorkspaceAutomationsQuery, Result<IReadOnlyList<AutomationRuleDto>>>,
             GetWorkspaceAutomationsQueryHandler>();

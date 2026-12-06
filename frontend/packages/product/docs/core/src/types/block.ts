@@ -16,10 +16,20 @@ export type BlockType =
   | "toggle"
   | "image"
   | "file"
+  | "video"
   | "table"
   | "board_reference"
   | "page_reference"
-  | "table_of_contents";
+  | "table_of_contents"
+  /** A type the producer stores that this client does not know; kept untouched. */
+  | "unsupported";
+
+/** An unknown block exactly as the producer sent it (never rewritten). */
+export interface UnsupportedWire {
+  readonly type: string;
+  readonly content: unknown;
+  readonly properties: unknown;
+}
 
 /** One cell of a table block: rich-text runs and an optional background token. */
 export interface TableCell {
@@ -53,6 +63,8 @@ export function emptyTable(rows = 3, columns = 3): TableData {
 }
 
 export interface BlockProperties {
+  /** Set on an `unsupported` block: the producer's type, content and properties. */
+  unsupported?: UnsupportedWire;
   text?: string;
   checked?: boolean;
   language?: string;

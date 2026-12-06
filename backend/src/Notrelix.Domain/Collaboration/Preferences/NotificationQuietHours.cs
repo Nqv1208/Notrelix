@@ -53,3 +53,23 @@ public sealed record NotificationQuietHours(bool Enabled, TimeOnly From, TimeOnl
         }
     }
 }
+
+/// <summary>
+/// A pause the person sets from the notification page: email is held until <see cref="Until"/> (null clears it); in-app entries still arrive.
+/// Read at send time against the clock, so an expired pause needs no job. A pause is at most <see cref="MaxDays"/> days ahead.
+/// </summary>
+public sealed record NotificationPause(DateTimeOffset? Until)
+{
+    public const int MaxDays = 90;
+
+    public static void EnsureValid(NotificationPause pause, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(pause);
+        if (pause.Until is { } until && (until <= now || until > now.AddDays(MaxDays)))
+        {
+            throw new BusinessRuleException(
+                CollaborationRuleCodes.Collaboration_NotificationPreference_InvalidPause,
+                $"A pause ends in the future and within {MaxDays} days.");
+        }
+    }
+}

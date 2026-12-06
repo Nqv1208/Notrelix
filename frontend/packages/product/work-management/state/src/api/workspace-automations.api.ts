@@ -1,6 +1,7 @@
 import type { NotrelixClient, OperationResponse } from "@notrelix/contracts";
 import type {
   AutomationActionInput,
+  AutomationFieldValueType,
   AutomationConditionInput,
   CreateWorkspaceAutomationInput,
   WorkspaceAutomationDefinition,
@@ -75,7 +76,7 @@ function toAction(row: ActionRow): AutomationActionInput | null {
         ? {
             type: "UpdateField",
             fieldId: text(config.fieldId)!,
-            value: config.value == null ? "" : String(config.value),
+            ...storedValue(config.value),
           }
         : null;
     case "NotifyMember":
@@ -100,6 +101,21 @@ function toAction(row: ActionRow): AutomationActionInput | null {
   }
 }
 
+/** The editor's value and kind of a stored Set-field value: the JSON kind tells which field type wrote it. */
+function storedValue(value: unknown): {
+  value: string;
+  valueType: AutomationFieldValueType;
+} {
+  if (typeof value === "number")
+    return { value: String(value), valueType: "number" };
+  if (typeof value === "boolean")
+    return { value: String(value), valueType: "checkbox" };
+  const textValue = value == null ? "" : String(value);
+  if (/^\d{4}-\d{2}-\d{2}T/.test(textValue))
+    return { value: textValue.slice(0, 10), valueType: "date" };
+  return { value: textValue, valueType: "text" };
+}
+
 function toConditions(
   json: string | null | undefined,
 ): AutomationConditionInput[] {
@@ -115,6 +131,7 @@ function toConditions(
         type: "field",
         fieldId: text(row.fieldId)!,
         value: row.value == null ? "" : String(row.value),
+        valueType: typeof row.value === "number" ? "number" : "text",
       });
   }
   return out;
@@ -135,15 +152,25 @@ function toRule(row: RuleRow): WorkspaceAutomationRuleDto {
     disabledReason: row.disabledReason ?? null,
     version: row.version ?? 1,
     createdAt: row.createdAt ?? "",
+    changedAt: row.updatedAt ?? null,
   };
 }
 
-/** A number-looking value is sent as a number, anything else as text. */
-function fieldValue(value: string): unknown {
-  const trimmed = value.trim();
-  return trimmed !== "" && Number.isFinite(Number(trimmed))
-    ? Number(trimmed)
-    : value;
+/** The value a field's type stores (see `AutomationFieldValueType`): a typed value, never a guess from its look. */
+export function fieldValue(
+  value: string,
+  valueType: AutomationFieldValueType,
+): unknown {
+  switch (valueType) {
+    case "number":
+      return Number(value.trim());
+    case "checkbox":
+      return value === "true";
+    case "date":
+      return `${value.slice(0, 10)}T00:00:00Z`;
+    case "text":
+      return value;
+  }
 }
 
 function actionBody(action: AutomationActionInput) {
@@ -168,7 +195,7 @@ function actionBody(action: AutomationActionInput) {
         type: action.type,
         configuration: json({
           fieldId: action.fieldId,
-          value: fieldValue(action.value),
+          value: fieldValue(action.value, action.valueType),
         }),
       };
     case "NotifyMember":
@@ -206,7 +233,7 @@ function conditionsBody(
           : {
               type: "field",
               fieldId: condition.fieldId,
-              value: fieldValue(condition.value),
+              value: fieldValue(condition.value, condition.valueType),
             },
     ),
   });
@@ -243,6 +270,29 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
       );
       return rows.map(toRule);
     },
+    /** The rules of one board deleted within the restore window (90 days), newest first. */
+    async listDeleted(
+      workspaceId: string,
+      boardId: string,
+    ): Promise<WorkspaceAutomationRuleDto[]> {
+      const rows = await api.get<RuleRow[]>(
+        `${base(workspaceId)}?${claim(boardId)}&deleted=true`,
+        quiet,
+      );
+      return rows.map(toRule);
+    },
+    /** Brings a deleted rule back off: it never turns itself on. */
+    restore(
+      workspaceId: string,
+      boardId: string,
+      ruleId: string,
+    ): Promise<void> {
+      return api.post<void>(
+        `${base(workspaceId)}/${encodeURIComponent(ruleId)}/restore?${claim(boardId)}`,
+        undefined,
+        { idempotencyKey: crypto.randomUUID(), ...quiet },
+      );
+    },
     create(
       workspaceId: string,
       input: CreateWorkspaceAutomationInput,
@@ -253,16 +303,20 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         { idempotencyKey: crypto.randomUUID(), ...quiet },
       );
     },
-    /** Edits the rule: the backend keeps the old version for runs already started. */
+    /**
+     * Edits the rule: the backend keeps the old version for runs already started. `expectedVersion` is the version
+     * the editor was opened on; a rule that changed since answers 412 and nothing is saved.
+     */
     update(
       workspaceId: string,
       boardId: string,
       ruleId: string,
       definition: WorkspaceAutomationDefinition,
+      expectedVersion: number,
     ): Promise<void> {
       return api.put<void>(
         `${base(workspaceId)}/${encodeURIComponent(ruleId)}`,
-        { ...definitionBody(definition), boardId },
+        { ...definitionBody(definition), boardId, expectedVersion },
         { idempotencyKey: crypto.randomUUID(), ...quiet },
       );
     },
@@ -281,11 +335,13 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
       boardId: string,
       ruleId: string,
       enabled: boolean,
+      expectedVersion: number,
     ): Promise<void> {
+      // The version the screen read: a rule edited since is refused (412) instead of switched.
       return api.patch<void>(
         `${base(workspaceId)}/${encodeURIComponent(ruleId)}/enabled`,
-        { isEnabled: enabled, boardId },
-        quiet,
+        { isEnabled: enabled, boardId, expectedVersion },
+        { idempotencyKey: crypto.randomUUID(), ...quiet },
       );
     },
     /** Cancels a Queued run: it ends Cancelled and no action runs. A run that started or finished is refused (409). */
@@ -314,11 +370,17 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         status: runStatus(row.status),
         attempts: row.attemptCount ?? 0,
         error: row.error ?? null,
+        failureClass: row.failureClass ?? null,
         ruleVersion: row.ruleVersion ?? null,
         steps: (row.steps ?? []).map((step) => ({
           index: step.index ?? 0,
           type: step.type ?? "",
-          status: step.status === "Succeeded" ? "succeeded" : "failed",
+          status:
+            step.status === "Succeeded"
+              ? "succeeded"
+              : step.status === "NotRun"
+                ? "not-run"
+                : "failed",
           error: step.error ?? null,
         })),
         createdAt: row.createdAt ?? "",

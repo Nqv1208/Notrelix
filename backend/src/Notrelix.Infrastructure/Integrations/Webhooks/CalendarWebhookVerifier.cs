@@ -42,8 +42,10 @@ public sealed class CalendarWebhookVerifier : ICalendarWebhookVerifier
                 false, "Timestamp header is not a valid epoch value.", null));
         }
 
-        var age = _clock.UtcNow - DateTimeOffset.FromUnixTimeSeconds(timestamp);
-        if (Math.Abs(age.TotalMinutes) > MaxTimestampAgeMinutes)
+        // Compared as epoch seconds so an out-of-range value is a refusal (401), never an exception (500).
+        var now = _clock.UtcNow.ToUnixTimeSeconds();
+        var window = MaxTimestampAgeMinutes * 60L;
+        if (timestamp < now - window || timestamp > now + window)
         {
             return Task.FromResult(new CalendarWebhookVerification(
                 false, "Timestamp outside the replay window.", null));
@@ -60,10 +62,12 @@ public sealed class CalendarWebhookVerifier : ICalendarWebhookVerifier
 
         var secret = providerOptions.SharedSecret;
 
-        var expected = Convert.ToHexString(
-            new HMACSHA256(Encoding.UTF8.GetBytes(secret))
-                .ComputeHash(Encoding.UTF8.GetBytes($"{timestampHeader}.{rawBody}")));
-        var provided = signatureHeader.Replace("sha256=", "", StringComparison.OrdinalIgnoreCase);
+        // Hex has no case: both sides are compared as lowercase hex, whatever the sender emits.
+        var expected = Convert.ToHexStringLower(
+            HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes($"{timestampHeader}.{rawBody}")));
+        var provided = (signatureHeader.StartsWith("sha256=", StringComparison.OrdinalIgnoreCase)
+            ? signatureHeader["sha256=".Length..]
+            : signatureHeader).Trim().ToLowerInvariant();
 
         if (!CryptographicOperations.FixedTimeEquals(
                 Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(provided)))

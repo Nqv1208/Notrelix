@@ -34,6 +34,9 @@ export interface MockAutomationRule {
   removed: boolean;
 }
 
+/** How long a deleted rule can be restored. */
+export const RESTORE_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
+
 /** One run of a rule, shaped like the producer's `AutomationExecutionDto`. */
 export interface MockAutomationExecution {
   id: string;
@@ -43,12 +46,14 @@ export interface MockAutomationExecution {
   attemptCount: number;
   payload: string | null;
   error: string | null;
+  /** The stable class of a failure or retry ("target_gone", "transient", ...); null otherwise. */
+  failureClass?: string | null;
   createdAt: string;
   ruleVersion: number | null;
   steps: {
     index: number;
     type: string;
-    status: "Succeeded" | "Failed";
+    status: "Succeeded" | "Failed" | "NotRun";
     error: string | null;
   }[];
 }
@@ -141,6 +146,29 @@ export class MockWorkspaceAutomations {
     return [...(this.rulesByWorkspace.get(workspaceId) ?? [])]
       .filter((rule) => !rule.removed && (!boardId || rule.boardId === boardId))
       .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** The rules of a board deleted inside the restore window, the latest deletion first. */
+  listDeleted(
+    workspaceId: string,
+    boardId?: string | null,
+  ): MockAutomationRule[] {
+    const since = wallClockMs() - RESTORE_WINDOW_MS;
+    return [...(this.rulesByWorkspace.get(workspaceId) ?? [])]
+      .filter(
+        (rule) =>
+          rule.removed &&
+          (!boardId || rule.boardId === boardId) &&
+          Date.parse(rule.updatedAt ?? rule.createdAt) >= since,
+      )
+      .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+  }
+
+  /** A deleted rule comes back off, never on. */
+  restore(rule: MockAutomationRule): void {
+    rule.removed = false;
+    rule.isEnabled = false;
+    rule.updatedAt = isoOfMs(wallClockMs());
   }
 
   find(ruleId: string): MockAutomationRule | undefined {

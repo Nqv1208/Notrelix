@@ -289,7 +289,7 @@ make db-up
 
 starts PostgreSQL and Redis.
 
-RabbitMQ is optional profile:
+RabbitMQ is part of the default dev stack (`make dev-up`). To start or stop only the broker:
 
 ```bash
 make messaging-up

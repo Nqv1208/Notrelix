@@ -11,7 +11,7 @@ import {
   type PageVersionContent,
 } from "../model/version.mapper";
 import type { DocsApiClient, PageApiEndpoints } from "./page.api";
-import { readAllCursorPages } from "./read-all-pages";
+import { readAllCursorPages, type CursorPageDtoApi } from "./read-all-pages";
 
 /** The version of a block as the caller last read it (what a restore is checked against). */
 export interface SeenBlockVersion {
@@ -40,6 +40,18 @@ export function createVersionApi(
         endpoints.pages.versions(pageId),
       );
       return dtos.map(mapVersion);
+    },
+
+    /**
+     * The newest history entry only: the first cursor page, one request (the
+     * page head's "edited by / edited at"); null for a page with no entry yet.
+     */
+    async newest(pageId: string): Promise<PageVersion | null> {
+      const body = await api.get<CursorPageDtoApi<PageVersionDtoApi>>(
+        endpoints.pages.versions(pageId),
+      );
+      const first = body.items?.[0];
+      return first ? mapVersion(first) : null;
     },
 
     /** The blocks one entry captured, read-only. */

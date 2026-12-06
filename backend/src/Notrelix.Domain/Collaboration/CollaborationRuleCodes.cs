@@ -12,6 +12,7 @@ public static class CollaborationRuleCodes
     public const string Collaboration_NotificationPreference_UnknownType = "Collaboration_NotificationPreference_UnknownType";
     public const string Collaboration_NotificationPreference_UnknownChannel = "Collaboration_NotificationPreference_UnknownChannel";
     public const string Collaboration_NotificationPreference_ConflictingChange = "Collaboration_NotificationPreference_ConflictingChange";
+    public const string Collaboration_NotificationPreference_InvalidPause = "Collaboration_NotificationPreference_InvalidPause";
     public const string Collaboration_NotificationPreference_InvalidQuietHours = "Collaboration_NotificationPreference_InvalidQuietHours";
     public const string Collaboration_NotificationPreference_NoChanges = "Collaboration_NotificationPreference_NoChanges";
 
@@ -31,4 +32,7 @@ public static class CollaborationRuleCodes
     public const string Collaboration_Attachment_FileSizeExceeded = "Collaboration_Attachment_FileSizeExceeded";
     public const string Collaboration_Attachment_UploadAlreadyCommitted = "Collaboration_Attachment_UploadAlreadyCommitted";
     public const string Collaboration_Attachment_ObjectPurged = "Collaboration_Attachment_ObjectPurged";
+
+    // ── Target ────────────────────────────────────────────────────────────
+    public const string Collaboration_Target_Archived = "Collaboration_Target_Archived";
 }

@@ -61,8 +61,8 @@ export function ChatTypingDots({ className }: { readonly className?: string }) {
   );
 }
 
-/** How long the typing bubble takes to open or to close. The list follows the end for as long. */
-export const TYPING_SLOT_MS = 180;
+/** How long the typing bubble takes to open or to close. */
+const TYPING_SLOT_MS = 180;
 
 /** Who the typing bubble shows, and whether it is closing. */
 export interface TypingSlot {

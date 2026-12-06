@@ -182,6 +182,19 @@ describe("docs mobile reader: blocks with their own content", () => {
     expect(textOf(hosted)).toBe("hosted:a1");
   });
 
+  it("shows a video as a placeholder and a block type it does not know as a read-only note", () => {
+    const video = block("video", "", { properties: { attachmentId: "a3" } });
+    expect(textOf(render([video]))).toBe("Video");
+    const unknown = block("unsupported", "", {
+      properties: {
+        unsupported: { type: "Whiteboard", content: {}, properties: {} },
+      },
+    });
+    expect(textOf(render([unknown]))).toBe(
+      "Ứng dụng này chưa hỗ trợ loại khối này.",
+    );
+  });
+
   it("reports a page reference press and draws a board reference by its title", () => {
     const onOpenPage = vi.fn();
     const out = render(

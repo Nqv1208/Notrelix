@@ -56,6 +56,7 @@ import {
 import { routerStatesCatalog } from "../router/router-states.catalog";
 import { authGuardCatalog } from "../shell/guards/auth-guard.catalog";
 import { accountScopeCatalog } from "../providers/account-scope-bridge.catalog";
+import { offlineCatalog } from "../providers/offline.catalog";
 import { emailConfirmationCatalog } from "../shell/workspace/email-confirmation.catalog";
 
 /**
@@ -114,5 +115,6 @@ export const webCatalogs: readonly MessageCatalog[] = [
   routerStatesCatalog,
   authGuardCatalog,
   accountScopeCatalog,
+  offlineCatalog,
   emailConfirmationCatalog,
 ];

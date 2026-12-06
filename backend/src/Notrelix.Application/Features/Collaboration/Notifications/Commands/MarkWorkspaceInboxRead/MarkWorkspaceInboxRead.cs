@@ -1,6 +1,7 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Collaboration.Public.Notifications;
 using Notrelix.Application.Features.Workspaces.Public.Lifecycle;
+using Notrelix.Application.Features.Collaboration.Notifications.Realtime;
 
 namespace Notrelix.Application.Features.Collaboration.Notifications.Commands.MarkWorkspaceInboxRead;
 
@@ -21,12 +22,14 @@ public sealed record MarkedReadDto(int Marked);
 public class MarkWorkspaceInboxReadCommandHandler(
     INotificationInbox inbox,
     ICurrentRequestContext requestContext,
-    IDateTimeProvider clock) : IRequestHandler<MarkWorkspaceInboxReadCommand, Result<MarkedReadDto>>
+    IDateTimeProvider clock,
+    IIntegrationEventCollector events) : IRequestHandler<MarkWorkspaceInboxReadCommand, Result<MarkedReadDto>>
 {
     public async Task<Result<MarkedReadDto>> Handle(MarkWorkspaceInboxReadCommand request, CancellationToken cancellationToken)
     {
         var marked = await inbox.MarkAllReadAsync(
             request.WorkspaceId, requestContext.UserId, clock.UtcNow, cancellationToken);
+        if (marked > 0) InboxRealtime.Announce(events, requestContext.RequireAccountId(), request.WorkspaceId, requestContext.UserId, clock.UtcNow);
         return Result<MarkedReadDto>.Success(new MarkedReadDto(marked));
     }
 }

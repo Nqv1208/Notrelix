@@ -246,6 +246,8 @@ public static class DependencyInjection
             Notrelix.Application.Features.Documents.Pages.Services.PageSubtreeAuthorizer>();
         services.AddScoped<Notrelix.Application.Features.Collaboration.Comments.Services.ICommentTargetAccess,
             Notrelix.Application.Features.Collaboration.Comments.Services.CommentTargetAccess>();
+        services.AddScoped<Notrelix.Application.Features.Collaboration.Comments.Services.ICollaborationTargetAvailability,
+            Notrelix.Application.Features.Collaboration.Comments.Services.CollaborationTargetAvailability>();
         services.AddScoped<Notrelix.Application.Features.Collaboration.Public.Attachments.IChatMessageAttachments,
             Notrelix.Application.Features.Collaboration.Attachments.Services.ChatMessageAttachments>();
         services.AddScoped<Notrelix.Application.Features.Collaboration.Public.Attachments.IChatMessageAttachmentTransfers,

@@ -10,6 +10,7 @@ using Notrelix.Application.Features.WorkManagement.Checklists.Commands.DeleteChe
 using Notrelix.Application.Features.WorkManagement.Checklists.Commands.DeleteChecklistItem;
 using Notrelix.Application.Features.WorkManagement.Checklists.Commands.MoveChecklist;
 using Notrelix.Application.Features.WorkManagement.Checklists.Commands.MoveChecklistItem;
+using Notrelix.Application.Features.WorkManagement.Checklists.Commands.UpdateChecklist;
 using Notrelix.Application.Features.WorkManagement.Checklists.Commands.UpdateChecklistItem;
 using Notrelix.Application.Features.WorkManagement.Checklists.Queries.GetChecklists;
 using Notrelix.Application.Features.WorkManagement.Ordering;
@@ -157,6 +158,8 @@ public sealed class WorkChecklistIntegrationTests : IAsyncLifetime
 
         var checklist = (await Capture(context => new CreateChecklistCommandHandler(context, Request(), Clock(), Resolver(context))
             .Handle(new CreateChecklistCommand(_boardItemId, "Release", null, null), CancellationToken.None))).Data;
+        await Capture(context => new UpdateChecklistCommandHandler(context, CurrentUser(), Clock())
+            .Handle(new UpdateChecklistCommand(checklist, "Release plan", 1), CancellationToken.None));
         var todo = (await Capture(context => new CreateChecklistItemCommandHandler(context, CurrentUser(), Clock(), Resolver(context))
             .Handle(new CreateChecklistItemCommand(checklist, "Tag build", 1, null, null), CancellationToken.None))).Data;
         await Capture(context => new UpdateChecklistItemCommandHandler(context, CurrentUser(), Clock())
@@ -176,7 +179,7 @@ public sealed class WorkChecklistIntegrationTests : IAsyncLifetime
         var types = await db.WorkspaceActivityLogs.Where(r => r.SubjectId == _boardItemId).OrderBy(r => r.OccurredAt).Select(r => r.ActivityType).ToListAsync();
         types.Should().BeEquivalentTo(new[]
         {
-            ItemActivityTypes.ChecklistAdded, ItemActivityTypes.ChecklistItemAdded, ItemActivityTypes.ChecklistItemCompleted,
+            ItemActivityTypes.ChecklistAdded, ItemActivityTypes.ChecklistRenamed, ItemActivityTypes.ChecklistItemAdded, ItemActivityTypes.ChecklistItemCompleted,
             ItemActivityTypes.ChecklistItemRemoved, ItemActivityTypes.ChecklistDeleted,
         }, "each fact is one line, and delivering everything twice adds nothing");
         (await db.WorkspaceActivityLogs.Where(r => r.SubjectId == _boardItemId).Select(r => r.ActorUserId).Distinct().ToListAsync())

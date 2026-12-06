@@ -14,11 +14,16 @@ export {
   newestPageComment,
   type PageCommentReadState,
 } from "./hooks/use-page-comment-read-state";
-export { createUsePageHistory } from "./hooks/use-page-history";
 export { createUsePageActivity } from "./hooks/use-page-activity";
-export { createUsePageBacklinks } from "./hooks/use-page-backlinks";
+export {
+  createUsePageBacklinks,
+  createUsePageLinkedItems,
+} from "./hooks/use-page-backlinks";
 export { createUseVersionSnapshot } from "./hooks/use-version-snapshot";
-export { createUsePageVersions } from "./hooks/use-page-versions";
+export {
+  createUsePageNewestVersion,
+  createUsePageVersions,
+} from "./hooks/use-page-versions";
 export { createUseCreateVersion } from "./hooks/use-create-version";
 export {
   createUseRestoreVersion,
@@ -35,7 +40,6 @@ export { createUsePagePermissions } from "./hooks/use-page-permissions";
 export { createUseSharePage } from "./hooks/use-share-page";
 export { createUseConvertTodo } from "./hooks/use-convert-todo";
 export { createUseDocsSearch } from "./hooks/use-docs-search";
-export { createUseDocsFavorites } from "./hooks/use-docs-favorites";
 export {
   createUseCreatePage,
   PENDING_PAGE_ID_PREFIX,
@@ -47,10 +51,7 @@ export { createUseDeletePage } from "./hooks/use-delete-page";
 export { createUseArchivePage } from "./hooks/use-archive-page";
 export { createUseRestorePage } from "./hooks/use-restore-page";
 export { createUseTrashedPages } from "./hooks/use-trashed-pages";
-export { createUseCreateBlock } from "./hooks/use-create-block";
 export { createUseUpdateBlock } from "./hooks/use-update-block";
-export { createUseDeleteBlock } from "./hooks/use-delete-block";
-export { createUseReorderBlocks } from "./hooks/use-reorder-blocks";
 export { createUseCreateComment } from "./hooks/use-create-comment";
 export { createUseDeleteComment } from "./hooks/use-delete-comment";
 export { createUseResolveComment } from "./hooks/use-resolve-comment";
@@ -61,9 +62,8 @@ export {
 } from "./hooks/use-react-to-comment";
 export { createUsePageFollowing } from "./hooks/use-page-following";
 export { createUseReopenComment } from "./hooks/use-reopen-comment";
-export { createUseToggleFavorite } from "./hooks/use-toggle-favorite";
 export { createUseDocEditor } from "./hooks/use-doc-editor";
-export type { DocSaveState } from "./hooks/use-doc-editor";
+export type { DocSaveState, PageIconOutcome } from "./hooks/use-doc-editor";
 export { useRefreshPageBlocks } from "./hooks/use-refresh-page-blocks";
 export { createUseDocSaver } from "./hooks/use-doc-saver";
 export type { DocSaverOptions } from "./hooks/use-doc-saver";

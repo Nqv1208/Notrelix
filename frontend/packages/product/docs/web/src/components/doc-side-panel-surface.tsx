@@ -885,7 +885,7 @@ export function DocSidePanelSurface({
         <div
           role="tablist"
           aria-label={p.tabs}
-          className="flex gap-0.5 border-b border-border px-3"
+          className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex gap-0.5 overflow-x-auto border-b border-border pr-11 pl-3 max-sm:pr-12"
         >
           {tabs.map((entry) => (
             <button
@@ -923,7 +923,7 @@ export function DocSidePanelSurface({
             aria-label={p.close}
             title={p.close}
             onClick={() => callbacks.onPanelOpenChange?.(false)}
-            className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 shrink-0 place-items-center rounded-[7px] text-meta-foreground outline-none hover:bg-state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="absolute top-1/2 right-3 grid size-7 max-sm:size-11 max-sm:right-0 max-sm:rounded-none max-sm:bg-doc-panel -translate-y-1/2 shrink-0 place-items-center rounded-[7px] text-meta-foreground outline-none hover:bg-state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <X aria-hidden="true" className="size-4 stroke-[1.8]" />
           </button>

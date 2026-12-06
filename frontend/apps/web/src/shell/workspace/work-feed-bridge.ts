@@ -308,7 +308,8 @@ export interface WorkFeedWrites {
   }) => Promise<void>;
   readonly inbox: {
     readonly markRead: (id: string) => Promise<void>;
-    readonly readAll: () => Promise<void>;
+    /** How many unread entries it marked (0 is a no-op). */
+    readonly readAll: () => Promise<number>;
     readonly markUnread: (id: string) => Promise<void>;
     readonly done: (id: string) => Promise<void>;
     readonly reopen: (id: string) => Promise<void>;
@@ -480,9 +481,14 @@ export function useWorkFeedWrites(workspaceId: string): WorkFeedWrites {
             ),
           ),
         readAll: () =>
-          perform(() =>
-            api.post<void>(inboxPath.readAll(workspaceId), {}, QUIET),
-          ),
+          perform(async () => {
+            const done = await api.post<{ marked?: number } | null>(
+              inboxPath.readAll(workspaceId),
+              {},
+              QUIET,
+            );
+            return done?.marked ?? 0;
+          }),
         done: (id) =>
           perform(() =>
             api.post<void>(inboxPath.entry(workspaceId, id, "done"), {}, QUIET),

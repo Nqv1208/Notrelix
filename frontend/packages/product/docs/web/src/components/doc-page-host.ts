@@ -48,6 +48,8 @@ export interface DocPageHost {
   readonly viewerId?: string;
   /** Whether the viewer may edit the page. */
   readonly canEdit: boolean;
+  /** The viewer is an Owner or Admin of the workspace: only they are offered the whole-workspace export. */
+  readonly isWorkspaceAdmin?: boolean;
   /** The block types the producer stores; omitted offers every type. */
   readonly blockTypes?: readonly BlockType[];
   /** Gives a workspace member access to the page; omitted offers no invite. */
@@ -69,6 +71,15 @@ export interface DocPageHost {
     message: string,
     action?: { readonly label: string; readonly run: () => void },
   ) => void;
+  /**
+   * The viewer's own pin of the page in the workspace navigation (owned by Workspaces); absent while the pins are
+   * unavailable, which hides the star. `toggle` saves the wanted state and calls `onError` after rolling back.
+   */
+  readonly pin?: {
+    readonly pinned: boolean;
+    readonly pending: boolean;
+    readonly toggle: (pinned: boolean, onError: () => void) => void;
+  };
   /** Leaves the open page (after it moved to the trash). */
   readonly leaveDoc?: () => void;
   /** The realtime transport; omitted, the page does not follow others' changes. */

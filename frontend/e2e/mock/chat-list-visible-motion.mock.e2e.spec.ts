@@ -32,7 +32,7 @@ test("(a) an older page loading at the top moves nothing the reader sees", async
   const log = page.getByRole("log");
   // To the very top: the request for the older page starts there and lands a moment later.
   await log.evaluate((el) => {
-    el.scrollTop = 0;
+    el.scrollTop = -el.scrollHeight;
   });
   await page.waitForTimeout(100);
   const before = await page.locator("[data-message-id]").count();

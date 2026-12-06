@@ -4,7 +4,7 @@ import { toNewest } from "./support/chat-newest";
 /**
  * Three chat details in a real browser, where the stylesheet applies: the typing dots rise one after another (the
  * unlayered animation shorthand once reset every delay to 0), the jump-to-latest control lifts on hover instead of
- * scaling, and a reaction is one pill over the bubble's bottom corner that hangs 10 px below it.
+ * scaling, and a reaction is one pill over the bubble's bottom corner that hangs 16 px below it.
  */
 const persona = process.env.VITE_MOCK_PERSONA ?? "owner";
 const scenario = process.env.VITE_MOCK_STATE ?? "default";
@@ -67,7 +67,7 @@ test("the jump-to-latest control lifts 2 px on hover, never scales, and settles 
   await open(page);
   const log = page.getByRole("log");
   await log.evaluate((el) => {
-    el.scrollTop = 0;
+    el.scrollTop = -el.scrollHeight;
   });
   const jump = page.getByRole("button", {
     name: /^(Jump to latest|Xem tin mới nhất)$/,
@@ -99,7 +99,7 @@ test("the jump-to-latest control lifts 2 px on hover, never scales, and settles 
 
 for (const theme of ["light", "dark"]) {
   for (const width of [1440, 1024, 390]) {
-    test(`a reaction is one pill over the bubble corner, 10 px below it (${width}, ${theme})`, async ({
+    test(`a reaction is one pill over the bubble corner, 16 px below it (${width}, ${theme})`, async ({
       page,
     }) => {
       await open(page, width, width === 390 ? 844 : 900, theme);
@@ -122,11 +122,11 @@ for (const theme of ["light", "dark"]) {
       await expect(pill).toHaveAttribute("data-mine", "true");
       const bubble = (await mine.locator("[data-bubble]").boundingBox())!;
       const p = (await pill.boundingBox())!;
-      expect(p.y + p.height - (bubble.y + bubble.height)).toBeCloseTo(10, 0);
+      expect(p.y + p.height - (bubble.y + bubble.height)).toBeCloseTo(16, 0);
       expect(p.y).toBeLessThan(bubble.y + bubble.height);
-      // Someone else's message: the pill is on the bubble's end (right) corner.
-      expect(p.x + p.width).toBeLessThanOrEqual(bubble.x + bubble.width + 0.5);
-      expect(p.x).toBeGreaterThanOrEqual(bubble.x - 0.5);
+      // Someone else's message: the pill starts 20 px inside the bubble's end (right) corner and runs out past it.
+      expect(p.x).toBeCloseTo(bubble.x + bubble.width - 20, 0);
+      expect(p.x + p.width).toBeGreaterThan(bubble.x + bubble.width);
       // The row reserves the overhang only: the next message is not pushed 34 px away.
       const rowBox = (await mine.boundingBox())!;
       expect(

@@ -306,6 +306,34 @@ public sealed class CalendarWebhookProcessingRuntimeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ProcessingUseCase_SkipsAnUnsupportedResourceKind_AndChangesNothing()
+    {
+        var (connectionId, accountId, workspaceId) = await SeedBindingAsync(WebhookPath);
+        var externalEventId = Guid.NewGuid().ToString();
+        var (body, _, _) = SignedCallback(externalEventId, Guid.NewGuid());
+        body = body.Replace("work-management.board-item", "documents.page", StringComparison.Ordinal);
+        var tenant = new FakeCurrentTenantContext();
+        tenant.SetWorkspace(accountId, workspaceId, Guid.NewGuid());
+
+        await using (var db = _db.CreateOwnerContext(tenant))
+        {
+            var outcome = await new CalendarWebhookProcessingUseCase(db).ProcessAsync(
+                new CalendarWebhookProcessingInput(
+                    Guid.NewGuid(), connectionId, workspaceId, Provider, externalEventId, "payload-hash", DateTimeOffset.UtcNow, body),
+                CancellationToken.None);
+            await db.SaveChangesAsync();
+
+            outcome.Should().Be(CalendarWebhookProcessingOutcome.UnsupportedKind);
+        }
+
+        await using var verify = _db.CreateOwnerContext(SystemTenant());
+        (await verify.CalendarEvents.IgnoreQueryFilters().AnyAsync(e => e.ExternalEventId == externalEventId))
+            .Should().BeFalse("an unsupported kind must not create a calendar event");
+        (await verify.CalendarEventLinks.IgnoreQueryFilters().AnyAsync(l => l.ExternalEventId == externalEventId))
+            .Should().BeFalse("an unsupported kind must not link anything");
+    }
+
+    [Fact]
     public async Task ProcessingUseCase_RejectsConflictingMapping_AsTerminalFailure()
     {
         var (connectionId, _, workspaceId) = await SeedBindingAsync(WebhookPath);

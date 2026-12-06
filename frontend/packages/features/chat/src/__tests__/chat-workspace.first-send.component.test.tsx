@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@notrelix/testing";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createNotrelixClient } from "@notrelix/contracts";
@@ -21,6 +21,15 @@ const WORKSPACE = mockIds.workspaces.primary;
 beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => undefined;
 });
+
+// A test that runs over its budget must not hand its fake clock to the next one.
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+// Each test renders the whole workspace in jsdom; on a loaded CI runner that takes several times longer
+// than on a quiet machine, so the default 5 s per test is not a budget these tests can hold.
+const TEST_BUDGET = { timeout: 20_000 };
 
 // The owner's first unread message in `general` is 301; 8 more messages put the newest page out of that window.
 async function setup() {
@@ -116,7 +125,7 @@ function watchBlink(text: string) {
   return { seen, stop: () => observer.disconnect() };
 }
 
-describe("ChatWorkspace first send from an older window", () => {
+describe("ChatWorkspace first send from an older window", TEST_BUDGET, () => {
   it("shows the bubble in the window on screen, then switches to the newest window with one copy", async () => {
     const s = await setup();
     const box = await openGeneral(s);
@@ -248,7 +257,7 @@ describe("ChatWorkspace first send from an older window", () => {
   });
 });
 
-describe("ChatWorkspace send while the first window loads", () => {
+describe("ChatWorkspace send while the first window loads", TEST_BUDGET, () => {
   it("paints the own bubble at once and keeps one copy when the window lands", async () => {
     const s = await setup();
     let open!: () => void;

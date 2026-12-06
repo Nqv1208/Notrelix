@@ -2,7 +2,7 @@
 //! initials and the tone a workspace or person keeps. Everything here is pure; the clock and the offset come in as
 //! arguments.
 use crate::{copy, home_catalog as cat};
-use chrono::{DateTime, Datelike, FixedOffset, Timelike, Utc};
+use chrono::{DateTime, Datelike, FixedOffset, TimeZone, Timelike, Utc};
 use nx_api::home::{Ago, Bucket, Due, ago, classify_due};
 use nx_ui::{AvatarTone, MarkTone};
 use uuid::Uuid;
@@ -59,6 +59,57 @@ pub fn date_line(now: DateTime<Utc>, offset: FixedOffset) -> String {
 pub fn day_label(at: DateTime<Utc>, offset: FixedOffset) -> String {
     let local = at.with_timezone(&offset);
     format!("{}, {}/{}", weekday(&local), local.day(), local.month())
+}
+
+/// "20/10": the day of a due date on a card.
+pub fn day_month(at: DateTime<Utc>, offset: FixedOffset) -> String {
+    let local = at.with_timezone(&offset);
+    format!("{:02}/{:02}", local.day(), local.month())
+}
+
+/// "28/09/2026".
+pub fn full_date(at: DateTime<Utc>, offset: FixedOffset) -> String {
+    let local = at.with_timezone(&offset);
+    format!("{:02}/{:02}/{}", local.day(), local.month(), local.year())
+}
+
+/// Reads "dd/mm/yyyy" or "dd/mm" (this year) as the start of that day in the person's calendar. `None` for text
+/// that is not a real date.
+pub fn parse_day(text: &str, now: DateTime<Utc>, offset: FixedOffset) -> Option<DateTime<Utc>> {
+    let mut parts = text.trim().split('/');
+    let day: u32 = parts.next()?.trim().parse().ok()?;
+    let month: u32 = parts.next()?.trim().parse().ok()?;
+    let year: i32 = match parts.next() {
+        Some(y) => y
+            .trim()
+            .parse()
+            .ok()
+            .filter(|y| (1970..=2100).contains(y))?,
+        None => now.with_timezone(&offset).year(),
+    };
+    if parts.next().is_some() {
+        return None;
+    }
+    let date = chrono::NaiveDate::from_ymd_opt(year, month, day)?;
+    offset
+        .from_local_datetime(&date.and_hms_opt(0, 0, 0)?)
+        .single()
+        .map(|t| t.with_timezone(&Utc))
+}
+
+/// "Hôm nay 10:12", "Hôm qua 10:12", else "28/09 10:12": when a comment was written.
+pub fn comment_time(at: DateTime<Utc>, now: DateTime<Utc>, offset: FixedOffset) -> String {
+    let (then, today) = (at.with_timezone(&offset), now.with_timezone(&offset));
+    let clock = format!("{:02}:{:02}", then.hour(), then.minute());
+    match today
+        .date_naive()
+        .signed_duration_since(then.date_naive())
+        .num_days()
+    {
+        0 => format!("{} {clock}", cat::WORK_DUE_TODAY),
+        1 => format!("{} {clock}", copy::YESTERDAY),
+        _ => format!("{} {clock}", day_month(at, offset)),
+    }
 }
 
 /// "12 phút trước".
@@ -228,5 +279,44 @@ mod tests {
         assert_eq!(workspace_tone(id), workspace_tone(id));
         assert_eq!(person_tone(Some(id)), person_tone(Some(id)));
         assert_eq!(person_tone(None), AvatarTone::Neutral);
+    }
+
+    #[test]
+    fn a_typed_day_is_read_as_the_start_of_that_day_in_the_persons_calendar() {
+        let now: DateTime<Utc> = "2026-10-12T02:41:00Z".parse().expect("time");
+        let vn = FixedOffset::east_opt(7 * 3600).expect("offset");
+        let day = |text: &str| parse_day(text, now, vn).map(|d| d.to_rfc3339());
+        assert_eq!(
+            day("20/10/2026").as_deref(),
+            Some("2026-10-19T17:00:00+00:00")
+        );
+        assert_eq!(
+            day(" 5/1 ").as_deref(),
+            Some("2026-01-04T17:00:00+00:00"),
+            "this year when none is typed"
+        );
+        assert_eq!(day("31/02/2026"), None, "not a day");
+        assert_eq!(day("20-10-2026"), None);
+        assert_eq!(day("1/2/3/4"), None);
+        assert_eq!(day("1/1/1800"), None, "a year nobody means");
+        assert_eq!(day(""), None);
+    }
+
+    #[test]
+    fn a_comments_time_says_today_yesterday_or_the_day() {
+        let now: DateTime<Utc> = "2026-10-12T04:30:00Z".parse().expect("time");
+        let vn = FixedOffset::east_opt(7 * 3600).expect("offset");
+        let at = |s: &str| comment_time(s.parse().expect("time"), now, vn);
+        assert_eq!(at("2026-10-12T03:12:00Z"), "Hôm nay 10:12");
+        assert_eq!(at("2026-10-11T03:05:00Z"), "Hôm qua 10:05");
+        assert_eq!(at("2026-09-28T03:00:00Z"), "28/09 10:00");
+        assert_eq!(
+            day_month("2026-10-08T17:00:00Z".parse().expect("time"), vn),
+            "09/10"
+        );
+        assert_eq!(
+            full_date("2026-10-08T17:00:00Z".parse().expect("time"), vn),
+            "09/10/2026"
+        );
     }
 }

@@ -20,8 +20,10 @@ public interface IWorkItemNotificationFacts
 
 /// <param name="ChangedFieldIsStatus">True when the reported field is the Board's Status field.</param>
 /// <param name="StatusName">The name of the status the Item holds now, when it has one.</param>
+/// <param name="IsArchived">The Item is archived: it stays readable and takes no new change.</param>
 public sealed record WorkItemNotificationFacts(
     Guid BoardId,
     string Title,
     bool ChangedFieldIsStatus,
-    string? StatusName);
+    string? StatusName,
+    bool IsArchived = false);

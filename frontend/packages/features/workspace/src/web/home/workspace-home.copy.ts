@@ -63,6 +63,12 @@ export const en = {
     templatesFailed:
       "The starters and templates could not be loaded. You can still create a blank board.",
     templatesRetry: "Try again",
+    docTemplatesLoading: "Loading the page templates…",
+    docTemplatesFailed:
+      "The page templates could not be loaded. You can still create a blank page.",
+    noDocTemplates:
+      "No page template yet. This creates a blank page. Open a page, then File, Save as template to make one.",
+    forbidden: "You cannot create a page here.",
   },
   work: {
     weekdays: {
@@ -510,6 +516,12 @@ export const vi: WorkspaceHomeCopy = {
     templatesLoading: "Đang tải các mẫu có sẵn và mẫu của workspace…",
     templatesFailed: "Không tải được các mẫu. Bạn vẫn tạo được board trống.",
     templatesRetry: "Thử lại",
+    docTemplatesLoading: "Đang tải các mẫu trang…",
+    docTemplatesFailed:
+      "Không tải được các mẫu trang. Bạn vẫn tạo được trang trống.",
+    noDocTemplates:
+      "Workspace chưa có mẫu trang nào. Mục này tạo một trang trống. Mở một trang, vào Tệp › Lưu thành mẫu để tạo mẫu.",
+    forbidden: "Bạn chưa có quyền tạo trang ở đây.",
   },
   work: {
     weekdays: {

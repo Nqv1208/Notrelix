@@ -123,7 +123,7 @@ test("a message while the reader is scrolled up does not move the list; the jump
   // The list measures its rows for a moment after it opens; a reader does not scroll within it.
   await page.waitForTimeout(300);
   await log.evaluate((el) => {
-    el.scrollTop = Math.max(0, el.scrollTop - 400);
+    el.scrollTop -= 400;
   });
   // The reader's place is the first message in view and where it sits (rows above may still be measured, which moves the
   // scroll offset by a few pixels without moving what the reader sees).

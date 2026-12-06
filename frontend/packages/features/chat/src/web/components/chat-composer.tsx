@@ -688,7 +688,7 @@ export function ChatComposer({
                 onSelect={(event) => syncCaret(event.currentTarget)}
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
-                className="max-h-36 min-h-10 flex-1 resize-none self-center rounded-none border-0 bg-transparent px-2 py-2.5 leading-5 shadow-none focus-visible:border-0 focus-visible:ring-0 md:text-sm dark:bg-transparent"
+                className="max-h-36 min-h-10 flex-1 resize-none self-center rounded-none border-0 bg-transparent px-2 py-2.5 leading-5 shadow-none placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap focus-visible:border-0 focus-visible:ring-0 md:text-sm dark:bg-transparent"
               />
               {showMic ? (
                 <Button

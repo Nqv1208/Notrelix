@@ -10,8 +10,8 @@ export function scrollDuration(distance: number): number {
   );
 }
 
-function easeOutCubic(t: number, power = 3): number {
-  return 1 - Math.pow(1 - t, power);
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
 }
 
 export function prefersReducedMotion(): boolean {
@@ -28,32 +28,24 @@ export function prefersReducedMotion(): boolean {
 export function animateScrollTo(
   el: HTMLElement,
   top: number | (() => number),
-  options: {
-    readonly reducedMotion?: boolean;
-    readonly durationMs?: number;
-    /** A gentler ease-out (quadratic) for a short follow, so a dropped frame never carries most of the trip. */
-    readonly gentle?: boolean;
-  } = {},
+  options: { readonly reducedMotion?: boolean } = {},
 ): () => void {
   const target = () => (typeof top === "function" ? top() : top);
   const from = el.scrollTop;
   const distance = target() - from;
   if (
     (options.reducedMotion ?? prefersReducedMotion()) ||
-    (Math.abs(distance) <= 1 && options.durationMs === undefined)
+    Math.abs(distance) <= 1
   ) {
     el.scrollTop = target();
     return () => undefined;
   }
-  const duration = options.durationMs ?? scrollDuration(distance);
+  const duration = scrollDuration(distance);
   const start = performance.now();
   let frame = 0;
   const step = (now: number) => {
     const t = Math.min(1, (now - start) / duration);
-    const next =
-      from + (target() - from) * easeOutCubic(t, options.gentle ? 2 : 3);
-    // A glide down only ever goes forward: the end can dip for a frame while rows measure, and the list is not pulled back.
-    el.scrollTop = distance > 0 ? Math.max(el.scrollTop, next) : next;
+    el.scrollTop = from + (target() - from) * easeOutCubic(t);
     if (t < 1) frame = requestAnimationFrame(step);
   };
   frame = requestAnimationFrame(step);

@@ -16,6 +16,9 @@ export function createUsePageList(
       queryKey: docsQueryKeys.list(workspaceId),
       queryFn: () => pageApi.getList(workspaceId),
       enabled: !!workspaceId,
+      // No workspace-wide page stream exists: pages others create, rename or
+      // trash reach the sidebar tree when the person comes back to the tab.
+      refetchOnWindowFocus: true,
     });
   };
 }

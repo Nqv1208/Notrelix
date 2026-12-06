@@ -176,6 +176,7 @@ export function exportMarkdown(
         break;
       }
       case "image":
+      case "video":
       case "file": {
         const caption = block.properties.caption?.trim();
         if (caption) out.push(`*${escapeText(caption)}*`, "");
