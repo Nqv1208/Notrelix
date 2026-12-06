@@ -118,12 +118,17 @@ export function useWorkspaceAutomations(
       workspaceAutomations.create(workspaceId, input),
   });
   const enabledMutation = useMutation({
-    mutationFn: (input: { ruleId: string; enabled: boolean }) =>
+    mutationFn: (input: {
+      ruleId: string;
+      enabled: boolean;
+      expectedVersion: number;
+    }) =>
       workspaceAutomations.setEnabled(
         workspaceId,
         boardId,
         input.ruleId,
         input.enabled,
+        input.expectedVersion,
       ),
   });
   const updateMutation = useMutation({
@@ -171,15 +176,23 @@ export function useWorkspaceAutomations(
       ruleId: string,
       enabled: boolean,
     ): Promise<WorkspaceAutomationWriteResult> => {
+      // The version of the rule this screen shows; a rule edited elsewhere since is refused.
+      const expectedVersion =
+        rules.data?.find((rule) => rule.id === ruleId)?.version ?? 1;
       try {
-        await enabledMutation.mutateAsync({ ruleId, enabled });
+        await enabledMutation.mutateAsync({ ruleId, enabled, expectedVersion });
         await refresh();
         return { ok: true };
       } catch (error) {
+        // UC-AUT-E01/E02: the rule changed under the screen; show the truth and say so.
+        if (errorKind(error) === "conflict") {
+          await refresh();
+          return { ok: false, reason: "conflict" };
+        }
         return failure(error);
       }
     },
-    [enabledMutation, refresh],
+    [enabledMutation, refresh, rules.data],
   );
 
   const update = useCallback(

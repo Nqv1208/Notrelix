@@ -377,6 +377,66 @@ pub mod types {
                 })
         }
     }
+    ///`AutomationRulesSetEnabledIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct AutomationRulesSetEnabledIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for AutomationRulesSetEnabledIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<AutomationRulesSetEnabledIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: AutomationRulesSetEnabledIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for AutomationRulesSetEnabledIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for AutomationRulesSetEnabledIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for AutomationRulesSetEnabledIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for AutomationRulesSetEnabledIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`AutomationRulesUpdateIdempotencyKey`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -2359,6 +2419,11 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub board_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
         #[serde(
             rename = "isEnabled",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -8488,6 +8553,11 @@ pub mod types {
         pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub error: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "failureClass",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub failure_class: ::std::option::Option<::std::string::String>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub id: ::std::option::Option<::uuid::Uuid>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -28618,6 +28688,10 @@ pub mod types {
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
             >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
             is_enabled: ::std::result::Result<
                 ::std::option::Option<bool>,
                 ::std::string::String,
@@ -28628,6 +28702,7 @@ pub mod types {
             fn default() -> Self {
                 Self {
                     board_id: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
                     is_enabled: Ok(Default::default()),
                 }
             }
@@ -28642,6 +28717,20 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for board_id: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
                     });
                 self
             }
@@ -28668,6 +28757,7 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     board_id: value.board_id?,
+                    expected_version: value.expected_version?,
                     is_enabled: value.is_enabled?,
                 })
             }
@@ -28681,6 +28771,7 @@ pub mod types {
             ) -> Self {
                 Self {
                     board_id: Ok(value.board_id),
+                    expected_version: Ok(value.expected_version),
                     is_enabled: Ok(value.is_enabled),
                 }
             }
@@ -55114,6 +55205,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            failure_class: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
             id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
@@ -55156,6 +55251,7 @@ pub mod types {
                     attempt_count: Ok(Default::default()),
                     created_at: Ok(Default::default()),
                     error: Ok(Default::default()),
+                    failure_class: Ok(Default::default()),
                     id: Ok(Default::default()),
                     payload: Ok(Default::default()),
                     rule_id: Ok(Default::default()),
@@ -55202,6 +55298,18 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for error: {e}")
+                    });
+                self
+            }
+            pub fn failure_class<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failure_class = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for failure_class: {e}")
                     });
                 self
             }
@@ -55309,6 +55417,7 @@ pub mod types {
                     attempt_count: value.attempt_count?,
                     created_at: value.created_at?,
                     error: value.error?,
+                    failure_class: value.failure_class?,
                     id: value.id?,
                     payload: value.payload?,
                     rule_id: value.rule_id?,
@@ -55329,6 +55438,7 @@ pub mod types {
                     attempt_count: Ok(value.attempt_count),
                     created_at: Ok(value.created_at),
                     error: Ok(value.error),
+                    failure_class: Ok(value.failure_class),
                     id: Ok(value.id),
                     payload: Ok(value.payload),
                     rule_id: Ok(value.rule_id),
@@ -108125,10 +108235,16 @@ let response = client.automation_rules_delete()
 
 Sends a `PATCH` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/enabled`
 
+Arguments:
+- `workspace_id`
+- `automation_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+- `body`
 ```ignore
 let response = client.automation_rules_set_enabled()
     .workspace_id(workspace_id)
     .automation_id(automation_id)
+    .idempotency_key(idempotency_key)
     .body(body)
     .send()
     .await;
@@ -148352,6 +148468,7 @@ pub mod builder {
         client: &'a super::Client,
         workspace_id: Result<::uuid::Uuid, String>,
         automation_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<types::AutomationRulesSetEnabledIdempotencyKey, String>,
         body: Result<
             types::builder::NotrelixApiContractsAutomationRulesRequestsSetAutomationRuleEnabledRequest,
             String,
@@ -148363,6 +148480,7 @@ pub mod builder {
                 client: client,
                 workspace_id: Err("workspace_id was not initialized".to_string()),
                 automation_id: Err("automation_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
                 body: Ok(::std::default::Default::default()),
             }
         }
@@ -148385,6 +148503,18 @@ pub mod builder {
                 .try_into()
                 .map_err(|_| {
                     "conversion to `:: uuid :: Uuid` for automation_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::AutomationRulesSetEnabledIdempotencyKey>,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `AutomationRulesSetEnabledIdempotencyKey` for idempotency_key failed"
                         .to_string()
                 });
             self
@@ -148420,9 +148550,10 @@ pub mod builder {
         }
         ///Sends a `PATCH` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/enabled`
         pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
-            let Self { client, workspace_id, automation_id, body } = self;
+            let Self { client, workspace_id, automation_id, idempotency_key, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let automation_id = automation_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
             let body = body
                 .and_then(|v| {
                     types::NotrelixApiContractsAutomationRulesRequestsSetAutomationRuleEnabledRequest::try_from(
@@ -148436,7 +148567,7 @@ pub mod builder {
                 encode_path(& workspace_id.to_string()), encode_path(& automation_id
                 .to_string()),
             );
-            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
             header_map
                 .append(
                     ::reqwest::header::HeaderName::from_static("api-version"),
@@ -148444,6 +148575,8 @@ pub mod builder {
                         super::Client::api_version(),
                     ),
                 );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
             #[allow(unused_mut)]
             let mut request = client
                 .client

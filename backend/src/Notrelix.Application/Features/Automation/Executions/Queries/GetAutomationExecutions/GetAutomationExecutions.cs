@@ -75,7 +75,11 @@ public class GetAutomationExecutionsQueryHandler : IRequestHandler<GetAutomation
                 item.Error,
                 item.CreatedAt.UtcDateTime,
                 item.RuleVersion,
-                AutomationExecutionProgress.Read(item.LastResponse)))
+                AutomationExecutionProgress.Read(item.LastResponse),
+                // A run that went on to succeed keeps no stale class.
+                item.Status is AutomationExecutionStatus.Failed or AutomationExecutionStatus.Queued
+                    ? item.FailureClass?.Code()
+                    : null))
             .ToList();
 
         return Result<IReadOnlyList<AutomationExecutionDto>>.Success(executions);

@@ -43,6 +43,8 @@ export interface MockAutomationExecution {
   attemptCount: number;
   payload: string | null;
   error: string | null;
+  /** The stable class of a failure or retry ("target_gone", "transient", ...); null otherwise. */
+  failureClass?: string | null;
   createdAt: string;
   ruleVersion: number | null;
   steps: {

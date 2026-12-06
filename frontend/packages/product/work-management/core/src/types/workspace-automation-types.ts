@@ -82,6 +82,12 @@ export interface WorkspaceAutomationRunDto {
   readonly status: WorkspaceAutomationRunStatus;
   readonly attempts: number;
   readonly error: string | null;
+  /**
+   * The stable class of a failure or of a retry in progress ("target_gone",
+   * "permission_revoked", "invalid_configuration", "rule_inactive",
+   * "target_rejected", "outcome_unknown", "transient"); null otherwise.
+   */
+  readonly failureClass: string | null;
   /** The rule version the run started on. */
   readonly ruleVersion: number | null;
   readonly steps: readonly WorkspaceAutomationRunStepDto[];
@@ -113,7 +119,8 @@ export type WorkspaceAutomationWriteResult =
         | "broken-reference"
         | "cancel-forbidden"
         | "not-found"
-        | "not-queued";
+        | "not-queued"
+        | "conflict";
       /** Present on a refused enable: every archived or deleted target the rule names. */
       brokenReferences?: readonly { kind: string; id: string; field: string }[];
     };

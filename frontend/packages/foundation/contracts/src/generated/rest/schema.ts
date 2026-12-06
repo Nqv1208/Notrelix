@@ -8964,6 +8964,8 @@ export interface components {
         };
         "Notrelix.API.Contracts.Automation.Rules.Requests.SetAutomationRuleEnabledRequest": {
             isEnabled?: boolean;
+            /** Format: int64 */
+            expectedVersion?: number | null;
             /** Format: uuid */
             boardId?: string | null;
         };
@@ -10723,6 +10725,7 @@ export interface components {
             /** Format: int64 */
             ruleVersion?: number | null;
             steps?: components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationExecutionStepDto"][] | null;
+            failureClass?: string | null;
         };
         "Notrelix.Application.Features.Automation.DTOs.AutomationExecutionStepDto": {
             /** Format: int32 */
@@ -14826,7 +14829,10 @@ export interface operations {
     "Automation.Rules.SetEnabled": {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
             path: {
                 automationId: string;
                 workspaceId: string;
@@ -14842,6 +14848,8 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -14853,6 +14861,24 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Notrelix.API.Contracts.Automation.Rules.Responses.AutomationEnableRefusalResponse"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
         };

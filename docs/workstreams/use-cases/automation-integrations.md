@@ -109,7 +109,7 @@ Calendar sync and mapping use cases sit in INT capability H (Inbound event mappi
 
 | # | Defect | Where |
 |---|---|---|
-| DEF-1 | Enable/disable has no idempotency key and no expected version; the stored `ConfigurationVersion` is returned but never checked on write | `backend/src/Notrelix.API/Endpoints/Automation/Rules/Commands/SetAutomationRuleEnabledEndpoint.cs`, `backend/src/Notrelix.Application/Features/Automation/Rules/Commands/SetAutomationRuleEnabled/SetAutomationRuleEnabled.cs` |
+| DEF-1 | Fixed: enable/disable now needs the `version` the caller read (412 when stale) and an `Idempotency-Key` (UC-AUT-E01, E02). It had neither; the stored `ConfigurationVersion` was returned but never checked on write | `backend/src/Notrelix.API/Endpoints/Automation/Rules/Commands/SetAutomationRuleEnabledEndpoint.cs`, `backend/src/Notrelix.Application/Features/Automation/Rules/Commands/SetAutomationRuleEnabled/SetAutomationRuleEnabled.cs` |
 | DEF-2 | Rule edit has an idempotency key but no expected version: last write wins | `.../Rules/Commands/UpdateAutomationRule/UpdateAutomationRule.cs` |
 | DEF-3 | Rule list is unbounded; execution list pages by offset with no total or cursor | `.../Rules/Queries/GetWorkspaceAutomations/GetWorkspaceAutomations.cs`, `.../Executions/Queries/GetAutomationExecutions/GetAutomationExecutions.cs` |
 | DEF-4 | `SlackMessage` validates and enables but never runs | `backend/src/Notrelix.Domain/Automation/RulesEngine/AutomationActionValidator.cs`, `.../Rules/Services/AutomationActionKinds.cs` |
@@ -191,31 +191,31 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 | UC-AUT-D08 | Call an n8n webhook | D Action model | ManageIntegrations on create and enable (workspace path) | Y | N | N | N | IMPLEMENTING | no UI to author or see it; no real e2e |
 | UC-AUT-D09 | Send a Slack message | D Action model | ManageIntegrations | P | N | N | N | BLOCKED | waits on UC-INT-F03 (Slack outbound operation); today the rule saves and never runs (DEF-4) |
 | UC-AUT-D10 | A deleted or archived target blocks enable or fails the step | D Action model | the actor enabling | Y | P | Y | N | HARDENING | Built: enable checks every action, condition and the trigger group and refuses with `Automation_Rule_BrokenReference` listing kind, id and field. Not built: the run-time terminal step (I04) and the save check (A04). Owner tests by hand |
-| UC-AUT-E01 | Enable a rule | E Enable/disable lifecycle | board Manager (ManageBoard) | Y | Y | Y | Y | HARDENING | no expected version or idempotency (DEF-1) |
-| UC-AUT-E02 | Disable a rule | E Enable/disable lifecycle | ManageBoard or ManageWorkspaceSettings only (kill switch | Y | Y | Y | Y | HARDENING | as E01 |
-| UC-AUT-E03 | A rule stops when its runner loses access | E Enable/disable lifecycle | system reacting to Workspaces facts | Y | P | Y | N | INTEGRATING | board rule list shows no disabled reason: FE pausedReason is never populated and disabledReason renders only in the workspace rules section |
+| UC-AUT-E01 | Enable a rule | E Enable/disable lifecycle | board Manager (ManageBoard) | Y | Y | Y | Y | DONE | Built and run: the switch quotes the rule `version` it read (`expectedVersion`, required; a stale one is a 412 `automation.rule.version-conflict` and nothing changes) and carries an `Idempotency-Key` (a retry replays the first result); enabling an Active rule is a no-op with no version bump and no second plan slot. Run: Application `AutomationRuleSwitchVersionTests`; Integration `CreateAutomationRulePipelineTests.Switch_QuotesTheRuleVersion_ARetryReplaysTheFirstResult_AndANoOpKeepsTheVersion` and `BillingCapacityFlowIntegrationTests` (enable retried under one key takes one slot) on Postgres; FE `setEnabled` sends version and key, a 412 shows the conflict notice and re-reads the list (`workspace-rules-conflict`, mock `workspace-automations.unit.test.ts`). Executor re-check on enable and the broken-reference refusal are unchanged (D10). |
+| UC-AUT-E02 | Disable a rule | E Enable/disable lifecycle | ManageBoard or ManageWorkspaceSettings only (kill switch | Y | Y | Y | Y | DONE | Built and run: as E01 for version, key and no-op; turning a running rule off asks first and says no later event starts it and that runs already started finish (`workspace-rules-turn-off`, en and vi); the evaluator loads Active rules only, so a later fact makes no execution (`AutomationEngineLifecycleIntegrationTests.AFact_StartsOnlyTheRules...`, a Disabled rule gets none) and the run history stays readable. Needs ManageBoard or ManageWorkspaceSettings only (`AutomationPermissionMarkerTests`). |
+| UC-AUT-E03 | A rule stops when its runner loses access | E Enable/disable lifecycle | system reacting to Workspaces facts | Y | Y | Y | N | DONE | Built and run: Integration `AutomationEngineLifecycleIntegrationTests.MemberStandingFacts_StopOnlyThatRunnersActiveRules_WithTheReason_AndRedeliveryChangesNothing` (production consumers, Postgres, app and worker logins): a removed or suspended runner, or a demotion, stops that runner's Active rules of that workspace with the stored reason; a promotion changes nothing; a redelivered fact changes nothing; another person's rule, the same person's rule in another workspace and a rule a person switched off are untouched. The board rule list (WorkspaceRulesSection) shows the reason in the person's language with the next step (`workspace-rules-reason-known`, en and vi); nothing re-enables a rule when the person comes back. |
 | UC-AUT-E04 | Change the person a rule runs as | E Enable/disable lifecycle | a board Manager picks a person who can edit the board | P | P | Y | N | IMPLEMENTING | no explicit runner command; implicit takeover only |
-| UC-AUT-E05 | A rule stops after repeated failures | E Enable/disable lifecycle | system | Y | P | N | N | INTEGRATING | no owner notice when a rule auto-disables after 5 failures (only the reason is stored) |
+| UC-AUT-E05 | A rule stops after repeated failures | E Enable/disable lifecycle | system | Y | Y | N | N | DONE | Built and run: on the fifth consecutive failure the evaluator disables the rule with the reason and tells the runner in-app (`IAutomationMessagePort.NotifyMemberAsync`, one notice per rule version, naming the item whose fact tripped it). Integration `AutomationEngineLifecycleIntegrationTests.FiveFailedRuns_StopTheRule_AndTheRunnerIsToldOnce_EvenWhenTheFactIsDeliveredTwice`; Application `TrippedRule_TellsTheRunnerOnce_AboutTheItemThatTrippedIt`, window tests in `AutomationRuleEvaluatorGuardTests` (enabling or editing resets the window, skips do not count); FE shows the reason in the list. |
 | UC-AUT-E06 | Pause and resume rules with the board | E Enable/disable lifecycle | system on board archive and unarchive | N | N | N | N | DEFINED | no consumer |
 | UC-AUT-E07 | Check a rule before enabling it | E Enable/disable lifecycle | as E01 | N | P | Y | N | IMPLEMENTING | mock-only UI path; no backend check endpoint |
-| UC-AUT-F01 | One fact starts each matching rule once | F Source-event subscription/matching | system | Y | N | N | Y | HARDENING | a durable uniqueness constraint (AIREQ028) is not confirmed in the migrations |
-| UC-AUT-F02 | Filter by group on the trigger | F Source-event subscription/matching | as A01 | Y | Y | Y | Y | HARDENING | as B02 |
-| UC-AUT-F03 | A fact from another workspace never matches | F Source-event subscription/matching | system | Y | N | N | N | HARDENING | Built (integration test written; not run, Docker unavailable; CI work-rls shard runs it): Rls/AutomationTenantIsolationTests.cs. Remaining: owner tests by hand. |
+| UC-AUT-F01 | One fact starts each matching rule once | F Source-event subscription/matching | system | Y | N | N | Y | DONE | Built and run: unique index `ux_automation_executions_rule_trigger` is in the baseline migration (`20260702093805_SchemaBaseline`); Integration `AutomationEngineLifecycleIntegrationTests.AFact_StartsOnlyTheRules...OncePerRule` (a fact delivered twice starts each matching rule once, the second claim observed at the dedup filter), `AutomationWorkEventRuntimeChainIntegrationTests`, `AutomationN8nDurabilityIntegrationTests.DuplicateSameSourceTrigger_DatabaseUniqueness_AllowsOnlyOneExecution`. The source transaction never runs automation inline: the consumer does, after the outbox. |
+| UC-AUT-F02 | Filter by group on the trigger | F Source-event subscription/matching | as A01 | Y | Y | Y | Y | DONE | Built and run: Integration `AutomationEngineLifecycleIntegrationTests.AFact_StartsOnlyTheRules...OncePerRule` (a rule filtered on the target group or the origin group starts only for that move; a rule naming another group starts nothing); a group of another board is refused at save (`AutomationBoardScopeTests`); the group picker is in the rule editor. |
+| UC-AUT-F03 | A fact from another workspace never matches | F Source-event subscription/matching | system | Y | N | N | N | DONE | Built and run: Integration `AutomationEngineLifecycleIntegrationTests.AFact_StartsOnlyTheRules...OncePerRule` (a rule of another workspace with the same group id value never runs for the fact, through the real consumer and tenant filter) and `Rls/AutomationTenantIsolationTests` (application login: reads, updates, deletes and inserts across workspaces return nothing or are denied). |
 | UC-AUT-G01 | Each execution freezes the rule version | G Execution creation | system | Y | Y | Y | Y | HARDENING | as A04 |
 | UC-AUT-G02 | The runner is re-checked on every execution | G Execution creation | system as executor | Y | N | Y | N | HARDENING | Built (verified by reading code 2026-11-09, not run): AutomationExecutorAuthority.cs, AutomationExecutorIdentityTests.cs, AutomationMoveItemExecutorCompositionIntegrationTests.cs. Remaining: owner tests by hand. |
 | UC-AUT-G03 | Chains and runaway rules are bounded | G Execution creation | system | Y | N | N | N | INTEGRATING | a stopped chain or rate-limited trigger is silent: no log note and no UI state |
 | UC-AUT-G04 | Concurrent claims never duplicate work | G Execution creation | system | P | N | N | N | IMPLEMENTING | claim proven for n8n only; MoveItem and work actions rely on operation ids |
 | UC-AUT-G05 | An automated change names the rule and the runner | G Execution creation | any viewer of the changed item | Y | P | Y | N | INTEGRATING | item history has no 'automation <rule> on behalf of <runner>' line (no match in the FE item history) |
 | UC-AUT-G06 | Test-run a rule | G Execution creation | as A01 | N | P | N | N | DEFINED | deferred by the P5 decisions |
-| UC-AUT-H01 | An execution moves Queued, Running, then ends | H Execution state machine | system | Y | Y | Y | Y | HARDENING | as D01 |
-| UC-AUT-H02 | See each step of a run | H Execution state machine | as J01 | Y | Y | Y | Y | HARDENING | step status is stored in the `LastResponse` JSON, not in `AutomationExecutionStep` rows |
-| UC-AUT-H03 | Partial failure keeps what already happened | H Execution state machine | as J01 | Y | P | Y | N | HARDENING | Built (verified by reading code 2026-11-09, not run): AutomationMultiActionTests.cs (ARejectedAction_FailsTheExecution_AndLaterActionsDoNotRun), automation-log.tsx. Remaining: owner tests by hand. |
-| UC-AUT-H04 | Cancel a queued execution | H Execution state machine | board Manager or Owner and Admin | Y | N | N | N | HARDENING | Built: POST `/api/v1/workspaces/{workspaceId}/automations/{automationId}/executions/{executionId}/cancel` refuses unless Queued (`AutomationExecution.CancelBeforeStart`). Not built: cancel action and confirmation in the FE; no expected version (as E01). Owner tests by hand |
+| UC-AUT-H01 | An execution moves Queued, Running, then ends | H Execution state machine | system | Y | Y | Y | Y | DONE | Built and run: Integration `AutomationN8nDurabilityIntegrationTests` (13), `N8nDispatchRuntimeChainIntegrationTests` (4) and `AutomationTriggerMatrixIntegrationTests` on Postgres through the production consumers: Queued, Running, then Succeeded or Failed; a finished execution never changes state (a cancelled one stays Cancelled when its dispatch arrives late); crash residue never re-fires; Domain `AutomationExecutionTests`; the run history shows queued, running, succeeded, failed, cancelled and skipped badges. |
+| UC-AUT-H02 | See each step of a run | H Execution state machine | as J01 | Y | Y | Y | Y | DONE | Built and run: the run history carries each step's index, type, status and error (`AutomationExecutionDto.Steps`; `AutomationMultiActionTests`, run list in `workspace-rules.interaction.component.test.tsx`). Stored errors are fixed categories, never provider text (`N8nClient`, `HandleN8nCallback`). Decision: the steps stay in the execution's progress JSON; the unused `AutomationExecutionStep` table is not the contract. The "Not run" step state belongs to UC-AUT-D06. |
+| UC-AUT-H03 | Partial failure keeps what already happened | H Execution state machine | as J01 | Y | Y | Y | N | DONE | Built and run: `AutomationMultiActionTests.ARejectedAction_FailsTheExecution_AndLaterActionsDoNotRun` and its sibling cases (earlier effects stay, no rollback) and the step list in the run history (`workspace-rules-runs`). Rerun is UC-AUT-I03. |
+| UC-AUT-H04 | Cancel a queued execution | H Execution state machine | board Manager or Owner and Admin | Y | Y | N | N | DONE | Built and run: `CancelAutomationExecutionTests`, `AutomationExecutionCancelQueuedTests`, Integration `N8nDispatchRuntimeChainIntegrationTests.CancelledBeforeItStarted_NoActionRuns_WhenItsDispatchIsDelivered_AndItStaysCancelled` (Postgres, real consumer: the provider is never called); the cancel action with its confirmation and the refusal notice are in the rule's run history (`workspace-rules-cancel-run`, `-cancel-refused`, `-cancel-only-queued`). Decision: no expected version, because the state guard is the concurrency check: a run that started in the meantime is refused with 409 and the page says so. |
 | UC-AUT-H05 | An unknown outcome is held, never re-fired | H Execution state machine | system | Y | N | N | N | IMPLEMENTING | no UI state; no governed reconciliation action |
-| UC-AUT-I01 | Retryable failures retry within one budget | I Business retry/failure policy | system | Y | N | N | N | INTEGRATING | no UI for the retrying state ('đang thử lại, lần N' is not in the FE) |
-| UC-AUT-I02 | A terminal failure shows a safe, useful reason | I Business retry/failure policy | as J01 | Y | Y | Y | N | INTEGRATING | the stable failure class is stored on the execution row (`AutomationFailureClass`, codes such as `target_gone`) but not exposed: `AutomationExecutionDto` carries only `Error` (free text), so the API, OpenAPI and run log do not show it; expose the class in the DTO and the run log |
+| UC-AUT-I01 | Retryable failures retry within one budget | I Business retry/failure policy | system | Y | Y | N | N | DONE | Built and run: Integration `N8nDispatchRuntimeChainIntegrationTests.RetryableRateLimit_DurableAttemptEvidence_SurvivesRealMassTransitRetry` and `AutomationN8nDurabilityIntegrationTests` (a retryable failure is recorded, the claim is released, the same execution identity is redelivered and one effect results; the recorded failed attempts are 1 when the second attempt succeeds); Domain `AutomationExecutionRetryTests`. The run history says "Retrying, attempt N" on a waiting run with a recorded attempt (`workspace-rules-retrying`, en and vi). |
+| UC-AUT-I02 | A terminal failure shows a safe, useful reason | I Business retry/failure policy | as J01 | Y | Y | Y | N | DONE | Built and run: `AutomationExecutionDto.FailureClass` (OpenAPI, web and desktop clients regenerated) carries the stable class of a Failed run and of a run waiting for another attempt, none after a success (`AutomationExecutionFailureClassDtoTests`); the run history words each class in en and vi and never shows the raw text of a retried attempt (`workspace-rules-runs`, `workspace-rules-retrying`); a run that failed before the class was stored keeps its fixed-category text. |
 | UC-AUT-I03 | Rerun a failed step | I Business retry/failure policy | board Manager | N | P | Y | N | IMPLEMENTING | mock-only UI path |
-| UC-AUT-I04 | A gone target or revoked permission is terminal | I Business retry/failure policy | system | Y | N | N | N | HARDENING | Built: `AutomationFailureClass` (stable codes `target_gone`, `permission_revoked`, `invalid_configuration`, `rule_inactive`, `target_rejected`, `outcome_unknown`, `transient`) is stored as `failure_class` on each failed execution; only `transient` is retried. Not built: the class is not in the DTO or the run log; executions failed before the migration have no class. Owner tests by hand |
+| UC-AUT-I04 | A gone target or revoked permission is terminal | I Business retry/failure policy | system | Y | Y | N | N | DONE | Built and run: the class (`target_gone`, `permission_revoked`, `invalid_configuration`, `rule_inactive`, `target_rejected`, `outcome_unknown`, `transient`) decides the retry: only `transient` is re-queued (`AutomationFailureClassTests` Domain and Application, Integration `AutomationTriggerMatrixIntegrationTests` terminal cases). It is now in the execution DTO and the run history, where a gone target reads "what the rule points at no longer exists" and a lost permission says the rule was turned off (E03). |
 | UC-AUT-J01 | Read the recent runs of a rule | J Execution history/query | ManageBoard (with `boardId`) or ManageWorkspaceSettings | Y | Y | Y | Y | HARDENING | offset paging, no total or cursor (DEF-3); the payload may hold item data and its redaction is not proven |
 | UC-AUT-J02 | Open one run | J Execution history/query | as J01 | P | Y | Y | N | INTEGRATING | no run-detail endpoint; triggerer and item reference come from the list payload only |
 | UC-AUT-J03 | See all runs of a workspace and filter them | J Execution history/query | Owner and Admin (ManageWorkspaceSettings) | N | N | N | N | DEFINED | (enterprise baseline) |
@@ -726,15 +726,15 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Capability: AUT-005 Enable/disable lifecycle
 - Actors and permission: board Manager (ManageBoard); on the workspace path Owner and Admin with ManageIntegrations too. The board path refuses a rule with an integration action.
 - Preconditions: rule is Draft or Disabled and valid; the executor holds the action permission now; a legacy rule with no executor cannot be enabled.
-- Input: `isEnabled=true`, `boardId`, expected version (required, not built).
+- Input: `isEnabled=true`, `boardId`, `expectedVersion` (the rule `version` read; required) and an `Idempotency-Key`.
 - Output: Active, disabled reason cleared, version +1.
 - Main flow: PATCH enabled; the server re-validates (AUT-002) and checks the executor.
-- No-op / rejection / concurrency / retry: already Active is a no-op with no version bump; invalid or unauthorized is rejected with the reason; a stale version is rejected (today not checked, DEF-1); a retry should carry an idempotency key (today none, DEF-1).
+- No-op / rejection / concurrency / retry: already Active is a no-op with no version bump; invalid or unauthorized is rejected with the reason; a stale version is rejected with 412; a retry carries an idempotency key and replays the first result.
 - UI states: switch, pending, validation error, conflict, permission denied.
 - Rules: automation.md §9 to §12, §10 AUT-003, §61.2; AIREQ011.
 - Acceptance: Given a valid Draft, When enabled, Then the next matching fact runs it. Given an executor who lost access, Then enable is rejected.
 - Evidence: BE PATCH `/api/v1/workspaces/{workspaceId}/automations/{automationId}/enabled` (Automation.Rules.SetEnabled) · FE FE-BS, FE-WA `setEnabled` · Design `Final-Automation` · Tests T-AD `AutomationRuleActivationInvariantTests`, T-AA `AutomationPermissionMarkerTests` · Real e2e E2E-AUT
-- State: HARDENING — no expected version or idempotency (DEF-1).
+- State: DONE — Built and run: the switch quotes the rule `version` it read (`expectedVersion`, required; a stale one is a 412 `automation.rule.version-conflict` and nothing changes) and carries an `Idempotency-Key` (a retry replays the first result); enabling an Active rule is a no-op with no version bump and no second plan slot. Run: Application `AutomationRuleSwitchVersionTests`; Integration `CreateAutomationRulePipelineTests.Switch_QuotesTheRuleVersion_ARetryReplaysTheFirstResult_AndANoOpKeepsTheVersion` and `BillingCapacityFlowIntegrationTests` (enable retried under one key takes one slot) on Postgres; FE `setEnabled` sends version and key, a 412 shows the conflict notice and re-reads the list (`workspace-rules-conflict`, mock `workspace-automations.unit.test.ts`). Executor re-check on enable and the broken-reference refusal are unchanged (D10).
 
 ### UC-AUT-E02 Disable a rule
 - Capability: AUT-005 Enable/disable lifecycle
@@ -748,7 +748,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §10 AUT-003; AIREQ012.
 - Acceptance: Given an Active rule, When disabled, Then a later fact makes no execution and old runs stay readable.
 - Evidence: BE same route as E01 · FE FE-BS · Design `Final-M-Automation` · Tests T-AD `AutomationRuleLifecycleTests` · Real e2e E2E-AUT
-- State: HARDENING — as E01.
+- State: DONE — Built and run: as E01 for version, key and no-op; turning a running rule off asks first and says no later event starts it and that runs already started finish (`workspace-rules-turn-off`, en and vi); the evaluator loads Active rules only, so a later fact makes no execution (`AutomationEngineLifecycleIntegrationTests.AFact_StartsOnlyTheRules...`, a Disabled rule gets none) and the run history stays readable. Needs ManageBoard or ManageWorkspaceSettings only (`AutomationPermissionMarkerTests`).
 
 ### UC-AUT-E03 A rule stops when its runner loses access
 - Capability: AUT-005 Enable/disable lifecycle
@@ -762,7 +762,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §61.2 AUT-020, §62; AIREQ049, AIREQ050.
 - Acceptance: Given an Active rule run by Minh, When Minh is removed, Then the rule is Disabled with a reason.
 - Evidence: BE `WorkspaceMemberRemovedAutomationConsumer` and siblings, `AutomationExecutorLifecycle` · FE FE-BS (reason text) · Design `Final-M-Automation` · Tests T-AA `AutomationExecutorIdentityTests` · Real e2e none
-- State: INTEGRATING — board rule list shows no disabled reason: FE pausedReason is never populated and disabledReason renders only in the workspace rules section.
+- State: DONE — Built and run: Integration `AutomationEngineLifecycleIntegrationTests.MemberStandingFacts_StopOnlyThatRunnersActiveRules_WithTheReason_AndRedeliveryChangesNothing` (production consumers, Postgres, app and worker logins): a removed or suspended runner, or a demotion, stops that runner's Active rules of that workspace with the stored reason; a promotion changes nothing; a redelivered fact changes nothing; another person's rule, the same person's rule in another workspace and a rule a person switched off are untouched. The board rule list (WorkspaceRulesSection) shows the reason in the person's language with the next step (`workspace-rules-reason-known`, en and vi); nothing re-enables a rule when the person comes back.
 
 ### UC-AUT-E04 Change the person a rule runs as
 - Capability: AUT-005 Enable/disable lifecycle
@@ -790,7 +790,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §71; AIREQ116.
 - Acceptance: Given 5 failed runs, When the next fact arrives, Then the rule is Disabled with the reason.
 - Evidence: BE `AutomationGuardOptions`, `AutomationRule.DisableAutomatically`, `N8nAutomationRuleEvaluator` · FE FE-BS (reason text only) · Design none · Tests T-AA `AutomationRuleEvaluatorGuardTests` · Real e2e none
-- State: INTEGRATING — no owner notice when a rule auto-disables after 5 failures (only the reason is stored).
+- State: DONE — Built and run: on the fifth consecutive failure the evaluator disables the rule with the reason and tells the runner in-app (`IAutomationMessagePort.NotifyMemberAsync`, one notice per rule version, naming the item whose fact tripped it). Integration `AutomationEngineLifecycleIntegrationTests.FiveFailedRuns_StopTheRule_AndTheRunnerIsToldOnce_EvenWhenTheFactIsDeliveredTwice`; Application `TrippedRule_TellsTheRunnerOnce_AboutTheItemThatTrippedIt`, window tests in `AutomationRuleEvaluatorGuardTests` (enabling or editing resets the window, skips do not count); FE shows the reason in the list.
 
 ### UC-AUT-E06 Pause and resume rules with the board
 - Capability: AUT-005 Enable/disable lifecycle
@@ -834,7 +834,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §18 AUT-006, §28 AUT-009, §75 AUT-024; AIREQ027, AIREQ028, AIREQ047.
 - Acceptance: Given a fact delivered twice, Then exactly one execution exists for the rule.
 - Evidence: BE `N8nAutomationRuleEvaluator`, `AutomationConsumerDefinitions` · FE none · Design none · Tests T-AI `AutomationWorkEventRuntimeChainIntegrationTests`, `AutomationTriggerMatrixIntegrationTests` · Real e2e E2E-AUT (trigger to action)
-- State: HARDENING — a durable uniqueness constraint (AIREQ028) is not confirmed in the migrations.
+- State: DONE — Built and run: unique index `ux_automation_executions_rule_trigger` is in the baseline migration (`20260702093805_SchemaBaseline`); Integration `AutomationEngineLifecycleIntegrationTests.AFact_StartsOnlyTheRules...OncePerRule` (a fact delivered twice starts each matching rule once, the second claim observed at the dedup filter), `AutomationWorkEventRuntimeChainIntegrationTests`, `AutomationN8nDurabilityIntegrationTests.DuplicateSameSourceTrigger_DatabaseUniqueness_AllowsOnlyOneExecution`. The source transaction never runs automation inline: the consumer does, after the outbox.
 
 ### UC-AUT-F02 Filter by group on the trigger
 - Capability: AUT-006 Source-event subscription/matching
@@ -848,7 +848,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §19; AIREQ018.
 - Acceptance: Given filter Done, When an item moves to Doing, Then no execution.
 - Evidence: BE `AutomationTriggerFilter`, `IWorkActionPort.EnsureBoardGroupAsync` · FE FE-BS · Design `Final-Automation` · Tests T-AA `AutomationBoardScopeTests` · Real e2e E2E-AUT
-- State: HARDENING — as B02.
+- State: DONE — Built and run: Integration `AutomationEngineLifecycleIntegrationTests.AFact_StartsOnlyTheRules...OncePerRule` (a rule filtered on the target group or the origin group starts only for that move; a rule naming another group starts nothing); a group of another board is refused at save (`AutomationBoardScopeTests`); the group picker is in the rule editor.
 
 ### UC-AUT-F03 A fact from another workspace never matches
 - Capability: AUT-006 Source-event subscription/matching
@@ -862,7 +862,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §62; RULE.md tenant invariants; AIREQ104.
 - Acceptance: Given the same group id value in two workspaces, When a W1 fact arrives, Then W2 rules do not run.
 - Evidence: BE `TenantContextConsumeFilter`, `AutomationRuleConfiguration` (RLS), `N8nAutomationRuleEvaluator` (rule load filter) · FE none · Design none · Tests T-AA `AutomationBoardScopeAuthorityTests`; Rls `backend/tests/Notrelix.Integration.Tests/Rls/AutomationTenantIsolationTests.cs` · Real e2e none
-- State: HARDENING — Built (integration test written and compiles; not run locally because Docker is unavailable; the CI work-rls shard runs it): `AutomationTenantIsolationTests.cs`. The rule-loading filter of a W1 fact returns only W1 rules even when W2 has the same group id value. Remaining: owner tests by hand.
+- State: DONE — Built and run: Integration `AutomationEngineLifecycleIntegrationTests.AFact_StartsOnlyTheRules...OncePerRule` (a rule of another workspace with the same group id value never runs for the fact, through the real consumer and tenant filter) and `Rls/AutomationTenantIsolationTests` (application login: reads, updates, deletes and inserts across workspaces return nothing or are denied).
 
 ## Capability G. Execution creation
 
@@ -964,7 +964,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §49 to §51 AUT-017; AIREQ030, AIREQ032.
 - Acceptance: Given an execution that ended Succeeded, When a late duplicate arrives, Then state is unchanged.
 - Evidence: BE `AutomationExecution`, `AutomationExecutionStatus` · FE FE-BS `automation-log.tsx` · Design `Final-Automation` · Tests T-AD `AutomationExecutionTests` · Real e2e E2E-AUT
-- State: HARDENING — as D01.
+- State: DONE — Built and run: Integration `AutomationN8nDurabilityIntegrationTests` (13), `N8nDispatchRuntimeChainIntegrationTests` (4) and `AutomationTriggerMatrixIntegrationTests` on Postgres through the production consumers: Queued, Running, then Succeeded or Failed; a finished execution never changes state (a cancelled one stays Cancelled when its dispatch arrives late); crash residue never re-fires; Domain `AutomationExecutionTests`; the run history shows queued, running, succeeded, failed, cancelled and skipped badges.
 
 ### UC-AUT-H02 See each step of a run
 - Capability: AUT-008 Execution state machine
@@ -978,7 +978,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §41, §52; AIREQ031, AIREQ113.
 - Acceptance: Given a failed step 2, Then the log shows step 1 Succeeded and step 2 with its reason.
 - Evidence: BE `AutomationExecutionProgress`, `AutomationExecutionDto.Steps` · FE FE-BS `automation-run-sheet.tsx`, FE-WA `runs` · Design `Final-M-Automation` · Tests T-AA `AutomationMultiActionTests` · Real e2e E2E-AUT
-- State: HARDENING — step status is stored in the `LastResponse` JSON, not in `AutomationExecutionStep` rows.
+- State: DONE — Built and run: the run history carries each step's index, type, status and error (`AutomationExecutionDto.Steps`; `AutomationMultiActionTests`, run list in `workspace-rules.interaction.component.test.tsx`). Stored errors are fixed categories, never provider text (`N8nClient`, `HandleN8nCallback`). Decision: the steps stay in the execution's progress JSON; the unused `AutomationExecutionStep` table is not the contract. The "Not run" step state belongs to UC-AUT-D06.
 
 ### UC-AUT-H03 Partial failure keeps what already happened
 - Capability: AUT-008 Execution state machine
@@ -992,21 +992,21 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §52, §53; AIREQ031, AIREQ033.
 - Acceptance: as D06.
 - Evidence: BE `AutomationMultiActionTests.cs` subject · FE FE-BS `automation-log.tsx` · Design `Final-M-Automation` · Tests T-AA `AutomationMultiActionTests.cs` · Real e2e none
-- State: HARDENING — Built (verified by reading code 2026-11-09, not run): AutomationMultiActionTests.cs (ARejectedAction_FailsTheExecution_AndLaterActionsDoNotRun), automation-log.tsx. Remaining: owner tests by hand.
+- State: DONE — Built and run: `AutomationMultiActionTests.ARejectedAction_FailsTheExecution_AndLaterActionsDoNotRun` and its sibling cases (earlier effects stay, no rollback) and the step list in the run history (`workspace-rules-runs`). Rerun is UC-AUT-I03.
 
 ### UC-AUT-H04 Cancel a queued execution
 - Capability: AUT-008 Execution state machine
 - Actors and permission: board Manager or Owner and Admin.
 - Preconditions: execution Queued (not Running).
-- Input: execution id, expected version.
+- Input: execution id (no expected version: the Queued state is the guard).
 - Output: status Cancelled; no step runs.
 - Main flow: a cancel command (`CancelAutomationExecutionCommand`, `POST .../executions/{executionId}/cancel`).
-- No-op / rejection / concurrency / retry: cancelling a finished execution is rejected; a stale version is rejected.
+- No-op / rejection / concurrency / retry: cancelling a started or finished execution is rejected (409).
 - UI states: cancel action, confirmation.
 - Rules: automation.md §49; AIREQ030.
 - Acceptance: Given a Queued execution, When cancelled, Then it ends Cancelled and no action runs.
-- Evidence: BE `CancelAutomationExecutionCommandHandler` (Application), `CancelAutomationExecutionEndpoint`, `AutomationExecution.CancelBeforeStart`, OpenAPI `backend/contracts/openapi/notrelix.v1.json` · FE `AutomationExecutionRepository.cancel?` unimplemented · Design none · Tests T-AD `AutomationExecutionCancelQueuedTests`, T-AA `CancelAutomationExecutionTests`, architecture `request-execution-baseline.json` · Real e2e none
-- State: HARDENING — Built: the endpoint and handler refuse a Running or finished execution with `Automation_Execution_CannotCancelUnlessQueued` and a rule or board mismatch as NotFound. Not built: the FE cancel action and confirmation; no expected version (as E01, A05). Owner question: the n8n `retried` callback still cancels through `AutomationExecution.Cancel`, which also accepts Running; kept because that path needs it. Owner tests by hand.
+- Evidence: BE `CancelAutomationExecutionCommandHandler` (Application), `CancelAutomationExecutionEndpoint`, `AutomationExecution.CancelBeforeStart`, OpenAPI `backend/contracts/openapi/notrelix.v1.json` · FE `WorkspaceRulesSection` (cancel action and confirmation on a queued run) · Design none · Tests T-AD `AutomationExecutionCancelQueuedTests`, T-AA `CancelAutomationExecutionTests`, architecture `request-execution-baseline.json` · Real e2e none
+- State: DONE — Built and run: `CancelAutomationExecutionTests`, `AutomationExecutionCancelQueuedTests`, Integration `N8nDispatchRuntimeChainIntegrationTests.CancelledBeforeItStarted_NoActionRuns_WhenItsDispatchIsDelivered_AndItStaysCancelled` (Postgres, real consumer: the provider is never called); the cancel action with its confirmation and the refusal notice are in the rule's run history (`workspace-rules-cancel-run`, `-cancel-refused`, `-cancel-only-queued`). Decision: no expected version, because the state guard is the concurrency check: a run that started in the meantime is refused with 409 and the page says so.
 
 ### UC-AUT-H05 An unknown outcome is held, never re-fired
 - Capability: AUT-008 Execution state machine
@@ -1036,7 +1036,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §54, §55 AUT-018; AIREQ034, AIREQ035.
 - Acceptance: Given a 503 then 200, Then one effect and attempt count 2.
 - Evidence: BE `AutomationExecution.RecordRetryableDispatchFailure`, `AutomationConsumerDefinitions` (`UseMessageRetry`) · FE none (`attemptCount` is in the DTO) · Design none · Tests T-AD `AutomationExecutionRetryTests`, T-AI `AutomationN8nDurabilityIntegrationTests` · Real e2e none
-- State: INTEGRATING — no UI for the retrying state ('đang thử lại, lần N' is not in the FE).
+- State: DONE — Built and run: Integration `N8nDispatchRuntimeChainIntegrationTests.RetryableRateLimit_DurableAttemptEvidence_SurvivesRealMassTransitRetry` and `AutomationN8nDurabilityIntegrationTests` (a retryable failure is recorded, the claim is released, the same execution identity is redelivered and one effect results; the recorded failed attempts are 1 when the second attempt succeeds); Domain `AutomationExecutionRetryTests`. The run history says "Retrying, attempt N" on a waiting run with a recorded attempt (`workspace-rules-retrying`, en and vi).
 
 ### UC-AUT-I02 A terminal failure shows a safe, useful reason
 - Capability: AUT-009 Business retry/failure policy
@@ -1050,7 +1050,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §106, §107 AUT-035; AIREQ033, AIREQ113.
 - Acceptance: Given a deleted target group, Then the log says the group no longer exists.
 - Evidence: BE `AutomationExecution.Fail`, `AutomationExecutionDto.Error` · FE FE-BS `automation-log.tsx` · Design `Final-M-Automation` · Tests T-AD `AutomationExecutionTests` · Real e2e none
-- State: INTEGRATING — the stable failure class (`AutomationFailureClass`, codes such as `target_gone`) is stored on the execution row, but `AutomationExecutionDto` carries only `Error` (free text), so the API, the OpenAPI contract and the run log do not show it. Remaining: expose the class in the DTO and the run log, with a safe label per class.
+- State: DONE — Built and run: `AutomationExecutionDto.FailureClass` (OpenAPI, web and desktop clients regenerated) carries the stable class of a Failed run and of a run waiting for another attempt, none after a success (`AutomationExecutionFailureClassDtoTests`); the run history words each class in en and vi and never shows the raw text of a retried attempt (`workspace-rules-runs`, `workspace-rules-retrying`); a run that failed before the class was stored keeps its fixed-category text.
 
 ### UC-AUT-I03 Rerun a failed step
 - Capability: AUT-009 Business retry/failure policy
@@ -1078,7 +1078,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: automation.md §54, §101 AUT-034; AIREQ033.
 - Acceptance: Given the target group deleted, Then no retry and the reason names it.
 - Evidence: BE `AutomationFailureClass` and its codes (Domain), `AutomationExecution.Fail` and `RecordRetryableDispatchFailure`, `AutomationMoveItemUseCase`, `N8nDispatchUseCase`, migration `20261109100301_AddAutomationExecutionFailureClass` · FE none · Design none · Tests T-AD `AutomationFailureClassTests`, T-AA `AutomationFailureClassTests`, `AutomationBoardScopeAuthorityTests` · Real e2e none
-- State: HARDENING — Built: a failure carries one stable class and the retry rule follows it: a terminal class ends the execution and is never retried (the domain refuses a retry for it), and only a technical failure is re-queued under the same execution id. Not built: the class is not in the execution DTO or the run log. Owner tests by hand.
+- State: DONE — Built and run: the class (`target_gone`, `permission_revoked`, `invalid_configuration`, `rule_inactive`, `target_rejected`, `outcome_unknown`, `transient`) decides the retry: only `transient` is re-queued (`AutomationFailureClassTests` Domain and Application, Integration `AutomationTriggerMatrixIntegrationTests` terminal cases). It is now in the execution DTO and the run history, where a gone target reads "what the rule points at no longer exists" and a lost permission says the rule was turned off (E03).
 
 ## Capability J. Execution history and query
 

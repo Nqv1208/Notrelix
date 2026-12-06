@@ -98,6 +98,7 @@ export const WORKSPACE_RULE_RUNS: WorkspaceRulesPanelProps["runs"] = {
       status: "failed",
       attempts: 3,
       error: "Action 2 (AssignPerson): Target action business rejection.",
+      failureClass: "target_rejected",
       ruleVersion: 2,
       steps: [
         { index: 0, type: "ChangeStatus", status: "succeeded", error: null },
@@ -115,6 +116,7 @@ export const WORKSPACE_RULE_RUNS: WorkspaceRulesPanelProps["runs"] = {
       status: "succeeded",
       attempts: 1,
       error: null,
+      failureClass: null,
       ruleVersion: 3,
       steps: [],
       createdAt: "2026-10-12T03:50:00.000Z",

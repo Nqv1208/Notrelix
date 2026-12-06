@@ -98,7 +98,7 @@ describe.each([
     expect(
       screen.getByText(
         fillCopy(t.disabledBy, {
-          reason: "Disabled after 5 consecutive failed executions.",
+          reason: fillCopy(t.disabledReasons.repeatedFailures, { count: 5 }),
         }),
       ),
     ).toBeTruthy();
@@ -260,11 +260,15 @@ describe.each([
       0,
     );
     expect(screen.getByText(t.history.status.succeeded)).toBeTruthy();
+    // A terminal failure shows the sentence of its stable class, not the stored text.
     expect(
-      screen.getByText(
+      screen.getByText(t.history.failureClass.target_rejected),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(
         "Action 2 (AssignPerson): Target action business rejection.",
       ),
-    ).toBeTruthy();
+    ).toBeNull();
     expect(
       screen.getByText(
         fillCopy(t.history.step, {
@@ -283,6 +287,7 @@ describe.each([
       status: "queued",
       attempts: 0,
       error: null,
+      failureClass: null,
       ruleVersion: 2,
       steps: [],
       createdAt: "2026-10-13T08:30:00.000Z",
@@ -320,6 +325,7 @@ describe.each([
       status: "queued",
       attempts: 0,
       error: null,
+      failureClass: null,
       ruleVersion: 2,
       steps: [],
       createdAt: "2026-10-13T08:30:00.000Z",
@@ -359,6 +365,126 @@ describe.each([
       runs: WORKSPACE_RULE_RUNS,
     });
     expect(screen.queryByText(t.history.cancel)).toBeNull();
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-turn-off", locale)}asks before turning a running rule off, turns it off on confirmation and leaves it on when kept (${locale})`, async () => {
+    const onSetEnabled = vi.fn().mockResolvedValue({ ok: true });
+    renderRules(copy, { onSetEnabled });
+    const running = screen.getByRole("switch", {
+      name: fillCopy(t.toggle, { name: "Chuyển việc xong cho người duyệt" }),
+    });
+
+    fireEvent.click(running);
+    const dialog = screen.getByRole("alertdialog", {
+      name: t.confirmOff.title,
+    });
+    expect(onSetEnabled).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: t.confirmOff.cancel }),
+    );
+    expect(
+      screen.queryByRole("alertdialog", { name: t.confirmOff.title }),
+    ).toBeNull();
+    expect(onSetEnabled).not.toHaveBeenCalled();
+
+    fireEvent.click(running);
+    fireEvent.click(
+      within(
+        screen.getByRole("alertdialog", { name: t.confirmOff.title }),
+      ).getByRole("button", { name: t.confirmOff.confirm }),
+    );
+    await waitFor(() =>
+      expect(onSetEnabled).toHaveBeenCalledWith("r-1", false),
+    );
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-retrying", locale)}says a waiting run is being retried and names the attempt, and a run that failed before the class was stored keeps its text (${locale})`, () => {
+    renderRules(copy, {
+      openRuleId: "r-1",
+      runs: {
+        status: "ready",
+        data: [
+          {
+            id: "x-retry",
+            status: "queued",
+            attempts: 1,
+            error:
+              "n8n webhook call failed: connection could not be established.",
+            failureClass: "transient",
+            ruleVersion: 2,
+            steps: [],
+            createdAt: "2026-10-13T08:30:00.000Z",
+          },
+          {
+            id: "x-legacy",
+            status: "failed",
+            attempts: 1,
+            error: "Stored text of an older failure.",
+            failureClass: null,
+            ruleVersion: 1,
+            steps: [],
+            createdAt: "2026-10-13T08:00:00.000Z",
+          },
+        ],
+      },
+    });
+    expect(
+      screen.getByText(fillCopy(t.history.retrying, { count: 2 })),
+    ).toBeTruthy();
+    expect(screen.getByText(t.history.failureClass.transient)).toBeTruthy();
+    // The raw text of a retried attempt is never shown.
+    expect(
+      screen.queryByText(/connection could not be established/),
+    ).toBeNull();
+    expect(screen.getByText("Stored text of an older failure.")).toBeTruthy();
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-conflict", locale)}says nothing was switched when the rule changed under the screen (${locale})`, async () => {
+    const onSetEnabled = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, reason: "conflict" });
+    renderRules(copy, { onSetEnabled });
+    fireEvent.click(
+      screen.getByRole("switch", {
+        name: fillCopy(t.toggle, { name: "Báo khi giao việc" }),
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain(
+        t.feedback.conflict,
+      ),
+    );
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-reason-known", locale)}words the reason the system gave in the person's language and keeps an unknown reason as it came (${locale})`, () => {
+    const base = workspaceRulesPanel();
+    renderRules(copy, {
+      rules: [
+        {
+          ...base.rules[1]!,
+          disabledReason: "The rule's executor was removed from the workspace.",
+        },
+        {
+          ...base.rules[0]!,
+          id: "r-9",
+          name: "Quy tắc khác",
+          enabled: false,
+          disabledReason: "Something the page has no sentence for.",
+        },
+      ],
+    });
+    expect(
+      screen.getByText(
+        fillCopy(t.disabledBy, { reason: t.disabledReasons.executorRemoved }),
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        fillCopy(t.disabledBy, {
+          reason: "Something the page has no sentence for.",
+        }),
+      ),
+    ).toBeTruthy();
   });
 
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-forbidden", locale)}tells a member who is not a workspace admin that only admins manage automations (${locale})`, () => {

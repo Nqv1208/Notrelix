@@ -46,10 +46,32 @@ export const workspaceRulesEn = {
   unknown: "something that no longer exists",
   version: "Version {{version}}",
   disabledBy: "Turned off by the system: {{reason}}",
+  disabledReasons: {
+    executorRemoved:
+      "the person this rule runs as was removed from the workspace. Save the rule again to run it as yourself, then turn it on.",
+    executorSuspended:
+      "the person this rule runs as was suspended. Save the rule again to run it as yourself, then turn it on.",
+    executorDemoted:
+      "the person this rule runs as lost the role it needs. Save the rule again to run it as yourself, then turn it on.",
+    executorForbidden:
+      "the person this rule runs as can no longer do what an action needs. Save the rule again to run it as yourself, then turn it on.",
+    targetGone:
+      "something the rule points at no longer exists or can no longer be seen by the person it runs as.",
+    noExecutor:
+      "the rule has no person to run as and cannot run. Create it again.",
+    repeatedFailures:
+      "its last {{count}} runs all failed. Fix the cause, then turn it on again.",
+  },
   edit: "Edit",
   editName: "Edit the rule {{name}}",
   delete: "Delete",
   deleteName: "Delete the rule {{name}}",
+  confirmOff: {
+    title: "Turn this rule off?",
+    body: "It stops now: no later event starts it. Runs already started finish, and its history stays readable.",
+    confirm: "Turn off",
+    cancel: "Keep it on",
+  },
   confirmDelete: {
     title: "Delete this rule?",
     body: "It stops now and leaves the list. Runs already started finish, and its history stays readable for 90 days.",
@@ -108,6 +130,19 @@ export const workspaceRulesEn = {
     error: "The runs could not be loaded.",
     empty: "This rule has not run yet.",
     attempts: "{{count}} attempts",
+    retrying: "Retrying, attempt {{count}}",
+    failureClass: {
+      target_gone: "Failed: what the rule points at no longer exists.",
+      permission_revoked:
+        "Failed: the person the rule runs as lost the permission it needs. The rule was turned off.",
+      invalid_configuration:
+        "Failed: the rule or the event could not be run as written.",
+      rule_inactive: "Failed: the rule was off when this run started.",
+      target_rejected: "Failed: the target or the provider refused the action.",
+      outcome_unknown:
+        "Held: it is not known whether the provider received the action, so it was not sent again.",
+      transient: "A temporary problem; it is tried again.",
+    },
     version: "Version {{version}}",
     step: "Action {{index}}: {{type}}",
     stepStatus: { succeeded: "Done", failed: "Failed" },
@@ -138,6 +173,8 @@ export const workspaceRulesEn = {
     "not-found": "This run no longer exists.",
     "not-queued":
       "This run has already started or finished, so it cannot be cancelled.",
+    conflict:
+      "This rule was changed by someone else, so nothing was switched. The list now shows the current rule; try again.",
   },
 } as const;
 
@@ -184,10 +221,32 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
   unknown: "một mục không còn tồn tại",
   version: "Phiên bản {{version}}",
   disabledBy: "Hệ thống đã tắt: {{reason}}",
+  disabledReasons: {
+    executorRemoved:
+      "người mà quy tắc chạy thay đã rời workspace. Lưu lại quy tắc để nó chạy với quyền của bạn, rồi bật lại.",
+    executorSuspended:
+      "người mà quy tắc chạy thay đang bị tạm khoá. Lưu lại quy tắc để nó chạy với quyền của bạn, rồi bật lại.",
+    executorDemoted:
+      "người mà quy tắc chạy thay không còn vai trò cần thiết. Lưu lại quy tắc để nó chạy với quyền của bạn, rồi bật lại.",
+    executorForbidden:
+      "người mà quy tắc chạy thay không còn quyền làm việc một hành động cần. Lưu lại quy tắc để nó chạy với quyền của bạn, rồi bật lại.",
+    targetGone:
+      "một mục mà quy tắc trỏ tới không còn tồn tại hoặc người chạy thay không còn thấy.",
+    noExecutor:
+      "quy tắc không có người chạy thay nên không chạy được. Hãy tạo lại.",
+    repeatedFailures:
+      "{{count}} lần chạy gần nhất đều thất bại. Sửa nguyên nhân rồi bật lại.",
+  },
   edit: "Sửa",
   editName: "Sửa quy tắc {{name}}",
   delete: "Xoá",
   deleteName: "Xoá quy tắc {{name}}",
+  confirmOff: {
+    title: "Tắt quy tắc này?",
+    body: "Quy tắc dừng ngay: không sự kiện nào sau đó kích hoạt nó. Các lần chạy đã bắt đầu vẫn chạy xong, lịch sử vẫn xem được.",
+    confirm: "Tắt quy tắc",
+    cancel: "Giữ đang bật",
+  },
   confirmDelete: {
     title: "Xoá quy tắc này?",
     body: "Quy tắc dừng ngay và rời khỏi danh sách. Các lần chạy đã bắt đầu vẫn chạy xong, lịch sử còn xem được 90 ngày.",
@@ -246,6 +305,19 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     error: "Không tải được các lần chạy.",
     empty: "Quy tắc này chưa chạy lần nào.",
     attempts: "{{count}} lần thử",
+    retrying: "Đang thử lại, lần {{count}}",
+    failureClass: {
+      target_gone: "Thất bại: mục mà quy tắc trỏ tới không còn tồn tại.",
+      permission_revoked:
+        "Thất bại: người mà quy tắc chạy thay không còn quyền cần thiết. Quy tắc đã bị tắt.",
+      invalid_configuration:
+        "Thất bại: quy tắc hoặc sự kiện không chạy được như đã viết.",
+      rule_inactive: "Thất bại: quy tắc đang tắt khi lần chạy này bắt đầu.",
+      target_rejected: "Thất bại: đích hoặc nhà cung cấp từ chối hành động.",
+      outcome_unknown:
+        "Đang giữ: chưa rõ nhà cung cấp đã nhận hành động hay chưa nên không gửi lại.",
+      transient: "Sự cố tạm thời; hệ thống sẽ thử lại.",
+    },
     version: "Phiên bản {{version}}",
     step: "Hành động {{index}}: {{type}}",
     stepStatus: { succeeded: "Xong", failed: "Lỗi" },
@@ -275,6 +347,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     "cancel-forbidden": "Bạn không huỷ được lần chạy này.",
     "not-found": "Lần chạy này không còn tồn tại.",
     "not-queued": "Lần chạy này đã bắt đầu hoặc đã xong nên không huỷ được.",
+    conflict:
+      "Quy tắc này vừa được người khác thay đổi nên chưa bật hay tắt. Danh sách đã cập nhật, hãy thử lại.",
   },
 };
 

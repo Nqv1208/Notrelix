@@ -281,11 +281,13 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
       boardId: string,
       ruleId: string,
       enabled: boolean,
+      expectedVersion: number,
     ): Promise<void> {
+      // The version the screen read: a rule edited since is refused (412) instead of switched.
       return api.patch<void>(
         `${base(workspaceId)}/${encodeURIComponent(ruleId)}/enabled`,
-        { isEnabled: enabled, boardId },
-        quiet,
+        { isEnabled: enabled, boardId, expectedVersion },
+        { idempotencyKey: crypto.randomUUID(), ...quiet },
       );
     },
     /** Cancels a Queued run: it ends Cancelled and no action runs. A run that started or finished is refused (409). */
@@ -314,6 +316,7 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         status: runStatus(row.status),
         attempts: row.attemptCount ?? 0,
         error: row.error ?? null,
+        failureClass: row.failureClass ?? null,
         ruleVersion: row.ruleVersion ?? null,
         steps: (row.steps ?? []).map((step) => ({
           index: step.index ?? 0,
