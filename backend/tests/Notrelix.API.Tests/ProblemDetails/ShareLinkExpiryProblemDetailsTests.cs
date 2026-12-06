@@ -30,9 +30,9 @@ public class ShareLinkExpiryProblemDetailsTests
     }
 
     [Theory]
-    [InlineData(GovernanceRuleCodes.ShareLinkExpiryRequired)]
-    [InlineData(GovernanceRuleCodes.ShareLinkExpiryInPast)]
-    [InlineData(GovernanceRuleCodes.ShareLinkExpiryTooFar)]
+    [InlineData(GovernanceRuleCodes.Governance_ShareLink_ExpiryRequired)]
+    [InlineData(GovernanceRuleCodes.Governance_ShareLink_ExpiryInPast)]
+    [InlineData(GovernanceRuleCodes.Governance_ShareLink_ExpiryTooFar)]
     public async Task AnExpiryRefusal_Answers422_WithItsRuleCode(string ruleCode)
     {
         var (status, body) = await MapAsync(new DomainBusinessRuleException(ruleCode, "expiry"));
