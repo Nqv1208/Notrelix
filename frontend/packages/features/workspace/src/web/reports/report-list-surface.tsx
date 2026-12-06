@@ -244,7 +244,7 @@ export function ReportListSurface({
             <div
               role="row"
               className={cn(
-                "grid h-[34px] items-center gap-3.5 border-b border-line bg-surface-canvas px-4 text-micro leading-[1.45] font-semibold text-meta-foreground",
+                "grid h-[35px] items-center gap-3.5 border-b border-line bg-surface-canvas px-4 text-micro leading-[1.45] font-semibold text-meta-foreground",
                 COLS,
               )}
             >
