@@ -19,7 +19,10 @@ type WorkspaceReport = NonNullable<
 type Report =
   NonNullable<BoardReport["report"]> | NonNullable<WorkspaceReport["report"]>;
 
-function toReport(row: Report | undefined): WorkReportDto {
+function toReport(
+  row: Report | undefined,
+  generatedAt: string | null,
+): WorkReportDto {
   return {
     total: row?.total ?? 0,
     open: row?.open ?? 0,
@@ -44,6 +47,7 @@ function toReport(row: Report | undefined): WorkReportDto {
       completed: w.completed ?? 0,
     })),
     averageCompletionSeconds: row?.averageCompletionSeconds ?? null,
+    generatedAt,
   };
 }
 
@@ -73,7 +77,7 @@ export function createWorkReportApi(api: WorkReportApiClient) {
         `/boards/${encodeURIComponent(boardId)}/report?weeks=${weeks}`,
         QUIET,
       );
-      return toReport(row.report);
+      return toReport(row.report, row.generatedAt ?? null);
     },
     /** The work report across the readable boards, optionally narrowed to a department. */
     async workspace(
@@ -88,7 +92,7 @@ export function createWorkReportApi(api: WorkReportApiClient) {
         `${root(workspaceId)}/work-report${query}`,
         QUIET,
       );
-      return toReport(row.report);
+      return toReport(row.report, row.generatedAt ?? null);
     },
     /** The boards the caller can read, for the board picker. */
     async boards(workspaceId: string): Promise<ReportBoardOption[]> {
