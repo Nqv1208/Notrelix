@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Sockets;
+using System.Text.Json;
+using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.N8n.Configuration;
 using Notrelix.Application.Features.Integrations.Public.Commands;
 using Notrelix.Infrastructure.Options;
@@ -42,10 +44,12 @@ public sealed class N8nClient : IN8nClient
 
         using var content = new StringContent(payload, Encoding.UTF8, "application/json");
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        using var request = new HttpRequestMessage(HttpMethod.Post, requestUri) { Content = content };
+        Describe(request, payload);
 
         try
         {
-            using var response = await _httpClient.PostAsync(requestUri, content, cancellationToken);
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
 
             if (response.IsSuccessStatusCode)
                 return new N8nWebhookDispatchResult(N8nWebhookOutcome.Succeeded, null);
@@ -87,6 +91,39 @@ public sealed class N8nClient : IN8nClient
             return new N8nWebhookDispatchResult(
                 N8nWebhookOutcome.UnknownOutcome,
                 "n8n webhook call failed (indeterminate): transport error.");
+        }
+    }
+
+    /// <summary>
+    /// INT-027: the operation identity is the execution id the payload carries, so every retry of one operation
+    /// shows n8n the same id and it can drop a repeat. The call is signed like an outgoing webhook
+    /// (HMAC-SHA256 over timestamp.body); the secret itself is never sent.
+    /// </summary>
+    private void Describe(HttpRequestMessage request, string payload)
+    {
+        if (OperationId(payload) is { } operation)
+            request.Headers.TryAddWithoutValidation(WebhookSignature.OperationHeader, operation);
+        if (string.IsNullOrEmpty(_options.WebhookSecret)) return;
+        var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        request.Headers.TryAddWithoutValidation(WebhookSignature.TimestampHeader, timestamp);
+        request.Headers.TryAddWithoutValidation(
+            WebhookSignature.SignatureHeader, WebhookSignature.Compute(_options.WebhookSecret, timestamp, payload));
+    }
+
+    private static string? OperationId(string payload)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("executionId", out var id)
+                && id.ValueKind is JsonValueKind.String or JsonValueKind.Number
+                    ? id.ToString()
+                    : null;
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 
