@@ -6,11 +6,13 @@ import {
   INTEGRATIONS_FIXTURE_COPY as copy,
   INTEGRATIONS_FIXTURE_LINKS as links,
   TEAMS_DETAIL,
+  WEBHOOK_DETAIL,
   listFixture,
 } from "../../../verification/workspace-integrations-fixtures";
 import {
   IntegrationConnectDialog,
   IntegrationDetailSurface,
+  IntegrationDisconnectDialog,
   IntegrationRegenerateDialog,
   IntegrationSecretDialog,
   IntegrationsListSurface,
@@ -191,6 +193,38 @@ describe("Integrations", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("FUI[workspace.integrations:disconnect] says what stops and what stays, changes nothing on cancel and disconnects once on confirm", () => {
+    const onConfirm = vi.fn();
+    const onClose = vi.fn();
+    const props = {
+      copy,
+      links,
+      open: true,
+      detail: TEAMS_DETAIL,
+      onConfirm,
+      onClose,
+    };
+    const { rerender } = renderPureUi(
+      <IntegrationDisconnectDialog {...props} submitting={false} />,
+    );
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByText("Đăng tin vào kênh Teams")).toBeTruthy();
+    expect(screen.getByText("Quy tắc và cấu hình")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Ngắt kết nối" }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    rerender(<IntegrationDisconnectDialog {...props} submitting />);
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Ngắt kết nối",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
   it("FUI[workspace.integrations:regenerate] asks before replacing the secret and does nothing until confirmed", () => {
     const onConfirm = vi.fn();
     const onClose = vi.fn();
@@ -210,5 +244,140 @@ describe("Integrations", () => {
       (screen.getByRole("button", { name: "Tạo lại" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
+  });
+
+  describe("the live delivery log of a webhook", () => {
+    const render = (
+      live: NonNullable<(typeof WEBHOOK_DETAIL)["deliveries"]>["live"],
+      rows: {
+        waiting?: NonNullable<(typeof WEBHOOK_DETAIL)["deliveries"]>["waiting"];
+        sent?: NonNullable<(typeof WEBHOOK_DETAIL)["deliveries"]>["sent"];
+      } = {},
+      handlers: { reload?: () => void; more?: () => void } = {},
+    ) =>
+      renderPureUi(
+        <IntegrationDetailSurface
+          copy={copy}
+          links={links}
+          state={{
+            status: "ready",
+            data: {
+              ...WEBHOOK_DETAIL,
+              deliveries: {
+                retryAt: "",
+                waiting: rows.waiting ?? [],
+                sent: rows.sent ?? [],
+                live,
+              },
+            },
+          }}
+          busy={false}
+          onReload={noop}
+          onReauthorize={noop}
+          onDisconnect={noop}
+          onTest={noop}
+          onPause={noop}
+          onRegenerate={noop}
+          onReloadDeliveries={handlers.reload ?? noop}
+          onMoreDeliveries={handlers.more ?? noop}
+        />,
+      );
+
+    it("says it is loading, and draws no table yet", () => {
+      render({ state: "loading", more: false, moreBusy: false });
+      expect(screen.getByText(copy.dl.loading)).toBeTruthy();
+      expect(screen.queryByRole("table")).toBeNull();
+    });
+
+    it("says it failed and reads again on retry", () => {
+      const reload = vi.fn();
+      render({ state: "error", more: false, moreBusy: false }, {}, { reload });
+      expect(screen.getByRole("alert").textContent).toContain(copy.dl.error);
+      fireEvent.click(screen.getByRole("button", { name: copy.retry }));
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("says there is nothing yet when the log is empty", () => {
+      render({ state: "ready", more: false, moreBusy: false });
+      expect(screen.getByText(copy.dl.empty)).toBeTruthy();
+      expect(screen.queryByRole("table")).toBeNull();
+    });
+
+    it("draws a failed and a skipped delivery apart from a received one, with no next-try header when none is known", () => {
+      render(
+        { state: "ready", more: false, moreBusy: false },
+        {
+          sent: [
+            { t: "10:02", ref: "aaaaaaaa", result: "200 · đã nhận" },
+            {
+              t: "10:01",
+              ref: "bbbbbbbb",
+              result: "404 · bỏ cuộc",
+              tone: "warn",
+              next: "Đã dừng",
+              event: "item.created",
+            },
+            {
+              t: "10:00",
+              ref: "cccccccc",
+              result: "Đang tạm dừng",
+              tone: "off",
+              next: "Không gửi",
+            },
+          ],
+        },
+      );
+      expect(screen.getByText("404 · bỏ cuộc")).toBeTruthy();
+      expect(screen.getByText("Đang tạm dừng")).toBeTruthy();
+      expect(screen.getByText("item.created")).toBeTruthy();
+      expect(screen.queryByText(/Lần thử tới 1/)).toBeNull();
+      expect(screen.getAllByRole("row")).toHaveLength(4);
+    });
+
+    it("offers older deliveries only when there are some, and not while they load", () => {
+      const more = vi.fn();
+      const { rerender } = render(
+        { state: "ready", more: true, moreBusy: false },
+        { sent: [{ t: "10:02", ref: "aaaaaaaa", result: "200 · đã nhận" }] },
+        { more },
+      );
+      fireEvent.click(screen.getByRole("button", { name: copy.dl.more }));
+      expect(more).toHaveBeenCalledTimes(1);
+      rerender(
+        <IntegrationDetailSurface
+          copy={copy}
+          links={links}
+          state={{
+            status: "ready",
+            data: {
+              ...WEBHOOK_DETAIL,
+              deliveries: {
+                retryAt: "",
+                waiting: [],
+                sent: [
+                  { t: "10:02", ref: "aaaaaaaa", result: "200 · đã nhận" },
+                ],
+                live: { state: "ready", more: true, moreBusy: true },
+              },
+            },
+          }}
+          busy={false}
+          onReload={noop}
+          onReauthorize={noop}
+          onDisconnect={noop}
+          onTest={noop}
+          onPause={noop}
+          onRegenerate={noop}
+          onMoreDeliveries={more}
+        />,
+      );
+      expect(
+        (
+          screen.getByRole("button", {
+            name: copy.dl.more,
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(true);
+    });
   });
 });

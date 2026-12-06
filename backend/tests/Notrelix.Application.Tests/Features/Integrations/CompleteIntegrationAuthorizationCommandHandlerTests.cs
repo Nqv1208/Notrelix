@@ -46,7 +46,7 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
         _stateProtector.Setup(p => p.Unprotect(ValidState))
             .Returns(new IntegrationOAuthState(GoogleKey, WorkspaceId, UserId, RedirectUri));
         _settings.Setup(s => s.IsConfigured(IntegrationProvider.Google)).Returns(true);
-        _client.Setup(c => c.ExchangeCodeAsync(IntegrationProvider.Google, "good-code", RedirectUri, It.IsAny<CancellationToken>()))
+        _client.Setup(c => c.ExchangeCodeAsync(IntegrationProvider.Google, "good-code", RedirectUri, ValidState, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new IntegrationOAuthTokens(RawAccessToken, RawRefreshToken, "provider-account-1", ["calendar.readonly"]));
         _secrets.Setup(s => s.StoreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("secret-ref-1");
@@ -72,7 +72,7 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
 
     private void AssertNothingWasExchangedOrStored()
     {
-        _client.Verify(c => c.ExchangeCodeAsync(It.IsAny<IntegrationProvider>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _client.Verify(c => c.ExchangeCodeAsync(It.IsAny<IntegrationProvider>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _secrets.Verify(s => s.StoreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _context.IntegrationConnections.Local.Should().BeEmpty("a refused request creates no connection");
     }
@@ -140,7 +140,7 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
     [Fact]
     public async Task ProviderRefusesTheCode_CreatesNoConnectionAndSaysRefused()
     {
-        _client.Setup(c => c.ExchangeCodeAsync(IntegrationProvider.Google, "replayed-code", RedirectUri, It.IsAny<CancellationToken>()))
+        _client.Setup(c => c.ExchangeCodeAsync(IntegrationProvider.Google, "replayed-code", RedirectUri, ValidState, It.IsAny<CancellationToken>()))
             .ReturnsAsync((IntegrationOAuthTokens?)null);
 
         var result = await RunAsync(Command(code: "replayed-code"));

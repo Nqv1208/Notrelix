@@ -22,6 +22,20 @@ export interface StoredConnection {
   version: number;
 }
 
+/** One row of a webhook's delivery log, as `Integrations.Connections.ListDeliveries` serves it. */
+export interface StoredDelivery {
+  readonly id: string;
+  readonly eventType: string;
+  readonly status: "Pending" | "Retrying" | "Sent" | "Failed" | "Skipped";
+  readonly attemptCount: number;
+  readonly responseStatusCode: number | null;
+  readonly failureClass: string | null;
+  readonly skipReason: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly deliveredAt: string | null;
+}
+
 export const INTEGRATION_CATALOG = [
   { provider: "google-calendar", configured: false },
   { provider: "slack", configured: true },
@@ -31,10 +45,41 @@ export const INTEGRATION_CATALOG = [
 export class MockIntegrations {
   private connections: StoredConnection[] = [];
   private sequence = 0;
+  private deliverySequence = 0;
+  private deliveries = new Map<string, StoredDelivery[]>();
 
   reset(): void {
     this.connections = [];
     this.sequence = 0;
+    this.deliverySequence = 0;
+    this.deliveries.clear();
+  }
+
+  /** Newest first, the way the producer serves the log. */
+  deliveriesOf(connectionId: string): readonly StoredDelivery[] {
+    return this.deliveries.get(connectionId) ?? [];
+  }
+
+  /** A test delivery the receiver answered 200 to. */
+  logTestDelivery(connectionId: string, at: string): string {
+    this.deliverySequence += 1;
+    const id = `00000000-0000-7000-8000-${String(this.deliverySequence).padStart(8, "0")}d001`;
+    this.deliveries.set(connectionId, [
+      {
+        id,
+        eventType: "notrelix.test",
+        status: "Sent",
+        attemptCount: 1,
+        responseStatusCode: 200,
+        failureClass: null,
+        skipReason: null,
+        createdAt: at,
+        updatedAt: at,
+        deliveredAt: at,
+      },
+      ...this.deliveriesOf(connectionId),
+    ]);
+    return id;
   }
 
   list(): readonly StoredConnection[] {
@@ -69,6 +114,7 @@ export class MockIntegrations {
   }
 
   remove(id: string): boolean {
+    this.deliveries.delete(id);
     const before = this.connections.length;
     this.connections = this.connections.filter(
       (connection) => connection.id !== id,
