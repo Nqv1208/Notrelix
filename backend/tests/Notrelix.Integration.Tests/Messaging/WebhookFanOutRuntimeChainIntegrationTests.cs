@@ -51,6 +51,9 @@ public sealed class WebhookFanOutRuntimeChainIntegrationTests : IAsyncLifetime
         {
             seed.Accounts.Add(account);
             seed.Workspaces.Add(workspace);
+            // A delivery runs as the person who connected the webhook, so that person must still be a member.
+            seed.WorkspaceMembers.Add(Notrelix.Domain.Workspaces.Members.WorkspaceMember.Create(
+                accountId, workspace.Id, ownerId, Notrelix.Domain.Workspaces.Members.WorkspaceRole.Owner, ownerId, now));
             seed.IntegrationConnections.Add(active);
             seed.IntegrationConnections.Add(paused);
             await seed.SaveChangesAsync();
