@@ -65,6 +65,33 @@ public sealed class AccountMembersAdminTests : AccountAdminHandlerTestBase
     }
 
     [Fact]
+    public async Task AnAdmin_CannotMakeAnOwner_TheRefusalCarriesTheOwnerOnlyCode()
+    {
+        SignInAs(AccountRole.Admin);
+        var member = AddMember(AccountRole.Member);
+
+        await FluentActions.Awaiting(() => Role().Handle(new ChangeAccountMemberRoleCommand(member.Id, "Owner", member.Version), default))
+            .Should().ThrowAsync<ForbiddenException>().Where(e => e.Code == AccountAdminErrors.OwnerOnly);
+    }
+
+    [Fact]
+    public async Task NobodyChangesTheirOwnRoleOrStanding_EvenWithAnotherOwnerPresent()
+    {
+        var self = AddMember(AccountRole.Owner, ActorId);
+        AddMember(AccountRole.Owner);
+
+        await FluentActions.Awaiting(() => Role().Handle(new ChangeAccountMemberRoleCommand(self.Id, "Admin", self.Version), default))
+            .Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>()
+            .Where(e => e.RuleCode == AccountRuleCodes.Accounts_Member_CannotChangeOwnGrant);
+        foreach (var action in new[] { AccountMemberAction.Suspend, AccountMemberAction.Remove })
+            await FluentActions.Awaiting(() => Status().Handle(new SetAccountMemberStatusCommand(self.Id, action, self.Version), default))
+                .Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>()
+                .Where(e => e.RuleCode == AccountRuleCodes.Accounts_Member_CannotChangeOwnGrant);
+        self.Role.Should().Be(AccountRole.Owner);
+        Store.Grants.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task AStaleVersion_IsRefusedAndNothingChanges()
     {
         SignInAs(AccountRole.Owner);

@@ -48,7 +48,9 @@ public sealed class AccountAdminStore : IAccountAdminStore
 
     /// <summary>
     /// Runs inside a savepoint: a database error rolls back to it and is rethrown, so the surrounding transaction (the
-    /// sign-in that called the hook) stays usable.
+    /// sign-in that called the hook) stays usable. The database function joins only the person the request is signed in
+    /// as, so when the sign-in has not bound this user yet the user id (nothing else) is bound for this one call and the
+    /// previous value is put back afterwards.
     /// </summary>
     public async Task<int> JoinByVerifiedDomainAsync(Guid userId, DateTimeOffset now, CancellationToken ct)
     {
@@ -56,16 +58,30 @@ public sealed class AccountAdminStore : IAccountAdminStore
         var transaction = _context.Database.CurrentTransaction;
         const string savepoint = "account_auto_join";
         if (transaction is not null) await transaction.CreateSavepointAsync(savepoint, ct);
+        var bound = false;
+        string? previous = null;
         try
         {
+            previous = (await _context.Database
+                .SqlQuery<string>($"SELECT COALESCE(current_setting('app.current_user_id', true), '') AS \"Value\"")
+                .ToListAsync(ct)).SingleOrDefault() ?? string.Empty;
+            if (!string.Equals(previous, userId.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
+                var user = userId.ToString();
+                await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('app.current_user_id', {user}, true)", ct);
+                bound = true;
+            }
+
             var rows = await _context.Database
                 .SqlQuery<int>($"SELECT ops.join_account_by_verified_domain({userId}, {at}) AS \"Value\"")
                 .ToListAsync(ct);
+            if (bound) await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('app.current_user_id', {previous}, true)", ct);
             if (transaction is not null) await transaction.ReleaseSavepointAsync(savepoint, ct);
             return rows.Count == 1 ? rows[0] : 0;
         }
         catch
         {
+            // The rollback to the savepoint also undoes the user binding of this call (set_config is transaction local and rolls back with it).
             if (transaction is not null) await transaction.RollbackToSavepointAsync(savepoint, CancellationToken.None);
             throw;
         }

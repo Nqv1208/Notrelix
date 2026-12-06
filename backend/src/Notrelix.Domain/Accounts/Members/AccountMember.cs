@@ -42,6 +42,7 @@ public class AccountMember : SoftDeletableAggregateRoot, IAccountScoped
         AccountOwnerRules.EnsureCanDowngradeOwner(Role, newRole, activeOwnerCount);
 
         if (Role == newRole) return;
+        EnsureNotOwnGrant(updatedBy);
 
         var oldRole = Role;
         var pending = PrepareAuditUpdate(updatedBy, updatedAt);
@@ -60,6 +61,7 @@ public class AccountMember : SoftDeletableAggregateRoot, IAccountScoped
         AccountOwnerRules.EnsureCanSuspendOwner(Role, activeOwnerCount);
 
         if (Status == AccountMemberStatus.Suspended) return;
+        EnsureNotOwnGrant(updatedBy);
 
         var pending = PrepareAuditUpdate(updatedBy, updatedAt);
         Status = AccountMemberStatus.Suspended;
@@ -85,6 +87,13 @@ public class AccountMember : SoftDeletableAggregateRoot, IAccountScoped
         RaiseDomainEvent(new AccountMemberActivatedDomainEvent(AccountId, Id, UserId, updatedBy, updatedAt));
     }
 
+    /// <summary>Nobody changes their own role or standing: another administrator does it (the last-Owner rules are checked first).</summary>
+    private void EnsureNotOwnGrant(Guid actor)
+    {
+        if (actor == UserId)
+            throw new BusinessRuleException(AccountRuleCodes.Accounts_Member_CannotChangeOwnGrant, "Nobody can change their own role or standing.");
+    }
+
     private void Delete(Guid deletedBy, DateTimeOffset deletedAt, string? reason = null)
     {
         Guard.NotEmpty(deletedBy);
@@ -101,6 +110,7 @@ public class AccountMember : SoftDeletableAggregateRoot, IAccountScoped
         Guard.NotEmpty(removedBy);
 
         AccountOwnerRules.EnsureCanRemoveOwner(Role, activeOwnerCount);
+        EnsureNotOwnGrant(removedBy);
 
         Delete(removedBy, removedAt, reason);
     }

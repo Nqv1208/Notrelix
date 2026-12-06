@@ -56,6 +56,6 @@ internal static class AccountAdminSupport
     public static void RequireOwnerForOwnerChange(AccountRole actor, params AccountRole[] touched)
     {
         if (actor != AccountRole.Owner && touched.Contains(AccountRole.Owner))
-            throw new ForbiddenException("Only an Owner can change an Owner.");
+            throw new ForbiddenException("Only an Owner can change an Owner.", AccountAdminErrors.OwnerOnly);
     }
 }

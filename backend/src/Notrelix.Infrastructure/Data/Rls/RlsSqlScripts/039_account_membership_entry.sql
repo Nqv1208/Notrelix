@@ -33,24 +33,63 @@ AS $$
 $$;
 
 -- Projects a member's Account role and standing onto the Account-level grant (the row the Account policies read).
--- Valid only in the tenant scope of that very Account and only for its administrators.
+-- Valid only in the tenant scope of that very Account and only for its administrators, and never a way around the
+-- Owner rules, whatever the caller sends: the person must be a member of the Account (a), only an active Owner grants,
+-- changes or removes the Owner role or an Owner's grant (b), nobody changes their own grant (c), and the last active
+-- Owner is never demoted, suspended or removed (d). The Account row is locked first so two owner changes run one by one.
+-- The checks read the member rows as they stand BEFORE the request saves its own change.
 CREATE OR REPLACE FUNCTION ops.set_account_member_grant(
     p_account uuid, p_user uuid, p_role text, p_state text, p_at timestamptz)
 RETURNS void
 LANGUAGE plpgsql
 VOLATILE
 SECURITY DEFINER
-SET search_path = pg_catalog, authz, ops, pg_temp
+SET search_path = pg_catalog, account, authz, ops, pg_temp
 AS $$
+DECLARE
+    v_caller uuid := ops.current_user_id();
+    v_target_role text;
+    v_target_status text;
 BEGIN
     IF p_account IS NULL OR p_user IS NULL OR p_at IS NULL
        OR p_state NOT IN ('Active', 'Suspended', 'Removed')
        OR p_role NOT IN ('Owner', 'Admin', 'Member', 'BillingAdmin', 'SecurityAdmin')
        OR ops.current_request_scope() <> 'app'
-       OR ops.current_user_id() IS NULL
+       OR v_caller IS NULL
        OR p_account IS DISTINCT FROM ops.current_account_id()
        OR NOT ops.is_account_admin(p_account) THEN
         RAISE EXCEPTION 'Account member grant write denied for the current scope' USING ERRCODE = '42501';
+    END IF;
+
+    PERFORM 1 FROM account.accounts a WHERE a.id = p_account FOR UPDATE;
+
+    -- (a) the person is a member of this Account
+    SELECT m.role, m.status INTO v_target_role, v_target_status
+      FROM account.account_members m
+     WHERE m.account_id = p_account AND m.user_id = p_user AND m.deleted_at IS NULL;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Account member grant write denied: not a member of this Account' USING ERRCODE = '42501';
+    END IF;
+
+    -- (c) nobody changes their own grant
+    IF p_user = v_caller THEN
+        RAISE EXCEPTION 'Account member grant write denied: nobody changes their own grant' USING ERRCODE = '42501';
+    END IF;
+
+    -- (b) only an active Owner touches the Owner role or an Owner's grant
+    IF (p_role = 'Owner' OR v_target_role = 'Owner')
+       AND NOT EXISTS (SELECT 1 FROM account.account_members m
+                        WHERE m.account_id = p_account AND m.user_id = v_caller
+                          AND m.role = 'Owner' AND m.status = 'Active' AND m.deleted_at IS NULL) THEN
+        RAISE EXCEPTION 'Account member grant write denied: only an Owner changes an Owner' USING ERRCODE = '42501';
+    END IF;
+
+    -- (d) the Account always keeps an active Owner
+    IF v_target_role = 'Owner' AND v_target_status = 'Active'
+       AND (p_role <> 'Owner' OR p_state <> 'Active')
+       AND (SELECT count(*) FROM account.account_members m
+             WHERE m.account_id = p_account AND m.role = 'Owner' AND m.status = 'Active' AND m.deleted_at IS NULL) <= 1 THEN
+        RAISE EXCEPTION 'Account member grant write denied: the last active Owner stays' USING ERRCODE = '42501';
     END IF;
 
     INSERT INTO authz.access_grants AS g (
@@ -154,6 +193,7 @@ $$;
 -- Adds the person, as Member only and never to a Workspace, to every open Account that holds the domain of their
 -- CONFIRMED email as Verified with auto-join switched on. A person who ever had a membership row there (suspended,
 -- removed or active) is left alone, so an administrator's decision is never undone by signing in. Returns the number joined.
+-- Only for the person the request is signed in as: any other p_user joins nothing.
 CREATE OR REPLACE FUNCTION ops.join_account_by_verified_domain(p_user uuid, p_now timestamptz)
 RETURNS integer
 LANGUAGE plpgsql
@@ -166,7 +206,7 @@ DECLARE
     v_account uuid;
     v_joined integer := 0;
 BEGIN
-    IF p_user IS NULL OR p_now IS NULL THEN
+    IF p_user IS NULL OR p_now IS NULL OR p_user IS DISTINCT FROM ops.current_user_id() THEN
         RETURN 0;
     END IF;
 
@@ -218,10 +258,14 @@ GRANT EXECUTE ON FUNCTION ops.join_account_by_verified_domain(uuid, timestamptz)
 -- -----------------------------------------------------------------------------
 -- Workspace routes belong to the ACCOUNT. The table carries a workspace_id, but only as the link a route points at, so
 -- the generic workspace rule (a grant in the linked workspace) hid or refused a route for the account administrator who
--- manages it. Routes now follow the Account rule every other account table uses; the Application still requires
--- ManageAccount and checks that a linked Workspace belongs to the Account.
+-- manages it. Routes now follow the Account rule every other account table uses for reading; the Application still
+-- requires ManageAccount and checks that a linked Workspace belongs to the Account.
 -- -----------------------------------------------------------------------------
-SELECT ops.apply_scope_expression_policies('account', 'workspace_routes', 'ops.has_account_access(account_id)', true);
+-- Reads follow the Account rule; every write needs an Account administrator at the database, not only in the Application.
+SELECT ops.apply_scope_expression_policies('account', 'workspace_routes', 'ops.has_account_access(account_id)', false);
+SELECT ops.create_policy('account', 'workspace_routes', 'p_app_insert', 'INSERT', 'notrelix_app', NULL, 'ops.is_account_admin(account_id)');
+SELECT ops.create_policy('account', 'workspace_routes', 'p_app_update', 'UPDATE', 'notrelix_app', 'ops.is_account_admin(account_id)', 'ops.is_account_admin(account_id)');
+SELECT ops.create_policy('account', 'workspace_routes', 'p_app_delete', 'DELETE', 'notrelix_app', 'ops.is_account_admin(account_id)', NULL);
 -- The support login reads no tenant content (020): the generic apply adds a support policy this table must not carry.
 DROP POLICY IF EXISTS p_support_select ON account.workspace_routes;
 
@@ -229,8 +273,10 @@ DROP POLICY IF EXISTS p_support_select ON account.workspace_routes;
 -- Closing and reopening an Account is the Owner's write on the lifecycle status column, which 021 withheld from the
 -- application role (the platform operator owns suspension). The grant is returned together with a guard no application
 -- request can get around: through the application login the status may only move Active -> Closed and Closed -> Active
--- (inside the 30-day reopen window), only in the tenant scope of that very Account, and only by an active Owner of it.
--- The operator console and the worker are other logins and are not touched.
+-- (inside the 30-day reopen window counted from closed_at, which only this trigger sets), only in the tenant scope of
+-- that very Account, and only by an active Owner of it. closed_at is stamped on closing and cleared on reopening, so a
+-- later write to the row never extends the window. The operator console and the worker are other logins and are not
+-- bound, but still get closed_at kept in step with the status.
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION ops.guard_account_status_change()
 RETURNS trigger
@@ -243,6 +289,7 @@ BEGIN
     IF NOT pg_has_role(session_user, 'notrelix_app', 'member')
        OR pg_has_role(session_user, 'notrelix_migrator', 'member')
        OR EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = session_user AND r.rolsuper) THEN
+        NEW.closed_at := CASE WHEN NEW.status = 'Closed' THEN COALESCE(NEW.closed_at, now()) END;
         RETURN NEW;
     END IF;
 
@@ -254,18 +301,20 @@ BEGIN
        OR NOT (
             (OLD.status IN ('Active', 'Trialing') AND NEW.status = 'Closed')
             OR (OLD.status = 'Closed' AND NEW.status = 'Active'
-                AND COALESCE(OLD.updated_at, '-infinity'::timestamptz) >= now() - interval '30 days')) THEN
+                AND OLD.closed_at IS NOT NULL AND OLD.closed_at >= now() - interval '30 days')) THEN
         RAISE EXCEPTION 'Account status change denied for the current scope' USING ERRCODE = '42501';
     END IF;
+
+    NEW.closed_at := CASE WHEN NEW.status = 'Closed' THEN now() END;
     RETURN NEW;
 END;
 $$;
 
 DROP TRIGGER IF EXISTS trg_account_status_guard ON account.accounts;
 CREATE TRIGGER trg_account_status_guard
-    BEFORE UPDATE OF status ON account.accounts
+    BEFORE UPDATE OF status, closed_at ON account.accounts
     FOR EACH ROW
-    WHEN (OLD.status IS DISTINCT FROM NEW.status)
+    WHEN (OLD.status IS DISTINCT FROM NEW.status OR OLD.closed_at IS DISTINCT FROM NEW.closed_at)
     EXECUTE FUNCTION ops.guard_account_status_change();
 
-GRANT UPDATE (status) ON account.accounts TO notrelix_app;
+GRANT UPDATE (status, closed_at) ON account.accounts TO notrelix_app;

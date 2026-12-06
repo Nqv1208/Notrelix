@@ -81,6 +81,17 @@ public sealed class AccountLifecycleAdminTests : AccountAdminHandlerTestBase
     }
 
     [Fact]
+    public async Task ALaterWrite_DoesNotExtendTheReopenWindow()
+    {
+        Account.Archive(ActorId, Now.AddDays(-(AccountClosurePolicy.ReopenWindowDays + 1)));
+        Account.UpdateDefaultRegion("eu", ActorId, Now);
+
+        await FluentActions.Awaiting(() => Reopen().Handle(new ReopenAccountCommand(Account.Id, Account.Version, "good", null), default))
+            .Should().ThrowAsync<ForbiddenException>();
+        Account.Status.Should().Be(AccountStatus.Closed);
+    }
+
+    [Fact]
     public async Task Reopen_WithoutAStepUp_IsRefused()
     {
         Account.Archive(ActorId, Now.AddDays(-1));

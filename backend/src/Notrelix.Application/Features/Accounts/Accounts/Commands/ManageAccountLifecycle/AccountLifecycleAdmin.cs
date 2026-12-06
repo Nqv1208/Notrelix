@@ -50,7 +50,7 @@ public sealed class GetAccountCloseImpactQueryHandler : IRequestHandler<GetAccou
         return Result<AccountCloseImpactDto>.Success(new AccountCloseImpactDto(
             account.Name, account.Status.ToString(), account.Version, members, invitations, workspaces, routes,
             AccountClosurePolicy.ReopenWindowDays,
-            account.Status == AccountStatus.Closed ? account.UpdatedAt : null));
+            account.Status == AccountStatus.Closed ? account.ClosedAt : null));
     }
 }
 
@@ -159,7 +159,7 @@ public sealed class ReopenAccountCommandHandler : IRequestHandler<ReopenAccountC
         if (account.Status != AccountStatus.Closed) return Result.Success();
 
         var now = _clock.UtcNow;
-        if (account.UpdatedAt is not { } closedAt || now - closedAt > TimeSpan.FromDays(AccountClosurePolicy.ReopenWindowDays))
+        if (account.ClosedAt is not { } closedAt || now - closedAt > TimeSpan.FromDays(AccountClosurePolicy.ReopenWindowDays))
             throw new ForbiddenException("This account was closed too long ago to be reopened.");
 
         var refused = await AccountLifecycleStepUp.SpendAsync(_stepUp, _request, request.StepUpToken, ct);

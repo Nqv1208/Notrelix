@@ -438,7 +438,7 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
     public async Task ReopeningAfterTheWindow_IsRefused_AndTheAccountStaysClosed()
     {
         var bearer = await OwnerBearerWithSessionAsync();
-        await OwnerExecAsync("UPDATE account.accounts SET status = 'Closed', updated_at = now() - interval '45 days' WHERE id = @a", ("a", _a.AccountId));
+        await OwnerExecAsync("UPDATE account.accounts SET status = 'Closed', closed_at = now() - interval '45 days', updated_at = now() - interval '45 days' WHERE id = @a", ("a", _a.AccountId));
         var version = await OwnerScalarAsync<long>("SELECT version FROM account.accounts WHERE id = @a", ("a", _a.AccountId));
 
         var response = await SendAsync(_a.User, _a.AccountId, HttpMethod.Post, "/api/v1/accounts/lifecycle/reopen",

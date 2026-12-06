@@ -159,6 +159,20 @@ public class AccountTests
     }
 
     [Fact]
+    public void Archive_StampsClosedAt_AndReopenClearsIt_AndALaterWriteLeavesItAlone()
+    {
+        var account = CreateAccount();
+        account.ClosedAt.Should().BeNull();
+
+        account.Archive(_userId, _now);
+        account.UpdateDefaultRegion("eu", _userId, _now.AddDays(20));
+
+        account.ClosedAt.Should().Be(_now, "the reopen window counts from the closing, not from a later write");
+        account.Reopen(_userId, _now.AddDays(21));
+        account.ClosedAt.Should().BeNull();
+    }
+
+    [Fact]
     public void Reopen_AnActiveAccount_IsANoOp()
     {
         var account = CreateAccount();
