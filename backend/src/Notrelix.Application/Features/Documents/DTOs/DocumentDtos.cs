@@ -26,7 +26,10 @@ public record PageDto(
     DateTime? TrashedAt = null,
     // Whether the caller may take the trashed page out of the trash (ArchivePage); set by the single-page read
     // for a trashed page only, null otherwise.
-    bool? CanRestore = null
+    bool? CanRestore = null,
+    // Which writer path the page uses: "classic" (REST block saves) or "live" (the shared document). Set by the
+    // single-page read only, null on lists; the web client picks its editor from it.
+    string? EditMode = null
 );
 
 /// <summary>

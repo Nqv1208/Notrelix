@@ -26,6 +26,12 @@ public interface IAccessChangeSignal
     /// <summary>One person's membership of one Chat channel ended (left or removed): their live subscription to it closes.</summary>
     void ChannelPerson(Guid workspaceId, Guid channelId, Guid userId);
 
+    /// <summary>One person lost or lowered access to one Page (share removed, page rule added): their live edit session ends or drops to read-only.</summary>
+    void PagePerson(Guid pageId, Guid userId);
+
+    /// <summary>Everyone's access to one Page may have changed (trashed, archived, moved to another Space, a Team grant): every live edit session re-checks.</summary>
+    void Page(Guid pageId);
+
     /// <summary>A Chat channel stopped being readable for everyone (archived, deleted): every live subscription to it closes.</summary>
     void Channel(Guid workspaceId, Guid channelId);
 }
@@ -48,6 +54,10 @@ public sealed class AccessChangeSignal : IAccessChangeSignal
     public void BoardPerson(Guid boardId, Guid userId) => Add(RealtimeAccessSignal.BoardResource, boardId, userId);
 
     public void Board(Guid boardId) => Add(RealtimeAccessSignal.BoardResource, boardId, null);
+
+    public void PagePerson(Guid pageId, Guid userId) => Add(RealtimeAccessSignal.PageResource, pageId, userId);
+
+    public void Page(Guid pageId) => Add(RealtimeAccessSignal.PageResource, pageId, null);
 
     public void WorkspacePerson(Guid workspaceId, Guid userId) => Add(RealtimeAccessSignal.WorkspaceResource, workspaceId, userId, workspaceId);
 

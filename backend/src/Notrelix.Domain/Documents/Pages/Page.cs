@@ -19,6 +19,9 @@ public class Page : SoftDeletableAggregateRoot, IWorkspaceScoped
     public PageStatus Status { get; private set; }
     public PageVisibility Visibility { get; private set; }
 
+    /// <summary>The writer path of the page: classic by default, live once live co-editing was enabled for it.</summary>
+    public PageEditMode EditMode { get; private set; } = PageEditMode.Classic;
+
     private Page() : base() { }
 
     /// <param name="icon">The icon the page starts with (a page made from a template takes the template's); blank keeps the default.</param>
@@ -172,6 +175,25 @@ public class Page : SoftDeletableAggregateRoot, IWorkspaceScoped
 
         IncrementVersion();
         RaiseDomainEvent(new PageSpaceChangedDomainEvent(AccountId, WorkspaceId, Id, oldSpaceId, SpaceId, updatedBy, updatedAt));
+    }
+
+    /// <summary>
+    /// Hands the page to the live co-editing path. Returns true when the mode changed, false for a page that is
+    /// already live. An archived or deleted page never goes live. There is no way back in this version: leaving
+    /// live mode needs the projection of the shared document into the block rows, which is not built yet.
+    /// </summary>
+    public bool EnableLiveEditing(Guid changedBy, DateTimeOffset changedAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotEmpty(changedBy);
+        Rules.PageRules.EnsureCanEdit(Status);
+        if (EditMode == PageEditMode.Live) return false;
+
+        var pending = PrepareAuditUpdate(changedBy, changedAt);
+        EditMode = PageEditMode.Live;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        return true;
     }
 
     /// <summary>

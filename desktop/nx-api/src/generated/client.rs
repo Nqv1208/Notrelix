@@ -11527,6 +11527,59 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto {
+        #[serde(
+            rename = "editMode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub edit_mode: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub epoch: ::std::option::Option<i32>,
+        #[serde(
+            rename = "pageId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub page_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub epoch: ::std::option::Option<i32>,
+        #[serde(
+            rename = "expiresAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expires_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub mode: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "schemaVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub schema_version: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub ticket: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "webSocketUrl",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub web_socket_url: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesDocumentsDtOsBlockDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -11671,6 +11724,11 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "editMode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub edit_mode: ::std::option::Option<::std::string::String>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub icon: ::std::option::Option<::std::string::String>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -68913,6 +68971,253 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto {
+            edit_mode: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            epoch: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            page_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto {
+            fn default() -> Self {
+                Self {
+                    edit_mode: Ok(Default::default()),
+                    epoch: Ok(Default::default()),
+                    page_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto {
+            pub fn edit_mode<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.edit_mode = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for edit_mode: {e}")
+                    });
+                self
+            }
+            pub fn epoch<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.epoch = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for epoch: {e}")
+                    });
+                self
+            }
+            pub fn page_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.page_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for page_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto,
+        >
+        for super::NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    edit_mode: value.edit_mode?,
+                    epoch: value.epoch?,
+                    page_id: value.page_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto,
+        >
+        for NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto,
+            ) -> Self {
+                Self {
+                    edit_mode: Ok(value.edit_mode),
+                    epoch: Ok(value.epoch),
+                    page_id: Ok(value.page_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto {
+            epoch: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            expires_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            mode: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            schema_version: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            ticket: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            web_socket_url: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto {
+            fn default() -> Self {
+                Self {
+                    epoch: Ok(Default::default()),
+                    expires_at: Ok(Default::default()),
+                    mode: Ok(Default::default()),
+                    schema_version: Ok(Default::default()),
+                    ticket: Ok(Default::default()),
+                    web_socket_url: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto {
+            pub fn epoch<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.epoch = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for epoch: {e}")
+                    });
+                self
+            }
+            pub fn expires_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expires_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for expires_at: {e}")
+                    });
+                self
+            }
+            pub fn mode<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.mode = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for mode: {e}")
+                    });
+                self
+            }
+            pub fn schema_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.schema_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for schema_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn ticket<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.ticket = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for ticket: {e}")
+                    });
+                self
+            }
+            pub fn web_socket_url<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.web_socket_url = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for web_socket_url: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto,
+        >
+        for super::NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    epoch: value.epoch?,
+                    expires_at: value.expires_at?,
+                    mode: value.mode?,
+                    schema_version: value.schema_version?,
+                    ticket: value.ticket?,
+                    web_socket_url: value.web_socket_url?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto,
+        >
+        for NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto,
+            ) -> Self {
+                Self {
+                    epoch: Ok(value.epoch),
+                    expires_at: Ok(value.expires_at),
+                    mode: Ok(value.mode),
+                    schema_version: Ok(value.schema_version),
+                    ticket: Ok(value.ticket),
+                    web_socket_url: Ok(value.web_socket_url),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesDocumentsDtOsBlockDto {
             content: ::std::result::Result<
                 ::std::option::Option<::serde_json::Value>,
@@ -69518,6 +69823,10 @@ pub mod types {
                 ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
                 ::std::string::String,
             >,
+            edit_mode: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
             icon: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -69567,6 +69876,7 @@ pub mod types {
                     can_restore: Ok(Default::default()),
                     cover_image: Ok(Default::default()),
                     created_at: Ok(Default::default()),
+                    edit_mode: Ok(Default::default()),
                     icon: Ok(Default::default()),
                     id: Ok(Default::default()),
                     parent_id: Ok(Default::default()),
@@ -69628,6 +69938,18 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for created_at: {e}")
+                    });
+                self
+            }
+            pub fn edit_mode<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.edit_mode = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for edit_mode: {e}")
                     });
                 self
             }
@@ -69765,6 +70087,7 @@ pub mod types {
                     can_restore: value.can_restore?,
                     cover_image: value.cover_image?,
                     created_at: value.created_at?,
+                    edit_mode: value.edit_mode?,
                     icon: value.icon?,
                     id: value.id?,
                     parent_id: value.parent_id?,
@@ -69788,6 +70111,7 @@ pub mod types {
                     can_restore: Ok(value.can_restore),
                     cover_image: Ok(value.cover_image),
                     created_at: Ok(value.created_at),
+                    edit_mode: Ok(value.edit_mode),
                     icon: Ok(value.icon),
                     id: Ok(value.id),
                     parent_id: Ok(value.parent_id),
@@ -108353,6 +108677,36 @@ let response = client.documents_pages_get_page_breadcrumb()
     ) -> builder::DocumentsPagesGetPageBreadcrumb<'_> {
         builder::DocumentsPagesGetPageBreadcrumb::new(self)
     }
+    /**Get a short-lived ticket to open the live editing socket of a page
+
+Sends a `POST` request to `/api/v1/pages/{pageId}/collab-ticket`
+
+```ignore
+let response = client.documents_collab_issue_ticket()
+    .page_id(page_id)
+    .send()
+    .await;
+```*/
+    pub fn documents_collab_issue_ticket(
+        &self,
+    ) -> builder::DocumentsCollabIssueTicket<'_> {
+        builder::DocumentsCollabIssueTicket::new(self)
+    }
+    /**Hand a page to live co-editing
+
+Sends a `POST` request to `/api/v1/pages/{pageId}/collab/enable`
+
+```ignore
+let response = client.documents_collab_enable_live_editing()
+    .page_id(page_id)
+    .send()
+    .await;
+```*/
+    pub fn documents_collab_enable_live_editing(
+        &self,
+    ) -> builder::DocumentsCollabEnableLiveEditing<'_> {
+        builder::DocumentsCollabEnableLiveEditing::new(self)
+    }
     /**Get comments for a page
 
 Every live comment of the page, oldest first, unpaged. Prefer the /page route for long threads.
@@ -143057,6 +143411,150 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "documents_pages_get_page_breadcrumb",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::documents_collab_issue_ticket`]
+
+[`Client::documents_collab_issue_ticket`]: super::Client::documents_collab_issue_ticket*/
+    #[derive(Debug, Clone)]
+    pub struct DocumentsCollabIssueTicket<'a> {
+        client: &'a super::Client,
+        page_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> DocumentsCollabIssueTicket<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                page_id: Err("page_id was not initialized".to_string()),
+            }
+        }
+        pub fn page_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.page_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for page_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/pages/{pageId}/collab-ticket`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesDocumentsCollabCommandsIssueCollabTicketCollabTicketDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, page_id } = self;
+            let page_id = page_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/pages/{}/collab-ticket", client.baseurl, encode_path(& page_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "documents_collab_issue_ticket",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::documents_collab_enable_live_editing`]
+
+[`Client::documents_collab_enable_live_editing`]: super::Client::documents_collab_enable_live_editing*/
+    #[derive(Debug, Clone)]
+    pub struct DocumentsCollabEnableLiveEditing<'a> {
+        client: &'a super::Client,
+        page_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> DocumentsCollabEnableLiveEditing<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                page_id: Err("page_id was not initialized".to_string()),
+            }
+        }
+        pub fn page_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.page_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for page_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/pages/{pageId}/collab/enable`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesDocumentsCollabCommandsEnableLiveEditingLiveEditingDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, page_id } = self;
+            let page_id = page_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/pages/{}/collab/enable", client.baseurl, encode_path(& page_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "documents_collab_enable_live_editing",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
