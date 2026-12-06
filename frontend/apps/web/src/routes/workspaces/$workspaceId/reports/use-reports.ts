@@ -4,32 +4,25 @@ import { workspaceQueryKey } from "@notrelix/query";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import {
   DASHBOARD_CAPABILITIES,
-  FULL_CAPABILITIES,
   formatCopy,
   useReportsCopy,
   type ReportCapabilities,
   type ReportLinks,
 } from "@notrelix/features-workspace/web";
-import { env } from "@/config/env";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
 import { destinationHref } from "@/shell/workspace/workspace-destinations";
 import { createDashboardsApi, type DashboardsApi } from "./dashboards-api";
-import { createReportsApi, type ReportsApiClient } from "./reports-api";
+import type { ReportsApiClient } from "./reports-api";
 
-/** What the pages call: the mock builder's calls, plus the ones only dashboards have. */
-export type ReportsPageApi = ReturnType<typeof createReportsApi> &
-  Partial<Pick<DashboardsApi, "archive" | "restore" | "addWidget">>;
+/** What the pages call: the dashboards of the backend (the mock backend serves the same routes). */
+export type ReportsPageApi = DashboardsApi;
 
-/** What each backend serves: dashboards on the real one, the report builder on the mock one. */
+/** What the screens offer: dashboards have no filters, export, reload, drill-down or starting layouts. */
 export function useReportCapabilities(): ReportCapabilities {
-  return env.mockApi ? FULL_CAPABILITIES : DASHBOARD_CAPABILITIES;
+  return DASHBOARD_CAPABILITIES;
 }
 
-/**
- * The report calls on the app's runtime client: the dashboards of the real backend, or the report
- * builder the mock backend serves.
- */
 export function useReportsApi(): ReportsPageApi {
   const { api: runtimeClient } = useAppRuntime();
   const { workspaceId, workspace } = useWorkspaceContext();
@@ -44,7 +37,6 @@ export function useReportsApi(): ReportsPageApi {
   const workspaceName = workspace?.name ?? "";
   return useMemo(() => {
     const client = runtimeClient.api as unknown as ReportsApiClient;
-    if (env.mockApi) return createReportsApi(client);
     return createDashboardsApi(client, {
       workspaceName,
       privateLabel: copy.dash.scopePrivate,
@@ -53,7 +45,7 @@ export function useReportsApi(): ReportsPageApi {
         workspace: workspaceName,
       }),
       canShareWithWorkspace: () => managerRef.current,
-    }) as unknown as ReportsPageApi;
+    });
   }, [runtimeClient, workspaceName, copy]);
 }
 

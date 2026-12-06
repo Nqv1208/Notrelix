@@ -5,7 +5,10 @@ import {
   DRAWN_AS,
   type DashboardWidgetConfig,
   type DashboardWidgetKind,
+  type ReportDrillDto,
   type ReportDto,
+  type ReportExportJobDto,
+  type ReportLayoutId,
   type ReportListItemDto,
   type ReportPersonDto,
   type ReportScopeDto,
@@ -29,7 +32,9 @@ import type { ReportsApiClient } from "./reports-api";
  * the server, only the page's own stale copy is not; upgrade by carrying the version on the DTO.
  */
 
-type Detail = NonNullable<OperationResponse<"Analytics.Dashboards.GetDashboard">>;
+type Detail = NonNullable<
+  OperationResponse<"Analytics.Dashboards.GetDashboard">
+>;
 type Summary = NonNullable<
   NonNullable<OperationResponse<"Analytics.Dashboards.ListDashboards">>["items"]
 >[number];
@@ -73,9 +78,7 @@ const HEIGHT: Readonly<Record<DashboardWidgetKind, number>> = {
 };
 
 function kindOf(type: string | null | undefined): DashboardWidgetKind | null {
-  return (
-    DASHBOARD_WIDGET_KINDS.find((kind) => kind === type) ?? null
-  );
+  return DASHBOARD_WIDGET_KINDS.find((kind) => kind === type) ?? null;
 }
 
 /** The size a place on the 12-column grid reads as: the right third is the side column. */
@@ -129,13 +132,14 @@ function personOf(id: string, name: string | null): ReportPersonDto {
   return { id, name: name ?? "", tone: markToneFor(id) };
 }
 
-const BUCKET_OF: Readonly<Record<string, "todo" | "doing" | "review" | "done">> =
-  {
-    Todo: "todo",
-    InProgress: "doing",
-    Review: "review",
-    Done: "done",
-  };
+const BUCKET_OF: Readonly<
+  Record<string, "todo" | "doing" | "review" | "done">
+> = {
+  Todo: "todo",
+  InProgress: "doing",
+  Review: "review",
+  Done: "done",
+};
 
 const DAY_MS = 86_400_000;
 
@@ -268,7 +272,9 @@ export function listItemOf(
     id: row.id ?? "",
     name: row.name ?? null,
     scope: scopeOf(workspaceId, row.visibility, labels),
-    owner: row.ownerUserId ? personOf(row.ownerUserId, row.ownerName ?? null) : null,
+    owner: row.ownerUserId
+      ? personOf(row.ownerUserId, row.ownerName ?? null)
+      : null,
     access: row.isOwner ? "edit" : "view",
     mine: row.isOwner === true,
     sourceBoardName: null,
@@ -319,9 +325,8 @@ export function reportOf(
   };
 }
 
-function unsupported(): Promise<never> {
-  return Promise.reject(new Error("Not part of dashboards"));
-}
+const unsupported = (..._args: unknown[]): Promise<never> =>
+  Promise.reject(new Error("Not part of dashboards"));
 
 export function createDashboardsApi(
   api: ReportsApiClient,
@@ -347,7 +352,9 @@ export function createDashboardsApi(
         OperationResponse<"Analytics.Dashboards.ListDashboards">
       > = await api.get(`${root(workspaceId)}/dashboards${query}`, QUIET);
       rows.push(
-        ...(page.items ?? []).map((row) => listItemOf(workspaceId, row, labels)),
+        ...(page.items ?? []).map((row) =>
+          listItemOf(workspaceId, row, labels),
+        ),
       );
       cursor = page.hasNextPage ? (page.nextCursor ?? null) : null;
       if (!cursor) return rows;
@@ -414,8 +421,15 @@ export function createDashboardsApi(
       if (!kind || !spec.config) throw new Error("Not a dashboard widget");
       const size = spec.size;
       const below = (current.widgets ?? [])
-        .filter((widget) => (sizeOfPlace({ x: widget.x ?? 0, w: widget.w ?? 0 }) === "side") === (size === "side"))
-        .reduce((end, widget) => Math.max(end, (widget.y ?? 0) + (widget.h ?? 0)), 0);
+        .filter(
+          (widget) =>
+            (sizeOfPlace({ x: widget.x ?? 0, w: widget.w ?? 0 }) === "side") ===
+            (size === "side"),
+        )
+        .reduce(
+          (end, widget) => Math.max(end, (widget.y ?? 0) + (widget.h ?? 0)),
+          0,
+        );
       const added = await api.post<string>(
         `${dashboardPath(workspaceId, id)}/widgets`,
         {
@@ -482,7 +496,10 @@ export function createDashboardsApi(
       }
       return open(workspaceId, id);
     },
-    async getSharing(workspaceId: string, id: string): Promise<ReportSharingDto> {
+    async getSharing(
+      workspaceId: string,
+      id: string,
+    ): Promise<ReportSharingDto> {
       const current = await detail(workspaceId, id);
       const shared = current.visibility === "Workspace";
       const manager = labels.canShareWithWorkspace();
@@ -544,12 +561,33 @@ export function createDashboardsApi(
       };
     },
     // What the mock builder has and dashboards do not: the screens hide these controls.
-    applyLayout: unsupported,
-    refresh: unsupported,
-    drilldown: unsupported,
-    startExport: unsupported,
-    getExport: unsupported,
-    previewWidget: unsupported,
+    applyLayout: unsupported as (
+      workspaceId: string,
+      id: string,
+      layout: ReportLayoutId,
+    ) => Promise<ReportDto>,
+    refresh: unsupported as (
+      workspaceId: string,
+      id: string,
+    ) => Promise<ReportDto>,
+    drilldown: unsupported as (
+      workspaceId: string,
+      id: string,
+      assignee: string,
+    ) => Promise<ReportDrillDto>,
+    startExport: unsupported as (
+      workspaceId: string,
+      id: string,
+      format: "pdf" | "csv",
+    ) => Promise<ReportExportJobDto>,
+    getExport: unsupported as (
+      workspaceId: string,
+      jobId: string,
+    ) => Promise<ReportExportJobDto>,
+    previewWidget: unsupported as (
+      workspaceId: string,
+      spec: ReportWidgetSpec,
+    ) => Promise<{ widget: ReportWidgetDto; dataAsOf: string }>,
   };
 }
 

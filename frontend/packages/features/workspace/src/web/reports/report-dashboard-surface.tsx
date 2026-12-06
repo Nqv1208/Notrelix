@@ -525,6 +525,63 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
         });
   const accessText = canEdit ? c.canEdit : c.viewOnly;
 
+  const restoreButton =
+    archived && canOwn ? (
+      <button
+        type="button"
+        aria-busy={pending.has("restore") ? true : undefined}
+        aria-disabled={pending.has("restore") ? true : undefined}
+        onClick={() => {
+          if (!pending.has("restore") && props.onRestore)
+            void run("restore", props.onRestore);
+        }}
+        className={BTN_PRIMARY}
+      >
+        {pending.has("restore") ? copy.dash.restoring : copy.dash.restore}
+      </button>
+    ) : null;
+
+  const moreMenu = (
+    <MenuButton label={c.more} small={false}>
+      <DropdownMenuItem onSelect={() => setShareOpen(true)}>
+        <ReportGlyph name="share" />
+        {c.share}
+      </DropdownMenuItem>
+      {canEdit ? (
+        <>
+          <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
+            <ReportGlyph name="edit" />
+            {c.rename}
+          </DropdownMenuItem>
+          {caps.archive ? (
+            <DropdownMenuItem onSelect={() => setArchiveOpen(true)}>
+              {copy.dash.archive}
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => setDeleteOpen(true)}
+          >
+            <ReportGlyph name="trash" />
+            {c.delete}
+          </DropdownMenuItem>
+        </>
+      ) : archived && canOwn ? (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => setDeleteOpen(true)}
+          >
+            <ReportGlyph name="trash" />
+            {c.delete}
+          </DropdownMenuItem>
+        </>
+      ) : null}
+    </MenuButton>
+  );
+
   const header = (
     <div
       data-f="dhd"
@@ -599,6 +656,8 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
                     {c.addWidget}
                   </button>
                 ) : null}
+                {restoreButton}
+                {caps.dashboards ? moreMenu : null}
               </>
             ) : (
               <>
@@ -627,22 +686,7 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
                     {c.export}
                   </button>
                 ) : null}
-                {archived && canOwn ? (
-                  <button
-                    type="button"
-                    aria-busy={pending.has("restore") ? true : undefined}
-                    aria-disabled={pending.has("restore") ? true : undefined}
-                    onClick={() => {
-                      if (!pending.has("restore") && props.onRestore)
-                        void run("restore", props.onRestore);
-                    }}
-                    className={BTN_PRIMARY}
-                  >
-                    {pending.has("restore")
-                      ? copy.dash.restoring
-                      : copy.dash.restore}
-                  </button>
-                ) : null}
+                {restoreButton}
                 {canEdit ? (
                   <button
                     type="button"
@@ -654,44 +698,7 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
                     {c.edit}
                   </button>
                 ) : null}
-                <MenuButton label={c.more} small={false}>
-                  <DropdownMenuItem onSelect={() => setShareOpen(true)}>
-                    <ReportGlyph name="share" />
-                    {c.share}
-                  </DropdownMenuItem>
-                  {canEdit ? (
-                    <>
-                      <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
-                        <ReportGlyph name="edit" />
-                        {c.rename}
-                      </DropdownMenuItem>
-                      {caps.archive ? (
-                        <DropdownMenuItem onSelect={() => setArchiveOpen(true)}>
-                          {copy.dash.archive}
-                        </DropdownMenuItem>
-                      ) : null}
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onSelect={() => setDeleteOpen(true)}
-                      >
-                        <ReportGlyph name="trash" />
-                        {c.delete}
-                      </DropdownMenuItem>
-                    </>
-                  ) : archived && canOwn ? (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onSelect={() => setDeleteOpen(true)}
-                      >
-                        <ReportGlyph name="trash" />
-                        {c.delete}
-                      </DropdownMenuItem>
-                    </>
-                  ) : null}
-                </MenuButton>
+                {moreMenu}
               </>
             )}
           </div>

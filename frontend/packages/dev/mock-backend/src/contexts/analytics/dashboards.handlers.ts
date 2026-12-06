@@ -5,6 +5,7 @@
  * are counted for the viewer over the boards they may read; what is left out is flagged on the widget
  * and never counted.
  */
+import type { operations } from "@notrelix/contracts";
 import { isoOfMs } from "../../state/clock";
 import {
   WIDGET_TYPES,
@@ -60,7 +61,9 @@ function parseConfig(raw: unknown): MockWidgetConfig | null {
     return null;
   const scope = (input.scope ?? {}) as Record<string, unknown>;
   if (typeof scope !== "object" || scope === null) return null;
-  if (Object.keys(scope).some((key) => key !== "boardIds" && key !== "spaceIds"))
+  if (
+    Object.keys(scope).some((key) => key !== "boardIds" && key !== "spaceIds")
+  )
     return null;
   const ids = (value: unknown): string[] | null | undefined =>
     value === undefined
@@ -82,6 +85,8 @@ function parseConfig(raw: unknown): MockWidgetConfig | null {
 
 function placeOk(place: Record<string, unknown>): boolean {
   const { x, y, w, h } = place as Record<string, number>;
+  if (x === undefined || y === undefined || w === undefined || h === undefined)
+    return false;
   return (
     [x, y, w, h].every((n) => Number.isInteger(n)) &&
     x >= 0 &&
@@ -199,7 +204,9 @@ function viewerConfig(
   return {
     scope: {
       ...(boardIds.length ? { boardIds } : {}),
-      ...(config.scope.spaceIds?.length ? { spaceIds: config.scope.spaceIds } : {}),
+      ...(config.scope.spaceIds?.length
+        ? { spaceIds: config.scope.spaceIds }
+        : {}),
     },
     weeks: config.weeks,
   };
@@ -257,7 +264,7 @@ const touch = (store: MockStore, row: MockDashboard) => {
 const stale = (row: MockDashboard, expected: unknown) =>
   typeof expected !== "number" || expected !== row.version;
 
-const kind = (operationId: string) =>
+const kind = (operationId: keyof operations) =>
   ({ kind: "openapi", operationId }) as const;
 
 export const dashboardsOperations = [
@@ -277,7 +284,11 @@ export const dashboardsOperations = [
             ? ownedBy(row, viewer) && row.status === "Archived"
             : row.status === "Active" && openableBy(row, viewer),
         )
-        .sort((a, b) => (b.updatedAt ?? b.createdAt).localeCompare(a.updatedAt ?? a.createdAt));
+        .sort((a, b) =>
+          (b.updatedAt ?? b.createdAt).localeCompare(
+            a.updatedAt ?? a.createdAt,
+          ),
+        );
       return ok({
         items: rows.map((row) => summaryOf(store, row)),
         nextCursor: null,
@@ -294,7 +305,8 @@ export const dashboardsOperations = [
     async handle({ params, body, store }) {
       if (!store.getCurrentMemberRole(params.workspaceId)) return forbidden();
       const name = validName(body?.name);
-      if (!name) return validationError({ Name: ["A name of 1 to 120 characters."] });
+      if (!name)
+        return validationError({ Name: ["A name of 1 to 120 characters."] });
       const id = store.dashboards.nextId("mock-dashboard-new");
       store.dashboards.put({
         id,
@@ -325,7 +337,11 @@ export const dashboardsOperations = [
     },
   }),
 
-  defineMockOperation<Ids, { name?: unknown; expectedVersion?: unknown }, unknown>({
+  defineMockOperation<
+    Ids,
+    { name?: unknown; expectedVersion?: unknown },
+    unknown
+  >({
     id: "analytics.dashboards.rename",
     contract: kind("Analytics.Dashboards.RenameDashboard"),
     method: "PUT",
@@ -334,7 +350,8 @@ export const dashboardsOperations = [
       const row = owned(store, params);
       if (!row) return notFound();
       const name = validName(body?.name);
-      if (!name) return validationError({ Name: ["A name of 1 to 120 characters."] });
+      if (!name)
+        return validationError({ Name: ["A name of 1 to 120 characters."] });
       if (stale(row, body?.expectedVersion)) return conflict();
       row.name = name;
       touch(store, row);
@@ -356,7 +373,11 @@ export const dashboardsOperations = [
     },
   }),
 
-  defineMockOperation<Ids, { visibility?: unknown; expectedVersion?: unknown }, unknown>({
+  defineMockOperation<
+    Ids,
+    { visibility?: unknown; expectedVersion?: unknown },
+    unknown
+  >({
     id: "analytics.dashboards.visibility",
     contract: kind("Analytics.Dashboards.ChangeDashboardVisibility"),
     method: "PUT",
@@ -410,7 +431,9 @@ export const dashboardsOperations = [
       const type = WIDGET_TYPES[body?.type as number];
       const config = parseConfig(body?.config);
       if (!title || !type || !config || !placeOk(body ?? {}))
-        return validationError({ Config: ["Not a widget this dashboard can hold."] });
+        return validationError({
+          Config: ["Not a widget this dashboard can hold."],
+        });
       const readable = new Set(
         readableBoards(store, params.workspaceId).map((board) => board.id),
       );
@@ -420,8 +443,22 @@ export const dashboardsOperations = [
       if (row.status === "Archived" || stale(row, body?.expectedVersion))
         return conflict();
       const id = store.dashboards.nextId("mock-dwidget-new");
-      const { x, y, w, h } = body as Record<string, number>;
-      row.widgets.push({ id, title, type: type as MockWidgetType, config, x, y, w, h });
+      const { x, y, w, h } = body as Record<string, number> & {
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+      };
+      row.widgets.push({
+        id,
+        title,
+        type: type as MockWidgetType,
+        config,
+        x,
+        y,
+        w,
+        h,
+      });
       touch(store, row);
       return created(id);
     },
@@ -431,7 +468,8 @@ export const dashboardsOperations = [
     id: "analytics.dashboards.widgets.move",
     contract: kind("Analytics.Dashboards.MoveDashboardWidget"),
     method: "PUT",
-    route: "/workspaces/:workspaceId/dashboards/:dashboardId/widgets/:widgetId/position",
+    route:
+      "/workspaces/:workspaceId/dashboards/:dashboardId/widgets/:widgetId/position",
     async handle({ params, body, store }) {
       const row = owned(store, params);
       const widget = row?.widgets.find((w) => w.id === params.widgetId);
@@ -456,7 +494,10 @@ export const dashboardsOperations = [
       const row = owned(store, params);
       if (!row || !row.widgets.some((w) => w.id === params.widgetId))
         return notFound();
-      if (row.status === "Archived" || Number(query.expectedVersion) !== row.version)
+      if (
+        row.status === "Archived" ||
+        Number(query.expectedVersion) !== row.version
+      )
         return conflict();
       row.widgets = row.widgets.filter((w) => w.id !== params.widgetId);
       touch(store, row);
