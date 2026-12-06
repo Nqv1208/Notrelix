@@ -24,6 +24,14 @@ export type IntegrationConnection = NonNullable<
   IntegrationsOverview["connections"]
 >[number];
 
+export type IntegrationDetail = NonNullable<
+  OperationResponse<"Integrations.Connections.Get">
+>;
+export type DeliveryPage = NonNullable<
+  OperationResponse<"Integrations.Connections.ListDeliveries">
+>;
+export type DeliveryEntry = NonNullable<DeliveryPage["items"]>[number];
+
 /** A new webhook and its signing secret, known only in this answer. */
 export interface CreatedWebhook {
   readonly connection: IntegrationConnection;
@@ -49,6 +57,18 @@ export function createIntegrationsApi(api: IntegrationsApiClient) {
   return {
     list(workspaceId: string) {
       return api.get<IntegrationsOverview>(root(workspaceId), QUIET);
+    },
+    /** One connection in detail: its granted scopes beside the list's fields. */
+    get(workspaceId: string, connectionId: string) {
+      return api.get<IntegrationDetail>(one(workspaceId, connectionId), QUIET);
+    },
+    /** The delivery log of an outgoing webhook, newest first, one cursor page. */
+    deliveries(workspaceId: string, connectionId: string, cursor?: string) {
+      const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+      return api.get<DeliveryPage>(
+        `${one(workspaceId, connectionId)}/deliveries${query}`,
+        QUIET,
+      );
     },
     /** The provider's authorization page the member's browser goes to. */
     authorize(workspaceId: string, provider: string) {

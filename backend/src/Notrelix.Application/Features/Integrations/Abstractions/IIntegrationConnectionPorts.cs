@@ -15,9 +15,9 @@ public interface IIntegrationOAuthClient
 {
     string BuildAuthorizeUrl(IntegrationProvider provider, string redirectUri, string state);
 
-    /// <summary>Redeems the authorization code; null when the provider refuses it.</summary>
+    /// <summary>Redeems the authorization code (with the protected `state` it was issued for); null when the provider refuses it.</summary>
     Task<IntegrationOAuthTokens?> ExchangeCodeAsync(
-        IntegrationProvider provider, string code, string redirectUri, CancellationToken cancellationToken);
+        IntegrationProvider provider, string code, string redirectUri, string state, CancellationToken cancellationToken);
 }
 
 /// <summary>

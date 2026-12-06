@@ -1,7 +1,7 @@
-using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Notrelix.Application.Features.Integrations.Abstractions;
+using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
 using Notrelix.Domain.Integrations.Connections;
 
@@ -59,7 +59,7 @@ internal sealed class IntegrationProviderGrantRevoker : IIntegrationProviderGran
         {
             using var response = await _http.SendAsync(request, cancellationToken);
             var status = (int)response.StatusCode;
-            if (status == (int)HttpStatusCode.TooManyRequests || status >= 500) return Outcome(provider, status, ProviderCleanupOutcome.Retryable);
+            if (ProviderOutcomes.FromHttpStatus(status).MayRetry()) return Outcome(provider, status, ProviderCleanupOutcome.Retryable);
 
             if (provider == IntegrationProvider.Slack)
             {

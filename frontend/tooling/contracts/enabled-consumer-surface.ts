@@ -4489,6 +4489,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: true,
   },
   {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Connections.Get",
+    operationId: "Integrations.Connections.Get",
+    mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Connections.ListDeliveries",
+    operationId: "Integrations.Connections.ListDeliveries",
+    mutation: false,
+  },
+  {
     context: "Billing",
     classification: "COMPATIBILITY_GAP_MOCKED",
     consumerSymbol: "createBillingApi",

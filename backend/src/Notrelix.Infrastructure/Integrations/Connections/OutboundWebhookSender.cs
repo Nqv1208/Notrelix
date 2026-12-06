@@ -29,6 +29,16 @@ public sealed record WebhookSendResult(
     TimeSpan? RetryAfter = null)
 {
     public static WebhookSendResult Delivered(int statusCode) => new(WebhookSendOutcome.Delivered, $"HTTP {statusCode}", statusCode);
+
+    /// <summary>The attempt in the shared provider taxonomy (UC-INT-J01).</summary>
+    public ProviderOutcome Provider => Outcome switch
+    {
+        WebhookSendOutcome.Delivered => ProviderOutcome.Success,
+        WebhookSendOutcome.Transient => FailureClass == OutboundDeliveryFailureClass.RateLimited
+            ? ProviderOutcome.RateLimited
+            : ProviderOutcome.Retryable,
+        _ => StatusCode is 401 or 403 ? ProviderOutcome.AuthorizationFailed : ProviderOutcome.Terminal,
+    };
 }
 
 /// <summary>
@@ -73,7 +83,7 @@ public sealed class OutboundWebhookSender
                 >= 500 => OutboundDeliveryFailureClass.ReceiverError,
                 _ => OutboundDeliveryFailureClass.ReceiverRejected,
             };
-            var transient = failure is not OutboundDeliveryFailureClass.ReceiverRejected;
+            var transient = ProviderOutcomes.FromHttpStatus(status).MayRetry();
             var retryAfter = WebhookRetryAfter.Capped(
                 response.Headers.RetryAfter?.Delta,
                 response.Headers.RetryAfter?.Date,
@@ -98,18 +108,28 @@ public sealed class OutboundWebhookSender
         }
     }
 
-    /// <summary>The connect step: resolves the host and refuses any address the policy does not allow.</summary>
-    internal static async ValueTask<Stream> ConnectAsync(
-        SocketsHttpConnectionContext context, bool allowPrivate, CancellationToken cancellationToken)
+    /// <summary>
+    /// Resolves the host and refuses the whole answer when any address is not allowed (a name that answers with one public
+    /// and one internal address is refused), so the socket never connects to an address the policy forbids.
+    /// </summary>
+    internal static async Task<IPAddress[]> ResolveAllowedAsync(
+        string host, bool allowPrivate, Func<string, CancellationToken, Task<IPAddress[]>> resolve, CancellationToken cancellationToken)
     {
-        var host = context.DnsEndPoint.Host;
-        var addresses = IPAddress.TryParse(host, out var literal)
-            ? [literal]
-            : await Dns.GetHostAddressesAsync(host, cancellationToken);
+        var addresses = IPAddress.TryParse(host, out var literal) ? [literal] : await resolve(host, cancellationToken);
         if (addresses.Length == 0 || addresses.Any(address => !WebhookAddressPolicy.IsAllowed(address, allowPrivate)))
         {
             throw new BlockedWebhookAddressException();
         }
+
+        return addresses;
+    }
+
+    /// <summary>The connect step: resolves the host and refuses any address the policy does not allow.</summary>
+    internal static async ValueTask<Stream> ConnectAsync(
+        SocketsHttpConnectionContext context, bool allowPrivate, CancellationToken cancellationToken)
+    {
+        var addresses = await ResolveAllowedAsync(
+            context.DnsEndPoint.Host, allowPrivate, (name, ct) => Dns.GetHostAddressesAsync(name, ct), cancellationToken);
 
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try

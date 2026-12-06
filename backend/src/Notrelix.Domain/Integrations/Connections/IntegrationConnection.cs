@@ -170,7 +170,13 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         IncrementVersion();
     }
 
-    /// <summary>A delivery was given up on: the connection shows the error until a delivery succeeds; a paused one stays paused.</summary>
+    /// <summary>The last delivery failed and no delivery has succeeded since: the sync health is Failed while the status stays as it was.</summary>
+    public bool LastDeliveryFailed => LastErrorAt.HasValue && (!LastSuccessAt.HasValue || LastErrorAt.Value > LastSuccessAt.Value);
+
+    /// <summary>
+    /// A delivery was given up on: the error and its time are kept and the sync health reads Failed until a delivery succeeds.
+    /// The status is not touched: it says whether the connection is usable (Error is for a grant problem), health says how the last runs went.
+    /// </summary>
     public void RecordFailure(string error, DateTimeOffset occurredAt)
     {
         EnsureNotDeleted();
@@ -179,7 +185,6 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
 
         ErrorDetail = error.Trim();
         LastErrorAt = occurredAt;
-        if (Status == IntegrationConnectionStatus.Active) Status = IntegrationConnectionStatus.Error;
         IncrementVersion();
     }
 
