@@ -65,35 +65,35 @@ public sealed class DashboardWidgetFigures
         switch (type)
         {
             case WidgetType.ItemsByStatus:
-            {
-                var report = await WorkReportMapper.MapAsync(fact, _actors, cancellationToken);
-                return ReadyFigures(boards.Count, someHidden, now) with { Total = report.Total, Done = report.Done, ByStatus = report.ByStatus };
-            }
-            case WidgetType.CompletedVsCreated:
-            {
-                var widgetFacts = await _facts.WidgetFactsAsync(workspaceId, boards, now, scope.Weeks, cancellationToken);
-                var created = widgetFacts.CreatedPerWeek.ToDictionary(w => w.WeekStart, w => w.Created);
-                var weeks = fact.CompletedPerWeek
-                    .Select(w => new WidgetWeekDto(w.WeekStart, w.Completed, created.GetValueOrDefault(w.WeekStart)))
-                    .ToList();
-                return ReadyFigures(boards.Count, someHidden, now) with { Weeks = weeks };
-            }
-            case WidgetType.OpenItemsPerAssignee:
-            {
-                var report = await WorkReportMapper.MapAsync(fact, _actors, cancellationToken);
-                return ReadyFigures(boards.Count, someHidden, now) with { ByAssignee = report.ByAssignee };
-            }
-            case WidgetType.OverdueItems:
-            {
-                var widgetFacts = await _facts.WidgetFactsAsync(workspaceId, boards, now, scope.Weeks, cancellationToken);
-                return ReadyFigures(boards.Count, someHidden, now) with
                 {
-                    OverdueTotal = widgetFacts.OverdueTotal,
-                    Overdue = widgetFacts.OverdueItems
-                        .Select(i => new WidgetOverdueItemDto(i.ItemId, i.BoardId, i.BoardTitle, i.ItemKey, i.Name, i.DueAt))
-                        .ToList(),
-                };
-            }
+                    var report = await WorkReportMapper.MapAsync(fact, _actors, cancellationToken);
+                    return ReadyFigures(boards.Count, someHidden, now) with { Total = report.Total, Done = report.Done, ByStatus = report.ByStatus };
+                }
+            case WidgetType.CompletedVsCreated:
+                {
+                    var widgetFacts = await _facts.WidgetFactsAsync(workspaceId, boards, now, scope.Weeks, cancellationToken);
+                    var created = widgetFacts.CreatedPerWeek.ToDictionary(w => w.WeekStart, w => w.Created);
+                    var weeks = fact.CompletedPerWeek
+                        .Select(w => new WidgetWeekDto(w.WeekStart, w.Completed, created.GetValueOrDefault(w.WeekStart)))
+                        .ToList();
+                    return ReadyFigures(boards.Count, someHidden, now) with { Weeks = weeks };
+                }
+            case WidgetType.OpenItemsPerAssignee:
+                {
+                    var report = await WorkReportMapper.MapAsync(fact, _actors, cancellationToken);
+                    return ReadyFigures(boards.Count, someHidden, now) with { ByAssignee = report.ByAssignee };
+                }
+            case WidgetType.OverdueItems:
+                {
+                    var widgetFacts = await _facts.WidgetFactsAsync(workspaceId, boards, now, scope.Weeks, cancellationToken);
+                    return ReadyFigures(boards.Count, someHidden, now) with
+                    {
+                        OverdueTotal = widgetFacts.OverdueTotal,
+                        Overdue = widgetFacts.OverdueItems
+                            .Select(i => new WidgetOverdueItemDto(i.ItemId, i.BoardId, i.BoardTitle, i.ItemKey, i.Name, i.DueAt))
+                            .ToList(),
+                    };
+                }
             default:
                 throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown widget type.");
         }
