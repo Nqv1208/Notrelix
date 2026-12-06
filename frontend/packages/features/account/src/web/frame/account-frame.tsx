@@ -104,7 +104,7 @@ const PHONE_GROUPS: readonly (readonly AccountTab[])[] = [
 ];
 
 const ROW =
-  "flex min-h-[52px] items-center gap-3 px-4 text-[16px] leading-[22px] text-foreground";
+  "flex min-h-[52px] items-center gap-3 px-4 text-base leading-[22px] text-foreground";
 
 function PhoneList({
   copy,
@@ -132,13 +132,13 @@ function PhoneList({
             <Avatar
               name={identity.name}
               url={identity.avatarUrl}
-              className="size-16 text-[24px]"
+              className="size-16 text-2xl"
             />
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-[20px] leading-[26px] font-semibold">
+              <span className="truncate text-xl leading-[26px] font-semibold">
                 {identity.name}
               </span>
-              <span className="truncate text-[14px] leading-5 text-meta-foreground">
+              <span className="truncate text-sm leading-5 text-meta-foreground">
                 {identity.email}
               </span>
             </span>
@@ -152,7 +152,7 @@ function PhoneList({
       {groups.map((group, index) => (
         <React.Fragment key={index}>
           {index === 0 && groups.length > 1 ? (
-            <div className="px-8 pt-5 pb-2 text-[13px] leading-[18px] font-medium text-meta-foreground">
+            <div className="px-8 pt-5 pb-2 text-(length:--type-scale-13) leading-[18px] font-medium text-meta-foreground">
               {copy.menuSettings}
             </div>
           ) : (
@@ -221,7 +221,7 @@ export function AccountFrame({
             <small className="truncate text-crumb leading-[1.45] text-meta-foreground max-md:hidden">
               {identity.name} · {identity.email}
             </small>
-            <h1 className="m-0 text-account-title text-foreground max-md:text-[20px] max-md:leading-[26px] max-md:font-semibold">
+            <h1 className="m-0 text-account-title text-foreground max-md:text-xl max-md:leading-[26px] max-md:font-semibold">
               {copy.title}
             </h1>
           </div>
@@ -233,7 +233,7 @@ export function AccountFrame({
           href={listLink.href}
           onClick={go(listLink)}
           className={cn(
-            "-mb-1 hidden h-11 shrink-0 items-center self-start px-3 text-[16px] font-medium text-link max-md:flex",
+            "-mb-1 hidden h-11 shrink-0 items-center self-start px-3 text-base font-medium text-link max-md:flex",
             FOCUS,
           )}
         >

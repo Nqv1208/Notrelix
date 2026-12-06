@@ -266,7 +266,7 @@ function Card({
               onClick={() => onSetDefault(view.id)}
               className={cn(
                 phone
-                  ? "h-11 flex-1 justify-center rounded-[12px] border-0 bg-state-hover-strong px-3 text-[15px] font-semibold text-foreground max-md:order-2"
+                  ? "h-11 flex-1 justify-center rounded-[12px] border-0 bg-state-hover-strong px-3 text-(length:--type-scale-15) font-semibold text-foreground max-md:order-2"
                   : LINK_BUTTON,
                 FOCUS,
               )}
@@ -297,7 +297,7 @@ function Card({
             className={cn(
               BTN_SM,
               FOCUS,
-              "max-md:order-1 max-md:h-11 max-md:flex-1 max-md:justify-center max-md:rounded-[12px] max-md:border-primary max-md:bg-primary max-md:text-[15px] max-md:font-semibold max-md:text-primary-foreground max-md:hover:bg-primary/90",
+              "max-md:order-1 max-md:h-11 max-md:flex-1 max-md:justify-center max-md:rounded-[12px] max-md:border-primary max-md:bg-primary max-md:text-(length:--type-scale-15) max-md:font-semibold max-md:text-primary-foreground max-md:hover:bg-primary/90",
             )}
           >
             {copy.open}
@@ -312,7 +312,7 @@ function Card({
               className={cn(
                 LINK_BUTTON_DANGER,
                 FOCUS,
-                "max-md:order-3 max-md:-ml-3.5 max-md:h-11 max-md:basis-full max-md:px-3.5 max-md:text-[15px]",
+                "max-md:order-3 max-md:-ml-3.5 max-md:h-11 max-md:basis-full max-md:px-3.5 max-md:text-(length:--type-scale-15)",
               )}
             >
               {copy.leave}

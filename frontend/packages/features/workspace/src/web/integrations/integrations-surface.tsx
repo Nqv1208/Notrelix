@@ -145,7 +145,7 @@ const STT = {
 /** One "label  value" line of a phone card (Integrations board). */
 function KV({ k, children }: { k: string; children: React.ReactNode }) {
   return (
-    <div className="flex justify-between gap-4 py-[7px] text-[14px] leading-5">
+    <div className="flex justify-between gap-4 py-[7px] text-sm leading-5">
       <span className="text-muted-foreground">{k}</span>
       <span className="text-right font-medium">{children}</span>
     </div>
@@ -161,7 +161,7 @@ function IntegrationsPhoneList(
 ) {
   const { copy, links, data: d } = props;
   const head =
-    "flex items-center justify-between px-4 pb-2 text-[13px] leading-[18px] font-semibold text-muted-foreground";
+    "flex items-center justify-between px-4 pb-2 text-(length:--type-scale-13) leading-[18px] font-semibold text-muted-foreground";
   return (
     <section
       aria-labelledby="int-t"
@@ -171,13 +171,13 @@ function IntegrationsPhoneList(
       <h2 id="int-t" className="sr-only">
         {d.canManage ? copy.title : copy.memberTitle}
       </h2>
-      <p className="m-0 px-4 pt-1 pb-3 text-[15px] leading-[21px] text-muted-foreground">
+      <p className="m-0 px-4 pt-1 pb-3 text-(length:--type-scale-15) leading-[21px] text-muted-foreground">
         {copy.lede}
       </p>
       {d.canManage ? null : (
         <div
           data-f="member-note"
-          className="mx-4 mb-3 rounded-[12px] bg-state-selected px-3.5 py-3 text-[15px] leading-[21px] text-foreground"
+          className="mx-4 mb-3 rounded-[12px] bg-state-selected px-3.5 py-3 text-(length:--type-scale-15) leading-[21px] text-foreground"
         >
           <Rich text={memberInfoText(copy, d.admins, props.locale)} />
         </div>
@@ -188,7 +188,7 @@ function IntegrationsPhoneList(
           type="button"
           onClick={props.onReload}
           className={cn(
-            "min-h-11 text-[14px] font-medium whitespace-nowrap text-link",
+            "min-h-11 text-sm font-medium whitespace-nowrap text-link",
             FOCUS,
           )}
         >
@@ -222,19 +222,19 @@ function IntegrationsPhoneList(
                 <div className="flex items-center gap-3">
                   <Pv
                     mono={row.mono}
-                    className="size-10 rounded-[11px] text-[15px]"
+                    className="size-10 rounded-[11px] text-(length:--type-scale-15)"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[16px] leading-[22px] font-semibold">
+                    <div className="truncate text-base leading-[22px] font-semibold">
                       {row.name}
                     </div>
-                    <div className="truncate text-[13px] leading-[18px] text-muted-foreground">
+                    <div className="truncate text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
                       {row.sub}
                     </div>
                   </div>
                   <span
                     className={cn(
-                      "inline-flex h-6 items-center rounded-[12px] px-2.5 text-[12px] font-semibold whitespace-nowrap",
+                      "inline-flex h-6 items-center rounded-[12px] px-2.5 text-xs font-semibold whitespace-nowrap",
                       STT[row.conn.tone],
                     )}
                   >
@@ -291,10 +291,10 @@ function IntegrationsPhoneList(
               >
                 <Pv
                   mono={item.mono}
-                  className="size-10 rounded-[11px] text-[15px]"
+                  className="size-10 rounded-[11px] text-(length:--type-scale-15)"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-[16px] leading-[22px] font-semibold">
+                  <div className="flex items-center gap-1.5 text-base leading-[22px] font-semibold">
                     {item.name}
                     {item.enterprise ? (
                       <span className="inline-flex h-5 items-center rounded-[5px] bg-state-selected px-[7px] text-micro font-semibold text-brand-ink">
@@ -302,14 +302,14 @@ function IntegrationsPhoneList(
                       </span>
                     ) : null}
                   </div>
-                  <div className="text-[13px] leading-[18px] text-muted-foreground">
+                  <div className="text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
                     {item.desc}
                   </div>
                 </div>
                 {item.configured === false ? (
                   <span
                     data-f="not-configured"
-                    className="inline-flex h-11 items-center rounded-[12px] bg-state-hover-strong px-3.5 text-[15px] font-semibold whitespace-nowrap text-meta-foreground"
+                    className="inline-flex h-11 items-center rounded-[12px] bg-state-hover-strong px-3.5 text-(length:--type-scale-15) font-semibold whitespace-nowrap text-meta-foreground"
                   >
                     {copy.notConfigured}
                   </span>
@@ -322,7 +322,7 @@ function IntegrationsPhoneList(
                     )}
                     onClick={() => props.onConnect(item.key)}
                     className={cn(
-                      "inline-flex h-11 items-center rounded-[12px] border-0 bg-state-hover-strong px-3.5 text-[15px] font-semibold whitespace-nowrap text-foreground",
+                      "inline-flex h-11 items-center rounded-[12px] border-0 bg-state-hover-strong px-3.5 text-(length:--type-scale-15) font-semibold whitespace-nowrap text-foreground",
                       FOCUS,
                     )}
                   >
@@ -332,12 +332,12 @@ function IntegrationsPhoneList(
               </li>
             ))}
           </ul>
-          <p className="m-0 px-8 pt-3 pb-6 text-[13px] leading-[18px] text-muted-foreground">
+          <p className="m-0 px-8 pt-3 pb-6 text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
             {copy.catalogNote}
           </p>
         </>
       ) : (
-        <p className="m-0 px-8 pt-4 pb-6 text-[13px] leading-[18px] text-muted-foreground">
+        <p className="m-0 px-8 pt-4 pb-6 text-(length:--type-scale-13) leading-[18px] text-muted-foreground">
           {copy.memberFoot}
         </p>
       )}
