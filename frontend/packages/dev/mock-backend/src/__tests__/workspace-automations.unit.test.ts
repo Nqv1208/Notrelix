@@ -269,4 +269,85 @@ describe("workspace automation rules in the mock world", () => {
       ),
     ).rejects.toMatchObject({ kind: "forbidden" });
   });
+
+  it("reruns the failed step as a new linked run, and refuses what the producer refuses", async () => {
+    const api = setup();
+    const erp = mockIds.boards.erp;
+    const review = (await api.list(workspaceId, erp)).find(
+      (rule) => rule.version === 2,
+    )!;
+    const before = await api.runs(erp, review.id);
+    const failed = before.find((run) => run.status === "failed")!;
+    expect(review.enabled).toBe(true);
+
+    // Only the step the run stopped at can be rerun.
+    await expect(
+      api.rerunStep(workspaceId, erp, review.id, failed.id, 0),
+    ).rejects.toMatchObject({ ruleCode: "Automation_Rerun_NotRerunnable" });
+
+    const id = await api.rerunStep(workspaceId, erp, review.id, failed.id, 1);
+    const after = await api.runs(erp, review.id);
+    expect(after.find((run) => run.id === id)).toMatchObject({
+      status: "queued",
+      rerunOfId: failed.id,
+      rerunStep: 1,
+    });
+    // The original is never changed, and only one rerun runs at a time.
+    expect(after.find((run) => run.id === failed.id)?.status).toBe("failed");
+    await expect(
+      api.rerunStep(workspaceId, erp, review.id, failed.id, 1),
+    ).rejects.toMatchObject({ ruleCode: "Automation_Rerun_InProgress" });
+  });
+
+  it("refuses a rerun while the rule is off", async () => {
+    const api = setup();
+    const erp = mockIds.boards.erp;
+    const review = (await api.list(workspaceId, erp)).find(
+      (rule) => rule.version === 2,
+    )!;
+    const failed = (await api.runs(erp, review.id)).find(
+      (run) => run.status === "failed",
+    )!;
+    await api.setEnabled(workspaceId, erp, review.id, false, review.version);
+    await expect(
+      api.rerunStep(workspaceId, erp, review.id, failed.id, 1),
+    ).rejects.toMatchObject({ ruleCode: "Automation_Rerun_RuleNotActive" });
+  });
+
+  it("closes the rerun to a member who does not manage the workspace", async () => {
+    const api = setup("viewer");
+    await expect(
+      api.rerunStep(
+        workspaceId,
+        mockIds.boards.erp,
+        "mock-automation-erp-review",
+        "mock-execution-review-2",
+        1,
+      ),
+    ).rejects.toMatchObject({ kind: "forbidden" });
+  });
+
+  it("makes a rule of the whole workspace that calls a webhook and lists it among every board's rules", async () => {
+    const api = setup();
+    const id = await api.createWebhookRule(workspaceId, {
+      name: "Tell n8n",
+      trigger: "ItemCreated",
+      webhookPath: "sales/new",
+    });
+    const rules = await api.listAll(workspaceId);
+    expect(rules.find((rule) => rule.id === id)).toMatchObject({
+      boardId: null,
+      enabled: false,
+      webhookPath: "sales/new",
+      actionTypes: ["Webhook"],
+    });
+    // The board's own rules are in the same list.
+    expect(rules.some((rule) => rule.boardId === mockIds.boards.erp)).toBe(
+      true,
+    );
+    await api.setEnabled(workspaceId, null, id, true, 1);
+    expect(
+      (await api.listAll(workspaceId)).find((r) => r.id === id)?.enabled,
+    ).toBe(true);
+  });
 });

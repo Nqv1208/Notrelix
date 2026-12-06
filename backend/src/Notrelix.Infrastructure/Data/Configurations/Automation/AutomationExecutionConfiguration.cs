@@ -36,6 +36,11 @@ public class AutomationExecutionConfiguration : IEntityTypeConfiguration<Automat
         builder.Property(x => x.RuleVersion).HasColumnName("rule_version");
         builder.Property(x => x.ConfigurationSnapshot).HasColumnName("configuration_snapshot");
 
+        builder.Property(x => x.TriggerItemId).HasColumnName("trigger_item_id");
+        builder.Property(x => x.TriggerActorUserId).HasColumnName("trigger_actor_user_id");
+        builder.Property(x => x.RerunOfExecutionId).HasColumnName("rerun_of_execution_id");
+        builder.Property(x => x.RerunStepIndex).HasColumnName("rerun_step_index");
+
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.CreatedBy).HasColumnName("created_by");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
@@ -51,6 +56,7 @@ public class AutomationExecutionConfiguration : IEntityTypeConfiguration<Automat
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(x => x.RuleId).HasDatabaseName("idx_automation_executions_rule_id");
+        builder.HasIndex(x => x.RerunOfExecutionId).HasDatabaseName("idx_automation_executions_rerun_of").HasFilter("rerun_of_execution_id IS NOT NULL");
         builder.HasIndex(x => x.Status).HasDatabaseName("idx_automation_executions_status");
 
         // Duplicate-trigger identity: one execution per

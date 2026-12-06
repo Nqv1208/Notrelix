@@ -4012,6 +4012,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createWorkspaceAutomationsApi",
     consumerFile:
       "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Executions.RerunStep",
+    operationId: "Automation.Executions.RerunStep",
+    mutation: true,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
     capability: "Automation.Rules.Restore",
     operationId: "Automation.Rules.Restore",
     mutation: true,

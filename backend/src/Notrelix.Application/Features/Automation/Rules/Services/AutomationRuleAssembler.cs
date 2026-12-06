@@ -9,7 +9,7 @@ public sealed record RuleActionInput(string Type, string? Configuration);
 
 /// <summary>
 /// Builds a rule's configuration from what the author sent: one trigger, optional AND conditions
-/// and up to five ordered actions. Only actions with an executor are accepted, and a board rule
+/// and up to five ordered actions. Only triggers with a consumer and actions with an executor are accepted, and a board rule
 /// takes no integration action (those need the integrations permission).
 /// </summary>
 public static class AutomationRuleAssembler
@@ -27,13 +27,18 @@ public static class AutomationRuleAssembler
         // A rule without a board keeps the single configuration both its trigger and action read.
         var trigger = AutomationTriggerDefinition.Create(
             triggerEvent, boardId is null ? actions[0].Configuration : triggerConfiguration);
+        // AIREQ024: a trigger nothing fires yet is refused here, never saved to wait forever.
+        if (!AutomationTriggerKinds.HasConsumer(trigger.Type))
+            throw new DomainBusinessRuleException(
+                AutomationRuleCodes.Automation_Trigger_NotRunnable, $"The trigger '{triggerEvent}' cannot run yet.");
 
         var definitions = new List<AutomationActionDefinition>();
         foreach (var input in actions)
         {
             var definition = AutomationActionDefinition.Create(input.Type, input.Configuration);
             if (!AutomationActionConfigs.HasExecutor(definition.Type))
-                throw Invalid($"The action '{definition.Type}' cannot run yet.");
+                throw new DomainBusinessRuleException(
+                    AutomationRuleCodes.Automation_Action_NotRunnable, $"The action '{definition.Type}' cannot run yet.");
             if (boardId is not null && AutomationActionKinds.IsIntegration(definition.Type))
                 throw Invalid("A board rule cannot use an integration action.");
             if (boardId is null && definition.Type is not (AutomationActionConfigs.Types.MoveItem or AutomationActionConfigs.Types.Webhook))

@@ -10,6 +10,7 @@ using Notrelix.Application.Common.Models;
 using Notrelix.Application.Common.Requests.Execution;
 using Notrelix.Application.Features.Accounts.Abstractions;
 using Notrelix.Application.Features.Automation.Abstractions;
+using Notrelix.Application.Features.Automation.Executions.Commands.RerunAutomationStep;
 using Notrelix.Application.Features.Automation.Executions.Queries.GetAutomationExecutions;
 using Notrelix.Application.Features.Automation.Rules.Commands.CreateAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Commands.DeleteAutomationRule;
@@ -32,6 +33,8 @@ using Notrelix.Application.Features.WorkManagement.Abstractions;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 using Notrelix.Domain.Accounts.Accounts;
 using Notrelix.Domain.Accounts.Members;
+using Notrelix.Domain.Automation;
+using Notrelix.Domain.Automation.Executions;
 using Notrelix.Domain.Automation.Rules;
 using Notrelix.Domain.Identity.Users;
 using Notrelix.Domain.Workspaces.Members;
@@ -420,6 +423,119 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
             .Should().Be(0);
     }
 
+    /// <summary>A workspace rule, turned on, with one run that failed at its only step.</summary>
+    private async Task<(Guid AccountId, Guid OwnerId, Guid WorkspaceId, Guid RuleId, Guid FailedRunId)> SeedFailedRunAsync()
+    {
+        var (accountId, ownerId, workspaceId) = await SeedWorkspaceStackAsync();
+        Guid ruleId;
+        using (var provider = CreateProvider(accountId, ownerId))
+        {
+            using (var scope = provider.CreateScope())
+            {
+                BindKey(scope, "rerun-create-" + Guid.NewGuid().ToString("N"));
+                ruleId = (await scope.ServiceProvider.GetRequiredService<ISender>().Send(new CreateAutomationRuleCommand(
+                    workspaceId, "Rerun hook", "ItemCreated", "Webhook", """{"webhookPath":"rerun/hook"}"""))).Data;
+            }
+
+            using (var scope = provider.CreateScope())
+            {
+                BindKey(scope, "rerun-enable-" + Guid.NewGuid().ToString("N"));
+                (await scope.ServiceProvider.GetRequiredService<ISender>()
+                    .Send(new SetAutomationRuleEnabledCommand(ruleId, true, ExpectedVersion: 1))).Succeeded.Should().BeTrue();
+            }
+        }
+
+        await using var seed = _db.CreateOwnerContext(SystemTenant());
+        var rule = await seed.AutomationRules.IgnoreQueryFilters().SingleAsync(r => r.Id == ruleId);
+        var now = DateTimeOffset.UtcNow;
+        var run = AutomationExecution.Create(
+            accountId, workspaceId, ruleId, Guid.CreateVersion7(), now, null, 0, rule.ConfigurationVersion,
+            AutomationRuleSnapshot.From(rule).Serialize());
+        run.Start(now);
+        run.Fail(AutomationFailureClass.TargetRejected, "n8n refused", now);
+        seed.AutomationExecutions.Add(run);
+        await seed.SaveChangesAsync();
+        return (accountId, ownerId, workspaceId, ruleId, run.Id);
+    }
+
+    private async Task<int> RerunCountAsync(Guid ruleId)
+    {
+        await using var verify = _db.CreateOwnerContext(SystemTenant());
+        return await verify.AutomationExecutions.IgnoreQueryFilters()
+            .CountAsync(e => e.RuleId == ruleId && e.RerunOfExecutionId != null);
+    }
+
+    [Theory]
+    [InlineData(WorkspaceRole.Member)]
+    [InlineData(WorkspaceRole.Guest)]
+    public async Task MemberAndGuest_CannotRerunAStep_AndNoRerunIsCreated(WorkspaceRole role)
+    {
+        var (accountId, _, workspaceId, ruleId, failedRunId) = await SeedFailedRunAsync();
+        var user = await SeedMemberAsync(accountId, workspaceId, role);
+        using var provider = CreateProvider(accountId, user);
+
+        using var scope = provider.CreateScope();
+        BindKey(scope, "rerun-denied-" + role);
+        await FluentActions.Awaiting(() => scope.ServiceProvider.GetRequiredService<ISender>()
+                .Send(new RerunAutomationStepCommand(ruleId, failedRunId, 0)))
+            .Should().ThrowAsync<Notrelix.Application.Common.Exceptions.ForbiddenException>();
+
+        (await RerunCountAsync(ruleId)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AnotherWorkspacesOwner_CannotRerunAStep_AndNoRerunIsCreated()
+    {
+        var (_, _, _, ruleId, failedRunId) = await SeedFailedRunAsync();
+        var (otherAccount, otherOwner, _) = await SeedWorkspaceStackAsync();
+        using var stranger = CreateProvider(otherAccount, otherOwner);
+
+        using var scope = stranger.CreateScope();
+        BindKey(scope, "rerun-tenant-denied");
+        (await FluentActions.Awaiting(() => scope.ServiceProvider.GetRequiredService<ISender>()
+                .Send(new RerunAutomationStepCommand(ruleId, failedRunId, 0)))
+            .Should().ThrowAsync<Exception>()).Which.Should().NotBeOfType<InvalidOperationException>();
+
+        (await RerunCountAsync(ruleId)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Owner_RerunsTheFailedStep_TheSameKeyReplaysTheFirstRerun_AndANewKeyWhileItRunsIsRefused()
+    {
+        var (accountId, ownerId, _, ruleId, failedRunId) = await SeedFailedRunAsync();
+        using var provider = CreateProvider(accountId, ownerId);
+        var command = new RerunAutomationStepCommand(ruleId, failedRunId, 0);
+
+        Guid first;
+        using (var scope = provider.CreateScope())
+        {
+            BindKey(scope, "rerun-key-1");
+            var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(command);
+            result.Succeeded.Should().BeTrue();
+            first = result.Data;
+        }
+
+        using (var scope = provider.CreateScope())
+        {
+            BindKey(scope, "rerun-key-1");
+            (await scope.ServiceProvider.GetRequiredService<ISender>().Send(command)).Data
+                .Should().Be(first, "the same request id returns the first result");
+        }
+
+        using (var scope = provider.CreateScope())
+        {
+            BindKey(scope, "rerun-key-2");
+            (await FluentActions.Awaiting(() => scope.ServiceProvider.GetRequiredService<ISender>().Send(command))
+                    .Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>())
+                .Which.RuleCode.Should().Be(AutomationRuleCodes.Automation_Rerun_InProgress);
+        }
+
+        (await RerunCountAsync(ruleId)).Should().Be(1);
+        await using var verify = _db.CreateOwnerContext(SystemTenant());
+        var original = await verify.AutomationExecutions.IgnoreQueryFilters().AsNoTracking().SingleAsync(e => e.Id == failedRunId);
+        original.Status.Should().Be(AutomationExecutionStatus.Failed, "the original is never changed");
+    }
+
     private async Task<Guid> SeedMemberAsync(Guid accountId, Guid workspaceId, WorkspaceRole role)
     {
         var now = DateTimeOffset.UtcNow;
@@ -583,6 +699,10 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
         services.AddScoped<
             IRequestHandler<GetAutomationExecutionsQuery, Result<IReadOnlyList<AutomationExecutionDto>>>,
             GetAutomationExecutionsQueryHandler>();
+        services.AddSingleton(new Mock<Notrelix.Application.Common.Messaging.IIntegrationEventCollector>().Object);
+        services.AddScoped<
+            IRequestHandler<RerunAutomationStepCommand, Result<Guid>>,
+            RerunAutomationStepCommandHandler>();
 
         return services.BuildServiceProvider();
     }

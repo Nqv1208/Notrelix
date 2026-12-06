@@ -482,6 +482,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/automations/{automationId}/executions/{executionId}/steps/{stepIndex}/rerun": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rerun the failed step of a failed automation execution as a new execution linked to it; the original is never changed */
+        post: operations["Automation.Executions.RerunStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automations/{automationId}/executions": {
         parameters: {
             query?: never;
@@ -10955,6 +10972,10 @@ export interface components {
             ruleVersion?: number | null;
             steps?: components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationExecutionStepDto"][] | null;
             failureClass?: string | null;
+            /** Format: uuid */
+            rerunOfExecutionId?: string | null;
+            /** Format: int32 */
+            rerunStepIndex?: number | null;
         };
         "Notrelix.Application.Features.Automation.DTOs.AutomationExecutionStepDto": {
             /** Format: int32 */
@@ -15057,6 +15078,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Automation.Executions.RerunStep": {
+        parameters: {
+            query?: {
+                boardId?: string;
+            };
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                automationId: string;
+                executionId: string;
+                stepIndex: number;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
             /** @description Idempotency key reused with a different payload */

@@ -229,4 +229,82 @@ describe("What the run history reads", () => {
       null,
     ]);
   });
+
+  it("reruns a failed step by its run and index, on the board's claim or the workspace's", async () => {
+    const { api, post } = apiOver();
+    expect(await api.rerunStep("ws-1", "b-1", "r-1", "run-1", 1)).toBe("r-new");
+    await api.rerunStep("ws-1", null, "r-1", "run-1", 0);
+    expect(post.mock.calls.map((call) => (call as unknown[])[0])).toEqual([
+      "/workspaces/ws-1/automations/r-1/executions/run-1/steps/1/rerun?boardId=b-1",
+      "/workspaces/ws-1/automations/r-1/executions/run-1/steps/0/rerun",
+    ]);
+    expect((post.mock.calls[0] as unknown[])[2]).toEqual(
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    );
+  });
+
+  it("reads which run a rerun belongs to", async () => {
+    const { api } = apiOver({
+      get: vi.fn(async () => [
+        {
+          id: "run-2",
+          status: "Queued",
+          rerunOfExecutionId: "run-1",
+          rerunStepIndex: 1,
+          steps: [],
+        },
+        { id: "run-1", status: "Failed", steps: [] },
+      ]),
+    });
+    const runs = await api.runs(null, "r-1");
+    expect(runs.map((run) => [run.rerunOfId, run.rerunStep])).toEqual([
+      ["run-1", 1],
+      [null, null],
+    ]);
+  });
+
+  it("lists every rule of the workspace, and makes a rule of no board that calls a webhook", async () => {
+    const get = vi.fn(async (..._args: unknown[]) => [
+      {
+        id: "r-1",
+        name: "Hook",
+        triggerType: "ItemCreated",
+        boardId: null,
+        isEnabled: true,
+        version: 2,
+        actions: [
+          {
+            type: "Webhook",
+            configuration: JSON.stringify({ webhookPath: "sales/new" }),
+          },
+        ],
+      },
+    ]);
+    const { api, post } = apiOver({ get });
+    expect(await api.listAll("ws-1")).toEqual([
+      expect.objectContaining({
+        id: "r-1",
+        boardId: null,
+        enabled: true,
+        webhookPath: "sales/new",
+        actionTypes: ["Webhook"],
+      }),
+    ]);
+    expect((get.mock.calls[0] as unknown[])[0]).toBe(
+      "/workspaces/ws-1/automations",
+    );
+    await api.createWebhookRule("ws-1", {
+      name: "Hook",
+      trigger: "ItemCreated",
+      webhookPath: "sales/new",
+    });
+    const body = (post.mock.calls[0] as unknown[])[1] as Record<
+      string,
+      unknown
+    >;
+    expect(body).not.toHaveProperty("boardId");
+    expect(body.actions).toEqual([
+      { type: "Webhook", configuration: '{"webhookPath":"sales/new"}' },
+    ]);
+  });
 });

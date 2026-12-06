@@ -44,6 +44,7 @@ const GLYPH = {
   chevronLeft: ["m15 18-6-6 6-6"],
   shield: ["M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"],
   shieldCheck: ["M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", "M9 12l2 2 4-4"],
+  bolt: ["M13 2 4 14h7l-1 8 9-12h-7z"],
   plug: ["M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0z", "M12 17v5"],
   card: ["rect:2,5,20,14,2", "M2 10h20"],
   archive: [

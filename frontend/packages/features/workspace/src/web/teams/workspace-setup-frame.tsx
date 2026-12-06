@@ -24,6 +24,7 @@ export type SetupSection =
   | "access"
   | "sharing"
   | "integrations"
+  | "automations"
   | "billing";
 
 export interface SetupFrameLink {
@@ -37,8 +38,14 @@ export interface SetupFrameProps {
   readonly active: SetupSection;
   /** Counts beside the sections; `null` leaves a count out. */
   readonly counts: Partial<Record<SetupSection, number | null>>;
-  /** Where each section lives; `null` = no page yet, drawn inert. */
-  readonly links: Record<SetupSection, SetupFrameLink | null>;
+  /**
+   * Where each section lives; `null` = no page yet, drawn inert. `automations` is for owners and admins only, so a
+   * frame without it leaves the section out of the menu.
+   */
+  readonly links: Record<
+    Exclude<SetupSection, "automations">,
+    SetupFrameLink | null
+  > & { readonly automations?: SetupFrameLink | null };
 }
 
 const ICONS: Record<SetupSection, GlyphName> = {
@@ -49,12 +56,13 @@ const ICONS: Record<SetupSection, GlyphName> = {
   access: "shieldCheck",
   sharing: "shield",
   integrations: "plug",
+  automations: "bolt",
   billing: "card",
 };
 
 const GROUPS: readonly (readonly SetupSection[])[] = [
   ["general", "members", "teams", "departments", "access"],
-  ["sharing", "integrations", "billing"],
+  ["sharing", "integrations", "automations", "billing"],
 ];
 
 export function WorkspaceSetupFrame({
@@ -124,6 +132,7 @@ export function WorkspaceSetupFrame({
                   ) : null}
                   {group.map((section) => {
                     const link = frame.links[section];
+                    if (link === undefined) return null;
                     const on = section === frame.active;
                     const count = frame.counts[section];
                     const className = cn(
