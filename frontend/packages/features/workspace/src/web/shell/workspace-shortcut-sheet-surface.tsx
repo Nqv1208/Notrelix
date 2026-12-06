@@ -45,7 +45,7 @@ function ShortcutKeys({
               {then}
             </span>
           ) : null}
-          <Kbd className="max-md:h-7 max-md:min-w-7 max-md:rounded-md max-md:px-2">
+          <Kbd className="max-md:h-7 max-md:min-w-7 max-md:rounded-md max-md:px-2 max-md:whitespace-nowrap">
             {key}
           </Kbd>
         </React.Fragment>

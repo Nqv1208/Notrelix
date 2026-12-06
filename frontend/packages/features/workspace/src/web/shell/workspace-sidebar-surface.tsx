@@ -581,7 +581,14 @@ function UserCard({
           {copy.user.profile}
         </DropdownMenuItem>
         {touchOnly ? null : (
-          <DropdownMenuItem onSelect={onOpenShortcuts} className="gap-2">
+          <DropdownMenuItem
+            onSelect={() => {
+              // The drawer leaves first: the sheet never opens over it.
+              closeDrawer();
+              onOpenShortcuts();
+            }}
+            className="gap-2"
+          >
             <Keyboard aria-hidden="true" className="text-icon" />
             {copy.user.shortcuts}
           </DropdownMenuItem>

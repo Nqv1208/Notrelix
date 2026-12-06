@@ -111,11 +111,8 @@ function pageOwnsTitle(location: WorkspaceDestination | null): boolean {
     case "billing":
     case "security":
       return true;
-    case "chat":
     case "teams":
-      return !(location.section === "chat"
-        ? location.channelId
-        : location.teamId);
+      return !location.teamId;
     default:
       return false;
   }
