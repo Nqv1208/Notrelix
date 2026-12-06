@@ -191,7 +191,7 @@ describe("WorkspaceSecuritySurface", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Đang tắt từ 15/09 · Không ai tạo được liên kết chia sẻ mới",
+        "Đang tắt từ 15/09 · Không ai tạo được liên kết công khai mới",
       ),
     ).toBeTruthy();
     expect(screen.getByText("2 khách đang có")).toBeTruthy();
@@ -205,7 +205,9 @@ describe("WorkspaceSecuritySurface", () => {
 
   it("FUI[workspace.security:toggle] turns the sharing links on", () => {
     const props = renderSecurity();
-    const toggle = screen.getByRole("switch", { name: "Liên kết chia sẻ" });
+    const toggle = screen.getByRole("switch", {
+      name: "Cho phép liên kết công khai của trang",
+    });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(toggle);
     expect(props.onToggleLinks).toHaveBeenCalledWith(true);
@@ -213,7 +215,9 @@ describe("WorkspaceSecuritySurface", () => {
 
   it("FUI[workspace.security:read-only] leaves the switch inert for a member", () => {
     const props = renderSecurity(securityReadOnlyScenario());
-    const toggle = screen.getByRole("switch", { name: "Liên kết chia sẻ" });
+    const toggle = screen.getByRole("switch", {
+      name: "Cho phép liên kết công khai của trang",
+    });
     expect(toggle.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(toggle);
     expect(props.onToggleLinks).not.toHaveBeenCalled();
@@ -223,9 +227,11 @@ describe("WorkspaceSecuritySurface", () => {
     renderSecurity(securityLinksOnScenario());
     expect(
       screen
-        .getByRole("switch", { name: "Liên kết chia sẻ" })
+        .getByRole("switch", { name: "Cho phép liên kết công khai của trang" })
         .getAttribute("aria-checked"),
     ).toBe("true");
-    expect(screen.getByText("Liên kết chia sẻ tạo và dùng được.")).toBeTruthy();
+    expect(
+      screen.getByText("Liên kết công khai của trang tạo và dùng được."),
+    ).toBeTruthy();
   });
 });

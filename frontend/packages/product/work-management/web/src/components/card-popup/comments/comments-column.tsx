@@ -198,11 +198,10 @@ function Bubble({
     data.viewerUserId,
   );
   // A Board manager may delete a comment they did not write; editing stays with the author.
-  const deletable = canDeleteComment(
-    capabilities,
-    update.author.userId,
-    data.viewerUserId,
-  );
+  // The server also names a moderator by workspace role (Owner, Admin): it widens Delete, never past a read-only item.
+  const deletable =
+    canDeleteComment(capabilities, update.author.userId, data.viewerUserId) ||
+    (update.canDelete === true && canWriteComment(capabilities));
   // Only a top-level thread resolves: its starter or an editor of the item may resolve or reopen it.
   const resolvable =
     !update.parentId &&

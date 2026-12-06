@@ -58,6 +58,8 @@ export type CommentDtoApi = {
   version?: number;
   /** A deleted comment that still has replies: it keeps no author and no text. */
   isDeleted?: boolean;
+  /** Whether the reader may delete it: its author, or a moderator of the page (owner decision 2026-12-06). */
+  canDelete?: boolean;
   /** When the thread was marked resolved; absent while it is open. */
   resolvedAt?: string | null;
   /** Who chose which emoji (UC-COL-A11). */
@@ -199,4 +201,28 @@ export type DuplicatedPageDtoApi = {
 export type PageFromTemplateDtoApi = {
   pageId: string;
   droppedBlockCount: number;
+};
+
+/** `Governance.ShareLinks.List` (`ShareLinkDto`): link metadata only, never the token or its digest. */
+export type ShareLinkDtoApi = {
+  id: string;
+  accessMode: string;
+  level: string;
+  isEnabled: boolean;
+  expiresAt?: string | null;
+  createdAt?: string | null;
+};
+
+/** `Governance.ShareLinks.Create`: the raw token is in this answer once and nowhere else. */
+export type CreatedShareLinkDtoApi = {
+  shareLink: ShareLinkDtoApi;
+  rawToken: string;
+};
+
+/** `Documents.PublicPages.Get`: a page as a visitor with no sign-in reads it. */
+export type PublicPageDtoApi = {
+  title: string;
+  icon: string;
+  updatedAt?: string | null;
+  blocks: VersionBlockDtoApi[];
 };

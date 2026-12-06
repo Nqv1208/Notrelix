@@ -24,6 +24,8 @@ export const threadEn = {
   resolved: "Resolved",
   resolveRefused: "You can't change this thread. Ask its starter or an editor.",
   resolveNotFound: "This item is gone or you can no longer see it.",
+  deleted: "Comment deleted",
+  undo: "Undo",
 };
 
 export type ThreadCopy = typeof threadEn;
@@ -49,4 +51,6 @@ export const threadVi: ThreadCopy = {
   resolveRefused:
     "Bạn không thể thay đổi chuỗi bình luận này. Hãy hỏi người bắt đầu hoặc người biên tập.",
   resolveNotFound: "Việc này đã mất hoặc bạn không còn xem được.",
+  deleted: "Đã xoá bình luận",
+  undo: "Hoàn tác",
 };

@@ -14434,6 +14434,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                             b1.HasKey("ShareLinkId");
 
+                            b1.HasIndex("Hash")
+                                .IsUnique()
+                                .HasDatabaseName("ux_share_links_token_hash");
+
                             b1.ToTable("share_links", "governance");
 
                             b1.WithOwner()

@@ -7,6 +7,12 @@ namespace Notrelix.Application.Features.Governance.ShareLinks;
 /// </summary>
 internal static class ShareLinkResources
 {
+    public const string WorkspaceOnlyMode = "WorkspaceOnly";
+    public const string PublicMode = "Public";
+    public const string PageKind = "documents.page";
+
+    public static bool IsPublic(string accessMode) => string.Equals(accessMode, PublicMode, StringComparison.OrdinalIgnoreCase);
+
     public static ResourceKind ParseKind(string value) =>
         global::Notrelix.Domain.SharedKernel.ResourceKind.TryCreate(value, out var kind)
             ? kind
@@ -15,7 +21,7 @@ internal static class ShareLinkResources
     public static PermissionAction ActionFor(ResourceKind kind) => kind.Value switch
     {
         "work-management.board" => PermissionAction.ShareBoardView,
-        "documents.page" => PermissionAction.SharePage,
+        PageKind => PermissionAction.SharePage,
         _ => PermissionAction.ManageWorkspace
     };
 }

@@ -273,6 +273,8 @@ public sealed class DeduplicationConsumeFilterClaimLeaseTests : IDisposable
             Task.FromResult<FormSubmitBinding?>(null);
         public Task<IReadOnlyList<FormSubmitFieldOption>> ReadFormSubmitFieldOptionsAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<FormSubmitFieldOption>>([]);
+        public Task<PublicPageBinding?> EnterPublicPageScopeAsync(string tokenHash, Notrelix.Application.Common.SystemOperations.SystemOperationReason reason, CancellationToken cancellationToken) =>
+            Task.FromResult<PublicPageBinding?>(null);
     }
 
     /// <summary>Message-id keyed effect: first apply performs the effect, later applies replay.</summary>

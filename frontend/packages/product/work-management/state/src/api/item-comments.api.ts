@@ -108,6 +108,11 @@ export function createCommentApi(client: NotrelixClient) {
       );
     },
 
+    /** `Collaboration.Comments.Restore`: the author's undo of their own delete, or a moderator bringing a comment back. */
+    async restoreCardUpdate(updateId: string): Promise<void> {
+      await api.post<void>(`/comments/${updateId}/restore`, {});
+    },
+
     /**
      * `Collaboration.Comments.Resolve` (`resolved`) or `Reopen`: the thread starter or an editor of the item.
      * Resolving a resolved thread, or reopening an active one, is a no-op on the server.

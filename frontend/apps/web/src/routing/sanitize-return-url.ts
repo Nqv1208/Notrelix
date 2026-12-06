@@ -25,6 +25,8 @@ const signedOutRoutes = [
   "/invite",
   // A public form: anyone with the link, never signed in.
   "/f",
+  // A page with a public link: anyone with the link reads it, never signed in.
+  "/p",
 ];
 
 export function isSignedOutRoute(pathname: string): boolean {

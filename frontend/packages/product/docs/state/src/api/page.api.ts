@@ -102,6 +102,17 @@ export interface PageApiEndpoints {
   resourcePermissions: {
     list: (resourceKind: string, resourceId: string) => string;
   };
+  shareLinks: {
+    forResource: (resourceKind: string, resourceId: string) => string;
+    detail: (
+      resourceKind: string,
+      resourceId: string,
+      linkId: string,
+    ) => string;
+  };
+  publicPages: {
+    detail: (linkToken: string) => string;
+  };
   pageAttachments: {
     list: (pageId: string) => string;
     files: (pageId: string) => string;
@@ -117,6 +128,7 @@ export interface PageApiEndpoints {
     detail: (commentId: string) => string;
     resolve: (commentId: string) => string;
     reopen: (commentId: string) => string;
+    restore: (commentId: string) => string;
   };
   /** Work Management reads and writes a page turns a checklist line into. */
   boardItems: {

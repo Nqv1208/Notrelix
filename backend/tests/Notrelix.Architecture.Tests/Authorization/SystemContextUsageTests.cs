@@ -71,6 +71,7 @@ public class SystemContextUsageTests
         "InvitationTokenScope.cs",
         "PublicFormScope.cs",
         "InviteeInvitations.cs",
+        "PublicShareLinkFacts.cs",
     ];
 
     [Fact]

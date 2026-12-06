@@ -54,6 +54,9 @@ public sealed class PreAuthenticationRateLimitMiddleware
     private static string FormPartition(HttpContext context)
     {
         if (Guid.TryParse(context.GetRouteValue("formId")?.ToString(), out var fid)) return fid.ToString("D");
+        // A public page link token is a secret: the bucket is named by a short digest of it, never the token itself.
+        if (context.GetRouteValue("linkToken")?.ToString() is { Length: > 0 } token)
+            return "l:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)))[..16];
         var key = context.GetRouteValue("publicKey")?.ToString();
         return string.IsNullOrEmpty(key) ? "none" : "k:" + (key.Length > 64 ? key[..64] : key);
     }

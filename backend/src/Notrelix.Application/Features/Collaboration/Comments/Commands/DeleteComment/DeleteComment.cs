@@ -17,9 +17,11 @@ public class DeleteCommentCommandHandler : IRequestHandler<DeleteCommentCommand,
     private readonly ICurrentUser _currentUser;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly ICommentTargetAccess _access;
+    private readonly IAuditService _audit;
     private readonly IBoardRealtimeNotifier? _realtime;
-    public DeleteCommentCommandHandler(ICollaborationDbContext context, ICurrentUser currentUser, IDateTimeProvider dateTimeProvider, ICommentTargetAccess access, IBoardRealtimeNotifier? realtime = null)
+    public DeleteCommentCommandHandler(ICollaborationDbContext context, ICurrentUser currentUser, IDateTimeProvider dateTimeProvider, ICommentTargetAccess access, IAuditService audit, IBoardRealtimeNotifier? realtime = null)
     {
+        _audit = audit;
         _realtime = realtime;
         _context = context;
         _currentUser = currentUser;
@@ -40,6 +42,13 @@ public class DeleteCommentCommandHandler : IRequestHandler<DeleteCommentCommand,
         if (comment is null) throw CommentAccessRules.NotFound(request.CommentId);
         await CommentAccessRules.RequireAuthorOrModeratorAsync(comment, _currentUser.UserId, _access, ct);
         comment.Delete(_currentUser.UserId, _dateTimeProvider.UtcNow);
+        // A moderator removing another person's comment is audited with the moderator as actor and the author named;
+        // the comment text is never part of the fact (owner decision 2026-12-06).
+        if (comment.CreatedBy is { } author && author != _currentUser.UserId)
+        {
+            await CommentModerationAudit.RecordAsync(_audit, CommentModerationAudit.Deleted, comment, _currentUser.UserId, author, ct);
+        }
+
         return Result.Success();
     }
 }

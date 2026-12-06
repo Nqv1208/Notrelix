@@ -15,6 +15,7 @@ import {
   type DocsFileClient,
   createUseCreateComment,
   createUseDeleteComment,
+  createUseRestoreComment,
   createUseReopenComment,
   createUseResolveComment,
   createUseReactToComment,
@@ -299,6 +300,7 @@ export function createDocPageScreen({
   const useDocSaver = createUseDocSaver(api, endpoints);
   const useCreateComment = createUseCreateComment(api, endpoints);
   const useDeleteComment = createUseDeleteComment(api, endpoints);
+  const useRestoreComment = createUseRestoreComment(api, endpoints);
   const useResolveComment = createUseResolveComment(api, endpoints);
   const useReopenComment = createUseReopenComment(api, endpoints);
   const useReactToComment = createUseReactToComment(api, endpoints);
@@ -347,6 +349,7 @@ export function createDocPageScreen({
     const editor = useDocEditor(workspaceId, pageId);
     const createComment = useCreateComment(workspaceId, pageId);
     const deleteComment = useDeleteComment(workspaceId, pageId);
+    const restoreComment = useRestoreComment(workspaceId, pageId);
     const resolveComment = useResolveComment(workspaceId, pageId);
     const reopenComment = useReopenComment(workspaceId, pageId);
     const reactToComment = useReactToComment(workspaceId, pageId);
@@ -1795,6 +1798,14 @@ export function createDocPageScreen({
           }
         : {}),
       onShareInvite: host.onShareInvite,
+      ...(host.publicLink
+        ? {
+            onPublicLinkCreate: host.publicLink.create,
+            onPublicLinkRevoke: host.publicLink.revoke,
+            onPublicLinkDismiss: host.publicLink.dismissCreated,
+            onPublicLinkRetry: host.publicLink.retry,
+          }
+        : {}),
       onPanelTab: setPanelTab,
       onPanelOpenChange: setPanelOpen,
       onTocSelect: (id) => {
@@ -2050,7 +2061,17 @@ export function createDocPageScreen({
         : undefined,
       onCommentDelete: (id) => {
         const version = commentsQuery.data?.find((c) => c.id === id)?.version;
-        deleteComment.mutate({ commentId: id, expectedVersion: version ?? 0 });
+        deleteComment.mutate(
+          { commentId: id, expectedVersion: version ?? 0 },
+          {
+            // Undo for a few seconds (UC-COL-F07): the author's own delete, or a moderator's.
+            onSuccess: () =>
+              host.notify?.(copy.comments.deletedToast, {
+                label: copy.comments.undo,
+                run: () => restoreComment.mutate(id),
+              }),
+          },
+        );
         if (id === activeCommentId) setActiveCommentId(null);
       },
       onCommentMentionQuery: setCommentMentionQuery,
@@ -2263,6 +2284,9 @@ export function createDocPageScreen({
           host.share
             ? {
                 ...host.share,
+                ...(host.publicLink
+                  ? { publicLink: host.publicLink.view }
+                  : {}),
                 space: {
                   ...host.share.space,
                   name: host.share.space.department

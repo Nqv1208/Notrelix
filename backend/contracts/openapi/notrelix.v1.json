@@ -10592,6 +10592,61 @@
         ]
       }
     },
+    "/api/v1/comments/{commentId}/restore": {
+      "post": {
+        "tags": [
+          "Collaboration.Comments",
+          "Collaboration.Comments"
+        ],
+        "summary": "Bring a deleted comment back",
+        "description": "The author may undo their own delete for ten minutes; a moderator of the target (workspace Owner or Admin, or the Manager of the board or page) may bring back any comment. A comment that is live, purged or unknown answers 404.",
+        "operationId": "Collaboration.Comments.Restore",
+        "parameters": [
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/comments/{commentId}/resolve": {
       "post": {
         "tags": [
@@ -13817,6 +13872,37 @@
         ]
       }
     },
+    "/api/v1/public/pages/{linkToken}": {
+      "get": {
+        "tags": [
+          "Documents.PublicPages"
+        ],
+        "summary": "Read a page through its public link, without signing in",
+        "operationId": "Documents.PublicPages.Get",
+        "parameters": [
+          {
+            "name": "linkToken",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/System.Void"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/page-templates": {
       "get": {
         "tags": [
@@ -15608,6 +15694,54 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/System.Void"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Governance.ShareLinks",
+          "Governance.ShareLinks"
+        ],
+        "summary": "List the open share links of a resource",
+        "description": "Active, unexpired links only, newest first, authorized with the action that creates a link on the resource. The token and its digest are never returned.",
+        "operationId": "Governance.ShareLinks.List",
+        "parameters": [
+          {
+            "name": "resourceType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -42236,6 +42370,10 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "accessMode": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -48417,6 +48555,9 @@
             "format": "int64"
           },
           "isDeleted": {
+            "type": "boolean"
+          },
+          "canDelete": {
             "type": "boolean"
           }
         },
