@@ -37,4 +37,34 @@ public class OutboxDiagnosticsContractTests
 
         json.ToLowerInvariant().Should().NotContain("payload");
     }
+
+    [Theory]
+    [InlineData("send failed: 401 Bearer abc.DEF-123_x", "send failed: 401 Bearer [redacted]")]
+    [InlineData("GET https://x.test/hook?token=s3cr3t&id=7 failed", "GET https://x.test/hook?token=[redacted]&id=7 failed")]
+    [InlineData("password: hunter2 rejected", "password: [redacted] rejected")]
+    [InlineData("client_secret=abc123;next", "client_secret=[redacted];next")]
+    [InlineData("api-key = K-1 and apikey=K-2", "api-key = [redacted] and apikey=[redacted]")]
+    public void ForOperator_MasksTheSecretsAProducerPutIntoTheFailureText(string stored, string shown)
+    {
+        OutboxErrorText.ForOperator(stored).Should().Be(shown);
+    }
+
+    [Fact]
+    public void ForOperator_KeepsAPlainMessage_AndNullAndEmpty()
+    {
+        OutboxErrorText.ForOperator("Consumer timed out after 30 s").Should().Be("Consumer timed out after 30 s");
+        OutboxErrorText.ForOperator(null).Should().BeNull();
+        OutboxErrorText.ForOperator("").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ForOperator_CutsALongTextToTheBound_AndStillMasksWhatIsInsideIt()
+    {
+        var stored = "token=abc " + new string('x', 2000);
+
+        var shown = OutboxErrorText.ForOperator(stored)!;
+
+        shown.Length.Should().BeLessThanOrEqualTo(OutboxErrorText.MaxLength + 1);
+        shown.Should().StartWith("token=[redacted]").And.EndWith("…");
+    }
 }

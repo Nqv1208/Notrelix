@@ -74,7 +74,7 @@ internal sealed class OutboxDiagnosticsService : IOutboxDiagnosticsService
 
     public async Task<OutboxMessageDetailResult?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _context.Set<MessagingOutboxMessage>()
+        var detail = await _context.Set<MessagingOutboxMessage>()
             .Where(m => m.Id == id)
             .Select(m => new OutboxMessageDetailResult(
                 m.Id,
@@ -97,5 +97,7 @@ internal sealed class OutboxDiagnosticsService : IOutboxDiagnosticsService
                 m.CorrelationId,
                 m.CausationId))
             .FirstOrDefaultAsync(cancellationToken);
+        // A producer wrote the failure text; the operator reads it with secrets masked and cut to a bounded length.
+        return detail is null ? null : detail with { Error = OutboxErrorText.ForOperator(detail.Error) };
     }
 }
