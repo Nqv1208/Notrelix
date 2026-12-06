@@ -5,6 +5,7 @@ using Notrelix.Application.Common.Exceptions;
 using Notrelix.Application.Common.Requests.Execution;
 using Notrelix.Application.Common.Requests.Gates;
 using Notrelix.Application.Common.Requests.Security;
+using Notrelix.Application.Features.Accounts.Public.Status;
 using Notrelix.Application.Features.Billing.Public.Subscription;
 using Notrelix.Application.Features.Documents.Public.PageAuthorization;
 using Notrelix.Application.Features.WorkManagement.Public.Authorization;
@@ -105,6 +106,7 @@ public sealed class PostgresAccessFactsProvider : IAccessFactsProvider
             Add(command, "feature_code", feature?.FeatureCode, NpgsqlDbType.Text);
             Add(command, "feature_amount", feature?.Amount ?? 0, NpgsqlDbType.Integer);
             Add(command, "now", _timeProvider.GetUtcNow(), NpgsqlDbType.TimestampTz);
+            Add(command, "reopen_window_days", AccountClosurePolicy.ReopenWindowDays, NpgsqlDbType.Integer);
             Add(command, "board_id", boardId, NpgsqlDbType.Uuid);
             Add(command, "board_child", boardChild.IsBoardChild, NpgsqlDbType.Boolean);
             Add(command, "board_deleted_ok", resource?.Kind.Value == BoardKind && request is IBoardReachesDeletedRequest, NpgsqlDbType.Boolean);
@@ -151,6 +153,7 @@ public sealed class PostgresAccessFactsProvider : IAccessFactsProvider
                 AccountSuspended = reader.GetBoolean(22),
                 WorkspaceArchived = reader.GetBoolean(23),
                 GuestInvitesAllowed = reader.GetBoolean(24),
+                AccountReopenable = reader.GetBoolean(25),
             };
         }
 

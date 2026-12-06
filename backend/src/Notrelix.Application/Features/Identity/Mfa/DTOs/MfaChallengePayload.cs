@@ -20,7 +20,9 @@ public enum MfaChallengePurpose
     /// Sign-in stopped because the person's Account requires MFA and they hold no factor. The token only
     /// authorizes enrolling one (the two required-enrollment endpoints), then finishes the sign-in.
     /// </summary>
-    RequiredEnrollment
+    RequiredEnrollment,
+
+    StepUpManageAccountLifecycle
 }
 
 /// <summary>

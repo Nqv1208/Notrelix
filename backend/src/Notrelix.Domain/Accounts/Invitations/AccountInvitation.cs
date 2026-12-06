@@ -12,6 +12,9 @@ public class AccountInvitation : AggregateRoot, IAccountScoped
     public DateTimeOffset ExpiresAt { get; private set; }
     public Guid InvitedBy { get; private set; }
 
+    /// <summary>SHA-256 of the single-use link token (never the token itself); null only for a row that predates links.</summary>
+    public string? TokenHash { get; private set; }
+
     private AccountInvitation() : base() { }
 
     public static AccountInvitation Create(
@@ -20,7 +23,8 @@ public class AccountInvitation : AggregateRoot, IAccountScoped
         AccountRole role,
         Guid invitedBy,
         DateTimeOffset createdAt,
-        TimeSpan? expiry = null)
+        TimeSpan? expiry = null,
+        string? tokenHash = null)
     {
         Guard.NotEmpty(accountId);
         Guard.NotNullOrWhiteSpace(email);
@@ -38,7 +42,8 @@ public class AccountInvitation : AggregateRoot, IAccountScoped
             Role = role,
             Status = AccountInvitationStatus.Pending,
             ExpiresAt = createdAt.Add(expiry ?? TimeSpan.FromDays(7)),
-            InvitedBy = invitedBy
+            InvitedBy = invitedBy,
+            TokenHash = tokenHash
         };
 
         invitation.SetAuditOnCreate(invitedBy, createdAt);

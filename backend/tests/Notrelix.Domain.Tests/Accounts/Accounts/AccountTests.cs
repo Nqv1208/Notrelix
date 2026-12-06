@@ -141,6 +141,42 @@ public class AccountTests
         evt.NewName.Should().Be("New Name");
     }
 
+    // ── Reopen ───────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Reopen_AClosedAccount_BecomesActive_WithOneEventAndAVersion()
+    {
+        var account = CreateAccount();
+        account.Archive(_userId, _now);
+        ((IHasDomainEvents)account).ClearDomainEvents();
+        var version = account.Version;
+
+        account.Reopen(_userId, _now.AddDays(1));
+
+        account.Status.Should().Be(AccountStatus.Active);
+        account.Version.Should().Be(version + 1);
+        account.DomainEvents.Should().ContainSingle(e => e is AccountActivatedDomainEvent);
+    }
+
+    [Fact]
+    public void Reopen_AnActiveAccount_IsANoOp()
+    {
+        var account = CreateAccount();
+        var version = account.Version;
+        account.Reopen(_userId, _now);
+        account.Version.Should().Be(version);
+        account.DomainEvents.Should().NotContain(e => e is AccountActivatedDomainEvent);
+    }
+
+    [Fact]
+    public void Reopen_ASuspendedAccount_StaysSuspended()
+    {
+        var account = CreateAccount();
+        account.Suspend(_userId, _now);
+        account.Reopen(_userId, _now);
+        account.Status.Should().Be(AccountStatus.Suspended);
+    }
+
     // ── Archive ──────────────────────────────────────────────────────────
 
     [Fact]

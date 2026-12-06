@@ -192,6 +192,9 @@ public static class AccessFactsQuery
           COALESCE((SELECT w.status = 'Archived' FROM workspace.workspaces w
                      WHERE w.id = @workspace_id AND w.deleted_at IS NULL), false),
           COALESCE((SELECT w.settings_allow_guest_invites FROM workspace.workspaces w
-                     WHERE w.id = @workspace_id AND w.deleted_at IS NULL), false)
+                     WHERE w.id = @workspace_id AND w.deleted_at IS NULL), false),
+          COALESCE((SELECT a.status = 'Closed' AND a.updated_at >= @now - make_interval(days => @reopen_window_days)
+                      FROM account.accounts a
+                     WHERE a.id = @account_id AND a.deleted_at IS NULL), false)
     """;
 }

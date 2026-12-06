@@ -77,6 +77,20 @@ public class Account : SoftDeletableAggregateRoot, IAccountScoped
         RaiseDomainEvent(new AccountArchivedDomainEvent(Id, archivedBy, archivedAt));
     }
 
+    /// <summary>The Owner's way back from Closed (the status is the only thing that changes; data was never touched).</summary>
+    public void Reopen(Guid reopenedBy, DateTimeOffset reopenedAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotEmpty(reopenedBy);
+        if (Status != AccountStatus.Closed) return;
+
+        var pending = PrepareAuditUpdate(reopenedBy, reopenedAt);
+        Status = AccountStatus.Active;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        RaiseDomainEvent(new AccountActivatedDomainEvent(Id, AccountStatus.Closed, reopenedBy, reopenedAt));
+    }
+
     public void Suspend(Guid suspendedBy, DateTimeOffset suspendedAt, string? reason = null)
     {
         EnsureNotDeleted();

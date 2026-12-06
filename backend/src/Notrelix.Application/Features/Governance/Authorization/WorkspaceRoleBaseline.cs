@@ -45,6 +45,7 @@ public static class WorkspaceRoleBaseline
         [PermissionAction.CreateWorkspace] = new(A, D, D, D),
         [PermissionAction.ManageAccount] = new(A, D, D, D),
         [PermissionAction.ManageAccountSecurity] = new(A, D, D, D),
+        [PermissionAction.ManageAccountLifecycle] = new(A, D, D, D),
 
         // Workspace shell and membership.
         [PermissionAction.ViewWorkspace] = new(A, A, A, A),

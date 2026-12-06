@@ -95,6 +95,12 @@ public sealed record AccessFacts(
     public bool AccountSuspended { get; init; }
 
     /// <summary>
+    /// The request's account is Closed and its closure is still inside the reopen window. Only the reopen request
+    /// (<see cref="Notrelix.Application.Features.Accounts.Public.Status.IAccountReopenRequest"/>) reads it.
+    /// </summary>
+    public bool AccountReopenable { get; init; }
+
+    /// <summary>
     /// The request's Workspace is Archived (and not deleted). Reads stay open; the policy refuses every write once the
     /// normal decision is Allow, except the workspace lifecycle requests (<see cref="IWorkspaceLifecycleRequest"/>).
     /// </summary>

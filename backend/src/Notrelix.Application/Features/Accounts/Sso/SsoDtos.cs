@@ -35,7 +35,9 @@ public sealed record SsoDomainDto(
     string TxtHost,
     string? TxtValue,
     DateTimeOffset? VerifiedAt,
-    bool Claimed)
+    bool Claimed,
+    bool AutoJoin,
+    long Version)
 {
     /// <summary>The DNS instructions are shown only while the claim is Pending (the token is public DNS data, not a secret).</summary>
     public static SsoDomainDto From(AccountDomain d, ISecretEncryptor encryptor, bool claimed) => new(
@@ -47,5 +49,7 @@ public sealed record SsoDomainDto(
             ? AccountSsoSupport.TxtValue(encryptor.Unprotect(d.VerificationTokenProtected, AccountSsoSupport.DomainTokenPurpose))
             : null,
         d.VerifiedAt,
-        claimed);
+        claimed,
+        d.AutoJoinEnabled,
+        d.Version);
 }

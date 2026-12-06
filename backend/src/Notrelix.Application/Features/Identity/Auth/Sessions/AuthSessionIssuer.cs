@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Accounts.Public.Domains;
 using Notrelix.Application.Features.Identity.Abstractions;
 using Notrelix.Application.Features.Identity.Security.Abstractions;
 using Notrelix.Domain.Identity.Security;
@@ -11,22 +12,25 @@ public sealed class AuthSessionIssuer : IAuthSessionIssuer
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IClientMetadata _clientMetadata;
     private readonly ISecurityActivityRecorder _activity;
+    private readonly IAccountDomainAutoJoin _autoJoin;
 
     public AuthSessionIssuer(
         IJwtService jwtService,
         IIdentityDbContext identityContext,
         IDateTimeProvider dateTimeProvider,
         IClientMetadata clientMetadata,
-        ISecurityActivityRecorder activity)
+        ISecurityActivityRecorder activity,
+        IAccountDomainAutoJoin autoJoin)
     {
         _jwtService = jwtService;
         _identityContext = identityContext;
         _dateTimeProvider = dateTimeProvider;
         _clientMetadata = clientMetadata;
         _activity = activity;
+        _autoJoin = autoJoin;
     }
 
-    public Task<AuthResult> IssueAsync(User user, DateTimeOffset now, CancellationToken ct)
+    public async Task<AuthResult> IssueAsync(User user, DateTimeOffset now, CancellationToken ct)
     {
         var refreshToken = _jwtService.GenerateRefreshToken();
         var tokenHash = RefreshTokenHash.Create(refreshToken);
@@ -39,7 +43,10 @@ public sealed class AuthSessionIssuer : IAuthSessionIssuer
 
         var accessToken = _jwtService.GenerateAccessToken(user, session.Id);
 
-        return Task.FromResult(new AuthResult
+        // After the sign-in succeeded: additive, never blocks or fails it (the hook logs and swallows its own errors).
+        await _autoJoin.TryJoinAsync(user.Id, now, ct);
+
+        return new AuthResult
         {
             AccessToken = accessToken,
             RefreshToken = refreshToken,
@@ -53,6 +60,6 @@ public sealed class AuthSessionIssuer : IAuthSessionIssuer
                 AvatarUrl = user.AvatarUrl,
                 EmailConfirmed = user.EmailConfirmed
             }
-        });
+        };
     }
 }

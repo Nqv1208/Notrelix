@@ -101,6 +101,40 @@ public sealed class AccessGrantProjectionService
             now);
     }
 
+    /// <summary>
+    /// Projects an Account member's role or standing ("Active", "Suspended", "Removed") onto the Account-level grant,
+    /// the row the Account policies read. On PostgreSQL through <c>ops.set_account_member_grant</c> (038), which only
+    /// accepts an Account administrator in the tenant scope of that Account; elsewhere the tracked row is written directly.
+    /// </summary>
+    public async Task SetAccountMemberGrantAsync(
+        Guid accountId, Guid userId, AccountRole role, string state, DateTimeOffset now, CancellationToken ct)
+    {
+        if (UsesBoundedGrantWrite)
+        {
+            var at = now.ToUniversalTime();
+            await _context.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT ops.set_account_member_grant({accountId}, {userId}, {role.ToString()}, {state}, {at})", ct);
+            return;
+        }
+
+        var grant = await _context.AccessGrants.FirstOrDefaultAsync(
+            g => g.AccountId == accountId && g.UserId == userId && g.WorkspaceId == null, ct);
+        if (grant is null) return;
+        if (state == "Removed")
+        {
+            grant.Revoke(now);
+            return;
+        }
+
+        grant.Activate(
+            state == "Suspended" ? "Suspended" : MembershipActive,
+            AccessGrantProjectionMapping.RoleCodes(role),
+            [],
+            state == "Active" && AccessGrantProjectionMapping.IsAccountAdmin(role),
+            false,
+            now);
+    }
+
     public async Task SyncWorkspaceMemberGrantAsync(
         Guid accountId,
         Guid workspaceId,
