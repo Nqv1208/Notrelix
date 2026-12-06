@@ -40,6 +40,11 @@ export interface AccountSsoActions {
   readonly verifyDomain: (id: string) => Promise<SsoResult<SsoDomain>>;
   readonly removeDomain: (id: string) => Promise<SsoResult<null>>;
   readonly setRequired: (required: boolean) => Promise<SsoResult<null>>;
+  /** Owner only; the domain must be Verified. */
+  readonly setAutoJoin: (
+    id: string,
+    enabled: boolean,
+  ) => Promise<SsoResult<null>>;
   readonly retry: () => void;
 }
 
@@ -583,7 +588,8 @@ function RedirectUri({
   );
 }
 
-type RowNote = "pending" | "claimed" | "failed" | "forbidden" | "in-use";
+type RowNote =
+  "pending" | "claimed" | "failed" | "forbidden" | "in-use" | "stale";
 
 function DomainRow({
   copy,
@@ -593,16 +599,19 @@ function DomainRow({
   rowRef,
   onVerify,
   onRemove,
+  onAutoJoin,
 }: {
   copy: AccountSecurityCopy;
   domain: SsoDomain;
-  busy: "verify" | "remove" | null;
+  busy: "verify" | "remove" | "auto-join" | null;
   note: RowNote | null;
   rowRef: (node: HTMLDivElement | null) => void;
   onVerify: () => void;
   onRemove: () => void;
+  onAutoJoin: (enabled: boolean) => void;
 }) {
   const t = copy.sso.domains;
+  const switchId = React.useId();
   const [confirm, setConfirm] = React.useState(false);
   const values = { domain: domain.domain };
   const claimed = domain.claimed && domain.status !== "Verified";
@@ -623,11 +632,13 @@ function DomainRow({
         ? fillCopy(t.claimedRow, values)
         : note === "in-use"
           ? t.inUse
-          : note === "forbidden"
-            ? copy.sso.forbiddenAction
-            : note === "failed"
-              ? copy.sso.failed
-              : null;
+          : note === "stale"
+            ? t.autoJoinStale
+            : note === "forbidden"
+              ? copy.sso.forbiddenAction
+              : note === "failed"
+                ? copy.sso.failed
+                : null;
   return (
     <li className={SUB_CLASS} data-f="sso-domain">
       <div className="flex items-center gap-3 max-sm:flex-wrap">
@@ -687,6 +698,27 @@ function DomainRow({
           </button>
         )}
       </div>
+      {!claimed && domain.status !== "Rejected" ? (
+        <div className="mt-2 flex items-start gap-3">
+          <Toggle
+            checked={domain.autoJoin}
+            disabled={domain.status !== "Verified" || busy !== null}
+            aria-labelledby={`${switchId}-label`}
+            aria-describedby={`${switchId}-hint`}
+            onChange={onAutoJoin}
+          />
+          <span className="flex min-w-0 flex-col">
+            <span id={`${switchId}-label`} className="text-nav font-medium">
+              {fillCopy(t.autoJoin, values)}
+            </span>
+            <span id={`${switchId}-hint`} className={HINT_CLASS}>
+              {domain.status === "Verified"
+                ? fillCopy(t.autoJoinHint, values)
+                : t.autoJoinPendingHint}
+            </span>
+          </span>
+        </div>
+      ) : null}
       {showTxt ? (
         <div className="mt-2 flex flex-col gap-1.5 rounded-[8px] border border-line bg-background px-3 py-2.5">
           <b className="text-crumb font-semibold">{t.txtTitle}</b>
@@ -757,7 +789,7 @@ function DomainsBlock({
   const [error, setError] = React.useState<string | null>(null);
   const [rowBusy, setRowBusy] = React.useState<{
     id: string;
-    kind: "verify" | "remove";
+    kind: "verify" | "remove" | "auto-join";
   } | null>(null);
   const [notes, setNotes] = React.useState<Record<string, RowNote>>({});
   const [focusId, setFocusId] = React.useState<string | null>(null);
@@ -845,6 +877,21 @@ function DomainsBlock({
     setFocusId(domain.id);
   };
 
+  const autoJoin = async (domain: SsoDomain, enabled: boolean) => {
+    setRowBusy({ id: domain.id, kind: "auto-join" });
+    setNote(domain.id, null);
+    const result = await actions.setAutoJoin(domain.id, enabled);
+    setRowBusy(null);
+    if (!result.ok)
+      setNote(
+        domain.id,
+        result.failure === "stale"
+          ? "stale"
+          : result.failure === "forbidden"
+            ? "forbidden"
+            : "failed",
+      );
+  };
   const remove = async (domain: SsoDomain) => {
     setRowBusy({ id: domain.id, kind: "remove" });
     setNote(domain.id, null);
@@ -888,6 +935,7 @@ function DomainsBlock({
               }}
               onVerify={() => void verify(domain)}
               onRemove={() => void remove(domain)}
+              onAutoJoin={(enabled) => void autoJoin(domain, enabled)}
             />
           ))}
         </ul>

@@ -33,4 +33,5 @@ public static class AccountRuleCodes
     // ── Member ────────────────────────────────────────────────────────────
     public const string Accounts_Member_CannotChangeRoleOfInactive = "Accounts_Member_CannotChangeRoleOfInactive";
     public const string Accounts_Member_CannotActivateRemoved = "Accounts_Member_CannotActivateRemoved";
+    public const string Accounts_Member_CannotChangeOwnGrant = "Accounts_Member_CannotChangeOwnGrant";
 }

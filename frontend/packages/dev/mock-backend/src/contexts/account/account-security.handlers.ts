@@ -37,6 +37,7 @@ const PURPOSES = [
   "ChangeSecurityIdentity",
   "IssueApiToken",
   "TransferWorkspaceOwnership",
+  "ManageAccountLifecycle",
 ];
 
 function securityOf(store: MockStore): SecurityDetails {

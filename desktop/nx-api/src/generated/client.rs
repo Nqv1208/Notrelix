@@ -2386,6 +2386,18 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub token: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsAccountsRequestsAddSsoDomainRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -2395,6 +2407,111 @@ pub mod types {
     }
     impl NotrelixApiContractsAccountsRequestsAddSsoDomainRequest {
         pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsAddSsoDomainRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub role: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub change: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "workspaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsCloseAccountRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsCloseAccountRequest {
+        #[serde(
+            rename = "confirmName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub confirm_name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "stepUpToken",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub step_up_token: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsCloseAccountRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsCloseAccountRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest {
+        #[serde(
+            rename = "isDefault",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub is_default: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub slug: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "workspaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsInviteToAccountRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsInviteToAccountRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub email: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "expiryDays",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expiry_days: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub role: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsInviteToAccountRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsInviteToAccountRequest {
             Default::default()
         }
     }
@@ -2412,6 +2529,43 @@ pub mod types {
     }
     impl NotrelixApiContractsAccountsRequestsRenameAccountRequest {
         pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsRenameAccountRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsReopenAccountRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsReopenAccountRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub reason: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "stepUpToken",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub step_up_token: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsReopenAccountRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsReopenAccountRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest {
             Default::default()
         }
     }
@@ -2449,6 +2603,60 @@ pub mod types {
     }
     impl NotrelixApiContractsAccountsRequestsSaveSsoProviderRequest {
         pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSaveSsoProviderRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "regionCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub region_code: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub enabled: ::std::option::Option<bool>,
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub action: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest {
             Default::default()
         }
     }
@@ -28415,6 +28623,54 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest {
+            token: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest {
+            fn default() -> Self {
+                Self {
+                    token: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest {
+            pub fn token<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.token = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for token: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest,
+        > for super::NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { token: value.token? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest,
+        > for NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest,
+            ) -> Self {
+                Self { token: Ok(value.token) }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsAccountsRequestsAddSsoDomainRequest {
             domain: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -28460,6 +28716,443 @@ pub mod types {
                 value: super::NotrelixApiContractsAccountsRequestsAddSsoDomainRequest,
             ) -> Self {
                 Self { domain: Ok(value.domain) }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            role: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    role: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn role<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.role = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for role: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest,
+        > for super::NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    role: value.role?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest,
+        > for NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    role: Ok(value.role),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest {
+            change: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            workspace_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest {
+            fn default() -> Self {
+                Self {
+                    change: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
+                    workspace_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest {
+            pub fn change<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.change = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for change: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn workspace_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspace_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest,
+        > for super::NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    change: value.change?,
+                    expected_version: value.expected_version?,
+                    workspace_id: value.workspace_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest,
+        > for NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest,
+            ) -> Self {
+                Self {
+                    change: Ok(value.change),
+                    expected_version: Ok(value.expected_version),
+                    workspace_id: Ok(value.workspace_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsCloseAccountRequest {
+            confirm_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            step_up_token: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsCloseAccountRequest {
+            fn default() -> Self {
+                Self {
+                    confirm_name: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
+                    step_up_token: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsCloseAccountRequest {
+            pub fn confirm_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.confirm_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for confirm_name: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn step_up_token<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.step_up_token = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for step_up_token: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsCloseAccountRequest,
+        > for super::NotrelixApiContractsAccountsRequestsCloseAccountRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsCloseAccountRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    confirm_name: value.confirm_name?,
+                    expected_version: value.expected_version?,
+                    step_up_token: value.step_up_token?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsCloseAccountRequest,
+        > for NotrelixApiContractsAccountsRequestsCloseAccountRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsCloseAccountRequest,
+            ) -> Self {
+                Self {
+                    confirm_name: Ok(value.confirm_name),
+                    expected_version: Ok(value.expected_version),
+                    step_up_token: Ok(value.step_up_token),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest {
+            is_default: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            slug: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            workspace_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest {
+            fn default() -> Self {
+                Self {
+                    is_default: Ok(Default::default()),
+                    slug: Ok(Default::default()),
+                    workspace_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest {
+            pub fn is_default<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.is_default = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for is_default: {e}")
+                    });
+                self
+            }
+            pub fn slug<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.slug = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for slug: {e}")
+                    });
+                self
+            }
+            pub fn workspace_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspace_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest,
+        > for super::NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    is_default: value.is_default?,
+                    slug: value.slug?,
+                    workspace_id: value.workspace_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest,
+        > for NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest,
+            ) -> Self {
+                Self {
+                    is_default: Ok(value.is_default),
+                    slug: Ok(value.slug),
+                    workspace_id: Ok(value.workspace_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsInviteToAccountRequest {
+            email: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            expiry_days: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            role: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsInviteToAccountRequest {
+            fn default() -> Self {
+                Self {
+                    email: Ok(Default::default()),
+                    expiry_days: Ok(Default::default()),
+                    role: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsInviteToAccountRequest {
+            pub fn email<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.email = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for email: {e}")
+                    });
+                self
+            }
+            pub fn expiry_days<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expiry_days = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for expiry_days: {e}")
+                    });
+                self
+            }
+            pub fn role<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.role = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for role: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsInviteToAccountRequest,
+        > for super::NotrelixApiContractsAccountsRequestsInviteToAccountRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsInviteToAccountRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    email: value.email?,
+                    expiry_days: value.expiry_days?,
+                    role: value.role?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsInviteToAccountRequest,
+        > for NotrelixApiContractsAccountsRequestsInviteToAccountRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsInviteToAccountRequest,
+            ) -> Self {
+                Self {
+                    email: Ok(value.email),
+                    expiry_days: Ok(value.expiry_days),
+                    role: Ok(value.role),
+                }
             }
         }
         #[derive(Clone, Debug)]
@@ -28532,6 +29225,152 @@ pub mod types {
                 Self {
                     expected_version: Ok(value.expected_version),
                     name: Ok(value.name),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsReopenAccountRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            reason: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            step_up_token: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsReopenAccountRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    reason: Ok(Default::default()),
+                    step_up_token: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsReopenAccountRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn reason<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reason = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reason: {e}")
+                    });
+                self
+            }
+            pub fn step_up_token<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.step_up_token = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for step_up_token: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsReopenAccountRequest,
+        > for super::NotrelixApiContractsAccountsRequestsReopenAccountRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsReopenAccountRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    reason: value.reason?,
+                    step_up_token: value.step_up_token?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsReopenAccountRequest,
+        > for NotrelixApiContractsAccountsRequestsReopenAccountRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsReopenAccountRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    reason: Ok(value.reason),
+                    step_up_token: Ok(value.step_up_token),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest,
+        > for super::NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest,
+        > for NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
                 }
             }
         }
@@ -28683,6 +29522,226 @@ pub mod types {
                     issuer_url: Ok(value.issuer_url),
                     jit_provisioning: Ok(value.jit_provisioning),
                     name: Ok(value.name),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            region_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    region_code: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn region_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.region_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for region_code: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest,
+        > for super::NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    region_code: value.region_code?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest,
+        > for NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    region_code: Ok(value.region_code),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest {
+            enabled: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest {
+            fn default() -> Self {
+                Self {
+                    enabled: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest {
+            pub fn enabled<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.enabled = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for enabled: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest,
+        >
+        for super::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    enabled: value.enabled?,
+                    expected_version: value.expected_version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest,
+        > for NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest,
+            ) -> Self {
+                Self {
+                    enabled: Ok(value.enabled),
+                    expected_version: Ok(value.expected_version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest {
+            action: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest {
+            fn default() -> Self {
+                Self {
+                    action: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest {
+            pub fn action<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.action = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for action: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest,
+        > for super::NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    action: value.action?,
+                    expected_version: value.expected_version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest,
+        > for NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest,
+            ) -> Self {
+                Self {
+                    action: Ok(value.action),
+                    expected_version: Ok(value.expected_version),
                 }
             }
         }
@@ -104141,6 +105200,161 @@ let response = client.accounts_get_current_account()
     ) -> builder::AccountsGetCurrentAccount<'_> {
         builder::AccountsGetCurrentAccount::new(self)
     }
+    /**List the pending account invitations
+
+Sends a `GET` request to `/api/v1/accounts/invitations`
+
+```ignore
+let response = client.accounts_list_invitations()
+    .send()
+    .await;
+```*/
+    pub fn accounts_list_invitations(&self) -> builder::AccountsListInvitations<'_> {
+        builder::AccountsListInvitations::new(self)
+    }
+    /**Invite a person to the account; the link token is returned once
+
+Sends a `POST` request to `/api/v1/accounts/invitations`
+
+```ignore
+let response = client.accounts_invite_person()
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_invite_person(&self) -> builder::AccountsInvitePerson<'_> {
+        builder::AccountsInvitePerson::new(self)
+    }
+    /**Accept an account invitation by link token
+
+Sends a `POST` request to `/api/v1/accounts/invitations/accept`
+
+```ignore
+let response = client.accounts_accept_invitation()
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_accept_invitation(&self) -> builder::AccountsAcceptInvitation<'_> {
+        builder::AccountsAcceptInvitation::new(self)
+    }
+    /**Revoke a pending account invitation
+
+Sends a `POST` request to `/api/v1/accounts/invitations/{invitationId}/revoke`
+
+```ignore
+let response = client.accounts_revoke_invitation()
+    .invitation_id(invitation_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_revoke_invitation(&self) -> builder::AccountsRevokeInvitation<'_> {
+        builder::AccountsRevokeInvitation::new(self)
+    }
+    /**Read what closing the account touches (Owner only)
+
+Sends a `GET` request to `/api/v1/accounts/lifecycle`
+
+```ignore
+let response = client.accounts_get_lifecycle()
+    .send()
+    .await;
+```*/
+    pub fn accounts_get_lifecycle(&self) -> builder::AccountsGetLifecycle<'_> {
+        builder::AccountsGetLifecycle::new(self)
+    }
+    /**Close the account (Owner only, step-up)
+
+Sends a `POST` request to `/api/v1/accounts/lifecycle/close`
+
+```ignore
+let response = client.accounts_close()
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_close(&self) -> builder::AccountsClose<'_> {
+        builder::AccountsClose::new(self)
+    }
+    /**Reopen a closed account inside its window (Owner only, step-up)
+
+Sends a `POST` request to `/api/v1/accounts/lifecycle/reopen`
+
+```ignore
+let response = client.accounts_reopen()
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_reopen(&self) -> builder::AccountsReopen<'_> {
+        builder::AccountsReopen::new(self)
+    }
+    /**List the account's people (Owner and Admin)
+
+Sends a `GET` request to `/api/v1/accounts/members`
+
+```ignore
+let response = client.accounts_list_members()
+    .send()
+    .await;
+```*/
+    pub fn accounts_list_members(&self) -> builder::AccountsListMembers<'_> {
+        builder::AccountsListMembers::new(self)
+    }
+    /**Change a member's account role
+
+Sends a `PUT` request to `/api/v1/accounts/members/{memberId}/role`
+
+```ignore
+let response = client.accounts_change_member_role()
+    .member_id(member_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_change_member_role(&self) -> builder::AccountsChangeMemberRole<'_> {
+        builder::AccountsChangeMemberRole::new(self)
+    }
+    /**Suspend, reactivate or remove a member
+
+Sends a `PUT` request to `/api/v1/accounts/members/{memberId}/status`
+
+```ignore
+let response = client.accounts_set_member_status()
+    .member_id(member_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_set_member_status(&self) -> builder::AccountsSetMemberStatus<'_> {
+        builder::AccountsSetMemberStatus::new(self)
+    }
+    /**Read the default data region and the supported list
+
+Sends a `GET` request to `/api/v1/accounts/region`
+
+```ignore
+let response = client.accounts_get_region()
+    .send()
+    .await;
+```*/
+    pub fn accounts_get_region(&self) -> builder::AccountsGetRegion<'_> {
+        builder::AccountsGetRegion::new(self)
+    }
+    /**Set the default data region for new data
+
+Sends a `PUT` request to `/api/v1/accounts/region`
+
+```ignore
+let response = client.accounts_set_region()
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_set_region(&self) -> builder::AccountsSetRegion<'_> {
+        builder::AccountsSetRegion::new(self)
+    }
     /**Rename the current account
 
 Sends a `PUT` request to `/api/v1/accounts/rename`
@@ -104256,6 +105470,45 @@ let response = client.governance_roles_usage()
     pub fn governance_roles_usage(&self) -> builder::GovernanceRolesUsage<'_> {
         builder::GovernanceRolesUsage::new(self)
     }
+    /**List the account's workspace routes
+
+Sends a `GET` request to `/api/v1/accounts/routes`
+
+```ignore
+let response = client.accounts_list_routes()
+    .send()
+    .await;
+```*/
+    pub fn accounts_list_routes(&self) -> builder::AccountsListRoutes<'_> {
+        builder::AccountsListRoutes::new(self)
+    }
+    /**Create a workspace route
+
+Sends a `POST` request to `/api/v1/accounts/routes`
+
+```ignore
+let response = client.accounts_create_route()
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_create_route(&self) -> builder::AccountsCreateRoute<'_> {
+        builder::AccountsCreateRoute::new(self)
+    }
+    /**Link, unlink, make default or delete a route
+
+Sends a `POST` request to `/api/v1/accounts/routes/{routeId}/change`
+
+```ignore
+let response = client.accounts_change_route()
+    .route_id(route_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_change_route(&self) -> builder::AccountsChangeRoute<'_> {
+        builder::AccountsChangeRoute::new(self)
+    }
     /**Read the current account's security policy
 
 Sends a `GET` request to `/api/v1/accounts/security-policy`
@@ -104307,6 +105560,22 @@ let response = client.accounts_add_sso_domain()
 ```*/
     pub fn accounts_add_sso_domain(&self) -> builder::AccountsAddSsoDomain<'_> {
         builder::AccountsAddSsoDomain::new(self)
+    }
+    /**Turn domain auto-join on or off (Owner only)
+
+Sends a `PUT` request to `/api/v1/accounts/security-policy/sso/domains/{domainId}/auto-join`
+
+```ignore
+let response = client.accounts_set_domain_auto_join()
+    .domain_id(domain_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_set_domain_auto_join(
+        &self,
+    ) -> builder::AccountsSetDomainAutoJoin<'_> {
+        builder::AccountsSetDomainAutoJoin::new(self)
     }
     /**Remove a domain claim (Owner only)
 
@@ -115208,6 +116477,906 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::accounts_list_invitations`]
+
+[`Client::accounts_list_invitations`]: super::Client::accounts_list_invitations*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsListInvitations<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsListInvitations<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/api/v1/accounts/invitations`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!("{}/api/v1/accounts/invitations", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_list_invitations",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_invite_person`]
+
+[`Client::accounts_invite_person`]: super::Client::accounts_invite_person*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsInvitePerson<'a> {
+        client: &'a super::Client,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsInviteToAccountRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsInvitePerson<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsInviteToAccountRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsInviteToAccountRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsInviteToAccountRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsInviteToAccountRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsInviteToAccountRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/invitations`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsInviteToAccountRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/accounts/invitations", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_invite_person",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_accept_invitation`]
+
+[`Client::accounts_accept_invitation`]: super::Client::accounts_accept_invitation*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsAcceptInvitation<'a> {
+        client: &'a super::Client,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsAcceptInvitation<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/invitations/accept`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsAcceptAccountInvitationRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/accounts/invitations/accept", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_accept_invitation",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_revoke_invitation`]
+
+[`Client::accounts_revoke_invitation`]: super::Client::accounts_revoke_invitation*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsRevokeInvitation<'a> {
+        client: &'a super::Client,
+        invitation_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsRevokeInvitation<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                invitation_id: Err("invitation_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn invitation_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.invitation_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for invitation_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/invitations/{invitationId}/revoke`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, invitation_id, body } = self;
+            let invitation_id = invitation_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsRevokeAccountInvitationRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/invitations/{}/revoke", client.baseurl, encode_path(&
+                invitation_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_revoke_invitation",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_get_lifecycle`]
+
+[`Client::accounts_get_lifecycle`]: super::Client::accounts_get_lifecycle*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsGetLifecycle<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsGetLifecycle<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/api/v1/accounts/lifecycle`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!("{}/api/v1/accounts/lifecycle", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_get_lifecycle",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_close`]
+
+[`Client::accounts_close`]: super::Client::accounts_close*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsClose<'a> {
+        client: &'a super::Client,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsCloseAccountRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsClose<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsCloseAccountRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsCloseAccountRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsCloseAccountRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsCloseAccountRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsCloseAccountRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/lifecycle/close`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsCloseAccountRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/accounts/lifecycle/close", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_close",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_reopen`]
+
+[`Client::accounts_reopen`]: super::Client::accounts_reopen*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsReopen<'a> {
+        client: &'a super::Client,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsReopenAccountRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsReopen<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsReopenAccountRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsReopenAccountRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsReopenAccountRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsReopenAccountRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsReopenAccountRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/lifecycle/reopen`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsReopenAccountRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/accounts/lifecycle/reopen", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_reopen",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_list_members`]
+
+[`Client::accounts_list_members`]: super::Client::accounts_list_members*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsListMembers<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsListMembers<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/api/v1/accounts/members`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!("{}/api/v1/accounts/members", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_list_members",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_change_member_role`]
+
+[`Client::accounts_change_member_role`]: super::Client::accounts_change_member_role*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsChangeMemberRole<'a> {
+        client: &'a super::Client,
+        member_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsChangeMemberRole<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                member_id: Err("member_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn member_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.member_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for member_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/accounts/members/{memberId}/role`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, member_id, body } = self;
+            let member_id = member_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsChangeAccountMemberRoleRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/members/{}/role", client.baseurl, encode_path(&
+                member_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_change_member_role",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_set_member_status`]
+
+[`Client::accounts_set_member_status`]: super::Client::accounts_set_member_status*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsSetMemberStatus<'a> {
+        client: &'a super::Client,
+        member_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsSetMemberStatus<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                member_id: Err("member_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn member_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.member_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for member_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/accounts/members/{memberId}/status`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, member_id, body } = self;
+            let member_id = member_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/members/{}/status", client.baseurl, encode_path(&
+                member_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_set_member_status",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_get_region`]
+
+[`Client::accounts_get_region`]: super::Client::accounts_get_region*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsGetRegion<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsGetRegion<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/api/v1/accounts/region`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!("{}/api/v1/accounts/region", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_get_region",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_set_region`]
+
+[`Client::accounts_set_region`]: super::Client::accounts_set_region*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsSetRegion<'a> {
+        client: &'a super::Client,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsSetRegion<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/accounts/region`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsSetAccountDefaultRegionRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/accounts/region", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_set_region",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::accounts_rename_account`]
 
 [`Client::accounts_rename_account`]: super::Client::accounts_rename_account*/
@@ -115919,6 +118088,235 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::accounts_list_routes`]
+
+[`Client::accounts_list_routes`]: super::Client::accounts_list_routes*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsListRoutes<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> AccountsListRoutes<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/api/v1/accounts/routes`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!("{}/api/v1/accounts/routes", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_list_routes",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_create_route`]
+
+[`Client::accounts_create_route`]: super::Client::accounts_create_route*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsCreateRoute<'a> {
+        client: &'a super::Client,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsCreateRoute<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/routes`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/accounts/routes", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_create_route",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_change_route`]
+
+[`Client::accounts_change_route`]: super::Client::accounts_change_route*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsChangeRoute<'a> {
+        client: &'a super::Client,
+        route_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsChangeRoute<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                route_id: Err("route_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn route_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.route_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for route_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/routes/{routeId}/change`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, route_id, body } = self;
+            let route_id = route_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsChangeAccountRouteRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/routes/{}/change", client.baseurl, encode_path(&
+                route_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_change_route",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::accounts_get_security_policy`]
 
 [`Client::accounts_get_security_policy`]: super::Client::accounts_get_security_policy*/
@@ -116160,6 +118558,110 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "accounts_add_sso_domain",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_set_domain_auto_join`]
+
+[`Client::accounts_set_domain_auto_join`]: super::Client::accounts_set_domain_auto_join*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsSetDomainAutoJoin<'a> {
+        client: &'a super::Client,
+        domain_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsSetDomainAutoJoin<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                domain_id: Err("domain_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn domain_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.domain_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for domain_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/accounts/security-policy/sso/domains/{domainId}/auto-join`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, domain_id, body } = self;
+            let domain_id = domain_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/security-policy/sso/domains/{}/auto-join", client
+                .baseurl, encode_path(& domain_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_set_domain_auto_join",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

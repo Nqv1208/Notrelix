@@ -43,6 +43,7 @@ public static class PermissionCatalog
         PermissionAction.CreateWorkspace,
         PermissionAction.ManageAccount,
         PermissionAction.ManageAccountSecurity,
+        PermissionAction.ManageAccountLifecycle,
         PermissionAction.ChangeMemberRole,
         PermissionAction.ManageApiTokens,
         PermissionAction.ManageWorkspace,
@@ -65,6 +66,7 @@ public static class PermissionCatalog
         [PermissionAction.CreateWorkspace] = "account",
         [PermissionAction.ManageAccount] = "account",
         [PermissionAction.ManageAccountSecurity] = "account",
+        [PermissionAction.ManageAccountLifecycle] = "account",
         [PermissionAction.ViewBilling] = "billing",
         [PermissionAction.ViewWorkspace] = "workspace",
         [PermissionAction.ManageWorkspace] = "workspace",
@@ -136,7 +138,8 @@ public static class PermissionCatalog
 
     private static PermissionCatalogEntry Describe(PermissionAction action)
     {
-        var accountLevel = action is PermissionAction.CreateWorkspace or PermissionAction.ManageAccount or PermissionAction.ManageAccountSecurity;
+        var accountLevel = action is PermissionAction.CreateWorkspace or PermissionAction.ManageAccount or PermissionAction.ManageAccountSecurity
+            or PermissionAction.ManageAccountLifecycle;
         var resourceLevel = !accountLevel
             && WorkspaceRoleBaseline.Decide("Member", action) == BaselineDecision.LevelBased;
         var level = accountLevel ? PermissionLevels.Account

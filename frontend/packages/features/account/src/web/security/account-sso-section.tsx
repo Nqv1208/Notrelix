@@ -132,6 +132,25 @@ export function AccountSsoSection({
         },
         () => edit((current) => ({ ...current, requireSso: required })),
       ),
+    setAutoJoin: (id, enabled) =>
+      run(
+        async () => {
+          const version =
+            query.data?.domains.find((entry) => entry.id === id)?.version ?? 0;
+          await service.setDomainAutoJoin(id, enabled, version);
+          return null;
+        },
+        () => {
+          edit((current) => ({
+            ...current,
+            domains: current.domains.map((entry) =>
+              entry.id === id ? { ...entry, autoJoin: enabled } : entry,
+            ),
+          }));
+          // The answer carries no version: read the row again before the next switch.
+          void query.refetch();
+        },
+      ),
     retry: () => {
       setDenied(false);
       void query.refetch();

@@ -12,6 +12,7 @@ import {
 } from "@notrelix/features-account";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { useRouteWorkspaceId } from "./account/use-account-pages";
+import { accountAdminLinks } from "./admin-links";
 import { usePermissionWords } from "./admin-roles";
 
 export function AccountRoleUsagePage() {
@@ -75,13 +76,7 @@ export function AccountRoleEditorPage({
       copy={copy}
       state={state}
       overview={overview}
-      links={{
-        overview: `${base}/admin`,
-        workspaces: `${base}/account/workspaces`,
-        billing: `${base}/billing`,
-        roles: `${base}/admin/roles`,
-        audit: `${base}/admin/audit`,
-      }}
+      links={accountAdminLinks(workspaceId)}
       words={words}
       onRetry={() => {
         if (overviewQuery.isError) void overviewQuery.refetch();

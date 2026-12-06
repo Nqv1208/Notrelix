@@ -24,6 +24,8 @@ const domainWire = {
   txtValue: "notrelix-verify=abc",
   verifiedAt: null,
   claimed: false,
+  autoJoin: false,
+  version: 1,
 };
 
 const settingsWire = {

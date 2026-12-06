@@ -203,6 +203,10 @@ public static class DependencyInjection
             Notrelix.Application.Features.Accounts.Sso.AccountSsoFactsProvider>();
         services.AddScoped<Notrelix.Application.Features.Accounts.Sso.SsoDomainClaims>();
         services.AddScoped<Notrelix.Application.Features.Accounts.Audit.AccountAdminChangeLog>();
+        services.AddScoped<Notrelix.Application.Features.Accounts.Public.Domains.IAccountDomainAutoJoin,
+            Notrelix.Application.Features.Accounts.Admin.AccountDomainAutoJoin>();
+        services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Lifecycle.IAccountWorkspaceFacts,
+            Notrelix.Application.Features.Workspaces.AccountWorkspaceFactsProvider>();
         services.AddScoped<Notrelix.Application.Features.Identity.Sso.SsoPendingWrites>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Members.IMemberEmailDisclosure,
             Notrelix.Application.Features.Workspaces.Members.Services.MemberEmailDisclosure>();

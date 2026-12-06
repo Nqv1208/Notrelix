@@ -21,6 +21,14 @@ public class AccountInvitationTests
     }
 
     [Fact]
+    public void Create_KeepsOnlyTheTokenDigest()
+    {
+        var digest = new string('a', 64);
+        var invitation = AccountInvitation.Create(Guid.NewGuid(), "a@x.com", AccountRole.Member, Guid.NewGuid(), DateTimeOffset.UtcNow, null, digest);
+        invitation.TokenHash.Should().Be(digest);
+    }
+
+    [Fact]
     public void Create_WithCustomExpiry_ShouldUseCustomExpiry()
     {
         var invitation = AccountInvitation.Create(_accountId, "user@example.com", AccountRole.Member, _invitedBy, _now, TimeSpan.FromDays(1));

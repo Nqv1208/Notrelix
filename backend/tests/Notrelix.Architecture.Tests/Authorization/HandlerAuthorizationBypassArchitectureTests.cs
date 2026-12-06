@@ -42,6 +42,13 @@ public class HandlerAuthorizationBypassArchitectureTests : ArchitectureTestBase
     private static readonly RoleCheckException[] ApprovedBusinessInvariantRoleChecks =
     [
         new(
+            "AccountMembersAdmin.cs",
+            "ChangeAccountMemberRoleCommandHandler.Handle / SetAccountMemberStatusCommandHandler.Handle",
+            "m.Role == AccountRole.Owner (active owner count) and RequireOwnerForOwnerChange (an Admin never changes an Owner)",
+            "Last-owner protection and Owner-only Owner changes: the count and the actor-versus-target rule constrain the TARGET member's role and standing transition after the pipeline authorized ManageAccount; the Owner set is locked first so parallel changes cannot leave zero Owners.",
+            "Accounts bounded context — AccountMember aggregate lifecycle",
+            "Review if AccountMember semantics change or a Governance-managed Owner transfer replaces last-owner protection."),
+        new(
             "LeaveBoard.cs",
             "LeaveBoardCommandHandler.HandleCore",
             "member.Role == BoardRole.Owner (another owner exists)",

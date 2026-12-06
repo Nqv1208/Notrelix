@@ -17,12 +17,14 @@ public class AccountInvitationConfiguration : IEntityTypeConfiguration<AccountIn
         builder.Property(x => x.Status).HasColumnName("status").HasConversion<string>().IsRequired().HasMaxLength(32);
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at").IsRequired();
         builder.Property(x => x.InvitedBy).HasColumnName("invited_by").IsRequired();
+        builder.Property(x => x.TokenHash).HasColumnName("token_hash").HasMaxLength(64);
 
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.CreatedBy).HasColumnName("created_by");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         builder.Property(x => x.UpdatedBy).HasColumnName("updated_by");
 
+        builder.HasIndex(x => x.TokenHash).IsUnique().HasFilter("token_hash IS NOT NULL").HasDatabaseName("idx_account_invitations_token_hash");
         builder.HasIndex(x => new { x.AccountId, x.Email }).HasDatabaseName("idx_account_invitations_account_email");
     }
 }
