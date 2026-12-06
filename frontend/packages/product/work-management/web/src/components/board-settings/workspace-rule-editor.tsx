@@ -10,6 +10,7 @@ import {
   type WorkspaceAutomationRuleDto,
   type WorkspaceAutomationTrigger,
   type WorkspaceAutomationWriteResult,
+  type WorkspaceRuleInvalidArea,
 } from "@notrelix/work-management-core";
 import {
   Select,
@@ -479,6 +480,9 @@ export function WorkspaceRuleEditor({
   // The version this editor was opened on: a retry after a conflict stays stale until the editor is reloaded.
   const [baseVersion] = useState(rule?.version ?? 0);
   const [conflict, setConflict] = useState(false);
+  // UC-AUT-K02: the part of the form the server refused, told beside that part until the next save.
+  const [invalidArea, setInvalidArea] =
+    useState<WorkspaceRuleInvalidArea | null>(null);
 
   const needsTriggerGroup = trigger === "ItemMovedToGroup";
   const ready =
@@ -505,6 +509,7 @@ export function WorkspaceRuleEditor({
     event.preventDefault();
     if (!ready || busy) return;
     setBusy(true);
+    setInvalidArea(null);
     const definition: WorkspaceAutomationDefinition = {
       name: name.trim(),
       trigger,
@@ -518,6 +523,12 @@ export function WorkspaceRuleEditor({
     void write
       .then((result) => {
         if (!result.ok && result.reason === "conflict") setConflict(true);
+        else if (
+          !result.ok &&
+          result.reason === "invalid" &&
+          result.invalidArea
+        )
+          setInvalidArea(result.invalidArea);
         else onDone(result);
       })
       .finally(() => setBusy(false));
@@ -529,18 +540,34 @@ export function WorkspaceRuleEditor({
       aria-label={rule ? t.editTitle : t.title}
       className="mb-3.5 flex flex-col gap-3.5 rounded-[10px] border border-line bg-popover p-3.5"
     >
-      <FormGroup label={t.name} htmlFor={`${id}-name`}>
+      <FormGroup
+        label={t.name}
+        htmlFor={`${id}-name`}
+        error={invalidArea === "name" ? t.errors.name : undefined}
+        errorId={`${id}-name-error`}
+      >
         <input
           id={`${id}-name`}
           value={name}
           maxLength={160}
           placeholder={t.namePlaceholder}
-          onChange={(event) => setName(event.target.value)}
+          aria-invalid={invalidArea === "name" ? true : undefined}
+          aria-describedby={
+            invalidArea === "name" ? `${id}-name-error` : undefined
+          }
+          onChange={(event) => {
+            setName(event.target.value);
+            if (invalidArea === "name") setInvalidArea(null);
+          }}
           className={INPUT_CLASS}
         />
       </FormGroup>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FormGroup label={t.trigger} htmlFor={`${id}-trigger`}>
+        <FormGroup
+          label={t.trigger}
+          htmlFor={`${id}-trigger`}
+          error={invalidArea === "trigger" ? t.errors.trigger : undefined}
+        >
           <Select
             value={trigger}
             onValueChange={(value) =>
@@ -575,6 +602,11 @@ export function WorkspaceRuleEditor({
         <legend className="mb-1.5 p-0 text-item-small font-semibold">
           {t.conditionsTitle}
         </legend>
+        {invalidArea === "conditions" ? (
+          <p role="alert" className="m-0 text-crumb text-danger-text">
+            {t.errors.conditions}
+          </p>
+        ) : null}
         {conditions.length === 0 ? (
           <p className="m-0 text-crumb text-meta-foreground">
             {t.conditionsNone}
@@ -638,6 +670,11 @@ export function WorkspaceRuleEditor({
         <legend className="mb-1.5 p-0 text-item-small font-semibold">
           {t.actionsTitle}
         </legend>
+        {invalidArea === "actions" || invalidArea === "secret" ? (
+          <p role="alert" className="m-0 text-crumb text-danger-text">
+            {invalidArea === "secret" ? t.errors.secret : t.errors.actions}
+          </p>
+        ) : null}
         {actions.map((entry, index) => (
           <div
             key={entry.key}

@@ -297,11 +297,17 @@ export function FormGroup({
   label,
   htmlFor,
   hint,
+  error,
+  errorId,
   children,
 }: {
   label: ReactNode;
   htmlFor?: string;
   hint?: ReactNode;
+  /** What the server refused about this field, said beside it. */
+  error?: ReactNode;
+  /** The id of the error text, for the control's `aria-describedby`. */
+  errorId?: string;
   children: ReactNode;
 }) {
   return (
@@ -315,6 +321,11 @@ export function FormGroup({
       )}
       {children}
       {hint ? <span className={HINT_CLASS}>{hint}</span> : null}
+      {error ? (
+        <span id={errorId} role="alert" className="text-crumb text-danger-text">
+          {error}
+        </span>
+      ) : null}
     </div>
   );
 }

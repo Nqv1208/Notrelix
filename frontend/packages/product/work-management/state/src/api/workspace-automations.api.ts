@@ -153,6 +153,7 @@ function toRule(row: RuleRow): WorkspaceAutomationRuleDto {
     version: row.version ?? 1,
     createdAt: row.createdAt ?? "",
     changedAt: row.updatedAt ?? null,
+    executorUserId: row.executorUserId ?? null,
   };
 }
 
@@ -372,6 +373,9 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         error: row.error ?? null,
         failureClass: row.failureClass ?? null,
         ruleVersion: row.ruleVersion ?? null,
+        // A Skipped run keeps the stable code of why in `error`; a condition not met has none.
+        skipReason:
+          runStatus(row.status) === "skipped" ? (row.error ?? null) : null,
         steps: (row.steps ?? []).map((step) => ({
           index: step.index ?? 0,
           type: step.type ?? "",

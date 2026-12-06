@@ -75,6 +75,8 @@ export interface WorkspaceAutomationRuleDto {
   readonly createdAt: string;
   /** When the rule last changed; for a deleted rule, when it was deleted. */
   readonly changedAt: string | null;
+  /** The person the rule runs as (the one who saved it last); null when the rule has none. */
+  readonly executorUserId?: string | null;
 }
 
 export type WorkspaceAutomationRunStatus =
@@ -102,6 +104,12 @@ export interface WorkspaceAutomationRunDto {
   readonly failureClass: string | null;
   /** The rule version the run started on. */
   readonly ruleVersion: number | null;
+  /**
+   * Why a Skipped run did not run, when it was not its conditions: "account.suspended",
+   * "automation.conditions-unevaluable", "automation.chain-stopped" or "automation.rate-limited"; null for a
+   * condition not met or any run that was not skipped.
+   */
+  readonly skipReason?: string | null;
   readonly steps: readonly WorkspaceAutomationRunStepDto[];
   readonly createdAt: string;
 }
@@ -138,4 +146,10 @@ export type WorkspaceAutomationWriteResult =
         | "conflict";
       /** Present on a refused enable: every archived or deleted target the rule names. */
       brokenReferences?: readonly { kind: string; id: string; field: string }[];
+      /** Present on an `invalid` write the server tied to one part of the form, so the form can say it there. */
+      invalidArea?: WorkspaceRuleInvalidArea;
     };
+
+/** The part of the rule form a server rejection belongs to; `secret` is a password, token or key written into the actions. */
+export type WorkspaceRuleInvalidArea =
+  "name" | "trigger" | "conditions" | "actions" | "secret";
