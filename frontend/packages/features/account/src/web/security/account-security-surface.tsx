@@ -239,9 +239,9 @@ const PHONE_OUT =
 const PHONE_CHIP =
   "max-md:h-6 max-md:rounded-[12px] max-md:px-2.5 max-md:text-xs";
 const PHONE_PRIMARY =
-  "max-md:border-primary max-md:bg-primary max-md:font-semibold max-md:text-primary-foreground";
+  "max-md:border-primary max-md:bg-primary max-md:dark:bg-primary max-md:font-semibold max-md:text-primary-foreground";
 const PHONE_TEXT_ACTION =
-  "max-md:h-11 max-md:rounded-[12px] max-md:border-0 max-md:bg-transparent max-md:px-3.5 max-md:text-(length:--type-scale-15) max-md:font-semibold max-md:text-link";
+  "max-md:h-11 max-md:rounded-[12px] max-md:border-0 max-md:bg-transparent max-md:dark:bg-transparent max-md:px-3.5 max-md:text-(length:--type-scale-15) max-md:font-semibold max-md:text-link";
 
 function Block({
   titleId,

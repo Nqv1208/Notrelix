@@ -274,7 +274,7 @@ function SaveBar({
           type="submit"
           size="sm"
           disabled={disabled || saving || !dirty || invalid}
-          className="max-md:h-touch!"
+          className="max-md:h-[52px]! max-md:rounded-[14px] max-md:text-(length:--type-scale-17) max-md:font-semibold"
         >
           {saving ? copy.saving : copy.save}
         </Button>
@@ -550,8 +550,11 @@ function AddressForm({
         className="gap-2 max-md:gap-1.5"
       >
         <FieldLabel htmlFor={inputId}>{copy.address.label}</FieldLabel>
-        <div className="flex max-w-md items-center gap-2">
-          <span aria-hidden="true" className="text-body text-muted-foreground">
+        <div className="flex max-w-md items-center gap-2 max-md:h-[52px] max-md:gap-0 max-md:rounded-[12px] max-md:border max-md:border-line-strong max-md:bg-popover max-md:px-3.5 dark:max-md:bg-card">
+          <span
+            aria-hidden="true"
+            className="text-body text-muted-foreground max-md:text-(length:--type-scale-17) max-md:leading-[22px]"
+          >
             {copy.address.prefix}
           </span>
           <Input
@@ -564,7 +567,10 @@ function AddressForm({
             aria-invalid={blocked ? true : undefined}
             aria-describedby={cn(helpId, (blocked || dirty) && messageId)}
             onChange={(event) => setValue(event.target.value)}
-            className={cn("min-w-0 flex-1", PHONE_INPUT, READ_ONLY_PHONE)}
+            className={cn(
+              "min-w-0 flex-1 max-md:h-auto max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:text-(length:--type-scale-17) max-md:shadow-none max-md:focus-visible:ring-0 dark:max-md:bg-transparent",
+              READ_ONLY_PHONE,
+            )}
           />
         </div>
         <FieldDescription id={helpId}>
@@ -738,7 +744,9 @@ function DefaultsForm({
       className="flex flex-col gap-5 max-md:gap-0 max-md:overflow-hidden max-md:rounded-[14px] max-md:bg-popover dark:max-md:bg-card"
     >
       <Field className={cn("gap-2 max-md:gap-0.5", PHONE_ROW)}>
-        <FieldLabel htmlFor={roleId}>{copy.defaults.roleLabel}</FieldLabel>
+        <FieldLabel htmlFor={roleId} className="max-md:font-normal">
+          {copy.defaults.roleLabel}
+        </FieldLabel>
         <Select
           value={draft.defaultMemberRole}
           disabled={disabled}
@@ -753,7 +761,7 @@ function DefaultsForm({
           <SelectTrigger
             id={roleId}
             aria-describedby={roleHelpId}
-            className="max-w-48 max-md:h-auto! max-md:max-w-none max-md:min-h-0 max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:text-base max-md:shadow-none dark:max-md:bg-transparent"
+            className="max-w-48 max-md:relative max-md:h-auto! max-md:w-full max-md:max-w-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-3 max-md:after:content-[''] max-md:text-base! max-md:min-h-0 max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:text-base max-md:shadow-none dark:max-md:bg-transparent"
           >
             <SelectValue />
           </SelectTrigger>
@@ -794,7 +802,9 @@ function DefaultsForm({
         ) : null}
       </Field>
       <Field className={cn("gap-2 max-md:gap-0.5", PHONE_ROW)}>
-        <FieldLabel htmlFor={zoneId}>{copy.defaults.timeZoneLabel}</FieldLabel>
+        <FieldLabel htmlFor={zoneId} className="max-md:font-normal">
+          {copy.defaults.timeZoneLabel}
+        </FieldLabel>
         <Input
           id={zoneId}
           list={zoneListId}
@@ -833,7 +843,9 @@ function DefaultsForm({
         </FieldDescription>
       </Field>
       <Field className={cn("gap-2 max-md:gap-0.5", PHONE_ROW)}>
-        <FieldLabel htmlFor={weekId}>{copy.defaults.weekStartLabel}</FieldLabel>
+        <FieldLabel htmlFor={weekId} className="max-md:font-normal">
+          {copy.defaults.weekStartLabel}
+        </FieldLabel>
         <Select
           value={draft.weekStart}
           disabled={disabled}
@@ -846,7 +858,7 @@ function DefaultsForm({
         >
           <SelectTrigger
             id={weekId}
-            className="max-w-48 max-md:h-auto! max-md:max-w-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:text-base max-md:shadow-none dark:max-md:bg-transparent"
+            className="max-w-48 max-md:relative max-md:h-auto! max-md:w-full max-md:max-w-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-3 max-md:after:content-[''] max-md:text-base! max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:text-base max-md:shadow-none dark:max-md:bg-transparent"
           >
             <SelectValue />
           </SelectTrigger>
@@ -1304,7 +1316,6 @@ export function WorkspaceSettingsSurface({
         <SettingsSection
           id="settings-profile"
           summarized={summary}
-          summarized={summary}
           title={copy.profile.title}
           description={copy.profile.description}
         >
@@ -1338,7 +1349,6 @@ export function WorkspaceSettingsSurface({
 
         <SettingsSection
           id="settings-defaults"
-          summarized={summary}
           summarized={summary}
           title={copy.defaults.title}
           description={copy.defaults.description}

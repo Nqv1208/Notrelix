@@ -21,9 +21,9 @@ export const BTN_DANGER =
   "inline-flex h-8 max-md:min-h-11 items-center gap-1.5 rounded-[7px] border border-danger-text bg-danger-text px-3 text-compact leading-[1.45] font-semibold whitespace-nowrap text-danger-foreground hover:bg-danger-text/90 disabled:cursor-default disabled:opacity-60";
 /** Final-Account `.lnkb`: a text button, 12.5 px semibold. */
 export const LINK_BUTTON =
-  "border-0 bg-transparent p-0 max-md:min-h-11 text-crumb leading-[1.45] font-semibold text-link hover:underline disabled:cursor-not-allowed disabled:font-medium disabled:text-meta-foreground disabled:opacity-70 disabled:no-underline";
+  "border-0 bg-transparent p-0 max-md:min-h-11 max-md:min-w-11 text-crumb leading-[1.45] font-semibold text-link hover:underline disabled:cursor-not-allowed disabled:font-medium disabled:text-meta-foreground disabled:opacity-70 disabled:no-underline";
 export const LINK_BUTTON_DANGER =
-  "border-0 bg-transparent p-0 max-md:min-h-11 text-crumb leading-[1.45] font-semibold text-danger-text hover:underline disabled:cursor-not-allowed disabled:font-medium disabled:text-meta-foreground disabled:opacity-70 disabled:no-underline";
+  "border-0 bg-transparent p-0 max-md:min-h-11 max-md:min-w-11 text-crumb leading-[1.45] font-semibold text-danger-text hover:underline disabled:cursor-not-allowed disabled:font-medium disabled:text-meta-foreground disabled:opacity-70 disabled:no-underline";
 export const INPUT =
   "box-border h-9 max-md:h-11 w-full rounded-[8px] border border-line-strong bg-popover px-2.5 text-nav leading-[1.45] text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none dark:bg-card";
 export const SELECT_SM =
@@ -141,7 +141,7 @@ export function Toggle({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative h-5 w-[34px] shrink-0 rounded-full border-0 p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-70",
+        "relative h-5 w-[34px] shrink-0 rounded-full border-0 p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-70 max-md:after:absolute max-md:after:-inset-3 max-md:after:content-['']",
         checked
           ? "bg-primary"
           : "bg-line-strong shadow-[inset_0_0_0_1px_var(--color-meta-foreground)]",

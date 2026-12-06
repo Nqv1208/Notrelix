@@ -297,7 +297,7 @@ function Card({
             className={cn(
               BTN_SM,
               FOCUS,
-              "max-md:order-1 max-md:h-11 max-md:flex-1 max-md:justify-center max-md:rounded-[12px] max-md:border-primary max-md:bg-primary max-md:text-(length:--type-scale-15) max-md:font-semibold max-md:text-primary-foreground max-md:hover:bg-primary/90",
+              "max-md:order-1 max-md:h-11 max-md:flex-1 max-md:justify-center max-md:rounded-[12px] max-md:border-primary max-md:bg-primary max-md:dark:bg-primary max-md:text-(length:--type-scale-15) max-md:font-semibold max-md:text-primary-foreground max-md:hover:bg-primary/90",
             )}
           >
             {copy.open}

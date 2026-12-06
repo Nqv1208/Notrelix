@@ -70,7 +70,7 @@ export function SectionHead({
 }
 
 const SECTION_LINK =
-  "ml-auto text-crumb leading-[1.45] font-medium text-state-selected-foreground hover:underline";
+  "ml-auto text-crumb leading-[1.45] font-medium text-state-selected-foreground hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center";
 
 const BOARD_COLUMNS = {
   progress: "170px",
@@ -756,7 +756,10 @@ export function AccessBlock({
                     <ShellLink
                       destination={row.destination}
                       navigation={navigation}
-                      className={cn("text-foreground hover:underline", FOCUS)}
+                      className={cn(
+                        "text-foreground hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center",
+                        FOCUS,
+                      )}
                     >
                       {row.value}
                     </ShellLink>
@@ -779,7 +782,7 @@ export function AccessBlock({
             destination={members}
             navigation={navigation}
             className={cn(
-              "text-crumb leading-[1.45] font-semibold text-state-selected-foreground hover:underline",
+              "text-crumb leading-[1.45] font-semibold text-state-selected-foreground hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center",
               FOCUS,
             )}
           >

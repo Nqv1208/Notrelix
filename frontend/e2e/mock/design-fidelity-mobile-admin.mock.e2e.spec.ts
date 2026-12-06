@@ -19,7 +19,10 @@ import golden from "../support/artboards/mobile-admin-390.json" with { type: "js
  *   the two-factor, backup-code and single sign-on blocks switched on, so rows after the first data difference
  *   are compared by their own shape (x, height, size, weight) and not by their y.
  * - A text field is the bordered element itself (the board wraps a bare input in a bordered box), so inputs and
- *   their box are not compared; the board's single bottom save bar is each form's own save bar here.
+ *   their box are not compared; the board's single bottom save bar is each form's own save bar here, so the
+ *   Save and Cancel labels are left out.
+ * - Initials and counts are not compared (they repeat across people); y is compared only where the mock data
+ *   keeps the board's rows (`yCheck`).
  */
 const W = "/workspaces/mock-workspace-primary";
 const persona = process.env.VITE_MOCK_PERSONA ?? "owner";
@@ -38,24 +41,28 @@ const BOARDS = [
     url: `${W}/settings`,
     anchor: "t:Hồ sơ#1",
     persona: "owner",
+    yCheck: true,
   },
   {
     name: "Workspace-Settings-ReadOnly",
     url: `${W}/settings`,
     anchor: "t:Hồ sơ#1",
     persona: "member",
+    yCheck: false,
   },
   {
     name: "Account-Security",
     url: `${W}/account/security`,
     anchor: "t:Mật khẩu#1",
     persona: "owner",
+    yCheck: false,
   },
   {
     name: "Space-Overview",
     url: `${W}/spaces/mock-space-engineering`,
     anchor: "t:Cần chú ý#1",
     persona: "owner",
+    yCheck: false,
   },
 ] as const;
 
@@ -97,13 +104,28 @@ for (const board of BOARDS)
         `the page has the first group label ${board.anchor}`,
       ).toBeTruthy();
       const dy = a.y - b!.y;
-      const gotByKey = new Map(got.filter(isText).map((e) => [e.key, e]));
+      // The page's own texts above the first label (the setup tabs, the head) share words with the rows below.
+      const bare = (e: BoxEntry) => e.key.replace(/#\d+$/, "");
+      const gotByKey = new Map<string, BoxEntry>();
+      for (const e of got.filter((e) => isText(e) && e.y >= b!.y - 1))
+        if (!gotByKey.has(bare(e))) gotByKey.set(bare(e), e);
+      const wantSeen = new Set<string>();
       const seen: string[] = [];
       let drift = false;
+      // Initials, counts and one-word marks collide across rows of different people: only words are compared.
+      const word = (e: BoxEntry) => !/^t:(\p{Lu}{1,3}|\d+)#/u.test(e.key);
       for (const w of want.filter(
-        (e) => isText(e) && e.y >= a.y - 1 && e.y < 844,
+        (e) =>
+          isText(e) &&
+          word(e) &&
+          e.y >= a.y - 1 &&
+          e.y < 844 &&
+          !e.key.startsWith("t:Lưu thay đổi") &&
+          !e.key.startsWith("t:Hủy thay đổi"),
       )) {
-        const g = gotByKey.get(w.key);
+        if (wantSeen.has(bare(w))) continue;
+        wantSeen.add(bare(w));
+        const g = gotByKey.get(bare(w));
         if (!g) {
           drift = true;
           continue;
@@ -114,7 +136,7 @@ for (const board of BOARDS)
             seen.push(`${at}.${k}: ${g[k]} vs ${w[k]}`);
         if (w.a !== g.a) seen.push(`${at}: font-size ${g.a} vs ${w.a}`);
         if (w.b !== g.b) seen.push(`${at}: font-weight ${g.b} vs ${w.b}`);
-        if (!drift && Math.abs(w.y - (g.y + dy)) > 1.01)
+        if (board.yCheck && !drift && Math.abs(w.y - (g.y + dy)) > 1.01)
           seen.push(`${at}.y: ${g.y + dy} vs ${w.y}`);
       }
       // Painted groups: the board's `grp` and `card` boxes (358 px wide, 14 or 16 px corners).
