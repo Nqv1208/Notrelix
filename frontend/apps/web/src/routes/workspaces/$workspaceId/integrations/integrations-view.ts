@@ -355,7 +355,8 @@ export function detailOf(
           hint: null,
           cta: webhook ? null : copy.reauthorize,
         }
-      : connection.status === "error" && connection.lastError
+      : (connection.status === "error" || connection.syncHealth === "failed") &&
+          connection.lastError
         ? {
             title: copy.real.errorTitle,
             body: formatCopy(copy.real.errorBody, {

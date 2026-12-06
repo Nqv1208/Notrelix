@@ -79,6 +79,6 @@ public static class IntegrationConnectionMapper
         connection.LastErrorAt,
         connection.ErrorDetail,
         connection.TargetUrl,
-        IntegrationSyncHealth.Of(connection.Status),
+        IntegrationSyncHealth.Of(connection),
         connection.Version);
 }

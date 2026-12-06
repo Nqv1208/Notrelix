@@ -75,16 +75,32 @@ describe("connection status and sync health", () => {
     );
   });
 
-  it("keeps a failed delivery as an error with failed sync health", () => {
+  it("keeps a failed delivery Active with failed sync health and the last error", () => {
     const row = rowOf(
       connection({
-        status: "error",
+        status: "active",
+        syncHealth: "failed",
+        lastError: "HTTP 503",
+        lastErrorAt: "2026-12-06T02:30:00Z",
+      }),
+    );
+    expect(row.conn.label).toBe(copy.real.status.active);
+    expect(row.sync.label).toBe(copy.real.syncFailed);
+    expect(row.lastSub).toContain("HTTP 503");
+  });
+
+  it("shows the last-delivery callout for a failing receiver whose connection is still Active", () => {
+    const detail = detailOf(
+      connection({
+        status: "active",
         syncHealth: "failed",
         lastError: "HTTP 503",
       }),
+      copy,
+      options,
     );
-    expect(row.conn.label).toBe(copy.real.status.error);
-    expect(row.sync.label).toBe(copy.real.syncFailed);
+    expect(detail.callout?.title).toBe(copy.real.errorTitle);
+    expect(detail.callout?.cta).toBeNull();
   });
 
   it("reads sync health apart from the status: an active connection can have failed sync", () => {
