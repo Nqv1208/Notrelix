@@ -103,7 +103,7 @@ public sealed class AccessGrantProjectionService
 
     /// <summary>
     /// Projects an Account member's role or standing ("Active", "Suspended", "Removed") onto the Account-level grant,
-    /// the row the Account policies read. On PostgreSQL through <c>ops.set_account_member_grant</c> (038), which only
+    /// the row the Account policies read. On PostgreSQL through <c>ops.set_account_member_grant</c> (039), which only
     /// accepts an Account administrator in the tenant scope of that Account; elsewhere the tracked row is written directly.
     /// </summary>
     public async Task SetAccountMemberGrantAsync(

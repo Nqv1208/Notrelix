@@ -7,7 +7,7 @@ namespace Notrelix.Infrastructure.Accounts.Admin;
 
 /// <summary>
 /// The Account administration writes that no tenant policy covers, each through one owner-defined function of
-/// 038_account_membership_entry.sql (or the tracked row where no session context exists). Nothing here widens a policy.
+/// 039_account_membership_entry.sql (or the tracked row where no session context exists). Nothing here widens a policy.
 /// </summary>
 public sealed class AccountAdminStore : IAccountAdminStore
 {

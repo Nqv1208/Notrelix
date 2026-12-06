@@ -161,7 +161,7 @@ public sealed record AcceptedAccountInvitationDto(Guid AccountId, bool AlreadyMe
 
 /// <summary>
 /// The invited person accepts with the link token while signed in. Global scope: the person has no Account in the
-/// request yet. Every refusal is one generic answer; the work is one bounded database function (038).
+/// request yet. Every refusal is one generic answer; the work is one bounded database function (039).
 /// </summary>
 public sealed record AcceptAccountInvitationCommand(string Token)
     : ICommand<Result<AcceptedAccountInvitationDto>>, IWriteRequest, IAuthenticatedRequest, IGlobalRequest;
