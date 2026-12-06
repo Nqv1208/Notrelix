@@ -42,6 +42,35 @@ const rows = () => [
 ];
 
 describe("WorkspaceInboxSurface", () => {
+  it("FUI[workspace.inbox:phone] shows the list or the reading page, never both: a row opens the page, Back returns", () => {
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      renderInbox();
+      expect(screen.queryByRole("main", { name: copy.read.label })).toBeNull();
+      fireEvent.click(rows()[0]!);
+      const page = screen.getByRole("main", { name: copy.read.label });
+      expect(
+        within(page).getByRole("button", { name: copy.read.previous }),
+      ).toBeTruthy();
+      expect(
+        within(page).getByRole("button", { name: copy.read.more }),
+      ).toBeTruthy();
+      expect(
+        screen
+          .getByRole("region", { name: copy.listLabel, hidden: true })
+          .className.split(" "),
+      ).toContain("max-md:hidden");
+      fireEvent.click(
+        within(page).getByRole("button", { name: copy.read.back }),
+      );
+      expect(screen.queryByRole("main", { name: copy.read.label })).toBeNull();
+      expect(rows()[0]!.getAttribute("aria-current")).toBe("true");
+    } finally {
+      window.innerWidth = width;
+    }
+  });
+
   it("FUI[workspace.inbox:render] draws the title, tabs with counts, the unread rows and the open one in the reading pane", () => {
     renderInbox();
     expect(
@@ -53,7 +82,8 @@ describe("WorkspaceInboxSurface", () => {
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Cần xử lý3",
       "Nhắc tên1",
-      "Được giao1",
+      // The assignment was read: the tab lists no unread row, so it counts none.
+      "Được giao0",
       "Đang theo dõi",
       "Tất cả",
     ]);
@@ -228,8 +258,8 @@ describe("WorkspaceInboxSurface", () => {
     expect(screen.getByText(copy.empty.readTitle)).toBeTruthy();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Cần xử lý0",
-      "Nhắc tên1",
-      "Được giao1",
+      "Nhắc tên0",
+      "Được giao0",
       "Đang theo dõi",
       "Tất cả",
     ]);

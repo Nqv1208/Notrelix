@@ -1558,7 +1558,8 @@
       "pureEntry": "src/web/inbox/workspace-inbox-surface.tsx",
       "coveredSources": [
         "src/web/inbox/inbox-list.tsx",
-        "src/web/inbox/inbox-read.tsx"
+        "src/web/inbox/inbox-read.tsx",
+        "src/web/inbox/inbox-read-phone.tsx"
       ],
       "stories": [
         {
@@ -1709,6 +1710,10 @@
         },
         {
           "id": "days",
+          "testFile": "src/web/inbox/__tests__/workspace-inbox.interaction.component.test.tsx"
+        },
+        {
+          "id": "phone",
           "testFile": "src/web/inbox/__tests__/workspace-inbox.interaction.component.test.tsx"
         },
         {

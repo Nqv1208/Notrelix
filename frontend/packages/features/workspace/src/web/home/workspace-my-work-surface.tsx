@@ -874,6 +874,7 @@ export function WorkspaceMyWorkSurface(props: WorkspaceMyWorkSurfaceProps) {
                                 copy={copy}
                                 now={now}
                                 showBoard={groupBy !== "board" || doneTab}
+                                dueGroup={groupBy === "due" && !doneTab}
                                 current={props.openItemId === item.id}
                                 completing={props.completingIds.has(item.id)}
                                 canComplete={canComplete}

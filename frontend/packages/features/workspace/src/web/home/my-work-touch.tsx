@@ -12,8 +12,15 @@ import {
   Search,
   SquareCheck,
   User,
+  X,
 } from "lucide-react";
-import { cn } from "@notrelix/ui-web";
+import {
+  cn,
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+} from "@notrelix/ui-web";
 import { describeMyWorkDue, type MyWorkDue } from "../../core/model/my-work";
 import { initialsFor } from "../../core/model/navigation";
 import {
@@ -23,6 +30,7 @@ import {
 } from "../shell/shell-models";
 import type { MyWorkItemView, MyWorkReason, WorkPriority } from "./home-models";
 import { Anchor, GroupIcon, MyWorkCreate, POP_CLASS } from "./my-work-chrome";
+import { useEdgeFade } from "./my-work-edge-fade";
 import {
   MY_WORK_TABS,
   type MyWorkGroupBy,
@@ -114,7 +122,7 @@ export function MyWorkTouchChrome(props: MyWorkTouchChromeProps) {
   return (
     <>
       {phone ? (
-        <div data-f="head" className="relative flex-none px-4 pt-0.5">
+        <div data-f="head" className="relative flex-none px-4 pt-4">
           <h1
             data-f="h1"
             className="m-0 text-item-title leading-[1.2] font-bold tracking-[-0.02em] text-foreground"
@@ -127,7 +135,7 @@ export function MyWorkTouchChrome(props: MyWorkTouchChromeProps) {
           >
             {props.subline}
           </p>
-          <div className="absolute -top-1.5 right-1.5 flex items-center">
+          <div className="absolute top-2.5 right-1.5 flex items-center">
             {bar.hasItems ? <FilterChip {...props} icon /> : null}
             {create}
           </div>
@@ -216,12 +224,13 @@ function Segment(props: MyWorkTouchChromeProps) {
       className="box-border flex h-12 flex-none items-center rounded-[12px] bg-state-hover-strong p-0.5"
     >
       {MY_WORK_TABS.map((id) => {
-        const { count, ...rest } = tabProps(props, id);
+        const { count, onClick, ...rest } = tabProps(props, id);
         const on = props.tab === id;
         return (
           <button
             key={id}
             data-f="tab"
+            onClick={onClick}
             {...rest}
             className={cn(
               "inline-flex h-11 items-center gap-[7px] rounded-[10px] border-0 px-3 text-sm leading-[1.45] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
@@ -256,20 +265,27 @@ function Segment(props: MyWorkTouchChromeProps) {
 
 /** The phone's tab chips (`.chips .chip`): the chosen one is inverted. */
 function Chips(props: MyWorkTouchChromeProps) {
+  const strip = useEdgeFade<HTMLDivElement>(props.tab);
   return (
     <div
       data-f="tabs"
       role="tablist"
       aria-label={props.copy.list.tabsLabel}
-      className="mt-[18px] flex flex-none gap-2 overflow-x-auto px-4 [scrollbar-width:none]"
+      ref={strip.ref}
+      onScroll={strip.onScroll}
+      className={cn(
+        "relative mt-[18px] flex flex-none gap-2 overflow-x-auto px-4 [scrollbar-width:none]",
+        strip.fadeClass,
+      )}
     >
       {MY_WORK_TABS.map((id) => {
-        const { count, ...rest } = tabProps(props, id);
+        const { count, onClick, ...rest } = tabProps(props, id);
         const on = props.tab === id;
         return (
           <button
             key={id}
             data-f="tab"
+            onClick={onClick}
             {...rest}
             className={cn(
               "box-border inline-flex h-11 flex-none items-center gap-1.5 rounded-[12px] border px-3.5 text-sm leading-[1.45] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
@@ -307,14 +323,17 @@ function Option({
   leading,
   disabled,
   title,
+  large,
 }: {
   label: string;
   selected: boolean;
-  role: "option" | "menuitem" | "menuitemradio";
+  role?: "option" | "menuitem" | "menuitemradio";
   onToggle: () => void;
   leading?: ReactNode;
   disabled?: boolean;
   title?: string;
+  /** A 56 px row (the action sheet). */
+  large?: boolean;
 }) {
   return (
     <button
@@ -330,6 +349,7 @@ function Option({
         disabled
           ? "cursor-not-allowed text-muted-foreground"
           : "cursor-pointer",
+        large && "min-h-14 text-(length:--type-scale-17)",
       )}
     >
       {leading}
@@ -686,6 +706,8 @@ export interface MyWorkTouchRowProps {
   readonly copy: WorkspaceHomeCopy;
   readonly now: number;
   readonly showBoard: boolean;
+  /** The list is grouped by due date, so a header already says "No due date". */
+  readonly dueGroup: boolean;
   readonly current: boolean;
   readonly completing: boolean;
   readonly canComplete: boolean;
@@ -783,19 +805,59 @@ function Tick(props: MyWorkTouchRowProps & { name: string; canTick: boolean }) {
   );
 }
 
-/** The ⋯ menu of a row: open the item, or tick it. */
+/**
+ * The ⋯ menu of a row: open the item, or tick it. The tablet's is a popover beside the button; the phone's is a
+ * sheet, because a popover inside the rounded, clipping list would be cut off by the row and the next one.
+ */
 function RowMenu(props: MyWorkTouchRowProps & { name: string }) {
   const { copy, name } = props;
   const label = formatCopy(copy.list.touch.more, { name });
+  const phone = props.layout === "phone";
+  const actions = (
+    <>
+      <Option
+        large={phone}
+        role={phone ? undefined : "menuitem"}
+        label={copy.list.touch.open}
+        selected={false}
+        onToggle={() => {
+          props.onMenu();
+          props.onOpen();
+        }}
+      />
+      {!props.done && props.item.reason !== "approve" ? (
+        <Option
+          large={phone}
+          role={phone ? undefined : "menuitem"}
+          label={copy.list.touch.done}
+          selected={false}
+          disabled={!props.canComplete}
+          leading={
+            phone ? undefined : (
+              <SquareCheck
+                aria-hidden="true"
+                className="size-5 text-meta-foreground"
+                strokeWidth={1.8}
+              />
+            )
+          }
+          onToggle={() => {
+            props.onMenu();
+            props.onComplete();
+          }}
+        />
+      ) : null}
+    </>
+  );
   return (
     <Anchor
-      open={props.menuOpen}
-      onClose={() => props.menuOpen && props.onMenu()}
+      open={props.menuOpen && !phone}
+      onClose={() => props.menuOpen && !phone && props.onMenu()}
     >
       <button
         data-f="more"
         type="button"
-        aria-haspopup="menu"
+        aria-haspopup={phone ? "dialog" : "menu"}
         aria-expanded={props.menuOpen}
         aria-label={label}
         onClick={props.onMenu}
@@ -806,41 +868,42 @@ function RowMenu(props: MyWorkTouchRowProps & { name: string }) {
       >
         <Ellipsis aria-hidden="true" className="size-5" strokeWidth={1.8} />
       </button>
-      {props.menuOpen ? (
+      {phone ? (
+        <Sheet
+          open={props.menuOpen}
+          onOpenChange={(open) => open !== props.menuOpen && props.onMenu()}
+        >
+          <SheetContent
+            side="bottom"
+            showCloseButton={false}
+            aria-describedby={undefined}
+            data-f="rowsheet"
+            className="gap-0 rounded-t-[22px] pb-[max(1rem,env(safe-area-inset-bottom))]"
+          >
+            <div className="flex min-h-[52px] items-center justify-between pr-2 pl-5">
+              <SheetTitle className="min-w-0 truncate text-(length:--type-scale-17) leading-[22px] font-semibold">
+                {props.item.name}
+              </SheetTitle>
+              <SheetClose
+                aria-label={copy.list.touch.close}
+                className="grid size-11 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <X aria-hidden="true" className="size-6" strokeWidth={1.8} />
+              </SheetClose>
+            </div>
+            <div role="group" aria-label={label} className="px-2">
+              {actions}
+            </div>
+          </SheetContent>
+        </Sheet>
+      ) : props.menuOpen ? (
         <div
           data-f="pop"
           role="menu"
           aria-label={label}
           className={cn(POP_CLASS, "top-11 right-0 z-dropdown w-[220px]")}
         >
-          <Option
-            role="menuitem"
-            label={copy.list.touch.open}
-            selected={false}
-            onToggle={() => {
-              props.onMenu();
-              props.onOpen();
-            }}
-          />
-          {!props.done && props.item.reason !== "approve" ? (
-            <Option
-              role="menuitem"
-              label={copy.list.touch.done}
-              selected={false}
-              disabled={!props.canComplete}
-              leading={
-                <SquareCheck
-                  aria-hidden="true"
-                  className="size-5 text-meta-foreground"
-                  strokeWidth={1.8}
-                />
-              }
-              onToggle={() => {
-                props.onMenu();
-                props.onComplete();
-              }}
-            />
-          ) : null}
+          {actions}
         </div>
       ) : null}
     </Anchor>
@@ -943,6 +1006,8 @@ export function MyWorkTouchRow(props: MyWorkTouchRowProps) {
         ? "text-warning-text"
         : "text-muted-foreground";
   const approve = !done && item.approval ? item.approval : null;
+  // The group header says it once; a row of that group says nothing.
+  const noDue = !completed && due.kind === "none" && props.dueGroup;
   const rowProps = { ...props, name, canTick };
 
   const approvalButtons = approve ? (
@@ -1024,7 +1089,7 @@ export function MyWorkTouchRow(props: MyWorkTouchRowProps) {
         data-f="row"
         data-item-id={item.id}
         aria-current={props.current ? "true" : undefined}
-        className="relative list-none overflow-hidden border-t border-line first:border-t-0"
+        className="relative list-none border-t border-line first:border-t-0"
       >
         <div className="relative z-10 flex items-start gap-0 bg-popover py-1.5 pr-0 pl-0.5 dark:bg-card">
           <Tick {...rowProps} />
@@ -1044,15 +1109,19 @@ export function MyWorkTouchRow(props: MyWorkTouchRowProps) {
             <span
               data-f="cdu"
               className={cn(
-                "flex w-[70px] flex-none flex-col items-end gap-1 pt-px text-right text-item-small leading-[1.3] tabular-nums",
+                "flex flex-none flex-col items-end gap-1 pt-px text-right text-item-small leading-[1.3] whitespace-nowrap tabular-nums",
                 toneClass,
                 !completed && words.tone !== "normal" && "font-semibold",
               )}
             >
-              <span className="sr-only">
-                {completed ? copy.list.doneLabel : copy.list.dueLabel}
-              </span>
-              {dueText}
+              {noDue ? null : (
+                <>
+                  <span className="sr-only">
+                    {completed ? copy.list.doneLabel : copy.list.dueLabel}
+                  </span>
+                  {dueText}
+                </>
+              )}
               {!completed && due.kind === "today" && due.time
                 ? ` ${due.time}`
                 : null}
