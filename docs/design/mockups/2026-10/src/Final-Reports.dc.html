@@ -401,9 +401,11 @@ h1{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-0.01
 .nx>.main{background:var(--bg)}
 .dlg2 .sel span{flex:1;font-size:13px;line-height:20px}
 .dlg2 .sel .i{width:16px;height:16px}
+.nx:where(.vw-t) .side{width:248px}.nx:where(.vw-t) .side .board-link,.nx:where(.vw-t) .side .sub-link{display:none}:where(.nx.vw-t) .lh,:where(.nx.vw-t) .br{display:grid;grid-template-columns:minmax(0,1fr) 160px 110px 100px}:where(.nx.vw-t) .lh>span:nth-child(2),:where(.nx.vw-t) .br>span:nth-child(2){display:none}:where(.nx.vw-t) .br .nm b,:where(.nx.vw-t) .br .nm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nx:where(.vw-m){flex-direction:column}.nx:where(.vw-m)>.sysnav,.nx:where(.vw-m)>.side{display:none}:where(.nx.vw-m) .mbar{height:48px;flex:none;box-sizing:border-box;display:flex;align-items:center;gap:0;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg)}:where(.nx.vw-m) .mbar .mb{position:relative;width:36px;height:36px;border:0;background:transparent;color:var(--muted);border-radius:8px;display:grid;place-items:center;padding:0;margin:0 0 0 16px;cursor:pointer}:where(.nx.vw-m) .mbar .mb:first-child{margin-left:0}:where(.nx.vw-m) .mbar .mchev{width:16px;height:16px;margin:0 8px;color:var(--meta)}:where(.nx.vw-m) .mbar .mt{font-size:15px;font-weight:600;color:var(--text)}:where(.nx.vw-m) .mbar .mbadge{position:absolute;right:-2px;top:-2px;min-width:16px;height:16px;border-radius:8px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}:where(.nx.vw-m) .main{flex:1 1 auto;min-height:0;overflow:hidden}:where(.nx.vw-m) .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}:where(.nx.vw-m) .seg button{white-space:nowrap;flex:none}:where(.nx.vw-m) .fbar .basis{margin-left:0;flex:1 1 100%}:where(.nx.vw-m) .lhd .acts{margin-left:0;flex:1 1 100%}:where(.nx.vw-m) .lh{display:none}:where(.nx.vw-m) .list{background:transparent;border:0;border-radius:0;display:flex;flex-direction:column;gap:10px;overflow:visible}:where(.nx.vw-m) .br{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 14px;min-height:0;border:1px solid var(--line);border-radius:12px;background:var(--panel)}:where(.nx.vw-m) .br .nm{flex:1 1 100%}:where(.nx.vw-m) .br>span:nth-child(2){display:none}:where(.nx.vw-m) .br .when{flex:1 1 100%;text-align:left;margin-left:0}:where(.nx.vw-m) .seg button{padding:0 6px;gap:3px;font-size:12.5px}
 </style>
 </helmet>
-<div class="nx mode-{{mode}} nav-{{nav}}" style="display:flex;width:100%;min-height:900px;height:900px;position:relative;overflow:hidden">
+<div class="nx mode-{{mode}} nav-{{nav}} vw-{{view}}" style="display:flex;width:100%;min-height:{{nxh}}px;height:{{nxh}}px;position:relative;overflow:hidden">
   <div class="sysnav">
     <button class="edge-btn" type="button">Mở thanh hệ thống Notrelix</button>
     <nav class="rail" aria-label="Hệ thống Notrelix">
@@ -570,6 +572,9 @@ h1{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-0.01
   <!-- ============ danh-sach ============ -->
   <sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
   <main class="main">
+  <sc-if value="{{isListM}}" hint-placeholder-val="{{ false }}">
+    <div class="mbar"><button class="mb" type="button" aria-label="Mở thanh bên"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path></svg></button><svg class="i mchev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><span class="mt">Báo cáo</span><span style="flex:1"></span><button class="mb" type="button" aria-label="Tìm kiếm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button><button class="mb" type="button" aria-label="Thông báo, 3 chưa đọc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span class="mbadge">3</span></button><button class="mb" type="button" aria-label="Đổi giao diện"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button></div>
+  </sc-if>
     <div class="lhd">
       <div class="title-row">
         <div class="crumbt"><small data-f="crumb">Minh An Group</small><h1 data-f="h1">Báo cáo</h1></div>
@@ -690,7 +695,7 @@ h1{margin:0;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-0.01
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["tong-quan","danh-sach","sua-bo-cuc","them-widget","mot-phan","trong"],"default":"tong-quan","section":"Trạng thái minh hoạ"},"mode":{"editor":"enum","options":["sang","dem"],"default":"sang","section":"Giao diện"},"nav":{"editor":"enum","options":["an","hien-de","hien-day"],"default":"an","section":"Thanh hệ thống"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["tong-quan","danh-sach","danh-sach-t","danh-sach-m","sua-bo-cuc","them-widget","mot-phan","trong"],"default":"tong-quan","section":"Trạng thái minh hoạ"},"mode":{"editor":"enum","options":["sang","dem"],"default":"sang","section":"Giao diện"},"nav":{"editor":"enum","options":["an","hien-de","hien-day"],"default":"an","section":"Thanh hệ thống"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const s = this.props.state ?? 'tong-quan';
@@ -703,7 +708,10 @@ class Component extends DCLogic {
       isEdit,
       isView: isDash && !isEdit,
       isAdd: s === 'them-widget',
-      isList: s === 'danh-sach',
+      isList: s.startsWith('danh-sach'),
+      isListM: s === 'danh-sach-m',
+      view: s === 'danh-sach-t' ? 't' : s === 'danh-sach-m' ? 'm' : 'd',
+      nxh: s === 'danh-sach-t' ? 768 : s === 'danh-sach-m' ? 844 : 900,
       isPartial: s === 'mot-phan',
       isEmpty: s === 'trong',
       editCls: isEdit ? 'editing' : '',
