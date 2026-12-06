@@ -10,7 +10,7 @@ namespace Notrelix.Application.Tests.Features.Automation.Executions;
 
 /// <summary>
 /// UC-AUT-C02: a rule whose conditions are evaluated and not met keeps a Skipped execution and dispatches nothing;
-/// a condition that is met starts the execution as before, and a condition that cannot be evaluated records nothing.
+/// a condition that is met starts the execution as before, and a condition that cannot be evaluated keeps a Skipped execution with its own reason (never Failed).
 /// </summary>
 public sealed class AutomationConditionSkipTests
 {
@@ -96,7 +96,7 @@ public sealed class AutomationConditionSkipTests
     }
 
     [Fact]
-    public async Task ConditionThatCannotBeEvaluated_RecordsNothing()
+    public async Task ConditionThatCannotBeEvaluated_KeepsASkippedExecutionWithItsReason_AndDispatchesNothing()
     {
         using var context = NewContext();
         var rule = await StageRuleAsync(context);
@@ -105,7 +105,26 @@ public sealed class AutomationConditionSkipTests
         await Evaluator(context, events, FactsWithStatus(OtherStatus).Object).ExecuteAsync(Trigger(itemId: null), CancellationToken.None);
         await context.SaveChangesAsync();
 
-        (await context.AutomationExecutions.Where(e => e.RuleId == rule.Id).CountAsync()).Should().Be(0);
+        var execution = (await context.AutomationExecutions.Where(e => e.RuleId == rule.Id).ToListAsync()).Should().ContainSingle().Subject;
+        execution.Status.Should().Be(AutomationExecutionStatus.Skipped, "an item that cannot be read is not the rule's failure");
+        execution.Error.Should().Be(AutomationSkipReasons.ConditionsUnevaluable);
+        execution.FailureClass.Should().BeNull();
         events.CapturePending().Events.Should().BeEmpty();
+        (await context.AutomationRules.AsNoTracking().SingleAsync(r => r.Id == rule.Id)).IsEnabled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ConditionThatCannotBeEvaluated_IsKeptOncePerFact()
+    {
+        using var context = NewContext();
+        var rule = await StageRuleAsync(context);
+        var trigger = Trigger(itemId: null);
+
+        await Evaluator(context, new IntegrationEventCollector(), FactsWithStatus(OtherStatus).Object).ExecuteAsync(trigger, CancellationToken.None);
+        await context.SaveChangesAsync();
+        await Evaluator(context, new IntegrationEventCollector(), FactsWithStatus(OtherStatus).Object).ExecuteAsync(trigger, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        (await context.AutomationExecutions.Where(e => e.RuleId == rule.Id).CountAsync()).Should().Be(1, "a redelivered fact adds no second row");
     }
 }

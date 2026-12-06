@@ -304,6 +304,8 @@ export interface WorkspaceRuleField extends WorkspaceRuleChoice {
 export interface WorkspaceRulesPanelProps {
   /** The board whose rules the panel lists and creates. */
   readonly boardId: string;
+  /** Where the plans are shown, for the notice of a plan limit; absent = the notice has no link. */
+  readonly billingHref?: string;
   readonly status: "loading" | "error" | "forbidden" | "ready";
   readonly rules: readonly WorkspaceAutomationRuleDto[];
   /** What the editor offers and what a rule's sentence names: all of this board. */

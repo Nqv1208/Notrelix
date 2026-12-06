@@ -5,6 +5,7 @@ import type {
   CreateWorkspaceAutomationInput,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationWriteResult,
+  WorkspaceRuleInvalidArea,
 } from "@notrelix/work-management-core";
 import { useWorkManagementServices } from "../services";
 
@@ -41,7 +42,39 @@ function brokenReferencesOf(
   });
 }
 
-function failure(error: unknown): WorkspaceAutomationWriteResult {
+/** The stable code of the plan limit Billing refuses an enable with. */
+const PLAN_LIMIT_CODE = "Billing_Usage_FeatureLimitExceeded";
+
+/** Which part of the rule form a rejected write belongs to, from the server's property names or its rule code. */
+function invalidAreaOf(error: unknown): WorkspaceRuleInvalidArea | undefined {
+  const code = String((error as { ruleCode?: unknown } | null)?.ruleCode ?? "");
+  if (code === "Automation_Configuration_SecretFieldNotAllowed")
+    return "secret";
+  if (code === "Automation_Rule_NameCannotBeEmpty") return "name";
+  if (code === "Automation_Rule_MustHaveTrigger") return "trigger";
+  if (
+    code.startsWith("Automation_Action_") ||
+    code === "Automation_Rule_MustHaveAction"
+  )
+    return "actions";
+  if (code.startsWith("Automation_Condition_")) return "conditions";
+  const errors = (error as { validationErrors?: unknown } | null)
+    ?.validationErrors;
+  const keys =
+    errors && typeof errors === "object"
+      ? Object.keys(errors).map((key) => key.toLowerCase())
+      : [];
+  if (keys.some((key) => key === "name")) return "name";
+  if (keys.some((key) => key.startsWith("trigger"))) return "trigger";
+  if (keys.some((key) => key.startsWith("condition"))) return "conditions";
+  if (keys.some((key) => key.startsWith("action") || key === "configuration"))
+    return "actions";
+  return undefined;
+}
+
+export function automationWriteFailure(
+  error: unknown,
+): WorkspaceAutomationWriteResult {
   const kind = errorKind(error);
   // UC-AUT-D10 / K04: an enable refused because a target the rule names is archived or deleted.
   if (
@@ -54,6 +87,9 @@ function failure(error: unknown): WorkspaceAutomationWriteResult {
       brokenReferences: brokenReferencesOf(error),
     };
   }
+  // UC-AUT-M01: Billing refused the slot by its stable code, whatever status carried it.
+  if ((error as { ruleCode?: unknown } | null)?.ruleCode === PLAN_LIMIT_CODE)
+    return { ok: false, reason: "limit" };
   if (kind === "forbidden") return { ok: false, reason: "forbidden" };
   // UC-AUT-A04: the rule changed since the editor read it (412), nothing was saved.
   if (kind === "conflict") return { ok: false, reason: "conflict" };
@@ -64,9 +100,16 @@ function failure(error: unknown): WorkspaceAutomationWriteResult {
       "Automation_Rule_TooManyRules"
     )
       return { ok: false, reason: "too-many" };
-    // The one validation the page can word: the plan's rule limit.
+    // The message is only a fallback for a limit that carried no code.
     const text = String((error as { message?: unknown }).message ?? "");
-    return { ok: false, reason: /limit/i.test(text) ? "limit" : "invalid" };
+    if (/limit/i.test(text)) return { ok: false, reason: "limit" };
+    // UC-AUT-K02: a rejection the server tied to one part of the form is told there.
+    const invalidArea = invalidAreaOf(error);
+    return {
+      ok: false,
+      reason: "invalid",
+      ...(invalidArea ? { invalidArea } : {}),
+    };
   }
   return { ok: false, reason: "failed" };
 }
@@ -191,7 +234,7 @@ export function useWorkspaceAutomations(
         await refresh();
         return { ok: true };
       } catch (error) {
-        return failure(error);
+        return automationWriteFailure(error);
       }
     },
     [createMutation, refresh],
@@ -214,7 +257,7 @@ export function useWorkspaceAutomations(
           await refresh();
           return { ok: false, reason: "conflict" };
         }
-        return failure(error);
+        return automationWriteFailure(error);
       }
     },
     [enabledMutation, refresh, rules.data],
@@ -235,7 +278,7 @@ export function useWorkspaceAutomations(
         await refresh();
         return { ok: true };
       } catch (error) {
-        const result = failure(error);
+        const result = automationWriteFailure(error);
         // Someone saved first: re-read the list so the page shows their version.
         if (!result.ok && result.reason === "conflict") await refresh();
         return result;
@@ -251,7 +294,7 @@ export function useWorkspaceAutomations(
         await refresh();
         return { ok: true };
       } catch (error) {
-        return failure(error);
+        return automationWriteFailure(error);
       }
     },
     [removeMutation, refresh],
@@ -268,7 +311,7 @@ export function useWorkspaceAutomations(
           await refresh();
           return { ok: false, reason: "restore-gone" };
         }
-        return failure(error);
+        return automationWriteFailure(error);
       }
     },
     [restoreMutation, refresh],

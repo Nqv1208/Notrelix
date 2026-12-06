@@ -6,6 +6,27 @@ import {
 } from "../activity-words";
 
 describe("describeActivityEvent", () => {
+  it("says which rule made a change, after the line of the person it ran for, and nothing for a person's own change", () => {
+    const byRule = {
+      code: "work.item-moved",
+      change: { from: "Cần làm", to: "Xong", ruleName: "Đóng việc xong" },
+    };
+    const byPerson = {
+      code: "work.item-moved",
+      change: { from: "Cần làm", to: "Xong" },
+    };
+
+    expect(describeActivityEvent(byRule, ACTIVITY_WORDS_EN)?.verb).toBe(
+      "moved this item from Cần làm to Xong by the rule Đóng việc xong",
+    );
+    expect(describeActivityEvent(byRule, ACTIVITY_WORDS_VI)?.verb).toBe(
+      "chuyển việc từ Cần làm sang Xong bằng quy tắc Đóng việc xong",
+    );
+    expect(describeActivityEvent(byPerson, ACTIVITY_WORDS_EN)?.verb).toBe(
+      "moved this item from Cần làm to Xong",
+    );
+  });
+
   it("words a status change from the names, in Vietnamese and English", () => {
     const event = {
       code: "work.item-status-changed",

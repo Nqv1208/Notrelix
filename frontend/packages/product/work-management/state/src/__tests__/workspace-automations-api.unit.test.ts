@@ -139,3 +139,35 @@ describe("What the rules API sends and reads", () => {
     ]);
   });
 });
+
+describe("What the run history reads", () => {
+  it("keeps the stable reason of a Skipped run and the runner of a rule, and no reason for any other run", async () => {
+    const { api } = apiOver({
+      get: vi.fn(async () => [
+        {
+          id: "x-1",
+          status: "Skipped",
+          error: "automation.chain-stopped",
+          ruleVersion: 4,
+          attemptCount: 0,
+        },
+        { id: "x-2", status: "Skipped", error: null, ruleVersion: 4 },
+        { id: "x-3", status: "Failed", error: "boom", ruleVersion: 4 },
+      ]),
+    });
+    const runs = await api.runs("b-1", "r-1");
+    expect(runs.map((run) => [run.status, run.skipReason])).toEqual([
+      ["skipped", "automation.chain-stopped"],
+      ["skipped", null],
+      ["failed", null],
+    ]);
+    expect(runs[0]?.ruleVersion).toBe(4);
+  });
+
+  it("reads the person a rule runs as", async () => {
+    const { api } = apiOver({
+      get: vi.fn(async () => [{ id: "r-1", name: "A", executorUserId: "u-1" }]),
+    });
+    expect((await api.list("ws-1", "b-1"))[0]?.executorUserId).toBe("u-1");
+  });
+});

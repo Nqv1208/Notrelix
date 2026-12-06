@@ -149,29 +149,43 @@ public sealed class N8nAutomationRuleEvaluator
             if (rule.Configuration.Condition is not null)
             {
                 var outcome = await ConditionsOutcomeAsync(rule, trigger, cancellationToken);
-                if (outcome == ConditionOutcome.Unevaluable) continue;
+                if (outcome == ConditionOutcome.Unevaluable)
+                {
+                    // Not Failed: an item that is gone or closed to the runner is not the rule's defect, and a Failed
+                    // run would count toward switching the rule off. It is kept visible with its own reason instead.
+                    AddSkipped(rule, trigger, AutomationSkipReasons.ConditionsUnevaluable);
+                    continue;
+                }
+
                 if (outcome == ConditionOutcome.NotMet)
                 {
-                    _context.AutomationExecutions.Add(AutomationExecution.CreateSkipped(
-                        accountId,
-                        workspaceId,
-                        rule.Id,
-                        trigger.SourceEventId,
-                        trigger.OccurredAt,
-                        rule.ConfigurationVersion,
-                        AutomationRuleSnapshot.From(rule).Serialize(),
-                        _clock.UtcNow));
+                    AddSkipped(rule, trigger, null);
                     continue;
                 }
             }
 
             if (ancestry is not null && IsSuppressedByAncestry(rule, ancestry))
             {
+                // UC-AUT-G03: the stop is told in the run history, once per fact (the check above).
+                AddSkipped(rule, trigger, AutomationSkipReasons.ChainStopped);
                 continue;
             }
 
-            if (await IsThrottledOrTrippedAsync(rule, trigger, cancellationToken))
+            var stop = await IsThrottledOrTrippedAsync(rule, trigger, cancellationToken);
+            if (stop != RunawayStop.None)
             {
+                // A rule switched off after repeated failures says so on the rule itself; a rate limit is told once
+                // per window, so a runaway rule cannot fill its own history.
+                if (stop == RunawayStop.RateLimited
+                    && !await _context.AutomationExecutions.AsNoTracking().AnyAsync(e =>
+                        e.RuleId == rule.Id && e.Status == AutomationExecutionStatus.Skipped
+                        && e.Error == AutomationSkipReasons.RateLimited
+                        && e.CreatedAt > trigger.OccurredAt - TimeSpan.FromSeconds(_guards.RateWindowSeconds),
+                        cancellationToken))
+                {
+                    AddSkipped(rule, trigger, AutomationSkipReasons.RateLimited);
+                }
+
                 continue;
             }
 
@@ -230,6 +244,27 @@ public sealed class N8nAutomationRuleEvaluator
             }
         }
     }
+
+    /// <summary>Why a rule that matched a fact was stopped by its guards.</summary>
+    private enum RunawayStop
+    {
+        None,
+        Disabled,
+        RateLimited,
+    }
+
+    /// <summary>Keeps the fact as a Skipped execution on the rule's version: nothing runs and no failure counts.</summary>
+    private void AddSkipped(AutomationRule rule, AutomationTriggerContext trigger, string? reason) =>
+        _context.AutomationExecutions.Add(AutomationExecution.CreateSkipped(
+            trigger.AccountId,
+            trigger.WorkspaceId,
+            rule.Id,
+            trigger.SourceEventId,
+            trigger.OccurredAt,
+            rule.ConfigurationVersion,
+            AutomationRuleSnapshot.From(rule).Serialize(),
+            _clock.UtcNow,
+            reason));
 
     /// <summary>The three answers of a condition check: held, evaluated and not met, or not evaluable at all.</summary>
     private enum ConditionOutcome
@@ -387,7 +422,7 @@ public sealed class N8nAutomationRuleEvaluator
     /// that already started its allowance of executions in the window is
     /// throttled for this fact.
     /// </summary>
-    private async Task<bool> IsThrottledOrTrippedAsync(
+    private async Task<RunawayStop> IsThrottledOrTrippedAsync(
         AutomationRule rule,
         AutomationTriggerContext trigger,
         CancellationToken cancellationToken)
@@ -414,7 +449,7 @@ public sealed class N8nAutomationRuleEvaluator
             _logger.LogWarning(
                 "Automation rule {RuleId} was disabled after {Failures} consecutive failed executions.",
                 rule.Id, _guards.ConsecutiveFailureLimit);
-            return true;
+            return RunawayStop.Disabled;
         }
 
         var windowStart = trigger.OccurredAt - TimeSpan.FromSeconds(_guards.RateWindowSeconds);
@@ -428,10 +463,10 @@ public sealed class N8nAutomationRuleEvaluator
             _logger.LogWarning(
                 "Automation rule {RuleId} was throttled: {Started} executions within {WindowSeconds}s.",
                 rule.Id, started, _guards.RateWindowSeconds);
-            return true;
+            return RunawayStop.RateLimited;
         }
 
-        return false;
+        return RunawayStop.None;
     }
 
     public Task ExecuteAsync(

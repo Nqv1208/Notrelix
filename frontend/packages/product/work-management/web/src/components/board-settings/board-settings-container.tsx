@@ -42,6 +42,8 @@ import type {
 export interface BoardSettingsHost {
   readonly space?: BoardSettingsSpace;
   readonly boardHref?: string;
+  /** Where the workspace's plans are shown (the plan-limit notice of an automation rule links there). */
+  readonly billingHref?: string;
   readonly onBack: () => void;
   readonly onOpenAccess?: () => void;
   /** The board was archived or deleted: leave the page. */
@@ -340,6 +342,7 @@ export function BoardSettingsPage(props: BoardSettingsPageProps) {
   const workspaceRules = useMemo<WorkspaceRulesPanelProps>(
     () => ({
       boardId,
+      ...(props.billingHref ? { billingHref: props.billingHref } : {}),
       status: rules.forbidden
         ? "forbidden"
         : rules.isError
@@ -386,7 +389,7 @@ export function BoardSettingsPage(props: BoardSettingsPageProps) {
         data: rules.runs,
       },
     }),
-    [boardId, directory, groups, rules, settings],
+    [boardId, directory, groups, props.billingHref, rules, settings],
   );
 
   // Only a manager of the board opens its settings.

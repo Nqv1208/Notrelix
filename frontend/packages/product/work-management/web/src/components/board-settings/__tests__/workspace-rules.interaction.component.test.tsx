@@ -24,6 +24,7 @@ import {
 } from "../../../verification/board-settings-fixtures";
 import {
   WORKSPACE_RULE_RUNS,
+  WORKSPACE_RULE_SKIPPED_RUNS,
   workspaceRulesPanel,
 } from "../../../verification/workspace-rules-fixtures";
 
@@ -740,6 +741,119 @@ describe.each([
         }),
       ),
     );
+  }, 20_000);
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-triggers", locale)}offers the three triggers the runtime fires on and no other (${locale})`, () => {
+    renderRules(copy);
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    fireEvent.keyDown(within(form).getByLabelText(t.form.trigger), {
+      key: "Enter",
+    });
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual([
+      t.triggers.ItemMovedToGroup,
+      t.triggers.ItemCreated,
+      t.triggers.ItemAssigned,
+    ]);
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-skip-reasons", locale)}says why a skipped run did not run, by its conditions or by the reason the system kept, and names the version each run started on (${locale})`, () => {
+    renderRules(copy, { openRuleId: "r-1", runs: WORKSPACE_RULE_SKIPPED_RUNS });
+    expect(screen.getAllByText(t.history.status.skipped)).toHaveLength(5);
+    expect(
+      within(screen.getByRole("list", { name: t.history.show })).getAllByText(
+        fillCopy(t.history.version, { version: 3 }),
+      ),
+    ).toHaveLength(5);
+    for (const reason of [
+      "conditions",
+      "account.suspended",
+      "automation.conditions-unevaluable",
+      "automation.chain-stopped",
+      "automation.rate-limited",
+    ] as const)
+      expect(screen.getByText(t.history.skipReason[reason])).toBeTruthy();
+    // A skipped run is never worded as a failure and offers no cancel.
+    expect(screen.queryByText(t.history.status.failed)).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Cancel run|Huỷ lần chạy/ }),
+    ).toBeNull();
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-runs-as", locale)}names the person a rule runs as (${locale})`, () => {
+    renderRules(copy);
+    expect(
+      screen.getByText(fillCopy(t.runsAs, { person: "Lan Phạm" }), {
+        exact: false,
+      }),
+    ).toBeTruthy();
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-plan-limit", locale)}says under the switch that the plan's limit refused the turn-on and links to the plans (${locale})`, async () => {
+    const onSetEnabled = vi
+      .fn()
+      .mockResolvedValue({ ok: false, reason: "limit" });
+    renderRules(copy, { onSetEnabled, billingHref: "/workspaces/w-1/billing" });
+    const card = screen
+      .getByRole("switch", {
+        name: fillCopy(t.toggle, { name: "Báo khi giao việc" }),
+      })
+      .closest("li") as HTMLElement;
+    fireEvent.click(
+      within(card).getByRole("switch", {
+        name: fillCopy(t.toggle, { name: "Báo khi giao việc" }),
+      }),
+    );
+    const notice = await within(card).findByRole("alert");
+    expect(notice.textContent).toContain(t.feedback.limit);
+    expect(
+      within(notice)
+        .getByRole("link", { name: t.feedback.upgrade })
+        .getAttribute("href"),
+    ).toBe("/workspaces/w-1/billing");
+    // The rule stays off: the switch was not left on.
+    expect(within(card).getByRole("switch").getAttribute("aria-checked")).toBe(
+      "false",
+    );
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-field-error", locale)}tells a rejection of the name, the actions or a secret beside that part of the form and keeps what was typed (${locale})`, async () => {
+    const onCreate = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        reason: "invalid",
+        invalidArea: "name",
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        reason: "invalid",
+        invalidArea: "secret",
+      });
+    renderRules(copy, { onCreate });
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    const name = within(form).getByLabelText(t.form.name);
+    fireEvent.change(name, { target: { value: "Cất việc" } });
+    choose(within(form).getByLabelText(t.form.triggerGroup), "Cần làm");
+    choose(within(form).getByLabelText(t.form.group), "Hoàn thành");
+    fireEvent.click(within(form).getByRole("button", { name: t.form.submit }));
+    const nameError = await within(form).findByText(t.form.errors.name);
+    // Beside the field, not as a notice above the form.
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    expect(name.getAttribute("aria-describedby")).toBe(nameError.id);
+    expect(
+      within(form).getByRole("textbox", { name: t.form.name }),
+    ).toHaveProperty("value", "Cất việc");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    // Editing the name takes its error away; a second rejection is worded at the actions.
+    fireEvent.change(name, { target: { value: "Cất việc xong" } });
+    expect(within(form).queryByText(t.form.errors.name)).toBeNull();
+    fireEvent.click(within(form).getByRole("button", { name: t.form.submit }));
+    expect(await within(form).findByText(t.form.errors.secret)).toBeTruthy();
+    expect(within(form).queryByText(t.form.errors.name)).toBeNull();
   }, 20_000);
 
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-forbidden", locale)}tells a member who is not a workspace admin that only admins manage automations (${locale})`, () => {
