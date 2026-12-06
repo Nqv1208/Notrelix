@@ -46,9 +46,11 @@ function near(actual: number, want: number, label: string) {
 const isPhone = (size: (typeof SIZES)[number]) => size.width < 768;
 
 async function backToList(page: Page) {
-  const back = page.locator("[data-f=back]");
-  if (await back.isVisible()) await back.click();
-  await expect(page.locator("[data-f=lbar]")).toBeVisible();
+  // A snooze can leave no row to read, which returns to the list by itself.
+  await page.waitForTimeout(500);
+  const bar = page.locator("[data-f=lbar]");
+  if (!(await bar.isVisible())) await page.locator("[data-f=back]").click();
+  await expect(bar).toBeVisible();
 }
 
 async function selectFirstRow(page: Page) {

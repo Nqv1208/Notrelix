@@ -66,10 +66,12 @@ function expectBoxes(
   expect(actual.length, `${label}: count`).toBeGreaterThanOrEqual(want.length);
   want.forEach((box, i) => {
     box.forEach((value, k) => {
-      expect(
-        Math.abs((actual[i] as Box)[k] - value),
-        `${label}[${i}].${"xywh"[k]}: ${(actual[i] as Box)[k].toFixed(1)} vs ${value}`,
-      ).toBeLessThanOrEqual(1);
+      expect
+        .soft(
+          Math.abs((actual[i] as Box)[k] - value),
+          `${label}[${i}].${"xywh"[k]}: ${(actual[i] as Box)[k].toFixed(1)} vs ${value}`,
+        )
+        .toBeLessThanOrEqual(1);
     });
   });
 }
