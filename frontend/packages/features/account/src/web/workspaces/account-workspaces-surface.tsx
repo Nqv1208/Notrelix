@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
   Skeleton,
   cn,
+  useIsMobile,
 } from "@notrelix/ui-web";
 import {
   BTN,
@@ -213,6 +214,7 @@ function Card({
   const titleId = React.useId();
   const noteId = React.useId();
   const note = noteOf(copy, view);
+  const phone = useIsMobile();
   return (
     <section
       aria-labelledby={titleId}
@@ -255,14 +257,19 @@ function Card({
             {metaOf(copy, view)}
           </span>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2.5">
+        <div className="ml-auto flex shrink-0 items-center gap-2.5 max-md:ml-0 max-md:w-full max-md:flex-wrap max-md:gap-2">
           {view.isDefault || view.isArchived ? null : (
             <button
               type="button"
               disabled={busy}
               aria-label={fillCopy(copy.makeDefaultLabel, { name: view.name })}
               onClick={() => onSetDefault(view.id)}
-              className={cn(LINK_BUTTON, FOCUS)}
+              className={cn(
+                phone
+                  ? "h-11 flex-1 justify-center rounded-[12px] border-0 bg-state-hover-strong px-3 text-[15px] font-semibold text-foreground max-md:order-2"
+                  : LINK_BUTTON,
+                FOCUS,
+              )}
             >
               {copy.makeDefault}
             </button>
@@ -287,7 +294,11 @@ function Card({
               event.preventDefault();
               view.open.onNavigate();
             }}
-            className={cn(BTN_SM, FOCUS)}
+            className={cn(
+              BTN_SM,
+              FOCUS,
+              "max-md:order-1 max-md:h-11 max-md:flex-1 max-md:justify-center max-md:rounded-[12px] max-md:border-primary max-md:bg-primary max-md:text-[15px] max-md:font-semibold max-md:text-primary-foreground max-md:hover:bg-primary/90",
+            )}
           >
             {copy.open}
           </a>
@@ -298,7 +309,11 @@ function Card({
               aria-label={fillCopy(copy.leaveLabel, { name: view.name })}
               aria-describedby={note ? noteId : undefined}
               onClick={() => onAskLeave(view)}
-              className={cn(LINK_BUTTON_DANGER, FOCUS)}
+              className={cn(
+                LINK_BUTTON_DANGER,
+                FOCUS,
+                "max-md:order-3 max-md:-ml-3.5 max-md:h-11 max-md:basis-full max-md:px-3.5 max-md:text-[15px]",
+              )}
             >
               {copy.leave}
             </button>

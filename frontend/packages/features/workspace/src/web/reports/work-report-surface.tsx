@@ -90,7 +90,7 @@ export interface WorkReportSurfaceProps {
   readonly onRetry: () => void;
 }
 
-const SELECT = "min-w-44";
+const SELECT = "min-w-44 max-md:h-touch! max-md:w-full max-md:min-w-0";
 
 /** Radix items cannot carry an empty value, so "all" is a sentinel. */
 const ALL = "__all__";
@@ -107,18 +107,33 @@ function percent(value: number, max: number): number {
   return max <= 0 ? 0 : Math.min(100, (value / max) * 100);
 }
 
+/** "6 min", "1 hour", "1.5 hours", "2 days": the unit follows the size, singular for exactly one. */
+export function durationText(
+  copy: Pick<
+    FeatureAvailabilityCopy["workReport"],
+    "minutes" | "hour" | "hours" | "day" | "days"
+  >,
+  seconds: number,
+): string {
+  const days = Math.round((seconds / 86_400) * 10) / 10;
+  if (seconds >= 86_400) {
+    return formatCopy(days === 1 ? copy.day : copy.days, { count: days });
+  }
+  if (seconds >= 3_600) {
+    const hours = Math.round((seconds / 3_600) * 10) / 10;
+    return formatCopy(hours === 1 ? copy.hour : copy.hours, { count: hours });
+  }
+  return formatCopy(copy.minutes, {
+    count: Math.max(1, Math.round(seconds / 60)),
+  });
+}
+
 function durationLabel(
   copy: FeatureAvailabilityCopy["workReport"],
   seconds: number | null,
 ): string {
   if (seconds === null) return copy.averageNone;
-  const days = seconds / 86_400;
-  if (days >= 1) {
-    return formatCopy(copy.days, { count: Math.round(days * 10) / 10 });
-  }
-  return formatCopy(copy.hours, {
-    count: Math.round((seconds / 3_600) * 10) / 10,
-  });
+  return durationText(copy, seconds);
 }
 
 function dayLabel(iso: string): string {
@@ -166,7 +181,12 @@ function Bar({
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className={cn(CARD, "flex min-w-32 flex-col gap-1 p-3.5")}>
+    <div
+      className={cn(
+        CARD,
+        "flex min-w-32 flex-col gap-1 p-3.5 max-md:min-w-0 max-md:[&:last-child:nth-child(odd)]:col-span-2",
+      )}
+    >
       <span className="text-crumb text-meta-foreground">{label}</span>
       <span className="text-section-heading leading-[1.2] font-[650] text-foreground">
         {value}
@@ -200,7 +220,7 @@ function Report({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-2.5 max-md:grid max-md:grid-cols-2">
         <Tile label={copy.totals.total} value={String(data.total)} />
         <Tile label={copy.totals.open} value={String(data.open)} />
         <Tile label={copy.totals.done} value={String(data.done)} />
@@ -259,10 +279,15 @@ function Report({
                   <span>{name}</span>
                   <span className="grow" />
                   <span className="text-crumb text-meta-foreground">
-                    {formatCopy(copy.assigneeCount, {
-                      items: row.items,
-                      overdue: row.overdue,
-                    })}
+                    {formatCopy(
+                      row.items === 1
+                        ? copy.assigneeCountOne
+                        : copy.assigneeCount,
+                      {
+                        items: row.items,
+                        overdue: row.overdue,
+                      },
+                    )}
                   </span>
                 </div>
                 <Bar
@@ -296,7 +321,12 @@ function Report({
               })}
               className="flex h-full flex-1 flex-col items-center justify-end gap-1"
             >
-              <span className="text-crumb text-meta-foreground">
+              <span
+                className={cn(
+                  "text-crumb text-meta-foreground",
+                  week.completed === 0 && "max-md:invisible",
+                )}
+              >
                 {week.completed}
               </span>
               <span
@@ -306,7 +336,7 @@ function Report({
               />
               <span
                 aria-hidden="true"
-                className="text-crumb text-meta-foreground"
+                className="text-crumb text-meta-foreground max-md:[li:nth-child(even)_&]:invisible"
               >
                 {dayLabel(week.weekStart)}
               </span>
@@ -381,9 +411,9 @@ export function WorkReportSurface({
       <div
         role="group"
         aria-label={text.filtersLabel}
-        className="flex flex-wrap items-end gap-3"
+        className="flex flex-wrap items-end gap-3 max-md:grid max-md:grid-cols-2"
       >
-        <label className="flex flex-col gap-1 text-crumb text-meta-foreground">
+        <label className="flex min-w-0 flex-col gap-1 text-crumb text-meta-foreground">
           {text.board}
           <Select
             value={scope.boardId ?? ALL}
@@ -402,13 +432,16 @@ export function WorkReportSurface({
             </SelectContent>
           </Select>
         </label>
-        <label className="flex flex-col gap-1 text-crumb text-meta-foreground">
+        <label className="flex min-w-0 flex-col gap-1 text-crumb text-meta-foreground">
           {text.period}
           <Select
             value={String(scope.weeks)}
             onValueChange={(value) => onWeeks(Number(value))}
           >
-            <SelectTrigger size="sm" className="min-w-36">
+            <SelectTrigger
+              size="sm"
+              className="min-w-36 max-md:h-touch! max-md:w-full max-md:min-w-0"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -421,7 +454,7 @@ export function WorkReportSurface({
           </Select>
         </label>
         {scope.people && onPerson ? (
-          <label className="flex flex-col gap-1 text-crumb text-meta-foreground">
+          <label className="flex min-w-0 flex-col gap-1 text-crumb text-meta-foreground">
             {text.person}
             <Select
               value={scope.personId ?? ALL}
@@ -442,7 +475,7 @@ export function WorkReportSurface({
           </label>
         ) : null}
         {scope.spaces ? (
-          <label className="flex flex-col gap-1 text-crumb text-meta-foreground">
+          <label className="flex min-w-0 flex-col gap-1 text-crumb text-meta-foreground">
             {text.space}
             <Select
               value={scope.spaceId ?? ALL}

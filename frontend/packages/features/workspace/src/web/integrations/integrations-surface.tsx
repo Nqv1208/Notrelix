@@ -5,6 +5,7 @@ import {
   DialogDescription,
   DialogTitle,
   cn,
+  useIsMobile,
 } from "@notrelix/ui-web";
 import { formatCopy } from "../shell/shell-models";
 import type { SectionState } from "../home/home-models";
@@ -28,6 +29,7 @@ import {
   PageHead,
   Rich,
 } from "./../billing/billing-parts";
+import { memberInfoText } from "./integrations-models";
 import type {
   IntegrationCatalogDto,
   IntegrationDetailDto,
@@ -99,6 +101,8 @@ type Shared = {
 // ── List ────────────────────────────────────────────────────────────────
 
 export interface IntegrationsListProps extends Shared {
+  /** The language of the page, for the admin names' list ("A or B"); English when absent. */
+  readonly locale?: string;
   readonly state: SectionState<IntegrationsListDto>;
   readonly onReload: () => void;
   readonly onConnect: (key: string) => void;
@@ -132,8 +136,218 @@ function ScopeChip({
   );
 }
 
+const STT = {
+  ok: "bg-success-subtle text-success-text",
+  warn: "bg-warning-subtle text-warning-text",
+  off: "bg-state-hover-strong text-muted-foreground",
+} as const;
+
+/** One "label  value" line of a phone card (Integrations board). */
+function KV({ k, children }: { k: string; children: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 py-[7px] text-[14px] leading-5">
+      <span className="text-muted-foreground">{k}</span>
+      <span className="text-right font-medium">{children}</span>
+    </div>
+  );
+}
+
+/**
+ * The list on a phone (Mobile `Integrations`, `Integrations-Member`): the lede, who to ask, then one card per
+ * connection (name, kind and connection status, then scope, sync and latest activity) and the catalog as rows.
+ */
+function IntegrationsPhoneList(
+  props: IntegrationsListProps & { data: IntegrationsListDto },
+) {
+  const { copy, links, data: d } = props;
+  const head =
+    "flex items-center justify-between px-4 pb-2 text-[13px] leading-[18px] font-semibold text-muted-foreground";
+  return (
+    <section
+      aria-labelledby="int-t"
+      data-f="integrations-phone"
+      className="-mx-3 flex flex-col"
+    >
+      <h2 id="int-t" className="sr-only">
+        {d.canManage ? copy.title : copy.memberTitle}
+      </h2>
+      <p className="m-0 px-4 pt-1 pb-3 text-[15px] leading-[21px] text-muted-foreground">
+        {copy.lede}
+      </p>
+      {d.canManage ? null : (
+        <div
+          data-f="member-note"
+          className="mx-4 mb-3 rounded-[12px] bg-state-selected px-3.5 py-3 text-[15px] leading-[21px] text-foreground"
+        >
+          <Rich text={memberInfoText(copy, d.admins, props.locale)} />
+        </div>
+      )}
+      <div className={cn(head, "pt-2")}>
+        <span>{formatCopy(copy.inUse, { count: d.rows.length })}</span>
+        <button
+          type="button"
+          onClick={props.onReload}
+          className={cn(
+            "min-h-11 text-[14px] font-medium whitespace-nowrap text-link",
+            FOCUS,
+          )}
+        >
+          {formatCopy(copy.updated, { time: d.updatedAt }).replace(/ · $/, "")}
+          {" · "}
+          {copy.reload}
+        </button>
+      </div>
+      {d.rows.length === 0 ? (
+        <p
+          role="status"
+          data-f="list-empty"
+          className={cn(
+            CARD,
+            "m-0 mx-4 px-4 py-5 text-compact text-muted-foreground",
+          )}
+        >
+          {d.canManage ? copy.emptyAdmin : copy.emptyMember}
+        </p>
+      ) : (
+        <ul
+          aria-label={formatCopy(copy.tableLabel, {
+            workspace: d.workspaceName,
+          })}
+          data-f="list"
+          className="m-0 flex list-none flex-col gap-3 px-4 py-0"
+        >
+          {d.rows.map((row) => {
+            const body = (
+              <>
+                <div className="flex items-center gap-3">
+                  <Pv
+                    mono={row.mono}
+                    className="size-10 rounded-[11px] text-[15px]"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[16px] leading-[22px] font-semibold">
+                      {row.name}
+                    </div>
+                    <div className="truncate text-[13px] leading-[18px] text-muted-foreground">
+                      {row.sub}
+                    </div>
+                  </div>
+                  <span
+                    className={cn(
+                      "inline-flex h-6 items-center rounded-[12px] px-2.5 text-[12px] font-semibold whitespace-nowrap",
+                      STT[row.conn.tone],
+                    )}
+                  >
+                    {row.conn.label}
+                  </span>
+                </div>
+                <div className="mt-2.5 border-t border-line pt-1.5">
+                  <KV k={copy.columns.scope}>
+                    {row.scope.kind === "workspace"
+                      ? copy.scopeWorkspace
+                      : formatCopy(copy.scopeBoard, { name: row.scope.name })}
+                  </KV>
+                  <KV k={copy.sync}>{row.sync.label}</KV>
+                  <KV k={copy.columns.last}>
+                    {row.last}
+                    {row.lastSub ? ` · ${row.lastSub}` : ""}
+                  </KV>
+                </div>
+              </>
+            );
+            const card =
+              "block rounded-[16px] border border-line bg-popover p-4 dark:bg-card";
+            return (
+              <li key={row.key} data-f="ir">
+                {d.canManage ? (
+                  <NavAnchor
+                    link={links.detail(row.key)}
+                    aria-label={formatCopy(copy.openAria, { name: row.name })}
+                    className={cn(card, FOCUS)}
+                  >
+                    {body}
+                  </NavAnchor>
+                ) : (
+                  <div className={card}>{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {d.canManage ? (
+        <>
+          <div className={cn(head, "pt-6")}>
+            <span>{copy.catalogTitle}</span>
+          </div>
+          <ul
+            aria-label={copy.catalogLabel}
+            className="m-0 mx-4 flex list-none flex-col overflow-hidden rounded-[16px] border border-line bg-popover p-0 dark:bg-card"
+          >
+            {d.catalog.map((item) => (
+              <li
+                key={item.key}
+                className="flex min-h-[72px] items-center gap-3 border-t border-line px-4 py-3 first:border-t-0"
+              >
+                <Pv
+                  mono={item.mono}
+                  className="size-10 rounded-[11px] text-[15px]"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[16px] leading-[22px] font-semibold">
+                    {item.name}
+                    {item.enterprise ? (
+                      <span className="inline-flex h-5 items-center rounded-[5px] bg-state-selected px-[7px] text-micro font-semibold text-brand-ink">
+                        {copy.enterprise}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="text-[13px] leading-[18px] text-muted-foreground">
+                    {item.desc}
+                  </div>
+                </div>
+                {item.configured === false ? (
+                  <span
+                    data-f="not-configured"
+                    className="inline-flex h-11 items-center rounded-[12px] bg-state-hover-strong px-3.5 text-[15px] font-semibold whitespace-nowrap text-meta-foreground"
+                  >
+                    {copy.notConfigured}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={formatCopy(
+                      item.enterprise ? copy.viewAria : copy.connectAria,
+                      { name: item.name },
+                    )}
+                    onClick={() => props.onConnect(item.key)}
+                    className={cn(
+                      "inline-flex h-11 items-center rounded-[12px] border-0 bg-state-hover-strong px-3.5 text-[15px] font-semibold whitespace-nowrap text-foreground",
+                      FOCUS,
+                    )}
+                  >
+                    {item.enterprise ? copy.view : copy.connect}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="m-0 px-8 pt-3 pb-6 text-[13px] leading-[18px] text-muted-foreground">
+            {copy.catalogNote}
+          </p>
+        </>
+      ) : (
+        <p className="m-0 px-8 pt-4 pb-6 text-[13px] leading-[18px] text-muted-foreground">
+          {copy.memberFoot}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function IntegrationsListSurface(props: IntegrationsListProps) {
   const { copy, links, state } = props;
+  const phone = useIsMobile();
   if (state.status !== "ready") {
     return state.status === "loading" ? (
       <p role="status" className="m-0 text-compact text-meta-foreground">
@@ -155,6 +369,7 @@ export function IntegrationsListSurface(props: IntegrationsListProps) {
   const d = state.data;
   const COLS =
     "grid grid-cols-[minmax(0,1fr)_168px_200px_176px_32px] items-center gap-3 px-3.5";
+  if (phone) return <IntegrationsPhoneList {...props} data={d} />;
   return (
     <section
       aria-labelledby="int-t"
@@ -164,11 +379,7 @@ export function IntegrationsListSurface(props: IntegrationsListProps) {
       <PageHead id="int-t" title={copy.title} lede={copy.lede} />
       {d.canManage ? null : (
         <InfoNote>
-          <Rich
-            text={formatCopy(copy.memberInfo, {
-              names: d.admins.join(" hoặc "),
-            })}
-          />
+          <Rich text={memberInfoText(copy, d.admins, props.locale)} />
         </InfoNote>
       )}
       <div className="-mb-1.5 mt-1.5 mx-0.5 flex items-center gap-2 text-crumb leading-[1.45] font-semibold text-meta-foreground">
@@ -180,85 +391,100 @@ export function IntegrationsListSurface(props: IntegrationsListProps) {
           </button>
         </span>
       </div>
-      <div
-        role="table"
-        data-f="list"
-        aria-label={formatCopy(copy.tableLabel, { workspace: d.workspaceName })}
-        className={CARD}
-      >
-        <div
-          role="row"
+      {d.rows.length === 0 ? (
+        <p
+          role="status"
+          data-f="list-empty"
           className={cn(
-            COLS,
-            "h-9 rounded-t-[12px] border-b border-line bg-background text-micro font-semibold text-meta-foreground",
+            CARD,
+            "m-0 px-4 py-5 text-compact text-muted-foreground",
           )}
         >
-          <span role="columnheader">{copy.columns.integration}</span>
-          <span role="columnheader">{copy.columns.scope}</span>
-          <span role="columnheader">{copy.columns.status}</span>
-          <span role="columnheader">{copy.columns.last}</span>
-          <span role="columnheader">
-            <span className="sr-only">{copy.columns.open}</span>
-          </span>
-        </div>
-        {d.rows.map((row) => (
+          {d.canManage ? copy.emptyAdmin : copy.emptyMember}
+        </p>
+      ) : (
+        <div
+          role="table"
+          data-f="list"
+          aria-label={formatCopy(copy.tableLabel, {
+            workspace: d.workspaceName,
+          })}
+          className={CARD}
+        >
           <div
-            key={row.key}
             role="row"
-            data-f="ir"
             className={cn(
               COLS,
-              "box-border min-h-[72px] border-t border-line py-2.5 first-of-type:border-t-0 hover:bg-background",
+              "h-9 rounded-t-[12px] border-b border-line bg-background text-micro font-semibold text-meta-foreground",
             )}
           >
-            <span role="cell" className="flex min-w-0 items-start gap-[11px]">
-              <Pv mono={row.mono} />
-              <span className="min-w-0">
-                <b className="block text-body leading-[1.45] font-semibold text-foreground">
-                  {row.name}
-                </b>
-                <small className={SMALL}>{row.sub}</small>
-              </span>
-            </span>
-            <span role="cell">
-              <ScopeChip
-                row={row}
-                copy={copy}
-                workspaceName={d.workspaceName}
-              />
-            </span>
-            <span
-              role="cell"
-              className="grid grid-cols-[54px_minmax(0,1fr)] items-center gap-x-1.5 gap-y-1.5 text-caption tracking-normal"
-            >
-              <span className="text-meta-foreground">{copy.conn}</span>
-              <Ind status={row.conn} />
-              <span className="text-meta-foreground">{copy.sync}</span>
-              <Ind status={row.sync} />
-            </span>
-            <span role="cell" className="text-crumb leading-[1.4]">
-              {row.last}
-              <small className="block text-caption tracking-normal text-meta-foreground">
-                {row.lastSub}
-              </small>
-            </span>
-            <span role="cell" className="justify-self-end">
-              {d.canManage ? (
-                <NavAnchor
-                  link={links.detail(row.key)}
-                  aria-label={formatCopy(copy.openAria, { name: row.name })}
-                  className={cn(
-                    "grid size-8 place-items-center rounded-[7px] text-meta-foreground hover:bg-state-hover-strong hover:text-foreground",
-                    FOCUS,
-                  )}
-                >
-                  <BillingGlyph name="go" />
-                </NavAnchor>
-              ) : null}
+            <span role="columnheader">{copy.columns.integration}</span>
+            <span role="columnheader">{copy.columns.scope}</span>
+            <span role="columnheader">{copy.columns.status}</span>
+            <span role="columnheader">{copy.columns.last}</span>
+            <span role="columnheader">
+              <span className="sr-only">{copy.columns.open}</span>
             </span>
           </div>
-        ))}
-      </div>
+          {d.rows.map((row) => (
+            <div
+              key={row.key}
+              role="row"
+              data-f="ir"
+              className={cn(
+                COLS,
+                "box-border min-h-[72px] border-t border-line py-2.5 first-of-type:border-t-0 hover:bg-background",
+              )}
+            >
+              <span role="cell" className="flex min-w-0 items-start gap-[11px]">
+                <Pv mono={row.mono} />
+                <span className="min-w-0">
+                  <b className="block text-body leading-[1.45] font-semibold text-foreground">
+                    {row.name}
+                  </b>
+                  <small className={SMALL}>{row.sub}</small>
+                </span>
+              </span>
+              <span role="cell">
+                <ScopeChip
+                  row={row}
+                  copy={copy}
+                  workspaceName={d.workspaceName}
+                />
+              </span>
+              <span
+                role="cell"
+                className="grid grid-cols-[54px_minmax(0,1fr)] items-center gap-x-1.5 gap-y-1.5 text-caption tracking-normal"
+              >
+                <span className="text-meta-foreground">{copy.conn}</span>
+                <Ind status={row.conn} />
+                <span className="text-meta-foreground">{copy.sync}</span>
+                <Ind status={row.sync} />
+              </span>
+              <span role="cell" className="text-crumb leading-[1.4]">
+                {row.last}
+                <small className="block text-caption tracking-normal text-meta-foreground">
+                  {row.lastSub}
+                </small>
+              </span>
+              <span role="cell" className="justify-self-end">
+                {d.canManage ? (
+                  <NavAnchor
+                    link={links.detail(row.key)}
+                    aria-label={formatCopy(copy.openAria, { name: row.name })}
+                    className={cn(
+                      "grid size-8 place-items-center rounded-[7px] text-meta-foreground hover:bg-state-hover-strong hover:text-foreground",
+                      FOCUS,
+                    )}
+                  >
+                    <BillingGlyph name="go" />
+                  </NavAnchor>
+                ) : null}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {d.canManage ? (
         <>
           <div className="-mb-1.5 mt-1.5 mx-0.5 flex items-center gap-2 text-crumb leading-[1.45] font-semibold text-meta-foreground">
@@ -498,7 +724,7 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
           </button>
         </span>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-5">
+      <div className="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-5 max-md:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-4">
           {C ? (
             <div
@@ -575,7 +801,7 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               {d.overview.map((row) => (
                 <div
                   key={row.k}
-                  className="grid grid-cols-[170px_minmax(0,1fr)] items-baseline gap-3 border-t border-line px-3.5 py-[11px] text-compact leading-[1.45] first-of-type:border-t-0"
+                  className="grid grid-cols-[170px_minmax(0,1fr)] items-baseline gap-3 max-md:grid-cols-1 max-md:gap-0.5 border-t border-line px-3.5 py-[11px] text-compact leading-[1.45] first-of-type:border-t-0"
                 >
                   <span className="text-meta-foreground">{row.k}</span>
                   <span>
@@ -766,7 +992,7 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               {d.activity.map((a) => (
                 <div
                   key={a.t + a.text}
-                  className="grid grid-cols-[118px_minmax(0,1fr)] gap-3 border-t border-line px-3.5 py-[11px] text-compact leading-[1.45] first-of-type:border-t-0"
+                  className="grid grid-cols-[118px_minmax(0,1fr)] gap-3 max-md:grid-cols-1 max-md:gap-0.5 border-t border-line px-3.5 py-[11px] text-compact leading-[1.45] first-of-type:border-t-0"
                 >
                   <span className="text-crumb text-meta-foreground">{a.t}</span>
                   <span>
@@ -924,7 +1150,7 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
 }
 
 const DL =
-  "grid grid-cols-[100px_minmax(0,1fr)_72px_120px_84px] items-center gap-3 px-3.5";
+  "grid grid-cols-[100px_minmax(0,1fr)_72px_120px_84px] items-center gap-3 px-3.5 max-md:grid-cols-2 max-md:gap-y-1 max-md:py-2.5";
 function Rc({
   tone,
   children,

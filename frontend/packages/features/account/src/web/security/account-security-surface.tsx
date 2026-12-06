@@ -225,7 +225,7 @@ function Icon({ icon: Glyph }: { icon: LucideIcon }) {
   return (
     <span
       aria-hidden="true"
-      className="grid size-9 shrink-0 place-items-center rounded-[9px] border border-line bg-background text-muted-foreground"
+      className="grid size-9 shrink-0 place-items-center rounded-[9px] border border-line bg-background text-muted-foreground max-sm:hidden"
     >
       <Glyph className="size-4" strokeWidth={1.8} />
     </span>
@@ -279,7 +279,7 @@ function Row({
       className="flex items-center gap-3 border-t border-line px-4 py-[11px] first:border-t-0 max-sm:flex-wrap max-sm:gap-y-2"
     >
       <Icon icon={icon} />
-      <span className="min-w-0 flex-1 max-sm:basis-[calc(100%-48px)]">
+      <span className="min-w-0 flex-1 max-sm:basis-full">
         <b className="block text-nav leading-[1.45] font-semibold text-foreground">
           {title}
         </b>
@@ -287,9 +287,9 @@ function Row({
           {text}
         </small>
       </span>
-      {/* Narrow screens: the action drops under the text column, 48 px in (the icon and its gap). */}
+      {/* Narrow screens: the icon tile is gone and the action drops under the text. */}
       {control ? (
-        <div className="contents max-sm:ml-12 max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:gap-2">
+        <div className="contents max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:gap-2">
           {control}
         </div>
       ) : null}

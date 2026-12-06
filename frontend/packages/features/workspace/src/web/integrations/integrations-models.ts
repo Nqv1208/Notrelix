@@ -133,3 +133,21 @@ export interface IntegrationsLinks {
   /** The automation settings of a board (where a held run is reopened). */
   readonly automation: ((boardId: string) => BillingLink) | null;
 }
+
+/**
+ * The banner a member sees: who to ask. The admin names are joined with the language's own "or" (so no hard-coded
+ * joiner); with no name to give, the line asks "a workspace admin" instead of leaving a hole.
+ */
+export function memberInfoText(
+  copy: { memberInfo: string; memberInfoNoAdmin: string },
+  admins: readonly string[],
+  locale = "en",
+): string {
+  const names = admins.filter((name) => name.trim() !== "");
+  if (names.length === 0) return copy.memberInfoNoAdmin;
+  const list = new Intl.ListFormat(locale, {
+    style: "long",
+    type: "disjunction",
+  }).format(names);
+  return copy.memberInfo.replace("{{names}}", list);
+}

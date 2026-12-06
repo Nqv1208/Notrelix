@@ -379,6 +379,7 @@ function AvailableIntegrationsPage() {
     <IntegrationsListSurface
       copy={copy}
       links={links}
+      locale={locale}
       state={stateOf({
         data: listDto,
         isError: list.isError && !forbidden,

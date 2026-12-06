@@ -41,6 +41,10 @@ import {
 } from "./transfer-ownership-flow";
 import type { OwnershipStepUp } from "./ownership-step-up";
 
+/** Phone: a locked field reads as plain text (no grey box), so it does not look broken. */
+const READ_ONLY_PHONE =
+  "max-md:disabled:border-transparent max-md:disabled:bg-transparent max-md:disabled:px-0 max-md:disabled:text-foreground max-md:disabled:opacity-100 max-md:disabled:shadow-none";
+
 export interface WorkspaceProfileValues {
   readonly name: string;
   readonly description: string;
@@ -319,7 +323,7 @@ function ProfileForm({
           aria-invalid={dirty && nameError ? true : undefined}
           aria-describedby={cn(nameHelpId, dirty && nameError && nameErrorId)}
           onChange={(event) => setName(event.target.value)}
-          className="max-w-md max-md:h-touch"
+          className={cn("max-w-md max-md:h-touch", READ_ONLY_PHONE)}
         />
         <FieldDescription id={nameHelpId}>
           {copy.profile.nameHelp}
@@ -347,9 +351,9 @@ function ProfileForm({
             descriptionError && descriptionErrorId,
           )}
           onChange={(event) => setDescription(event.target.value)}
-          className="max-w-xl resize-y"
+          className={cn("max-w-xl resize-y", READ_ONLY_PHONE)}
         />
-        <div className="flex max-w-xl items-start justify-between gap-3">
+        <div className="flex max-w-xl items-start justify-between gap-3 max-md:flex-col max-md:gap-1">
           <FieldDescription id={descriptionHelpId}>
             {copy.profile.descriptionHelp}
           </FieldDescription>
@@ -506,7 +510,7 @@ function AddressForm({
             aria-invalid={blocked ? true : undefined}
             aria-describedby={cn(helpId, (blocked || dirty) && messageId)}
             onChange={(event) => setValue(event.target.value)}
-            className="min-w-0 flex-1 max-md:h-touch"
+            className={cn("min-w-0 flex-1 max-md:h-touch", READ_ONLY_PHONE)}
           />
         </div>
         <FieldDescription id={helpId}>
@@ -712,7 +716,10 @@ function DefaultsForm({
           aria-invalid={!expiryValid ? true : undefined}
           aria-describedby={cn(expiryHelpId, !expiryValid && expiryErrorId)}
           onChange={(event) => setExpiryText(event.target.value)}
-          className="max-w-24 tabular-nums max-md:h-touch"
+          className={cn(
+            "max-w-24 tabular-nums max-md:h-touch",
+            READ_ONLY_PHONE,
+          )}
         />
         <FieldDescription id={expiryHelpId}>
           {copy.defaults.expiryHelp}
@@ -734,7 +741,7 @@ function DefaultsForm({
           placeholder={copy.defaults.timeZonePlaceholder}
           aria-describedby={zoneHelpId}
           aria-invalid={!zoneValid ? true : undefined}
-          className="max-w-64 max-md:h-touch"
+          className={cn("max-w-64 max-md:h-touch", READ_ONLY_PHONE)}
           onChange={(event) =>
             setDraft((current) => ({
               ...current,
@@ -1091,7 +1098,9 @@ export function WorkspaceSettingsSurface({
   return (
     <div className="flex w-full max-w-5xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h2 className="text-page-title text-foreground">{copy.title}</h2>
+        <h2 className="text-page-title text-foreground max-md:sr-only">
+          {copy.title}
+        </h2>
         <p className="text-body text-muted-foreground">
           {workspaceName
             ? formatCopy(copy.description, { workspace: workspaceName })

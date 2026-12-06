@@ -8,6 +8,13 @@ export const en = {
   retry: "Try again",
   memberInfo:
     "<b>Only workspace admins add or edit integrations. Ask {{names}}.</b> You still use these integrations on your boards as usual, for example attaching OneDrive files to an item.",
+  memberInfoNoAdmin:
+    "<b>Only workspace admins add or edit integrations. Ask a workspace admin.</b> You still use these integrations on your boards as usual, for example attaching OneDrive files to an item.",
+  emptyAdmin:
+    'No integration is connected yet. Pick one under "Add an integration" below to connect it.',
+  emptyMember: "Only workspace admins see the connections of this workspace.",
+  memberFoot:
+    "A provider only lets Notrelix do what was agreed on their side. Who does what in Notrelix is still decided by workspace permissions.",
   inUse: "In use {{count}}",
   updated: "Updated {{time}} · ",
   reload: "Reload",
@@ -26,7 +33,7 @@ export const en = {
   openAria: "Open {{name}}",
   catalogTitle: "Add an integration",
   catalogNote:
-    "When you connect, you choose the scope: the whole workspace or one board (INT-003)",
+    "When you connect, you choose the scope: the whole workspace or one board.",
   catalogLabel: "Integrations you can add",
   connect: "Connect",
   connectAria: "Connect {{name}}",
@@ -277,6 +284,13 @@ export const vi: IntegrationsCopy = {
   retry: "Thử lại",
   memberInfo:
     "<b>Chỉ quản trị workspace thêm hoặc sửa tích hợp. Nhờ {{names}}.</b> Bạn vẫn dùng các tích hợp này trong board của mình như bình thường, ví dụ đính kèm tệp OneDrive vào việc.",
+  memberInfoNoAdmin:
+    "<b>Chỉ quản trị workspace thêm hoặc sửa tích hợp. Nhờ quản trị workspace.</b> Bạn vẫn dùng các tích hợp này trong board của mình như bình thường, ví dụ đính kèm tệp OneDrive vào việc.",
+  emptyAdmin:
+    'Chưa kết nối tích hợp nào. Chọn một tích hợp ở mục "Thêm tích hợp" bên dưới để kết nối.',
+  emptyMember: "Chỉ quản trị workspace thấy các kết nối của workspace này.",
+  memberFoot:
+    "Nhà cung cấp chỉ cho Notrelix làm những việc đã được đồng ý ở bên họ. Ai làm gì trong Notrelix vẫn do quyền trong workspace quyết định.",
   inUse: "Đang dùng {{count}}",
   updated: "Cập nhật {{time}} · ",
   reload: "Tải lại",
@@ -295,7 +309,7 @@ export const vi: IntegrationsCopy = {
   openAria: "Mở {{name}}",
   catalogTitle: "Thêm tích hợp",
   catalogNote:
-    "Khi kết nối, bạn chọn phạm vi: cả workspace hoặc một board (INT-003)",
+    "Khi kết nối, bạn chọn phạm vi: cả workspace hoặc một board.",
   catalogLabel: "Tích hợp có thể thêm",
   connect: "Kết nối",
   connectAria: "Kết nối {{name}}",

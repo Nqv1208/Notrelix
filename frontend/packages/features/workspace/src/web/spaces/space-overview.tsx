@@ -622,15 +622,15 @@ export function WorkloadBlock({
           <div
             key={row.id}
             data-f="wr"
-            className="grid grid-cols-[24px_104px_1fr_82px] items-center gap-2 text-compact leading-[1.45]"
+            className="grid grid-cols-[24px_104px_1fr_82px] items-center gap-2 text-compact leading-[1.45] max-md:grid-cols-[24px_minmax(0,1fr)_auto] max-md:gap-y-1"
           >
             <SpaceAvatar person={row.person} className="size-6 text-mark-xs" />
-            <span data-f="wname" className="text-foreground">
+            <span data-f="wname" className="text-foreground max-md:truncate">
               {row.person.name}
             </span>
             <span
               data-f="bar"
-              className="flex h-2 overflow-hidden rounded bg-state-hover-strong"
+              className="flex h-2 overflow-hidden rounded bg-state-hover-strong max-md:order-last max-md:col-span-3"
             >
               <span
                 className="bg-work-status-doing"
@@ -659,7 +659,7 @@ export function WorkloadBlock({
       </div>
       <div
         data-f="wlg"
-        className="mt-2 flex gap-3 text-micro leading-[1.45] text-meta-foreground"
+        className="mt-2 flex gap-3 text-micro leading-[1.45] text-meta-foreground max-md:flex-wrap max-md:gap-y-1"
       >
         <span className="inline-flex shrink-0 items-center gap-[5px] whitespace-nowrap">
           <i className="inline-block size-2 rounded-[2px] bg-work-status-doing" />
@@ -669,7 +669,9 @@ export function WorkloadBlock({
           <i className="inline-block size-2 rounded-[2px] bg-danger-text" />
           {a.legendOverdue}
         </span>
-        <span className="ml-auto">{a.legendNote}</span>
+        <span className="ml-auto max-md:ml-0 max-md:basis-full">
+          {a.legendNote}
+        </span>
       </div>
     </div>
   );

@@ -84,17 +84,25 @@ export function WorkspaceSetupFrame({
   children: React.ReactNode;
 }) {
   const markTone: MarkToneId = markToneFor(frame.workspaceId);
+  const navRef = React.useRef<HTMLElement>(null);
+  // Phone: the menu scrolls sideways, so the open section is brought into view (replace with ScrollTabs).
+  React.useEffect(() => {
+    const nav = navRef.current;
+    const on = nav?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!nav || !on) return;
+    nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+  }, [frame.active]);
   return (
     <div data-f="page" className="flex h-full min-h-0 flex-col">
       <header
         data-f="head"
-        className="border-b border-line px-7 pt-[18px] pb-4"
+        className="border-b border-line px-7 pt-[18px] pb-4 max-md:px-4 max-md:pt-3 max-md:pb-3"
       >
         <div className="flex items-center gap-3.5">
           <IdentityMark
             name={frame.workspaceName}
             markTone={markTone}
-            className="size-10 rounded-[11px] text-body"
+            className="size-10 rounded-[11px] text-body max-md:hidden"
           />
           <div className="flex flex-col">
             <small className="text-crumb leading-[1.45] text-meta-foreground">
@@ -112,9 +120,14 @@ export function WorkspaceSetupFrame({
       >
         {hideNav ? null : (
           <nav
+            ref={navRef}
             data-f="snav"
             aria-label={copy.setup.label}
-            className="box-border flex w-[212px] shrink-0 flex-col gap-0.5 border-r border-line px-3 py-4 max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:py-2"
+            className={cn(
+              "box-border flex w-[212px] shrink-0 flex-col gap-0.5 border-r border-line px-3 py-4 max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:px-4 max-md:py-2",
+              // A one-item menu is only a chip repeating the page title: not drawn on a phone.
+              only && "max-md:hidden",
+            )}
           >
             {GROUPS.map((all, index) => {
               const group = only
@@ -143,7 +156,10 @@ export function WorkspaceSetupFrame({
                     );
                     const body = (
                       <>
-                        <Glyph name={ICONS[section]} className="size-4" />
+                        <Glyph
+                          name={ICONS[section]}
+                          className="size-4 max-md:hidden"
+                        />
                         {copy.setup.items[section]}
                         {count !== undefined && count !== null ? (
                           <span className="ml-auto text-xs font-medium text-meta-foreground">
@@ -185,7 +201,7 @@ export function WorkspaceSetupFrame({
         )}
         <div
           data-f="content"
-          className="relative flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-7 pt-[22px] pb-8"
+          className="relative flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-7 pt-[22px] pb-8 max-md:px-4 max-md:pt-4"
         >
           {children}
         </div>
