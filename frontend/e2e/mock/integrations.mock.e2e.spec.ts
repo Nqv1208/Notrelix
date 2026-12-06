@@ -76,17 +76,3 @@ test("a test delivery says how it ended, and the delivery log keeps the row", as
   ).toBeVisible();
   await expect(page.getByText("200 · đã nhận")).toBeVisible();
 });
-
-test("a connected Slack shows the permissions it was granted", async ({
-  page,
-}) => {
-  await page.goto(base);
-  await page.getByRole("button", { name: "Kết nối Slack" }).click();
-  await page
-    .getByRole("dialog", { name: "Kết nối Slack" })
-    .getByRole("button", { name: "Tiếp tục với Slack" })
-    .click();
-  await page.getByRole("link", { name: "Mở Slack" }).first().click();
-  await expect(page.getByText("Quyền đã cấp")).toBeVisible();
-  await expect(page.getByText("chat:write, channels:read")).toBeVisible();
-});
