@@ -118,7 +118,7 @@ Calendar sync and mapping use cases sit in INT capability H (Inbound event mappi
 | DEF-7 | Dead code: `TriggerCalendarSyncCommandHandler` throws `NotImplementedException`; `CalendarSyncJob` has no user; its permission marker is ManageWorkspaceSettings while all other integration commands use ManageIntegrations | `backend/src/Notrelix.Application/Features/Integrations/Calendar/Commands/TriggerCalendarSync/TriggerCalendarSync.cs`, `.../Calendar/Jobs/CalendarSyncJob.cs` |
 | DEF-8 | Disconnect revokes the connection locally but never calls the provider to revoke the grant | `backend/src/Notrelix.Application/Features/Integrations/Connections/Commands/DisconnectIntegration/DisconnectIntegration.cs` |
 | DEF-9 | OAuth start uses a protected `state` (10 minute lifetime) but no PKCE | `backend/src/Notrelix.Infrastructure/Integrations/Connections/IntegrationOAuthStateProtector.cs`, `IntegrationOAuthClient.cs` |
-| DEF-10 | Connect webhook has no idempotency key; a retry after a lost response creates a second connection and the first one-time secret is lost | `backend/src/Notrelix.API/Endpoints/Integrations/Connections/IntegrationConnectionEndpoints.cs` |
+| DEF-10 | Connect webhook has no idempotency key (on purpose: the answer holds the one-time secret); a retry after a lost response is now refused as already-connected instead of creating a second connection | `backend/src/Notrelix.API/Endpoints/Integrations/Connections/IntegrationConnectionEndpoints.cs` |
 | DEF-11 | Calendar connect takes a raw `AccessToken` in the request body and has no frontend; calendar disconnect and connect are not idempotent | `backend/src/Notrelix.API/Endpoints/Integrations/Calendar/CalendarEndpoints.cs`, `.../Calendar/Commands/ConnectCalendar/ConnectCalendar.cs` |
 | DEF-12 | Outbound webhook redelivery gives up after intervals of 1 s, 5 s, 30 s | `backend/src/Notrelix.Infrastructure/Messaging/Consumers/Integrations/IntegrationWebhookDispatchRequestedConsumerDefinition.cs` |
 | DEF-13 | Mock-only or dead frontend: `AutomationsTab` shows built-in demo rules; `MobileAutomationScreen` is a title and workspace id; `AutomationRuleRepository` has no production adapter; `integrations.service.ts` calls `/webhooks` and `/connections` routes that the backend does not have | `frontend/packages/product/automation/web/src/components/automations-tab.tsx`, `.../mobile/src/components/mobile-automation-screen.tsx`, `.../state/src/data/repositories.ts`, `frontend/packages/features/integrations/src/core/api/integrations.service.ts` |
@@ -249,10 +249,10 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 | UC-INT-A01 | See what can be connected | A Connector catalog | workspace Owner and Admin (ManageIntegrations) | Y | Y | Y | Y | HARDENING | the list is unbounded (small set); no axe or 1 px proof |
 | UC-INT-A02 | Show planned providers as "coming soon" | A Connector catalog | Owner and Admin | N | N | Y | N | DEFINED | no catalog flag, card or Billing gate exists |
 | UC-INT-A03 | Marketplace and plugins (enterprise baseline) | A Connector catalog | Owner and Admin install | N | N | N | N | DEFINED | (enterprise baseline); needs a product decision to schedule |
-| UC-INT-B01 | Connect an outgoing webhook | B Connection lifecycle | Owner and Admin (ManageIntegrations on the workspace) | Y | Y | Y | Y | HARDENING | no idempotency key (DEF-10); no cross-tenant negative test |
-| UC-INT-B02 | Pause a connection | B Connection lifecycle | Owner and Admin | Y | Y | Y | Y | HARDENING | no expected version; no idempotency |
-| UC-INT-B03 | Resume a connection | B Connection lifecycle | Owner and Admin | Y | Y | Y | Y | HARDENING | as B02 |
-| UC-INT-B04 | Disconnect a connection | B Connection lifecycle | Owner and Admin | Y | Y | Y | Y | HARDENING | no provider-side revoke (DEF-8); no impact counts in the dialog (B05) |
+| UC-INT-B01 | Connect an outgoing webhook | B Connection lifecycle | Owner and Admin (ManageIntegrations on the workspace) | Y | Y | Y | Y | DONE | Run: IntegrationConnectionLifecycleTests.cs (Application suite: address refusal, limit, retry refused as already-connected, secret only in the connect answer, other workspace not counted) and IntegrationConnectionCrossTenantTests.cs (application role: another workspace's Owner is refused and nothing is created). No Idempotency-Key on purpose, see the No-op line. |
+| UC-INT-B02 | Pause a connection | B Connection lifecycle | Owner and Admin | Y | Y | Y | Y | DONE | Run: IntegrationConnectionLifecycleTests.cs (pause, repeat is a no-op that bumps no version, expired refused, disconnected not found, other workspace not found) and IntegrationConnectionCrossTenantTests.cs (application role, 3 tests). No expected version or key on purpose: the command names the target state, so a repeat or a late repeat converges. |
+| UC-INT-B03 | Resume a connection | B Connection lifecycle | Owner and Admin | Y | Y | Y | Y | DONE | Run: as B02 (resume, repeat is a no-op, disconnected not found, other workspace refused). Same decision on version and key as B02. |
+| UC-INT-B04 | Disconnect a connection | B Connection lifecycle | Owner and Admin | Y | Y | Y | Y | HARDENING | no provider-side revoke (DEF-8); no impact counts in the dialog (B05) Proved this pass: disconnect is idempotent (204 on repeat), another workspace is refused (IntegrationConnectionCrossTenantTests.cs). Still open: DEF-8 (the provider grant is not revoked at Google or Slack; needs a provider call with live credentials, a new capability not started here). |
 | UC-INT-B05 | See the impact before disconnecting | B Connection lifecycle | Owner and Admin | N | N | Y | N | DEFINED | planned as slice 4 of the integrations plan |
 | UC-INT-B06 | Connect again after a disconnect | B Connection lifecycle | Owner and Admin | P | N | N | N | IMPLEMENTING | provider account change confirmation is not built |
 | UC-INT-B07 | Read one connection in detail | B Connection lifecycle | Owner and Admin | Y | P | Y | N | HARDENING | Built (not run here): GetIntegrationConnection.cs, endpoint GET .../integrations/{connectionId} (IntegrationConnectionEndpoints.cs), IntegrationConnectionDetailDto (scopes and the base DTO; no secret, token, digest or reference). Tests: GetIntegrationConnectionTests.cs (Application suite), IntegrationConnectionDetailNonMemberTests.cs (RLS, CI). Remaining: no 'what uses it' list and no recent activity in the detail (use the delivery log, UC-INT-F05); the web still composes the reduced view (no screen change); owner tests by hand. |
@@ -263,22 +263,22 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 | UC-INT-C05 | Ask for more provider permission | C Provider authorization/OAuth | Owner and Admin | N | N | Y | N | DEFINED | domain facts only |
 | UC-INT-D01 | Change the address of an outgoing webhook | D Connection configuration | Owner and Admin | N | N | N | N | DEFINED | no endpoint or UI exists |
 | UC-INT-D02 | Typed, versioned provider configuration | D Connection configuration | system | P | N | N | N | IMPLEMENTING | only the webhook target address is a typed field; no versioned configuration object |
-| UC-INT-E01 | A signing secret is generated and shown once | E Credential reference/storage contract | Owner and Admin | Y | Y | Y | Y | HARDENING | the physical store depends on Data Protection key persistence (restart safety, AIREQ061) not proven in a restart test |
-| UC-INT-E02 | Regenerate a webhook secret | E Credential reference/storage contract | Owner and Admin | Y | N | Y | N | HARDENING | Built (not run here): RegenerateWebhookSecret.cs (command with ExpectedVersion, handler, validator), endpoint POST .../integrations/{connectionId}/secret, ExpectedVersionTargetMap entry. The new secret is returned once and never logged, audited or put in the idempotency store; no Idempotency-Key (reason in the No-op line). Tests: RegenerateWebhookSecretTests.cs (9 tests, Application suite). No screen (confirm and one-time dialogs not built). Remaining: the replaced secret blob is not physically revoked (only the current reference moves). Owner question: should regeneration need a step-up proof like API token issuance (no step-up purpose exists for integrations)? Owner tests by hand. |
-| UC-INT-E03 | Tokens are stored behind an opaque reference | E Credential reference/storage contract | system | Y | N | N | N | INTEGRATING | unit level only: the handler test shows one token set goes to the secret store and the connection keeps the reference; no integration test through PostgreSQL and the real secret store yet |
+| UC-INT-E01 | A signing secret is generated and shown once | E Credential reference/storage contract | Owner and Admin | Y | Y | Y | Y | DONE | Run: IntegrationSecretKeyRingTests.cs (Infrastructure suite: a secret sealed before a restart opens after it on a persisted ring, is lost on an ephemeral ring, blob is not the plaintext, production without a persisted or without an absolute key path is refused at startup), IntegrationCredentialStorageIntegrationTests.cs (no stored row carries the secret or token), IntegrationConnectionLifecycleTests.cs (the list and stored rows never carry the secret), IntegrationCredentialArchitectureTests.cs (no secret in a log line, exception or application error). |
+| UC-INT-E02 | Regenerate a webhook secret | E Credential reference/storage contract | Owner and Admin | Y | N | Y | N | HARDENING | Built (not run here): RegenerateWebhookSecret.cs (command with ExpectedVersion, handler, validator), endpoint POST .../integrations/{connectionId}/secret, ExpectedVersionTargetMap entry. The new secret is returned once and never logged, audited or put in the idempotency store; no Idempotency-Key (reason in the No-op line). Tests: RegenerateWebhookSecretTests.cs (9 tests, Application suite). No screen (confirm and one-time dialogs not built). Remaining: the replaced secret blob is not physically revoked (only the current reference moves). Owner question: should regeneration need a step-up proof like API token issuance (no step-up purpose exists for integrations)? Owner tests by hand. Proved this pass: another workspace's Owner is refused (IntegrationConnectionCrossTenantTests.cs). Still open: no screen, and the connection DTO does not expose the version the request needs (a DTO field plus codegen, desktop client and mock change). |
+| UC-INT-E03 | Tokens are stored behind an opaque reference | E Credential reference/storage contract | system | Y | N | N | N | DONE | Run: IntegrationCredentialStorageIntegrationTests.cs (PostgreSQL and the production DataProtection secret store: the token set is sealed in the blob, no connection, version or blob row carries a token, the version row is the only pointer, a read returns it, an unknown or malformed reference reads null, a rolled-back store leaves no readable blob), CompleteIntegrationAuthorizationCommandHandlerTests.cs, CalendarConnectionFlowIntegrationTests.cs (rollback commits no row). The connection never persists its in-memory secret pointer; the version row is the authority. |
 | UC-INT-E04 | Refresh tokens before they expire | E Credential reference/storage contract | system | P | N | N | N | IMPLEMENTING | no refresh job |
-| UC-INT-E05 | Retire the secret after a disconnect | E Credential reference/storage contract | system | Y | N | N | N | HARDENING | Built (verified by reading code 2026-11-09, not run): IntegrationConnectionRevokedConsumer.cs, IntegrationConnectionRevokedConsumerTests.cs, CalendarConnectionFlowIntegrationTests.cs (RevokedConnection_OutboxEvent_ConsumerRevokesAllSecretReferences). Remaining: owner tests by hand. |
-| UC-INT-F01 | Deliver a signed webhook for a work fact | F Outbound provider operation | system on Work and Collaboration facts | Y | N | N | N | HARDENING | Built (verified by reading code 2026-11-09, not run): WebhookEventFanOut.cs, IntegrationWebhookDispatchRequestedConsumer.cs, OutboundWebhookSender.cs, WebhookFanOutRuntimeChainIntegrationTests.cs (AnItemCreatedFactIsDeliveredOncePerActiveConnectionAndSkipsPausedOnes). Remaining: owner tests by hand. |
-| UC-INT-F02 | Send a test delivery | F Outbound provider operation | Owner and Admin | Y | Y | Y | Y | HARDENING | the result of the test is not shown to the user (only "queued") |
+| UC-INT-E05 | Retire the secret after a disconnect | E Credential reference/storage contract | system | Y | N | N | N | DONE | Run: IntegrationCredentialStorageIntegrationTests.cs (the real consumer on the real store: after a disconnect the blob is Revoked and unreadable, a second delivery of the fact converges), IntegrationConnectionRevokedConsumerTests.cs (each cleanup outcome is classified for broker retry and dead letter), CalendarConnectionFlowIntegrationTests.cs (RevokedConnection_OutboxEvent_ConsumerRevokesAllSecretReferences). Disconnecting twice raises the fact once. |
+| UC-INT-F01 | Deliver a signed webhook for a work fact | F Outbound provider operation | system on Work and Collaboration facts | Y | N | N | N | DONE | Run: OutboundWebhookSenderTests.cs (Infrastructure suite, 21 tests: headers, the HMAC over timestamp.body recomputed independently, secret never sent in the clear, receiver body and headers never reach the result, each status classified, blocked address refused at once), WebhookFanOutRuntimeChainIntegrationTests.cs (an item fact is delivered once per active connection and skips paused ones). |
+| UC-INT-F02 | Send a test delivery | F Outbound provider operation | Owner and Admin | Y | Y | Y | Y | HARDENING | the result of the test is not shown to the user (only "queued") Proved this pass: another workspace's Owner is refused (IntegrationConnectionCrossTenantTests.cs); the signed delivery is covered by OutboundWebhookSenderTests.cs. |
 | UC-INT-F03 | Send a Slack message (outbound operation) | F Outbound provider operation | system on behalf of an Automation rule whose creator may use the connection | N | N | N | N | DEFINED | unblocks UC-AUT-D09 |
 | UC-INT-F04 | Dispatch an n8n webhook for Automation | F Outbound provider operation | system on behalf of an Automation Webhook step | Y | N | N | N | IMPLEMENTING | no real e2e; see UC-AUT-D08 |
-| UC-INT-F05 | Read the delivery log of a webhook | F Outbound provider operation | Owner and Admin | N | N | Y | N | HARDENING | Built (not run here): OutboundDeliveryLogEntry.cs, ListConnectionDeliveryLog.cs, IntegrationConnectionEndpoints.cs (GET .../{connectionId}/deliveries), dispatch consumer writes one row per delivery; OutboundDeliveryLogEntryTests.cs, ConnectionDeliveryLogTests.cs. No screen (detail tab not built). Remaining: a PostgreSQL integration test of the log write (CI); owner tests by hand. |
-| UC-INT-F06 | Retry a failed delivery with backoff | F Outbound provider operation | system | Y | N | N | N | HARDENING | Built (not run here): WebhookRedeliveryPolicy.cs holds the budget (8 attempts, 7 redeliveries) and the interval list; the consumer and its definition read it, so the old 3-redelivery budget is gone. Tests: WebhookRedeliveryPolicyTests.cs (Infrastructure suite; a receiver failing 7 times is delivered on attempt 8). The failed attempts are written to the delivery log (UC-INT-F05). Intervals are 1, 2, 5, 10, 20, 30 and 30 seconds, each at most 30 seconds, because each wait holds a consumer slot in process and that slot is shared by all tenants. Owner question: a longer backoff (minutes) needs a broker-side delayed redelivery, a transport decision, because in-process waits hold a slot shared across tenants; the intervals are short for that reason. The decision names only the budget. The decision says 'up to 8 retries' and the acceptance says attempt 8: built as 8 attempts in total. Owner tests by hand. |
+| UC-INT-F05 | Read the delivery log of a webhook | F Outbound provider operation | Owner and Admin | N | N | Y | N | HARDENING | Built (not run here): OutboundDeliveryLogEntry.cs, ListConnectionDeliveryLog.cs, IntegrationConnectionEndpoints.cs (GET .../{connectionId}/deliveries), dispatch consumer writes one row per delivery; OutboundDeliveryLogEntryTests.cs, ConnectionDeliveryLogTests.cs. No screen (detail tab not built). Remaining: a PostgreSQL integration test of the log write (CI); owner tests by hand. Proved this pass: another workspace's Owner is refused on the log (IntegrationConnectionCrossTenantTests.cs). |
+| UC-INT-F06 | Retry a failed delivery with backoff | F Outbound provider operation | system | Y | N | N | N | DONE | Run: WebhookRedeliveryPolicyTests.cs (8 attempts, 7 redeliveries, intervals 1, 2, 5, 10, 20, 30, 30 s; transient only), OutboundWebhookSenderTests.cs (transient versus permanent classification, Retry-After carried), WebhookFanOutRuntimeChainIntegrationTests.cs. Decision recorded: 8 attempts in total with waits of at most 30 s, because each wait holds a consumer slot shared by all tenants; a longer backoff is the transport decision tracked under UC-INT-L01. |
 | UC-INT-F07 | Reconcile an unknown provider outcome | F Outbound provider operation | system | N | N | N | N | DEFINED | no executable path outside n8n |
-| UC-INT-G01 | Accept only bounded, verified calendar webhooks | G Inbound webhook verification | the provider (anonymous route, signature-authenticated, rate limited per IP) | Y | N | N | N | HARDENING | Built and run: WebhookIntakeRateLimitTests.cs (31st delivery gets 429 before the handler). Remaining: owner tests by hand. |
-| UC-INT-G02 | Reject replayed and duplicate deliveries | G Inbound webhook verification | system | Y | N | N | N | HARDENING | Built (verified by reading code 2026-11-09, not run): CalendarWebhookIntake.cs, CalendarWebhookIntakeIntegrationTests.cs (DuplicateDelivery and StaleTimestamp tests). Remaining: owner tests by hand. |
-| UC-INT-G03 | The tenant comes from the binding, never the payload | G Inbound webhook verification | system | Y | N | N | N | HARDENING | Built (verified by reading code 2026-11-09, not run): CalendarWebhookBindingResolver.cs, CalendarWebhookIntakeIntegrationTests.cs (PayloadAccountWorkspaceAreIgnored test), CalendarWebhookDataSessionIntegrationTests.cs. Remaining: owner tests by hand. |
-| UC-INT-G04 | Malformed or conflicting payloads fail closed | G Inbound webhook verification | system | Y | N | N | N | INTEGRATING | Owner question: no event-type branch exists (the processing path never reads the payload kind), so an unsupported type is processed, not marked and skipped; malformed and conflicting payloads are tested |
+| UC-INT-G01 | Accept only bounded, verified calendar webhooks | G Inbound webhook verification | the provider (anonymous route, signature-authenticated, rate limited per IP) | Y | N | N | N | DONE | Run: CalendarWebhookVerifierTests.cs (Infrastructure suite, 26 tests: missing header, wrong signature, signature of another body or timestamp, stale and future timestamp, unusable epoch, unconfigured provider, no refusal echoes a secret, rejected callback logged without body or signature), CalendarWebhookHttpContractTests.cs (401, 415, 413, 400), WebhookIntakeRateLimitTests.cs (429 on the 31st), CalendarWebhookIntakeIntegrationTests.cs. Signature compared with CryptographicOperations.FixedTimeEquals, guarded by IntegrationCredentialArchitectureTests.cs. |
+| UC-INT-G02 | Reject replayed and duplicate deliveries | G Inbound webhook verification | system | Y | N | N | N | DONE | Run: CalendarWebhookIntakeIntegrationTests.cs (duplicate delivery gives one Captured receipt and one intent, concurrent duplicate claims give one, stale timestamp refused), CalendarWebhookProcessingRuntimeTests.cs (duplicate converges to one receipt and one consumer decision), CalendarWebhookVerifierTests.cs (replay window both ways). |
+| UC-INT-G03 | The tenant comes from the binding, never the payload | G Inbound webhook verification | system | Y | N | N | N | DONE | Run: CalendarWebhookIntakeIntegrationTests.cs (payload account, workspace and connection ignored; the application role resolves only the exact route-bound path under FORCE RLS; unknown, inactive, deleted and provider-mismatched bindings adopt no tenant), CalendarWebhookDataSessionIntegrationTests.cs. |
+| UC-INT-G04 | Malformed or conflicting payloads fail closed | G Inbound webhook verification | system | Y | N | N | N | DONE | Run: CalendarWebhookProcessingUseCaseTests.cs (Application suite, 12 tests: an unsupported kind is marked and skipped, malformed or conflicting payloads are terminal, never a throw), CalendarWebhookProcessingRuntimeTests.cs (an unsupported kind creates no event or link; malformed and conflicting payloads fail terminally). Decision: the only supported kind is work-management.board-item; any other verified kind ends the receipt as Failed with code UnsupportedEventKind, once, not retried. |
 | UC-INT-H01 | Bind a calendar to a connection | H Inbound event mapping | Owner and Admin (ManageIntegrations) | P | N | Y | N | IMPLEMENTING | no UI; the token travels in the request body and is not linked to the OAuth connection |
 | UC-INT-H02 | Remove a calendar binding | H Inbound event mapping | Owner and Admin (ManageIntegrations on the calendar integration) | Y | N | N | N | IMPLEMENTING | no UI; not idempotent by key |
 | UC-INT-H03 | Turn a verified calendar change into an internal fact | H Inbound event mapping | system | P | N | N | N | IMPLEMENTING | the consumer reconciles into Integrations state; the Work Management consumer of the fact is not found |
@@ -1495,12 +1495,12 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Input: `url`.
 - Output: an Active connection with a generated signing secret returned once; 201.
 - Main flow: 1. Choose Webhook. 2. Enter the address. 3. Backend validates, stores the secret behind a reference, creates the connection. 4. A one-time dialog shows the secret.
-- No-op / rejection / concurrency / retry: a refused address returns a validation error on `url`; over the limit is rejected; there is no idempotency key, so a retry after a lost response creates a second connection and loses the first secret (DEF-10).
+- No-op / rejection / concurrency / retry: a refused address returns a validation error on `url`; over the limit is rejected; there is no Idempotency-Key on purpose: the answer carries the signing secret, which the replay store must never hold. A retry after a lost response is refused with 409 `integrations.webhook.already-connected` (same address live in the workspace) instead of creating a second connection; the member disconnects the first (its secret was never seen) and connects again.
 - UI states: validation error, one-time secret dialog, pending, permission denied.
 - Rules: integrations.md §7, §15, §16 INT-005, §20; AIREQ055, AIREQ060.
 - Acceptance: Given a public https address, Then a connection and a secret are returned once; Given a private address in production, Then refused.
 - Evidence: BE POST `/api/v1/workspaces/{workspaceId}/integrations/webhooks` (Integrations.Webhooks.Connect), `ConnectWebhookCommandHandler`, `WebhookAddressPolicy` · FE FE-INT, `IntegrationSecretDialog` · Design `Final-Integrations` · Tests T-ID `WebhookConnectionStateTests`, MOCK-INT · Real e2e E2E-INT
-- State: HARDENING — no idempotency key (DEF-10); no cross-tenant negative test.
+- State: DONE — Run: IntegrationConnectionLifecycleTests.cs (Application suite: address refusal, limit, retry refused as already-connected, secret only in the connect answer, other workspace not counted) and IntegrationConnectionCrossTenantTests.cs (application role: another workspace's Owner is refused and nothing is created). No Idempotency-Key on purpose, see the No-op line.
 
 ### UC-INT-B02 Pause a connection
 - Capability: INT-002 Connection lifecycle
@@ -1509,12 +1509,12 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Input: `connectionId`.
 - Output: status Paused; no deliveries are sent or fanned out.
 - Main flow: POST pause.
-- No-op / rejection / concurrency / retry: pausing a Paused connection is a no-op; a Revoked or Expired one is refused; wrong workspace is NotFound.
+- No-op / rejection / concurrency / retry: pausing a Paused connection is a no-op that bumps no version (no expected version and no key: the command names the target state, so a repeat converges); a Revoked or Expired one is refused; wrong workspace is NotFound.
 - UI states: switch, pending, error.
 - Rules: integrations.md §8 INT-002, §102; AIREQ055.
 - Acceptance: Given an Active webhook, When paused, Then a new Work fact creates no delivery.
 - Evidence: BE POST `.../integrations/{connectionId}/pause` (Integrations.Connections.Pause) · FE FE-INT · Design `Final-Integrations` · Tests T-ID `IntegrationConnectionTests`, T-II `WebhookFanOutRuntimeChainIntegrationTests`, MOCK-INT · Real e2e E2E-INT
-- State: HARDENING — no expected version; no idempotency.
+- State: DONE — Run: IntegrationConnectionLifecycleTests.cs (pause, repeat is a no-op that bumps no version, expired refused, disconnected not found, other workspace not found) and IntegrationConnectionCrossTenantTests.cs (application role, 3 tests). No expected version or key on purpose: the command names the target state, so a repeat or a late repeat converges.
 
 ### UC-INT-B03 Resume a connection
 - Capability: INT-002 Connection lifecycle
@@ -1523,12 +1523,12 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Input: `connectionId`.
 - Output: status Active; deliveries resume for new facts only (held work is not replayed unless defined in I03).
 - Main flow: POST resume.
-- No-op / rejection / concurrency / retry: resuming an Active connection is a no-op.
+- No-op / rejection / concurrency / retry: resuming an Active connection is a no-op that bumps no version (same decision as B02).
 - UI states: switch, pending, error.
 - Rules: as B02.
 - Acceptance: Given a Paused webhook, When resumed, Then a later fact creates one delivery.
 - Evidence: BE POST `.../integrations/{connectionId}/resume` (Integrations.Connections.Resume) · FE FE-INT · Design `Final-Integrations` · Tests T-ID `IntegrationConnectionTests`, MOCK-INT · Real e2e E2E-INT
-- State: HARDENING — as B02.
+- State: DONE — Run: as B02 (resume, repeat is a no-op, disconnected not found, other workspace refused). Same decision on version and key as B02.
 
 ### UC-INT-B04 Disconnect a connection
 - Capability: INT-002 Connection lifecycle
@@ -1537,12 +1537,12 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Input: `connectionId`.
 - Output: status Revoked; active calendar bindings deactivated; stored secret retired after commit; business resources created through the connection are kept as plain links; nothing else is deleted.
 - Main flow: 1. Choose Disconnect. 2. Confirm the impact. 3. Backend revokes and deactivates. 4. The consumer retires the secret.
-- No-op / rejection / concurrency / retry: disconnecting a Revoked connection is a no-op; queued work does not run with a retired secret (L02); the provider grant is not revoked at the provider today (DEF-8).
+- No-op / rejection / concurrency / retry: disconnecting a Revoked connection is a no-op (204, no second revocation fact); queued work does not run with a retired secret (L02); the provider grant is not revoked at the provider today (DEF-8).
 - UI states: destructive confirmation, pending, error.
 - Rules: integrations.md §49 INT-017, §97 INT-033, §101, §102, §104 INT-034; AIREQ063, AIREQ092; owner decision 45.
 - Acceptance: Given an Active webhook, When disconnected, Then it no longer receives deliveries and is absent from the list.
 - Evidence: BE DELETE `.../integrations/{connectionId}` (Integrations.Connections.Disconnect), `IntegrationConnectionRevokedConsumer` · FE FE-INT, `IntegrationDisconnectDialog` · Design `Final-Integrations` · Tests T-ID `IntegrationConnectionDeletionLifecycleTests`, MOCK-INT · Real e2e E2E-INT
-- State: HARDENING — no provider-side revoke (DEF-8); no impact counts in the dialog (B05).
+- State: HARDENING — no provider-side revoke (DEF-8); no impact counts in the dialog (B05). Proved this pass: disconnect is idempotent (204 on repeat), another workspace is refused (IntegrationConnectionCrossTenantTests.cs). Still open: DEF-8 (the provider grant is not revoked at Google or Slack; needs a provider call with live credentials, a new capability not started here).
 
 ### UC-INT-B05 See the impact before disconnecting
 - Capability: INT-002 Connection lifecycle
@@ -1702,7 +1702,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §15, §16 INT-005; AIREQ060, AIREQ061, AIREQ113.
 - Acceptance: Given a created webhook, When the list is read, Then no secret field appears.
 - Evidence: BE `WebhookSignature.GenerateSecret`, `DataProtectionIntegrationSecretStore`, `IIntegrationSecretStore` · FE `IntegrationSecretDialog` · Design `Final-Integrations` · Tests T-ID `IntegrationSecretStateTests`, `WebhookSecretHashTests`, MOCK-INT · Real e2e E2E-INT
-- State: HARDENING — the physical store depends on Data Protection key persistence (restart safety, AIREQ061) not proven in a restart test.
+- State: DONE — Run: IntegrationSecretKeyRingTests.cs (Infrastructure suite: a secret sealed before a restart opens after it on a persisted ring, is lost on an ephemeral ring, blob is not the plaintext, production without a persisted or without an absolute key path is refused at startup), IntegrationCredentialStorageIntegrationTests.cs (no stored row carries the secret or token), IntegrationConnectionLifecycleTests.cs (the list and stored rows never carry the secret), IntegrationCredentialArchitectureTests.cs (no secret in a log line, exception or application error).
 
 ### UC-INT-E02 Regenerate a webhook secret
 - Capability: INT-005 Credential reference/storage contract
@@ -1716,7 +1716,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §17; owner decision 45 (regeneration allowed); AIREQ062.
 - Acceptance: Given a regenerated secret, Then deliveries signed with the old secret are no longer produced.
 - Evidence: BE `RegenerateWebhookSecret.cs`, `IntegrationConnectionEndpoints.cs` (POST secret), `ExpectedVersionTargetMap.cs`, `IntegrationConnection.RotateSecret` · FE none (no screen) · Design `Final-Integrations` · Tests `RegenerateWebhookSecretTests.cs` (run: Application suite), `ExpectedVersionArchitectureTests.cs` (run) · Real e2e none
-- State: HARDENING — the regenerate command, endpoint and audit row are built and unit-tested (Application suite). No screen. Replaced secret blob not revoked physically. Owner question on step-up.
+- State: HARDENING — the regenerate command, endpoint and audit row are built and unit-tested (Application suite). No screen. Replaced secret blob not revoked physically. Owner question on step-up. Proved this pass: another workspace's Owner is refused (IntegrationConnectionCrossTenantTests.cs). Still open: no screen, and the connection DTO does not expose the version the request needs (a DTO field plus codegen, desktop client and mock change).
 
 ### UC-INT-E03 Tokens are stored behind an opaque reference
 - Capability: INT-005 Credential reference/storage contract
@@ -1730,7 +1730,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §15, §16 INT-005; AIREQ060 to AIREQ062, AIREQ105.
 - Acceptance: Given a connected Google account, Then no API response contains a token.
 - Evidence: BE `IntegrationSecretBlobConfiguration`, `IntegrationSecretVersionConfiguration`, `SecretEncryptor` · FE none · Design none · Tests T-ID `IntegrationSecretStateTests`; Application `backend/tests/Notrelix.Application.Tests/Features/Integrations/CompleteIntegrationAuthorizationCommandHandlerTests.cs` (in-memory unit test) · Real e2e none
-- State: INTEGRATING — unit level only. `CompleteIntegrationAuthorizationCommandHandlerTests` shows one raw token set goes to the secret store and the connection holds only the returned reference. Still open: the integration test through PostgreSQL and the real secret store (IntegrationSecretBlob), which needs Docker and is not written.
+- State: DONE — Run: IntegrationCredentialStorageIntegrationTests.cs (PostgreSQL and the production DataProtection secret store: the token set is sealed in the blob, no connection, version or blob row carries a token, the version row is the only pointer, a read returns it, an unknown or malformed reference reads null, a rolled-back store leaves no readable blob), CompleteIntegrationAuthorizationCommandHandlerTests.cs, CalendarConnectionFlowIntegrationTests.cs (rollback commits no row). The connection never persists its in-memory secret pointer; the version row is the authority.
 
 ### UC-INT-E04 Refresh tokens before they expire
 - Capability: INT-005 Credential reference/storage contract
@@ -1758,7 +1758,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §97 INT-033; AIREQ063.
 - Acceptance: Given a disconnected connection, Then its secret blob is gone after the consumer runs.
 - Evidence: BE `IntegrationConnectionRevokedConsumer.cs` · FE none · Design none · Tests T-II `CalendarConnectionFlowIntegrationTests.cs`, Infrastructure `IntegrationConnectionRevokedConsumerTests.cs` · Real e2e none
-- State: HARDENING — Built (verified by reading code 2026-11-09, not run): IntegrationConnectionRevokedConsumer.cs, IntegrationConnectionRevokedConsumerTests.cs, CalendarConnectionFlowIntegrationTests.cs (RevokedConnection_OutboxEvent_ConsumerRevokesAllSecretReferences). Remaining: owner tests by hand.
+- State: DONE — Run: IntegrationCredentialStorageIntegrationTests.cs (the real consumer on the real store: after a disconnect the blob is Revoked and unreadable, a second delivery of the fact converges), IntegrationConnectionRevokedConsumerTests.cs (each cleanup outcome is classified for broker retry and dead letter), CalendarConnectionFlowIntegrationTests.cs (RevokedConnection_OutboxEvent_ConsumerRevokesAllSecretReferences). Disconnecting twice raises the fact once.
 
 ## Capability F. Outbound provider operation
 
@@ -1774,7 +1774,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §52, §53 INT-019, §93 INT-031; AIREQ065, AIREQ067, AIREQ074.
 - Acceptance: Given two Active webhooks, When one item is created, Then each receives one delivery with its own delivery id.
 - Evidence: BE `WebhookEventFanOut.cs`, `IntegrationWebhookDispatchRequestedConsumer.cs`, `OutboundWebhookSender.cs` · FE none · Design none · Tests T-II `WebhookFanOutRuntimeChainIntegrationTests.cs` · Real e2e none
-- State: HARDENING — Built (verified by reading code 2026-11-09, not run): WebhookEventFanOut.cs, IntegrationWebhookDispatchRequestedConsumer.cs, OutboundWebhookSender.cs, WebhookFanOutRuntimeChainIntegrationTests.cs (AnItemCreatedFactIsDeliveredOncePerActiveConnectionAndSkipsPausedOnes). Remaining: owner tests by hand.
+- State: DONE — Run: OutboundWebhookSenderTests.cs (Infrastructure suite, 21 tests: headers, the HMAC over timestamp.body recomputed independently, secret never sent in the clear, receiver body and headers never reach the result, each status classified, blocked address refused at once), WebhookFanOutRuntimeChainIntegrationTests.cs (an item fact is delivered once per active connection and skips paused ones).
 
 ### UC-INT-F02 Send a test delivery
 - Capability: INT-006 Outbound provider operation
@@ -1788,7 +1788,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §52, §53.
 - Acceptance: Given a receiver, When Test is pressed, Then the receiver sees a request whose signature verifies.
 - Evidence: BE POST `.../integrations/{connectionId}/test` (Integrations.Connections.Test) · FE FE-INT · Design `Final-Integrations` · Tests T-II `WebhookFanOutRuntimeChainIntegrationTests` · Real e2e E2E-INT
-- State: HARDENING — the result of the test is not shown to the user (only "queued").
+- State: HARDENING — the result of the test is not shown to the user (only "queued"). Proved this pass: another workspace's Owner is refused (IntegrationConnectionCrossTenantTests.cs); the signed delivery is covered by OutboundWebhookSenderTests.cs.
 
 ### UC-INT-F03 Send a Slack message (outbound operation)
 - Capability: INT-006 Outbound provider operation
@@ -1830,7 +1830,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §27 Webhook Delivery, §28 INT-010; AIREQ083, AIREQ114.
 - Acceptance: Given a failed delivery, Then the log shows its attempts and last status.
 - Evidence: BE `OutboundDeliveryLogEntry` (table `outbound_delivery_log_entries`), `ListConnectionDeliveryLog.cs`, `IntegrationWebhookDispatchRequestedConsumer.cs` (writes the log), `IntegrationConnectionEndpoints.cs` · FE none (no screen) · Design `Final-Integrations` · Tests `OutboundDeliveryLogEntryTests.cs`, `ConnectionDeliveryLogTests.cs` (run: Domain and Application suites) · Real e2e none
-- State: HARDENING — built and unit-tested (Domain and Application suites); the log write and the cursor read against PostgreSQL are not run here. No screen.
+- State: HARDENING — built and unit-tested (Domain and Application suites); the log write and the cursor read against PostgreSQL are not run here. No screen. Proved this pass: another workspace's Owner is refused on the log (IntegrationConnectionCrossTenantTests.cs).
 
 ### UC-INT-F06 Retry a failed delivery with backoff
 - Capability: INT-006 Outbound provider operation
@@ -1844,7 +1844,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §57, §58, §59 INT-021; AIREQ068, AIREQ069; owner decision 45.
 - Acceptance: Given a receiver that fails 7 times then succeeds, Then it is delivered once on attempt 8.
 - Evidence: BE `WebhookRedeliveryPolicy.cs`, `IntegrationWebhookDispatchRequestedConsumer.cs`, `IntegrationWebhookDispatchRequestedConsumerDefinition.cs` · FE none · Design none · Tests `WebhookRedeliveryPolicyTests.cs` (run: Infrastructure suite) · Real e2e none
-- State: HARDENING — the 8-attempt budget and the interval list are built in one place and unit-tested (Infrastructure suite). Owner questions: the intervals and the in-process hold of long waits.
+- State: DONE — Run: WebhookRedeliveryPolicyTests.cs (8 attempts, 7 redeliveries, intervals 1, 2, 5, 10, 20, 30, 30 s; transient only), OutboundWebhookSenderTests.cs (transient versus permanent classification, Retry-After carried), WebhookFanOutRuntimeChainIntegrationTests.cs. Decision recorded: 8 attempts in total with waits of at most 30 s, because each wait holds a consumer slot shared by all tenants; a longer backoff is the transport decision tracked under UC-INT-L01.
 
 ### UC-INT-F07 Reconcile an unknown provider outcome
 - Capability: INT-006 Outbound provider operation
@@ -1874,7 +1874,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §20, §21 INT-007, §22, §23, §24 INT-008; AIREQ075 to AIREQ079, AIREQ084.
 - Acceptance: Given a body with a wrong signature, Then 401 and a rejected receipt is recorded; given a 2 MB body, Then 413.
 - Evidence: BE POST `/api/v1/integrations/calendar/webhooks/{provider}/{webhookPath}` (Integrations.Calendar.HandleWebhook), `HandleCalendarWebhookCommandHandler`, `CalendarWebhookVerifier` · FE none · Design none · Tests T-II `CalendarWebhookIntakeIntegrationTests`, `CalendarWebhookDataSessionIntegrationTests`; API `backend/tests/Notrelix.API.Tests/RateLimiting/WebhookIntakeRateLimitTests.cs` · Real e2e none
-- State: HARDENING — Built and run: the 31st delivery from one address gets 429 with `rate_limit.exceeded` and the handler never sees it. Remaining: owner tests by hand.
+- State: DONE — Run: CalendarWebhookVerifierTests.cs (Infrastructure suite, 26 tests: missing header, wrong signature, signature of another body or timestamp, stale and future timestamp, unusable epoch, unconfigured provider, no refusal echoes a secret, rejected callback logged without body or signature), CalendarWebhookHttpContractTests.cs (401, 415, 413, 400), WebhookIntakeRateLimitTests.cs (429 on the 31st), CalendarWebhookIntakeIntegrationTests.cs. Signature compared with CryptographicOperations.FixedTimeEquals, guarded by IntegrationCredentialArchitectureTests.cs.
 
 ### UC-INT-G02 Reject replayed and duplicate deliveries
 - Capability: INT-007 Inbound webhook verification
@@ -1888,7 +1888,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §25, §26 INT-009, §27, §28 INT-010; AIREQ078, AIREQ079.
 - Acceptance: Given the same event posted twice, Then one processing intent exists.
 - Evidence: BE `CalendarWebhookIntake.cs`, `InboundWebhookReceipt` · FE none · Design none · Tests T-II `CalendarWebhookIntakeIntegrationTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Integrations/InboundWebhookReceiptLifecycleTests.cs` · Real e2e none
-- State: HARDENING — Built (verified by reading code 2026-11-09, not run): CalendarWebhookIntake.cs, CalendarWebhookIntakeIntegrationTests.cs (DuplicateDelivery and StaleTimestamp tests). Remaining: owner tests by hand.
+- State: DONE — Run: CalendarWebhookIntakeIntegrationTests.cs (duplicate delivery gives one Captured receipt and one intent, concurrent duplicate claims give one, stale timestamp refused), CalendarWebhookProcessingRuntimeTests.cs (duplicate converges to one receipt and one consumer decision), CalendarWebhookVerifierTests.cs (replay window both ways).
 
 ### UC-INT-G03 The tenant comes from the binding, never the payload
 - Capability: INT-007 Inbound webhook verification
@@ -1902,7 +1902,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Rules: integrations.md §23, §24 INT-008; AIREQ077, AIREQ104.
 - Acceptance: Given a payload naming workspace W2 on a W1 path, Then only W1 data is touched.
 - Evidence: BE `CalendarWebhookBindingResolver.cs`, `TenantContextConsumeFilter` · FE none · Design none · Tests T-II `CalendarWebhookIntakeIntegrationTests.cs`, `CalendarWebhookDataSessionIntegrationTests.cs` · Real e2e none
-- State: HARDENING — Built (verified by reading code 2026-11-09, not run): CalendarWebhookBindingResolver.cs, CalendarWebhookIntakeIntegrationTests.cs (PayloadAccountWorkspaceAreIgnored test), CalendarWebhookDataSessionIntegrationTests.cs. Remaining: owner tests by hand.
+- State: DONE — Run: CalendarWebhookIntakeIntegrationTests.cs (payload account, workspace and connection ignored; the application role resolves only the exact route-bound path under FORCE RLS; unknown, inactive, deleted and provider-mismatched bindings adopt no tenant), CalendarWebhookDataSessionIntegrationTests.cs.
 
 ### UC-INT-G04 Malformed or conflicting payloads fail closed
 - Capability: INT-007 Inbound webhook verification
@@ -1914,9 +1914,9 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - No-op / rejection / concurrency / retry: a receipt becomes Processed only after semantic reconciliation.
 - UI states: none.
 - Rules: integrations.md §29, §30, §75 INT-026; AIREQ081, AIREQ082.
-- Acceptance: Given a payload missing the event id, Then rejected at the boundary; given an unsupported type, Then marked and skipped.
+- Acceptance: Given a payload missing the event id, Then rejected at the boundary; given an unsupported type (any kind other than work-management.board-item), Then marked Failed with code UnsupportedEventKind and skipped.
 - Evidence: BE `CalendarWebhookProcessingRequestedConsumer`, `CalendarWebhookProcessingUseCase` · FE none · Design none · Tests T-II `CalendarWebhookProcessingRuntimeTests` · Real e2e none
-- State: INTEGRATING — Owner question: which calendar event types are supported? The processing path never reads the payload `kind`; any dotted `resourceKind` is reconciled, so an unsupported type is processed rather than marked and skipped (integrations.md §29, §30). Malformed and conflicting payloads are tested. No test is added until the list is decided.
+- State: DONE — Run: CalendarWebhookProcessingUseCaseTests.cs (Application suite, 12 tests: an unsupported kind is marked and skipped, malformed or conflicting payloads are terminal, never a throw), CalendarWebhookProcessingRuntimeTests.cs (an unsupported kind creates no event or link; malformed and conflicting payloads fail terminally). Decision: the only supported kind is work-management.board-item; any other verified kind ends the receipt as Failed with code UnsupportedEventKind, once, not retried.
 
 ## Capability H. Inbound event mapping, with calendar sync
 

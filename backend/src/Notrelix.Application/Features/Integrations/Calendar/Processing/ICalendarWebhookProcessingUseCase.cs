@@ -31,6 +31,9 @@ public enum CalendarWebhookProcessingOutcome
 
     /// <summary>The verified payload cannot be reconciled into the target contract.</summary>
     TerminalFailure = 3,
+
+    /// <summary>The verified payload names a resource kind Notrelix does not map to a calendar event: marked and skipped, nothing changes.</summary>
+    UnsupportedKind = 4,
 }
 
 /// <summary>
