@@ -162,6 +162,41 @@ describe("Feature availability", () => {
     expect(screen.getByLabelText("Week of 12/10: 3 finished")).toBeTruthy();
   });
 
+  it("narrows the work report to a person the caller may list, and shows no person filter to one who may not", () => {
+    const onPerson = vi.fn();
+    const props = {
+      copy: en,
+      onRetry: vi.fn(),
+      onBoard: vi.fn(),
+      onSpace: vi.fn(),
+      onWeeks: vi.fn(),
+      onPerson,
+      state: { status: "loading" } as const,
+    };
+    const view = renderPureUi(
+      <WorkReportSurface
+        {...props}
+        scope={{
+          boards: [],
+          boardId: null,
+          spaceId: null,
+          weeks: 8,
+          people: [{ id: "u1", name: "An Nguyen" }],
+          personId: null,
+        }}
+      />,
+    );
+    choose(screen.getByLabelText("Person"), "An Nguyen");
+    expect(onPerson).toHaveBeenCalledWith("u1");
+    view.rerender(
+      <WorkReportSurface
+        {...props}
+        scope={{ boards: [], boardId: null, spaceId: null, weeks: 8 }}
+      />,
+    );
+    expect(screen.queryByLabelText("Person")).toBeNull();
+  });
+
   it("FUI[workspace.work-report:scope] narrows by board and, for people who may, by department", () => {
     const onBoard = vi.fn();
     const onSpace = vi.fn();

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@notrelix/ui-web";
 import { formatCopy } from "../shell/shell-models";
-import { BTN_PRIMARY, BTN_SM, FOCUS } from "../spaces/space-page-parts";
+import { BTN, BTN_PRIMARY, BTN_SM, FOCUS } from "../spaces/space-page-parts";
 import type { SectionState } from "../home/home-models";
 import { ReportGlyph } from "./report-glyph";
 import { ReportAnchor, type ReportLinks } from "./report-widgets";
@@ -12,7 +12,12 @@ import {
   timeLabel,
   type ReportFormatters,
 } from "./reports-format";
-import type { ReportListFilter, ReportListItemDto } from "./reports-models";
+import {
+  FULL_CAPABILITIES,
+  type ReportCapabilities,
+  type ReportListFilter,
+  type ReportListItemDto,
+} from "./reports-models";
 import { PersonMark, ScopeChip } from "./reports-parts";
 import type { ReportsCopy } from "./reports.copy";
 
@@ -31,10 +36,16 @@ export interface ReportListSurfaceProps {
   readonly createFailed: boolean;
   readonly onCreate: () => void;
   readonly onRetry: () => void;
+  /** What the connected backend serves; the mock builder's full set when absent. */
+  readonly capabilities?: ReportCapabilities;
 }
 
 const COLS = "grid-cols-[minmax(0,1fr)_170px_190px_130px_120px]";
 const FILTERS: readonly ReportListFilter[] = ["mine", "shared", "all"];
+const FILTERS_WITH_ARCHIVE: readonly ReportListFilter[] = [
+  ...FILTERS,
+  "archived",
+];
 
 function subtitleOf(copy: ReportsCopy, report: ReportListItemDto): string {
   const c = copy.list;
@@ -48,7 +59,9 @@ function subtitleOf(copy: ReportsCopy, report: ReportListItemDto): string {
   );
   if (report.widgetCount !== null)
     parts.push(formatCopy(c.widgets, { count: report.widgetCount }));
-  if (report.excludedBoardCount > 0) {
+  if (report.someBoardsHidden) {
+    parts.push(copy.dash.hiddenList);
+  } else if (report.excludedBoardCount > 0) {
     parts.push(
       formatCopy(
         report.excludedBoardCount === 1 ? c.excluded_one : c.excluded_other,
@@ -80,17 +93,29 @@ export function ReportListSurface({
   createFailed,
   onCreate,
   onRetry,
+  capabilities = FULL_CAPABILITIES,
 }: ReportListSurfaceProps) {
   const c = copy.list;
-  const all = state.status === "ready" ? state.data : [];
+  const everything = state.status === "ready" ? state.data : [];
+  const all = everything.filter((report) => !report.archived);
+  const archived = everything.filter((report) => report.archived);
   const counts = {
     mine: all.filter((report) => report.mine).length,
     shared: all.filter((report) => !report.mine).length,
     all: all.length,
+    archived: archived.length,
   } as const;
-  const rows = all.filter((report) =>
-    filter === "mine" ? report.mine : filter === "shared" ? !report.mine : true,
-  );
+  const rows =
+    filter === "archived"
+      ? archived
+      : all.filter((report) =>
+          filter === "mine"
+            ? report.mine
+            : filter === "shared"
+              ? !report.mine
+              : true,
+        );
+  const tabs = capabilities.archive ? FILTERS_WITH_ARCHIVE : FILTERS;
   return (
     <div
       data-f="reports-list"
@@ -107,6 +132,11 @@ export function ReportListSurface({
             </h1>
           </div>
           <div className="ml-auto flex items-center gap-2">
+            {capabilities.dashboards && links.workReport ? (
+              <ReportAnchor link={links.workReport} className={BTN}>
+                {copy.dash.workReport}
+              </ReportAnchor>
+            ) : null}
             <button
               type="button"
               aria-busy={creating ? true : undefined}
@@ -131,7 +161,7 @@ export function ReportListSurface({
           aria-label={c.filterLabel}
           className="inline-flex gap-0.5 rounded-[9px] bg-state-hover-strong p-[3px]"
         >
-          {FILTERS.map((item) => (
+          {tabs.map((item) => (
             <button
               key={item}
               type="button"
@@ -144,7 +174,7 @@ export function ReportListSurface({
                 FOCUS,
               )}
             >
-              {c.tabs[item]}
+              {item === "archived" ? copy.dash.tabArchived : c.tabs[item]}
               <span
                 className={cn(
                   "font-normal",
@@ -167,6 +197,16 @@ export function ReportListSurface({
           <p role="status" className="m-0 text-compact text-meta-foreground">
             {c.loading}
           </p>
+        ) : state.status === "error" && state.reason === "forbidden" ? (
+          <div
+            role="status"
+            className="flex flex-col items-start gap-2 rounded-[12px] border border-line bg-popover p-4 dark:bg-card"
+          >
+            <b className="text-nav font-semibold">{copy.dash.forbiddenTitle}</b>
+            <span className="text-compact text-meta-foreground">
+              {copy.dash.forbiddenBody}
+            </span>
+          </div>
         ) : state.status === "error" ? (
           <div
             role="alert"
@@ -183,9 +223,13 @@ export function ReportListSurface({
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-start gap-2 rounded-[12px] border border-dashed border-line-strong bg-popover p-5 dark:bg-card">
             <b className="text-nav font-semibold">
-              {all.length === 0 ? c.emptyTitle : c.emptyFilter}
+              {filter === "archived"
+                ? copy.dash.emptyArchived
+                : all.length === 0
+                  ? c.emptyTitle
+                  : c.emptyFilter}
             </b>
-            {all.length === 0 ? (
+            {all.length === 0 && filter !== "archived" ? (
               <span className="max-w-[60ch] text-compact leading-[1.5] text-meta-foreground">
                 {c.emptyBody}
               </span>
@@ -200,7 +244,7 @@ export function ReportListSurface({
             <div
               role="row"
               className={cn(
-                "grid h-[34px] items-center gap-3.5 border-b border-line bg-surface-canvas px-4 text-micro leading-[1.45] font-semibold text-meta-foreground",
+                "grid h-[35px] items-center gap-3.5 border-b border-line bg-surface-canvas px-4 text-micro leading-[1.45] font-semibold text-meta-foreground",
                 COLS,
               )}
             >
@@ -297,7 +341,7 @@ export function ReportListSurface({
           </p>
         ) : null}
         <p className="m-0 text-crumb leading-[1.55] text-meta-foreground">
-          {c.note}
+          {filter === "archived" ? copy.dash.archivedNote : c.note}
         </p>
       </div>
     </div>

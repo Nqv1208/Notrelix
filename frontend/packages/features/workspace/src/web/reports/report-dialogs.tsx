@@ -35,8 +35,12 @@ import {
   type ReportFormatters,
 } from "./reports-format";
 import {
+  DASHBOARD_WEEKS,
+  DASHBOARD_WIDGET_KINDS,
   GROUPED_TYPES,
   WIDGET_TYPES,
+  type DashboardWeeks,
+  type DashboardWidgetKind,
   type ReportExportJobDto,
   type ReportFilterId,
   type ReportGroupBy,
@@ -908,6 +912,267 @@ export function ReportAddWidgetDialog({
   );
 }
 
+// ── Add a dashboard widget ──────────────────────────────────────────────
+
+const KIND_SIZE: Readonly<Record<DashboardWidgetKind, ReportWidgetSize>> = {
+  ItemsByStatus: "half",
+  CompletedVsCreated: "wide",
+  OpenItemsPerAssignee: "side",
+  OverdueItems: "wide",
+};
+
+const NAME_LIMIT = 120;
+
+export interface ReportAddDashboardWidgetDialogProps {
+  readonly copy: ReportsCopy;
+  readonly open: boolean;
+  readonly reportName: string;
+  readonly options: ReportWidgetOptionsState;
+  readonly adding: boolean;
+  readonly failed: boolean;
+  readonly onAdd: (spec: ReportWidgetSpec) => void;
+  readonly onClose: () => void;
+  readonly onRetryOptions: () => void;
+}
+
+/** One of the four dashboard kinds, what it covers and for how long. The server checks the contract. */
+export function ReportAddDashboardWidgetDialog({
+  copy,
+  open,
+  reportName,
+  options,
+  adding,
+  failed,
+  onAdd,
+  onClose,
+  onRetryOptions,
+}: ReportAddDashboardWidgetDialogProps) {
+  const c = copy.dash.add;
+  const [kind, setKind] = React.useState<DashboardWidgetKind>("ItemsByStatus");
+  const [weeks, setWeeks] = React.useState<DashboardWeeks>(8);
+  const [boardIds, setBoardIds] = React.useState<readonly string[]>([]);
+  const [spaceIds, setSpaceIds] = React.useState<readonly string[]>([]);
+  const [typed, setTyped] = React.useState<string | null>(null);
+  const [touched, setTouched] = React.useState(false);
+  const name = typed ?? copy.dash.kinds[kind];
+  const invalid = name.trim() === "" || name.trim().length > NAME_LIMIT;
+  const toggle = (
+    list: readonly string[],
+    id: string,
+    set: (next: readonly string[]) => void,
+  ) => set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const data = options.status === "ready" ? options.data : null;
+  const submit = () => {
+    setTouched(true);
+    if (invalid || adding) return;
+    onAdd({
+      id: newWidgetId(),
+      kind,
+      size: KIND_SIZE[kind],
+      title: name.trim(),
+      config: {
+        scope: {
+          ...(boardIds.length > 0 ? { boardIds } : {}),
+          ...(spaceIds.length > 0 ? { spaceIds } : {}),
+        },
+        weeks,
+      },
+    });
+  };
+  return (
+    <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+      <DialogContent
+        showCloseButton={false}
+        overlayClassName={OVERLAY}
+        aria-labelledby="dash-add-title"
+        className={cn(DIALOG, "top-[40px] w-[560px]")}
+      >
+        <form
+          noValidate
+          className="contents"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <DialogHead
+            id="dash-add-title"
+            title={c.title}
+            closeLabel={copy.export.close}
+            onClose={onClose}
+          />
+          <DialogDescription className="m-0 px-5 text-crumb leading-[1.5] text-meta-foreground">
+            {formatCopy(c.into, { name: reportName })}
+          </DialogDescription>
+          <div className="flex max-h-[calc(100vh-200px)] flex-col gap-3.5 overflow-auto px-5 pt-3.5 pb-4">
+            <div className="flex flex-col gap-1.5">
+              <span id="dash-add-kind" className={LABEL}>
+                {c.kind}
+              </span>
+              <div
+                role="radiogroup"
+                aria-labelledby="dash-add-kind"
+                className="grid grid-cols-2 gap-2"
+              >
+                {DASHBOARD_WIDGET_KINDS.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    role="radio"
+                    aria-checked={kind === item}
+                    onClick={() => setKind(item)}
+                    className={cn(
+                      "flex cursor-pointer flex-col items-start gap-0.5 rounded-[8px] border border-line-strong bg-popover px-3 py-2 text-left text-compact leading-[1.45] hover:bg-state-hover dark:bg-card",
+                      kind === item &&
+                        "border-primary bg-brand-subtle shadow-[inset_0_0_0_1px_var(--color-primary)] hover:bg-brand-subtle",
+                      FOCUS,
+                    )}
+                  >
+                    <b className="font-semibold">{copy.dash.kinds[item]}</b>
+                    <small className={HINT}>{copy.dash.kindBodies[item]}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className={LABEL}>{c.scope}</span>
+              {options.status === "loading" ? (
+                <p role="status" className={HINT}>
+                  {c.optionsLoading}
+                </p>
+              ) : options.status === "error" ? (
+                <p role="alert" className="m-0 text-crumb text-danger-text">
+                  {c.optionsError}{" "}
+                  <button
+                    type="button"
+                    onClick={onRetryOptions}
+                    className={LINK_BTN}
+                  >
+                    {c.retry}
+                  </button>
+                </p>
+              ) : (
+                <div className="flex flex-col gap-1 rounded-[8px] border border-line p-2.5">
+                  <p className={cn(HINT, "m-0")}>{c.scopeAll}</p>
+                  {data && data.spaces && data.spaces.length > 0 ? (
+                    <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+                      <legend className={cn(HINT, "mt-1.5 p-0 font-semibold")}>
+                        {c.scopeSpaces}
+                      </legend>
+                      {data.spaces.map((space) => (
+                        <label
+                          key={space.id}
+                          className="flex cursor-pointer items-center gap-2.5 text-compact leading-[1.45]"
+                        >
+                          <Checkbox
+                            checked={spaceIds.includes(space.id)}
+                            onCheckedChange={() =>
+                              toggle(spaceIds, space.id, setSpaceIds)
+                            }
+                          />
+                          {space.name}
+                        </label>
+                      ))}
+                    </fieldset>
+                  ) : null}
+                  {data && data.boards.length > 0 ? (
+                    <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+                      <legend className={cn(HINT, "mt-1.5 p-0 font-semibold")}>
+                        {c.scopeBoards}
+                      </legend>
+                      {data.boards.map((board) => (
+                        <label
+                          key={board.id}
+                          className="flex cursor-pointer items-center gap-2.5 text-compact leading-[1.45]"
+                        >
+                          <Checkbox
+                            checked={boardIds.includes(board.id)}
+                            onCheckedChange={() =>
+                              toggle(boardIds, board.id, setBoardIds)
+                            }
+                          />
+                          {board.name}
+                        </label>
+                      ))}
+                    </fieldset>
+                  ) : null}
+                  {data &&
+                  data.boards.length === 0 &&
+                  (data.spaces?.length ?? 0) === 0 ? (
+                    <p className={cn(HINT, "m-0")}>{c.scopeNone}</p>
+                  ) : null}
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="dash-add-weeks" className={LABEL}>
+                  {c.weeks}
+                </label>
+                <SelectBox
+                  id="dash-add-weeks"
+                  value={String(weeks)}
+                  onChange={(value) =>
+                    setWeeks(Number(value) as DashboardWeeks)
+                  }
+                >
+                  {DASHBOARD_WEEKS.map((option) => (
+                    <SelectItem key={option} value={String(option)}>
+                      {formatCopy(c.weeksOption, { weeks: option })}
+                    </SelectItem>
+                  ))}
+                </SelectBox>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="dash-add-name" className={LABEL}>
+                  {c.name}
+                </label>
+                <input
+                  id="dash-add-name"
+                  value={name}
+                  onChange={(event) => setTyped(event.target.value)}
+                  aria-invalid={touched && invalid ? true : undefined}
+                  aria-describedby={
+                    touched && invalid ? "dash-add-err" : undefined
+                  }
+                  className={INPUT}
+                />
+              </div>
+            </div>
+            {touched && invalid ? (
+              <p
+                id="dash-add-err"
+                role="alert"
+                className="m-0 text-crumb text-danger-text"
+              >
+                {c.nameRequired}
+              </p>
+            ) : null}
+            {failed ? (
+              <p role="alert" className="m-0 text-crumb text-danger-text">
+                {c.failed}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex justify-end gap-2 border-t border-line px-5 pt-3 pb-4">
+            <button type="button" onClick={onClose} className={BTN}>
+              {copy.page.renameCancel}
+            </button>
+            <button
+              type="submit"
+              aria-busy={adding ? true : undefined}
+              aria-disabled={adding ? true : undefined}
+              className={BTN_PRIMARY}
+            >
+              {adding ? c.adding : c.submit}
+            </button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ── Share ───────────────────────────────────────────────────────────────
 
 export type ReportSharingState =
@@ -921,6 +1186,8 @@ export interface ReportShareDialogProps {
   readonly state: ReportSharingState;
   readonly saving: boolean;
   readonly failed: boolean;
+  /** A dashboard: shared with the workspace or private. */
+  readonly dashboard?: boolean;
   readonly onSave: (scopeIds: readonly string[]) => void;
   readonly onClose: () => void;
 }
@@ -931,6 +1198,7 @@ export function ReportShareDialog({
   state,
   saving,
   failed,
+  dashboard = false,
   onSave,
   onClose,
 }: ReportShareDialogProps) {
@@ -959,7 +1227,7 @@ export function ReportShareDialog({
           onClose={onClose}
         />
         <DialogDescription className="m-0 px-5 text-crumb leading-[1.5] text-meta-foreground">
-          {c.sub}
+          {dashboard ? copy.dash.share.sub : c.sub}
         </DialogDescription>
         <div className="flex flex-col gap-2 px-5 pt-3.5 pb-4">
           {state.status === "loading" ? (
@@ -988,7 +1256,9 @@ export function ReportShareDialog({
               ))}
               {!state.data.canEdit ? (
                 <p className="m-0 text-crumb text-meta-foreground">
-                  {c.readOnly}
+                  {state.data.needsManager
+                    ? copy.dash.share.needsManager
+                    : c.readOnly}
                 </p>
               ) : null}
             </>

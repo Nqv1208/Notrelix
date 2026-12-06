@@ -51,6 +51,10 @@ function toReport(
   };
 }
 
+/** The person the numbers are narrowed to; the server keeps it inside the boards the caller can read. */
+const assigneeQuery = (assigneeId: string | null) =>
+  assigneeId ? `&assigneeId=${encodeURIComponent(assigneeId)}` : "";
+
 export interface ReportBoardOption {
   readonly id: string;
   readonly title: string;
@@ -72,9 +76,13 @@ type SpaceRow = {
 export function createWorkReportApi(api: WorkReportApiClient) {
   return {
     /** The work report of one board the caller can read. */
-    async board(boardId: string, weeks: number): Promise<WorkReportDto> {
+    async board(
+      boardId: string,
+      weeks: number,
+      assigneeId: string | null = null,
+    ): Promise<WorkReportDto> {
       const row = await api.get<BoardReport>(
-        `/boards/${encodeURIComponent(boardId)}/report?weeks=${weeks}`,
+        `/boards/${encodeURIComponent(boardId)}/report?weeks=${weeks}${assigneeQuery(assigneeId)}`,
         QUIET,
       );
       return toReport(row.report, row.generatedAt ?? null);
@@ -84,10 +92,11 @@ export function createWorkReportApi(api: WorkReportApiClient) {
       workspaceId: string,
       spaceId: string | null,
       weeks: number,
+      assigneeId: string | null = null,
     ): Promise<WorkReportDto> {
       const query = `?weeks=${weeks}${
         spaceId ? `&spaceId=${encodeURIComponent(spaceId)}` : ""
-      }`;
+      }${assigneeQuery(assigneeId)}`;
       const row = await api.get<WorkspaceReport>(
         `${root(workspaceId)}/work-report${query}`,
         QUIET,

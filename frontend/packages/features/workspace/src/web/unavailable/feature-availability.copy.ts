@@ -28,6 +28,8 @@ export const en = {
     allBoards: "All boards you can read",
     space: "Space",
     allSpaces: "Whole workspace",
+    person: "Person",
+    allPeople: "Everyone",
     period: "Period",
     periodOption: "Last {{weeks}} weeks",
     totals: {
@@ -123,6 +125,8 @@ export const vi: FeatureAvailabilityCopy = {
     allBoards: "Mọi bảng bạn đọc được",
     space: "Không gian",
     allSpaces: "Cả workspace",
+    person: "Người phụ trách",
+    allPeople: "Tất cả mọi người",
     period: "Khoảng thời gian",
     periodOption: "{{weeks}} tuần gần nhất",
     totals: {
