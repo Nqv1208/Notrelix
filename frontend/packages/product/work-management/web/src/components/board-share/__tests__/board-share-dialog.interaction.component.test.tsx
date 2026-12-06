@@ -450,4 +450,17 @@ describe("BoardShareDialogSurface", () => {
     expect(screen.queryByText(copy.people.roleLegend)).toBeNull();
     expect(screen.queryByText(/^Có sẵn · /)).toBeNull();
   });
+
+  it("UC-GOV-G07 states the policy of the workspace's share links and nothing before it is read", () => {
+    const off = renderShare();
+    expect(screen.getByText(copy.link.publicOff)).toBeTruthy();
+    off.view.unmount();
+    const on = renderShare(shareEmptyScenario());
+    expect(screen.getByText(copy.link.publicOn)).toBeTruthy();
+    expect(screen.queryByText(copy.link.publicOff)).toBeNull();
+    on.view.unmount();
+    renderShare(shareWorkspaceScenario());
+    expect(screen.queryByText(copy.link.publicOff)).toBeNull();
+    expect(screen.queryByText(copy.link.publicOn)).toBeNull();
+  });
 });

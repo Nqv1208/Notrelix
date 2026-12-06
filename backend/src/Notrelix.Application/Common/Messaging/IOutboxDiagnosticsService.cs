@@ -57,3 +57,27 @@ public sealed record OutboxMessageDetailResult(
     Guid? ActorUserId,
     string? CorrelationId,
     string? CausationId);
+
+/// <summary>
+/// The failure text of an outbox message as an operator may read it (UC-GOV-H12): a producer writes whatever its
+/// exception said, which can carry a bearer token, a password or a secret in a URL query. Those values are masked
+/// and the text is cut to a bounded length.
+/// </summary>
+public static class OutboxErrorText
+{
+    public const int MaxLength = 500;
+    public const string Mask = "[redacted]";
+
+    private static readonly System.Text.RegularExpressions.Regex Secrets = new(
+        @"(?<=\bBearer\s)[A-Za-z0-9._~+/=-]+|(?<=\b(?:token|access_token|refresh_token|secret|client_secret|password|passwd|pwd|api[_-]?key|apikey|signature|sig|authorization)\s*[=:]\s*)[^\s&;,""']+",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled,
+        TimeSpan.FromMilliseconds(200));
+
+    public static string? ForOperator(string? error)
+    {
+        if (string.IsNullOrEmpty(error)) return error;
+        // Mask first, then cut: a secret that straddles the cut must not survive as a prefix.
+        var text = Secrets.Replace(error, Mask);
+        return text.Length > MaxLength ? text[..MaxLength] + "…" : text;
+    }
+}

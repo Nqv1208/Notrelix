@@ -5,7 +5,10 @@ import {
   createUseAccessExplanation,
   createUseWorkspaceCustomRoles,
 } from "@notrelix/features-governance/web";
-import { isWorkspaceAdmin } from "@notrelix/features-workspace/core";
+import {
+  describeWorkspaceFailure,
+  isWorkspaceAdmin,
+} from "@notrelix/features-workspace/core";
 import {
   createUseWorkspaceMembers,
   MemberAccessCheck,
@@ -108,6 +111,7 @@ export function AccessCheckPage() {
           setState({
             kind: "failed",
             gone: assignFailureOf(error) === "gone",
+            forbidden: describeWorkspaceFailure(error).kind === "forbidden",
           }),
       },
     );
@@ -127,7 +131,12 @@ export function AccessCheckPage() {
           actions={actions}
           boards={boardOptions}
           initialUserId={search.userId ?? null}
-          state={state}
+          // The role is known and is not Owner or Admin: the server would refuse every check, so say so at once.
+          state={
+            viewer.role !== null && !admin
+              ? { kind: "failed", gone: false, forbidden: true }
+              : state
+          }
           onCheck={onCheck}
         />
       </div>
