@@ -4,6 +4,8 @@ import type {
   AutomationFieldValueType,
   AutomationConditionInput,
   CreateWorkspaceAutomationInput,
+  CreateWorkspaceWebhookRuleInput,
+  WorkspaceWideRuleDto,
   WorkspaceAutomationCheckItem,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationRuleDto,
@@ -160,6 +162,27 @@ function toRule(row: RuleRow): WorkspaceAutomationRuleDto {
   };
 }
 
+function toWideRule(row: RuleRow): WorkspaceWideRuleDto {
+  const actions = row.actions ?? [];
+  const webhook = actions.find((action) => action.type === "Webhook");
+  const config = (parse(webhook?.configuration) ?? {}) as Record<
+    string,
+    unknown
+  >;
+  return {
+    id: row.id ?? "",
+    name: row.name ?? "",
+    trigger: row.triggerType ?? "",
+    actionTypes: actions.map((action) => action.type ?? ""),
+    webhookPath: text(config.webhookPath),
+    boardId: row.boardId ?? null,
+    enabled: row.isEnabled === true,
+    disabledReason: row.disabledReason ?? null,
+    version: row.version ?? 1,
+    invalidCode: row.invalidCode ?? null,
+  };
+}
+
 /** The value a field's type stores (see `AutomationFieldValueType`): a typed value, never a guess from its look. */
 export function fieldValue(
   value: string,
@@ -274,6 +297,34 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
       );
       return rows.map(toRule);
     },
+    /** The rules of every board and the rules of no board, for the workspace Automation page (Owner and Admin). */
+    async listAll(workspaceId: string): Promise<WorkspaceWideRuleDto[]> {
+      const rows = await api.get<RuleRow[]>(base(workspaceId), quiet);
+      return rows.map(toWideRule);
+    },
+    /**
+     * A rule of the whole workspace that calls an n8n webhook: no board, so the path is the one configuration its trigger
+     * and its action read. It is made off; turning it on needs the same two permissions.
+     */
+    createWebhookRule(
+      workspaceId: string,
+      input: CreateWorkspaceWebhookRuleInput,
+    ): Promise<string> {
+      return api.post<string>(
+        base(workspaceId),
+        {
+          name: input.name,
+          triggerEvent: input.trigger,
+          actions: [
+            {
+              type: "Webhook",
+              configuration: json({ webhookPath: input.webhookPath }),
+            },
+          ],
+        },
+        { idempotencyKey: crypto.randomUUID(), ...quiet },
+      );
+    },
     /** The rules of one board deleted within the restore window (90 days), newest first. */
     async listDeleted(
       workspaceId: string,
@@ -336,7 +387,7 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
     },
     setEnabled(
       workspaceId: string,
-      boardId: string,
+      boardId: string | null,
       ruleId: string,
       enabled: boolean,
       expectedVersion: number,
@@ -386,22 +437,39 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
     /** Cancels a Queued run: it ends Cancelled and no action runs. A run that started or finished is refused (409). */
     cancelRun(
       workspaceId: string,
-      boardId: string,
+      boardId: string | null,
       ruleId: string,
       runId: string,
     ): Promise<void> {
       return api.post<void>(
-        `${base(workspaceId)}/${encodeURIComponent(ruleId)}/executions/${encodeURIComponent(runId)}/cancel?${claim(boardId)}`,
+        `${base(workspaceId)}/${encodeURIComponent(ruleId)}/executions/${encodeURIComponent(runId)}/cancel${boardId ? `?${claim(boardId)}` : ""}`,
+        undefined,
+        { idempotencyKey: crypto.randomUUID(), ...quiet },
+      );
+    },
+    /**
+     * Reruns the failed step of a failed run as a new run linked to it (the original is never changed); answers the
+     * new run's id. A rule without a board (`boardId` null) goes the workspace way.
+     */
+    rerunStep(
+      workspaceId: string,
+      boardId: string | null,
+      ruleId: string,
+      runId: string,
+      stepIndex: number,
+    ): Promise<string> {
+      return api.post<string>(
+        `${base(workspaceId)}/${encodeURIComponent(ruleId)}/executions/${encodeURIComponent(runId)}/steps/${stepIndex}/rerun${boardId ? `?${claim(boardId)}` : ""}`,
         undefined,
         { idempotencyKey: crypto.randomUUID(), ...quiet },
       );
     },
     async runs(
-      boardId: string,
+      boardId: string | null,
       ruleId: string,
     ): Promise<WorkspaceAutomationRunDto[]> {
       const rows = await api.get<RunRow[]>(
-        `/automations/${encodeURIComponent(ruleId)}/executions?page=1&pageSize=20&${claim(boardId)}`,
+        `/automations/${encodeURIComponent(ruleId)}/executions?page=1&pageSize=20${boardId ? `&${claim(boardId)}` : ""}`,
         quiet,
       );
       return rows.map((row) => ({
@@ -426,6 +494,8 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
           error: step.error ?? null,
         })),
         createdAt: row.createdAt ?? "",
+        rerunOfId: row.rerunOfExecutionId ?? null,
+        rerunStep: row.rerunStepIndex ?? null,
       }));
     },
   };

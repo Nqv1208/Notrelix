@@ -31,7 +31,7 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
   return useMemo(() => {
     const link = (
       destination: Parameters<typeof navigation.getHref>[0],
-    ): SetupFrameProps["links"][SetupSection] => ({
+    ): SetupFrameProps["links"]["general"] => ({
       href: navigation.getHref(destination),
       onNavigate: () => navigation.onNavigate(destination),
     });
@@ -73,6 +73,19 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
               params: { workspaceId },
             } as never),
         },
+        // Automations are managed by the workspace Owner and Admin only.
+        ...(admin
+          ? {
+              automations: {
+                href: `/workspaces/${encodeURIComponent(workspaceId)}/automations`,
+                onNavigate: () =>
+                  void navigate({
+                    to: "/workspaces/$workspaceId/automations",
+                    params: { workspaceId },
+                  } as never),
+              },
+            }
+          : {}),
         billing: link({ section: "billing" }),
       },
     };

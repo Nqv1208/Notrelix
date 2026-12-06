@@ -185,6 +185,7 @@ export {
 export { useItemPageCopy } from "./components/item-page/use-item-page-copy";
 
 export * from "./components/board-settings/board-settings-container";
+export * from "./components/workspace-automations/workspace-automations-page";
 export * from "./components/board-settings/board-settings-surface";
 export * from "./components/board-settings/board-settings-types";
 export { boardSettingsCatalog } from "./components/board-settings/board-settings.catalog";

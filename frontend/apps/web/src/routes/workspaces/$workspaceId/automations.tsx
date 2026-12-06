@@ -1,0 +1,69 @@
+import { useMemo } from "react";
+import { isWorkspaceAdmin } from "@notrelix/features-workspace/core";
+import {
+  useWorkspaceTeamsCopy,
+  WorkspaceSetupFrame,
+} from "@notrelix/features-workspace/web";
+import {
+  useWorkspaceBoards,
+  useWorkspaceWideAutomations,
+} from "@notrelix/work-management-state";
+import {
+  useBoardSettingsCopy,
+  WorkspaceAutomationsPage,
+} from "@notrelix/work-management-web";
+import { useWorkspaceContext } from "@/providers/workspace-provider";
+import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
+import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
+
+/**
+ * Automations of the workspace setup (Owner and Admin): the rules of every board and the rules of no board, and the
+ * rule of the whole workspace that calls an n8n webhook. A member sees the denied state, as the server would answer.
+ */
+export function AutomationsPage() {
+  const { workspaceId } = useWorkspaceContext();
+  const teamsCopy = useWorkspaceTeamsCopy();
+  const copy = useBoardSettingsCopy().automations.rules;
+  const frame = useSetupFrame("automations");
+  const viewer = useWorkspaceViewer(workspaceId);
+  const admin = isWorkspaceAdmin(viewer.role);
+  const automations = useWorkspaceWideAutomations(workspaceId);
+  const boards = useWorkspaceBoards(workspaceId);
+  const boardChoices = useMemo(
+    () =>
+      (boards.data ?? []).map((board) => ({ id: board.id, name: board.title })),
+    [boards.data],
+  );
+  // The role is known and is not Owner or Admin: the server would refuse the list, so say so at once.
+  const state =
+    (viewer.role !== null && !admin) || automations.forbidden
+      ? "forbidden"
+      : automations.isError
+        ? "error"
+        : automations.isLoading
+          ? "loading"
+          : "ready";
+  return (
+    <WorkspaceSetupFrame copy={teamsCopy} frame={frame} title={copy.page.title}>
+      <div className="mx-auto w-full max-w-4xl px-6 py-6 max-md:px-4">
+        <WorkspaceAutomationsPage
+          copy={copy}
+          state={state}
+          rules={automations.rules}
+          boards={boardChoices}
+          onReload={() => void automations.refetch()}
+          onCreate={automations.createWebhookRule}
+          onSetEnabled={automations.setEnabled}
+          openRuleId={automations.openRuleId}
+          onOpenRuns={automations.openRuns}
+          runs={{
+            runs: automations.runs,
+            onReloadRuns: automations.reloadRuns,
+            onCancelRun: automations.cancelRun,
+            onRerunStep: automations.rerunStep,
+          }}
+        />
+      </div>
+    </WorkspaceSetupFrame>
+  );
+}

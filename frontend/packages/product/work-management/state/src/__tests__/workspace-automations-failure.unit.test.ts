@@ -27,6 +27,8 @@ describe("What a refused rule write is worded as", () => {
     ["Automation_Rule_MustHaveTrigger", "trigger"],
     ["Automation_Rule_MustHaveAction", "actions"],
     ["Automation_Action_InvalidType", "actions"],
+    ["Automation_Trigger_NotRunnable", "trigger-unavailable"],
+    ["Automation_Action_NotRunnable", "action-unavailable"],
     ["Automation_Configuration_SecretFieldNotAllowed", "secret"],
   ])("ties %s to the %s of the form", (ruleCode, invalidArea) => {
     expect(automationWriteFailure(refused({ ruleCode }))).toEqual({

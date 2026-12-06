@@ -376,6 +376,7 @@ export function BoardSettingsPage(props: BoardSettingsPageProps) {
       onSetRunner: rules.setRunner,
       onCheck: rules.check,
       onCancelRun: rules.cancelRun,
+      onRerunStep: rules.rerunStep,
       deleted: rules.deleted,
       onOpenDeleted: rules.onOpenDeleted,
       onRestore: rules.restore,
