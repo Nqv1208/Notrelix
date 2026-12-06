@@ -13,7 +13,7 @@ public class DashboardWidgetScopeTests
         var workspaceId = Guid.NewGuid();
         var dashboard = Dashboard.Create(accountId, workspaceId, "Dashboard", Guid.NewGuid(), DateTimeOffset.UtcNow);
 
-        dashboard.AddWidget("Widget", DashboardWidgetType.TextWidget, JsonValue.Create("""{"content":"test"}"""), WidgetPosition.Create(0, 0, 1, 1), Guid.NewGuid(), DateTimeOffset.UtcNow);
+        dashboard.AddWidget("Widget", WidgetType.ItemsByStatus, JsonValue.Create("""{"weeks":8,"scope":{}}"""), WidgetPosition.Create(0, 0, 1, 1), Guid.NewGuid(), DateTimeOffset.UtcNow);
 
         var widget = dashboard.Widgets.Single();
         widget.AccountId.Should().Be(accountId);
@@ -27,8 +27,8 @@ public class DashboardWidgetScopeTests
         var workspaceId = Guid.NewGuid();
         var dashboard = Dashboard.Create(accountId, workspaceId, "Dashboard", Guid.NewGuid(), DateTimeOffset.UtcNow);
 
-        dashboard.AddWidget("A", DashboardWidgetType.TextWidget, JsonValue.Create("""{"content":"a"}"""), WidgetPosition.Create(0, 0, 1, 1), Guid.NewGuid(), DateTimeOffset.UtcNow);
-        dashboard.AddWidget("B", DashboardWidgetType.TextWidget, JsonValue.Create("""{"content":"b"}"""), WidgetPosition.Create(1, 0, 1, 1), Guid.NewGuid(), DateTimeOffset.UtcNow);
+        dashboard.AddWidget("A", WidgetType.ItemsByStatus, JsonValue.Create("""{"weeks":8,"scope":{}}"""), WidgetPosition.Create(0, 0, 1, 1), Guid.NewGuid(), DateTimeOffset.UtcNow);
+        dashboard.AddWidget("B", WidgetType.ItemsByStatus, JsonValue.Create("""{"weeks":8,"scope":{}}"""), WidgetPosition.Create(1, 0, 1, 1), Guid.NewGuid(), DateTimeOffset.UtcNow);
 
         dashboard.Widgets.Should().AllSatisfy(w =>
         {
@@ -42,7 +42,7 @@ public class DashboardWidgetScopeTests
     {
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", Guid.NewGuid(), DateTimeOffset.UtcNow);
 
-        var act = () => dashboard.AddWidget("Bad", (DashboardWidgetType)99, JsonValue.Create("""{"content":"test"}"""), WidgetPosition.Create(0, 0, 1, 1), Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var act = () => dashboard.AddWidget("Bad", (WidgetType)99, JsonValue.Create("""{"weeks":8,"scope":{}}"""), WidgetPosition.Create(0, 0, 1, 1), Guid.NewGuid(), DateTimeOffset.UtcNow);
 
         act.Should().Throw<BusinessRuleException>()
             .WithMessage("*Unknown widget type*");
@@ -54,7 +54,7 @@ public class DashboardWidgetScopeTests
         var dashboard = Dashboard.Create(Guid.NewGuid(), Guid.NewGuid(), "Dashboard", Guid.NewGuid(), DateTimeOffset.UtcNow);
         var versionBefore = dashboard.Version;
 
-        var act = () => dashboard.AddWidget("Bad", (DashboardWidgetType)99, JsonValue.Create("""{"content":"test"}"""), WidgetPosition.Create(0, 0, 1, 1), Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var act = () => dashboard.AddWidget("Bad", (WidgetType)99, JsonValue.Create("""{"weeks":8,"scope":{}}"""), WidgetPosition.Create(0, 0, 1, 1), Guid.NewGuid(), DateTimeOffset.UtcNow);
 
         act.Should().Throw<BusinessRuleException>();
         dashboard.Version.Should().Be(versionBefore);

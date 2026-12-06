@@ -34,21 +34,17 @@ public sealed class WorkReportFactsService : IWorkReportFacts
         IReadOnlyCollection<Guid> boardIds,
         DateTimeOffset now,
         int weeks,
+        Guid? assigneeId,
         CancellationToken cancellationToken)
     {
         var weekStarts = WeekStarts(now, weeks);
         if (boardIds.Count == 0)
             return Empty(weekStarts);
 
+        var items = ReportItems(workspaceId, boardIds);
+        if (assigneeId is { } person)
+            items = items.Where(i => _context.BoardItemMembers.Any(m => m.ItemId == i.Id && m.UserId == person));
         var ids = boardIds.ToArray();
-        var items = _context.BoardItems
-            .AsNoTracking()
-            .Where(i => i.WorkspaceId == workspaceId
-                && ids.Contains(i.BoardId)
-                && i.DeletedAt == null
-                && !i.IsArchived
-                // An Item in an archived group is out of the counts until the group comes back.
-                && !_context.BoardGroups.Any(g => g.Id == i.GroupId && g.IsArchived));
 
         var totals = await items
             .GroupBy(_ => 1)
@@ -63,7 +59,7 @@ public sealed class WorkReportFactsService : IWorkReportFacts
             return Empty(weekStarts);
 
         var byStatus = await StatusAsync(items, ids, totals.Total, cancellationToken);
-        var byAssignee = await AssigneesAsync(items, now, cancellationToken);
+        var byAssignee = await AssigneesAsync(items, now, assigneeId, cancellationToken);
         var perWeek = await CompletedPerWeekAsync(items, weekStarts, now, cancellationToken);
 
         var average = await items
@@ -81,6 +77,57 @@ public sealed class WorkReportFactsService : IWorkReportFacts
             byAssignee,
             perWeek,
             average);
+    }
+
+    public async Task<WorkReportWidgetFact> WidgetFactsAsync(
+        Guid workspaceId,
+        IReadOnlyCollection<Guid> boardIds,
+        DateTimeOffset now,
+        int weeks,
+        CancellationToken cancellationToken)
+    {
+        var weekStarts = WeekStarts(now, weeks);
+        if (boardIds.Count == 0)
+            return new WorkReportWidgetFact(weekStarts.Select(w => new WorkReportCreatedWeekFact(w, 0)).ToList(), 0, []);
+
+        var items = ReportItems(workspaceId, boardIds);
+        var from = weekStarts[0];
+        var buckets = await items
+            .Where(i => i.CreatedAt >= from && i.CreatedAt <= now)
+            .GroupBy(i => (int)Math.Floor((i.CreatedAt - from).TotalDays / 7d))
+            .Select(g => new { Week = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        var byWeek = buckets.Where(b => b.Week >= 0 && b.Week < weekStarts.Count).ToDictionary(b => b.Week, b => b.Count);
+
+        var overdue = items.Where(i => i.CompletedAt == null && i.DueAt != null && i.DueAt < now);
+        var overdueTotal = await overdue.CountAsync(cancellationToken);
+        var worst = overdueTotal == 0
+            ? []
+            : await (
+                from i in overdue
+                join b in _context.Boards.AsNoTracking() on i.BoardId equals b.Id
+                orderby i.DueAt, i.Id
+                select new WorkReportOverdueItemFact(i.Id, i.BoardId, b.Title, i.ItemKey, i.Name, i.DueAt!.Value))
+                .Take(WorkReportWidgetFact.Limit)
+                .ToListAsync(cancellationToken);
+
+        return new WorkReportWidgetFact(
+            weekStarts.Select((start, index) => new WorkReportCreatedWeekFact(start, byWeek.GetValueOrDefault(index))).ToList(),
+            overdueTotal,
+            worst);
+    }
+
+    private IQueryable<BoardItem> ReportItems(Guid workspaceId, IReadOnlyCollection<Guid> boardIds)
+    {
+        var ids = boardIds.ToArray();
+        return _context.BoardItems
+            .AsNoTracking()
+            .Where(i => i.WorkspaceId == workspaceId
+                && ids.Contains(i.BoardId)
+                && i.DeletedAt == null
+                && !i.IsArchived
+                // An Item in an archived group is out of the counts until the group comes back.
+                && !_context.BoardGroups.Any(g => g.Id == i.GroupId && g.IsArchived));
     }
 
     public async Task<IReadOnlyList<Guid>> BoardIdsInSpacesAsync(
@@ -175,11 +222,14 @@ public sealed class WorkReportFactsService : IWorkReportFacts
     private async Task<IReadOnlyList<WorkReportAssigneeFact>> AssigneesAsync(
         IQueryable<BoardItem> items,
         DateTimeOffset now,
+        Guid? assigneeId,
         CancellationToken cancellationToken)
     {
+        // With a person filter, only that person's row is shown: co-assignees of the same Items are not listed.
         var assigned = await (
             from m in _context.BoardItemMembers.AsNoTracking()
             join i in items on m.ItemId equals i.Id
+            where assigneeId == null || m.UserId == assigneeId
             group i by m.UserId into g
             select new
             {
@@ -207,7 +257,7 @@ public sealed class WorkReportFactsService : IWorkReportFacts
         var result = assigned
             .Select(x => new WorkReportAssigneeFact(x.UserId, x.Items, x.Open, x.Overdue))
             .ToList();
-        if (unassigned is { Items: > 0 })
+        if (unassigned is { Items: > 0 } && assigneeId is null)
             result.Add(new WorkReportAssigneeFact(null, unassigned.Items, unassigned.Open, unassigned.Overdue));
         return result;
     }

@@ -83,6 +83,7 @@ public static class PermissionCatalog
         [PermissionAction.ManageApiTokens] = "security",
         [PermissionAction.ManageSpaces] = "organization",
         [PermissionAction.ManageTeams] = "organization",
+        [PermissionAction.ManageDashboards] = "analytics",
         [PermissionAction.CreateBoard] = "boards",
         [PermissionAction.ViewBoard] = "boards",
         [PermissionAction.ManageBoard] = "boards",

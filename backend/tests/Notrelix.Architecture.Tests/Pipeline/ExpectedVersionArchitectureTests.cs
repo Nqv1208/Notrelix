@@ -167,6 +167,8 @@ public static class ExpectedVersionInventory
             ["DeleteDashboardCommand"] = "analytics.dashboard",
             ["MoveDashboardWidgetCommand"] = "analytics.dashboard",
             ["RemoveDashboardWidgetCommand"] = "analytics.dashboard",
+            ["AddDashboardWidgetCommand"] = "analytics.dashboard",
+            ["ChangeDashboardVisibilityCommand"] = "analytics.dashboard",
         };
 
     public static IReadOnlyCollection<Type> DiscoverConcreteVersionedRequests() =>

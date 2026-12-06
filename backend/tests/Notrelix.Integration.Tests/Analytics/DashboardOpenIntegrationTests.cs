@@ -44,7 +44,7 @@ public sealed class DashboardOpenIntegrationTests : IAsyncLifetime
 
         var now = DateTimeOffset.UtcNow;
         var dashboard = Dashboard.Create(_a.AccountId, _a.WorkspaceId, "Open me", _a.User.Id, now);
-        dashboard.AddWidget("Status note", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"hello\"}"),
+        dashboard.AddWidget("Status note", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"),
             WidgetPosition.Create(0, 0, 4, 2), _a.User.Id, now);
         _dashboardId = dashboard.Id;
 
@@ -83,9 +83,10 @@ public sealed class DashboardOpenIntegrationTests : IAsyncLifetime
         dashboard.Status.Should().Be("Active");
         dashboard.Widgets.Should().ContainSingle();
         dashboard.Widgets[0].Title.Should().Be("Status note");
-        dashboard.Widgets[0].Type.Should().Be("TextWidget");
+        dashboard.Widgets[0].Type.Should().Be("ItemsByStatus");
         dashboard.Widgets[0].W.Should().Be(4);
-        dashboard.Widgets[0].Config.GetProperty("content").GetString().Should().Be("hello");
+        dashboard.Widgets[0].Config.GetProperty("weeks").GetInt32().Should().Be(8);
+        dashboard.Widgets[0].Figures.State.Should().Be("Ready");
     }
 
     [Fact]

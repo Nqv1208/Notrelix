@@ -44,7 +44,7 @@ public sealed class DashboardWidgetIntegrationTests : IAsyncLifetime
 
         var now = DateTimeOffset.UtcNow;
         var dashboard = Dashboard.Create(_a.AccountId, _a.WorkspaceId, "Widgets", _a.User.Id, now);
-        dashboard.AddWidget("Note", DashboardWidgetType.TextWidget, JsonValue.Create("{\"content\":\"hello\"}"),
+        dashboard.AddWidget("Note", WidgetType.ItemsByStatus, JsonValue.Create("{\"weeks\":8,\"scope\":{}}"),
             WidgetPosition.Create(0, 0, 4, 2), _a.User.Id, now);
         _dashboardId = dashboard.Id;
         _widgetId = dashboard.Widgets.First().Id;

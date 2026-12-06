@@ -36,7 +36,7 @@ public class WorkReportQueryTests
             .ReturnsAsync((IReadOnlyList<Guid> ids, CancellationToken _) =>
                 (IReadOnlyList<ActorSnapshot>)ids.Select(id => new ActorSnapshot(id, "Person", null)).ToList());
         _facts.Setup(f => f.ReportAsync(
-                WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 8, It.IsAny<CancellationToken>()))
+                WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 8, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new WorkReportFact(
                 3, 2, 1, 1,
                 [new WorkReportStatusFact(null, null, null, "Todo", 2)],
@@ -58,7 +58,7 @@ public class WorkReportQueryTests
         Assert.Equal("Person", result.Data.Report.ByAssignee[0].Name);
         Assert.Null(result.Data.Report.ByAssignee[1].Name);
         _facts.Verify(f => f.ReportAsync(
-            WorkspaceId, It.Is<IReadOnlyCollection<Guid>>(b => b.Single() == BoardId), Now, 8, It.IsAny<CancellationToken>()));
+            WorkspaceId, It.Is<IReadOnlyCollection<Guid>>(b => b.Single() == BoardId), Now, 8, null, It.IsAny<CancellationToken>()));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class WorkReportQueryTests
             handler.Handle(new GetBoardReportQuery(Guid.CreateVersion7()), CancellationToken.None));
         _facts.Verify(f => f.ReportAsync(
             It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<DateTimeOffset>(), It.IsAny<int>(),
-            It.IsAny<CancellationToken>()), Times.Never);
+            It.IsAny<Guid?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private GetWorkspaceReportQueryHandler WorkspaceHandler() =>
@@ -85,7 +85,7 @@ public class WorkReportQueryTests
         Assert.Equal(2, result.Data!.BoardCount);
         Assert.Null(result.Data.SpaceId);
         _facts.Verify(f => f.ReportAsync(
-            WorkspaceId, It.Is<IReadOnlyCollection<Guid>>(b => b.Count == 2), Now, 8, It.IsAny<CancellationToken>()));
+            WorkspaceId, It.Is<IReadOnlyCollection<Guid>>(b => b.Count == 2), Now, 8, null, It.IsAny<CancellationToken>()));
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class WorkReportQueryTests
         _visibility.Setup(v => v.VisibleBoardIdsAsync(WorkspaceId, UserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
         _facts.Setup(f => f.ReportAsync(
-                WorkspaceId, It.Is<IReadOnlyCollection<Guid>>(b => b.Count == 0), Now, 8, It.IsAny<CancellationToken>()))
+                WorkspaceId, It.Is<IReadOnlyCollection<Guid>>(b => b.Count == 0), Now, 8, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new WorkReportFact(0, 0, 0, 0, [], [], [], null));
 
         var result = await WorkspaceHandler().Handle(new GetWorkspaceReportQuery(WorkspaceId), CancellationToken.None);
@@ -132,22 +132,22 @@ public class WorkReportQueryTests
     public async Task A_workspace_report_asks_for_the_requested_number_of_weeks()
     {
         _facts.Setup(f => f.ReportAsync(
-                WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 26, It.IsAny<CancellationToken>()))
+                WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 26, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new WorkReportFact(0, 0, 0, 0, [], [], [], null));
 
         await WorkspaceHandler().Handle(new GetWorkspaceReportQuery(WorkspaceId, null, 26), CancellationToken.None);
 
         _facts.Verify(f => f.ReportAsync(
-            WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 26, It.IsAny<CancellationToken>()), Times.Once);
+            WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 26, null, It.IsAny<CancellationToken>()), Times.Once);
         _facts.Verify(f => f.ReportAsync(
-            WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 8, It.IsAny<CancellationToken>()), Times.Never);
+            WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 8, null, It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
     public async Task A_board_report_asks_for_the_requested_number_of_weeks()
     {
         _facts.Setup(f => f.ReportAsync(
-                WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 4, It.IsAny<CancellationToken>()))
+                WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 4, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new WorkReportFact(0, 0, 0, 0, [], [], [], null));
         var handler = new GetBoardReportQueryHandler(
             _facts.Object, _visibility.Object, _actors.Object, _context.Object, _clock.Object);
@@ -156,7 +156,7 @@ public class WorkReportQueryTests
 
         _facts.Verify(f => f.ReportAsync(
             WorkspaceId, It.Is<IReadOnlyCollection<Guid>>(b => b.Single() == BoardId), Now, 4,
-            It.IsAny<CancellationToken>()), Times.Once);
+            null, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -182,6 +182,65 @@ public class WorkReportQueryTests
             .Validate(new GetWorkspaceReportQuery(WorkspaceId, null, weeks)).IsValid);
         Assert.True(new GetBoardReportQueryValidator()
             .Validate(new GetBoardReportQuery(BoardId, weeks)).IsValid);
+    }
+
+    private static readonly Guid PersonId = Guid.CreateVersion7();
+
+    [Fact]
+    public async Task A_person_filter_on_the_workspace_report_stays_inside_the_boards_the_caller_can_read()
+    {
+        // The caller reads two boards; a third board holds the person's items but is not visible to the caller.
+        var hiddenBoard = Guid.CreateVersion7();
+        _facts.Setup(f => f.ReportAsync(
+                WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 8, PersonId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WorkReportFact(1, 1, 0, 0, [], [new WorkReportAssigneeFact(PersonId, 1, 1, 0)], [], null));
+
+        var result = await WorkspaceHandler().Handle(
+            new GetWorkspaceReportQuery(WorkspaceId, null, 8, PersonId), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        _facts.Verify(f => f.ReportAsync(
+            WorkspaceId,
+            It.Is<IReadOnlyCollection<Guid>>(b => b.Count == 2 && b.Contains(BoardId) && b.Contains(OtherBoardId) && !b.Contains(hiddenBoard)),
+            Now, 8, PersonId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task A_person_filter_on_a_board_report_is_refused_for_a_board_the_caller_cannot_read()
+    {
+        var handler = new GetBoardReportQueryHandler(
+            _facts.Object, _visibility.Object, _actors.Object, _context.Object, _clock.Object);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            handler.Handle(new GetBoardReportQuery(Guid.CreateVersion7(), 8, PersonId), CancellationToken.None));
+        _facts.Verify(f => f.ReportAsync(
+            It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<DateTimeOffset>(), It.IsAny<int>(),
+            It.IsAny<Guid?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task A_person_filter_on_a_board_report_narrows_that_board_to_the_person()
+    {
+        _facts.Setup(f => f.ReportAsync(
+                WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, 8, PersonId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WorkReportFact(1, 1, 0, 0, [], [], [], null));
+        var handler = new GetBoardReportQueryHandler(
+            _facts.Object, _visibility.Object, _actors.Object, _context.Object, _clock.Object);
+
+        await handler.Handle(new GetBoardReportQuery(BoardId, 8, PersonId), CancellationToken.None);
+
+        _facts.Verify(f => f.ReportAsync(
+            WorkspaceId, It.Is<IReadOnlyCollection<Guid>>(b => b.Single() == BoardId), Now, 8, PersonId,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void An_empty_person_id_is_refused()
+    {
+        Assert.False(new GetWorkspaceReportQueryValidator()
+            .Validate(new GetWorkspaceReportQuery(WorkspaceId, null, 8, Guid.Empty)).IsValid);
+        Assert.False(new GetBoardReportQueryValidator()
+            .Validate(new GetBoardReportQuery(BoardId, 8, Guid.Empty)).IsValid);
     }
 
     [Fact]

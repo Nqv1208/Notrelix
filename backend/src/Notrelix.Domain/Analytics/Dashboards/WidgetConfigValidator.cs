@@ -1,11 +1,23 @@
 using System.Text.Json;
+using Notrelix.Domain.Analytics.Widgets;
 
 namespace Notrelix.Domain.Analytics.Dashboards;
 
+/// <summary>
+/// The one config contract of every widget kind: <c>{ "scope": { "boardIds": [uuid], "spaceIds": [uuid] }, "weeks": 4|8|12|26 }</c>.
+/// <c>scope</c> is required but may be empty (every board the viewer may read); both lists are optional. Unknown keys
+/// at either level are refused, so a config never carries a field no reader understands.
+/// </summary>
 public static class WidgetConfigValidator
 {
-    public static (bool IsValid, string? Error) Validate(DashboardWidgetType type, JsonValue config)
+    public static readonly IReadOnlyList<int> AllowedWeeks = [4, 8, 12, 26];
+    public const int MaxScopeIds = 20;
+
+    public static (bool IsValid, string? Error) Validate(WidgetType type, JsonValue config)
     {
+        if (!Enum.IsDefined(type))
+            return (false, $"Unknown widget type '{type}'.");
+
         JsonElement root;
         try
         {
@@ -17,96 +29,49 @@ public static class WidgetConfigValidator
             return (false, $"Invalid JSON config: {ex.Message}");
         }
 
-        return type switch
+        if (root.ValueKind != JsonValueKind.Object)
+            return (false, "The config must be a JSON object.");
+
+        foreach (var property in root.EnumerateObject())
         {
-            DashboardWidgetType.BoardWidget => ValidateBoardWidget(root),
-            DashboardWidgetType.BoardFieldWidget => ValidateBoardFieldWidget(root),
-            DashboardWidgetType.DocumentWidget => ValidateDocumentWidget(root),
-            DashboardWidgetType.ReportWidget => ValidateReportWidget(root),
-            DashboardWidgetType.TextWidget => ValidateTextWidget(root),
-            DashboardWidgetType.ChartWidget => ValidateChartWidget(root),
-            _ => (false, $"Unknown widget type '{type}'.")
-        };
-    }
+            if (property.Name is not ("scope" or "weeks"))
+                return (false, $"Unknown config key '{property.Name}'.");
+        }
 
-    private static (bool IsValid, string? Error) ValidateBoardWidget(JsonElement root)
-    {
-        if (!root.TryGetProperty("boardId", out var boardIdEl) || boardIdEl.ValueKind != JsonValueKind.String)
-            return (false, "BoardWidget requires a 'boardId' property.");
+        if (!root.TryGetProperty("weeks", out var weeksEl) || weeksEl.ValueKind != JsonValueKind.Number
+            || !weeksEl.TryGetInt32(out var weeks) || !AllowedWeeks.Contains(weeks))
+            return (false, $"'weeks' must be one of {string.Join(", ", AllowedWeeks)}.");
 
-        if (!Guid.TryParse(boardIdEl.GetString(), out _))
-            return (false, "'boardId' must be a valid GUID.");
+        if (!root.TryGetProperty("scope", out var scope) || scope.ValueKind != JsonValueKind.Object)
+            return (false, "'scope' must be an object.");
 
-        return (true, null);
-    }
-
-    private static (bool IsValid, string? Error) ValidateBoardFieldWidget(JsonElement root)
-    {
-        if (!root.TryGetProperty("boardId", out var boardIdEl) || boardIdEl.ValueKind != JsonValueKind.String)
-            return (false, "BoardFieldWidget requires a 'boardId' property.");
-
-        if (!Guid.TryParse(boardIdEl.GetString(), out _))
-            return (false, "'boardId' must be a valid GUID.");
-
-        if (!root.TryGetProperty("fieldId", out var fieldIdEl) || fieldIdEl.ValueKind != JsonValueKind.String)
-            return (false, "BoardFieldWidget requires a 'fieldId' property.");
-
-        if (!Guid.TryParse(fieldIdEl.GetString(), out _))
-            return (false, "'fieldId' must be a valid GUID.");
+        foreach (var property in scope.EnumerateObject())
+        {
+            if (property.Name is not ("boardIds" or "spaceIds"))
+                return (false, $"Unknown scope key '{property.Name}'.");
+            var error = ValidateIds(property.Name, property.Value);
+            if (error is not null) return (false, error);
+        }
 
         return (true, null);
     }
 
-    private static (bool IsValid, string? Error) ValidateDocumentWidget(JsonElement root)
+    private static string? ValidateIds(string name, JsonElement list)
     {
-        if (!root.TryGetProperty("pageId", out var pageIdEl) || pageIdEl.ValueKind != JsonValueKind.String)
-            return (false, "DocumentWidget requires a 'pageId' property.");
+        if (list.ValueKind != JsonValueKind.Array)
+            return $"'{name}' must be a list of ids.";
+        if (list.GetArrayLength() > MaxScopeIds)
+            return $"'{name}' holds at most {MaxScopeIds} ids.";
 
-        if (!Guid.TryParse(pageIdEl.GetString(), out _))
-            return (false, "'pageId' must be a valid GUID.");
+        var seen = new HashSet<Guid>();
+        foreach (var entry in list.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.String || !Guid.TryParse(entry.GetString(), out var id) || id == Guid.Empty)
+                return $"'{name}' must hold valid ids.";
+            if (!seen.Add(id))
+                return $"'{name}' must not repeat an id.";
+        }
 
-        return (true, null);
-    }
-
-    private static (bool IsValid, string? Error) ValidateReportWidget(JsonElement root)
-    {
-        if (!root.TryGetProperty("reportId", out var reportIdEl) || reportIdEl.ValueKind != JsonValueKind.String)
-            return (false, "ReportWidget requires a 'reportId' property.");
-
-        if (!Guid.TryParse(reportIdEl.GetString(), out _))
-            return (false, "'reportId' must be a valid GUID.");
-
-        return (true, null);
-    }
-
-    private static (bool IsValid, string? Error) ValidateTextWidget(JsonElement root)
-    {
-        if (!root.TryGetProperty("content", out var contentEl) || contentEl.ValueKind != JsonValueKind.String)
-            return (false, "TextWidget requires a 'content' property.");
-
-        var content = contentEl.GetString();
-        if (string.IsNullOrWhiteSpace(content))
-            return (false, "'content' must not be empty.");
-
-        return (true, null);
-    }
-
-    private static (bool IsValid, string? Error) ValidateChartWidget(JsonElement root)
-    {
-        if (!root.TryGetProperty("chartType", out var chartTypeEl) || chartTypeEl.ValueKind != JsonValueKind.String)
-            return (false, "ChartWidget requires a 'chartType' property.");
-
-        var allowedChartTypes = new[] { "bar", "line", "pie", "area", "donut" };
-        var chartType = chartTypeEl.GetString();
-        if (chartType is null || !allowedChartTypes.Contains(chartType))
-            return (false, $"ChartWidget 'chartType' must be one of: {string.Join(", ", allowedChartTypes)}.");
-
-        if (!root.TryGetProperty("dataSourceId", out var dsIdEl) || dsIdEl.ValueKind != JsonValueKind.String)
-            return (false, "ChartWidget requires a 'dataSourceId' property.");
-
-        if (!Guid.TryParse(dsIdEl.GetString(), out _))
-            return (false, "'dataSourceId' must be a valid GUID.");
-
-        return (true, null);
+        return null;
     }
 }

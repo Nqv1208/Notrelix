@@ -6,5 +6,8 @@ public class GetBoardReportQueryValidator : AbstractValidator<GetBoardReportQuer
     {
         RuleFor(x => x.Weeks)
             .InclusiveBetween(WorkReportPeriod.MinWeeks, WorkReportPeriod.MaxWeeks);
+        RuleFor(x => x.AssigneeId)
+            .NotEqual(Guid.Empty)
+            .When(x => x.AssigneeId is not null);
     }
 }
