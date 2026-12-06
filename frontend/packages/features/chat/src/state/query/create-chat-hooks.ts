@@ -1686,7 +1686,9 @@ export function shareMessages(oldData: unknown, newData: unknown): unknown {
   const known = new Map<string, ChatMessage>();
   for (const page of before.pages)
     for (const message of page.items) known.set(message.id, message);
-  return {
+  // Unchanged data must come back as the same object: a placeholder window is shared again on every render, and a
+  // fresh object each time makes the observer announce a change that re-renders the list, without end.
+  return replaceEqualDeep(before, {
     ...after,
     pages: after.pages.map((page) => ({
       ...page,
@@ -1695,7 +1697,7 @@ export function shareMessages(oldData: unknown, newData: unknown): unknown {
         return old ? replaceEqualDeep(old, message) : message;
       }),
     })),
-  };
+  });
 }
 
 export function flattenPages(
