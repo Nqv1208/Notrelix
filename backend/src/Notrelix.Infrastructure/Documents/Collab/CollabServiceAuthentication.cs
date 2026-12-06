@@ -15,6 +15,12 @@ public static class CollabServiceAuthentication
     public const string ActingUserHeader = "X-Collab-User";
 
     public const string InternalServiceRole = "InternalService";
+
+    /// <summary>The only routes this scheme authenticates; on any other path a collab credential is refused.</summary>
+    public const string InternalPathPrefix = "/internal/collab";
+
+    public static bool IsInternalPath(PathString path) =>
+        path.StartsWithSegments(InternalPathPrefix, StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed class CollabServiceAuthenticationOptions : AuthenticationSchemeOptions;
@@ -24,7 +30,8 @@ public sealed class CollabServiceAuthenticationOptions : AuthenticationSchemeOpt
 /// with <c>Collab:ServiceToken</c>. The principal carries the <c>InternalService</c> role and, when the call
 /// names one in <c>X-Collab-User</c>, that person as <c>sub</c>, so the call then runs through the ordinary
 /// request pipeline (membership, permission, resource scope, RLS) as that person and never with more. With live
-/// editing off, nothing authenticates.
+/// editing off, nothing authenticates. It authenticates only under <c>/internal/collab/</c>: anywhere else the
+/// credential fails (401) instead of falling through to the user schemes.
 /// </summary>
 public sealed class CollabServiceAuthenticationHandler : AuthenticationHandler<CollabServiceAuthenticationOptions>
 {
@@ -42,6 +49,11 @@ public sealed class CollabServiceAuthenticationHandler : AuthenticationHandler<C
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        if (!CollabServiceAuthentication.IsInternalPath(Request.Path))
+        {
+            return Task.FromResult(AuthenticateResult.Fail("The collab service credential is valid only on /internal/collab."));
+        }
+
         var settings = _collab.CurrentValue;
         var header = Request.Headers[HeaderNames.Authorization].ToString();
         if (!settings.Enabled

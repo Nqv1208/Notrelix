@@ -102,6 +102,12 @@ public static class AuthRegistration
 
         services.AddAuthorization(options =>
         {
+            // Second guard: ordinary endpoints never serve a principal that carries the service role.
+            options.DefaultPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .RequireAssertion(ctx => !ctx.User.IsInRole(CollabServiceAuthentication.InternalServiceRole))
+                .Build();
+
             options.AddPolicy("SystemAdmin", policy =>
                 policy.RequireRole("SystemAdmin"));
 
@@ -119,12 +125,19 @@ public static class AuthRegistration
                 {
                     var authorization = context.Request.Headers[HeaderNames.Authorization].ToString();
 
+                    // The internal routes take the collab credential only, whatever the bearer looks like.
+                    if (CollabServiceAuthentication.IsInternalPath(context.Request.Path))
+                    {
+                        return CollabServiceAuthentication.SchemeName;
+                    }
+
                     if (TryReadBearerToken(authorization, out var rawToken) &&
                         rawToken.StartsWith(ApiTokenSecretService.ApiTokenPrefix, StringComparison.Ordinal))
                     {
                         return ApiTokenAuthenticationOptions.SchemeName;
                     }
 
+                    // An ncs_ token off the internal routes goes to the collab scheme only to be refused there.
                     if (TryReadBearerToken(authorization, out var serviceToken) &&
                         serviceToken.StartsWith(CollabServiceAuthentication.TokenPrefix, StringComparison.Ordinal))
                     {
