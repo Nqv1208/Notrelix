@@ -23,17 +23,24 @@ export interface PagesZipInput {
 const UNSAFE = /[\\/:*?"<>|]/g;
 const MAX_NAME = 80;
 
+/** Drops trailing dots with a scan, not a `\.+$` pattern, which backtracks quadratically on a title of many inner dots. */
+function trimEndDots(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === ".") end -= 1;
+  return text.slice(0, end);
+}
+
 /** A file or folder name that every file system takes: no separators or reserved characters, no edge dots or spaces. */
 export function safeName(title: string): string {
   // Control characters (below U+0020) and reserved characters become spaces.
-  const cleaned = Array.from(title, (char) =>
-    char.charCodeAt(0) < 32 ? " " : char,
+  const cleaned = trimEndDots(
+    Array.from(title, (char) => (char.charCodeAt(0) < 32 ? " " : char))
+      .join("")
+      .replace(UNSAFE, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^\.+/, ""),
   )
-    .join("")
-    .replace(UNSAFE, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^\.+|\.+$/g, "")
     .trim()
     .slice(0, MAX_NAME)
     .trim();
