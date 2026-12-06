@@ -89,6 +89,22 @@ public class WorkReportQueryTests
     }
 
     [Fact]
+    public async Task A_caller_with_no_readable_boards_gets_a_zero_board_report_not_an_error()
+    {
+        _visibility.Setup(v => v.VisibleBoardIdsAsync(WorkspaceId, UserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _facts.Setup(f => f.ReportAsync(
+                WorkspaceId, It.Is<IReadOnlyCollection<Guid>>(b => b.Count == 0), Now, 8, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WorkReportFact(0, 0, 0, 0, [], [], [], null));
+
+        var result = await WorkspaceHandler().Handle(new GetWorkspaceReportQuery(WorkspaceId), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, result.Data!.BoardCount);
+        Assert.Equal(0, result.Data.Report.Total);
+    }
+
+    [Fact]
     public async Task Narrowing_to_a_department_keeps_only_its_boards_among_the_readable_ones()
     {
         _spaces.Setup(s => s.GetSubtreeAsync(WorkspaceId, SpaceId, It.IsAny<CancellationToken>()))

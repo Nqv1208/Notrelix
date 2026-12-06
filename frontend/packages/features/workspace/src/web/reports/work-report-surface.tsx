@@ -55,6 +55,8 @@ export interface WorkReportDto {
   readonly completedPerWeek: readonly WorkReportWeekRow[];
   /** `null` when nothing is finished. */
   readonly averageCompletionSeconds: number | null;
+  /** ISO moment the producer counted the figures; they are counted on request, so it is the freshness. */
+  readonly generatedAt: string | null;
 }
 
 export type WorkReportState =
@@ -120,6 +122,14 @@ function dayLabel(iso: string): string {
   const day = String(date.getUTCDate()).padStart(2, "0");
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   return `${day}/${month}`;
+}
+
+/** "06/12 03:51" of an ISO moment, in UTC like the weeks. */
+function momentLabel(iso: string): string {
+  const date = new Date(iso);
+  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${dayLabel(iso)} ${hours}:${minutes}`;
 }
 
 function Bar({
@@ -347,7 +357,17 @@ export function WorkReportSurface({
       </div>
     );
   } else {
-    body = <Report copy={text} data={state.data} weeks={scope.weeks} />;
+    body = (
+      <>
+        <Report copy={text} data={state.data} weeks={scope.weeks} />
+        <p className="m-0 text-crumb text-meta-foreground">
+          {state.data.generatedAt
+            ? `${formatCopy(text.generatedAt, { time: momentLabel(state.data.generatedAt) })} `
+            : ""}
+          {text.weekStarts}
+        </p>
+      </>
+    );
   }
 
   return (

@@ -53,6 +53,8 @@ export const en = {
     assigneeCount: "{{items}} items, {{overdue}} overdue",
     weeksTitle: "Finished per week, last {{weeks}} weeks",
     weekOf: "Week of {{day}}: {{count}} finished",
+    generatedAt: "Figures counted live at {{time}} UTC.",
+    weekStarts: "Weeks start on Monday at 00:00 UTC.",
   },
   billing: {
     title: "Plans and billing",
@@ -146,6 +148,8 @@ export const vi: FeatureAvailabilityCopy = {
     assigneeCount: "{{items}} hạng mục, {{overdue}} quá hạn",
     weeksTitle: "Hoàn thành mỗi tuần, {{weeks}} tuần gần nhất",
     weekOf: "Tuần {{day}}: xong {{count}}",
+    generatedAt: "Số liệu được đếm trực tiếp lúc {{time}} UTC.",
+    weekStarts: "Tuần bắt đầu vào thứ Hai lúc 00:00 UTC.",
   },
   billing: {
     title: "Gói và thanh toán",
