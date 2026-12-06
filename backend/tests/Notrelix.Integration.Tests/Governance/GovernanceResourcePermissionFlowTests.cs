@@ -527,7 +527,7 @@ public sealed class GovernanceResourcePermissionFlowTests : IAsyncLifetime
         await using var after = _db.CreateOwnerContext(SystemTenant());
         var rows = await after.EnterpriseAuditLogs
             .Where(a => a.WorkspaceId == workspaceId && a.Action == "GrantResourcePermission" && a.ResourceId == pageId)
-            .OrderBy(a => a.OccurredAt).ToListAsync();
+            .OrderBy(a => a.Id).ToListAsync();
         rows.Should().HaveCount(2);
         rows[1].BeforeJson!.RootElement.GetProperty("level").GetString().Should().Be("viewer");
         rows[1].AfterJson!.RootElement.GetProperty("level").GetString().Should().Be("editor");
