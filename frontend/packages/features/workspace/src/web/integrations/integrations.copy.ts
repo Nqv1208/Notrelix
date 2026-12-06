@@ -308,8 +308,7 @@ export const vi: IntegrationsCopy = {
   sync: "Đồng bộ",
   openAria: "Mở {{name}}",
   catalogTitle: "Thêm tích hợp",
-  catalogNote:
-    "Khi kết nối, bạn chọn phạm vi: cả workspace hoặc một board.",
+  catalogNote: "Khi kết nối, bạn chọn phạm vi: cả workspace hoặc một board.",
   catalogLabel: "Tích hợp có thể thêm",
   connect: "Kết nối",
   connectAria: "Kết nối {{name}}",
