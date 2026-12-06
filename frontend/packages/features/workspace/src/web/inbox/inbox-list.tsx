@@ -342,7 +342,7 @@ export function InboxListHeader({
       >
         <h1
           data-f="h1"
-          className="m-0 text-sheet-title leading-[1.45] text-foreground max-md:text-[32px] max-md:leading-10 max-md:font-bold max-md:tracking-[-0.02em]"
+          className="m-0 text-sheet-title leading-[1.45] text-foreground max-md:shrink-0 max-md:text-[32px] max-md:leading-10 max-md:font-bold max-md:tracking-[-0.02em]"
         >
           {copy.title}
         </h1>
