@@ -428,6 +428,70 @@ public sealed class BoardSharingIntegrationTests : IAsyncLifetime
         return await OrgTreeTestHost.QueryAsync(provider, new GetBoardSharingQuery(boardId));
     }
 
+    [Fact]
+    public async Task ATeamGrant_ReachesAPrivateBoard_OnlyWhileThePersonIsActiveInAnActiveTeam()
+    {
+        var stack = await _host.SeedWorkspaceAsync();
+        var linh = await _host.AddMemberAsync(stack, WorkspaceRole.Member, "Linh");
+        var bao = await _host.AddMemberAsync(stack, WorkspaceRole.Member, "Bao");
+        var team = Team.Create(stack.AccountId, stack.WorkspaceId, "Accounting", stack.OwnerId, OrgTreeTestHost.BaseTime);
+        team.AddMember(linh, TeamMemberRole.Member, stack.OwnerId, OrgTreeTestHost.BaseTime);
+        team.AddMember(bao, TeamMemberRole.Member, stack.OwnerId, OrgTreeTestHost.BaseTime);
+        await _host.WithSystemContextAsync(c => { c.Teams.Add(team); return Task.CompletedTask; });
+        var board = await _host.SeedBoardAsync(stack, "Salaries", BoardVisibility.Private);
+        await _host.SeedResourcePermissionAsync(stack, "work-management.board", board, PermissionSubjectType.Team, team.Id, PermissionLevel.Viewer);
+
+        (await CanReadAsync(stack, linh, board)).Should().BeTrue("an active member of the granted Team holds the grant");
+        (await CanReadAsync(stack, bao, board)).Should().BeTrue();
+
+        await _host.WithSystemContextAsync(async c =>
+        {
+            var t = await c.Teams.Include(x => x.Members).SingleAsync(x => x.Id == team.Id);
+            t.RemoveMember(linh, stack.OwnerId, OrgTreeTestHost.BaseTime);
+        });
+        (await CanReadAsync(stack, linh, board)).Should().BeFalse("leaving the Team ends the derived access on the next read");
+        (await CanReadAsync(stack, bao, board)).Should().BeTrue("the other member is untouched");
+
+        await _host.WithSystemContextAsync(async c =>
+        {
+            var t = await c.Teams.Include(x => x.Members).SingleAsync(x => x.Id == team.Id);
+            t.Archive(stack.OwnerId, OrgTreeTestHost.BaseTime);
+        });
+        (await CanReadAsync(stack, bao, board)).Should().BeFalse("archiving the Team ends the derived access for every member");
+    }
+
+    [Fact]
+    public async Task ARevokedUserGrant_DeniesTheVeryNextRead_WithNoCacheInBetween()
+    {
+        var stack = await _host.SeedWorkspaceAsync();
+        var linh = await _host.AddMemberAsync(stack, WorkspaceRole.Member, "Linh");
+        var board = await _host.SeedBoardAsync(stack, "Salaries", BoardVisibility.Private);
+        await _host.SeedResourcePermissionAsync(stack, "work-management.board", board, PermissionSubjectType.User, linh, PermissionLevel.Viewer);
+        (await CanReadAsync(stack, linh, board)).Should().BeTrue();
+
+        await _host.WithSystemContextAsync(async c =>
+        {
+            var grant = await c.ResourcePermissions.SingleAsync(p => p.ResourceId == board && p.SubjectId == linh);
+            grant.Revoke(stack.OwnerId, OrgTreeTestHost.BaseTime);
+        });
+
+        (await CanReadAsync(stack, linh, board)).Should().BeFalse("a revoked grant is gone on the next read, not after a cache expires");
+    }
+
+    private async Task<bool> CanReadAsync(OrgStack stack, Guid userId, Guid boardId)
+    {
+        using var provider = CreateProvider(stack, userId);
+        try
+        {
+            await OrgTreeTestHost.SendAsync(provider, new GetBoardSharingQuery(boardId));
+            return true;
+        }
+        catch (AppNotFound)
+        {
+            return false;
+        }
+    }
+
     private ServiceProvider CreateProvider(OrgStack stack, Guid userId) =>
         _host.CreateProvider(stack.AccountId, userId, services =>
         {

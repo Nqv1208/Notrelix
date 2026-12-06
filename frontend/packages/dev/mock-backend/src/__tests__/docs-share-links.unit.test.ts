@@ -102,6 +102,15 @@ describe("Page share links in the mock world (Governance.ShareLinks.*)", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
+  it("refuses an expiry beyond 90 days and accepts exactly 90", async () => {
+    const { inDays, create, list } = setup();
+    await expect(
+      create({ accessMode: "Public", expiresAt: inDays(91) }),
+    ).rejects.toMatchObject({ status: 422 });
+    await create({ accessMode: "Public", expiresAt: inDays(90) });
+    expect(await list()).toHaveLength(1);
+  });
+
   it("serves only pages: another kind is not found", async () => {
     const { client } = setup();
     await expect(
