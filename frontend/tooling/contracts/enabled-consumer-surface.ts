@@ -4449,6 +4449,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: true,
   },
   {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Webhooks.RegenerateSecret",
+    operationId: "Integrations.Webhooks.RegenerateSecret",
+    mutation: true,
+  },
+  {
     context: "Billing",
     classification: "COMPATIBILITY_GAP_MOCKED",
     consumerSymbol: "createBillingApi",

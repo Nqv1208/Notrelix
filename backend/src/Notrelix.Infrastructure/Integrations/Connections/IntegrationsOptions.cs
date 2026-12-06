@@ -9,6 +9,7 @@ public sealed class IntegrationsOptions
     {
         AuthorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth",
         TokenEndpoint = "https://oauth2.googleapis.com/token",
+        RevokeEndpoint = "https://oauth2.googleapis.com/revoke",
         Scopes = ["https://www.googleapis.com/auth/calendar.events"],
     };
 
@@ -16,6 +17,7 @@ public sealed class IntegrationsOptions
     {
         AuthorizationEndpoint = "https://slack.com/oauth/v2/authorize",
         TokenEndpoint = "https://slack.com/api/oauth.v2.access",
+        RevokeEndpoint = "https://slack.com/api/auth.revoke",
         Scopes = ["chat:write", "channels:read"],
     };
 
@@ -28,6 +30,7 @@ public sealed class IntegrationProviderOptions
     public string? ClientSecret { get; init; }
     public string AuthorizationEndpoint { get; init; } = string.Empty;
     public string TokenEndpoint { get; init; } = string.Empty;
+    public string RevokeEndpoint { get; init; } = string.Empty;
     public string[] Scopes { get; init; } = [];
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(ClientSecret);

@@ -1220,6 +1220,64 @@ export function IntegrationSecretDialog(props: IntegrationSecretDialogProps) {
   );
 }
 
+export interface IntegrationRegenerateDialogProps extends Shared {
+  readonly open: boolean;
+  readonly submitting: boolean;
+  readonly onConfirm: () => void;
+  readonly onClose: () => void;
+}
+
+/** Confirms replacing a webhook's signing secret; the new secret then shows once in the secret dialog. */
+export function IntegrationRegenerateDialog(
+  props: IntegrationRegenerateDialogProps,
+) {
+  const c = props.copy.regenerateDialog;
+  return (
+    <Dialog
+      open={props.open}
+      onOpenChange={(next) => (next ? undefined : props.onClose())}
+    >
+      <DialogContent
+        showCloseButton={false}
+        role="alertdialog"
+        overlayClassName={DIALOG_OVERLAY}
+        aria-labelledby="rg-t"
+        aria-describedby="rg-d"
+        className={cn(DIALOG_PANEL, "top-[110px] w-[600px]")}
+      >
+        <DialogHead
+          id="rg-t"
+          title={c.title}
+          closeLabel={props.copy.connectDialog.close}
+          onClose={props.onClose}
+        />
+        <div className="px-5 pt-3.5 pb-4">
+          <DialogDescription
+            id="rg-d"
+            className="m-0 text-nav leading-[1.55] text-foreground"
+          >
+            {c.body}
+          </DialogDescription>
+        </div>
+        <div className={FOOT}>
+          <span className="grow" />
+          <button type="button" onClick={props.onClose} className={BILLING_BTN}>
+            {c.cancel}
+          </button>
+          <button
+            type="button"
+            disabled={props.submitting}
+            onClick={props.onConfirm}
+            className={BILLING_BTN_PRIMARY}
+          >
+            {c.confirm}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export interface IntegrationDisconnectDialogProps extends Shared {
   readonly open: boolean;
   readonly detail: IntegrationDetailDto | null;

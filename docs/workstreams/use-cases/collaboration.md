@@ -216,7 +216,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-H04 | Comment content is safe to render | H | Any reader | yes | yes | n/a | no | DONE | One 10,000-character limit for the Domain and both validators; comments render as plain text (a script shows as text); the card Markdown renderer allows only http, https and mailto links with noopener. A URL in a comment stays text, by decision. |
 | UC-COL-H05 | Rate limits and abuse controls | H | Any caller | yes | yes | n/a | no | DONE | Comment, reaction and upload handlers count one person in one workspace (30, 60, 20 a minute) and answer 429 with Retry-After; the web app shows a toast naming what was limited and the wait, in English and Vietnamese. |
 | UC-COL-H06 | A mention retry notifies once | H | System | yes | n/a | n/a | no | DONE | A mention delivered twice makes one entry: a delivery that loses the insert race on the deduplication key is a no-op and any other violation still throws; concurrent delivery is proven on PostgreSQL. |
-| UC-COL-H07 | Provider comment sync maps through Collaboration operations | H | An integration (provider adapter) | no | no | no | no | BLOCKED | Needs the integration execution principal ([automation-integrations.md](automation-integrations.md)); a security-principal decision. |
+| UC-COL-H07 | Provider comment sync maps through Collaboration operations | H | An integration (provider adapter) | no | no | no | no | IMPLEMENTING | The integration execution principal is decided and built (an integration runs as the person who connected it, limited to their own permissions at run time: `IIntegrationExecutionPrincipal`, [automation-integrations.md](automation-integrations.md)). The provider comment adapter that would call it does not exist yet. |
 | UC-COL-H08 | Guest and public comments | H | Anonymous or public-link visitors | no | no | no | no | BLOCKED | Anonymous principal and abuse controls are an owner decision. |
 
 ## 3. Use cases
@@ -1421,7 +1421,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Rules: Product Integrations (103), Activity actor (64); spec DCREQ218.
 - Acceptance: Not defined.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: BLOCKED — Needs the integration execution principal ([automation-integrations.md](automation-integrations.md)); a security-principal decision.
+- State: IMPLEMENTING — The integration execution principal is decided and built (an integration runs as the person who connected it, limited to their own permissions at run time: `IIntegrationExecutionPrincipal`, [automation-integrations.md](automation-integrations.md)). The provider comment adapter that would call it does not exist yet.
 
 ### UC-COL-H08 Guest and public comments
 - Capability: H, COL-008 Collaboration hardening

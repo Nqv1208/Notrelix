@@ -98,6 +98,8 @@ export const en = {
     provider: "Provider",
     receivingAddress: "Receiving address",
     unknownMember: "A member",
+    webhookEvents: "Work and comment events",
+    webhookScope: "Workspace",
     errorTitle: "The last delivery failed",
     errorBody:
       "{{error}}. Notrelix tried again before giving up; the connection works again after the next delivery succeeds.",
@@ -145,6 +147,14 @@ export const en = {
     note: "Check the X-Notrelix-Signature header: sha256= followed by the HMAC-SHA256 of the timestamp, a dot and the body, keyed with this secret.",
     done: "Done",
   },
+  regenerateDialog: {
+    title: "Regenerate the signing secret?",
+    body: "A new secret replaces the current one at once. Deliveries signed with the old secret stop, so update the receiver before you rely on the next delivery. Notrelix shows the new secret once.",
+    cancel: "Cancel",
+    confirm: "Regenerate",
+  },
+  regenerateStale:
+    "This connection changed since you opened it. It was reloaded; try again.",
   connectDialog: {
     title: "Connect {{name}}",
     close: "Close",
@@ -300,6 +310,8 @@ export const vi: IntegrationsCopy = {
     provider: "Nhà cung cấp",
     receivingAddress: "Địa chỉ nhận",
     unknownMember: "Một thành viên",
+    webhookEvents: "Sự kiện công việc và bình luận",
+    webhookScope: "Workspace",
     errorTitle: "Lần gửi gần nhất bị lỗi",
     errorBody:
       "{{error}}. Notrelix đã thử lại trước khi bỏ qua; kết nối hoạt động lại sau lần gửi thành công kế tiếp.",
@@ -346,6 +358,14 @@ export const vi: IntegrationsCopy = {
     note: "Kiểm tra header X-Notrelix-Signature: sha256= theo sau là HMAC-SHA256 của dấu thời gian, dấu chấm và nội dung, khoá là secret này.",
     done: "Xong",
   },
+  regenerateDialog: {
+    title: "Tạo lại secret ký?",
+    body: "Secret mới thay secret hiện tại ngay. Các lần gửi ký bằng secret cũ sẽ dừng, nên hãy cập nhật bên nhận trước khi dựa vào lần gửi tiếp theo. Notrelix chỉ hiện secret mới một lần.",
+    cancel: "Huỷ",
+    confirm: "Tạo lại",
+  },
+  regenerateStale:
+    "Kết nối này đã thay đổi từ lúc bạn mở. Đã tải lại; hãy thử lần nữa.",
   connectDialog: {
     title: "Kết nối {{name}}",
     close: "Đóng",

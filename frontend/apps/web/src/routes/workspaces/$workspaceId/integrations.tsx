@@ -6,6 +6,7 @@ import {
   IntegrationConnectDialog,
   IntegrationDetailSurface,
   IntegrationDisconnectDialog,
+  IntegrationRegenerateDialog,
   IntegrationSecretDialog,
   FeatureUnavailableSurface,
   IntegrationsListSurface,
@@ -45,14 +46,16 @@ function stateOf<T>(query: {
       : { status: "loading" };
 }
 
-function isForbidden(error: unknown): boolean {
+function isKind(error: unknown, kind: string): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
     "kind" in error &&
-    error.kind === "forbidden"
+    error.kind === kind
   );
 }
+
+const isForbidden = (error: unknown) => isKind(error, "forbidden");
 
 /**
  * Integrations: the connections in use and the catalog, or one connection when
@@ -95,6 +98,7 @@ function AvailableIntegrationsPage() {
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
   const locale = document.documentElement.lang || "vi";
 
   const list = useQuery({
@@ -216,6 +220,26 @@ function AvailableIntegrationsPage() {
     },
     onError: failed,
   });
+  const regenerate = useMutation({
+    mutationFn: () =>
+      api.regenerateSecret(
+        workspaceId,
+        itemKey ?? "",
+        connection?.version ?? 0,
+      ),
+    onSuccess: async (result) => {
+      setConfirmRegenerate(false);
+      setSecret(result.signingSecret);
+      await refresh();
+    },
+    onError: async (error) => {
+      setConfirmRegenerate(false);
+      // 412: the connection moved on since it was read; read it again so the next try carries the new version.
+      const stale = isKind(error, "conflict");
+      await refresh();
+      toast.error(stale ? copy.regenerateStale : copy.unavailable);
+    },
+  });
   const connectItem =
     listDto?.catalog.find((entry) => entry.key === search.connect) ?? null;
   const isWebhook = connectItem?.key === "webhook";
@@ -253,7 +277,7 @@ function AvailableIntegrationsPage() {
       onDisconnect={() => setSearch({ item: itemKey, disconnect: true })}
       onTest={() => test.mutate()}
       onPause={(paused) => pause.mutate(paused)}
-      onRegenerate={() => undefined}
+      onRegenerate={() => setConfirmRegenerate(true)}
     />
   ) : (
     <IntegrationsListSurface
@@ -310,6 +334,14 @@ function AvailableIntegrationsPage() {
           Promise.reject(new Error("no clipboard"))
         }
         onClose={() => setSecret(null)}
+      />
+      <IntegrationRegenerateDialog
+        copy={copy}
+        links={links}
+        open={canManage && confirmRegenerate && itemKey !== undefined}
+        submitting={regenerate.isPending}
+        onConfirm={() => regenerate.mutate()}
+        onClose={() => setConfirmRegenerate(false)}
       />
       <IntegrationDisconnectDialog
         copy={copy}

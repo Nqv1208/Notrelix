@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MassTransit;
 using Notrelix.Application.Events.Integrations;
+using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Domain.Integrations.Connections;
 using Notrelix.Domain.SharedKernel;
 using Notrelix.Infrastructure.Messaging.Consumers.Integrations;
@@ -129,13 +130,19 @@ public sealed class IntegrationCredentialStorageIntegrationTests : IAsyncLifetim
         var fact = new IntegrationConnectionRevokedIntegrationEvent(
             Guid.NewGuid(), accountId, workspaceId, connectionId, Guid.NewGuid(), Guid.NewGuid(), OccurredAt: Now);
 
+        var revoker = new Mock<IIntegrationProviderGrantRevoker>();
+        revoker.Setup(r => r.RevokeAsync(It.IsAny<IntegrationProvider>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Notrelix.Application.Features.Integrations.Public.Secrets.ProviderCleanupResult(
+                Notrelix.Application.Features.Integrations.Public.Secrets.ProviderCleanupOutcome.Success));
+
         async Task ConsumeAsync()
         {
             var tenant = new FakeCurrentTenantContext();
             tenant.SetWorkspace(accountId, workspaceId, Guid.NewGuid());
             await using var context = _db.CreateOwnerContext(tenant);
             var consumer = new IntegrationConnectionRevokedConsumer(
-                context, StoreOn(context), NullLogger<IntegrationConnectionRevokedConsumer>.Instance);
+                context, StoreOn(context), revoker.Object, new FakeClock(Now),
+                NullLogger<IntegrationConnectionRevokedConsumer>.Instance);
             var consume = new Mock<ConsumeContext<IntegrationConnectionRevokedIntegrationEvent>>();
             consume.SetupGet(x => x.Message).Returns(fact);
             consume.SetupGet(x => x.CancellationToken).Returns(CancellationToken.None);
@@ -153,6 +160,9 @@ public sealed class IntegrationCredentialStorageIntegrationTests : IAsyncLifetim
 
         var again = async () => await ConsumeAsync();
         await again.Should().NotThrowAsync("a duplicate revocation fact converges");
+        revoker.Verify(
+            r => r.RevokeAsync(It.IsAny<IntegrationProvider>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Once, "the provider grant is revoked once, however many times the fact arrives");
     }
 
     private sealed class FakeClock(DateTimeOffset now) : Notrelix.Application.Common.Time.IDateTimeProvider

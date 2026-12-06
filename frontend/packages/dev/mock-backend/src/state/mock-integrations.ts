@@ -18,6 +18,8 @@ export interface StoredConnection {
   lastErrorAt: string | null;
   lastError: string | null;
   readonly targetUrl: string | null;
+  /** The aggregate version: it moves with every change, and a secret regeneration must state the one it read. */
+  version: number;
 }
 
 export const INTEGRATION_CATALOG = [
@@ -60,6 +62,7 @@ export class MockIntegrations {
       lastErrorAt: null,
       lastError: null,
       targetUrl,
+      version: 1,
     };
     this.connections.push(connection);
     return connection;

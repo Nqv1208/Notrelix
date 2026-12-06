@@ -54,6 +54,9 @@ public enum OutboundDeliverySkipReason
 
     /// <summary>The Account is suspended or closed: nothing leaves a read-only Account (stable code <c>account.suspended</c>).</summary>
     AccountSuspended,
+
+    /// <summary>The person who connected the webhook is no longer a member: the delivery runs as them, so it does not run.</summary>
+    ConnectorRemoved,
 }
 
 public static class OutboundDeliverySkipReasonCodes
