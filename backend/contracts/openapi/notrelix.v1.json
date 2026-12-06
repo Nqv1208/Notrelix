@@ -20027,6 +20027,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "acceptAccountChange",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -51180,6 +51187,10 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "providerAccountName": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

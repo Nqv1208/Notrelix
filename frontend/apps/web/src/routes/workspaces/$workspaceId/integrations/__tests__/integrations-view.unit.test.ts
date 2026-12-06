@@ -6,6 +6,7 @@ import type {
   IntegrationsOverview,
 } from "../integrations-api";
 import {
+  accountChangeOf,
   deliveriesOf,
   authErrorMessage,
   detailOf,
@@ -278,5 +279,63 @@ describe("where the provider's redirect lands the member", () => {
     expect(providerNameOf("google-calendar", copy)).toBe("Google Calendar");
     expect(providerNameOf("slack", copy)).toBe("Slack");
     expect(providerNameOf("unknown", copy)).toBe("");
+  });
+});
+
+describe("the provider account", () => {
+  it("shows the account a connection was made with, and no row when the provider named none", () => {
+    const named = detailOf(
+      connection({
+        provider: "google-calendar",
+        providerAccountName: "ketoan@minhan.vn",
+      }),
+      copy,
+      options,
+    );
+    expect(named.overview).toContainEqual({
+      k: copy.real.account,
+      v: "ketoan@minhan.vn",
+    });
+    const unnamed = detailOf(connection({ provider: "slack" }), copy, options);
+    expect(unnamed.overview.map((row) => row.k)).not.toContain(
+      copy.real.account,
+    );
+  });
+
+  it("tells the member which account to re-authorize with, when the connection names one", () => {
+    const expired = {
+      provider: "slack",
+      status: "error",
+      syncHealth: "reauthorization-required",
+    } as const;
+    expect(
+      detailOf(
+        connection({ ...expired, providerAccountName: "Minh An Workspace" }),
+        copy,
+        options,
+      ).callout?.hint,
+    ).toContain("Minh An Workspace");
+    expect(
+      detailOf(connection(expired), copy, options).callout?.hint,
+    ).toBeNull();
+  });
+
+  it("asks to confirm only for the redirect that carries both accounts", () => {
+    expect(
+      accountChangeOf(
+        {
+          error: "account-changed",
+          provider: "slack",
+          previous: "Minh An",
+          next: "Da Nang",
+        },
+        copy,
+      ),
+    ).toEqual({ provider: "Slack", previous: "Minh An", next: "Da Nang" });
+    expect(accountChangeOf({ error: "failed" }, copy)).toBeNull();
+    expect(
+      accountChangeOf({ error: "account-changed", provider: "slack" }, copy),
+    ).toBeNull();
+    expect(accountChangeOf({}, copy)).toBeNull();
   });
 });

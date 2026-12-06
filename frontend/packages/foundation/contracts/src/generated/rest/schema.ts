@@ -12337,6 +12337,7 @@ export interface components {
             syncHealth?: string | null;
             /** Format: int64 */
             version?: number;
+            providerAccountName?: string | null;
         };
         "Notrelix.Application.Features.Integrations.Connections.IntegrationTestDto": {
             /** Format: uuid */
@@ -26302,7 +26303,9 @@ export interface operations {
     };
     "Integrations.Connections.Authorize": {
         parameters: {
-            query?: never;
+            query?: {
+                acceptAccountChange?: boolean;
+            };
             header?: never;
             path: {
                 workspaceId: string;

@@ -112,6 +112,53 @@ public class IntegrationOAuthClientTests
         form["client_secret"].Should().Be("slack-secret");
     }
 
+    private static string IdToken(string claimsJson)
+        => "e30." + WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(claimsJson)) + ".sig";
+
+    [Fact]
+    public async Task Google_NamesTheAccountThatGrantedIt_FromTheIdToken()
+    {
+        var client = Client(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(
+                "{\"access_token\":\"a\",\"id_token\":\"" + IdToken("{\"sub\":\"1234\",\"email\":\"ketoan@minhan.vn\"}") + "\"}"),
+        });
+
+        var tokens = await client.ExchangeCodeAsync(IntegrationProvider.Google, "code", "https://app.test/cb", "state-1", CancellationToken.None);
+
+        tokens!.ProviderAccountId.Should().Be("1234", "the identity is the stable subject");
+        tokens.ProviderAccountName.Should().Be("ketoan@minhan.vn");
+    }
+
+    [Theory]
+    [InlineData("{\"access_token\":\"a\"}")]
+    [InlineData("{\"access_token\":\"a\",\"id_token\":\"not-a-jwt\"}")]
+    [InlineData("{\"access_token\":\"a\",\"id_token\":\"e30.!!!.sig\"}")]
+    public async Task Google_WithoutAReadableIdToken_NamesNoAccount_AndStillGivesTheTokens(string answer)
+    {
+        var client = Client(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(answer) });
+
+        var tokens = await client.ExchangeCodeAsync(IntegrationProvider.Google, "code", "https://app.test/cb", "state-1", CancellationToken.None);
+
+        tokens!.AccessToken.Should().Be("a");
+        tokens.ProviderAccountId.Should().BeNull();
+        tokens.ProviderAccountName.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Slack_NamesTheTeam()
+    {
+        var client = Client(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"ok\":true,\"access_token\":\"a\",\"team\":{\"id\":\"T1\",\"name\":\"Minh An Workspace\"}}"),
+        });
+
+        var tokens = await client.ExchangeCodeAsync(IntegrationProvider.Slack, "code", "https://app.test/cb", "state-1", CancellationToken.None);
+
+        tokens!.ProviderAccountId.Should().Be("T1");
+        tokens.ProviderAccountName.Should().Be("Minh An Workspace");
+    }
+
     [Fact]
     public async Task ATokenEndpointThatRefuses_GivesNoTokens()
     {

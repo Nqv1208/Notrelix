@@ -1332,6 +1332,79 @@ export function IntegrationRegenerateDialog(
   );
 }
 
+export interface IntegrationAccountChangeDialogProps extends Shared {
+  readonly open: boolean;
+  /** The provider's name, the account used before and the account that just signed in. */
+  readonly change: {
+    readonly provider: string;
+    readonly previous: string;
+    readonly next: string;
+  } | null;
+  readonly submitting: boolean;
+  readonly onConfirm: () => void;
+  readonly onClose: () => void;
+}
+
+/** Asks before a provider account other than the one used before is connected (a new connection; the old one is not restored). */
+export function IntegrationAccountChangeDialog(
+  props: IntegrationAccountChangeDialogProps,
+) {
+  const c = props.copy.accountChangeDialog;
+  const x = props.change;
+  return (
+    <Dialog
+      open={props.open && x !== null}
+      onOpenChange={(next) => (next ? undefined : props.onClose())}
+    >
+      <DialogContent
+        showCloseButton={false}
+        role="alertdialog"
+        overlayClassName={DIALOG_OVERLAY}
+        aria-labelledby="ac-t"
+        aria-describedby="ac-d"
+        className={cn(DIALOG_PANEL, "top-[110px] w-[600px]")}
+      >
+        <DialogHead
+          id="ac-t"
+          title={c.title}
+          closeLabel={props.copy.connectDialog.close}
+          onClose={props.onClose}
+        />
+        <div className="flex flex-col gap-2 px-5 pt-3.5 pb-4">
+          <DialogDescription
+            id="ac-d"
+            className="m-0 text-nav leading-[1.55] text-foreground"
+          >
+            <Rich
+              text={formatCopy(c.body, {
+                previous: x?.previous ?? "",
+                next: x?.next ?? "",
+              })}
+            />
+          </DialogDescription>
+          <p className="m-0 text-compact leading-[1.5] text-meta-foreground">
+            {formatCopy(c.note, { provider: x?.provider ?? "" })}
+          </p>
+        </div>
+        <div className={FOOT}>
+          <span className="grow" />
+          <button type="button" onClick={props.onClose} className={BILLING_BTN}>
+            {c.cancel}
+          </button>
+          <button
+            type="button"
+            disabled={props.submitting}
+            onClick={props.onConfirm}
+            className={BILLING_BTN_PRIMARY}
+          >
+            {c.confirm}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export interface IntegrationDisconnectDialogProps extends Shared {
   readonly open: boolean;
   readonly detail: IntegrationDetailDto | null;
