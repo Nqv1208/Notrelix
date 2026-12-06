@@ -41,7 +41,14 @@ import {
   PhoneBoards,
   PhoneWorkload,
 } from "./space-overview-phone";
-import { FOCUS, Glyph, BTN_SM, SpaceHead, SpaceTabs } from "./space-page-parts";
+import {
+  FOCUS,
+  Glyph,
+  BTN_SM,
+  PHONE_TOUCH,
+  SpaceHead,
+  SpaceTabs,
+} from "./space-page-parts";
 import type {
   SpaceAccessView,
   SpaceAttentionRowView,
@@ -329,7 +336,7 @@ export function WorkspaceSpaceSurface(props: WorkspaceSpaceSurfaceProps) {
               data-f="btn-sm"
               type="button"
               onClick={props.viewAs.onExit}
-              className={cn(BTN_SM, FOCUS)}
+              className={cn(BTN_SM, PHONE_TOUCH, FOCUS)}
             >
               {copy.page.viewAs.exit}
             </button>,
@@ -343,7 +350,7 @@ export function WorkspaceSpaceSurface(props: WorkspaceSpaceSurfaceProps) {
                   type="button"
                   disabled={props.unarchiving}
                   onClick={props.onUnarchive}
-                  className={cn(BTN_SM, FOCUS)}
+                  className={cn(BTN_SM, PHONE_TOUCH, FOCUS)}
                 >
                   {props.unarchiving
                     ? copy.page.unarchiving
@@ -423,7 +430,7 @@ export function WorkspaceSpaceSurface(props: WorkspaceSpaceSurfaceProps) {
                   <button
                     type="button"
                     onClick={props.onRetryContent}
-                    className={cn(BTN_SM, FOCUS)}
+                    className={cn(BTN_SM, PHONE_TOUCH, FOCUS)}
                   >
                     {copy.page.retry}
                   </button>
@@ -544,7 +551,7 @@ export function WorkspaceSpaceSurface(props: WorkspaceSpaceSurfaceProps) {
                 <button
                   type="button"
                   onClick={props.onRetryContent}
-                  className={cn(BTN_SM, FOCUS)}
+                  className={cn(BTN_SM, PHONE_TOUCH, FOCUS)}
                 >
                   {copy.page.retry}
                 </button>

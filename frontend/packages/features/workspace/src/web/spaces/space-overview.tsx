@@ -10,6 +10,7 @@ import {
   MarkSquare,
   BTN_SM,
   BTN_SM_PRIMARY,
+  PHONE_TOUCH,
   SpaceAvatar,
   type GlyphName,
 } from "./space-page-parts";
@@ -890,7 +891,7 @@ export function SetupSection({
             data-f="btn-sm"
             type="button"
             onClick={onAddMembers}
-            className={cn(BTN_SM_PRIMARY, FOCUS)}
+            className={cn(BTN_SM_PRIMARY, PHONE_TOUCH, FOCUS)}
           >
             {s.membersAction}
           </button>,
@@ -905,7 +906,7 @@ export function SetupSection({
             type="button"
             aria-disabled={onCreateBoard ? undefined : true}
             onClick={onCreateBoard ?? undefined}
-            className={cn(BTN_SM, FOCUS)}
+            className={cn(BTN_SM, PHONE_TOUCH, FOCUS)}
           >
             {s.boardAction}
           </button>,

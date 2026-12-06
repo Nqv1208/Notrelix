@@ -45,7 +45,10 @@ for (const file of files) {
   const styles = [...(style1 ?? "").matchAll(/<style>([\s\S]*?)<\/style>/g)]
     .map((m) => m[1])
     .join("\n");
-  const body = html.slice(html.indexOf("</helmet>") + 9, html.indexOf("</x-dc>"));
+  const body = html.slice(
+    html.indexOf("</helmet>") + 9,
+    html.indexOf("</x-dc>"),
+  );
   const dir = mkdtempSync(join(tmpdir(), "mobile-board-"));
   const page0 = join(dir, "board.html");
   writeFileSync(
@@ -70,7 +73,14 @@ for (const file of files) {
       [src],
     );
     result[`${name}.${dark ? "dem" : "sang"}`] = rows.map((e) => [
-      e.key, e.x, e.y, e.w, e.h, e.a, e.b, e.c,
+      e.key,
+      e.x,
+      e.y,
+      e.w,
+      e.h,
+      e.a,
+      e.b,
+      e.c,
     ]);
   }
   await page.close();

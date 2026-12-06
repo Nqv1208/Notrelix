@@ -26,13 +26,15 @@ export const FOCUS =
 
 /** Final-Space `.btn`: 32 px, 1 px strong border, 13 px medium. */
 export const BTN =
-  "max-md:min-h-11 inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-line-strong bg-popover px-3 text-compact leading-[1.45] font-medium whitespace-nowrap text-foreground hover:bg-state-hover-strong aria-disabled:cursor-default aria-disabled:hover:bg-popover dark:bg-card dark:aria-disabled:hover:bg-card";
+  "inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-line-strong bg-popover px-3 text-compact leading-[1.45] font-medium whitespace-nowrap text-foreground hover:bg-state-hover-strong aria-disabled:cursor-default aria-disabled:hover:bg-popover dark:bg-card dark:aria-disabled:hover:bg-card";
 export const BTN_PRIMARY =
-  "max-md:min-h-11 inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-primary bg-primary px-3 text-compact leading-[1.45] font-semibold whitespace-nowrap text-primary-foreground hover:bg-primary/90 aria-disabled:cursor-default";
+  "inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-primary bg-primary px-3 text-compact leading-[1.45] font-semibold whitespace-nowrap text-primary-foreground hover:bg-primary/90 aria-disabled:cursor-default";
+/** Phone: a Space button is a 44 px target (the billing and teams pages share the buttons below at their drawn 32 px). */
+export const PHONE_TOUCH = "max-md:min-h-11";
 export const BTN_SM =
-  "max-md:min-h-11 inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-line-strong bg-popover px-2.5 text-crumb leading-[1.45] font-medium whitespace-nowrap text-foreground hover:bg-state-hover-strong aria-disabled:cursor-default aria-disabled:hover:bg-popover dark:bg-card dark:aria-disabled:hover:bg-card";
+  "inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-line-strong bg-popover px-2.5 text-crumb leading-[1.45] font-medium whitespace-nowrap text-foreground hover:bg-state-hover-strong aria-disabled:cursor-default aria-disabled:hover:bg-popover dark:bg-card dark:aria-disabled:hover:bg-card";
 export const BTN_SM_PRIMARY =
-  "max-md:min-h-11 inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-primary bg-primary px-2.5 text-crumb leading-[1.45] font-semibold whitespace-nowrap text-primary-foreground hover:bg-primary/90 aria-disabled:cursor-default";
+  "inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-primary bg-primary px-2.5 text-crumb leading-[1.45] font-semibold whitespace-nowrap text-primary-foreground hover:bg-primary/90 aria-disabled:cursor-default";
 
 /** The glyphs of the mockup, drawn at its path data. */
 const GLYPH = {
