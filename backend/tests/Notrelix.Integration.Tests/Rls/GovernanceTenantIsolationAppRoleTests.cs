@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Notrelix.Domain.Governance.AccessChanges;
 using Notrelix.Domain.Governance.Permissions;
