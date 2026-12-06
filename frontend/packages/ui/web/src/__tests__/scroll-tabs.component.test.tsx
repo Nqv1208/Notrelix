@@ -41,14 +41,14 @@ describe("ScrollTabs", () => {
         onValueChange={() => undefined}
       />,
     );
-    expect(screen.getByRole("tab", { name: /Needs action/ })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(screen.getByRole("tab", { name: /Mentions/ })).toHaveAttribute(
-      "tabindex",
-      "-1",
-    );
+    expect(
+      screen
+        .getByRole("tab", { name: /Needs action/ })
+        .getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(
+      screen.getByRole("tab", { name: /Mentions/ }).getAttribute("tabindex"),
+    ).toBe("-1");
     rerender(
       <ScrollTabs
         items={items}
