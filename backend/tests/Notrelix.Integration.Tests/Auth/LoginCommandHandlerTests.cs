@@ -89,4 +89,35 @@ public class LoginCommandHandlerTests : IAsyncLifetime
 
         (await context.Sessions.ToListAsync()).Should().HaveCount(1);
     }
+
+    [Fact]
+    public async Task Handle_WhenTheAutoJoinHookThrows_TheSignInStillSucceeds()
+    {
+        await using var context = _db.CreateOwnerContext();
+        var user = User.Create("hook-throws@example.com", "User", "hashed", DateTimeOffset.UtcNow, hasPasswordCredential: true);
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
+
+        var passwordHasher = new Mock<IPasswordHasher>();
+        passwordHasher.Setup(x => x.VerifyPassword(It.IsAny<string>(), It.IsAny<string>())).Returns(true);
+        var jwtService = new Mock<IJwtService>();
+        jwtService.Setup(x => x.GenerateAccessToken(It.IsAny<User>(), It.IsAny<Guid?>())).Returns("access-token");
+        jwtService.Setup(x => x.GenerateRefreshToken()).Returns("refresh-token");
+        var dateTimeProvider = new Mock<IDateTimeProvider>();
+        dateTimeProvider.Setup(x => x.UtcNow).Returns(() => DateTimeOffset.UtcNow);
+        var hook = new Mock<Notrelix.Application.Features.Accounts.Public.Domains.IAccountDomainAutoJoin>();
+        hook.Setup(h => h.TryJoinAsync(It.IsAny<Guid>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("the hook exploded"));
+
+        var sessionIssuer = new AuthSessionIssuer(jwtService.Object, context, dateTimeProvider.Object, new Mock<IClientMetadata>().Object, Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>(), hook.Object);
+        var handler = new LoginCommandHandler(context, passwordHasher.Object, sessionIssuer, Mock.Of<IMfaChallengeStore>(), new Notrelix.Application.Features.Accounts.Security.AccountSecurityPolicyFactsProvider(context), Mock.Of<ILoginThrottle>(), Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>(), dateTimeProvider.Object, NullLogger<LoginCommandHandler>.Instance, new Notrelix.Testing.Application.Fakes.FakeAccountSsoFacts());
+
+        var result = await handler.Handle(new LoginCommand { Email = "hook-throws@example.com", Password = "Password1!" }, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        result.Succeeded.Should().BeTrue();
+        result.Data!.AccessToken.Should().Be("access-token");
+        hook.Verify(h => h.TryJoinAsync(user.Id, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
+        (await context.Sessions.ToListAsync()).Should().HaveCount(1);
+    }
 }

@@ -43,8 +43,15 @@ public sealed class AuthSessionIssuer : IAuthSessionIssuer
 
         var accessToken = _jwtService.GenerateAccessToken(user, session.Id);
 
-        // After the sign-in succeeded: additive, never blocks or fails it (the hook logs and swallows its own errors).
-        await _autoJoin.TryJoinAsync(user.Id, now, ct);
+        // After the sign-in succeeded: additive, never blocks or fails it. The hook logs its own errors; anything that still
+        // escapes it (another hook implementation, a failing rollback) is dropped here so the sign-in goes on.
+        try
+        {
+            await _autoJoin.TryJoinAsync(user.Id, now, ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+        }
 
         return new AuthResult
         {
