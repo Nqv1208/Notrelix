@@ -1,18 +1,28 @@
-import { Loader2, UserPlus } from "lucide-react";
+import { Loader2, UserPlus, X } from "lucide-react";
 import {
   Button,
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
   cn,
+  useIsMobile,
 } from "@notrelix/ui-web";
+import { markInitialsFor, markToneFor } from "../../core/model/navigation";
 import type { PendingInvitation } from "../../core/types/workspace";
 import {
   RAIL_ACTION_CLASS,
+  RAIL_MARK_SIZE_CLASS,
   RailLabel,
   UnreadBadge,
 } from "../shell/notrelix-system-rail-surface";
-import { formatCopy } from "../shell/shell-models";
+import { MARK_TONE_CLASS, formatCopy } from "../shell/shell-models";
 import { en, type PendingInvitationsCopy } from "./pending-invitations.copy";
 
 export interface PendingInvitationsMenuSurfaceProps {
@@ -66,35 +76,193 @@ export function PendingInvitationsMenuSurface({
     { count },
   );
 
-  return (
-    <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={copy.trigger}
-          aria-describedby={
-            hasInvitations ? "pending-invitations-count" : undefined
-          }
-          className={RAIL_ACTION_CLASS}
+  const phone = useIsMobile();
+  const trigger = (
+    <button
+      type="button"
+      aria-label={copy.trigger}
+      aria-describedby={
+        hasInvitations ? "pending-invitations-count" : undefined
+      }
+      className={RAIL_ACTION_CLASS}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex items-center justify-center rounded-[11px] border-[1.5px] border-rail-outline text-rail-foreground in-data-[presentation=drawer]:rounded-[13px]",
+          RAIL_MARK_SIZE_CLASS,
+          hasInvitations && "border-solid text-rail-active-foreground",
+        )}
+      >
+        <UserPlus />
+      </span>
+      <RailLabel>{copy.label}</RailLabel>
+      <UnreadBadge count={hasInvitations ? count : null} />
+      {hasInvitations ? (
+        <span id="pending-invitations-count" className="sr-only">
+          {waiting}
+        </span>
+      ) : null}
+    </button>
+  );
+  const feedbackLine = feedback ? (
+    <p
+      role="alert"
+      className="m-0 border-b border-line bg-muted px-4 py-2.5 text-crumb text-danger-text"
+    >
+      {feedback}
+    </p>
+  ) : null;
+
+  if (phone) {
+    // Phone: a bottom sheet (Mobile canvas Home-Invitations-Sheet): the flyout would leave the screen.
+    return (
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetTrigger asChild>{trigger}</SheetTrigger>
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          data-rail-flyout=""
+          onKeyDown={(event) => {
+            if (event.key === "Escape") event.stopPropagation();
+          }}
+          className="gap-0 rounded-t-[22px] p-0"
         >
           <span
             aria-hidden="true"
+            className="mx-auto mt-2 block h-[5px] w-9 shrink-0 rounded-full bg-border"
+          />
+          <SheetHeader className="sticky top-0 z-10 min-h-13 flex-row items-center justify-between bg-background p-0 py-1 pr-2 pl-5">
+            <SheetTitle className="m-0 text-xl leading-[26px] font-bold tracking-[-0.01em]">
+              {copy.title}
+            </SheetTitle>
+            <SheetClose asChild>
+              <button
+                type="button"
+                aria-label={copy.close}
+                className="flex size-11 items-center justify-center rounded-full text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <X aria-hidden="true" className="size-6" />
+              </button>
+            </SheetClose>
+          </SheetHeader>
+          <SheetDescription
             className={cn(
-              "flex size-10 items-center justify-center rounded-[11px] border-[1.5px] border-rail-outline text-rail-foreground",
-              hasInvitations && "border-solid text-rail-active-foreground",
+              "px-5 pb-2 text-xs leading-[18px] text-muted-foreground",
+              !hasInvitations && "sr-only",
             )}
           >
-            <UserPlus />
-          </span>
-          <RailLabel>{copy.label}</RailLabel>
-          <UnreadBadge count={hasInvitations ? count : null} />
-          {hasInvitations ? (
-            <span id="pending-invitations-count" className="sr-only">
-              {waiting}
-            </span>
-          ) : null}
-        </button>
-      </PopoverTrigger>
+            {hasInvitations ? waiting : copy.emptyTitle}
+          </SheetDescription>
+          {feedbackLine}
+          {status === "loading" && !hasInvitations ? (
+            <div
+              role="status"
+              className="flex items-center justify-center gap-2 px-5 py-8 text-crumb text-muted-foreground"
+            >
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              {copy.loading}
+            </div>
+          ) : status === "error" && !hasInvitations ? (
+            <div className="flex flex-col items-start gap-3 px-5 py-6">
+              <p role="alert" className="m-0 text-body text-muted-foreground">
+                {copy.loadError}
+              </p>
+              <Button className="h-touch" variant="outline" onClick={onRetry}>
+                {copy.retry}
+              </Button>
+            </div>
+          ) : !hasInvitations ? (
+            <div className="px-5 py-6">
+              <p className="m-0 text-subheading leading-[22px] font-semibold text-foreground">
+                {copy.emptyTitle}
+              </p>
+              <p className="m-0 mt-1 text-base leading-[22px] text-muted-foreground">
+                {copy.emptyText}
+              </p>
+            </div>
+          ) : (
+            <ul className="m-0 list-none p-0">
+              {invitations.map((invitation) => {
+                const busy = busyId === invitation.id;
+                const role = copy.roles[invitation.role];
+                return (
+                  <li
+                    key={invitation.id}
+                    aria-busy={busy || undefined}
+                    className="border-t border-line px-4 pt-3 pb-4"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "flex size-11 shrink-0 items-center justify-center rounded-xl text-mark-lg",
+                          MARK_TONE_CLASS[markToneFor(invitation.id)],
+                        )}
+                      >
+                        {markInitialsFor(invitation.workspaceName)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <b className="block truncate text-base leading-[22px] font-semibold text-foreground">
+                          {invitation.workspaceName}
+                        </b>
+                        <span className="block text-xs leading-[18px] text-muted-foreground">
+                          {invitation.inviterName
+                            ? formatCopy(copy.invitedBy, {
+                                inviter: invitation.inviterName,
+                                role,
+                              })
+                            : formatCopy(copy.invited, { role })}
+                        </span>
+                        <span className="block text-xs leading-[18px] text-muted-foreground">
+                          {formatCopy(copy.expires, {
+                            date: formatDate(invitation.expiresAt),
+                          })}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        className="h-touch flex-1 rounded-xl px-3 font-semibold"
+                        disabled={busyId !== null}
+                        aria-label={formatCopy(copy.acceptLabel, {
+                          workspace: invitation.workspaceName,
+                        })}
+                        onClick={() => onAccept?.(invitation)}
+                      >
+                        {busy ? (
+                          <Loader2
+                            aria-hidden="true"
+                            className="size-3.5 animate-spin"
+                          />
+                        ) : null}
+                        {busy ? copy.working : copy.accept}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        className="h-touch flex-1 rounded-xl px-3 font-semibold"
+                        disabled={busyId !== null}
+                        aria-label={formatCopy(copy.declineLabel, {
+                          workspace: invitation.workspaceName,
+                        })}
+                        onClick={() => onDecline?.(invitation)}
+                      >
+                        {copy.decline}
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
 
       <PopoverContent
         side="right"

@@ -246,7 +246,7 @@ test("The workspace chip moves focus into a pinned rail", async ({ page }) => {
   await expect(rail(page)).toHaveAttribute("data-presentation", "pinned");
 });
 
-test("At 320 px the sidebar is the off-canvas sheet with the workspaces at its top and nothing overflows", async ({
+test("At 320 px the sidebar is the off-canvas sheet with the workspaces in its left column and nothing overflows", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
@@ -275,14 +275,17 @@ test("At 320 px the sidebar is the off-canvas sheet with the workspaces at its t
   await expect(drawerRail).toHaveAttribute("data-presentation", "drawer");
   await expect(drawerRail.locator('[aria-current="page"]')).toBeVisible();
 
-  // The workspaces sit at the top of the sheet, above the workspace chip.
+  // The workspaces are the 76 px column at the sheet's left edge, beside the panel that holds the chip
+  // (Mobile canvas Home-WS-Drawer).
   const sheetBox = await sheet.boundingBox();
   const railBox = await drawerRail.boundingBox();
   const chipBox = await sheet
     .getByRole("button", { name: /mở thanh hệ thống Notrelix$/ })
     .boundingBox();
   expect(railBox!.y - sheetBox!.y).toBeLessThanOrEqual(1);
-  expect(chipBox!.y).toBeGreaterThanOrEqual(railBox!.y + railBox!.height - 1);
+  expect(railBox!.x - sheetBox!.x).toBeLessThanOrEqual(1);
+  expect(railBox!.width).toBeCloseTo(76, 0);
+  expect(chipBox!.x).toBeGreaterThanOrEqual(railBox!.x + railBox!.width - 1);
   // On mobile the chip opens no rail, so it claims no expanded state.
   await expect(
     sheet.getByRole("button", { name: /mở thanh hệ thống Notrelix$/ }),

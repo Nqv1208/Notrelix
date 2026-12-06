@@ -43,6 +43,7 @@ import {
   SidebarMenuSubItem,
   Skeleton,
   cn,
+  useMediaQuery,
   useSidebar,
 } from "@notrelix/ui-web";
 import {
@@ -530,6 +531,8 @@ function UserCard({
   | "onSignOut"
 >) {
   const closeDrawer = useCloseMobileDrawer();
+  // A keyboard-shortcut list means nothing on a touch screen: the entry is not offered there.
+  const touchOnly = useMediaQuery("(pointer: coarse)");
   const name = user?.name ?? copy.user.unknown;
   const roleLine =
     workspace?.roleLabel ??
@@ -577,10 +580,12 @@ function UserCard({
           <User aria-hidden="true" className="text-icon" />
           {copy.user.profile}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onOpenShortcuts} className="gap-2">
-          <Keyboard aria-hidden="true" className="text-icon" />
-          {copy.user.shortcuts}
-        </DropdownMenuItem>
+        {touchOnly ? null : (
+          <DropdownMenuItem onSelect={onOpenShortcuts} className="gap-2">
+            <Keyboard aria-hidden="true" className="text-icon" />
+            {copy.user.shortcuts}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           onSelect={() => {
             navigation.onNavigate({ section: "account", page: "appearance" });
@@ -858,14 +863,8 @@ export function WorkspaceSidebarSurface(props: WorkspaceSidebarSurfaceProps) {
     },
   ];
 
-  return (
-    <Sidebar
-      collapsible="icon"
-      mobileTitle={copy.nav.label}
-      mobileDescription={props.workspace?.name ?? copy.switcher.loading}
-      className="border-line"
-    >
-      {isMobile ? props.mobileSystemRail : <SidebarEdgeToggle copy={copy} />}
+  const panel = (
+    <>
       <SidebarHeader className="gap-0.5 p-0 px-2.5 pt-2.5">
         <SidebarMenu>
           <SidebarMenuItem>
@@ -932,6 +931,30 @@ export function WorkspaceSidebarSurface(props: WorkspaceSidebarSurfaceProps) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+    </>
+  );
+
+  return (
+    <Sidebar
+      collapsible="icon"
+      mobileTitle={copy.nav.label}
+      mobileDescription={props.workspace?.name ?? copy.switcher.loading}
+      className="border-line"
+    >
+      {isMobile ? (
+        // The phone drawer is the rail beside the panel (Mobile canvas Home-WS-Drawer).
+        <div className="flex size-full min-h-0">
+          {props.mobileSystemRail}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col pt-[var(--safe-top)] pb-[var(--safe-bottom)]">
+            {panel}
+          </div>
+        </div>
+      ) : (
+        <>
+          <SidebarEdgeToggle copy={copy} />
+          {panel}
+        </>
+      )}
     </Sidebar>
   );
 }

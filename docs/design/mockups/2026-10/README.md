@@ -90,3 +90,15 @@ Three boards of the owner canvas carry every state of one component side by side
 
 - [`decisions.md`](decisions.md): decisions from the design review that apply across screens.
 - [`briefs/`](briefs/): the mobile, tablet and group 4 briefs and the group 4 product rules the screens follow.
+
+## Mobile canvas boards (phone shell)
+
+Copied byte for byte from the owner Mobile canvas (`https://claude.ai/artifact/HB47mREt3yAE6sAbLMHpRx`, version 1796564039-f1e6), 390 x 844, static markup with no props. The web shell is measured against them by `frontend/e2e/mock/design-fidelity-mobile-shell.mock.e2e.spec.ts`: the files open as static pages, so no number is copied into the spec.
+
+| File | Canvas board | What it draws |
+|---|---|---|
+| `Mobile-Home.dc.html` | `Home` | Top bar and the five-tab bar (83 px with the 34 px home-indicator inset) |
+| `Mobile-Home-WS-Drawer.dc.html` | `Home-WS-Drawer` | The navigation drawer: 332 px, a 76 px workspace rail and the panel |
+| `Mobile-Shortcuts-Sheet.dc.html` | `Shortcuts-Sheet` | The keyboard shortcuts as a bottom sheet 60 px under the top edge |
+| `Mobile-Home-Invitations-Sheet.dc.html` | `Home-Invitations-Sheet` | Pending invitations, two rows with Accept and Decline |
+| `Mobile-Home-Invitations-Empty.dc.html` | `Home-Invitations-Empty` | Pending invitations, nothing waiting |

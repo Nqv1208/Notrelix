@@ -24,6 +24,11 @@ export interface WorkspaceTopbarSurfaceProps {
   readonly appearance: ShellAppearance;
   /** Platform label of the palette chord, e.g. "⌘K" or "Ctrl K". */
   readonly commandShortcut: string;
+  /**
+   * The page draws its own title (a tab root's large title, an h1): on a phone the bar then keeps the
+   * breadcrumb for assistive technology only, so the title shows once.
+   */
+  readonly pageOwnsTitle?: boolean;
   readonly onOpenCommand: () => void;
   readonly onToggleTheme: () => void;
   /** Host-composed notifications bell (`@notrelix/features-notifications`). */
@@ -37,6 +42,7 @@ export function WorkspaceTopbarSurface({
   breadcrumb,
   appearance,
   commandShortcut,
+  pageOwnsTitle = false,
   onOpenCommand,
   onToggleTheme,
   notifications,
@@ -46,7 +52,10 @@ export function WorkspaceTopbarSurface({
     appearance === "dark" ? copy.topbar.themeToLight : copy.topbar.themeToDark;
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface-canvas px-3 md:px-4">
+    <header
+      data-slot="workspace-topbar"
+      className="box-content flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface-canvas px-3 pt-[var(--safe-top)] md:px-4"
+    >
       <Button
         variant="ghost"
         size="icon-sm"
@@ -57,13 +66,19 @@ export function WorkspaceTopbarSurface({
         <PanelLeft aria-hidden="true" />
       </Button>
 
-      <Breadcrumb aria-label={copy.breadcrumb.label} className="min-w-0 flex-1">
+      <Breadcrumb
+        aria-label={copy.breadcrumb.label}
+        className={pageOwnsTitle ? "sr-only" : "min-w-0 flex-1"}
+      >
         <BreadcrumbList className="flex-nowrap gap-1.5 text-label font-normal sm:gap-1.5">
           {breadcrumb.map((item, index) => {
             const last = index === breadcrumb.length - 1;
             return (
               <React.Fragment key={item.id}>
-                {index > 0 ? <BreadcrumbSeparator /> : null}
+                {/* Only where the item before it shows (from sm up): never an orphan chevron. */}
+                {index > 0 ? (
+                  <BreadcrumbSeparator className="max-sm:hidden" />
+                ) : null}
                 <BreadcrumbItem
                   className={
                     last ? "min-w-0" : "hidden min-w-0 shrink-0 sm:inline-flex"
@@ -95,6 +110,7 @@ export function WorkspaceTopbarSurface({
           })}
         </BreadcrumbList>
       </Breadcrumb>
+      {pageOwnsTitle ? <span aria-hidden="true" className="flex-1" /> : null}
 
       <Button
         variant="outline"
