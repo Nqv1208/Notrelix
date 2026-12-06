@@ -62,6 +62,8 @@ function expectBoxes(
   actual: readonly Box[],
   want: readonly Box[],
   label: string,
+  /** The sides compared: x, y, width, height (0 to 3). */
+  axes: readonly number[] = [0, 1, 2, 3],
 ) {
   expect(actual.length, `${label}: count`).toBeGreaterThanOrEqual(want.length);
   want.forEach((box, i) => {
@@ -339,6 +341,8 @@ test.describe("phone 390 (Final-M-MyWork)", () => {
         [63, 818.7, 186, 40.8],
       ]),
       "titles",
+      // The width follows the due column, which is as wide as its words (it was a fixed 70 px).
+      [0, 1, 3],
     );
     expectBoxes(
       await boxes(head, f("rc"), 5),
@@ -350,6 +354,8 @@ test.describe("phone 390 (Final-M-MyWork)", () => {
         [63, 862.5, 186, 18.8],
       ]),
       "board lines",
+      // The width follows the due column, which is as wide as its words (it was a fixed 70 px).
+      [0, 1, 3],
     );
     expectBoxes(
       await boxes(head, f("why"), 5),
@@ -374,24 +380,22 @@ test.describe("phone 390 (Final-M-MyWork)", () => {
       "row menus",
     );
     expectBoxes(
-      down(
-        [
-          ...(await boxes(
-            head,
-            page.getByRole("button", { name: "Duyệt ERP-138" }),
-            1,
-          )),
-          ...(await boxes(
-            head,
-            page.getByRole("button", { name: "Yêu cầu sửa ERP-138" }),
-            1,
-          )),
-        ],
-        [
-          [63, 750.7, 75.5, 44],
-          [146.5, 750.7, 115.7, 44],
-        ],
-      ),
+      [
+        ...(await boxes(
+          head,
+          page.getByRole("button", { name: "Duyệt ERP-138" }),
+          1,
+        )),
+        ...(await boxes(
+          head,
+          page.getByRole("button", { name: "Yêu cầu sửa ERP-138" }),
+          1,
+        )),
+      ],
+      down([
+        [63, 750.7, 75.5, 44],
+        [146.5, 750.7, 115.7, 44],
+      ]),
       "approval buttons",
     );
   });

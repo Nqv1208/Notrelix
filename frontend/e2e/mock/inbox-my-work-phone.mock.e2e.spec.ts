@@ -251,9 +251,9 @@ test("inbox read page: the boxes of the Mobile canvas Inbox-Read, 1 px", async (
   // [x, y, width, height] from the artboard's `.nbar` (the top of the page), the nav of 44 px and its buttons.
   near(await rel("[data-f=rbar]"), [0, 0, 390, 44], "nav bar");
   near(await rel("[data-f=back]"), [4, 0, 97.4, 44], "back", [0, 1, 3]);
-  near(await rel("[data-f=ib]", 0), [254, 0, 44, 44], "previous");
-  near(await rel("[data-f=ib]", 1), [298, 0, 44, 44], "next");
-  near(await rel("[data-f=ib]", 2), [342, 0, 44, 44], "more");
+  near(await rel("[data-f=read] [data-f=ib]", 0), [254, 0, 44, 44], "previous");
+  near(await rel("[data-f=read] [data-f=ib]", 1), [298, 0, 44, 44], "next");
+  near(await rel("[data-f=read] [data-f=ib]", 2), [342, 0, 44, 44], "more");
   // The event line: a 40 px mark at the 16 px gutter, 16 px under the bar.
   const event = await rel("[data-f=event]");
   near({ ...event, height: 40 }, [16, 60, 358, 40], "event row");

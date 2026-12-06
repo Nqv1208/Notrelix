@@ -218,6 +218,9 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
   }, []);
   const back = useCallback(() => setReadOpen(false), []);
   const phone = useIsMobile();
+  // Another list (a tab, the unread toggle, Done, Snoozed) or no row left is the list page again.
+  const view = `${tab}|${unreadOnly}|${doneActive}|${snoozedActive}|${selected === null}`;
+  useEffect(() => setReadOpen(false), [view]);
   const phoneRead = phone && readOpen && selected !== null;
   useEffect(() => {
     if (!phoneRead && listScroll.current)
