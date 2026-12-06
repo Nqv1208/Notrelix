@@ -572,6 +572,12 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
             IRequestHandler<RestoreAutomationRuleCommand, Result>,
             RestoreAutomationRuleCommandHandler>();
         services.AddScoped<
+            IRequestHandler<SetAutomationRuleRunnerCommand, Result>,
+            SetAutomationRuleRunnerCommandHandler>();
+        services.AddScoped<
+            IRequestHandler<CheckAutomationRuleQuery, Result<AutomationRuleCheckDto>>,
+            CheckAutomationRuleQueryHandler>();
+        services.AddScoped<
             IRequestHandler<GetWorkspaceAutomationsQuery, Result<IReadOnlyList<AutomationRuleDto>>>,
             GetWorkspaceAutomationsQueryHandler>();
         services.AddScoped<

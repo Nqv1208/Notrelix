@@ -115,7 +115,9 @@ public sealed class AutomationHistoryRetentionIntegrationTests : IAsyncLifetime
             "UPDATE automation.automation_rules SET updated_at = @t WHERE id = @id",
             ("t", DateTimeOffset.UtcNow.AddDays(-5)), ("id", deletedRecently.Id));
 
-        using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        // The host's own hourly sweep would race the manual pass below, so it is switched off for this proof.
+        using var factory = AppRoleHost.CreateFactory(
+            _fixture, _fixture.AppConnectionString, new Dictionary<string, string?> { ["Automation:History:Retention:Enabled"] = "false" });
         await using var scope = factory.Services.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
         var type = typeof(Notrelix.Infrastructure.BackgroundJobs.AutomationHistoryRetentionOptions).Assembly
             .GetType("Notrelix.Infrastructure.BackgroundJobs.AutomationHistoryRetentionSweeper")!;

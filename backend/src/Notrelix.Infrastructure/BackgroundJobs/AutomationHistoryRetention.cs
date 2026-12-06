@@ -116,7 +116,8 @@ internal sealed class AutomationHistoryRetentionSweeper
         await _rls.ApplyAsync(cancellationToken);
 
         var batch = _options.BatchSize;
-        var deleted = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+        // Counted from RETURNING: a statement with a data-modifying CTE reports no affected-row count to the driver.
+        var removed = await _context.Database.SqlQuery<int>($"""
             WITH doomed AS (
                 SELECT e.id
                 FROM automation.automation_executions e
@@ -136,10 +137,11 @@ internal sealed class AutomationHistoryRetentionSweeper
             DELETE FROM automation.automation_executions e
             USING doomed d
             WHERE e.id = d.id
-            """, cancellationToken);
+            RETURNING 1 AS "Value"
+            """).ToListAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
-        return deleted;
+        return removed.Count;
     }
 }
 
