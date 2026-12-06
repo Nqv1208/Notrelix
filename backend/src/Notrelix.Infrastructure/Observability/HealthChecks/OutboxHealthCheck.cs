@@ -10,6 +10,28 @@ public sealed class OutboxHealthCheckOptions
     public int UnhealthyDeadLetterCount { get; init; } = 1;
 }
 
+public sealed class OutboxHealthCheckOptionsValidator : IValidateOptions<OutboxHealthCheckOptions>
+{
+    public const string SectionName = "HealthChecks:Outbox";
+
+    public ValidateOptionsResult Validate(string? name, OutboxHealthCheckOptions options)
+    {
+        if (options.DegradedPendingAgeMinutes < 1)
+            return ValidateOptionsResult.Fail($"{SectionName}:DegradedPendingAgeMinutes must be at least 1.");
+
+        if (options.UnhealthyPendingAgeMinutes <= options.DegradedPendingAgeMinutes)
+        {
+            return ValidateOptionsResult.Fail(
+                $"{SectionName}:UnhealthyPendingAgeMinutes must be greater than DegradedPendingAgeMinutes " +
+                $"({options.DegradedPendingAgeMinutes}).");
+        }
+
+        return options.UnhealthyDeadLetterCount < 1
+            ? ValidateOptionsResult.Fail($"{SectionName}:UnhealthyDeadLetterCount must be at least 1.")
+            : ValidateOptionsResult.Success;
+    }
+}
+
 public sealed class OutboxHealthCheck : IHealthCheck
 {
     private readonly ApplicationDbContext _context;
