@@ -77,7 +77,7 @@ describe("the setup (Owner only)", () => {
     const saved = await call("PUT", `${SSO}/provider`, provider);
     expect(saved).toEqual({
       status: 200,
-      body: { status: "Active", validationError: null },
+      body: { status: "Active", validationError: null, version: 2 },
     });
     const read = await call("GET", SSO);
     expect(read.body?.provider).toEqual({
@@ -88,6 +88,7 @@ describe("the setup (Owner only)", () => {
       status: "Active",
       validationError: null,
       jitProvisioning: true,
+      version: 2,
     });
     expect(JSON.stringify(saved)).not.toContain(SECRET_VALUE);
     expect(JSON.stringify(read)).not.toContain(SECRET_VALUE);
@@ -111,9 +112,14 @@ describe("the setup (Owner only)", () => {
     });
     expect(noClient.body?.errorCode).toBe("accounts.sso.invalid-client");
     await call("PUT", `${SSO}/provider`, provider);
-    expect((await call("PUT", `${SSO}/provider`, withoutSecret)).status).toBe(
-      200,
-    );
+    expect(
+      (
+        await call("PUT", `${SSO}/provider`, {
+          ...withoutSecret,
+          expectedVersion: 2,
+        })
+      ).status,
+    ).toBe(200);
     expect((await call("GET", SSO)).body?.provider.hasClientSecret).toBe(true);
   });
 
@@ -140,9 +146,27 @@ describe("the setup (Owner only)", () => {
     const saved = await call("PUT", `${SSO}/provider`, {
       ...provider,
       issuerUrl: "https://bad.example/t",
+      expectedVersion: 2,
     });
     expect(saved.body?.status).toBe("Draft");
     expect(saved.body?.validationError).toBeTruthy();
+  });
+
+  it("refuses a replacement that quotes a stale or no version with 412 and changes nothing", async () => {
+    const { call } = world();
+    for (const expectedVersion of [1, undefined]) {
+      const refused = await call("PUT", `${SSO}/provider`, {
+        ...provider,
+        name: "Hijacked",
+        expectedVersion,
+      });
+      expect(refused.status).toBe(412);
+      expect(refused.body?.errorCode).toBe("common.precondition-failed");
+    }
+    expect((await call("GET", SSO)).body?.provider).toMatchObject({
+      name: "Minh An Group",
+      version: 2,
+    });
   });
 });
 
@@ -401,6 +425,7 @@ describe("the company sign-in", () => {
     await call("PUT", `${SSO}/provider`, {
       ...provider,
       jitProvisioning: false,
+      expectedVersion: 2,
     });
     // The seeded Active provider was replaced by a new Active one on the same domain.
     expect(

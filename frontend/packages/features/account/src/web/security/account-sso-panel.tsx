@@ -264,8 +264,15 @@ function ProviderBlock({
       clientId: clientId.trim(),
       ...(secret.trim() === "" ? {} : { clientSecret: secret }),
       jitProvisioning: jit,
+      ...(provider ? { expectedVersion: provider.version } : {}),
     });
     setBusy(null);
+    if (!result.ok && result.failure === "stale") {
+      // The form closes so the current setup is read before it is edited again.
+      setEditing(false);
+      onMessage({ tone: "error", text: t.stale });
+      return;
+    }
     if (result.ok) {
       setSecret("");
       setEditing(false);

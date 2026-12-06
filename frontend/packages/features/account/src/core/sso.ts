@@ -22,6 +22,8 @@ export interface SsoProvider {
   /** Why the provider stayed a Draft (the discovery document could not be read, ...). */
   readonly validationError: string | null;
   readonly jitProvisioning: boolean;
+  /** The version a replacement quotes; a stale one is refused (412). */
+  readonly version: number;
 }
 
 export interface SsoDomain {
@@ -54,11 +56,14 @@ export interface SsoProviderInput {
   readonly clientId: string;
   readonly clientSecret?: string;
   readonly jitProvisioning: boolean;
+  /** The stored provider's version; omitted for the first save. */
+  readonly expectedVersion?: number;
 }
 
 export interface SsoProviderSaved {
   readonly status: SsoProviderStatus;
   readonly validationError: string | null;
+  readonly version: number;
 }
 
 const malformed = (what: string): never => {
@@ -75,6 +80,9 @@ const text = (value: unknown, what: string): string =>
 
 const flag = (value: unknown, what: string): boolean =>
   typeof value === "boolean" ? value : malformed(what);
+
+const count = (value: unknown, what: string): number =>
+  typeof value === "number" && Number.isFinite(value) ? value : malformed(what);
 
 const textOrNull = (value: unknown, what: string): string | null =>
   value === null || value === undefined ? null : text(value, what);
@@ -113,6 +121,7 @@ export function parseSsoProviderSaved(wire: unknown): SsoProviderSaved {
   return {
     status: oneOf(answer.status, PROVIDER_STATUS, "provider.status"),
     validationError: textOrNull(answer.validationError, "validationError"),
+    version: count(answer.version, "version"),
   };
 }
 
@@ -129,6 +138,7 @@ function parseSsoProvider(wire: unknown): SsoProvider {
       "provider.validationError",
     ),
     jitProvisioning: flag(row.jitProvisioning, "provider.jitProvisioning"),
+    version: count(row.version, "provider.version"),
   };
 }
 
@@ -160,6 +170,7 @@ export type SsoFailure =
   | "invalid"
   | "not-ready"
   | "in-use"
+  | "stale"
   | "failed";
 
 interface RefusalLike {
@@ -183,6 +194,7 @@ const FAILURE_BY_CODE: Readonly<Record<string, SsoFailure>> = {
 export function ssoFailureOf(error: unknown): SsoFailure {
   const refusal = (error ?? {}) as RefusalLike;
   if (refusal.status === 403) return "forbidden";
+  if (refusal.status === 412) return "stale";
   const code =
     typeof refusal.code === "string"
       ? refusal.code

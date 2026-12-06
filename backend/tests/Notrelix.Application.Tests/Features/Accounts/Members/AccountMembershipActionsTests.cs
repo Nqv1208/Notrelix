@@ -59,6 +59,7 @@ public class AccountMembershipActionsTests
         context.ChangeTracker.Clear();
         var member = await context.AccountMembers.SingleAsync(m => m.AccountId == accountId && m.UserId == userId);
         member.Status.Should().Be(AccountMemberStatus.Active);
+        member.Role.Should().Be(AccountRole.Member, "a Workspace invitation only ever makes an Account Member");
     }
 
     [Fact]

@@ -36,6 +36,21 @@ export type AccountAdminState =
   | { readonly status: "forbidden" }
   | { readonly status: "ready"; readonly overview: AccountAdminOverview };
 
+/**
+ * Which screen an overview answer opens. The area is for Owners and Admins; every other role, a Member
+ * included, is turned away before any control is drawn, so no write control is ever enabled for them.
+ */
+export function accountAdminStateOf(
+  overview: AccountAdminOverview | null | undefined,
+  isError: boolean,
+): AccountAdminState {
+  if (isError) return { status: "error" };
+  if (!overview) return { status: "loading" };
+  const role = overview.account.myRole;
+  if (role !== "Owner" && role !== "Admin") return { status: "forbidden" };
+  return { status: "ready", overview };
+}
+
 export interface AccountAdminSurfaceProps {
   readonly copy: AccountAdminCopy;
   readonly state: AccountAdminState;
