@@ -60,6 +60,10 @@ test("invites a person, shows the link once and the accept page joins", async ({
     page.getByRole("heading", { name: "You are already in this account" }),
   ).toBeVisible();
   // The token is spent: opening the link again is one generic refusal.
+  await openInApp(page, `${new URL(link).origin}${admin}/members`);
+  await expect(
+    page.getByRole("button", { name: "Invite someone" }),
+  ).toBeVisible();
   await openInApp(page, link);
   await expect(
     page.getByRole("heading", { name: "This invitation is no longer valid" }),
