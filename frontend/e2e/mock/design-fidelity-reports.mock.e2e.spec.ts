@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { analyzeA11y } from "../ui/support/a11y";
 
 /**
  * The dashboards against the design canvas artboard Final-Reports, light, 1440 x 900, every box within 1 px:
@@ -11,6 +12,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
  * no filter bar, export or reload. Only the page area is compared: the sidebar is the Final-* shell, which the
  * workspace specs own. The names, lines and figures are the mock world's, so a box that depends on a name's width is
  * compared only where the seed's name gives the artboard's width.
+ *
+ * The list is also drawn at 1024 (the Ana-List-T board, state=danh-sach-t: no scope column) and 390 (Ana-Manage-M, state=danh-sach-m:
+ * stacked cards, a tab strip that scrolls sideways). Both numbers come from the rendered artboards, 248 px / 0 px sidebar and
+ * the 48 px mobile top bar being the shell's.
  */
 const LIST = "/workspaces/mock-workspace-primary/reports";
 const REPORT = (id: string) => `${LIST}?report=${id}`;
@@ -119,6 +124,221 @@ test("the dashboard list boxes match Final-Reports danh-sach, light", async ({
     height: 19.4,
   });
 });
+
+async function expectNoSideScroll(page: Page, width: number) {
+  const scrollWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth,
+  );
+  expect(scrollWidth, "the page does not scroll sideways").toBeLessThanOrEqual(
+    width,
+  );
+}
+
+test.describe("the list at 1024", () => {
+  test.use({ viewport: { width: 1024, height: 768 } });
+
+  test("the dashboard list boxes match Final-Reports danh-sach-t, light", async ({
+    page,
+  }) => {
+    await open(page);
+    await expectNoSideScroll(page, 1024);
+    await expect(
+      page.getByRole("columnheader", { name: "Phạm vi" }),
+    ).toHaveCount(0);
+    await expectBox(page.getByRole("heading", { level: 1, name: "Báo cáo" }), {
+      x: 276,
+      y: 38.1,
+      height: 30,
+    });
+    await expectBox(page.getByText(/^Báo cáo tổng hợp số liệu/), {
+      x: 276,
+      y: 74.1,
+      width: 720,
+      height: 19.6,
+    });
+    await expectBox(page.getByRole("group", { name: "Lọc báo cáo" }), {
+      x: 276,
+      y: 109.7,
+      width: 393,
+      height: 34,
+    });
+    await expectBox(page.getByRole("link", { name: "Báo cáo công việc" }), {
+      x: 712,
+      y: 28.1,
+      width: 145.4,
+      height: 32,
+    });
+    await expectBox(page.getByRole("button", { name: "Tạo báo cáo" }), {
+      x: 865.4,
+      y: 28.1,
+      width: 130.6,
+      height: 32,
+    });
+    await expectBox(page.getByRole("table", { name: "Báo cáo" }), {
+      x: 276,
+      y: 157.7,
+      width: 720,
+      height: 231,
+    });
+    const rows = page.getByRole("row").filter({ has: page.getByRole("cell") });
+    await expect(rows).toHaveCount(3);
+    const rowBoxes = [
+      { y: 193.7, height: 64 },
+      { y: 257.7, height: 65 },
+      { y: 322.7, height: 65 },
+    ];
+    for (const [index, want] of rowBoxes.entries())
+      await expectBox(rows.nth(index), { x: 277, width: 718, ...want });
+    const cells = rows.first().getByRole("cell");
+    await expect(cells).toHaveCount(4);
+    const columns = [
+      { x: 293, width: 274 },
+      { x: 581, width: 160 },
+      { x: 755, width: 110 },
+      { x: 879, width: 100 },
+    ];
+    for (const [index, want] of columns.entries())
+      await expectBox(cells.nth(index), want);
+    await expectBox(page.getByText(/^Xoá một báo cáo chỉ xoá/), {
+      x: 276,
+      y: 402.7,
+      height: 19.4,
+    });
+  });
+});
+
+test.describe("the list at 390", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the dashboard list boxes match Final-Reports danh-sach-m, light", async ({
+    page,
+  }) => {
+    await open(page);
+    await expectNoSideScroll(page, 390);
+    await expect(
+      page.getByRole("columnheader", { name: "Phạm vi" }),
+    ).toHaveCount(0);
+    await expectBox(page.getByRole("heading", { level: 1, name: "Báo cáo" }), {
+      x: 28,
+      y: 86.1,
+      height: 30,
+    });
+    await expectBox(page.getByText(/^Báo cáo tổng hợp số liệu/), {
+      x: 28,
+      y: 168.1,
+      width: 334,
+      height: 58.7,
+    });
+    await expectBox(page.getByRole("link", { name: "Báo cáo công việc" }), {
+      x: 28,
+      y: 130.1,
+      width: 145.4,
+      height: 32,
+    });
+    await expectBox(page.getByRole("button", { name: "Tạo báo cáo" }), {
+      x: 181.4,
+      y: 130.1,
+      width: 130.6,
+      height: 32,
+    });
+    const tabs = page.getByRole("group", { name: "Lọc báo cáo" });
+    const strip = await tabs.evaluate((element) => ({
+      overflowX: getComputedStyle(element).overflowX,
+      fits: element.scrollWidth <= element.clientWidth + 1,
+    }));
+    expect(strip.overflowX, "the tab strip scrolls sideways").toBe("auto");
+    expect(strip.fits, "the four tabs fit at 390").toBe(true);
+    const buttons = tabs.getByRole("button");
+    const tabBoxes = [
+      { x: 31, width: 68 },
+      { x: 101, width: 99.3 },
+      { x: 202.4, width: 64.3 },
+      { x: 268.7, width: 79.2 },
+    ];
+    for (const [index, want] of tabBoxes.entries())
+      await expectBox(buttons.nth(index), { y: 245.8, height: 28, ...want });
+    await expectBox(page.getByText("Chỉ hiện báo cáo bạn được xem"), {
+      x: 28,
+      y: 284.8,
+      width: 334,
+      height: 17.4,
+    });
+    await expectBox(page.getByRole("table", { name: "Báo cáo" }), {
+      x: 28,
+      y: 316.2,
+      width: 334,
+      height: 376.2,
+    });
+    const rows = page.getByRole("row").filter({ has: page.getByRole("cell") });
+    await expect(rows).toHaveCount(3);
+    const cards = [
+      { y: 316.2, height: 118.1 },
+      { y: 444.3, height: 119.1 },
+      { y: 573.4, height: 119.1 },
+    ];
+    for (const [index, want] of cards.entries())
+      await expectBox(rows.nth(index), { x: 28, width: 334, ...want });
+    // Name, owner, access and update time of each card; the owner and access widths follow the third seed's longer owner.
+    const lines = [
+      [
+        { x: 43, y: 328.2, width: 304, height: 37.7 },
+        { x: 43, y: 373.9, width: 125.3, height: 22 },
+        { x: 180.3, y: 374.5, width: 84.5, height: 20.9 },
+        { x: 43, y: 403.9, width: 304, height: 17.4 },
+      ],
+      [
+        { x: 43, y: 457.3, width: 304, height: 37.7 },
+        { x: 43, y: 503, width: 125.3, height: 22 },
+        { x: 180.3, y: 503.5, width: 84.5, height: 20.9 },
+        { x: 43, y: 533, width: 304, height: 17.4 },
+      ],
+      [
+        { x: 43, y: 586.4, width: 304, height: 37.7 },
+        { x: 43, y: 632, width: 155.3, height: 22 },
+        { x: 210.3, y: 632.6, width: 67, height: 20.9 },
+        { x: 43, y: 662, width: 304, height: 17.4 },
+      ],
+    ];
+    for (const [rowIndex, row] of lines.entries()) {
+      const cells = rows.nth(rowIndex).getByRole("cell");
+      await expect(cells).toHaveCount(4);
+      for (const [cellIndex, want] of row.entries())
+        await expectBox(cells.nth(cellIndex), want);
+    }
+    await expectBox(page.getByText(/^Xoá một báo cáo chỉ xoá/), {
+      x: 28,
+      y: 706.4,
+      width: 334,
+      height: 38.8,
+    });
+  });
+});
+
+for (const [width, height] of [
+  [1440, 900],
+  [1024, 768],
+  [390, 844],
+] as const) {
+  test(`the list at ${width} has no serious accessibility violation and keeps its table roles`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await expect(page.getByRole("table", { name: "Báo cáo" })).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: "Báo cáo" }),
+    ).toHaveCount(1);
+    await expect(
+      page.getByRole("columnheader", { name: "Cập nhật" }),
+    ).toHaveCount(1);
+    const { violations } = await analyzeA11y(page);
+    expect(
+      violations
+        .filter((v) => v.impact === "serious" || v.impact === "critical")
+        .map((v) => `${v.id}: ${v.nodes.length}`),
+    ).toEqual([]);
+  });
+}
 
 async function openReport(page: Page, id: string, title: string) {
   await page.goto(REPORT(id));
