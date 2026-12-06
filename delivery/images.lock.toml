@@ -18,14 +18,6 @@ source = "node:22-alpine"
 ref = "node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694"
 stateful = false
 
-[images.node-runtime]
-class = "runtime"
-source = "node:22-alpine"
-ref = "docker.io/library/node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694"
-compose_service = "backend-collab"
-deploy_env_var = "NOTRELIX_COLLAB_IMAGE"
-stateful = false
-
 [images.nginx-build]
 class = "build"
 source = "nginx:1.30.8-alpine"
