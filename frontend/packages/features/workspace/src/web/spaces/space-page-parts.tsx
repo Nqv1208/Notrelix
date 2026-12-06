@@ -29,6 +29,8 @@ export const BTN =
   "inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-line-strong bg-popover px-3 text-compact leading-[1.45] font-medium whitespace-nowrap text-foreground hover:bg-state-hover-strong aria-disabled:cursor-default aria-disabled:hover:bg-popover dark:bg-card dark:aria-disabled:hover:bg-card";
 export const BTN_PRIMARY =
   "inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-primary bg-primary px-3 text-compact leading-[1.45] font-semibold whitespace-nowrap text-primary-foreground hover:bg-primary/90 aria-disabled:cursor-default";
+/** Phone: a Space button is a 44 px target (the billing and teams pages share the buttons below at their drawn 32 px). */
+export const PHONE_TOUCH = "max-md:min-h-11";
 export const BTN_SM =
   "inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-line-strong bg-popover px-2.5 text-crumb leading-[1.45] font-medium whitespace-nowrap text-foreground hover:bg-state-hover-strong aria-disabled:cursor-default aria-disabled:hover:bg-popover dark:bg-card dark:aria-disabled:hover:bg-card";
 export const BTN_SM_PRIMARY =
@@ -539,7 +541,7 @@ export function SpaceHead({
     tab: "members",
   };
   return (
-    <div data-f="head" className="px-7 pt-5">
+    <div data-f="head" className="px-7 pt-5 max-md:px-4 max-md:pt-3">
       <div data-f="tr" className="flex flex-wrap items-center gap-3.5">
         <MarkSquare
           dataF="dm"
@@ -557,7 +559,7 @@ export function SpaceHead({
         </div>
         <span
           data-f="chip"
-          className="box-content inline-flex h-6 items-center gap-[5px] rounded-[6px] border border-line bg-popover px-2 text-xs leading-[1.45] font-medium text-muted-foreground dark:bg-card"
+          className="box-content inline-flex h-6 items-center gap-[5px] rounded-[6px] border border-line bg-popover px-2 text-xs leading-[1.45] font-medium text-muted-foreground max-md:border-0 max-md:bg-transparent max-md:px-0 dark:bg-card max-md:dark:bg-transparent"
         >
           {isPrivate ? (
             <>
@@ -630,7 +632,7 @@ export function SpaceHead({
               aria-pressed={settingsActive}
               onClick={onToggleSettings}
               className={cn(
-                "grid size-8 shrink-0 place-items-center rounded-[7px] border-0 text-meta-foreground hover:bg-state-hover-strong hover:text-foreground",
+                "grid size-8 shrink-0 place-items-center rounded-[7px] border-0 text-meta-foreground hover:bg-state-hover-strong hover:text-foreground max-md:size-11",
                 settingsActive && "bg-state-hover-strong text-foreground",
                 FOCUS,
               )}
@@ -643,7 +645,7 @@ export function SpaceHead({
       {description && tab !== "members" ? (
         <p
           data-f="lede"
-          className="mt-2 mr-0 mb-0 ml-[54px] max-w-[72ch] text-body leading-[1.45] text-muted-foreground"
+          className="mt-2 mr-0 mb-0 ml-[54px] max-w-[72ch] text-body leading-[1.45] text-muted-foreground max-md:ml-0"
         >
           {description}
         </p>
@@ -674,8 +676,16 @@ export function SpaceTabs({
   membersCount,
   showSettings,
 }: SpaceTabsProps) {
+  const navRef = useRef<HTMLElement>(null);
+  // Phone: the tabs scroll sideways, so the open one is brought into view (replace with ScrollTabs).
+  useEffect(() => {
+    const nav = navRef.current;
+    const on = nav?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!nav || !on) return;
+    nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+  }, [tab]);
   const base =
-    "relative -mb-px box-content inline-flex h-[38px] items-center gap-[7px] border-0 border-b-2 border-transparent px-3 text-nav leading-[1.45] font-medium text-muted-foreground hover:text-foreground";
+    "relative -mb-px box-content inline-flex h-[38px] shrink-0 items-center gap-[7px] border-0 border-b-2 border-transparent px-3 text-nav leading-[1.45] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground max-md:h-[42px]";
   const on = "border-primary font-semibold text-foreground";
   const count = (value: number | null): ReactNode =>
     value === null ? null : (
@@ -702,9 +712,10 @@ export function SpaceTabs({
   );
   return (
     <nav
+      ref={navRef}
       data-f="tabs"
       aria-label={formatCopy(copy.page.tabsLabel, { name })}
-      className="flex items-end gap-0.5 border-b border-line px-7 pt-3.5"
+      className="flex items-end gap-0.5 border-b border-line px-7 pt-3.5 max-md:overflow-x-auto max-md:px-4 max-md:pt-1 max-md:pb-px max-md:[scrollbar-width:none]"
     >
       {tabLink("overview", copy.page.tabs.overview, null)}
       {tabLink("content", copy.page.tabs.content, contentCount)}

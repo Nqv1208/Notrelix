@@ -27,7 +27,7 @@ import {
 import { pluralForm } from "../home/home-models";
 import { formatCopy } from "../shell/shell-models";
 import { SPACE_NAME_MAX } from "./create-space-dialog";
-import { BTN_SM, BTN_SM_PRIMARY, FOCUS } from "./space-page-parts";
+import { BTN_SM, BTN_SM_PRIMARY, FOCUS, PHONE_TOUCH } from "./space-page-parts";
 import type { WorkspaceSpacesCopy } from "./workspace-spaces.copy";
 
 export const SPACE_DESCRIPTION_MAX = 1024;
@@ -313,7 +313,7 @@ export function SpaceSettingsPanel({
               data-f="save"
               type="submit"
               aria-disabled={canSave ? undefined : true}
-              className={cn(BTN_SM_PRIMARY, FOCUS)}
+              className={cn(BTN_SM_PRIMARY, PHONE_TOUCH, FOCUS)}
             >
               {saving ? s.saving : s.save}
             </button>
@@ -416,7 +416,7 @@ export function SpaceSettingsPanel({
             type="button"
             aria-disabled={canManage && !space.isArchived ? undefined : true}
             onClick={canManage && !space.isArchived ? onMove : undefined}
-            className={cn(BTN_SM, "ml-auto", FOCUS)}
+            className={cn(BTN_SM, PHONE_TOUCH, "ml-auto", FOCUS)}
           >
             {s.placeMove}
           </button>
@@ -485,7 +485,7 @@ export function SpaceSettingsPanel({
                 ? () => setConfirmArchive(true)
                 : undefined
             }
-            className={cn(BTN_SM, "ml-auto", FOCUS)}
+            className={cn(BTN_SM, PHONE_TOUCH, "ml-auto", FOCUS)}
           >
             {archiving ? s.archiving : s.archive}
           </button>
@@ -534,6 +534,7 @@ export function SpaceSettingsPanel({
             }
             className={cn(
               BTN_SM,
+              PHONE_TOUCH,
               "ml-auto border-danger-text text-danger-text",
               FOCUS,
             )}
@@ -576,7 +577,7 @@ export function SpaceSettingsPanel({
                   setDeleteOpen(false);
                   setDeleteName("");
                 }}
-                className={cn(BTN_SM, FOCUS)}
+                className={cn(BTN_SM, PHONE_TOUCH, FOCUS)}
               >
                 {s.cancel}
               </button>
