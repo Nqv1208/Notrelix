@@ -40782,6 +40782,11 @@
           },
           "jitProvisioning": {
             "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         },
         "additionalProperties": false

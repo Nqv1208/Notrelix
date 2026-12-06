@@ -150,8 +150,12 @@ public sealed class AccountSsoAppRoleTests : IAsyncLifetime
 
     private object ProviderBody(bool jit = true) => ProviderBody(PlainSecret, jit);
 
-    private object ProviderBody(string? secret, bool jit = true) =>
-        new { name = "Acme SSO", issuerUrl = Issuer, clientId = "client-1", clientSecret = secret, jitProvisioning = jit };
+    private object ProviderBody(string? secret, bool jit = true, long? expectedVersion = null) =>
+        new { name = "Acme SSO", issuerUrl = Issuer, clientId = "client-1", clientSecret = secret, jitProvisioning = jit, expectedVersion };
+
+    /// <summary>The stored provider's version, which a replacement must quote.</summary>
+    private async Task<long> ProviderVersionAsync() =>
+        long.Parse(await OwnerScalarAsync("SELECT version FROM account.account_identity_providers"));
 
     /// <summary>The Owner of Account A configures a provider, claims and verifies acme.com, and (optionally) requires SSO.</summary>
     private async Task ConfigureAsync(bool require = false)
@@ -280,12 +284,30 @@ public sealed class AccountSsoAppRoleTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ReplacingTheProvider_WithAStaleOrNoVersion_Answers412AndChangesNothing()
+    {
+        await OwnerCallAsync(HttpMethod.Put, "/provider", ProviderBody());
+        var version = await ProviderVersionAsync();
+        var audit = await OwnerScalarAsync("SELECT count(*) FROM account.account_admin_changes");
+
+        foreach (var quoted in new long?[] { version - 1, null })
+        {
+            var refused = await OwnerCallAsync(HttpMethod.Put, "/provider", new { name = "Hijacked", issuerUrl = Issuer, clientId = "client-9", clientSecret = PlainSecret, jitProvisioning = false, expectedVersion = quoted });
+            refused.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        }
+
+        (await ProviderVersionAsync()).Should().Be(version);
+        (await OwnerScalarAsync("SELECT name FROM account.account_identity_providers")).Should().Be("Acme SSO");
+        (await OwnerScalarAsync("SELECT count(*) FROM account.account_admin_changes")).Should().Be(audit, "a refused write leaves no audit line");
+    }
+
+    [Fact]
     public async Task TheProviderIsReplacedByASecondSave_KeepingTheSecretWhenNoneIsGiven_AndTheErrorsNeverEchoIt()
     {
         await OwnerCallAsync(HttpMethod.Put, "/provider", ProviderBody());
         var before = await OwnerScalarAsync("SELECT client_secret_protected FROM account.account_identity_providers");
 
-        (await OwnerCallAsync(HttpMethod.Put, "/provider", ProviderBody(secret: null, jit: false))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await OwnerCallAsync(HttpMethod.Put, "/provider", ProviderBody(secret: null, jit: false, expectedVersion: await ProviderVersionAsync()))).StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await OwnerScalarAsync("SELECT client_secret_protected FROM account.account_identity_providers")).Should().Be(before);
         (await OwnerScalarAsync("SELECT jit_provisioning_enabled FROM account.account_identity_providers")).Should().Be("False");
@@ -419,7 +441,7 @@ public sealed class AccountSsoAppRoleTests : IAsyncLifetime
 
         // The provider becomes Active: the domain routes.
         _discovery.Serve(Issuer);
-        await OwnerCallAsync(HttpMethod.Put, "/provider", ProviderBody(secret: null));
+        await OwnerCallAsync(HttpMethod.Put, "/provider", ProviderBody(secret: null, expectedVersion: await ProviderVersionAsync()));
         var route = await WithFactsAsync(f => f.FindRouteAsync("Person@ACME.com", default));
         route.Should().BeEquivalentTo(new AccountSsoRoute(_a.AccountId, "Asso Co", "Acme SSO", false));
         (await WithFactsAsync(f => f.FindRouteAsync("nobody-at-all@acme.com", default))).Should().BeEquivalentTo(route, "a function of the domain only");

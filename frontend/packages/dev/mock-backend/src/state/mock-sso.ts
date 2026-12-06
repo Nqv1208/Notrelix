@@ -69,6 +69,8 @@ export interface MockSsoProvider {
   status: MockSsoProviderStatus;
   validationError: string | null;
   jitProvisioning: boolean;
+  /** Bumped by every save; a replacement must quote the one it read. */
+  version: number;
 }
 
 export interface MockSsoDomain {
@@ -87,6 +89,7 @@ export type MockSsoProviderInput = {
   clientId?: string;
   clientSecret?: string;
   jitProvisioning?: boolean;
+  expectedVersion?: number | null;
 };
 
 export type MockSsoProviderResult =
@@ -94,7 +97,9 @@ export type MockSsoProviderResult =
       kind: "saved";
       status: MockSsoProviderStatus;
       validationError: string | null;
+      version: number;
     }
+  | { kind: "stale" }
   | { kind: "invalid-issuer" }
   | { kind: "invalid-name" }
   | { kind: "invalid-client" }
@@ -164,6 +169,7 @@ export class MockSsoState {
       status: "Active",
       validationError: null,
       jitProvisioning: true,
+      version: 2,
     };
     this.domains = [
       {
@@ -212,6 +218,8 @@ export class MockSsoState {
     }
     if (!secure || isPrivateHost(host)) return { kind: "invalid-issuer" };
     const secret = input.clientSecret?.trim() ?? "";
+    if (this.provider && input.expectedVersion !== this.provider.version)
+      return { kind: "stale" };
     if (!name) return { kind: "invalid-name" };
     if (!clientId) return { kind: "invalid-client" };
     // The secret is optional on an update (keep the stored one) but needed for the first save.
@@ -229,11 +237,13 @@ export class MockSsoState {
         ? "The provider's discovery document could not be read."
         : null,
       jitProvisioning: input.jitProvisioning !== false,
+      version: (this.provider?.version ?? 0) + 2,
     };
     return {
       kind: "saved",
       status: this.provider.status,
       validationError: this.provider.validationError,
+      version: this.provider.version,
     };
   }
 

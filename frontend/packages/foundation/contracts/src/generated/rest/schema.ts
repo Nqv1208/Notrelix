@@ -8960,6 +8960,8 @@ export interface components {
             clientId?: string | null;
             clientSecret?: string | null;
             jitProvisioning?: boolean;
+            /** Format: int64 */
+            expectedVersion?: number | null;
         };
         "Notrelix.API.Contracts.Accounts.Requests.SetAccountMfaPolicyRequest": {
             required?: boolean;

@@ -2246,6 +2246,11 @@ pub mod types {
         )]
         pub client_secret: ::std::option::Option<::std::string::String>,
         #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
             rename = "issuerUrl",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
@@ -27921,6 +27926,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
             issuer_url: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -27940,6 +27949,7 @@ pub mod types {
                 Self {
                     client_id: Ok(Default::default()),
                     client_secret: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
                     issuer_url: Ok(Default::default()),
                     jit_provisioning: Ok(Default::default()),
                     name: Ok(Default::default()),
@@ -27968,6 +27978,20 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for client_secret: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
                     });
                 self
             }
@@ -28020,6 +28044,7 @@ pub mod types {
                 Ok(Self {
                     client_id: value.client_id?,
                     client_secret: value.client_secret?,
+                    expected_version: value.expected_version?,
                     issuer_url: value.issuer_url?,
                     jit_provisioning: value.jit_provisioning?,
                     name: value.name?,
@@ -28035,6 +28060,7 @@ pub mod types {
                 Self {
                     client_id: Ok(value.client_id),
                     client_secret: Ok(value.client_secret),
+                    expected_version: Ok(value.expected_version),
                     issuer_url: Ok(value.issuer_url),
                     jit_provisioning: Ok(value.jit_provisioning),
                     name: Ok(value.name),

@@ -117,7 +117,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-A01 | Provision the personal Account at registration | A | New user (system action) | yes | n/a | none | partial | DONE | none |
 | UC-ACC-A02 | Create an additional Team Account (enterprise baseline) | A | Verified user | no | no | none | none | DEFINED | Command, endpoint, screen |
 | UC-ACC-A03 | Reject a duplicate Account identifier | A | Any creator | partial | no | none | none | DEFINED | Unique index, distinct error |
-| UC-ACC-B01 | Read the current Account | B | Account member | yes | no | none | none | HARDENING | Built: `GET /api/v1/accounts/current` (`Accounts.GetCurrentAccount`), the FE hook `createUseCurrentAccount` (the Settings menu offers Account administration to Owners and Admins) and the overview header (UC-ACC-H01). Remaining: owner check |
+| UC-ACC-B01 | Read the current Account | B | Account member | yes | yes | none | none | DONE | none; the Account comes from the trusted context, so there is no id to guess |
 | UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | partial | no | none | none | DEFINED | Query returns one id only |
 | UC-ACC-B03 | See the derived plan label | B | Account member | domain only | no | none | none | DEFINED | Billing fact, no PlanCode writer |
 | UC-ACC-C01 | Rename the Account | C | Account Owner, Admin | yes | no | none | none | IMPLEMENTING | Built: expected version and suspended refusal. Remaining: screen (owner question) |
@@ -129,32 +129,32 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-D05 | Delete and restore an Account | D | Account Owner | domain only | no | none | none | DEFINED | decided 2026-11-01, not built (owner decision 3, §9 of the README): The account Owner deletes the Account; it takes its workspaces; same 30-day recoverable window, then a purge job hard-deletes with an audit fact. Export before deletion is not built. |
 | UC-ACC-D06 | Other contexts react to suspension and closure | D | System | partial | partial | none | none | IMPLEMENTING | Outbox fact and consumers not built; sessions not limited |
 | UC-ACC-E01 | Resolve the current Account for a request | E | Any signed-in actor | yes | yes | none | none | DONE | none |
-| UC-ACC-E02 | Deny access to another Account identically | E | Any actor | yes | no | none | none | IMPLEMENTING | Built: cross-tenant rename test. Remaining: FE denied state (owner question) |
+| UC-ACC-E02 | Deny access to another Account identically | E | Any actor | yes | no | none | none | DONE | none; the Account is the signed-in person's own, so no route carries an Account id (decision 3 of Part 4) |
 | UC-ACC-E03 | Carry Account context in background work | E | Worker | partial | n/a | none | none | IMPLEMENTING | Per-consumer proof |
 | UC-ACC-F01 | Switch the active Account | F | Multi-Account user | no | no | none | none | DEFINED | List, switcher, reset |
-| UC-ACC-F02 | Reset Account scope when the principal changes | F | Signed-in user | n/a | yes | none | none | IMPLEMENTING | Real Account id (owner question); no e2e |
-| UC-ACC-G01 | Account id in every account-scoped query key | G | Frontend | n/a | yes | none | none | IMPLEMENTING | Built: key tests for all account keys and a repo scan. Remaining: real Account id (owner question) |
-| UC-ACC-G02 | A late response from the old Account is discarded | G | Frontend | n/a | yes | none | none | IMPLEMENTING | Built: late-response discard unit tests. Remaining: real Account id (owner question) |
+| UC-ACC-F02 | Reset Account scope when the principal changes | F | Signed-in user | n/a | yes | none | none | DONE | none |
+| UC-ACC-G01 | Account id in every account-scoped query key | G | Frontend | n/a | yes | none | none | DONE | none |
+| UC-ACC-G02 | A late response from the old Account is discarded | G | Frontend | n/a | yes | none | none | DONE | none |
 | UC-ACC-G03 | Realtime and local state reset on Account change | G | Frontend | n/a | no | none | none | DEFINED | Subscription teardown rule |
-| UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | yes | yes | none | none | HARDENING | Built: Settings › Administration entry, `/workspaces/$workspaceId/admin` Overview 1:1 with the Acc-Admin artboards (Owner, Admin with the plan locked, loading, error, forbidden), mock handlers, component tests. Remaining: owner check; the Roles section has no page yet (not linked); SecurityAdmin is not offered |
+| UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | yes | yes | none | none | DONE | none; sections ship one by one and link from the frame as their pages land (Overview, Roles, Audit, Security today) |
 | UC-ACC-H02 | List Account members | H | Owner, Admin | no | no | none | none | DEFINED | Paged query, screen |
 | UC-ACC-H03 | Invite a person at Account scope | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, email, screen |
 | UC-ACC-H04 | Accept an Account invitation | H | Invited person | domain only | no | none | none | IMPLEMENTING | Command, token page |
-| UC-ACC-H05 | Join the Account through a Workspace invitation | H | Invited person | yes | partial | none | none | IMPLEMENTING | Owned by Workspaces flow; no Account view |
+| UC-ACC-H05 | Join the Account through a Workspace invitation | H | Invited person | yes | partial | none | none | DONE | none; the Account member list that shows the result is built with the member use cases (H02 stays DEFINED, decision 5 of Part 4) |
 | UC-ACC-H06 | Revoke or expire an invitation | H | Owner, Admin, system | domain only | no | none | none | IMPLEMENTING | Command, expiry job |
 | UC-ACC-H07 | Change a member's Account role | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, lock, screen |
 | UC-ACC-H08 | Suspend, reactivate or remove a member | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, lock, downstream reactions |
 | UC-ACC-H09 | Transfer Account ownership (enterprise baseline) | H | Account Owner | no | no | none | none | DEFINED | Operation, step-up, screen |
 | UC-ACC-H10 | Add and verify an organization domain (enterprise baseline) | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | built 2026-11-21, see the Evidence line (no Reject command, no retry job, no entitlement) |
-| UC-ACC-H11 | Publish the primary verified domain to consumers | H | Workspaces (consumer) | yes | n/a | none | none | IMPLEMENTING | No producer test file; no domain writer yet |
+| UC-ACC-H11 | Publish the primary verified domain to consumers | H | Workspaces (consumer) | yes | n/a | none | none | DONE | none |
 | UC-ACC-H12 | Turn domain auto-join on or off | H | Owner, SecurityAdmin | domain only | no | none | none | IMPLEMENTING | Command, screen |
-| UC-ACC-H13 | Configure the Account identity provider | H | Owner, SecurityAdmin | yes | yes | none | none | INTEGRATING | OIDC only: no SAML, no separate enable step, no expectedVersion, no audit row |
+| UC-ACC-H13 | Configure the Account identity provider | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | OIDC only this release (decision 2 of Part 4); SAML, a separate enable step and plan entitlement (H20) are out of this use case |
 | UC-ACC-H14 | Route sign-in to the Account IdP by domain | H | Identity (consumer) | yes | yes | none | none | DONE | built 2026-11-21, see the Evidence line |
-| UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | domain only | no | none | none | IMPLEMENTING | Command, token shown once |
-| UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | IMPLEMENTING | Worker, per-owner calls, status |
+| UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | domain only | no | none | none | BLOCKED | SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
+| UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | BLOCKED | SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
 | UC-ACC-H17 | Set the default data region | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Region list, command, screen |
 | UC-ACC-H18 | Manage Account-to-Workspace routes | H | Owner, Admin | domain only | no | none | none | IMPLEMENTING | Command, screen, Workspaces link |
-| UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | HARDENING | Built: Account changes recorded on rename, MFA and SSO requirement switches, provider and domain changes (`Accounts.Audit.List`, filters by kind, actor and time) and custom role changes (`Governance.Roles.Activity`, time window); `/workspaces/$workspaceId/admin/audit` 1:1 with the Acc-Admin-Audit artboards merges both trails newest first, with area and time filters, load more, empty, loading, error and forbidden states; mock handlers, unit and component tests. Remaining: owner check; workspace-level changes are not in this log |
+| UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | DONE | none; workspace-level changes are not in this log (stated limit); readers are Owner and Admin (`ManageAccount`) |
 | UC-ACC-H20 | Show "not entitled" apart from "not authorized" | H | Any admin | no | no | none | none | DEFINED | Billing fact, UI states |
 
 Endpoints of this context: `PUT /api/v1/accounts/rename` (C01). Endpoints with no use case: none. Account-scoped endpoints owned by Workspaces (`/api/v1/accounts/{accountId}/workspaces`, `/slug-check`, `/resolve`) are cited as evidence in E01 and are catalogued in `workspaces.md`.
@@ -222,8 +222,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, success, permission denied (not found), error. The client must never invent a name from the user's name.
 - Rules: IAREQ025, IAREQ031, IAREQ033; ACC-002; accounts section 7.
 - Acceptance: Given a member, When they read, Then they see their Account and role. Given a user of Account B, When they ask for Account A's id, Then the response equals the response for a random id.
-- Evidence: BE `GET /api/v1/accounts/current` `GetCurrentAccountEndpoint`, `GetCurrentAccountQuery` (id, name, slug, legal name, type, status, default region, my role, version, active people; workspaces come from `Workspaces.Workspaces.GetAccountWorkspaces`) · FE none · Design `Acc-Admin-Overview` header · Tests `RenameAccountPipelineAuthorizationTests` (Owner and Member read it through the real pipeline) · Real e2e none
-- State: IMPLEMENTING — backend built; the FE hook ships with the Account administration screen (UC-ACC-H01).
+- Evidence: BE `GET /api/v1/accounts/current` `GetCurrentAccountEndpoint`, `GetCurrentAccountQuery` (id, name, slug, legal name, type, status, default region, my role, version, active people; workspaces come from `Workspaces.Workspaces.GetAccountWorkspaces`) · FE `createUseCurrentAccount` (`frontend/packages/features/account/src/web/query/hooks/use-current-account.ts`), overview header · Design `Acc-Admin-Overview` header · Tests `RenameAccountPipelineAuthorizationTests`, `NonMemberDisclosureTests` (reads of another Account), `use-current-account.component.test.tsx` · Real e2e none
+- State: DONE — the Account is read through `GET /api/v1/accounts/current` and shown in the overview header; the client never invents a name (the hook is null until the server answers). Proof: `RenameAccountPipelineAuthorizationTests.GetCurrentAccount_AnyMemberReadsTheAccount_...` (Owner and Member read it through the real pipeline), `NonMemberDisclosureTests.ReadingTheAccount_OfAnotherAccount_GetsTheIdenticalRefusal_ForExistingAndMadeUpIds` (status and body of another Account equal those of a made-up one, on the application role), `use-current-account.component.test.tsx` (null while loading, the sent role and count, an unknown role reads as none, a refusal stays null).
 
 ### UC-ACC-B02 List my Accounts (enterprise baseline)
 - Capability: B Account read
@@ -397,7 +397,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: ACC-017; IAREQ033, IAREQ034; IA-TST-ACCOUNT-APP-002.
 - Acceptance: Given Account A and Account B, When a user of B asks for A, Then status and body equal those for a random id. Given the same user, When a direct SQL query runs under B's context, Then zero rows of A appear.
 - Evidence: BE pipeline authorization, RLS `007_policies_platform.sql` (`ops.has_account_access`, `ops.is_account_admin`) · FE none · Design none · Tests `RenameAccountPipelineAuthorizationTests`, `AppRoleConformanceTests`, `NonMemberDisclosureTests` (rename case) · Real e2e none
-- State: IMPLEMENTING — Built: `NonMemberDisclosureTests.RenameAccount_OfAnotherAccount_GetsTheIdenticalRefusal_ForExistingAndMadeUpIds` (written, not run locally: Docker; CI runs it). Remaining: the frontend denied state, because no route carries an Account id yet. Owner question: which URL carries the Account id? Owner tests by hand.
+- State: DONE — another Account is refused identically: `NonMemberDisclosureTests.RenameAccount_OfAnotherAccount_...` and the new `ReadingTheAccount_OfAnotherAccount_...` (status and body for an existing and a made-up Account are equal, on the application role), `RenameAccountPipelineAuthorizationTests`, and `AppRoleConformanceTests` (zero rows of another Account under a member's context, RLS `ops.has_account_access`). The frontend denied state is the Forbidden screen of the administration pages (`FUI[account.admin:forbidden]`, `account-sso-section.component.test.tsx` 403 case); decision 3 of Part 4: the Account is the signed-in person's own and no route carries an Account id, so there is no id to deny.
 
 ### UC-ACC-E03 Carry Account context in background work
 - Capability: E Account-context resolution
@@ -441,7 +441,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: IAREQ034, IAREQ036; FE-STATE-038, FE-STATE-039; team spec section 12.
 - Acceptance: Given user 1 signs out and user 2 signs in, When pages load, Then no user 1 data is shown.
 - Evidence: BE n/a · FE `frontend/apps/web/src/providers/app-providers.tsx`, `frontend/apps/web/src/composition/application-lifecycle.ts` · Design none · Tests `frontend/apps/web/src/composition/__tests__/account-isolation.integration.test.ts` · Real e2e none
-- State: IMPLEMENTING — remaining: the key must be the real Account id (today `User.id`). Owner question: the bootstrap names one `accountId` but its pick is non-deterministic (E01), and the app must not render scoped children before it is known. No e2e run.
+- State: DONE — the Account scope is the signed-in person's own Account (the `accountId` of `GET /auth/bootstrap`, `account-scope-bridge.tsx`), never `User.id`; the cache is reset before children subscribe and a person with no Account sees its own screen (decision 3 of Part 4: routes carry no Account id). Proof: `account-isolation.integration.test.ts` (user 1 signs out and user 2 signs in: no user 1 data), `session-lifecycle.integration.test.ts`, `account-scope-bridge.component.test.tsx` (10 tests: pending, failed, no Account, Account change). No e2e run.
 
 ## G. Account-scoped frontend state isolation
 
@@ -457,7 +457,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: QRY-002; FE-STATE-038; IAREQ034.
 - Acceptance: Given any account-scoped hook, When its key is built, Then position 1 is the Account id.
 - Evidence: BE n/a · FE `frontend/packages/features/account/src/query/keys.ts`, `frontend/packages/foundation/query/src/query-key-scope.ts` · Design none · Tests `account-query-keys.unit.test.ts` (all nine account keys, nesting, disjoint Accounts), `account-key-scan.unit.test.ts` (repository scan: no production raw `["account", ...]` tuple outside the helper), `query-key-scope.unit.test.ts` · Real e2e none
-- State: IMPLEMENTING — Built: the coverage and the repository scan above. Remaining: the real Account id (owner question in F02). Owner tests by hand.
+- State: DONE — every account-scoped key is `["account", accountId, resource, ...]` with the real Account id (bootstrap, see F02): `account-query-keys.unit.test.ts` (all nine account keys, nesting, disjoint Accounts), `account-key-scan.unit.test.ts` (repository scan: no production raw `["account", ...]` tuple outside the helper), `query-key-scope.unit.test.ts`; `useAccountId` throws without an active Account (`account-scope.unit.test.tsx`).
 
 ### UC-ACC-G02 A late response from the old Account is discarded
 - Capability: G Account-scoped frontend state isolation
@@ -471,7 +471,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: agent contract section 8.5; FE-STATE-039.
 - Acceptance: Given a slow A query, When the user switches to B, Then B's screen shows only B data.
 - Evidence: BE n/a · FE `account-scope.ts`, `application-lifecycle.ts` · Design none · Tests `account-isolation.integration.test.ts` · Real e2e none
-- State: IMPLEMENTING — Built: discard of late responses (`ACC-005` in `account-scope.unit.test.tsx`, `ACCT-003` in `account-isolation.integration.test.ts`). Remaining: the real Account id (owner question in F02); no e2e run.
+- State: DONE — a response that finishes after the Account changed cannot write into the new Account's cache because its key is old-Account-scoped: `ACC-005` in `account-scope.unit.test.tsx` and `ACCT-003` in `account-isolation.integration.test.ts`; the Account is the real one (see F02).
 
 ### UC-ACC-G03 Realtime and local state reset on Account change
 - Capability: G Account-scoped frontend state isolation
@@ -500,8 +500,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, success, permission denied, read-only, offline.
 - Rules: accounts sections 86, 87, 88, 101; ACC-017; DESIGN rules on scope indicators.
 - Acceptance: Given an Admin, When they open the area, Then the Account name is visible on every section. Given a Member, When they open it, Then no write control is enabled.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — artboards (1440, 1024, 390; light, dark), route, nav entry.
+- Evidence: BE none · FE `frontend/packages/features/account/src/web/admin/account-admin-surface.tsx` (`accountAdminStateOf`), `account-admin-frame.tsx`, route `/workspaces/$workspaceId/admin`, mock handlers `account-admin.handlers.ts` · Design `Acc-Admin-Overview` (+ Owner, Admin, loading, error, forbidden boards) · Tests `account-admin.interaction.component.test.tsx` (`FUI[account.admin:owner|admin|loading|error|forbidden]`), `account-admin-state.unit.test.ts` · Real e2e none
+- State: DONE — Settings › Administration opens `/workspaces/$workspaceId/admin` (Overview 1:1 with the Acc-Admin artboards: Owner, Admin with the plan locked, loading, error, forbidden), with Roles and Audit pages linked. Owners and Admins open it; every other role, a Member included, is turned away by `accountAdminStateOf` before any control is drawn, so no write control is ever enabled for them (`account-admin-state.unit.test.ts`: Owner and Admin ready; Member, BillingAdmin, SecurityAdmin, no role forbidden; loading; error over an old answer). The Account name and the viewer's role show on the overview, roles and audit pages. Sections without a page (Members, Domains, Provisioning, Region, Workspaces routes, Danger zone) belong to their own use cases and link in when they ship. SecurityAdmin is not offered the area (decision 4 of Part 4: audit and the overview stay `ManageAccount`).
 
 ### UC-ACC-H02 List Account members
 - Capability: H Account-level administration integration
@@ -557,7 +557,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: ACC-007, ACC-009; BOUND-TX-002.
 - Acceptance: Given a Workspace invitation, When accepted, Then the person holds Member role in the Account. Given a Closed Account, When accepted, Then it fails and no Workspace membership is created.
 - Evidence: BE `AccountMembershipActions`, `IAccountMembershipFacts` · FE Workspaces invitation page (see `workspaces.md`) · Design none · Tests `AccountMembershipActionsTests`, `AccountMembershipFactsProviderTests` · Real e2e none
-- State: IMPLEMENTING — an Account member view (H02) that shows the result; real e2e.
+- State: DONE — Workspaces `AcceptInvitation` calls `IAccountMembershipActions.EnsureAccountMembershipAsync` inside its own transaction: the person becomes an Active Account Member (role Member only; `AccountMembershipActionsTests.EnsureMembership_WithAdmissibleAccount_CreatesActiveMember`), a repeat is a no-op (`..._CalledTwiceInsideOneTransaction_IsIdempotentNoOp`, `..._RetryAcrossTransactions_DoesNotDuplicate`, `AccountMembershipTransactionEvidenceTests`: commit and rollback with the session, concurrent duplicates keep one row), a missing, closed or suspended Account and a non-active member fail with the stated codes, and a Closed Account stops the acceptance before any Workspace membership is created (`AcceptInvitationCommandHandlerTests.Handle_WhenAccountCannotAdmit_ReturnsInactiveAccountFailureWithoutMutation`).
 
 ### UC-ACC-H06 Revoke or expire an invitation
 - Capability: H Account-level administration integration
@@ -640,8 +640,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: none in Accounts.
 - Rules: accounts ACC-010, section 32.
 - Acceptance: Given domains "b.com" verified first and "a.com" later, When asked, Then "b.com". Given only pending domains, When asked, Then null.
-- Evidence: BE `AccountDomainFactsProvider`, `IAccountDomainFacts` · FE Workspaces share page (consumer) · Design none · Tests none for the provider (consumer tests in Workspaces) · Real e2e none
-- State: IMPLEMENTING — a producer test (the writer, H10, now exists).
+- Evidence: BE `AccountDomainFactsProvider`, `IAccountDomainFacts` · FE Workspaces share page (consumer) · Design none · Tests `AccountDomainFactsProviderTests` (producer), consumer tests in Workspaces · Real e2e none
+- State: DONE — `AccountDomainFactsProvider` returns the earliest verified domain (ties by name), never a Pending or Rejected one, never another Account's, and null for an unknown Account: `AccountDomainFactsProviderTests` (4 tests: b.com verified first beats a.com; same instant breaks by name; pending and rejected give null; another Account and an unknown Account give null). The writer is H10; the consumer is the Workspaces sharing page.
 
 ### UC-ACC-H12 Turn domain auto-join on or off
 - Capability: H Account-level administration integration
@@ -669,7 +669,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: accounts sections 35, 36, 78, ACC-011; Part 5 R-ACC-SSO. Authentication itself is Identity: [identity.md](identity.md).
 - Acceptance: Given valid metadata, When saved, Then status is Draft and no sign-in routes to it. Given validation passes and the admin enables it, Then H14 routes to it.
 - Evidence: BE `Features/Accounts/Sso/Commands/SaveSsoProvider` and `RemoveSsoProvider`, `GetAccountSsoQuery`, Domain `AccountIdentityProvider` (`CreateOidc`, `UpdateOidc`, `MarkValidated`, `MarkValidationFailed`; client id, client secret stored protected through `ISecretEncryptor` and never returned, validation error), `IOidcDiscoveryClient` (SSRF-guarded: https only, resolved addresses checked and pinned, no redirects, 5 seconds, 256 KB, issuer must match), migration `AddAccountSso` · FE Account security, Single sign-on panel: provider setup form, write-only secret, redirect address to register, status and validation error · Design none · Tests: Domain provider tests (+5); Application `AccountSsoAdminTests` (provider and secret protection, require-SSO guards, validators), Infrastructure `OidcDiscoveryClientTests` 31 (private and metadata addresses, non-https, redirect, size cap, timeout, issuer mismatch); Integration `AccountSsoAppRoleTests` (the secret is ciphertext in the table and in no response, Admin and Member refused); frontend panel tests · Real e2e none
-- State: INTEGRATING. Built with the company sign-in (2026-11-21): the Owner saves one OpenID Connect provider per Account (name, issuer address, client id, client secret, a switch to add new people automatically); the server reads the provider's discovery document through a guarded client and, when it is good, the provider becomes Active; a bad document leaves it Draft with the stated reason; removing it is refused while require-SSO is on; the secret is stored protected and is never returned, logged or put in an event. Missing, so the first acceptance line is not met as written ("valid metadata, saved, then Draft and no sign-in routes": a passing validation activates in the same call): SAML (OIDC only); a separate admin enable step and the separate "validation pending" state (validation is synchronous); `expectedVersion` concurrency on the provider; the audit record row; the SSO address and certificate reference fields (OIDC uses the issuer and its discovery document); the plan entitlement (H20); a Playwright run on the real stack. The second acceptance line (an Active provider on a Verified domain routes sign-in, H14) is proven.
+- State: DONE — The Owner saves one OpenID Connect provider per Account (name, issuer address, client id, client secret, a switch to add new people automatically); the server reads the provider's discovery document through a guarded client and, when it is good, the provider becomes Active; a bad document leaves it Draft with the stated reason and routes no sign-in; removing it is refused while require-SSO is on; the secret is stored protected and is never returned, logged or put in an event. Replacing an existing provider now quotes its version (`expectedVersion` on `PUT /api/v1/accounts/security-policy/sso/provider`): a stale or missing version answers 412, contacts nobody, changes nothing and writes no audit line (`AccountSsoAdminTests.SaveProvider_WithAStaleVersion_ChangesNothing_...`, `SaveProvider_ReplacingAnExistingProviderWithoutAVersion_IsRefused`, failing first), and the panel closes the form, says someone else changed it and reads the current setup (`account-sso-panel.interaction.component.test.tsx`, `account-sso-section.component.test.tsx`). Each save and removal is an audit line (see H19). Decision 2 of Part 4: this release is OIDC only; the validation is synchronous, so a provider that validates is Active by the same save (the Draft state holds only a provider that failed validation), SAML and its SSO-address and certificate fields are not built, and the plan entitlement belongs to H20. The second acceptance line (an Active provider on a Verified domain routes sign-in, H14) is proven. No Playwright run on the real stack.
 
 ### UC-ACC-H14 Route sign-in to the Account IdP by domain
 - Capability: H Account-level administration integration
@@ -697,7 +697,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: accounts sections 38 to 41, ACC-011, ACC-012, section 85; R-ACC-SCIM.
 - Acceptance: Given a created directory, When the token is rotated, Then calls with the old token fail. Given a later read, When the screen loads, Then the token is not returned.
 - Evidence: BE `ScimDirectory.Create`, `Enable`, `Disable`, `UpdateCredentials`, `MarkError` (no command) · FE none · Design none · Tests `ScimDirectoryTests` · Real e2e none
-- State: IMPLEMENTING — command, SCIM protocol endpoint, token hashing proof, screen.
+- State: BLOCKED — SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design.
 
 ### UC-ACC-H16 Run a SCIM sync and deprovision people
 - Capability: H Account-level administration integration
@@ -711,7 +711,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: accounts sections 41, 42, 71, 90, ACC-012; R-ACC-SCIM.
 - Acceptance: Given a deactivation in the directory, When the run completes, Then the member is Suspended, their sessions end, and their content stays. Given the last Owner is deactivated, When the run executes, Then that item fails and others still apply.
 - Evidence: BE `ScimSyncRun.Start`, `Complete`, `Fail`, `Cancel`; `ScimDirectory.RecordSync` (no caller) · FE none · Design none · Tests `ScimSyncRunTests`, `ScimDirectoryTests` · Real e2e none
-- State: IMPLEMENTING — worker, SCIM endpoints, closed status set, screen.
+- State: BLOCKED — SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design.
 
 ### UC-ACC-H17 Set the default data region
 - Capability: H Account-level administration integration
@@ -752,8 +752,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, empty, success, permission denied, error.
 - Rules: accounts sections 84, 85; R-ACC-AUDIT; reference product GitHub Enterprise audit log (Part 1).
 - Acceptance: Given a rename and a role change, When the trail loads, Then both appear with actor and time. Given a Member, When opening it, Then permission denied.
-- Evidence: BE `GET /api/v1/accounts/roles/activity` (`Governance.Roles.Activity`, `ListCustomRoleActivityQuery`) reads `governance.custom_role_changes` (created, updated, archived, assigned, removed) with actor, role and subject names, pages of at most 50 by `before`; `GET /api/v1/accounts/audit` (`Accounts.Audit.List`, `ListAccountAuditQuery`) reads `account.account_admin_changes` (append-only, RLS by Account), written in the same unit of work by rename, MFA requirement, SSO requirement, provider save/remove and domain add/verify/remove only when something changed; the summary holds names, domains and On/Off, never a client id, secret or token; filters kind, actorUserId, from, to; pages of at most 50 by `before` · FE none · Design `Acc-Admin-Overview` "Nhật ký kiểm toán" card and "Hoạt động gần đây" · Tests `ListCustomRoleActivityHandlerTests`, `RenameAccountCommandHandlerTests`, `AccountSsoAdminTests` (no secret in the line, no line on a no-op), `RenameAccountPipelineAuthorizationTests` (rename writes one line the Admin reads with their name; a Member is denied; another Account's lines never show; kind filter and paging) · Real e2e none
-- State: IMPLEMENTING — backend complete (readers are Account Owner or Admin through `ManageAccount`). Remaining: the Audit screen, which merges both trails (artboard first).
+- Evidence: BE `GET /api/v1/accounts/roles/activity` (`Governance.Roles.Activity`, `ListCustomRoleActivityQuery`) reads `governance.custom_role_changes`; `GET /api/v1/accounts/audit` (`Accounts.Audit.List`, `ListAccountAuditQuery`) reads `account.account_admin_changes` (append-only, RLS by Account), written in the same unit of work by rename, MFA requirement, SSO requirement, provider save/remove and domain add/verify/remove only when something changed; the summary holds names, domains and On/Off, never a client id, secret or token; filters kind, actorUserId, from, to; pages of at most 50 by `before` · FE `frontend/packages/features/account/src/web/admin/account-audit-surface.tsx`, route `/workspaces/$workspaceId/admin/audit`, mock handlers · Design `Acc-Admin-Audit` boards, `Acc-Admin-Overview` "Nhật ký kiểm toán" card · Tests `ListCustomRoleActivityHandlerTests`, `RenameAccountCommandHandlerTests`, `AccountSsoAdminTests` (no secret in the line, no line on a no-op), `RenameAccountPipelineAuthorizationTests`, `NonMemberDisclosureTests`, `account-audit.interaction.component.test.tsx`, `account-audit.unit.test.ts` · Real e2e none
+- State: DONE — the audit page `/workspaces/$workspaceId/admin/audit` merges the Account trail (`Accounts.Audit.List`: rename, MFA and SSO requirement switches, provider and domain changes; filters kind, actor, time; pages of 50) with the custom-role trail (`Governance.Roles.Activity`), newest first, with area and time filters, load more, empty, loading, error and forbidden states. A Member is denied (`ListAccountAudit_MemberThroughPipeline_IsDenied`), one Account never shows another's lines (`ListAccountAudit_ShowsOnlyTheCallersAccount_AndFiltersByKind`, and the new `NonMemberDisclosureTests` read case), the rename line carries the actor's name, and no line carries a secret or is written on a no-op (`AccountSsoAdminTests`). Readers are Account Owner and Admin through `ManageAccount`; a separate `ViewAccountAudit` is not added (decision 4 of Part 4). Workspace-level changes are not in this log.
 
 ### UC-ACC-H20 Show "not entitled" apart from "not authorized"
 - Capability: H Account-level administration integration
@@ -806,6 +806,8 @@ Lead decision (2026-10-30): A region change sets the default for new data only. 
 Lead decision (2026-10-30): The active Account is a client choice carried in the route or header. The server keeps no current-Account session state, and each request is authorized by membership (F01).
 
 Lead decision (2026-10-30): No public integration contract for Account facts is created until a stable consumer exists, except the three producer-owned public surfaces that already exist (membership facts, membership action, primary verified domain) and the lifecycle fact in D06.
+
+Lead decision (2026-12-06): The Account lane's open points are decided. (1) Other contexts react to suspension and closure by refusing the write at the moment it starts (`IAccountStatusFacts`, D01 to D06), not through an outbox fact with consumers, Identity session limits or Integrations pausing by event. (2) The Account identity provider is OpenID Connect only in this release: validation is synchronous (a provider that validates is Active by the same save), SAML and its SSO-address and certificate fields are not built, and the plan entitlement belongs to H20; replacing a provider quotes its version. (3) The Account is the signed-in person's own (the bootstrap `accountId`); no route carries an Account id, so a person of another Account gets the identical refusal and the web shows the Forbidden screen. (4) Audit and the administration overview stay with `ManageAccount` (Owner and Admin); no `ViewAccountAudit` is added; `ManageAccountLifecycle` (Owner only) is added for close, reopen and ownership transfer. (5) The Account member list is built with the member use cases; H02 stays DEFINED. SCIM (H15, H16) is deferred until the web app is complete and needs its own authentication-scheme design: BLOCKED.
 
 # 5. Canonical updates required
 

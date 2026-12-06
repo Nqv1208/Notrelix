@@ -18,14 +18,15 @@ public sealed record SsoProviderDto(
     bool HasClientSecret,
     string Status,
     string? ValidationError,
-    bool JitProvisioning)
+    bool JitProvisioning,
+    long Version)
 {
     public static SsoProviderDto From(AccountIdentityProvider p) => new(
         p.Name, p.Issuer, p.ClientId ?? string.Empty, !string.IsNullOrEmpty(p.ClientSecretProtected),
-        p.Status, p.ValidationError, p.JitProvisioningEnabled);
+        p.Status, p.ValidationError, p.JitProvisioningEnabled, p.Version);
 }
 
-public sealed record SsoProviderSaveDto(string Status, string? ValidationError);
+public sealed record SsoProviderSaveDto(string Status, string? ValidationError, long Version);
 
 public sealed record SsoDomainDto(
     Guid Id,

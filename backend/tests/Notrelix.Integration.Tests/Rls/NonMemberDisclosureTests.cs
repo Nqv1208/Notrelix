@@ -113,7 +113,7 @@ public sealed class NonMemberDisclosureTests : IAsyncLifetime
         SendAsync(who, method, url, json, accountId: null);
 
     // Account-scoped routes name the Account in the X-Account-Id header (the Account hint), not in the path.
-    private Task<(HttpStatusCode Status, string Body)> AsInAccountAsync(User who, Guid accountId, HttpMethod method, string url, string json) =>
+    private Task<(HttpStatusCode Status, string Body)> AsInAccountAsync(User who, Guid accountId, HttpMethod method, string url, string? json) =>
         SendAsync(who, method, url, json, accountId);
 
     private async Task<(HttpStatusCode Status, string Body)> SendAsync(User who, HttpMethod method, string url, string? json, Guid? accountId)
@@ -213,6 +213,20 @@ public sealed class NonMemberDisclosureTests : IAsyncLifetime
         const string json = "{\"name\":\"Probe\",\"expectedVersion\":1}";
         var found = await AsInAccountAsync(_b.User, _a.AccountId, HttpMethod.Put, "/api/v1/accounts/rename", json);
         var made = await AsInAccountAsync(_b.User, Guid.NewGuid(), HttpMethod.Put, "/api/v1/accounts/rename", json);
+
+        made.Status.Should().BeOneOf(new[] { HttpStatusCode.NotFound, HttpStatusCode.Forbidden }, "a made-up account id is refused");
+        found.Status.Should().Be(made.Status, "an Account the person does not belong to answers like a made-up one");
+        found.Body.Should().Be(made.Body, "the body does not reveal whether the Account exists");
+    }
+
+    [Theory]
+    [InlineData("/api/v1/accounts/current")]
+    [InlineData("/api/v1/accounts/audit")]
+    public async Task ReadingTheAccount_OfAnotherAccount_GetsTheIdenticalRefusal_ForExistingAndMadeUpIds(string path)
+    {
+        // Same probe as the rename, for the reads: the owner of Account B names Account A and must learn nothing.
+        var found = await AsInAccountAsync(_b.User, _a.AccountId, HttpMethod.Get, path, null);
+        var made = await AsInAccountAsync(_b.User, Guid.NewGuid(), HttpMethod.Get, path, null);
 
         made.Status.Should().BeOneOf(new[] { HttpStatusCode.NotFound, HttpStatusCode.Forbidden }, "a made-up account id is refused");
         found.Status.Should().Be(made.Status, "an Account the person does not belong to answers like a made-up one");
