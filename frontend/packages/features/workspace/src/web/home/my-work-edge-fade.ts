@@ -20,9 +20,7 @@ export function useEdgeFade<T extends HTMLElement>(reveal: unknown) {
     const more = strip.scrollWidth - strip.clientWidth > 1;
     const atStart = strip.scrollLeft <= 1;
     const atEnd = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
-    setEdge(
-      !more ? "none" : atStart ? "end" : atEnd ? "start" : "both",
-    );
+    setEdge(!more ? "none" : atStart ? "end" : atEnd ? "start" : "both");
   }, []);
   useEffect(() => {
     const strip = ref.current;

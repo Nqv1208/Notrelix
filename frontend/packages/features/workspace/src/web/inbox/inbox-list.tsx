@@ -336,7 +336,10 @@ export function InboxListHeader({
 }) {
   return (
     <>
-      <div data-f="lh" className="flex items-center gap-2 px-4 pt-4 max-md:pt-1">
+      <div
+        data-f="lh"
+        className="flex items-center gap-2 px-4 pt-4 max-md:pt-1"
+      >
         <h1
           data-f="h1"
           className="m-0 text-sheet-title leading-[1.45] text-foreground max-md:text-[32px] max-md:leading-10 max-md:font-bold max-md:tracking-[-0.02em]"

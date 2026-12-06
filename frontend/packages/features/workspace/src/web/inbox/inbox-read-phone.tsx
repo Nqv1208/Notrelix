@@ -1,5 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  X,
+} from "lucide-react";
 import {
   cn,
   Sheet,
@@ -225,7 +231,11 @@ export function InboxReadPhone({
             onClick={position > 0 ? onPrevious : undefined}
             className={BAR_BUTTON_CLASS}
           >
-            <ChevronUp aria-hidden="true" className="size-6" strokeWidth={1.8} />
+            <ChevronUp
+              aria-hidden="true"
+              className="size-6"
+              strokeWidth={1.8}
+            />
           </button>
           <button
             data-f="ib"
@@ -492,21 +502,19 @@ export function InboxReadPhone({
         title={copy.read.snoozeMenu}
         closeLabel={copy.read.close}
       >
-        {(["hour", "tomorrow", "next-week"] as const).map(
-          (id: InboxSnooze) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                onSnoozeOpen(false);
-                actions?.onSnooze(item, id);
-              }}
-              className={SHEET_ROW_CLASS}
-            >
-              {copy.read.snoozeOptions[id]}
-            </button>
-          ),
-        )}
+        {(["hour", "tomorrow", "next-week"] as const).map((id: InboxSnooze) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              onSnoozeOpen(false);
+              actions?.onSnooze(item, id);
+            }}
+            className={SHEET_ROW_CLASS}
+          >
+            {copy.read.snoozeOptions[id]}
+          </button>
+        ))}
       </PhoneSheet>
       <PhoneSheet
         open={moreOpen}

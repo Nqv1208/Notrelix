@@ -180,7 +180,12 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
   // reach further than the loaded rows when older ones are still to load.
   const counts = useMemo<Partial<Record<InboxTab, number>>>(
     () =>
-      inboxTabCounts(items, tab, unreadOnly, props.loadMore ? props.counts : undefined),
+      inboxTabCounts(
+        items,
+        tab,
+        unreadOnly,
+        props.loadMore ? props.counts : undefined,
+      ),
     [items, tab, unreadOnly, props.counts, props.loadMore],
   );
 
@@ -390,7 +395,11 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
               ) : null}
             </div>
           ) : (
-            <div data-f="items" ref={listScroll} className="flex-1 overflow-auto">
+            <div
+              data-f="items"
+              ref={listScroll}
+              className="flex-1 overflow-auto"
+            >
               {days.map((day) => (
                 <div key={day.label}>
                   <InboxDayHeader>{day.label}</InboxDayHeader>
