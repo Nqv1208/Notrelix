@@ -336,6 +336,6 @@ describe("the provider account", () => {
     expect(
       accountChangeOf({ error: "account-changed", provider: "slack" }, copy),
     ).toBeNull();
-    expect(accountChangeOf({ connected: "slack" }, copy)).toBeNull();
+    expect(accountChangeOf({}, copy)).toBeNull();
   });
 });
