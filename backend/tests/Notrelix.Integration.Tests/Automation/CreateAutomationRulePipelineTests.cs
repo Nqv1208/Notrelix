@@ -269,7 +269,7 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
 
         using (var scope = provider.CreateScope())
         {
-            BindKey(scope, "edit-1");
+            BindKey(scope, "edit-key-first");
             (await scope.ServiceProvider.GetRequiredService<ISender>().Send(Edit("Hook v2", 1))).Succeeded.Should().BeTrue();
         }
 
@@ -307,7 +307,9 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
         {
             using var scope = stranger.CreateScope();
             BindKey(scope, key);
-            await FluentActions.Awaiting(() => send(scope.ServiceProvider.GetRequiredService<ISender>())).Should().ThrowAsync<Exception>();
+            // The refusal comes from the access check, never from a missing handler.
+            (await FluentActions.Awaiting(() => send(scope.ServiceProvider.GetRequiredService<ISender>())).Should().ThrowAsync<Exception>())
+                .Which.Should().NotBeOfType<InvalidOperationException>();
         }
 
         await DeniedAsync(s => s.Send(new CreateAutomationRuleCommand(
@@ -522,6 +524,15 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
         services.AddScoped<
             IRequestHandler<SetAutomationRuleEnabledCommand, Result>,
             SetAutomationRuleEnabledCommandHandler>();
+        services.AddScoped<
+            IRequestHandler<UpdateAutomationRuleCommand, Result>,
+            UpdateAutomationRuleCommandHandler>();
+        services.AddScoped<
+            IRequestHandler<DeleteAutomationRuleCommand, Result>,
+            DeleteAutomationRuleCommandHandler>();
+        services.AddScoped<
+            IRequestHandler<RestoreAutomationRuleCommand, Result>,
+            RestoreAutomationRuleCommandHandler>();
         services.AddScoped<
             IRequestHandler<GetWorkspaceAutomationsQuery, Result<IReadOnlyList<AutomationRuleDto>>>,
             GetWorkspaceAutomationsQueryHandler>();

@@ -14,7 +14,6 @@ public static class UpdateAutomationRuleEndpoint
             .WithTags("Automation.Rules")
             .WithSummary("Edit an automation rule (creates a new version)")
             .WithDescription("Pass the version you read as expectedVersion; answers 412 when it is stale. A save that changes nothing creates no version.")
-            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status412PreconditionFailed)
             .WithIdempotencyKey();
         return group;
     }

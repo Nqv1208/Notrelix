@@ -2452,6 +2452,11 @@ pub mod types {
         pub board_id: ::std::option::Option<::uuid::Uuid>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub conditions: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<::std::string::String>,
         #[serde(
@@ -28794,6 +28799,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
             name: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -28814,6 +28823,7 @@ pub mod types {
                     actions: Ok(Default::default()),
                     board_id: Ok(Default::default()),
                     conditions: Ok(Default::default()),
+                    expected_version: Ok(Default::default()),
                     name: Ok(Default::default()),
                     trigger_configuration: Ok(Default::default()),
                     trigger_event: Ok(Default::default()),
@@ -28860,6 +28870,20 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for conditions: {e}")
+                    });
+                self
+            }
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
                     });
                 self
             }
@@ -28914,6 +28938,7 @@ pub mod types {
                     actions: value.actions?,
                     board_id: value.board_id?,
                     conditions: value.conditions?,
+                    expected_version: value.expected_version?,
                     name: value.name?,
                     trigger_configuration: value.trigger_configuration?,
                     trigger_event: value.trigger_event?,
@@ -28930,6 +28955,7 @@ pub mod types {
                     actions: Ok(value.actions),
                     board_id: Ok(value.board_id),
                     conditions: Ok(value.conditions),
+                    expected_version: Ok(value.expected_version),
                     name: Ok(value.name),
                     trigger_configuration: Ok(value.trigger_configuration),
                     trigger_event: Ok(value.trigger_event),
@@ -108156,7 +108182,7 @@ let response = client.workspaces_workspaces_unarchive_workspace()
     ) -> builder::WorkspacesWorkspacesUnarchiveWorkspace<'_> {
         builder::WorkspacesWorkspacesUnarchiveWorkspace::new(self)
     }
-    /**Get workspace automation rules
+    /**Get workspace automation rules (deleted=true lists the rules deleted within the restore window)
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations`
 
@@ -108164,6 +108190,7 @@ Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations`
 let response = client.automation_rules_list()
     .workspace_id(workspace_id)
     .board_id(board_id)
+    .deleted(deleted)
     .send()
     .await;
 ```*/
@@ -108190,6 +108217,8 @@ let response = client.automation_rules_create()
         builder::AutomationRulesCreate::new(self)
     }
     /**Edit an automation rule (creates a new version)
+
+Pass the version you read as expectedVersion; answers 412 when it is stale. A save that changes nothing creates no version.
 
 Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}`
 
@@ -147994,6 +148023,7 @@ pub mod builder {
         client: &'a super::Client,
         workspace_id: Result<::uuid::Uuid, String>,
         board_id: Result<Option<::uuid::Uuid>, String>,
+        deleted: Result<Option<bool>, String>,
     }
     impl<'a> AutomationRulesList<'a> {
         pub fn new(client: &'a super::Client) -> Self {
@@ -148001,6 +148031,7 @@ pub mod builder {
                 client: client,
                 workspace_id: Err("workspace_id was not initialized".to_string()),
                 board_id: Ok(None),
+                deleted: Ok(None),
             }
         }
         pub fn workspace_id<V>(mut self, value: V) -> Self
@@ -148026,6 +148057,16 @@ pub mod builder {
                 });
             self
         }
+        pub fn deleted<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<bool>,
+        {
+            self.deleted = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `bool` for deleted failed".to_string());
+            self
+        }
         ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations`
         pub async fn send(
             self,
@@ -148037,9 +148078,10 @@ pub mod builder {
             >,
             Error<()>,
         > {
-            let Self { client, workspace_id, board_id } = self;
+            let Self { client, workspace_id, board_id, deleted } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
             let board_id = board_id.map_err(Error::InvalidRequest)?;
+            let deleted = deleted.map_err(Error::InvalidRequest)?;
             let url = format!(
                 "{}/api/v1/workspaces/{}/automations", client.baseurl, encode_path(&
                 workspace_id.to_string()),
@@ -148061,6 +148103,7 @@ pub mod builder {
                     ::reqwest::header::HeaderValue::from_static("application/json"),
                 )
                 .query(&QueryParam::new("boardId", &board_id))
+                .query(&QueryParam::new("deleted", &deleted))
                 .headers(header_map)
                 .build()?;
             let info = OperationInfo {
