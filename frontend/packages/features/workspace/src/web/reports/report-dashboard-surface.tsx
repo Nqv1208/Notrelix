@@ -20,6 +20,7 @@ import {
 } from "../spaces/space-page-parts";
 import { ReportGlyph } from "./report-glyph";
 import {
+  ReportAddDashboardWidgetDialog,
   ReportAddWidgetDialog,
   ReportConfirmDialog,
   ReportDefinitionDialog,
@@ -47,10 +48,12 @@ import {
   type ReportFormatters,
 } from "./reports-format";
 import {
+  FULL_CAPABILITIES,
   mainBlocks,
   moveWidget,
   neighbourIndex,
   splitColumns,
+  type ReportCapabilities,
   type ReportDto,
   type ReportExportJobDto,
   type ReportLayoutId,
@@ -63,7 +66,16 @@ import type { ReportsCopy } from "./reports.copy";
 
 /** What a person may be waiting on while the dashboard is open. */
 export type ReportPending =
-  "save" | "rename" | "share" | "delete" | "remove" | "layout" | "export";
+  | "save"
+  | "rename"
+  | "share"
+  | "delete"
+  | "remove"
+  | "layout"
+  | "export"
+  | "archive"
+  | "restore"
+  | "add";
 
 export interface ReportDashboardSurfaceProps {
   readonly copy: ReportsCopy;
@@ -110,6 +122,14 @@ export interface ReportDashboardSurfaceProps {
   readonly onApplyLayout: (layout: ReportLayoutId) => Promise<boolean>;
   /** Stories and tests open the move mode of one widget. */
   readonly initialMovingId?: string | null;
+  /** What the connected backend serves; the mock builder's full set when absent. */
+  readonly capabilities?: ReportCapabilities;
+  /** Dashboards: adds the widget at once and answers it as the host drew it; null when it was refused. */
+  readonly onAddWidget?: (
+    spec: ReportWidgetSpec,
+  ) => Promise<ReportWidgetDto | null>;
+  readonly onArchive?: () => Promise<boolean>;
+  readonly onRestore?: () => Promise<boolean>;
 }
 
 const WG =
@@ -213,7 +233,12 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
   );
   const c = copy.page;
   const e = copy.edit;
-  const canEdit = report.access === "edit";
+  const caps = props.capabilities ?? FULL_CAPABILITIES;
+  const archived = report.archived === true;
+  // The owner of an archived dashboard may restore or delete it, not change it.
+  const canOwn = report.access === "edit";
+  const canEdit = canOwn && !archived;
+  const [archiveOpen, setArchiveOpen] = React.useState(false);
   const [filtersShown, setFiltersShown] = React.useState(true);
   const [draft, setDraft] = React.useState<readonly ReportWidgetDto[] | null>(
     null,
@@ -255,9 +280,10 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
     dataAsOf: report.dataAsOf,
     links,
     drillKey,
-    onDrill: editing
-      ? undefined
-      : (key) => props.onDrill(drillKey === key ? null : key),
+    onDrill:
+      editing || !caps.drill
+        ? undefined
+        : (key) => props.onDrill(drillKey === key ? null : key),
     onReload: props.onReload,
     reloading: props.reloading,
   };
@@ -576,27 +602,47 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
               </>
             ) : (
               <>
-                <button
-                  type="button"
-                  aria-pressed={filtersShown}
-                  onClick={() => setFiltersShown((v) => !v)}
-                  data-f="hbtn"
-                  className={BTN}
-                >
-                  <ReportGlyph name="filter" />
-                  {c.filter}
-                </button>
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-expanded={props.exportOpen}
-                  onClick={props.onOpenExport}
-                  data-f="hbtn"
-                  className={BTN}
-                >
-                  <ReportGlyph name="download" />
-                  {c.export}
-                </button>
+                {caps.filters ? (
+                  <button
+                    type="button"
+                    aria-pressed={filtersShown}
+                    onClick={() => setFiltersShown((v) => !v)}
+                    data-f="hbtn"
+                    className={BTN}
+                  >
+                    <ReportGlyph name="filter" />
+                    {c.filter}
+                  </button>
+                ) : null}
+                {caps.export ? (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-expanded={props.exportOpen}
+                    onClick={props.onOpenExport}
+                    data-f="hbtn"
+                    className={BTN}
+                  >
+                    <ReportGlyph name="download" />
+                    {c.export}
+                  </button>
+                ) : null}
+                {archived && canOwn ? (
+                  <button
+                    type="button"
+                    aria-busy={pending.has("restore") ? true : undefined}
+                    aria-disabled={pending.has("restore") ? true : undefined}
+                    onClick={() => {
+                      if (!pending.has("restore") && props.onRestore)
+                        void run("restore", props.onRestore);
+                    }}
+                    className={BTN_PRIMARY}
+                  >
+                    {pending.has("restore")
+                      ? copy.dash.restoring
+                      : copy.dash.restore}
+                  </button>
+                ) : null}
                 {canEdit ? (
                   <button
                     type="button"
@@ -619,6 +665,22 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
                         <ReportGlyph name="edit" />
                         {c.rename}
                       </DropdownMenuItem>
+                      {caps.archive ? (
+                        <DropdownMenuItem onSelect={() => setArchiveOpen(true)}>
+                          {copy.dash.archive}
+                        </DropdownMenuItem>
+                      ) : null}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() => setDeleteOpen(true)}
+                      >
+                        <ReportGlyph name="trash" />
+                        {c.delete}
+                      </DropdownMenuItem>
+                    </>
+                  ) : archived && canOwn ? (
+                    <>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         variant="destructive"
@@ -676,15 +738,17 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
                 asOf,
               })}
             </span>
-            <button
-              type="button"
-              disabled={props.reloading}
-              onClick={props.onReload}
-              className={LINK_BTN}
-            >
-              <ReportGlyph name="refresh" className="size-[13px]" />
-              {c.reload}
-            </button>
+            {caps.reload ? (
+              <button
+                type="button"
+                disabled={props.reloading}
+                onClick={props.onReload}
+                className={LINK_BTN}
+              >
+                <ReportGlyph name="refresh" className="size-[13px]" />
+                {c.reload}
+              </button>
+            ) : null}
           </>
         )}
       </div>
@@ -692,7 +756,7 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
   );
 
   const filterBar =
-    !editing && !empty && filtersShown ? (
+    caps.filters && !editing && !empty && filtersShown ? (
       <div
         role="group"
         aria-label={c.filtersLabel}
@@ -855,11 +919,21 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
       {editBar}
       {header}
       {editing ? <div className="h-3 flex-none border-b border-line" /> : null}
+      {archived ? (
+        <p
+          role="note"
+          data-f="archived"
+          className="m-0 flex-none border-b border-line bg-popover px-7 py-2.5 text-compact leading-[1.5] text-muted-foreground dark:bg-card"
+        >
+          {copy.dash.archivedBanner}
+        </p>
+      ) : null}
       {filterBar}
       {empty ? (
         <ReportStart
           copy={copy}
           canEdit={canEdit}
+          showLayouts={caps.layouts}
           applying={applying}
           failed={failed.has("layout")}
           onApplyLayout={(layout) => {
@@ -934,6 +1008,19 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
                   })}
                 </span>
               ) : null}
+            </div>
+          ) : null}
+          {report.someBoardsHidden ? (
+            <div
+              role="note"
+              data-f="hidden"
+              className="flex items-start gap-[9px] rounded-[10px] border border-line bg-popover px-3 py-2.5 text-compact leading-[1.5] text-foreground dark:bg-card"
+            >
+              <ReportGlyph
+                name="info"
+                className="mt-0.5 size-[15px] text-meta-foreground"
+              />
+              <span>{copy.dash.hiddenPage}</span>
             </div>
           ) : null}
           {report.excludedBoardCount > 0 ? (
@@ -1034,28 +1121,53 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
         onCheck={props.onCheckExport}
         onClose={props.onCloseExport}
       />
-      <ReportAddWidgetDialog
-        key={props.addOpen ? "open" : "closed"}
-        copy={copy}
-        open={props.addOpen}
-        reportName={name}
-        options={props.widgetOptions}
-        defaultBoardId={report.sourceBoard?.id ?? null}
-        env={env}
-        onPreview={props.onPreviewWidget}
-        onAdd={(widget) => {
-          setDraft([...shown, widget]);
-          props.onCloseAdd();
-        }}
-        onClose={props.onCloseAdd}
-        onRetryOptions={props.onRetryOptions}
-      />
+      {caps.dashboards ? (
+        <ReportAddDashboardWidgetDialog
+          key={props.addOpen ? "open" : "closed"}
+          copy={copy}
+          open={props.addOpen}
+          reportName={name}
+          options={props.widgetOptions}
+          adding={pending.has("add")}
+          failed={failed.has("add")}
+          onAdd={(spec) =>
+            void run("add", async () => {
+              const added = await props.onAddWidget?.(spec);
+              if (!added) return false;
+              // A layout being edited keeps its changes; the new widget joins the end of it.
+              setDraft((current) => (current ? [...current, added] : current));
+              props.onCloseAdd();
+              return true;
+            })
+          }
+          onClose={props.onCloseAdd}
+          onRetryOptions={props.onRetryOptions}
+        />
+      ) : (
+        <ReportAddWidgetDialog
+          key={props.addOpen ? "open" : "closed"}
+          copy={copy}
+          open={props.addOpen}
+          reportName={name}
+          options={props.widgetOptions}
+          defaultBoardId={report.sourceBoard?.id ?? null}
+          env={env}
+          onPreview={props.onPreviewWidget}
+          onAdd={(widget) => {
+            setDraft([...shown, widget]);
+            props.onCloseAdd();
+          }}
+          onClose={props.onCloseAdd}
+          onRetryOptions={props.onRetryOptions}
+        />
+      )}
       <ReportShareDialog
         copy={copy}
         open={shareOpen}
         state={props.sharing}
         saving={pending.has("share")}
         failed={failed.has("share")}
+        dashboard={caps.dashboards}
         onSave={(ids) =>
           void run("share", () => props.onShare(ids)).then((ok) => {
             if (ok) setShareOpen(false);
@@ -1087,6 +1199,22 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
         failedText={failed.has("delete") ? copy.remove.failed : null}
         onConfirm={() => void run("delete", props.onDelete)}
         onClose={() => setDeleteOpen(false)}
+      />
+      <ReportConfirmDialog
+        open={archiveOpen}
+        title={copy.dash.archiveTitle}
+        body={copy.dash.archiveBody}
+        confirm={copy.dash.archiveConfirm}
+        cancel={copy.remove.cancel}
+        busy={pending.has("archive")}
+        failedText={failed.has("archive") ? copy.dash.archiveFailed : null}
+        onConfirm={() => {
+          if (props.onArchive)
+            void run("archive", props.onArchive).then((ok) => {
+              if (ok) setArchiveOpen(false);
+            });
+        }}
+        onClose={() => setArchiveOpen(false)}
       />
       <ReportConfirmDialog
         open={removeId !== null}

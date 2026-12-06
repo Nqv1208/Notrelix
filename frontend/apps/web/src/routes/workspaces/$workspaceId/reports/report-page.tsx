@@ -7,6 +7,7 @@ import {
   useReportsCopy,
   type ReportDrillState,
   type ReportDto,
+  type ReportWidgetDto,
   type ReportExportJobDto,
   type ReportLayoutId,
   type ReportSharingState,
@@ -16,9 +17,20 @@ import {
 import { useFormatters } from "@notrelix/i18n";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import type { ReportsSearch } from "../../../../router/schemas/reports-search-schema";
-import { reportsKeys, useReportLinks, useReportsApi } from "./use-reports";
+import {
+  reportsKeys,
+  useReportCapabilities,
+  useReportLinks,
+  useReportsApi,
+} from "./use-reports";
 
 const ROUTE = "/workspaces/$workspaceId/reports";
+
+function errorKind(error: unknown): string | null {
+  return typeof error === "object" && error !== null && "kind" in error
+    ? String(error.kind)
+    : null;
+}
 
 /** One report: the dashboard, its editor, drill-down, export and sharing. */
 export function ReportPage({ reportId }: { reportId: string }) {
@@ -27,6 +39,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
   const formatters = useFormatters();
   const api = useReportsApi();
   const links = useReportLinks();
+  const capabilities = useReportCapabilities();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const search: ReportsSearch = useSearch({ from: ROUTE });
@@ -121,16 +134,58 @@ export function ReportPage({ reportId }: { reportId: string }) {
     [sharing.data, sharing.isError],
   );
 
+  // A write the server refused as stale: say so, and read the dashboard again.
   const attempt = useCallback(
     async (action: () => Promise<unknown>): Promise<boolean> => {
       try {
         await action();
         return true;
-      } catch {
+      } catch (error) {
+        if (errorKind(error) === "conflict") {
+          toast.error(copy.dash.conflict);
+          void queryClient.invalidateQueries({
+            queryKey: reportsKeys.reportAll(workspaceId, reportId),
+          });
+        }
         return false;
       }
     },
-    [],
+    [copy.dash.conflict, queryClient, reportId, workspaceId],
+  );
+
+  const onAddWidget = useCallback(
+    async (spec: ReportWidgetSpec): Promise<ReportWidgetDto | null> => {
+      let added: ReportWidgetDto | null = null;
+      const ok = await attempt(async () => {
+        if (!api.addWidget) throw new Error("no dashboards");
+        const result = await api.addWidget(workspaceId, reportId, spec);
+        setReport(result.report);
+        added = result.widget;
+      });
+      return ok ? added : null;
+    },
+    [api, attempt, reportId, setReport, workspaceId],
+  );
+
+  const onArchive = useCallback(
+    () =>
+      attempt(async () => {
+        if (!api.archive) throw new Error("no dashboards");
+        setReport(await api.archive(workspaceId, reportId));
+        patchSearch({ edit: undefined, add: undefined });
+        toast.success(copy.dash.archived);
+      }),
+    [api, attempt, copy.dash.archived, patchSearch, reportId, setReport, workspaceId],
+  );
+
+  const onRestore = useCallback(
+    () =>
+      attempt(async () => {
+        if (!api.restore) throw new Error("no dashboards");
+        setReport(await api.restore(workspaceId, reportId));
+        toast.success(copy.dash.restored);
+      }),
+    [api, attempt, copy.dash.restored, reportId, setReport, workspaceId],
   );
 
   const onSaveLayout = useCallback(
@@ -260,10 +315,14 @@ export function ReportPage({ reportId }: { reportId: string }) {
     return (
       <div className="mx-auto flex max-w-xl flex-col items-start gap-3 px-8 py-12">
         <h1 className="m-0 text-page-title font-[650]">
-          {copy.page.notFoundTitle}
+          {errorKind(report.error) === "forbidden"
+            ? copy.dash.forbiddenTitle
+            : copy.page.notFoundTitle}
         </h1>
         <p className="m-0 text-body text-muted-foreground">
-          {copy.page.notFoundBody}
+          {errorKind(report.error) === "forbidden"
+            ? copy.dash.forbiddenBody
+            : copy.page.notFoundBody}
         </p>
         <a
           href={links.list.href}
@@ -330,6 +389,10 @@ export function ReportPage({ reportId }: { reportId: string }) {
       onShare={onShare}
       onDelete={onDelete}
       onApplyLayout={onApplyLayout}
+      capabilities={capabilities}
+      onAddWidget={onAddWidget}
+      onArchive={onArchive}
+      onRestore={onRestore}
     />
   );
 }

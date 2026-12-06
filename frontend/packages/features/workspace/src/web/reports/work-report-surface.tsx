@@ -72,6 +72,9 @@ export interface WorkReportScope {
   /** Departments; present only for people who may narrow by department. */
   readonly spaces?: readonly { readonly id: string; readonly name: string }[];
   readonly spaceId: string | null;
+  /** The members the report can be narrowed to; absent for a person who may not list members. */
+  readonly people?: readonly { readonly id: string; readonly name: string }[];
+  readonly personId?: string | null;
   /** How many weeks of completions the report covers. */
   readonly weeks: number;
 }
@@ -82,6 +85,7 @@ export interface WorkReportSurfaceProps {
   readonly scope: WorkReportScope;
   readonly onBoard: (boardId: string | null) => void;
   readonly onSpace: (spaceId: string | null) => void;
+  readonly onPerson?: (personId: string | null) => void;
   readonly onWeeks: (weeks: number) => void;
   readonly onRetry: () => void;
 }
@@ -325,6 +329,7 @@ export function WorkReportSurface({
   scope,
   onBoard,
   onSpace,
+  onPerson,
   onWeeks,
   onRetry,
 }: WorkReportSurfaceProps) {
@@ -415,6 +420,27 @@ export function WorkReportSurface({
             </SelectContent>
           </Select>
         </label>
+        {scope.people && onPerson ? (
+          <label className="flex flex-col gap-1 text-crumb text-meta-foreground">
+            {text.person}
+            <Select
+              value={scope.personId ?? ALL}
+              onValueChange={(value) => onPerson(value === ALL ? null : value)}
+            >
+              <SelectTrigger size="sm" className={SELECT}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{text.allPeople}</SelectItem>
+                {scope.people.map((person) => (
+                  <SelectItem key={person.id} value={person.id}>
+                    {person.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+        ) : null}
         {scope.spaces ? (
           <label className="flex flex-col gap-1 text-crumb text-meta-foreground">
             {text.space}

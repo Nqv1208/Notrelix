@@ -11,7 +11,7 @@ export interface BackendCapabilities {
   readonly billingPlans: boolean;
   /** The connections and the catalog of Integrations (the producer serves them on every backend). */
   readonly integrations: boolean;
-  /** The reports and their dashboards. */
+  /** The dashboards (the producer serves them on every backend; the mock one still serves its report builder). */
   readonly reports: boolean;
   /** The markers, links and percents the Calendar and the Timeline draw beside the items. */
   readonly planItems: boolean;
@@ -21,7 +21,7 @@ export function backendCapabilitiesOf(mockApi: boolean): BackendCapabilities {
   return {
     billingPlans: mockApi,
     integrations: true,
-    reports: mockApi,
+    reports: true,
     planItems: mockApi,
   };
 }

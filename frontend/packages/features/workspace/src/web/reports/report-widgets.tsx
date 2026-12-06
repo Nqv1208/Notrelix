@@ -36,6 +36,8 @@ export interface ReportLink {
 
 export interface ReportLinks {
   readonly list: ReportLink;
+  /** The work report page (dashboards). */
+  readonly workReport?: ReportLink;
   readonly report: (reportId: string) => ReportLink;
   readonly board: (boardId: string) => ReportLink;
   readonly item: (boardId: string, itemId: string) => ReportLink;
@@ -576,8 +578,14 @@ function DueRow({ item, env }: { item: ReportDueItem; env: WidgetEnv }) {
           {item.title}
         </b>
         <small className="flex items-center gap-[5px] text-caption tracking-normal leading-[1.45] text-meta-foreground">
-          <StatusDot bucket={item.bucket} />
-          {item.statusLabel}
+          {item.statusLabel ? (
+            <>
+              <StatusDot bucket={item.bucket} />
+              {item.statusLabel}
+            </>
+          ) : (
+            item.boardName
+          )}
           {item.assignee ? ` · ${item.assignee.name}` : null}
         </small>
       </span>
@@ -627,6 +635,121 @@ function DueBody({
         </div>
       )}
     </>
+  );
+}
+
+// ── Flow (completed against created) and unavailable ───────────────────
+
+function FlowBody({
+  widget,
+  env,
+}: {
+  widget: Extract<ReportWidgetDto, { kind: "flow" }>;
+  env: WidgetEnv;
+}) {
+  const { copy, formatters } = env;
+  const c = copy.widget.flow;
+  const unit = 80 / Math.max(1, widget.max);
+  const aria = widget.weeks
+    .map((week) =>
+      formatCopy(c.ariaWeek, {
+        day: dayLabel(formatters, week.from),
+        completed: week.completed,
+        created: week.created,
+      }),
+    )
+    .join(", ");
+  return (
+    <>
+      <Subtitle>{c.unit}</Subtitle>
+      <div
+        role="img"
+        aria-label={formatCopy(c.aria, { weeks: aria })}
+        data-f="flow"
+      >
+        <div
+          aria-hidden="true"
+          className="relative grid h-24 items-end border-b border-line-strong"
+          style={{
+            gridTemplateColumns: `repeat(${Math.max(1, widget.weeks.length)}, minmax(0, 1fr))`,
+          }}
+        >
+          {widget.weeks.map((week) => (
+            <span
+              key={week.from}
+              className="flex h-full items-end justify-center gap-0.5"
+            >
+              <span
+                className="flex flex-col items-center justify-end"
+                title={String(week.completed)}
+              >
+                <span className="text-key leading-[1.45] tabular-nums">
+                  {week.completed}
+                </span>
+                <span
+                  className="w-2 bg-primary"
+                  style={{ height: week.completed * unit }}
+                />
+              </span>
+              <span
+                className="flex flex-col items-center justify-end"
+                title={String(week.created)}
+              >
+                <span className="text-key leading-[1.45] tabular-nums">
+                  {week.created}
+                </span>
+                <span
+                  className="w-2 bg-meta-foreground"
+                  style={{ height: week.created * unit }}
+                />
+              </span>
+            </span>
+          ))}
+        </div>
+        <div
+          aria-hidden="true"
+          className="mt-[5px] grid justify-items-center"
+          style={{
+            gridTemplateColumns: `repeat(${Math.max(1, widget.weeks.length)}, minmax(0, 1fr))`,
+          }}
+        >
+          {widget.weeks.map((week) => (
+            <span
+              key={week.from}
+              className="max-w-full truncate text-key leading-[1.45] text-muted-foreground"
+            >
+              {dayLabel(formatters, week.from)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div
+        data-f="lg"
+        aria-hidden="true"
+        className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-micro leading-[1.45] text-meta-foreground"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <i className="size-2.5 rounded-[2px] bg-primary" />
+          {c.legendCompleted}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <i className="size-2.5 rounded-[2px] bg-meta-foreground" />
+          {c.legendCreated}
+        </span>
+      </div>
+    </>
+  );
+}
+
+function UnavailableBody({ env }: { env: WidgetEnv }) {
+  return (
+    <p
+      data-f="wu"
+      role="status"
+      className="m-0 text-crumb leading-[1.5] text-meta-foreground"
+    >
+      {env.copy.widget.unavailable}
+    </p>
   );
 }
 
@@ -1196,7 +1319,33 @@ export function ReportWidgetBody({
   widget: ReportWidgetDto;
   env: WidgetEnv;
 }) {
+  return (
+    <>
+      <ReportWidgetFigures widget={widget} env={env} />
+      {widget.someBoardsHidden ? (
+        <p
+          data-f="hid"
+          className="mt-2 mb-0 text-caption tracking-normal leading-[1.45] text-meta-foreground"
+        >
+          {env.copy.widget.hidden}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function ReportWidgetFigures({
+  widget,
+  env,
+}: {
+  widget: ReportWidgetDto;
+  env: WidgetEnv;
+}) {
   switch (widget.kind) {
+    case "flow":
+      return <FlowBody widget={widget} env={env} />;
+    case "unavailable":
+      return <UnavailableBody env={env} />;
     case "status":
       return <StatusBody widget={widget} env={env} />;
     case "velocity":
@@ -1228,6 +1377,10 @@ export function widgetDefinition(
 ): string {
   const defs = env.copy.widget.definitions;
   switch (widget.kind) {
+    case "flow":
+      return defs.flow;
+    case "unavailable":
+      return defs.unavailable;
     case "status":
       return defs.status;
     case "velocity":

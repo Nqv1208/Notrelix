@@ -14,7 +14,7 @@ export const reportsSearchSchema = z.object({
   export: z.boolean().optional(),
   assignee: z.string().optional(),
   view: z.literal("work").optional(),
-  tab: z.enum(["mine", "shared", "all"]).optional(),
+  tab: z.enum(["mine", "shared", "all", "archived"]).optional(),
 });
 
 export type ReportsSearch = z.infer<typeof reportsSearchSchema>;

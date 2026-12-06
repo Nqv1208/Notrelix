@@ -57,16 +57,7 @@ function mount(): string {
 }
 
 describe("The Reports page on each backend", () => {
-  it("shows the read-only work report on the real backend, also for the address of one report, and never mounts the mock-only builder", () => {
-    expect(mount()).toBe("work report");
-    act(() => root?.unmount());
-    host?.remove();
-
-    state.search = { report: "r1" };
-    expect(mount()).toBe("work report");
-  });
-
-  it("shows the report builder on the mock backend, and the work report only when asked for it", () => {
+  it("shows the dashboard list on the real backend, one dashboard for the address of one, and the work report only when asked for it", () => {
     state.reports = true;
     expect(mount()).toBe("report list");
     act(() => root?.unmount());
@@ -78,6 +69,16 @@ describe("The Reports page on each backend", () => {
     host?.remove();
 
     state.search = { view: "work" };
+    expect(mount()).toBe("work report");
+  });
+
+  it("falls back to the work report while a backend has no producer for dashboards", () => {
+    state.reports = false;
+    expect(mount()).toBe("work report");
+    act(() => root?.unmount());
+    host?.remove();
+
+    state.search = { report: "r1" };
     expect(mount()).toBe("work report");
   });
 });

@@ -137,7 +137,21 @@ export const en = {
       overdueCount: "Overdue items",
       byDeadline: "Items by deadline",
     },
+    flow: {
+      unit: "Items finished and items created each week (Monday to Sunday)",
+      legendCompleted: "Finished",
+      legendCreated: "Created",
+      aria: "Finished against created by week: {{weeks}}",
+      ariaWeek: "week of {{day}}: {{completed}} finished, {{created}} created",
+    },
+    hidden:
+      "Some boards of this widget are hidden from you. The numbers cover only the boards you can read.",
+    unavailable:
+      "None of the boards this widget covers are open to you, so it shows no figures.",
     definitions: {
+      flow: "Items that moved to Done and items created in each week (Monday to Sunday), on the boards you may read.",
+      unavailable:
+        "The widget names boards you may not read. Nothing is counted for you.",
       status:
         "Every unarchived item counts once, under its current status. Archived items are left out.",
       velocity:
@@ -441,6 +455,74 @@ export const en = {
     calm_other:
       "Not counting {{count}} boards you may not see. The numbers can differ from what others see.",
   },
+  dash: {
+    scopePrivate: "Only you",
+    tabArchived: "Archived",
+    workReport: "Work report",
+    workReportLede: "The work report shows the boards you can read, with a person filter.",
+    hiddenList: "some boards hidden",
+    hiddenPage:
+      "Some boards in this dashboard are hidden from you. The numbers cover only the boards you can read, and never include a count of what is left out.",
+    archivedNote:
+      "Archived dashboards are read-only. Restore one to change it again.",
+    emptyArchived: "No archived dashboards.",
+    archivedBanner: "This dashboard is archived and read-only.",
+    startTitle: "This dashboard has no widgets yet",
+    startIntro:
+      "Add a widget to show items by status, finished against created, open items per person, or overdue items. Each viewer sees numbers from the boards they may read.",
+    archive: "Archive",
+    archiveTitle: "Archive this dashboard?",
+    archiveBody:
+      "It becomes read-only and leaves your list. You can restore it from the Archived tab.",
+    archiveConfirm: "Archive dashboard",
+    archiveFailed: "The dashboard was not archived. Try again.",
+    archived: "Dashboard archived.",
+    restore: "Restore",
+    restoring: "Restoring",
+    restoreFailed: "The dashboard was not restored. Try again.",
+    restored: "Dashboard restored.",
+    conflict: "Someone changed this dashboard. Reload it and try again.",
+    forbiddenTitle: "You may not do this",
+    forbiddenBody: "Ask a workspace owner or admin.",
+    kinds: {
+      ItemsByStatus: "Items by status",
+      CompletedVsCreated: "Finished against created",
+      OpenItemsPerAssignee: "Open items per person",
+      OverdueItems: "Overdue items",
+    },
+    kindBodies: {
+      ItemsByStatus: "How many items are to do, in progress, in review and done.",
+      CompletedVsCreated: "Items finished and items created, week by week.",
+      OpenItemsPerAssignee: "Who has how many open items, and how many are late.",
+      OverdueItems: "The items that are past their due date, longest first.",
+    },
+    add: {
+      title: "Add widget",
+      into: "Into the dashboard {{name}}",
+      kind: "Widget type",
+      scope: "Covers",
+      scopeAll: "Every board you can read",
+      scopeBoards: "Boards",
+      scopeSpaces: "Spaces",
+      scopeNone: "Nothing to pick yet.",
+      weeks: "Period",
+      weeksOption: "Last {{weeks}} weeks",
+      name: "Widget name",
+      nameRequired: "Name the widget.",
+      submit: "Add widget",
+      adding: "Adding",
+      failed: "The widget was not added. Check what it covers and try again.",
+      optionsLoading: "Loading boards and spaces",
+      optionsError: "Boards and spaces did not load.",
+      retry: "Try again",
+    },
+    share: {
+      target: "Everyone in {{workspace}}",
+      needsManager:
+        "Only workspace owners and admins can share a dashboard with the whole workspace. Until then it is visible to you alone.",
+      sub: "Share with the whole workspace, or keep it private. Each viewer only sees numbers from the boards they may read.",
+    },
+  },
 };
 
 export type ReportsCopy = typeof en;
@@ -579,7 +661,21 @@ export const vi: ReportsCopy = {
       overdueCount: "Việc quá hạn",
       byDeadline: "Bảng việc theo hạn chót",
     },
+    flow: {
+      unit: "Số việc hoàn thành và số việc tạo mới mỗi tuần (Thứ Hai đến Chủ nhật)",
+      legendCompleted: "Hoàn thành",
+      legendCreated: "Tạo mới",
+      aria: "Hoàn thành so với tạo mới theo tuần: {{weeks}}",
+      ariaWeek: "tuần {{day}}: hoàn thành {{completed}}, tạo mới {{created}}",
+    },
+    hidden:
+      "Một số board của widget này bị ẩn với bạn. Số liệu chỉ tính các board bạn đọc được.",
+    unavailable:
+      "Bạn không mở được board nào mà widget này bao gồm, nên widget không hiện số liệu.",
     definitions: {
+      flow: "Số việc chuyển sang Hoàn thành và số việc tạo mới mỗi tuần (Thứ Hai đến Chủ nhật), trên các board bạn đọc được.",
+      unavailable:
+        "Widget nêu các board bạn không đọc được. Không có gì được đếm cho bạn.",
       status:
         "Mỗi việc chưa lưu trữ đếm một lần, theo trạng thái hiện tại. Việc đã lưu trữ không tính.",
       velocity:
@@ -887,6 +983,74 @@ export const vi: ReportsCopy = {
       "Không tính 1 board bạn không có quyền xem. Số liệu có thể khác với bản người khác thấy.",
     calm_other:
       "Không tính {{count}} board bạn không có quyền xem. Số liệu có thể khác với bản người khác thấy.",
+  },
+  dash: {
+    scopePrivate: "Chỉ mình bạn",
+    tabArchived: "Đã lưu trữ",
+    workReport: "Báo cáo công việc",
+    workReportLede: "Báo cáo công việc cho các board bạn đọc được, có lọc theo người.",
+    hiddenList: "một số board bị ẩn",
+    hiddenPage:
+      "Một số board trong bảng điều khiển này bị ẩn với bạn. Số liệu chỉ tính các board bạn đọc được, không bao giờ nêu số lượng phần bị bỏ.",
+    archivedNote:
+      "Bảng điều khiển đã lưu trữ chỉ để xem. Khôi phục để sửa lại.",
+    emptyArchived: "Chưa có bảng điều khiển nào được lưu trữ.",
+    archivedBanner: "Bảng điều khiển này đã lưu trữ và chỉ để xem.",
+    startTitle: "Bảng điều khiển này chưa có widget nào",
+    startIntro:
+      "Thêm widget để xem việc theo trạng thái, hoàn thành so với tạo mới, việc đang mở theo người, hoặc việc quá hạn. Mỗi người xem thấy số liệu từ các board họ đọc được.",
+    archive: "Lưu trữ",
+    archiveTitle: "Lưu trữ bảng điều khiển này?",
+    archiveBody:
+      "Bảng chuyển sang chỉ xem và rời khỏi danh sách. Bạn có thể khôi phục từ thẻ Đã lưu trữ.",
+    archiveConfirm: "Lưu trữ bảng",
+    archiveFailed: "Chưa lưu trữ được bảng. Hãy thử lại.",
+    archived: "Đã lưu trữ bảng.",
+    restore: "Khôi phục",
+    restoring: "Đang khôi phục",
+    restoreFailed: "Chưa khôi phục được bảng. Hãy thử lại.",
+    restored: "Đã khôi phục bảng.",
+    conflict: "Có người vừa sửa bảng này. Hãy tải lại rồi thử lại.",
+    forbiddenTitle: "Bạn không có quyền làm việc này",
+    forbiddenBody: "Hãy hỏi chủ sở hữu hoặc quản trị workspace.",
+    kinds: {
+      ItemsByStatus: "Việc theo trạng thái",
+      CompletedVsCreated: "Hoàn thành so với tạo mới",
+      OpenItemsPerAssignee: "Việc đang mở theo người",
+      OverdueItems: "Việc quá hạn",
+    },
+    kindBodies: {
+      ItemsByStatus: "Bao nhiêu việc đang chờ, đang làm, chờ duyệt và đã xong.",
+      CompletedVsCreated: "Việc hoàn thành và việc tạo mới, theo từng tuần.",
+      OpenItemsPerAssignee: "Ai đang có bao nhiêu việc mở, bao nhiêu việc trễ.",
+      OverdueItems: "Các việc đã quá hạn, lâu nhất trước.",
+    },
+    add: {
+      title: "Thêm widget",
+      into: "Vào bảng điều khiển {{name}}",
+      kind: "Loại widget",
+      scope: "Bao gồm",
+      scopeAll: "Mọi board bạn đọc được",
+      scopeBoards: "Board",
+      scopeSpaces: "Không gian",
+      scopeNone: "Chưa có gì để chọn.",
+      weeks: "Khoảng thời gian",
+      weeksOption: "{{weeks}} tuần gần nhất",
+      name: "Tên widget",
+      nameRequired: "Hãy đặt tên cho widget.",
+      submit: "Thêm widget",
+      adding: "Đang thêm",
+      failed: "Chưa thêm được widget. Kiểm tra phạm vi rồi thử lại.",
+      optionsLoading: "Đang tải board và không gian",
+      optionsError: "Chưa tải được board và không gian.",
+      retry: "Thử lại",
+    },
+    share: {
+      target: "Mọi người trong {{workspace}}",
+      needsManager:
+        "Chỉ chủ sở hữu và quản trị workspace mới chia sẻ bảng cho cả workspace. Trước đó chỉ mình bạn thấy.",
+      sub: "Chia sẻ cho cả workspace, hoặc giữ riêng tư. Mỗi người xem chỉ thấy số liệu từ các board họ đọc được.",
+    },
   },
 };
 
