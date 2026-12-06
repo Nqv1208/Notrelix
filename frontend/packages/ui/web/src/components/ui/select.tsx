@@ -35,14 +35,14 @@ function SelectTrigger({
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
-  size?: "sm" | "default";
+  size?: "sm" | "default" | "touch";
 }) {
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "group/select-trigger box-border flex w-fit min-w-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-popover py-0 pr-2 pl-2.5 text-start text-compact text-foreground shadow-xs outline-none transition-[color,box-shadow,border-color] hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring aria-invalid:border-danger data-[placeholder]:text-meta-foreground data-[size=default]:h-9 data-[size=sm]:h-8 disabled:cursor-not-allowed disabled:bg-background disabled:text-meta-foreground disabled:opacity-60 data-[state=open]:border-focus-ring *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "group/select-trigger box-border flex w-fit min-w-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-popover py-0 pr-2 pl-2.5 text-start text-compact text-foreground shadow-xs outline-none transition-[color,box-shadow,border-color] hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring aria-invalid:border-danger data-[placeholder]:text-meta-foreground data-[size=default]:h-9 data-[size=sm]:h-8 data-[size=touch]:h-touch disabled:cursor-not-allowed disabled:bg-background disabled:text-meta-foreground disabled:opacity-60 data-[state=open]:border-focus-ring *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       {...props}

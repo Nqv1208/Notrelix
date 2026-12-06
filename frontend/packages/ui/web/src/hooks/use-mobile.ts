@@ -6,16 +6,18 @@
  */
 import * as React from "react";
 
-const MOBILE_BREAKPOINT = 768;
+/** The one phone breakpoint: widths up to this (767 px) are a phone. Docs, popovers and the shell all read it. */
+export const PHONE_MAX_WIDTH = 767;
+export const PHONE_MEDIA_QUERY = `(max-width: ${PHONE_MAX_WIDTH}px)`;
 
 export function useIsMobile() {
   return React.useSyncExternalStore(
     (callback) => {
-      const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+      const mql = window.matchMedia(PHONE_MEDIA_QUERY);
       mql.addEventListener("change", callback);
       return () => mql.removeEventListener("change", callback);
     },
-    () => window.innerWidth < MOBILE_BREAKPOINT,
+    () => window.innerWidth <= PHONE_MAX_WIDTH,
     () => false,
   );
 }
