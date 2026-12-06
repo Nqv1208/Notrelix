@@ -82,6 +82,7 @@ Everything below is a use case in state `DONE` in the [use-case catalog](docs/wo
 - A block editor: rich text, structured blocks, images, files and video, references between pages, find and replace, autosave with a visible saved state.
 - Named versions, page templates, import of a file as a page, and export of a page, a subtree or a whole workspace.
 - Page access that follows Governance: share with a member, and embedding a board never shares it.
+- Public page links: a read-only link for one page that ends after 7, 30 or 90 days, is served `noindex`, and works only while a workspace Owner or Admin has turned the workspace switch on (it is off by default). Turning the switch off stops every public link at once.
 
 ### Collaboration
 
@@ -126,7 +127,7 @@ Everything below is a use case in state `DONE` in the [use-case catalog](docs/wo
 
 ### Identity, SSO and MFA
 
-- Email and password, and sign-in with Google or Microsoft.
+- Email and password, and sign-in with GitHub, Google or Microsoft (each provider is enabled by configuration).
 - Single sign-on routed by verified organization domain (OIDC).
 - Time-based one-time-password MFA with recovery codes, and step-up with a second-factor code, the password or a linked provider for sensitive actions.
 - A list of sessions and devices with sign-out of one or all others, bounded absolute session lifetime, and workspace API tokens that can be issued and revoked.
@@ -145,13 +146,13 @@ Billing is specified in depth but mostly not shipped: one use case is `DONE` (ad
 
 These are not shipped, and the catalog says why.
 
-| Area                 | State                                                                                                                                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Live co-editing      | Designed in [SYS-ADR-003](docs/decisions/SYS-ADR-003-live-co-editing.md); a Yjs and Hocuspocus sidecar exists behind the `collab` compose profile and a flag. Live cursors (`UC-DCT-K03`) are `BLOCKED`. |
-| Mobile app           | Expo and React Native app in `frontend/apps/mobile`, in development. The web app already lays out down to phone widths.                                                                                  |
-| Desktop app          | Rust and GPUI native app in `desktop/`, early: sign-in, Home, board and chat surfaces exist, and the API client is generated from the OpenAPI contract.                                                  |
-| SCIM provisioning    | Directory sync and deprovisioning (`UC-ACC-H15`, `UC-ACC-H16`, `UC-WSP-F10`) are `BLOCKED`. SAML single sign-on is also later: SSO is OIDC first.                                                        |
-| Share links, console | Public share links, a workspace administration console and an account administration console are `BLOCKED` or `DEFINED`.                                                                                 |
+| Area                        | State                                                                                                                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live co-editing             | Designed in [SYS-ADR-003](docs/decisions/SYS-ADR-003-live-co-editing.md); a Yjs and Hocuspocus sidecar exists behind the `collab` compose profile and a flag. Live cursors (`UC-DCT-K03`) are `BLOCKED`. |
+| Mobile app                  | Expo and React Native app in `frontend/apps/mobile`, in development. The web app already lays out down to phone widths.                                                                                  |
+| Desktop app                 | Rust and GPUI native app in `desktop/`, early: sign-in, Home, board and chat surfaces exist, and the API client is generated from the OpenAPI contract.                                                  |
+| SCIM provisioning           | Directory sync and deprovisioning (`UC-ACC-H15`, `UC-ACC-H16`, `UC-WSP-F10`) are `BLOCKED`. SAML single sign-on is also later: SSO is OIDC first.                                                        |
+| Board share links, consoles | Board share links exist on the server only: a visitor cannot open one yet (`UC-GOV-G03` is `BLOCKED`). The workspace and account administration consoles (`UC-GOV-H13`, `UC-GOV-H14`) are `BLOCKED`.     |
 
 ### Delivery status
 
