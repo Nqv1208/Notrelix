@@ -92,7 +92,11 @@ for (const [width, height] of [
 
       // Row menu: open the item or tick it.
       await page.getByRole("button", { name: "Thao tác cho ERP-142" }).click();
-      const menu = page.getByRole("menu", { name: "Thao tác cho ERP-142" });
+      // The phone's row menu is a sheet; the tablet's is a popover menu.
+      const menu =
+        width < 768
+          ? page.getByRole("dialog").filter({ hasText: "Mở việc" })
+          : page.getByRole("menu", { name: "Thao tác cho ERP-142" });
       await expect(menu).toBeVisible();
       expect(await serious(page), "row menu").toEqual([]);
       await expectTargets(page, "row menu");
