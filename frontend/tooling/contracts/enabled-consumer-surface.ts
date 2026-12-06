@@ -1380,6 +1380,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: false,
   },
   {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createUsePublicLinks",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/query/hooks/use-public-links.ts",
+    capability: "List the public links of a page",
+    operationId: "Governance.ShareLinks.List",
+    mutation: false,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createUsePublicLinkMutations",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/query/hooks/use-public-links.ts",
+    capability: "Create a public link of a page",
+    operationId: "Governance.ShareLinks.Create",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createUsePublicLinkMutations",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/query/hooks/use-public-links.ts",
+    capability: "Turn a public link of a page off",
+    operationId: "Governance.ShareLinks.Disable",
+    mutation: true,
+  },
+  {
     context: "WorkManagement",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "useBoardSharing",
