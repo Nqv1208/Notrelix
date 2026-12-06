@@ -93,6 +93,11 @@ export function BoardShareDialog({
   const members = useMembers(workspaceId, {
     enabled: open && (sharing.data?.canManage ?? false),
   });
+  // Teams are offered beside people, to the same managers: the producer lists them to any workspace member.
+  const teams = spaceHooks.useWorkspaceTeams(
+    workspaceId,
+    open && (sharing.data?.canManage ?? false),
+  );
   const memberCopy = useWorkspaceMembersCopy();
   const viewer = useWorkspaceViewer(workspaceId);
   const useCustomRoles = useMemo(
@@ -289,11 +294,11 @@ export function BoardShareDialog({
       },
     [view, roleTagOf],
   );
-  // The workspace's members the Board is not shared with yet.
+  // The workspace's members and active Teams the Board is not shared with yet.
   const candidates = useMemo<readonly ShareCandidate[]>(() => {
     const listed = new Set(sharing.data?.entries.map((entry) => entry.id));
     if (user?.id) listed.add(user.id);
-    return (members.data ?? [])
+    const people = (members.data ?? [])
       .filter(
         (member) => member.membership !== "suspended" && !listed.has(member.id),
       )
@@ -307,7 +312,15 @@ export function BoardShareDialog({
           tone: shareToneFor(member.id),
         },
       }));
-  }, [members.data, sharing.data, user?.id]);
+    const groups = (teams.data ?? [])
+      .filter((team) => !listed.has(team.id))
+      .map((team) => ({
+        id: team.id,
+        name: team.name,
+        kind: "team" as const,
+      }));
+    return [...people, ...groups];
+  }, [members.data, teams.data, sharing.data, user?.id]);
 
   // The last Manager refused: the dialog says so at its head instead of a toast.
   const [refused, setRefused] = useState<{
@@ -436,9 +449,17 @@ export function BoardShareDialog({
       candidates={canWrite ? candidates : undefined}
       onInvite={
         canWrite
-          ? async (userId: string, level: ShareLevel) => {
+          ? async (
+              subjectId: string,
+              level: ShareLevel,
+              kind?: "person" | "team",
+            ) => {
               try {
-                await sharing.invite(userId, SHARING_LEVEL_OF[level]);
+                if (kind === "team") {
+                  await sharing.inviteTeam(subjectId, SHARING_LEVEL_OF[level]);
+                } else {
+                  await sharing.invite(subjectId, SHARING_LEVEL_OF[level]);
+                }
                 return true;
               } catch (error: unknown) {
                 toastFailure(copy.footer.writeFailed, error, "");

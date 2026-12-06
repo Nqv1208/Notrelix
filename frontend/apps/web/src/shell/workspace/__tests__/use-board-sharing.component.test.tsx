@@ -176,6 +176,23 @@ describe("useBoardSharing", () => {
     );
   });
 
+  it("UC-GOV-D02 gives a Team a level with the grant operation as a Team subject and reads it back", async () => {
+    const { result, requests } = renderSharing();
+    await settled(() => result.current.data !== null);
+    await act(async () => {
+      await result.current.inviteTeam("mock-team-erp-engineers", "editor");
+    });
+    expect(requests).toContain(
+      `POST /api/v1/resources/work-management.board/${BOARD}/permissions`,
+    );
+    await settled(
+      () =>
+        result.current.data?.entries.find(
+          (entry) => entry.id === "mock-team-erp-engineers",
+        )?.kind === "team",
+    );
+  });
+
   it("removes a grant with Revoke and a membership with RemoveMember", async () => {
     const { result, requests } = renderSharing();
     await settled(() => result.current.data !== null);

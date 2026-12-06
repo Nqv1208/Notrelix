@@ -67,7 +67,10 @@ vi.mock("@/shell/workspace/use-workspace-resources", () => ({
   }),
 }));
 vi.mock("@/shell/workspace/use-workspace-spaces", () => ({
-  useSpaceHooks: () => ({ useSpaceTree: () => ({ data: [] }) }),
+  useSpaceHooks: () => ({
+    useSpaceTree: () => ({ data: [] }),
+    useWorkspaceTeams: () => ({ data: [] }),
+  }),
 }));
 vi.mock("@/shell/workspace/board-placement-bridge", () => ({
   useBoardPlacements: () => ({ data: [] }),

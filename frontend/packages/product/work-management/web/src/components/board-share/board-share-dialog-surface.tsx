@@ -43,6 +43,11 @@ import {
   formatInviteDate,
   type PendingGuestInvitation,
 } from "./board-share-guest";
+import {
+  shownCandidates,
+  type ShareCandidate,
+  type ShareCandidateKind,
+} from "./board-share-candidates";
 import { BoardShareSheet } from "./board-share-sheet";
 import { MARK_TONE, PERSON_TONE } from "./board-share-tones";
 import type {
@@ -103,11 +108,10 @@ function Avatar({
 /** A person the Board can be shared with. */
 export type { PendingGuestInvitation } from "./board-share-guest";
 
-export interface ShareCandidate {
-  readonly id: string;
-  readonly name: string;
-  readonly person: SharePersonView;
-}
+export type {
+  ShareCandidate,
+  ShareCandidateKind,
+} from "./board-share-candidates";
 
 export interface BoardShareDialogSurfaceProps {
   readonly copy: BoardShareCopy;
@@ -136,8 +140,9 @@ export interface BoardShareDialogSurfaceProps {
   readonly candidates?: readonly ShareCandidate[];
   /** Gives the person the chosen permission on the Board; absent: the add field is inert. */
   readonly onInvite?: (
-    userId: string,
+    subjectId: string,
     level: ShareLevel,
+    kind?: ShareCandidateKind,
   ) => Promise<boolean | void> | boolean | void;
   /**
    * Invites an outsider by email as a Guest of this Board (UC-WM-A19): a Guest's level is Viewer (GOV-030).
@@ -936,8 +941,9 @@ function AddPeople({
   copy: BoardShareCopy;
   candidates: readonly ShareCandidate[];
   onInvite?: (
-    userId: string,
+    subjectId: string,
     level: ShareLevel,
+    kind?: ShareCandidateKind,
   ) => Promise<boolean | void> | boolean | void;
   onInviteGuest?: (email: string) => Promise<boolean | void> | boolean | void;
   /** Bumped by "Add a Manager": the field takes the Manager level and focus. */
@@ -958,9 +964,18 @@ function AddPeople({
   const [levelOpen, setLevelOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const needle = query.trim().toLowerCase();
-  const matches = candidates
-    .filter((candidate) => candidate.name.toLowerCase().includes(needle))
-    .slice(0, 6);
+  const found = candidates.filter((candidate) =>
+    candidate.name.toLowerCase().includes(needle),
+  );
+  const withTeams = candidates.some((candidate) => candidate.kind === "team");
+  const matches = shownCandidates(found);
+  const placeholder = withTeams
+    ? onInviteGuest
+      ? copy.add.placeholderGuestTeams
+      : copy.add.placeholderTeams
+    : onInviteGuest
+      ? copy.add.placeholderGuest
+      : copy.add.placeholder;
   const typedEmail =
     onInviteGuest && EMAIL_SHAPE.test(query.trim()) ? query.trim() : null;
   const guestOffered = typedEmail !== null && matches.length === 0;
@@ -982,7 +997,7 @@ function AddPeople({
     if (!picked || !onInvite) return;
     setBusy(true);
     try {
-      await onInvite(picked.id, level);
+      await onInvite(picked.id, level, picked.kind ?? "person");
       setPicked(null);
       setQuery("");
     } finally {
@@ -1007,12 +1022,8 @@ function AddPeople({
           aria-controls="board-share-candidates"
           aria-autocomplete="list"
           value={picked ? picked.name : (guestEmail ?? query)}
-          placeholder={
-            onInviteGuest ? copy.add.placeholderGuest : copy.add.placeholder
-          }
-          aria-label={
-            onInviteGuest ? copy.add.placeholderGuest : copy.add.placeholder
-          }
+          placeholder={placeholder}
+          aria-label={placeholder}
           onChange={(event) => {
             setPicked(null);
             setGuestEmail(null);
@@ -1080,8 +1091,15 @@ function AddPeople({
                   FOCUS,
                 )}
               >
-                <Avatar person={candidate.person} className="size-6" />
+                {candidate.person ? (
+                  <Avatar person={candidate.person} className="size-6" />
+                ) : null}
                 <span className="truncate">{candidate.name}</span>
+                {candidate.kind === "team" ? (
+                  <span className="ml-auto shrink-0 text-crumb text-meta-foreground">
+                    {copy.people.teamName}
+                  </span>
+                ) : null}
               </button>
             </li>
           ))}
