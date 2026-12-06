@@ -42,6 +42,15 @@ function near(actual: number, want: number, label: string) {
     .toBeLessThanOrEqual(1);
 }
 
+/** On a phone a row opens the reading page (Back returns to the list); the rest of the actions live in its sheets. */
+const isPhone = (size: (typeof SIZES)[number]) => size.width < 768;
+
+async function backToList(page: Page) {
+  const back = page.locator("[data-f=back]");
+  if (await back.isVisible()) await back.click();
+  await expect(page.locator("[data-f=lbar]")).toBeVisible();
+}
+
 async function selectFirstRow(page: Page) {
   await page.locator("[data-f=it]").first().click();
   await expect(page.locator("[data-f=foot]")).toBeVisible();
@@ -60,7 +69,17 @@ for (const size of SIZES) {
         .locator("[data-f=foot]")
         .getByRole("button", { name: /Nhắc lại sau/ })
         .click();
-      await page.getByRole("menuitem").first().click();
+      if (isPhone(size)) {
+        // The phone's snooze options are rows of a sheet.
+        await page
+          .getByRole("dialog", { name: "Nhắc lại sau" })
+          .getByRole("button")
+          .nth(1)
+          .click();
+        await backToList(page);
+      } else {
+        await page.getByRole("menuitem").first().click();
+      }
       await page.locator("[data-f=tog-snoozed]").click();
       const pill = page.locator("[data-f=snoozed-when]").first();
       await expect(pill).toBeVisible();
@@ -136,17 +155,36 @@ for (const size of SIZES) {
       const rows = page.locator("[data-f=it]");
       const row = rows.first();
       await row.click();
-      await page.locator("[data-f=handled]").click();
-      await expect(page.locator("[data-f=mark-unread]")).toBeVisible();
-      const before = (await row.boundingBox())!;
-      await page.locator("[data-f=mark-unread]").click();
+      const phone = isPhone(size);
+      let before: { x: number; y: number; width: number; height: number };
+      if (phone) {
+        // On a phone the actions are in the reading page's More sheet, and the list is another page.
+        const more = page.getByRole("button", { name: "Thêm tuỳ chọn" });
+        await more.click();
+        await page
+          .getByRole("dialog", { name: "Thêm tuỳ chọn" })
+          .getByRole("button", { name: "Đánh dấu đã đọc" })
+          .click();
+        await backToList(page);
+        before = (await row.boundingBox())!;
+        await row.click();
+        await more.click();
+        await page.locator("[data-f=mark-unread]").click();
+        await backToList(page);
+      } else {
+        await page.locator("[data-f=handled]").click();
+        await expect(page.locator("[data-f=mark-unread]")).toBeVisible();
+        before = (await row.boundingBox())!;
+        await page.locator("[data-f=mark-unread]").click();
+      }
       await expect(row.locator("[data-f=ud]")).toBeVisible();
       const after = (await rows.first().boundingBox())!;
       near(after.height, before.height, "row height");
       near(after.width, before.width, "row width");
       const dot = (await row.locator("[data-f=ud]").boundingBox())!;
-      near(dot.width, 7, "dot width");
-      near(dot.x - after.x, 5, "dot x");
+      // The phone's dot is the board's: 8 px, 12 px from the row's edge.
+      near(dot.width, phone ? 8 : 7, "dot width");
+      near(dot.x - after.x, phone ? 12 : 5, "dot x");
     });
   }
 }

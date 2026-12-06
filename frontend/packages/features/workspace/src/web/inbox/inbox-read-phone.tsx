@@ -447,7 +447,7 @@ export function InboxReadPhone({
                     name: detail.replyTo,
                   })}
                   onChange={(event) => setReply(event.target.value)}
-                  className="min-w-0 flex-1 border-0 bg-transparent px-0 text-base leading-[22px] text-foreground outline-none placeholder:text-meta-foreground"
+                  className="h-11 min-w-0 flex-1 border-0 bg-transparent px-0 text-base leading-[22px] text-foreground outline-none placeholder:text-meta-foreground"
                 />
                 {reply.trim() ? (
                   <button

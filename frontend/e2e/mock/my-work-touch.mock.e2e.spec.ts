@@ -98,6 +98,8 @@ for (const [width, height] of [
           ? page.getByRole("dialog").filter({ hasText: "Mở việc" })
           : page.getByRole("menu", { name: "Thao tác cho ERP-142" });
       await expect(menu).toBeVisible();
+      // The phone sheet slides in: measure contrast once it has settled.
+      await page.waitForTimeout(500);
       expect(await serious(page), "row menu").toEqual([]);
       await expectTargets(page, "row menu");
       await shot(page, "row-menu", width, dark);

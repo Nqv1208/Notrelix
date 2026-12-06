@@ -271,119 +271,125 @@ test.describe("phone 390 (Final-M-MyWork)", () => {
     const f = (name: string) => page.locator(`[data-f="${name}"]`);
 
     const h1 = await boxes(head, f("h1"), 1);
-    expectBoxes(h1, [[16, 2, 358, 33.6]], "title");
+    // The title sits 16 px under the top bar (it sat 2 px under it: the page looked glued to the bar), so
+    // everything under it moves down by 14 px.
+    const down = (want: readonly Box[]) =>
+      want.map(([x, y, w, h]) => [x, y + 14, w, h] as Box);
+    expectBoxes(h1, down([[16, 2, 358, 33.6]]), "title");
     expectBoxes(
       await boxes(head, f("tab"), 5),
-      [
+      down([
         [16, 76.4, 90.3, 44],
         [114.3, 76.4, 130.3, 44],
         [252.6, 76.4, 113.5, 44],
         [374.2, 76.4, 105.7, 44],
         [487.8, 76.4, 87.2, 44],
-      ],
+      ]),
       "chips",
     );
     expectBoxes(
       await boxes(head, f("gh"), 3),
-      [
+      down([
         [16, 138.4, 358, 40],
         [16, 307.6, 358, 40],
         [16, 583, 358, 40],
-      ],
+      ]),
       "section heads",
     );
     expectBoxes(
       await boxes(head, f("rows"), 3),
-      [
+      down([
         [16, 182.4, 358, 107.2],
         [16, 351.6, 358, 213.3],
         [16, 627, 358, 286.9],
-      ],
+      ]),
       "cards",
     );
     expectBoxes(
       await boxes(head, f("row"), 5),
-      [
+      down([
         [17, 183.4, 356, 105.2],
         [17, 352.6, 356, 105.2],
         [17, 457.8, 356, 106.2],
         [17, 628, 356, 178.7],
         [17, 806.7, 356, 106.2],
-      ],
+      ]),
       "rows",
     );
     expectBoxes(
       await boxes(head, f("tick"), 5),
-      [
+      down([
         [19, 189.4, 44, 44],
         [19, 358.6, 44, 44],
         [19, 464.8, 44, 44],
         [19, 634, 44, 44],
         [19, 813.7, 44, 44],
-      ],
+      ]),
       "ticks",
     );
     expectBoxes(
       await boxes(head, f("rt"), 5),
-      [
+      down([
         [63, 194.4, 186, 40.8],
         [63, 363.6, 186, 40.8],
         [63, 469.8, 186, 40.8],
         [63, 639, 186, 40.8],
         [63, 818.7, 186, 40.8],
-      ],
+      ]),
       "titles",
     );
     expectBoxes(
       await boxes(head, f("rc"), 5),
-      [
+      down([
         [63, 238.2, 186, 18.8],
         [63, 407.4, 186, 18.8],
         [63, 513.6, 186, 18.8],
         [63, 682.7, 186, 18.8],
         [63, 862.5, 186, 18.8],
-      ],
+      ]),
       "board lines",
     );
     expectBoxes(
       await boxes(head, f("why"), 5),
-      [
+      down([
         [63, 260.1, 266, 17.5],
         [63, 429.2, 266, 17.5],
         [63, 535.4, 266, 17.5],
         [63, 704.6, 266, 35.1],
         [63, 884.3, 266, 17.5],
-      ],
+      ]),
       "reason lines",
     );
     expectBoxes(
       await boxes(head, f("more"), 5),
-      [
+      down([
         [329, 189.4, 44, 44],
         [329, 358.6, 44, 44],
         [329, 464.8, 44, 44],
         [329, 634, 44, 44],
         [329, 813.7, 44, 44],
-      ],
+      ]),
       "row menus",
     );
     expectBoxes(
-      [
-        ...(await boxes(
-          head,
-          page.getByRole("button", { name: "Duyệt ERP-138" }),
-          1,
-        )),
-        ...(await boxes(
-          head,
-          page.getByRole("button", { name: "Yêu cầu sửa ERP-138" }),
-          1,
-        )),
-      ],
-      [
-        [63, 750.7, 75.5, 44],
-        [146.5, 750.7, 115.7, 44],
-      ],
+      down(
+        [
+          ...(await boxes(
+            head,
+            page.getByRole("button", { name: "Duyệt ERP-138" }),
+            1,
+          )),
+          ...(await boxes(
+            head,
+            page.getByRole("button", { name: "Yêu cầu sửa ERP-138" }),
+            1,
+          )),
+        ],
+        [
+          [63, 750.7, 75.5, 44],
+          [146.5, 750.7, 115.7, 44],
+        ],
+      ),
       "approval buttons",
     );
   });

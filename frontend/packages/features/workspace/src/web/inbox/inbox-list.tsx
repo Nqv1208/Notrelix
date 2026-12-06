@@ -400,7 +400,7 @@ export function InboxListHeader({
           {scope.allHref ? (
             <a
               href={scope.allHref}
-              className="font-medium text-state-selected-foreground no-underline hover:underline"
+              className="font-medium text-state-selected-foreground no-underline hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               {copy.scopeAll}
             </a>
@@ -408,7 +408,7 @@ export function InboxListHeader({
             <span
               aria-disabled="true"
               title={copy.settingsUnavailable}
-              className="font-medium text-state-selected-foreground"
+              className="font-medium text-state-selected-foreground max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               {copy.scopeAll}
             </span>

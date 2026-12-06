@@ -265,9 +265,9 @@ test("inbox read page: the boxes of the Mobile canvas Inbox-Read, 1 px", async (
     "the bar ends at the page's bottom",
   ).toBeGreaterThanOrEqual(main.height);
   // The open row: 56 px, the text at the 16 px gutter.
-  const open = await rel("[data-f=open]");
-  expect.soft(open.height, "open row height").toBeGreaterThanOrEqual(55.5);
-  expect.soft(open.x, "open row is edge to edge").toBeCloseTo(0, 0);
+  const openRow = await rel("[data-f=open]");
+  expect.soft(openRow.height, "open row height").toBeGreaterThanOrEqual(55.5);
+  expect.soft(openRow.x, "open row is edge to edge").toBeCloseTo(0, 0);
 });
 
 test.describe("my work at 390 px", () => {
