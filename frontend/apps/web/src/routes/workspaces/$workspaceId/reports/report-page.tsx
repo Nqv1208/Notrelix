@@ -175,7 +175,15 @@ export function ReportPage({ reportId }: { reportId: string }) {
         patchSearch({ edit: undefined, add: undefined });
         toast.success(copy.dash.archived);
       }),
-    [api, attempt, copy.dash.archived, patchSearch, reportId, setReport, workspaceId],
+    [
+      api,
+      attempt,
+      copy.dash.archived,
+      patchSearch,
+      reportId,
+      setReport,
+      workspaceId,
+    ],
   );
 
   const onRestore = useCallback(

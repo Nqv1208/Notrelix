@@ -459,7 +459,8 @@ export const en = {
     scopePrivate: "Only you",
     tabArchived: "Archived",
     workReport: "Work report",
-    workReportLede: "The work report shows the boards you can read, with a person filter.",
+    workReportLede:
+      "The work report shows the boards you can read, with a person filter.",
     hiddenList: "some boards hidden",
     hiddenPage:
       "Some boards in this dashboard are hidden from you. The numbers cover only the boards you can read, and never include a count of what is left out.",
@@ -491,9 +492,11 @@ export const en = {
       OverdueItems: "Overdue items",
     },
     kindBodies: {
-      ItemsByStatus: "How many items are to do, in progress, in review and done.",
+      ItemsByStatus:
+        "How many items are to do, in progress, in review and done.",
       CompletedVsCreated: "Items finished and items created, week by week.",
-      OpenItemsPerAssignee: "Who has how many open items, and how many are late.",
+      OpenItemsPerAssignee:
+        "Who has how many open items, and how many are late.",
       OverdueItems: "The items that are past their due date, longest first.",
     },
     add: {
@@ -988,7 +991,8 @@ export const vi: ReportsCopy = {
     scopePrivate: "Chỉ mình bạn",
     tabArchived: "Đã lưu trữ",
     workReport: "Báo cáo công việc",
-    workReportLede: "Báo cáo công việc cho các board bạn đọc được, có lọc theo người.",
+    workReportLede:
+      "Báo cáo công việc cho các board bạn đọc được, có lọc theo người.",
     hiddenList: "một số board bị ẩn",
     hiddenPage:
       "Một số board trong bảng điều khiển này bị ẩn với bạn. Số liệu chỉ tính các board bạn đọc được, không bao giờ nêu số lượng phần bị bỏ.",

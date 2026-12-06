@@ -90,10 +90,34 @@ function seedRows(): MockDashboard[] {
       createdAt: "2026-10-06T04:00:00.000Z",
       updatedAt: "2026-10-12T03:38:00.000Z",
       widgets: [
-        widget("mock-dwidget-flow", "Hoàn thành so với tạo mới", "CompletedVsCreated", erpScope(8), [0, 0, 8, 4]),
-        widget("mock-dwidget-status", "Việc theo trạng thái", "ItemsByStatus", erpScope(8), [0, 4, 4, 3]),
-        widget("mock-dwidget-late", "Việc quá hạn", "OverdueItems", { scope: {}, weeks: 8 }, [0, 7, 8, 5]),
-        widget("mock-dwidget-people", "Việc đang mở theo người", "OpenItemsPerAssignee", erpScope(8), [8, 0, 4, 5]),
+        widget(
+          "mock-dwidget-flow",
+          "Hoàn thành so với tạo mới",
+          "CompletedVsCreated",
+          erpScope(8),
+          [0, 0, 8, 4],
+        ),
+        widget(
+          "mock-dwidget-status",
+          "Việc theo trạng thái",
+          "ItemsByStatus",
+          erpScope(8),
+          [0, 4, 4, 3],
+        ),
+        widget(
+          "mock-dwidget-late",
+          "Việc quá hạn",
+          "OverdueItems",
+          { scope: {}, weeks: 8 },
+          [0, 7, 8, 5],
+        ),
+        widget(
+          "mock-dwidget-people",
+          "Việc đang mở theo người",
+          "OpenItemsPerAssignee",
+          erpScope(8),
+          [8, 0, 4, 5],
+        ),
       ],
     },
     {
@@ -108,9 +132,21 @@ function seedRows(): MockDashboard[] {
       updatedAt: "2026-10-09T09:00:00.000Z",
       widgets: [
         // Names a board the viewer may not read next to one they may: said, never counted.
-        widget("mock-dwidget-mixed", "Việc theo trạng thái", "ItemsByStatus", { scope: { boardIds: [erp, HIDDEN_BOARD_ID] }, weeks: 8 }, [0, 0, 8, 3]),
+        widget(
+          "mock-dwidget-mixed",
+          "Việc theo trạng thái",
+          "ItemsByStatus",
+          { scope: { boardIds: [erp, HIDDEN_BOARD_ID] }, weeks: 8 },
+          [0, 0, 8, 3],
+        ),
         // Names only a board the viewer may not read: no figure, never a zero.
-        widget("mock-dwidget-none", "Việc đang mở theo người", "OpenItemsPerAssignee", { scope: { boardIds: [HIDDEN_BOARD_ID] }, weeks: 4 }, [8, 0, 4, 5]),
+        widget(
+          "mock-dwidget-none",
+          "Việc đang mở theo người",
+          "OpenItemsPerAssignee",
+          { scope: { boardIds: [HIDDEN_BOARD_ID] }, weeks: 4 },
+          [8, 0, 4, 5],
+        ),
       ],
     },
     {
@@ -136,7 +172,13 @@ function seedRows(): MockDashboard[] {
       createdAt: "2026-07-01T04:00:00.000Z",
       updatedAt: "2026-10-01T04:00:00.000Z",
       widgets: [
-        widget("mock-dwidget-old", "Việc theo trạng thái", "ItemsByStatus", erpScope(12), [0, 0, 4, 3]),
+        widget(
+          "mock-dwidget-old",
+          "Việc theo trạng thái",
+          "ItemsByStatus",
+          erpScope(12),
+          [0, 0, 4, 3],
+        ),
       ],
     },
   ];

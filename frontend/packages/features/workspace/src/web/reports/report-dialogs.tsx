@@ -1112,7 +1112,9 @@ export function ReportAddDashboardWidgetDialog({
                 <SelectBox
                   id="dash-add-weeks"
                   value={String(weeks)}
-                  onChange={(value) => setWeeks(Number(value) as DashboardWeeks)}
+                  onChange={(value) =>
+                    setWeeks(Number(value) as DashboardWeeks)
+                  }
                 >
                   {DASHBOARD_WEEKS.map((option) => (
                     <SelectItem key={option} value={String(option)}>
@@ -1130,7 +1132,9 @@ export function ReportAddDashboardWidgetDialog({
                   value={name}
                   onChange={(event) => setTyped(event.target.value)}
                   aria-invalid={touched && invalid ? true : undefined}
-                  aria-describedby={touched && invalid ? "dash-add-err" : undefined}
+                  aria-describedby={
+                    touched && invalid ? "dash-add-err" : undefined
+                  }
                   className={INPUT}
                 />
               </div>
