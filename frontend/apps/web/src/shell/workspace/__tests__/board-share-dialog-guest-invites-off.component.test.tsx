@@ -59,7 +59,10 @@ vi.mock("../board-placement-bridge", () => ({
   useBoardPlacements: () => ({ data: [] }),
 }));
 vi.mock("../use-workspace-spaces", () => ({
-  useSpaceHooks: () => ({ useSpaceTree: () => ({ data: [] }) }),
+  useSpaceHooks: () => ({
+    useSpaceTree: () => ({ data: [] }),
+    useWorkspaceTeams: () => ({ data: [] }),
+  }),
 }));
 vi.mock("../use-workspace-viewer", () => ({
   useWorkspaceViewer: () => ({ role: "member" }),

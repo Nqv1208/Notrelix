@@ -131,6 +131,43 @@ describe("Board sharing in the mock world (WorkManagement.Boards.GetSharing)", (
     });
   });
 
+  it("gives an active Team of the workspace a level and lists it as a Team", async () => {
+    const { client, store } = setup();
+    await grant(client, {
+      subjectType: "Team",
+      subjectId: "mock-team-erp-engineers",
+      level: "editor",
+    });
+    const team = boardSharing(store, BOARD, true)!.entries!.find(
+      (entry) => entry.id === "mock-team-erp-engineers",
+    );
+    expect(team).toMatchObject({ kind: "team", level: "editor" });
+  });
+
+  it("refuses an archived, an unknown and a foreign-workspace Team with 422 and lists nothing new", async () => {
+    const { client, store } = setup();
+    const before = boardSharing(store, BOARD, true)!.entries!.length;
+    for (const subjectId of ["mock-team-oncall", "no-such-team"]) {
+      await expect(
+        grant(client, { subjectType: "Team", subjectId, level: "viewer" }),
+      ).rejects.toMatchObject({ status: 422 });
+    }
+    const [home] = store.spaces.teamsOf(store.getBoard(BOARD)!.workspaceId);
+    store.spaces.insertTeam({
+      ...home!,
+      id: "foreign-team",
+      workspaceId: "other-workspace",
+    });
+    await expect(
+      grant(client, {
+        subjectType: "Team",
+        subjectId: "foreign-team",
+        level: "viewer",
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(boardSharing(store, BOARD, true)!.entries!.length).toBe(before);
+  });
+
   it("refuses a level change that names a stale version, and changes nothing", async () => {
     const { client, store } = setup();
     await expect(

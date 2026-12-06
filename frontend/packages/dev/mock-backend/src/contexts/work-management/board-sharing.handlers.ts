@@ -394,6 +394,17 @@ export const boardSharingOperations = [
       if (!team && body?.subjectType !== "User")
         return validationError({ subjectType: ["Unknown subject."] });
       const subjectId = body?.subjectId ?? "";
+      // The producer's rule: a Team grants access only as an active Team of this workspace (foreign, archived
+      // and unknown Teams alike are refused).
+      if (team) {
+        const found = store.spaces.getTeam(subjectId);
+        if (!found || found.archived || found.workspaceId !== board.workspaceId)
+          return validationError({
+            subjectId: [
+              "Permission subject must be an active team of the same workspace.",
+            ],
+          });
+      }
       const list = store.sharing.entriesOf(board.id);
       const existing = list.find((item) =>
         team ? item.teamId === subjectId : item.userId === subjectId,

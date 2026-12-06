@@ -51,7 +51,7 @@ test.describe("Teams (owner)", () => {
     await expect(rows).toHaveCount(5);
     // The list is ordered by Team name, as the producer returns it.
     await expect(rows.nth(1)).toContainText("Ban giám đốc");
-    await expect(rows.nth(1)).toContainText("Phòng Kế toán · Người xem");
+    await expect(rows.nth(1)).toContainText("Không gian Kế toán · Người xem");
     await expect(rows.nth(2)).toContainText("Nhóm Kiểm thử QA");
     await expect(rows.nth(2)).toContainText("Chưa dùng ở đâu");
     await expect(rows.nth(3)).toContainText("Nhóm Kế toán tổng hợp");
@@ -62,7 +62,9 @@ test.describe("Teams (owner)", () => {
     await expect(rows.nth(4)).toContainText("Nhóm Kỹ sư ERP");
     await expect(rows.nth(4)).toContainText("4 người");
     await expect(rows.nth(4)).toContainText("Trần Minh Quân");
-    await expect(rows.nth(4)).toContainText("Phòng Công nghệ · Thành viên");
+    await expect(rows.nth(4)).toContainText(
+      "Không gian Công nghệ · Thành viên",
+    );
     await expect(page.getByText("Đã lưu trữ 1")).toBeVisible();
     const archived = page.getByRole("table", { name: "Nhóm đã lưu trữ" });
     await expect(archived).toContainText("Lưu trữ 20/09 · Nguyễn Thu Hà");
@@ -182,7 +184,7 @@ test.describe("Teams (owner)", () => {
       name: "Lưu trữ Nhóm Kỹ sư ERP?",
     });
     await expect(
-      dialog.getByText(/3 người sẽ mất quyền vào Phòng Công nghệ/),
+      dialog.getByText(/3 người sẽ mất quyền vào Không gian Công nghệ/),
     ).toBeVisible();
     await expect(dialog.getByText(/Trần Minh Quân vẫn còn/)).toBeVisible();
     await dialog.getByRole("button", { name: "Lưu trữ nhóm" }).click();

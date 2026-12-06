@@ -56,9 +56,11 @@ test.describe("Board header, lanes and item sheet (owner)", () => {
 
   test("the header names the department", async ({ page }) => {
     await open(page);
-    await expect(page.getByText("Phòng Công nghệ · có 1 khách")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Phòng Công nghệ" }).first(),
+      page.getByText("Không gian Công nghệ · có 1 khách"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Không gian Công nghệ" }).first(),
     ).toBeVisible();
   });
 
