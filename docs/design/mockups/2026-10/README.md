@@ -93,7 +93,7 @@ Three boards of the owner canvas carry every state of one component side by side
 
 ## Mobile canvas boards (phone shell)
 
-Copied byte for byte from the owner Mobile canvas (`https://claude.ai/artifact/HB47mREt3yAE6sAbLMHpRx`, version 1796564039-f1e6), 390 x 844, static markup with no props. The web shell is measured against them by `frontend/e2e/mock/design-fidelity-mobile-shell.mock.e2e.spec.ts`: the files open as static pages, so no number is copied into the spec.
+Copied byte for byte from the `mob/` folder of the Platform + Apps canvas (`https://claude.ai/artifact/XiNWfMxerLV88e3Mw2mvpP`; the boards are identical to the former Mobile canvas, checked by SHA-256), 390 x 844, static markup with no props. The web shell is measured against them by `frontend/e2e/mock/design-fidelity-mobile-shell.mock.e2e.spec.ts`: the files open as static pages, so no number is copied into the spec.
 
 | File | Canvas board | What it draws |
 |---|---|---|

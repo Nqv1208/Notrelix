@@ -123,6 +123,10 @@ export function PendingInvitationsMenuSurface({
           side="bottom"
           showCloseButton={false}
           data-rail-flyout=""
+          // Loading and error have no description text: the title names the sheet.
+          {...(hasInvitations || status === "idle"
+            ? {}
+            : { "aria-describedby": undefined })}
           onKeyDown={(event) => {
             if (event.key === "Escape") event.stopPropagation();
           }}
@@ -146,14 +150,11 @@ export function PendingInvitationsMenuSurface({
               </button>
             </SheetClose>
           </SheetHeader>
-          <SheetDescription
-            className={cn(
-              "px-5 pb-2 text-xs leading-[18px] text-muted-foreground",
-              !hasInvitations && "sr-only",
-            )}
-          >
-            {hasInvitations ? waiting : copy.emptyTitle}
-          </SheetDescription>
+          {hasInvitations ? (
+            <SheetDescription className="px-5 pb-2 text-xs leading-[18px] text-muted-foreground">
+              {waiting}
+            </SheetDescription>
+          ) : null}
           {feedbackLine}
           {status === "loading" && !hasInvitations ? (
             <div
@@ -177,9 +178,9 @@ export function PendingInvitationsMenuSurface({
               <p className="m-0 text-subheading leading-[22px] font-semibold text-foreground">
                 {copy.emptyTitle}
               </p>
-              <p className="m-0 mt-1 text-base leading-[22px] text-muted-foreground">
+              <SheetDescription className="m-0 mt-1 text-base leading-[22px] text-muted-foreground">
                 {copy.emptyText}
-              </p>
+              </SheetDescription>
             </div>
           ) : (
             <ul className="m-0 list-none p-0">
