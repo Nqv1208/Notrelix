@@ -29,6 +29,8 @@ const pendingDomain: SsoDomain = {
   txtValue: "notrelix-verify=tok-123",
   verifiedAt: null,
   claimed: false,
+  autoJoin: false,
+  version: 1,
 };
 const verifiedDomain: SsoDomain = {
   id: "d-2",
@@ -38,6 +40,8 @@ const verifiedDomain: SsoDomain = {
   txtValue: null,
   verifiedAt: "2026-11-01T00:00:00Z",
   claimed: false,
+  autoJoin: false,
+  version: 1,
 };
 
 function settings(overrides: Partial<SsoSettings> = {}): SsoSettings {
@@ -85,6 +89,7 @@ function actionsOf(
     })),
     removeDomain: vi.fn(async () => ({ ok: true as const, value: null })),
     setRequired: vi.fn(async () => ({ ok: true as const, value: null })),
+    setAutoJoin: vi.fn(async () => ({ ok: true as const, value: null })),
     retry: vi.fn(),
     ...overrides,
   };
@@ -422,6 +427,68 @@ describe("domains", () => {
       .closest("[tabindex='-1']");
     // The panel moves focus in an effect after the note renders, so wait for it.
     await waitFor(() => expect(document.activeElement).toBe(row));
+  });
+
+  describe("auto-join", () => {
+    const verified = {
+      ...pendingDomain,
+      status: "Verified" as const,
+      txtValue: null,
+      version: 5,
+    };
+    const switchOf = (domain: string) =>
+      screen.getByRole("switch", {
+        name: `Let people on ${domain} join automatically`,
+      }) as HTMLButtonElement;
+
+    it("is off by default on a Verified domain and says it only adds a Member", () => {
+      render(ready({ domains: [verified] }));
+      expect(switchOf("minhan.vn").getAttribute("aria-checked")).toBe("false");
+      expect(switchOf("minhan.vn").disabled).toBe(false);
+      expect(screen.getByText(/joins the Account as a Member/)).toBeTruthy();
+    });
+
+    it("is disabled with its reason on a Pending domain", () => {
+      render(ready({ domains: [pendingDomain] }));
+      expect(switchOf("minhan.vn").disabled).toBe(true);
+      expect(screen.getByText(t.domains.autoJoinPendingHint)).toBeTruthy();
+    });
+
+    it("switches on through the action", async () => {
+      const actions = render(ready({ domains: [verified] }));
+      fireEvent.click(switchOf("minhan.vn"));
+      await waitFor(() =>
+        expect(actions.setAutoJoin).toHaveBeenCalledWith(verified.id, true),
+      );
+    });
+
+    it("says the row changed when the version was stale (412)", async () => {
+      render(
+        ready({ domains: [verified] }),
+        actionsOf({
+          setAutoJoin: vi.fn(async () => ({
+            ok: false as const,
+            failure: "stale" as const,
+          })),
+        }),
+      );
+      fireEvent.click(switchOf("minhan.vn"));
+      expect(await screen.findByText(t.domains.autoJoinStale)).toBeTruthy();
+    });
+
+    it("says the Owner is needed when refused (403)", async () => {
+      render(
+        ready({ domains: [verified] }),
+        actionsOf({
+          setAutoJoin: vi.fn(async () => ({
+            ok: false as const,
+            failure: "forbidden" as const,
+          })),
+        }),
+      );
+      fireEvent.click(switchOf("minhan.vn"));
+      expect(await screen.findByText(t.forbiddenAction)).toBeTruthy();
+    });
   });
 
   it("shows the claimed conflict and offers no Verify", () => {

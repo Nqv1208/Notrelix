@@ -81,6 +81,10 @@ export interface MockSsoDomain {
   verifiedAt: string | null;
   claimed: boolean;
   verifyAttempts: number;
+  /** Verified-email people on this domain join as Members; off by default. */
+  autoJoin: boolean;
+  /** Bumped by every auto-join change. */
+  autoJoinVersion: number;
 }
 
 export type MockSsoProviderInput = {
@@ -180,6 +184,8 @@ export class MockSsoState {
         verifiedAt: "2026-10-01T08:00:00.000Z",
         claimed: false,
         verifyAttempts: 0,
+        autoJoin: false,
+        autoJoinVersion: 1,
       },
     ];
   }
@@ -269,6 +275,8 @@ export class MockSsoState {
       verifiedAt: null,
       claimed: false,
       verifyAttempts: 0,
+      autoJoin: false,
+      autoJoinVersion: 1,
     };
     this.domains.push(row);
     return { kind: "added", domain: row };

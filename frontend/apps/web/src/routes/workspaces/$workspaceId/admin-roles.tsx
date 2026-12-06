@@ -13,6 +13,7 @@ import { permissionLabels } from "@notrelix/features-governance";
 import { useLocale } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { useRouteWorkspaceId } from "./account/use-account-pages";
+import { accountAdminLinks } from "./admin-links";
 
 /** `ManageApiTokens` → "manageApiTokens", the key the Governance words use. */
 function wordKey(name: string): string {
@@ -76,13 +77,7 @@ export function AccountRolesPage() {
       copy={copy}
       state={state}
       overview={overview}
-      links={{
-        overview: `${base}/admin`,
-        workspaces: `${base}/account/workspaces`,
-        billing: `${base}/billing`,
-        roles: `${base}/admin/roles`,
-        audit: `${base}/admin/audit`,
-      }}
+      links={accountAdminLinks(workspaceId)}
       words={words}
       onRetry={() => {
         if (overviewQuery.isError) void overviewQuery.refetch();

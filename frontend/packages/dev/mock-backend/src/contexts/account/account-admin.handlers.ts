@@ -350,7 +350,7 @@ function customRolesEnabled(store: MockStore): boolean {
   return store.billing.planCode === "enterprise";
 }
 
-function accountWorkspaces(store: MockStore) {
+export function accountWorkspaces(store: MockStore) {
   return store
     .getWorkspaces()
     .filter(
@@ -361,7 +361,7 @@ function accountWorkspaces(store: MockStore) {
     );
 }
 
-function currentAccount(store: MockStore) {
+export function currentAccount(store: MockStore) {
   const user = store.getCurrentUser();
   const workspaces = accountWorkspaces(store);
   // The mock directory lists a few members per workspace but counts the seeded headcount, so the
@@ -442,28 +442,6 @@ function pageOf<T extends { at: string }>(
 }
 
 export const accountAdminOperations = [
-  defineMockOperation<Record<string, never>, never, unknown>({
-    id: "account.current.get",
-    contract: { kind: "openapi", operationId: "Accounts.GetCurrentAccount" },
-    method: "GET",
-    route: "/accounts/current",
-    async handle({ store }) {
-      const account = currentAccount(store);
-      return ok({
-        id: account.id,
-        name: account.name,
-        slug: null,
-        legalName: null,
-        type: "Organization",
-        status: "Active",
-        defaultRegionCode: "VN",
-        myRole: account.myRole,
-        version: 1,
-        people: account.people,
-      });
-    },
-  }),
-
   defineMockOperation<{ accountId: string }, never, unknown>({
     id: "account.accountWorkspaces.list",
     contract: {

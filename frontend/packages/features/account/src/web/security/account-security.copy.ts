@@ -361,6 +361,12 @@ export const en = {
       claimedAdd: "That domain is already claimed by another account.",
       inUse:
         'Turn off "Require single sign-on" before removing the last verified domain.',
+      autoJoin: "Let people on {{domain}} join automatically",
+      autoJoinHint:
+        "A person who signs in with a verified {{domain}} email joins the Account as a Member. They are never added to a workspace.",
+      autoJoinPendingHint: "Verify the domain first to turn this on.",
+      autoJoinStale:
+        "This domain changed while you were looking. The row is up to date now: try the switch again.",
     },
     require: {
       title: "Require single sign-on",
@@ -742,6 +748,12 @@ export const vi: AccountSecurityCopy = {
       claimedAdd: "Tên miền này đã được một tài khoản khác xác nhận.",
       inUse:
         'Hãy tắt "Bắt buộc đăng nhập một lần" trước khi gỡ tên miền đã xác minh cuối cùng.',
+      autoJoin: "Cho người dùng {{domain}} tự tham gia",
+      autoJoinHint:
+        "Người đăng nhập bằng email {{domain}} đã xác minh sẽ vào tài khoản với vai trò Thành viên. Họ không bao giờ được thêm vào workspace.",
+      autoJoinPendingHint: "Hãy xác minh tên miền trước để bật mục này.",
+      autoJoinStale:
+        "Tên miền vừa được thay đổi. Dòng này đã cập nhật: hãy thử gạt lại.",
     },
     require: {
       title: "Bắt buộc đăng nhập một lần",

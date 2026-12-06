@@ -188,3 +188,20 @@ export {
   type AccountAuditState,
   type AccountAuditSurfaceProps,
 } from "./admin/account-audit-surface";
+
+export { AccountGeneralSurface } from "./admin/account-general-surface";
+export {
+  AccountPeopleSurface,
+  type AccountPeopleSurfaceProps,
+} from "./admin/account-people-surface";
+export { AccountRegionSurface } from "./admin/account-region-surface";
+export { AccountRoutesSurface } from "./admin/account-routes-surface";
+export {
+  AccountDangerSurface,
+  type AccountDangerSurfaceProps,
+} from "./admin/account-danger-surface";
+export {
+  AccountInvitationAcceptSurface,
+  type AccountInvitationAcceptSurfaceProps,
+} from "./admin/account-invitation-accept-surface";
+export type { AdministrationProps } from "./admin/account-administration-kit";

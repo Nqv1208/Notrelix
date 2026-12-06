@@ -350,6 +350,23 @@ export const endpoints = {
     ssoDomainVerify: (domainId: string) =>
       `/accounts/security-policy/sso/domains/${domainId}/verify`,
     ssoRequire: "/accounts/security-policy/sso/require",
+    ssoDomainAutoJoin: (domainId: string) =>
+      `/accounts/security-policy/sso/domains/${domainId}/auto-join`,
+    // Accounts.Rename / Members / Invitations / Lifecycle / Region / Routes: the Account administration writes.
+    rename: "/accounts/rename",
+    members: "/accounts/members",
+    memberRole: (memberId: string) => `/accounts/members/${memberId}/role`,
+    memberStatus: (memberId: string) => `/accounts/members/${memberId}/status`,
+    invitations: "/accounts/invitations",
+    invitationRevoke: (invitationId: string) =>
+      `/accounts/invitations/${invitationId}/revoke`,
+    invitationAccept: "/accounts/invitations/accept",
+    lifecycle: "/accounts/lifecycle",
+    lifecycleClose: "/accounts/lifecycle/close",
+    lifecycleReopen: "/accounts/lifecycle/reopen",
+    region: "/accounts/region",
+    routes: "/accounts/routes",
+    routeChange: (routeId: string) => `/accounts/routes/${routeId}/change`,
   },
   onboarding: {
     draft: "/workspaces/onboarding-draft",
