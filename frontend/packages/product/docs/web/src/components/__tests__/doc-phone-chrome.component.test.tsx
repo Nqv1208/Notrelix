@@ -12,7 +12,7 @@ function viewportAt(phone: boolean) {
     matches: query.includes("767px") ? phone : false,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
-  })) as typeof window.matchMedia;
+  })) as unknown as typeof window.matchMedia;
 }
 
 beforeEach(() => viewportAt(true));

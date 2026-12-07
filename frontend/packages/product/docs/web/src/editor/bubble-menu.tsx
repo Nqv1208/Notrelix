@@ -37,7 +37,7 @@ export function EditorBubbleMenu({
   return (
     <BubbleMenu
       editor={editor}
-      options={{ placement: "top", offset: 8 }}
+      options={{ placement: "top", offset: 8, shift: { padding: 8 } }}
       shouldShow={({ editor: current, from, to }) =>
         current.isEditable &&
         from !== to &&

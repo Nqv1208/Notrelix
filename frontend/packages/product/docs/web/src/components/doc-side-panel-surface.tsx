@@ -14,7 +14,7 @@ import {
   MessageSquare,
   X,
 } from "lucide-react";
-import { cn } from "@notrelix/ui-web";
+import { ScrollTabs, cn } from "@notrelix/ui-web";
 import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import {
   isRestrictedTask,
@@ -30,6 +30,7 @@ import {
   type DocTocEntry,
 } from "./doc-page-models";
 import { DocAvatar, DocStatusDot } from "./doc-page-ui";
+import { useDocPhone } from "./use-doc-phone";
 import { DocReactionBar } from "./doc-reaction-bar";
 import { DocFilesPanelSurface } from "./doc-files-panel-surface";
 import { DocActivityPanelSurface } from "./doc-activity-panel-surface";
@@ -94,9 +95,6 @@ export function pageReadUpToHere(
   });
   return index < 0 ? null : { index, unread };
 }
-
-const TAB =
-  "-mb-px box-border h-11 border-0 border-b-2 border-transparent bg-transparent px-2.5 text-compact leading-[1.45] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring";
 
 const ITEM =
   "-mx-2 flex items-start gap-[9px] rounded-[8px] p-2 no-underline hover:bg-state-hover";
@@ -746,7 +744,7 @@ function CommentField({
           type="button"
           onClick={send}
           disabled={over > 0 || draft.trim() === ""}
-          className="inline-flex h-8 items-center rounded-[7px] border border-primary bg-primary px-3 text-compact leading-none font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
+          className="inline-flex h-11 items-center rounded-[7px] border border-primary bg-primary px-4 text-compact leading-none font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 md:h-8 md:px-3"
         >
           {c.send}
         </button>
@@ -794,7 +792,7 @@ function CommentComposer({
                 aria-label={c.cancelSelection}
                 title={c.cancelSelection}
                 onClick={callbacks?.onCommentCancel}
-                className="grid size-6 shrink-0 place-items-center rounded-[6px] border-0 bg-transparent text-meta-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="grid size-11 shrink-0 place-items-center rounded-[6px] border-0 bg-transparent text-meta-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring md:size-6"
               >
                 <X aria-hidden="true" className="size-3.5" />
               </button>
@@ -803,7 +801,9 @@ function CommentComposer({
           <CommentField
             copy={copy}
             label={c.compose}
-            placeholder={c.composePlaceholder}
+            placeholder={
+              pendingQuote ? c.composeOnSelection : c.composePlaceholder
+            }
             focusKey={pendingQuote}
             people={mentionPeople}
             onMentionQuery={callbacks?.onCommentMentionQuery}
@@ -876,96 +876,109 @@ export function DocSidePanelSurface({
     ...(activity ? [{ id: "activity" as const, label: p.activity }] : []),
   ];
 
+  // On a phone the panel is a bottom sheet over the page: a scrim behind it closes it.
+  const phone = useDocPhone();
   return (
-    <aside
-      aria-label={p.label}
-      className="box-content flex w-[308px] shrink-0 flex-col border-l border-border bg-doc-panel max-sm:absolute max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-dropdown max-sm:h-[72%] max-sm:w-auto max-sm:rounded-t-[16px] max-sm:border-t max-sm:border-l-0 max-sm:shadow-popover"
-    >
-      <div className="relative shrink-0">
+    <>
+      {phone && callbacks?.onPanelOpenChange ? (
         <div
-          role="tablist"
-          aria-label={p.tabs}
-          className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex gap-0.5 overflow-x-auto border-b border-border pr-11 pl-3 max-sm:pr-12"
-        >
-          {tabs.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === entry.id}
-              aria-label={
-                entry.unread
-                  ? fillDocCopy(copy.comments.unreadTab, { label: entry.label })
-                  : undefined
-              }
-              onClick={() => callbacks?.onPanelTab?.(entry.id)}
-              className={cn(
-                TAB,
-                "whitespace-nowrap",
-                tab === entry.id &&
-                  "border-b-primary font-semibold text-foreground",
-              )}
-            >
-              {entry.label}
-              {entry.unread ? (
-                <span
-                  aria-hidden="true"
-                  data-unread-dot=""
-                  className="ml-[5px] inline-block size-[7px] rounded-full bg-primary align-[1px]"
-                />
-              ) : null}
-            </button>
-          ))}
-        </div>
-        {callbacks?.onPanelOpenChange ? (
-          <button
-            type="button"
-            aria-label={p.close}
-            title={p.close}
-            onClick={() => callbacks.onPanelOpenChange?.(false)}
-            className="absolute top-1/2 right-3 grid size-7 max-sm:size-11 max-sm:right-0 max-sm:rounded-none max-sm:bg-doc-panel -translate-y-1/2 shrink-0 place-items-center rounded-[7px] text-meta-foreground outline-none hover:bg-state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            <X aria-hidden="true" className="size-4 stroke-[1.8]" />
-          </button>
-        ) : null}
-      </div>
-      <div
-        role="tabpanel"
-        aria-label={tabs.find((entry) => entry.id === tab)?.label}
-        className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-auto px-4 py-3.5"
+          aria-hidden="true"
+          className="fixed inset-0 z-backdrop bg-scrim md:hidden"
+          onClick={() => callbacks.onPanelOpenChange?.(false)}
+        />
+      ) : null}
+      <aside
+        aria-label={p.label}
+        className="box-content flex w-[308px] shrink-0 flex-col border-l border-border bg-doc-panel max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-dropdown max-md:h-[72%] max-md:w-auto max-md:rounded-t-[16px] max-md:border-t max-md:border-l-0 max-md:shadow-popover"
       >
-        {tab === "links" ? (
-          <LinksPanel copy={copy} tasks={tasks} relatedDocs={relatedDocs} />
-        ) : null}
-        {tab === "files" && files ? (
-          <DocFilesPanelSurface copy={copy} files={files} />
-        ) : null}
-        {tab === "activity" && activity ? (
-          <DocActivityPanelSurface copy={copy} activity={activity} />
-        ) : null}
-        {tab === "toc" ? (
-          <TocPanel copy={copy} toc={toc} callbacks={callbacks} />
-        ) : null}
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2 mb-1 hidden h-1 w-9 shrink-0 rounded-[2px] bg-line-strong max-md:block"
+        />
+        <div className="relative shrink-0">
+          <ScrollTabs
+            aria-label={p.tabs}
+            items={tabs.map((entry) => ({
+              id: entry.id,
+              label: (
+                <>
+                  {entry.unread ? (
+                    // The name says the tab has new comments; the visible label and dot are hidden from it.
+                    <span className="sr-only">
+                      {fillDocCopy(copy.comments.unreadTab, {
+                        label: entry.label,
+                      })}
+                    </span>
+                  ) : null}
+                  <span aria-hidden={entry.unread || undefined}>
+                    {entry.label}
+                  </span>
+                  {entry.unread ? (
+                    <span
+                      aria-hidden="true"
+                      data-unread-dot=""
+                      className="ml-[5px] inline-block size-[7px] rounded-full bg-primary align-[1px]"
+                    />
+                  ) : null}
+                </>
+              ),
+            }))}
+            value={tab}
+            onValueChange={(id) =>
+              callbacks?.onPanelTab?.(id as (typeof tabs)[number]["id"])
+            }
+            className="border-b border-border pr-11 pl-3 max-md:pr-12"
+          />
+          {callbacks?.onPanelOpenChange ? (
+            <button
+              type="button"
+              aria-label={p.close}
+              title={p.close}
+              onClick={() => callbacks.onPanelOpenChange?.(false)}
+              className="absolute top-1/2 right-3 grid size-7 max-md:size-11 max-md:right-0 max-md:rounded-none max-md:bg-doc-panel -translate-y-1/2 shrink-0 place-items-center rounded-[7px] text-meta-foreground outline-none hover:bg-state-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <X aria-hidden="true" className="size-4 stroke-[1.8]" />
+            </button>
+          ) : null}
+        </div>
+        <div
+          role="tabpanel"
+          aria-label={tabs.find((entry) => entry.id === tab)?.label}
+          className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-auto px-4 py-3.5"
+        >
+          {tab === "links" ? (
+            <LinksPanel copy={copy} tasks={tasks} relatedDocs={relatedDocs} />
+          ) : null}
+          {tab === "files" && files ? (
+            <DocFilesPanelSurface copy={copy} files={files} />
+          ) : null}
+          {tab === "activity" && activity ? (
+            <DocActivityPanelSurface copy={copy} activity={activity} />
+          ) : null}
+          {tab === "toc" ? (
+            <TocPanel copy={copy} toc={toc} callbacks={callbacks} />
+          ) : null}
+          {tab === "comments" ? (
+            <CommentsPanel
+              copy={copy}
+              comments={comments}
+              canComment={canComment}
+              mentionPeople={mentionPeople}
+              commentsReadBoundary={commentsReadBoundary}
+              callbacks={callbacks}
+            />
+          ) : null}
+        </div>
         {tab === "comments" ? (
-          <CommentsPanel
+          <CommentComposer
             copy={copy}
-            comments={comments}
+            pendingQuote={pendingQuote}
             canComment={canComment}
             mentionPeople={mentionPeople}
-            commentsReadBoundary={commentsReadBoundary}
             callbacks={callbacks}
           />
         ) : null}
-      </div>
-      {tab === "comments" ? (
-        <CommentComposer
-          copy={copy}
-          pendingQuote={pendingQuote}
-          canComment={canComment}
-          mentionPeople={mentionPeople}
-          callbacks={callbacks}
-        />
-      ) : null}
-    </aside>
+      </aside>
+    </>
   );
 }
