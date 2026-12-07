@@ -175,4 +175,50 @@ public class ScheduledBoardRuleTests
 
         (await RunsAsync(context, rule.Id)).Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task AScanCapPlusN_WithNoMatches_StopsAtTheScanCap_AndRecordsTheSkip()
+    {
+        await using var context = NewContext();
+        var condition = $$"""{"all":[{"type":"status","optionId":"{{WantedStatus}}"}]}""";
+        var rule = await StageBoardScheduleAsync(context, condition);
+        var items = Ids(N8nAutomationRuleEvaluator.MaxItemsScannedPerScheduledOccurrence + 5);
+        var statuses = items.ToDictionary(id => id, _ => OtherStatus);
+        var port = Port(items, statuses);
+        var occurrence = Guid.CreateVersion7();
+        var evaluator = Evaluator(context, new IntegrationEventCollector(), port);
+
+        await evaluator.ExecuteScheduledBoardAsync(rule.Id, AccountId, WorkspaceId, occurrence, T0, CancellationToken.None);
+        await context.SaveChangesAsync();
+        await evaluator.ExecuteScheduledBoardAsync(rule.Id, AccountId, WorkspaceId, occurrence, T0, CancellationToken.None);
+
+        port.Verify(p => p.GetItemFactsAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<AutomationPrincipal>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(N8nAutomationRuleEvaluator.MaxItemsScannedPerScheduledOccurrence * 2),
+            "the occurrence reads no item beyond the scan cap, on the first pass and on the rerun");
+        (await RunsAsync(context, rule.Id)).Should().BeEmpty("nothing matched");
+        var skipped = await context.AutomationExecutions.Where(e => e.RuleId == rule.Id && e.Status == AutomationExecutionStatus.Skipped).ToListAsync();
+        skipped.Should().ContainSingle("the scan cap is told once for the occurrence")
+            .Which.Error.Should().Be(AutomationSkipReasons.ItemCapReached);
+    }
+
+    [Fact]
+    public async Task ABoardTheRunnerCannotLocate_IsNotFired_AndTheRuleIsDisabledWithThatReason()
+    {
+        await using var context = NewContext();
+        var rule = await StageBoardScheduleAsync(context);
+        var port = Port(Ids(2));
+        port.Setup(p => p.EnsureBoardGroupAsync(BoardId, null, It.IsAny<AutomationPrincipal>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new NotFoundException("Board", BoardId));
+        var evaluator = Evaluator(context, new IntegrationEventCollector(), port);
+
+        (await Standing(port).FindStopReasonAsync(rule, CancellationToken.None))
+            .Should().Be(AutomationRuleStanding.BoardNoLongerReachableReason);
+        await evaluator.ExecuteScheduledBoardAsync(rule.Id, AccountId, WorkspaceId, Guid.CreateVersion7(), T0, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        (await RunsAsync(context, rule.Id)).Should().BeEmpty();
+        var stored = await context.AutomationRules.AsNoTracking().SingleAsync(r => r.Id == rule.Id);
+        stored.Status.Should().Be(AutomationRuleStatus.Disabled);
+        stored.DisabledReason.Should().Be(AutomationRuleStanding.BoardNoLongerReachableReason);
+    }
 }

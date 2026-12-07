@@ -40,6 +40,12 @@ public sealed class N8nAutomationRuleEvaluator
     /// <summary>UC-AUT-B05: the most items one board occurrence runs. Items beyond it are not run and one skipped record says so.</summary>
     public const int MaxItemsPerScheduledOccurrence = 500;
 
+    /// <summary>
+    /// UC-AUT-B05: the most items one board occurrence reads and checks against the conditions, matching or not. A board
+    /// with few matches stops here; the same skipped record says the occurrence was capped.
+    /// </summary>
+    public const int MaxItemsScannedPerScheduledOccurrence = 2000;
+
     /// <summary>How many item ids one read of a board's items returns.</summary>
     private const int ItemPageSize = 500;
 
@@ -119,6 +125,7 @@ public sealed class N8nAutomationRuleEvaluator
 
         var principal = new AutomationPrincipal(accountId, rule.ExecutorUserId!.Value, workspaceId);
         var toRun = new List<Guid>();
+        var scanned = 0;
         var capped = false;
         Guid? after = null;
         while (!capped)
@@ -126,6 +133,14 @@ public sealed class N8nAutomationRuleEvaluator
             var batch = await _workActions.ListActiveItemIdsAsync(boardId, after, ItemPageSize, principal, cancellationToken);
             foreach (var itemId in batch)
             {
+                // Scan cap: an item beyond the scan limit is never read, whether or not it would match.
+                if (scanned == MaxItemsScannedPerScheduledOccurrence)
+                {
+                    capped = true;
+                    break;
+                }
+
+                scanned++;
                 if (rule.Configuration.Condition is not null)
                 {
                     // Items whose conditions do not hold, or cannot be read, are not counted and leave no record: the

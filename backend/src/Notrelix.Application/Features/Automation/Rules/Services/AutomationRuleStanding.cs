@@ -15,6 +15,9 @@ public sealed class AutomationRuleStanding
     /// <summary>The runner lost the permission its actions need after the rule was switched on.</summary>
     public const string RunnerNoLongerPermittedReason = "The rule's executor no longer has permission for its actions.";
 
+    /// <summary>The rule's board can no longer be reached by its runner (removed, or not visible to the runner).</summary>
+    public const string BoardNoLongerReachableReason = "The rule's board can no longer be reached by its executor.";
+
     private readonly AutomationExecutorAuthority _authority;
     private readonly IWorkspaceMemberFacts _members;
 
@@ -87,8 +90,8 @@ public sealed class AutomationRuleStanding
         }
         catch (NotFoundException)
         {
-            // The board is gone from the workspace: the broken-reference check names it; this check is about the runner.
-            return null;
+            // Fail closed: a board the runner cannot locate means the rule must not fire on it.
+            return BoardNoLongerReachableReason;
         }
     }
 }
