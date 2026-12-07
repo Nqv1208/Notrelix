@@ -1037,6 +1037,26 @@ public static class ConsumerRegistrySetup
             },
             new ConsumerDefinition
             {
+                ConsumerName = "BoardArchivedAutomationConsumer",
+                EventName = "board.archived",
+                EventVersion = 1,
+                EndpointName = "notrelix-automation-board-archived-v1",
+                BoundedContext = "Automation",
+                Description = "Pauses the Active rules of an archived board, recorded as paused by the board archive",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
+                ConsumerName = "BoardUnarchivedAutomationConsumer",
+                EventName = "board.unarchived",
+                EventVersion = 1,
+                EndpointName = "notrelix-automation-board-unarchived-v1",
+                BoundedContext = "Automation",
+                Description = "Resumes the rules an archive of the board paused; rules stopped for other reasons stay stopped",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "AutomationMoveItemDispatchConsumer",
                 EventName = "automation.move-item-requested",
                 EventVersion = 1,

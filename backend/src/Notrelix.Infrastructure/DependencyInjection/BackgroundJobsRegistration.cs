@@ -136,6 +136,14 @@ public static class BackgroundJobsRegistration
         services.AddScoped<DeletedChatSpacePurger>();
         AddWorker<DeletedChatSpacePurgeService>();
 
+        // Automation: start the scheduled rules whose occurrence came due (UC-AUT-B05).
+        services.AddOptions<ScheduledRuleOptions>()
+            .Bind(configuration.GetSection(ScheduledRuleOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<ScheduledRuleOptions>, ScheduledRuleOptionsValidator>();
+        services.AddScoped<ScheduledRuleSweeper>();
+        AddWorker<ScheduledRuleService>();
+
         // Collaboration: tell assignees about Items due tomorrow and overdue Items, once per Item and due day.
         services.AddOptions<DueDateNotificationOptions>()
             .Bind(configuration.GetSection(DueDateNotificationOptions.SectionName))

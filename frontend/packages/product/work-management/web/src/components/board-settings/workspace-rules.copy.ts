@@ -60,6 +60,8 @@ export const workspaceRulesEn = {
       "something the rule points at no longer exists or can no longer be seen by the person it runs as.",
     noExecutor:
       "the rule has no person to run as and cannot run. Create it again.",
+    boardArchived:
+      "the board this rule belongs to was archived. It turns on again when the board is restored.",
     repeatedFailures:
       "its last {{count}} runs all failed. Fix the cause, then turn it on again.",
   },
@@ -405,6 +407,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
       "một mục mà quy tắc trỏ tới không còn tồn tại hoặc người chạy thay không còn thấy.",
     noExecutor:
       "quy tắc không có người chạy thay nên không chạy được. Hãy tạo lại.",
+    boardArchived:
+      "bảng mà quy tắc này thuộc về đã được lưu trữ. Quy tắc sẽ bật lại khi bảng được khôi phục.",
     repeatedFailures:
       "{{count}} lần chạy gần nhất đều thất bại. Sửa nguyên nhân rồi bật lại.",
   },

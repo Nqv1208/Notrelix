@@ -1,5 +1,6 @@
 using Notrelix.Domain.Automation;
 using Notrelix.Domain.Automation.RulesEngine;
+using Notrelix.Domain.Automation.Scheduled;
 using DomainBusinessRuleException = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
 
 namespace Notrelix.Application.Features.Automation.Rules.Services;
@@ -24,13 +25,21 @@ public static class AutomationRuleAssembler
         if (actions.Count == 0)
             throw Invalid("A rule needs at least one action.");
 
-        // A rule without a board keeps the single configuration both its trigger and action read.
+        var isSchedule = string.Equals(triggerEvent, "ScheduleTrigger", StringComparison.OrdinalIgnoreCase);
+        // A rule without a board keeps the single configuration both its trigger and action read, except a schedule,
+        // whose trigger configuration is always its own.
         var trigger = AutomationTriggerDefinition.Create(
-            triggerEvent, boardId is null ? actions[0].Configuration : triggerConfiguration);
+            triggerEvent, boardId is null && !isSchedule ? actions[0].Configuration : triggerConfiguration);
         // AIREQ024: a trigger nothing fires yet is refused here, never saved to wait forever.
         if (!AutomationTriggerKinds.HasConsumer(trigger.Type))
             throw new DomainBusinessRuleException(
                 AutomationRuleCodes.Automation_Trigger_NotRunnable, $"The trigger '{triggerEvent}' cannot run yet.");
+        if (isSchedule && !ScheduleTriggerConfiguration.TryParse(trigger.Configuration, out _, out var scheduleReason))
+            throw new DomainBusinessRuleException(
+                AutomationRuleCodes.Automation_Trigger_NotRunnable, $"The trigger '{triggerEvent}' cannot run yet: {scheduleReason}");
+
+        if (isSchedule && boardId is not null)
+            throw Invalid("A scheduled rule runs without a board item; it cannot belong to a board.");
 
         var definitions = new List<AutomationActionDefinition>();
         foreach (var input in actions)
@@ -46,6 +55,15 @@ public static class AutomationRuleAssembler
             if (definition.Type == AutomationActionConfigs.Types.Webhook)
                 AutomationActionValidator.Validate(definition);
             definitions.Add(definition);
+        }
+
+        if (isSchedule)
+        {
+            // A scheduled occurrence has no item and no actor to act for: only a workspace rule of webhook actions can run.
+            if (definitions.Any(d => AutomationActionConfigs.ActsOnItem(d.Type)))
+                throw Invalid("A scheduled rule can only send webhooks; item actions need an item.");
+            if (!string.IsNullOrWhiteSpace(conditions))
+                throw Invalid("A scheduled rule cannot have conditions; conditions read an item.");
         }
 
         AutomationConditionDefinition? condition = null;
