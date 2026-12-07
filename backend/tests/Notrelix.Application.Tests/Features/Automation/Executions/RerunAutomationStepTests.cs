@@ -53,10 +53,10 @@ public sealed class RerunAutomationStepTests
     }
 
     /// <summary>A run where action 1 succeeded and action 2 failed.</summary>
-    private static AutomationExecution FailedRun(TestAutomationDbContext context, AutomationRule rule)
+    private static AutomationExecution FailedRun(TestAutomationDbContext context, AutomationRule rule, bool versioned = true)
     {
         var run = AutomationExecution.Create(
-            Account, Workspace, rule.Id, Guid.CreateVersion7(), T0, null, 0, rule.ConfigurationVersion,
+            Account, Workspace, rule.Id, Guid.CreateVersion7(), T0, null, 0, versioned ? rule.ConfigurationVersion : null,
             AutomationRuleSnapshot.From(rule).Serialize(), Item, Actor);
         run.Start(T0);
         run.RecordProgress(AutomationExecutionProgress.Write(
@@ -121,7 +121,7 @@ public sealed class RerunAutomationStepTests
     }
 
     [Fact]
-    public async Task ARerunOfAnEditedRule_StillRunsOnTheVersionTheOriginalRan()
+    public async Task ARunOfARuleEditedSinceThatRun_IsRefused()
     {
         using var context = NewContext();
         var rule = NewRule(context);
@@ -129,13 +129,21 @@ public sealed class RerunAutomationStepTests
         rule.Revise("renamed", AutomationRuleAssembler.Assemble(
             "ItemCreated", "{}", Board, [new RuleActionInput("AssignPerson", $$"""{"userId":"{{Person}}"}""")], null), Runner, T0);
         await context.SaveChangesAsync();
-        var (handler, _) = Handler(context);
 
-        var result = await handler.Handle(new RerunAutomationStepCommand(rule.Id, original.Id, 1, Board), default);
+        await ExpectRefusedAsync(context, new RerunAutomationStepCommand(rule.Id, original.Id, 1, Board),
+            AutomationRuleCodes.Automation_Rerun_NotRerunnable);
+    }
 
-        var rerun = context.ChangeTracker.Entries<AutomationExecution>().Single(e => e.Entity.Id == result.Data).Entity;
-        rerun.RuleVersion.Should().Be(1);
-        AutomationRuleSnapshot.TryDeserialize(rerun.ConfigurationSnapshot)!.Actions.Should().HaveCount(2);
+    [Fact]
+    public async Task ARunWithoutARuleVersion_IsRefused()
+    {
+        using var context = NewContext();
+        var rule = NewRule(context);
+        var original = FailedRun(context, rule, versioned: false);
+        await context.SaveChangesAsync();
+
+        await ExpectRefusedAsync(context, new RerunAutomationStepCommand(rule.Id, original.Id, 1, Board),
+            AutomationRuleCodes.Automation_Rerun_NotRerunnable);
     }
 
     [Theory]
