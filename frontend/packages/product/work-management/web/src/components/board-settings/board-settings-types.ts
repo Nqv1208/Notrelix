@@ -344,6 +344,12 @@ export interface WorkspaceRulesPanelProps {
     ruleId: string,
     runId: string,
   ) => Promise<WorkspaceAutomationWriteResult>;
+  /** Reruns the failed step of a failed run as a new run; the runs list is re-read afterwards. */
+  readonly onRerunStep: (
+    ruleId: string,
+    runId: string,
+    stepIndex: number,
+  ) => Promise<WorkspaceAutomationWriteResult>;
   /** The rules deleted in the last 90 days: read when the list is opened, restored one by one. */
   readonly deleted: {
     readonly status: "loading" | "error" | "ready";

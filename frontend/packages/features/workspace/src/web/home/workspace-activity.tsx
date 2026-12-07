@@ -1,5 +1,5 @@
 import { Skeleton, cn } from "@notrelix/ui-web";
-import type { WorkspaceActivityEntry } from "../../core/api/activity.service";
+import type { WorkspaceActivityEntry } from "../../core/types/workspace";
 import { initialsFor } from "../../core/model/navigation";
 import { formatCopy } from "../shell/shell-models";
 import type { SectionState, SurfaceFormatters } from "./home-models";

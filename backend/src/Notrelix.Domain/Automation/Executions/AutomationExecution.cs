@@ -80,6 +80,18 @@ public class AutomationExecution : AggregateRoot, IWorkspaceScoped
     /// <summary>The rule's configuration as it was when this execution started (Application-owned JSON).</summary>
     public string? ConfigurationSnapshot { get; private set; }
 
+    /// <summary>The item the trigger fact was about (board rules), kept so a manual rerun can act on the same item.</summary>
+    public Guid? TriggerItemId { get; private set; }
+
+    /// <summary>The trusted actor of the trigger fact, kept for the same reason.</summary>
+    public Guid? TriggerActorUserId { get; private set; }
+
+    /// <summary>UC-AUT-I03: the failed execution this one reruns; null for an execution a fact started.</summary>
+    public Guid? RerunOfExecutionId { get; private set; }
+
+    /// <summary>UC-AUT-I03: the action (zero-based) the rerun starts from.</summary>
+    public int? RerunStepIndex { get; private set; }
+
     private readonly List<AutomationExecutionStep> _steps = new();
     public IReadOnlyCollection<AutomationExecutionStep> Steps => _steps.AsReadOnly();
 
@@ -137,7 +149,9 @@ public class AutomationExecution : AggregateRoot, IWorkspaceScoped
         Guid? causationExecutionId = null,
         int chainDepth = 0,
         long? ruleVersion = null,
-        string? configurationSnapshot = null)
+        string? configurationSnapshot = null,
+        Guid? triggerItemId = null,
+        Guid? triggerActorUserId = null)
     {
         Guard.NotEmpty(accountId);
         Guard.NotEmpty(workspaceId);
@@ -158,12 +172,37 @@ public class AutomationExecution : AggregateRoot, IWorkspaceScoped
             CausationExecutionId = causationExecutionId,
             ChainDepth = chainDepth,
             RuleVersion = ruleVersion,
-            ConfigurationSnapshot = configurationSnapshot
+            ConfigurationSnapshot = configurationSnapshot,
+            TriggerItemId = triggerItemId,
+            TriggerActorUserId = triggerActorUserId
         };
 
         execution.SetAuditOnCreate(null, startedAt);
         execution.RaiseDomainEvent(new AutomationExecutionQueuedDomainEvent(accountId, workspaceId, execution.Id, ruleId, startedAt));
         return execution;
+    }
+
+    /// <summary>
+    /// UC-AUT-I03: a new Queued execution that reruns <paramref name="original"/> from action <paramref name="stepIndex"/>
+    /// on the same rule version snapshot. The original is never changed. <paramref name="progress"/> marks the actions
+    /// before the step as already done, so only the step and the actions after it run.
+    /// </summary>
+    public static AutomationExecution CreateRerun(
+        AutomationExecution original, int stepIndex, Guid triggerId, string progress, DateTimeOffset now)
+    {
+        Guard.NotNull(original);
+        if (stepIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(stepIndex));
+
+        var rerun = Create(
+            original.AccountId, original.WorkspaceId, original.RuleId, triggerId, now,
+            original.CausationExecutionId, original.ChainDepth,
+            original.RuleVersion, original.ConfigurationSnapshot,
+            original.TriggerItemId, original.TriggerActorUserId);
+        rerun.RerunOfExecutionId = original.Id;
+        rerun.RerunStepIndex = stepIndex;
+        rerun.LastResponse = progress;
+        return rerun;
     }
 
     /// <summary>Records which actions have run and how (Application-owned JSON), so a redelivery resumes after them.</summary>

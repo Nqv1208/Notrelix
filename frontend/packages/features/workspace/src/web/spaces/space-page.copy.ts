@@ -30,7 +30,7 @@ export const spacePageEn = {
     tabsLabel: "{{name}}",
     tabs: {
       overview: "Overview",
-      content: "Boards and Docs",
+      content: "Boards and docs",
       members: "Members",
       settings: "Settings",
     },
@@ -62,8 +62,8 @@ export const spacePageEn = {
   overview: {
     loading: "Loading content",
     error: "The Boards and Docs of this space couldn't load.",
-    boards: "Running Boards",
-    boardsAll: "See all {{count}} Boards",
+    boards: "Running boards",
+    boardsAll: "See all {{count}} boards",
     boardsEmpty: "No Boards in this space yet.",
     listHead: {
       board: "Board",
@@ -87,8 +87,8 @@ export const spacePageEn = {
     childAdd: "Create a sub-space",
     childNote:
       "Members of {{name}} are members of its sub-spaces too, unless a sub-space is Private. {{name}} admins manage every sub-space. They can still open a private sub-space, but not a private Board they aren't added to.",
-    docs: "Recent Docs",
-    docsAll: "See all {{count}} Docs",
+    docs: "Recent docs",
+    docsAll: "See all {{count}} docs",
     docsEmpty: "No Docs in this space yet.",
     editedBy: "{{name}} edited",
     when: {

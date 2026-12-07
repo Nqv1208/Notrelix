@@ -1004,6 +1004,16 @@ export const vi = {
     invite: "Mời",
     inviteFailed:
       "Chưa chia sẻ được. Chỉ chủ workspace hoặc người quản lý trang mới cấp quyền.",
+    levelPick: "Chọn quyền khi mời",
+    refusal: {
+      forbidden:
+        "Bạn không cấp được quyền này. Chỉ chủ workspace hoặc người quản lý trang mới cấp, và không cấp cao hơn quyền của mình.",
+      gone: "Trang này không còn mở được với bạn.",
+      notInWorkspace:
+        "Người này không còn trong workspace. Chọn lại người khác.",
+      invalid: "Mức quyền hoặc người này không dùng được. Chọn lại.",
+      network: "Bạn đang ngoại tuyến. Kết nối lại rồi thử lại.",
+    },
     accessLabel: "Ai vào được trang",
     accessBySpace: "Theo {{space}}",
     accessBySpaceHint:
@@ -2108,6 +2118,16 @@ export const en: DocPageCopy = {
     invite: "Invite",
     inviteFailed:
       "Could not give access. Only the workspace owner or a manager of the page can.",
+    levelPick: "Choose the permission when inviting",
+    refusal: {
+      forbidden:
+        "You can't give this access. Only the workspace owner or a manager of the page can, and never above their own level.",
+      gone: "This page is no longer available to you.",
+      notInWorkspace:
+        "That person is no longer in the workspace. Pick someone else.",
+      invalid: "That level or person can't be used. Pick again.",
+      network: "You're offline. Reconnect and try again.",
+    },
     accessLabel: "Who can open this page",
     accessBySpace: "Follows {{space}}",
     accessBySpaceHint:

@@ -517,6 +517,7 @@
   --color-doc-chip-done: var(--doc-chip-done);
   --color-doc-dot-review: var(--doc-dot-review);
   --color-modal-scrim: var(--modal-scrim);
+  --color-scrim: var(--scrim);
 
   /* Item page (Final-Detail): conflict notice border, added mark and file type chips. */
   --color-item-conflict-line: var(--item-conflict-line);
@@ -596,6 +597,22 @@
 @utility focus-ring {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
+}
+
+/*
+ * Phone chrome (Mobile canvas): the sheet scrim and the device safe areas. The scrim is the board's
+ * rgba(22,26,33,.42) (rgba(0,0,0,.62) in dark); the safe-area insets are 0 outside a notched screen, so
+ * desktop and tablet are unchanged. They need viewport-fit=cover (index.html).
+ */
+:root {
+  --scrim: rgb(22 26 33 / 0.42);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+.dark {
+  --scrim: rgb(0 0 0 / 0.62);
 }
 
 /* Motion durations as utilities: duration-fast, duration-base, duration-slow. */

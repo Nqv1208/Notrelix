@@ -43,11 +43,26 @@ public static class AccountAdminChangeKinds
     public const string SsoDomainAdded = "SsoDomainAdded";
     public const string SsoDomainVerified = "SsoDomainVerified";
     public const string SsoDomainRemoved = "SsoDomainRemoved";
+    public const string MemberRoleChanged = "MemberRoleChanged";
+    public const string MemberSuspended = "MemberSuspended";
+    public const string MemberReactivated = "MemberReactivated";
+    public const string MemberRemoved = "MemberRemoved";
+    public const string InvitationCreated = "InvitationCreated";
+    public const string InvitationRevoked = "InvitationRevoked";
+    public const string InvitationAccepted = "InvitationAccepted";
+    public const string InvitationsExpired = "InvitationsExpired";
+    public const string AccountClosed = "AccountClosed";
+    public const string AccountReopened = "AccountReopened";
+    public const string DefaultRegionChanged = "DefaultRegionChanged";
+    public const string RouteChanged = "RouteChanged";
+    public const string DomainAutoJoinChanged = "DomainAutoJoinChanged";
+    public const string MemberAutoJoined = "MemberAutoJoined";
 
     public static readonly IReadOnlyList<string> All =
     [
         AccountRenamed, MfaRequirementChanged, SsoRequirementChanged, SsoProviderSaved, SsoProviderRemoved,
         SsoDomainAdded, SsoDomainVerified, SsoDomainRemoved,
+        MemberRoleChanged, MemberSuspended, MemberReactivated, MemberRemoved, InvitationCreated, InvitationRevoked, InvitationAccepted, InvitationsExpired, AccountClosed, AccountReopened, DefaultRegionChanged, RouteChanged, DomainAutoJoinChanged, MemberAutoJoined,
     ];
 
     public static bool IsKnown(string kind) => All.Contains(kind, StringComparer.Ordinal);

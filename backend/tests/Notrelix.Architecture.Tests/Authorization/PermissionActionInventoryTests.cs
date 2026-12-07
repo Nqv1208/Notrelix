@@ -110,4 +110,89 @@ public class PermissionActionInventoryTests
             name => declared.Contains(name),
             "the documented inventory must only name real PermissionAction values");
     }
+
+    /// <summary>
+    /// Action names are the persisted identity: permission rules, custom role permissions,
+    /// templates and audit rows store the plain name. Renaming or removing one therefore
+    /// needs a data migration of every stored copy, written together with the change.
+    /// Adding an action needs no migration; append it here when it ships.
+    /// </summary>
+    private static readonly string[] PersistedActionNames =
+    [
+        "CreateWorkspace",
+        "ViewWorkspace",
+        "ManageWorkspace",
+        "ArchiveWorkspace",
+        "RestoreWorkspace",
+        "ViewMembers",
+        "InviteMember",
+        "ChangeMemberRole",
+        "RemoveMember",
+        "ManageWorkspaceSettings",
+        "ManageSpaces",
+        "ManageTeams",
+        "DeleteWorkspace",
+        "ViewBoard",
+        "CreateBoard",
+        "ManageBoardPermission",
+        "CreateBoardView",
+        "UpdateBoardView",
+        "ShareBoardView",
+        "CreateField",
+        "UpdateField",
+        "DeleteField",
+        "CreateItem",
+        "UpdateItem",
+        "MoveItem",
+        "AssignItem",
+        "SharePage",
+        "ManageBoard",
+        "ViewPage",
+        "UpdatePage",
+        "DeletePage",
+        "ManageAccount",
+        "CreatePage",
+        "ArchivePage",
+        "ManagePagePermission",
+        "CreateComment",
+        "ManageIntegrations",
+        "ManageMemberProfile",
+        "ManageApiTokens",
+        "ManageAutomation",
+        "ReadAudit",
+        "ViewBilling",
+        "ChatChannelCreate",
+        "ChatChannelManage",
+        "ChatGroupManage",
+        "ChatMemberInvite",
+        "ChatMessagePost",
+        "ChatMessageModerate",
+        "ChatMentionBroadcast",
+        "ChatMessagePin",
+        "ChatMessageReact",
+        "ChatSearch",
+        "ChatCallStart",
+        "ManageAccountSecurity",
+        "ManageDashboards",
+        "ManageAccountLifecycle",
+    ];
+
+    [Fact]
+    public void PersistedActionNames_AreNeverRenamedOrRemovedWithoutAMigration()
+    {
+        var missing = PersistedActionNames
+            .Except(DeclaredActionNames())
+            .Order()
+            .ToList();
+
+        missing.Should().BeEmpty(
+            "a stored action name no longer exists: migrate permission_rules.action, custom role permissions, templates and audit mappings in the same change, then update PersistedActionNames");
+    }
+
+    [Fact]
+    public void EveryDeclaredAction_IsInThePersistedInventory()
+    {
+        DeclaredActionNames().Except(PersistedActionNames).Order().Should().BeEmpty(
+            "append a new action to PersistedActionNames so a later rename of it is caught");
+    }
 }

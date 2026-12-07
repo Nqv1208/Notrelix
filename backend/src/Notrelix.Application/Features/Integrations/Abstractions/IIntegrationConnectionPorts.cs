@@ -8,7 +8,9 @@ public interface IIntegrationProviderSettings
     bool IsConfigured(IntegrationProvider provider);
 }
 
-public sealed record IntegrationOAuthTokens(string AccessToken, string? RefreshToken, string? ProviderAccountId, IReadOnlyList<string> Scopes);
+/// <summary>What the provider returned for a redeemed code. The account is who granted it: an id for identity and a name the member recognizes (null when the provider says neither).</summary>
+public sealed record IntegrationOAuthTokens(
+    string AccessToken, string? RefreshToken, string? ProviderAccountId, IReadOnlyList<string> Scopes, string? ProviderAccountName = null);
 
 /// <summary>The provider side of the OAuth redirect flow. Tokens never leave the backend.</summary>
 public interface IIntegrationOAuthClient
@@ -30,8 +32,9 @@ public interface IIntegrationProviderGrantRevoker
         IntegrationProvider provider, string accessToken, string? refreshToken, CancellationToken cancellationToken);
 }
 
+/// <summary>`AcceptAccountChange` is set when the member has confirmed connecting a provider account other than the one used before.</summary>
 public sealed record IntegrationOAuthState(
-    string ProviderKey, Guid WorkspaceId, Guid UserId, string RedirectUri);
+    string ProviderKey, Guid WorkspaceId, Guid UserId, string RedirectUri, bool AcceptAccountChange = false);
 
 /// <summary>The `state` of the redirect flow: signed and short-lived, so the callback knows who started it and where.</summary>
 public interface IIntegrationOAuthStateProtector

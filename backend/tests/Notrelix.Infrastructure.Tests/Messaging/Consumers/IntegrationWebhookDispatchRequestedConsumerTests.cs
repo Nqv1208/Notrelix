@@ -113,6 +113,50 @@ public sealed class IntegrationWebhookDispatchRequestedConsumerTests
         log.SkipReason.Should().Be(OutboundDeliverySkipReason.ConnectionRevoked);
     }
 
+    [Theory]
+    [InlineData("webhook", 2)]
+    [InlineData("webhook", 0)]
+    [InlineData("slack", 1)]
+    [InlineData(null, 1)]
+    public async Task AConfigurationThisBuildDoesNotKnow_IsNotUsed_AndTheLogSaysSo(string? kind, int version)
+    {
+        var h = Seed();
+        var entry = h.Db.Entry(h.Connection);
+        entry.Property(nameof(IntegrationConnection.ConfigurationKind)).CurrentValue = kind;
+        entry.Property(nameof(IntegrationConnection.ConfigurationVersion)).CurrentValue = version;
+        h.Db.SaveChanges();
+
+        var log = await Run(h);
+
+        h.Sent.Should().Be(0, "an unknown discriminator or version fails closed");
+        log.Status.Should().Be(OutboundDeliveryStatus.Skipped);
+        log.SkipReason.Should().Be(OutboundDeliverySkipReason.ConfigurationUnsupported);
+    }
+
+    [Fact]
+    public async Task ATestDelivery_AlsoRefusesAConfigurationItDoesNotKnow()
+    {
+        var h = Seed();
+        h.Db.Entry(h.Connection).Property(nameof(IntegrationConnection.ConfigurationVersion)).CurrentValue = 7;
+        h.Db.SaveChanges();
+
+        var log = await Run(h, IntegrationWebhookDispatchRequestedV1.TestType);
+
+        h.Sent.Should().Be(0);
+        log.SkipReason.Should().Be(OutboundDeliverySkipReason.ConfigurationUnsupported);
+    }
+
+    [Fact]
+    public async Task AConnectionWithItsOwnKnownConfiguration_IsDelivered()
+    {
+        var h = Seed();
+
+        var log = await Run(h);
+
+        h.Sent.Should().Be(1);
+        log.Status.Should().Be(OutboundDeliveryStatus.Sent);
+    }
+
     [Fact]
     public async Task AConnectionThatIsGone_GetsNoRequest()
     {

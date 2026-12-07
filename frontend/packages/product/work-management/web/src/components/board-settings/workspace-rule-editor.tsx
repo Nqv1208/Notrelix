@@ -566,7 +566,13 @@ export function WorkspaceRuleEditor({
         <FormGroup
           label={t.trigger}
           htmlFor={`${id}-trigger`}
-          error={invalidArea === "trigger" ? t.errors.trigger : undefined}
+          error={
+            invalidArea === "trigger"
+              ? t.errors.trigger
+              : invalidArea === "trigger-unavailable"
+                ? t.errors.triggerUnavailable
+                : undefined
+          }
         >
           <Select
             value={trigger}
@@ -670,9 +676,15 @@ export function WorkspaceRuleEditor({
         <legend className="mb-1.5 p-0 text-item-small font-semibold">
           {t.actionsTitle}
         </legend>
-        {invalidArea === "actions" || invalidArea === "secret" ? (
+        {invalidArea === "actions" ||
+        invalidArea === "action-unavailable" ||
+        invalidArea === "secret" ? (
           <p role="alert" className="m-0 text-crumb text-danger-text">
-            {invalidArea === "secret" ? t.errors.secret : t.errors.actions}
+            {invalidArea === "secret"
+              ? t.errors.secret
+              : invalidArea === "action-unavailable"
+                ? t.errors.actionUnavailable
+                : t.errors.actions}
           </p>
         ) : null}
         {actions.map((entry, index) => (

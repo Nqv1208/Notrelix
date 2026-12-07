@@ -16,7 +16,8 @@ public enum StepUpPurpose
     RevokeOtherSessions,
     EnrollMfa,
     TransferWorkspaceOwnership,
-    ResetMemberMfa
+    ResetMemberMfa,
+    ManageAccountLifecycle
 }
 
 /// <summary>

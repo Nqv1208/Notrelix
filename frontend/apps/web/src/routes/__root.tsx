@@ -3,7 +3,7 @@ import { RealtimeLifecycle } from "../providers/realtime-lifecycle";
 
 export function RootLayout() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <RealtimeLifecycle>
         <Outlet />
       </RealtimeLifecycle>

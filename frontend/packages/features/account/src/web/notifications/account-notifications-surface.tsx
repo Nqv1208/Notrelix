@@ -108,7 +108,7 @@ function Checkbox({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        "mx-auto box-border grid size-5 place-items-center rounded-[5px] border-[1.5px] p-0 disabled:cursor-not-allowed disabled:opacity-70",
+        "relative mx-auto box-border grid size-5 place-items-center rounded-[5px] border-[1.5px] p-0 disabled:cursor-not-allowed disabled:opacity-70 max-md:after:absolute max-md:after:-inset-3.5 max-md:after:content-['']",
         checked
           ? "border-primary bg-primary text-primary-foreground"
           : "border-meta-foreground bg-popover text-primary-foreground dark:bg-card",

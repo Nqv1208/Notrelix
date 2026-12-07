@@ -1052,7 +1052,7 @@ export function ReportAddDashboardWidgetDialog({
                   </button>
                 </p>
               ) : (
-                <div className="flex flex-col gap-1 rounded-[8px] border border-line p-2.5">
+                <div className="flex max-h-[180px] flex-col gap-1 overflow-y-auto rounded-[8px] border border-line p-2.5">
                   <p className={cn(HINT, "m-0")}>{c.scopeAll}</p>
                   {data && data.spaces && data.spaces.length > 0 ? (
                     <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">

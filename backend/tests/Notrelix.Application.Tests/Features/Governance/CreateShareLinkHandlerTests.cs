@@ -104,11 +104,30 @@ public class CreateShareLinkHandlerTests
         var act = () => CreateSut().Handle(Command("Viewer", Now.AddMinutes(-1).UtcDateTime), CancellationToken.None);
 
         (await act.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>()).Which.RuleCode
-            .Should().Be("ShareLinkExpiryInPast");
+            .Should().Be("Governance_ShareLink_ExpiryInPast");
         _links.Should().BeEmpty();
         _audit.Verify(a => a.RecordAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<ResourceRef>(),
             It.IsAny<AuditMetadata>(), It.IsAny<AuditSeverity>(), It.IsAny<string>(), It.IsAny<string>(),
             It.IsAny<CancellationToken>(), It.IsAny<AuditChange?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_RefusesAnExpiryBeyondTheNinetyDayMaximum_AndStoresNothing()
+    {
+        var act = () => CreateSut().Handle(Command("Viewer", Now.AddDays(90).AddMinutes(1).UtcDateTime), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>()).Which.RuleCode
+            .Should().Be("Governance_ShareLink_ExpiryTooFar");
+        _links.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_AcceptsAnExpiryAtTheNinetyDayMaximum()
+    {
+        var result = await CreateSut().Handle(Command("Viewer", Now.AddDays(90).UtcDateTime), CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        _links.Should().ContainSingle();
     }
 
     [Fact]

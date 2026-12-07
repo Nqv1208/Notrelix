@@ -11,6 +11,8 @@ export const en = {
   nav: {
     label: "Workspace navigation",
     primary: "Main",
+    tabs: "Main tabs",
+    spaces: "Spaces",
     home: "Home",
     myWork: "My work",
     inbox: "Inbox",
@@ -227,6 +229,8 @@ export const vi: WorkspaceShellCopy = {
   nav: {
     label: "Điều hướng không gian làm việc",
     primary: "Chính",
+    tabs: "Thẻ điều hướng chính",
+    spaces: "Space",
     home: "Trang chủ",
     myWork: "Việc của tôi",
     inbox: "Hộp thư",

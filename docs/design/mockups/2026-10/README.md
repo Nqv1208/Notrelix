@@ -48,7 +48,7 @@ Device comes from the file's preview size. Phase and owner come from the roadmap
 | `Final-Members.dc.html` | Desktop 1440 | `state`: `danh-sach`, `doi-vai-tro`, `them-nguoi`, `quan-tri-cuoi`, `go-nhom`; `nav`: `an`, `hien-de`, `hien-day` | P8 | features/workspace |
 | `Final-MyWork.dc.html` | Desktop 1440 | `state`: `tat-ca`, `theo-board`, `chon-nhieu`, `da-xong`, `trong`, `chi-tiet`, `chon-nhom`, `doi-trang-thai`, `them-viec`; `nav`: `an`, `hien-de`, `hien-day` | P6 | features/workspace |
 | `Final-Onboarding.dc.html` | Desktop 1440 | `state`: `tao-workspace`, `dia-chi-trung`, `phong-ban`, `moi-nguoi`, `mau-board`, `xong`, `tham-gia` | P12 | features/workspace |
-| `Final-Reports.dc.html` | Desktop 1440 | `state`: `tong-quan`, `danh-sach`, `sua-bo-cuc`, `them-widget`, `khoan-sau`, `mot-phan`, `xuat`, `trong`; `nav`: `an`, `hien-de`, `hien-day` | P14 | to be decided (product/analytics or features) |
+| `Final-Reports.dc.html` | Desktop 1440 | `state`: `tong-quan`, `danh-sach`, `sua-bo-cuc`, `them-widget`, `mot-phan`, `trong` (the four shipped widget kinds; drawn from the shipped dashboards); `nav`: `an`, `hien-de`, `hien-day` | P14 | features/workspace (`web/reports`) |
 | `Final-Settings.dc.html` | Desktop 1440 | `state`: `truong`, `them-truong`, `luu-tru`, `che-do-xem`, `xem-loi`, `khong-co-quyen`, `chung`, `nhom-viec`, `tu-dong`; `nav`: `an`, `hien-de`, `hien-day` | P9 | product/work-management/web |
 | `Final-Share.dc.html` | Desktop 1440 | `state`: `chia-se`, `doi-quyen`, `rieng-tu`, `nhat-ky` | P8 | features/governance |
 | `Final-Space.dc.html` | Desktop 1440 | `state`: `tong-quan`, `tao-moi`, `phong-moi`, `thiet-lap`, `chi-xem`; `nav`: `an`, `hien-de`, `hien-day` | P8 | features/workspace |
@@ -72,7 +72,6 @@ Device comes from the file's preview size. Phase and owner come from the roadmap
 | `Final-M-Inbox.dc.html` | Mobile 390 | `state`: `can-xu-ly`, `doc`, `vuot`, `nhac-lai`, `tat-ca`, `het-viec` | P17+ | apps/mobile + product/*/mobile (web owner: features/notifications) |
 | `Final-M-Members.dc.html` | Mobile 390 | `state`: `danh-sach`, `doi-vai-tro`, `quan-tri-cuoi`, `them-nguoi`, `go-nhom`, `chi-xem` | P17+ | apps/mobile + product/*/mobile (web owner: features/workspace) |
 | `Final-M-MyWork.dc.html` | Mobile 390 | `state`: `tat-ca`, `vuot`, `hoan`, `loc`, `da-xong`, `trong`, `them-viec` | P17+ | apps/mobile + product/*/mobile (web owner: features/workspace) |
-| `Final-M-Reports.dc.html` | Mobile 390 | `state`: `tong-quan`, `danh-sach`, `chi-tiet-widget`, `bo-loc`, `sap-xep`, `mot-phan` | P17+ | apps/mobile + product/*/mobile (web owner: to be decided, see Final-Reports) |
 | `Final-M-Search.dc.html` | Mobile 390 | `state`: `gan-day`, `ket-qua`, `khong-co`, `nguoi`, `dang-tim` | P17+ | apps/mobile + product/*/mobile (web owner: features/search) |
 | `Final-M-Share.dc.html` | Mobile 390 | `state`: `chia-se`, `doi-quyen`, `rieng-tu`, `nhat-ky`, `da-sao-chep` | P17+ | apps/mobile + product/*/mobile (web owner: features/governance) |
 | `Final-M-Space.dc.html` | Mobile 390 | `state`: `danh-sach`, `phong`, `tao-moi`, `chi-xem`, `thiet-lap` | P17+ | apps/mobile + product/*/mobile (web owner: features/workspace) |
@@ -91,3 +90,15 @@ Three boards of the owner canvas carry every state of one component side by side
 
 - [`decisions.md`](decisions.md): decisions from the design review that apply across screens.
 - [`briefs/`](briefs/): the mobile, tablet and group 4 briefs and the group 4 product rules the screens follow.
+
+## Mobile canvas boards (phone shell)
+
+Copied byte for byte from the `mob/` folder of the Platform + Apps canvas (`https://claude.ai/artifact/XiNWfMxerLV88e3Mw2mvpP`; the boards are identical to the former Mobile canvas, checked by SHA-256), 390 x 844, static markup with no props. The web shell is measured against them by `frontend/e2e/mock/design-fidelity-mobile-shell.mock.e2e.spec.ts`: the files open as static pages, so no number is copied into the spec.
+
+| File | Canvas board | What it draws |
+|---|---|---|
+| `Mobile-Home.dc.html` | `Home` | Top bar and the five-tab bar (83 px with the 34 px home-indicator inset) |
+| `Mobile-Home-WS-Drawer.dc.html` | `Home-WS-Drawer` | The navigation drawer: 332 px, a 76 px workspace rail and the panel |
+| `Mobile-Shortcuts-Sheet.dc.html` | `Shortcuts-Sheet` | The keyboard shortcuts as a bottom sheet 60 px under the top edge |
+| `Mobile-Home-Invitations-Sheet.dc.html` | `Home-Invitations-Sheet` | Pending invitations, two rows with Accept and Decline |
+| `Mobile-Home-Invitations-Empty.dc.html` | `Home-Invitations-Empty` | Pending invitations, nothing waiting |

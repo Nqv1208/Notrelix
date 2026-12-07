@@ -118,7 +118,8 @@ export type StepUpPurpose =
   | "UnlinkOAuth"
   | "ChangeSecurityIdentity"
   | "IssueApiToken"
-  | "TransferWorkspaceOwnership";
+  | "TransferWorkspaceOwnership"
+  | "ManageAccountLifecycle";
 
 /** What a handover proof is for: the workspace and the person who becomes Owner. The producer refuses the proof for any other. */
 export interface StepUpTarget {

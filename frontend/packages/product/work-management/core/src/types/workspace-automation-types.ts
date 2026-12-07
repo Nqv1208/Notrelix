@@ -139,6 +139,9 @@ export interface WorkspaceAutomationRunDto {
   readonly skipReason?: string | null;
   readonly steps: readonly WorkspaceAutomationRunStepDto[];
   readonly createdAt: string;
+  /** The failed run this one reran, and the action (zero-based) it started from; null for a run a fact started. */
+  readonly rerunOfId?: string | null;
+  readonly rerunStep?: number | null;
 }
 
 export interface WorkspaceAutomationDefinition {
@@ -170,13 +173,50 @@ export type WorkspaceAutomationWriteResult =
         | "cancel-forbidden"
         | "not-found"
         | "not-queued"
-        | "runner-refused";
+        | "runner-refused"
+        | "rerun-not-rerunnable"
+        | "rerun-rule-off"
+        | "rerun-rule-invalid"
+        | "rerun-limit"
+        | "rerun-in-progress";
       /** Present on a refused enable: every archived or deleted target the rule names. */
       brokenReferences?: readonly { kind: string; id: string; field: string }[];
       /** Present on an `invalid` write the server tied to one part of the form, so the form can say it there. */
       invalidArea?: WorkspaceRuleInvalidArea;
     };
 
-/** The part of the rule form a server rejection belongs to; `secret` is a password, token or key written into the actions. */
+/** The part of the rule form a server rejection belongs to; `secret` is a password, token or key written into the actions; the `-unavailable` areas are a trigger or action the product cannot run yet. */
 export type WorkspaceRuleInvalidArea =
-  "name" | "trigger" | "conditions" | "actions" | "secret";
+  | "name"
+  | "trigger"
+  | "trigger-unavailable"
+  | "conditions"
+  | "actions"
+  | "action-unavailable"
+  | "secret";
+
+/** The triggers a rule that belongs to no board can use: each fires on a fact from any board of the workspace. */
+export type WorkspaceWideTrigger = "ItemCreated" | "ItemAssigned";
+
+/** One rule on the workspace Automation page, which lists the rules of every board and the rules that have none. */
+export interface WorkspaceWideRuleDto {
+  readonly id: string;
+  readonly name: string;
+  readonly trigger: string;
+  /** The type of each action, in the order they run. */
+  readonly actionTypes: readonly string[];
+  /** The n8n webhook path of a Webhook action, when the rule has one. */
+  readonly webhookPath: string | null;
+  /** The board the rule belongs to; null for a rule of the whole workspace. */
+  readonly boardId: string | null;
+  readonly enabled: boolean;
+  readonly disabledReason: string | null;
+  readonly version: number;
+  readonly invalidCode: string | null;
+}
+
+export interface CreateWorkspaceWebhookRuleInput {
+  readonly name: string;
+  readonly trigger: WorkspaceWideTrigger;
+  readonly webhookPath: string;
+}

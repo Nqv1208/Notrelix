@@ -61,7 +61,20 @@ async function undersized(scope: Locator) {
       if (box.width === 0 || box.height === 0) continue;
       if (style.visibility === "hidden" || style.display === "none") continue;
       if (element.closest(".sr-only, [aria-hidden='true']")) continue;
-      if (box.right > window.innerWidth + 1) {
+      // A control inside a strip that scrolls sideways within the viewport (the setup tabs) is reached by scrolling it.
+      let strip: Element | null = element.parentElement;
+      while (strip && strip !== root.parentElement) {
+        const overflowX = getComputedStyle(strip).overflowX;
+        if (
+          (overflowX === "auto" || overflowX === "scroll") &&
+          strip.scrollWidth > strip.clientWidth &&
+          strip.getBoundingClientRect().right <= window.innerWidth + 1
+        )
+          break;
+        strip = strip.parentElement;
+      }
+      const inStrip = strip !== null && strip !== root.parentElement;
+      if (!inStrip && box.right > window.innerWidth + 1) {
         found.push(
           `${element.tagName.toLowerCase()} "${element.getAttribute("aria-label") ?? (element.textContent ?? "").trim().slice(0, 30)}" ends at ${Math.round(box.right)} of ${window.innerWidth}`,
         );

@@ -135,6 +135,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -476,6 +480,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("status");
 
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -493,6 +502,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_account_invitations");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("idx_account_invitations_token_hash")
+                        .HasFilter("token_hash IS NOT NULL");
 
                     b.HasIndex("AccountId", "Email")
                         .HasDatabaseName("idx_account_invitations_account_email");
@@ -1340,6 +1354,14 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("payload");
 
+                    b.Property<Guid?>("RerunOfExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rerun_of_execution_id");
+
+                    b.Property<int?>("RerunStepIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("rerun_step_index");
+
                     b.Property<Guid>("RuleId")
                         .HasColumnType("uuid")
                         .HasColumnName("rule_id");
@@ -1358,9 +1380,17 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("status");
 
+                    b.Property<Guid?>("TriggerActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trigger_actor_user_id");
+
                     b.Property<Guid>("TriggerId")
                         .HasColumnType("uuid")
                         .HasColumnName("trigger_id");
+
+                    b.Property<Guid?>("TriggerItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trigger_item_id");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1383,6 +1413,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_automation_executions");
+
+                    b.HasIndex("RerunOfExecutionId")
+                        .HasDatabaseName("idx_automation_executions_rerun_of")
+                        .HasFilter("rerun_of_execution_id IS NOT NULL");
 
                     b.HasIndex("RuleId")
                         .HasDatabaseName("idx_automation_executions_rule_id");
@@ -6797,6 +6831,17 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<string>("ConfigurationKind")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("configuration_kind");
+
+                    b.Property<int>("ConfigurationVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("configuration_version");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -6848,6 +6893,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("provider_account_id");
+
+                    b.Property<string>("ProviderAccountName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("provider_account_name");
 
                     b.Property<DateTimeOffset?>("SecretRotatedAt")
                         .HasColumnType("timestamp with time zone")

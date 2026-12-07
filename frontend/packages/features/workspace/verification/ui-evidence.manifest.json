@@ -1558,7 +1558,8 @@
       "pureEntry": "src/web/inbox/workspace-inbox-surface.tsx",
       "coveredSources": [
         "src/web/inbox/inbox-list.tsx",
-        "src/web/inbox/inbox-read.tsx"
+        "src/web/inbox/inbox-read.tsx",
+        "src/web/inbox/inbox-read-phone.tsx"
       ],
       "stories": [
         {
@@ -1709,6 +1710,10 @@
         },
         {
           "id": "days",
+          "testFile": "src/web/inbox/__tests__/workspace-inbox.interaction.component.test.tsx"
+        },
+        {
+          "id": "phone",
           "testFile": "src/web/inbox/__tests__/workspace-inbox.interaction.component.test.tsx"
         },
         {
@@ -4957,6 +4962,20 @@
               "theme": "dark"
             }
           ]
+        },
+        {
+          "id": "workspace-integrations--account-change-dialog",
+          "state": "Default",
+          "visualTargets": [
+            {
+              "viewport": "desktop",
+              "theme": "light"
+            },
+            {
+              "viewport": "desktop",
+              "theme": "dark"
+            }
+          ]
         }
       ],
       "stateCoverage": {
@@ -5008,6 +5027,10 @@
         },
         {
           "id": "secret",
+          "testFile": "src/web/integrations/__tests__/integrations.interaction.component.test.tsx"
+        },
+        {
+          "id": "account-change",
           "testFile": "src/web/integrations/__tests__/integrations.interaction.component.test.tsx"
         }
       ]

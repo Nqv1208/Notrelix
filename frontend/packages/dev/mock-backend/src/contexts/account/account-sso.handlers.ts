@@ -46,6 +46,8 @@ function domainWire(row: MockSsoDomain) {
     txtValue: row.status === "Pending" ? `notrelix-verify=${row.token}` : null,
     verifiedAt: row.verifiedAt,
     claimed: row.claimed,
+    autoJoin: row.autoJoin,
+    version: row.autoJoinVersion,
   };
 }
 

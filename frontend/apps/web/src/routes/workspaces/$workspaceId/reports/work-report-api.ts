@@ -1,5 +1,6 @@
 import type { OperationResponse } from "@notrelix/contracts";
 import type { WorkReportDto } from "@notrelix/features-workspace/web";
+import { readSpaceRows } from "./space-rows";
 
 /** The calls behind the work report page; every call is quiet, the page says what went wrong. */
 export interface WorkReportApiClient {
@@ -66,12 +67,6 @@ export interface ReportSpaceOption {
 }
 
 type BoardRow = { id?: string; title?: string | null; isArchived?: boolean };
-type SpaceRow = {
-  id?: string;
-  name?: string | null;
-  spaceType?: string | null;
-  isArchived?: boolean;
-};
 
 export function createWorkReportApi(api: WorkReportApiClient) {
   return {
@@ -116,11 +111,7 @@ export function createWorkReportApi(api: WorkReportApiClient) {
     },
     /** The department spaces, for the admin filter. */
     async departments(workspaceId: string): Promise<ReportSpaceOption[]> {
-      const rows =
-        (await api.get<SpaceRow[] | null>(
-          `${root(workspaceId)}/spaces/tree`,
-          QUIET,
-        )) ?? [];
+      const rows = await readSpaceRows(api, workspaceId);
       return rows
         .filter((s) => s.id && !s.isArchived && s.spaceType === "Department")
         .map((s) => ({ id: s.id ?? "", name: s.name ?? "" }));

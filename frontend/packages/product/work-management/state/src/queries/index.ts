@@ -22,6 +22,7 @@ export * from "./use-board-settings";
 export * from "./use-board-time-zone";
 export * from "./use-retired-boards";
 export * from "./use-workspace-automations";
+export * from "./use-workspace-wide-automations";
 export * from "./use-offline-writes";
 export * from "./use-board-preference";
 export * from "./use-item-capabilities";

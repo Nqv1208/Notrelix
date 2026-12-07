@@ -8,6 +8,13 @@ export const en = {
   retry: "Try again",
   memberInfo:
     "<b>Only workspace admins add or edit integrations. Ask {{names}}.</b> You still use these integrations on your boards as usual, for example attaching OneDrive files to an item.",
+  memberInfoNoAdmin:
+    "<b>Only workspace admins add or edit integrations. Ask a workspace admin.</b> You still use these integrations on your boards as usual, for example attaching OneDrive files to an item.",
+  emptyAdmin:
+    'No integration is connected yet. Pick one under "Add an integration" below to connect it.',
+  emptyMember: "Only workspace admins see the connections of this workspace.",
+  memberFoot:
+    "A provider only lets Notrelix do what was agreed on their side. Who does what in Notrelix is still decided by workspace permissions.",
   inUse: "In use {{count}}",
   updated: "Updated {{time}} · ",
   reload: "Reload",
@@ -26,7 +33,7 @@ export const en = {
   openAria: "Open {{name}}",
   catalogTitle: "Add an integration",
   catalogNote:
-    "When you connect, you choose the scope: the whole workspace or one board (INT-003)",
+    "When you connect, you choose the scope: the whole workspace or one board.",
   catalogLabel: "Integrations you can add",
   connect: "Connect",
   connectAria: "Connect {{name}}",
@@ -109,6 +116,9 @@ export const en = {
     reauthBody:
       "The provider no longer accepts the stored authorization. Re-authorize to use this connection again.",
     scopes: "Granted permissions",
+    account: "Provider account",
+    reauthHint:
+      "Use the provider account that was connected ({{account}}). If you use another account, Notrelix asks before switching.",
     testFailed: "Test failed: {{result}}.",
     delivery: {
       queued: "Queued",
@@ -134,6 +144,7 @@ export const en = {
         ConnectionMissing: "Connection missing",
         "account.suspended": "Account suspended",
         ConnectorRemoved: "Connector left the workspace",
+        ConfigurationUnsupported: "Configuration not supported",
       },
     },
     lastNever: "Never",
@@ -198,6 +209,13 @@ export const en = {
     body: "A new secret replaces the current one at once. Deliveries signed with the old secret stop, so update the receiver before you rely on the next delivery. Notrelix shows the new secret once.",
     cancel: "Cancel",
     confirm: "Regenerate",
+  },
+  accountChangeDialog: {
+    title: "Connect with a different account?",
+    body: "Last time you used <b>{{previous}}</b>. This time it is <b>{{next}}</b>. This will be a new connection, and the old one is not restored.",
+    note: "Whatever uses {{provider}} runs with the new account once you confirm.",
+    cancel: "Cancel",
+    confirm: "Confirm new connection",
   },
   regenerateStale:
     "This connection changed since you opened it. It was reloaded; try again.",
@@ -266,6 +284,13 @@ export const vi: IntegrationsCopy = {
   retry: "Thử lại",
   memberInfo:
     "<b>Chỉ quản trị workspace thêm hoặc sửa tích hợp. Nhờ {{names}}.</b> Bạn vẫn dùng các tích hợp này trong board của mình như bình thường, ví dụ đính kèm tệp OneDrive vào việc.",
+  memberInfoNoAdmin:
+    "<b>Chỉ quản trị workspace thêm hoặc sửa tích hợp. Nhờ quản trị workspace.</b> Bạn vẫn dùng các tích hợp này trong board của mình như bình thường, ví dụ đính kèm tệp OneDrive vào việc.",
+  emptyAdmin:
+    'Chưa kết nối tích hợp nào. Chọn một tích hợp ở mục "Thêm tích hợp" bên dưới để kết nối.',
+  emptyMember: "Chỉ quản trị workspace thấy các kết nối của workspace này.",
+  memberFoot:
+    "Nhà cung cấp chỉ cho Notrelix làm những việc đã được đồng ý ở bên họ. Ai làm gì trong Notrelix vẫn do quyền trong workspace quyết định.",
   inUse: "Đang dùng {{count}}",
   updated: "Cập nhật {{time}} · ",
   reload: "Tải lại",
@@ -283,8 +308,7 @@ export const vi: IntegrationsCopy = {
   sync: "Đồng bộ",
   openAria: "Mở {{name}}",
   catalogTitle: "Thêm tích hợp",
-  catalogNote:
-    "Khi kết nối, bạn chọn phạm vi: cả workspace hoặc một board (INT-003)",
+  catalogNote: "Khi kết nối, bạn chọn phạm vi: cả workspace hoặc một board.",
   catalogLabel: "Tích hợp có thể thêm",
   connect: "Kết nối",
   connectAria: "Kết nối {{name}}",
@@ -367,6 +391,9 @@ export const vi: IntegrationsCopy = {
     reauthBody:
       "Nhà cung cấp không còn chấp nhận uỷ quyền đã lưu. Hãy uỷ quyền lại để dùng tiếp kết nối này.",
     scopes: "Quyền đã cấp",
+    account: "Tài khoản nhà cung cấp",
+    reauthHint:
+      "Dùng đúng tài khoản đã kết nối ({{account}}). Nếu dùng tài khoản khác, Notrelix sẽ hỏi lại trước khi đổi.",
     testFailed: "Gửi thử lỗi: {{result}}.",
     delivery: {
       queued: "Đang xếp hàng",
@@ -392,6 +419,7 @@ export const vi: IntegrationsCopy = {
         ConnectionMissing: "Không còn kết nối",
         "account.suspended": "Tài khoản bị tạm khoá",
         ConnectorRemoved: "Người kết nối đã rời workspace",
+        ConfigurationUnsupported: "Cấu hình chưa được hỗ trợ",
       },
     },
     lastNever: "Chưa có",
@@ -455,6 +483,13 @@ export const vi: IntegrationsCopy = {
     body: "Secret mới thay secret hiện tại ngay. Các lần gửi ký bằng secret cũ sẽ dừng, nên hãy cập nhật bên nhận trước khi dựa vào lần gửi tiếp theo. Notrelix chỉ hiện secret mới một lần.",
     cancel: "Huỷ",
     confirm: "Tạo lại",
+  },
+  accountChangeDialog: {
+    title: "Kết nối lại bằng tài khoản khác?",
+    body: "Lần trước bạn dùng <b>{{previous}}</b>. Lần này là <b>{{next}}</b>. Đây sẽ là kết nối mới, kết nối cũ không được khôi phục.",
+    note: "Mọi thứ đang dùng {{provider}} sẽ chạy với tài khoản mới sau khi bạn xác nhận.",
+    cancel: "Huỷ",
+    confirm: "Xác nhận kết nối mới",
   },
   regenerateStale:
     "Kết nối này đã thay đổi từ lúc bạn mở. Đã tải lại; hãy thử lần nữa.",

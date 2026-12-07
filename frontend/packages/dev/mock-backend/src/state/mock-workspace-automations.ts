@@ -50,6 +50,9 @@ export interface MockAutomationExecution {
   failureClass?: string | null;
   createdAt: string;
   ruleVersion: number | null;
+  /** The failed run this one reran and the action it started from; null for a run a fact started. */
+  rerunOfExecutionId?: string | null;
+  rerunStepIndex?: number | null;
   steps: {
     index: number;
     type: string;
@@ -133,6 +136,62 @@ export class MockWorkspaceAutomations {
   /** Ends a Queued run as Cancelled: no step ran, so none is recorded. */
   cancel(execution: MockAutomationExecution): void {
     execution.status = "Cancelled";
+  }
+
+  /**
+   * Why a rerun is refused, as the producer's stable code, or null when it may go: the run must have failed at that
+   * step and not be a rerun itself, the rule must be on, only one rerun runs at a time and a step gets three.
+   */
+  rerunRefusal(
+    rule: MockAutomationRule,
+    execution: MockAutomationExecution,
+    stepIndex: number,
+  ): string | null {
+    const failed = execution.steps.find((step) => step.status === "Failed");
+    if (
+      execution.status !== "Failed" ||
+      execution.rerunOfExecutionId ||
+      failed?.index !== stepIndex
+    )
+      return "Automation_Rerun_NotRerunnable";
+    const reruns = (this.executionsByRule.get(rule.id) ?? []).filter(
+      (run) => run.rerunOfExecutionId === execution.id,
+    );
+    if (reruns.some((run) => run.status === "Succeeded"))
+      return "Automation_Rerun_NotRerunnable";
+    if (!rule.isEnabled) return "Automation_Rerun_RuleNotActive";
+    if (
+      reruns.some((run) => run.status === "Queued" || run.status === "Running")
+    )
+      return "Automation_Rerun_InProgress";
+    return reruns.length >= 3 ? "Automation_Rerun_LimitReached" : null;
+  }
+
+  /** A new Queued run linked to the failed one; the original is never changed. */
+  rerun(
+    execution: MockAutomationExecution,
+    stepIndex: number,
+  ): MockAutomationExecution {
+    this.sequence += 1;
+    const run: MockAutomationExecution = {
+      id: `run-${String(this.sequence).padStart(5, "0")}`,
+      workspaceId: execution.workspaceId,
+      ruleId: execution.ruleId,
+      status: "Queued",
+      attemptCount: 0,
+      payload: null,
+      error: null,
+      createdAt: isoOfMs(wallClockMs()),
+      ruleVersion: execution.ruleVersion,
+      rerunOfExecutionId: execution.id,
+      rerunStepIndex: stepIndex,
+      steps: execution.steps.filter((step) => step.index < stepIndex),
+    };
+    this.executionsByRule.set(execution.ruleId, [
+      ...(this.executionsByRule.get(execution.ruleId) ?? []),
+      run,
+    ]);
+    return run;
   }
 
   /** The runs of a rule, the latest first. */

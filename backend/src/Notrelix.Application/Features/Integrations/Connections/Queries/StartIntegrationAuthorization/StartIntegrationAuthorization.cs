@@ -8,7 +8,8 @@ namespace Notrelix.Application.Features.Integrations.Connections.Queries.StartIn
 /// Nothing is stored; the `state` is a signed, short-lived token naming the member and workspace.
 /// A provider without a client id and secret in configuration cannot be connected.
 /// </summary>
-public record StartIntegrationAuthorizationQuery(Guid WorkspaceId, string Provider, string CallbackBaseUrl)
+public record StartIntegrationAuthorizationQuery(
+    Guid WorkspaceId, string Provider, string CallbackBaseUrl, bool AcceptAccountChange = false)
     : IQuery<Result<IntegrationAuthorizationDto>>, IAuthenticatedRequest, IReadRequest, IWorkspaceRequest, IRequirePermission
 {
     public PermissionAction Action => PermissionAction.ManageIntegrations;
@@ -58,7 +59,7 @@ public class StartIntegrationAuthorizationQueryHandler
         }
 
         var redirectUri = IntegrationCallback.RedirectUri(request.CallbackBaseUrl, entry.Key);
-        var state = _state.Protect(new IntegrationOAuthState(entry.Key, request.WorkspaceId, _requestContext.UserId, redirectUri));
+        var state = _state.Protect(new IntegrationOAuthState(entry.Key, request.WorkspaceId, _requestContext.UserId, redirectUri, request.AcceptAccountChange));
         var url = _client.BuildAuthorizeUrl(entry.Provider, redirectUri, state);
         return Task.FromResult(Result<IntegrationAuthorizationDto>.Success(new IntegrationAuthorizationDto(url)));
     }

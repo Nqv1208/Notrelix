@@ -13,6 +13,8 @@ public static class WebhookSignature
     public const string TimestampHeader = "X-Notrelix-Timestamp";
     public const string DeliveryHeader = "X-Notrelix-Delivery";
     public const string EventHeader = "X-Notrelix-Event";
+    /// <summary>The stable identity of one n8n operation: the same on every retry.</summary>
+    public const string OperationHeader = "X-Notrelix-Operation";
 
     public static string Compute(string secret, string timestamp, string body)
     {

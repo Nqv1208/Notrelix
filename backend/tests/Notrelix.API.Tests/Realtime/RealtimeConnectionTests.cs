@@ -259,6 +259,26 @@ public sealed class RealtimeConnectionTests
     }
 
     [Fact]
+    public async Task A_revoked_board_grant_ends_only_the_board_stream_and_no_later_event_reaches_the_client()
+    {
+        var authorizer = new FakeAuthorizer();
+        await using var harness = new RealtimeGatewayHarness(authorizer: authorizer);
+        await harness.ReceiveAsync("ready");
+        await harness.SubscribeAsync("bd", "board", BoardScope.Id);
+        await harness.SubscribeAsync("ws", "workspace", WorkspaceScope.Id);
+
+        authorizer.Set(BoardScope, RealtimeAuthorizationResult.Denied);
+
+        var error = await harness.ReceiveAsync("subscription-error");
+        error.GetProperty("code").GetString().Should().Be("subscription_revoked");
+        error.GetProperty("subscriptionId").GetString().Should().Be("bd");
+        harness.Source.OpenChannelCount.Should().Be(1, "the workspace subscription stays open");
+        await harness.Source.Publish(BoardScope, RealtimeGatewayHarness.Notification(BoardScope, 1));
+        await harness.SendAsync(new { type = "ping", sentAt = "t" });
+        (await harness.ReceiveAsync()).GetProperty("type").GetString().Should().Be("pong", "no board event may follow the revoke");
+    }
+
+    [Fact]
     public async Task Reauthorization_failure_fails_closed_and_drops_the_subscription()
     {
         var authorizer = new FakeAuthorizer();

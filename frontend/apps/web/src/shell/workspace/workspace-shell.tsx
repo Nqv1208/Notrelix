@@ -82,6 +82,7 @@ import { OfflineBannerHost } from "./offline-banner-host";
 import { ArchivedWorkspaceBannerHost } from "./archived-workspace-banner-host";
 import { EmailNotConfirmedBannerHost } from "./email-not-confirmed-banner-host";
 import { useCommandSearch } from "./use-command-search";
+import { WorkspaceBottomTabs, bottomTabFor } from "./workspace-bottom-tabs";
 import { useWorkFeedWrites } from "./work-feed-bridge";
 import { useCreateResource } from "./use-create-resource";
 import { useCreateSpace } from "./use-create-space";
@@ -93,6 +94,29 @@ import {
   resolveShellLocation,
   routerTarget,
 } from "./workspace-destinations";
+
+/**
+ * Sections whose page draws its own title (the large title of a tab root, or its own h1): on a phone the
+ * top bar then leaves the title to the page, so it shows once.
+ */
+function pageOwnsTitle(location: WorkspaceDestination | null): boolean {
+  switch (location?.section) {
+    case "home":
+    case "my-work":
+    case "inbox":
+    case "reports":
+    case "settings":
+    case "account":
+    case "members":
+    case "billing":
+    case "security":
+      return true;
+    case "teams":
+      return !location.teamId;
+    default:
+      return false;
+  }
+}
 
 /**
  * The workspace shell (WX-SHELL-001…005): one sidebar, the topbar (narrow
@@ -722,6 +746,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     />
   );
   const desktopRail = isMobile ? "hidden" : rail.presentation;
+  const bottomTab = bottomTabFor(location);
 
   return (
     <SidebarProvider
@@ -732,7 +757,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       // tablet, so its edge arrow stays reachable.
       style={{ "--sidebar-width-icon": "4rem" } as CSSProperties}
       className={cn(
-        "h-svh overflow-hidden bg-surface-canvas",
+        "h-dvh overflow-hidden bg-surface-canvas",
         // A pinned rail sits in flow before the sidebar; the sidebar's fixed
         // container (open or icon column) moves right by the rail width (w-19).
         desktopRail === "pinned" &&
@@ -807,6 +832,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             breadcrumb={breadcrumb}
             appearance={appearance}
             commandShortcut={commandShortcut}
+            pageOwnsTitle={pageOwnsTitle(location)}
             onOpenCommand={() => setPaletteOpen(true)}
             onToggleTheme={toggleTheme}
             notifications={
@@ -829,6 +855,21 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <main id="workspace-main" className="min-h-0 flex-1 overflow-y-auto">
           {children}
         </main>
+        {isMobile && bottomTab ? (
+          <WorkspaceBottomTabs
+            copy={copy}
+            navigation={navigation}
+            active={bottomTab}
+            counts={{
+              "my-work": myWorkCount,
+              inbox:
+                inboxSummary.data?.perWorkspace.find(
+                  (entry) => entry.workspaceId === workspaceId,
+                )?.unread ?? null,
+              chat: chatUnread.data?.totalUnread ?? null,
+            }}
+          />
+        ) : null}
       </div>
 
       <WorkspaceCommandPaletteSurface

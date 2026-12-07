@@ -7,6 +7,7 @@ import type {
   DocPerson,
   DocPickerBoardView,
   DocPublicLinkView,
+  DocShareInviteLevel,
   DocShareView,
   DocSpaceView,
   DocTaskRef,
@@ -61,8 +62,11 @@ export interface DocPageHost {
     readonly dismissCreated: () => void;
     readonly retry: () => void;
   };
-  /** Gives a workspace member access to the page; omitted offers no invite. */
-  readonly onShareInvite?: (userId: string) => Promise<void>;
+  /** Gives a workspace member access to the page at a level; omitted offers no invite. */
+  readonly onShareInvite?: (
+    userId: string,
+    level: DocShareInviteLevel,
+  ) => Promise<void>;
   /** Whether a checklist line can become a work item; omitted offers it. */
   readonly canConvertTodo?: boolean;
   /** Boards the viewer may add items to (the convert-to-task dialog); omitted lists none. */

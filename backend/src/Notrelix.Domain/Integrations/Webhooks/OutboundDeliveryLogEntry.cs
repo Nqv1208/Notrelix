@@ -57,6 +57,9 @@ public enum OutboundDeliverySkipReason
 
     /// <summary>The person who connected the webhook is no longer a member: the delivery runs as them, so it does not run.</summary>
     ConnectorRemoved,
+
+    /// <summary>The stored configuration has a discriminator or schema version this build does not know, so it is not used (fails closed).</summary>
+    ConfigurationUnsupported,
 }
 
 public static class OutboundDeliverySkipReasonCodes

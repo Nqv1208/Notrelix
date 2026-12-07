@@ -210,7 +210,7 @@ describe("NotrelixSystemRailSurface", () => {
     expect(props.onClose).not.toHaveBeenCalled();
   });
 
-  it("FUI[workspace.system-rail:drawer] lists the workspaces as a row at the top of the mobile drawer", () => {
+  it("FUI[workspace.system-rail:drawer] lists the workspaces as a column beside the panel in the mobile drawer", () => {
     for (const locale of LOCALES) {
       const copy = systemRailCopyFixture(locale);
       const scenario = systemRailDrawerScenario(locale);

@@ -109,7 +109,10 @@ for (const viewport of viewports) {
       test(`invitations in Vietnamese, ${mode}`, async ({ page }) => {
         await prepare(page, viewport, dark, "vi");
         await page.goto(`${WORKSPACE}/members?tab=invitations`);
-        await expect(page.getByRole("form")).toBeVisible();
+        // The invite form opens from this button, in a dialog.
+        await expect(
+          page.getByRole("button", { name: "Mời mọi người" }),
+        ).toBeVisible();
         await audit(
           page,
           "invitations-vi",
@@ -126,7 +129,7 @@ for (const viewport of viewports) {
       await prepare(page, viewport, dark);
       await page.goto(`${WORKSPACE}/settings`);
       await expect(
-        page.getByRole("heading", { level: 1, name: "Settings" }),
+        page.getByRole("heading", { level: 2, name: "Settings" }),
       ).toBeVisible();
       await audit(
         page,
@@ -272,11 +275,14 @@ for (const viewport of viewports) {
     test(`invitations with two waiting, ${mode}`, async ({ page }) => {
       await prepare(page, viewport, dark);
       await page.goto(`${WORKSPACE}/members?tab=invitations`);
-      const form = page.getByRole("form", { name: "Invite by e-mail" });
       for (const address of [
         "first.person@example.com",
         "second@example.com",
       ]) {
+        await page.getByRole("button", { name: "Invite people" }).click();
+        const form = page
+          .getByRole("dialog")
+          .getByRole("form", { name: "Invite by e-mail" });
         await form.getByLabel("E-mail address").fill(address);
         await form.getByRole("button", { name: "Send invitation" }).click();
         await expect(
@@ -370,7 +376,7 @@ for (const viewport of viewports) {
     // The Space index on the web at 390 px is this tree in the drawer (the native Phòng ban tab frames belong to the
     // mobile runtime): reviewed in Vietnamese, the language whose labels are the longest.
     if (viewport.width === 390) {
-      test(`Space tree in Vietnamese with a department open, ${mode}`, async ({
+      test(`Space tree in Vietnamese with a Space open, ${mode}`, async ({
         page,
       }) => {
         await prepare(page, viewport, dark, "vi");
@@ -382,7 +388,7 @@ for (const viewport of viewports) {
         const nav = page.getByRole("navigation", {
           name: "Điều hướng không gian làm việc",
         });
-        const tree = nav.getByRole("tree", { name: "Phòng ban" });
+        const tree = nav.getByRole("tree", { name: "Không gian" });
         await expect(tree.getByRole("treeitem").first()).toBeVisible();
         await tree
           .locator('[role="treeitem"][aria-expanded="false"]')
@@ -400,7 +406,7 @@ for (const viewport of viewports) {
       });
     }
 
-    test(`Space tree with a department open, ${mode}`, async ({ page }) => {
+    test(`Space tree with a Space open, ${mode}`, async ({ page }) => {
       await prepare(page, viewport, dark);
       await page.goto(WORKSPACE);
       if (viewport.width < 768) {
@@ -412,9 +418,9 @@ for (const viewport of viewports) {
       const nav = page.getByRole("navigation", {
         name: "Workspace navigation",
       });
-      const tree = nav.getByRole("tree", { name: "Departments" });
+      const tree = nav.getByRole("tree", { name: "Spaces" });
       await expect(tree.getByRole("treeitem").first()).toBeVisible();
-      // Open the first department that has anything under it (its Boards and sub-Spaces list in place).
+      // Open the first Space that has anything under it (its Boards and sub-Spaces list in place).
       const expandable = tree.locator(
         '[role="treeitem"][aria-expanded="false"]',
       );
@@ -437,7 +443,7 @@ for (const viewport of viewports) {
       }
       await page
         .getByRole("navigation", { name: "Workspace navigation" })
-        .getByRole("button", { name: "Create department" })
+        .getByRole("button", { name: "Create space" })
         .click();
       const dialog = page.getByRole("dialog", { name: "New Space" });
       await expect(dialog).toBeVisible();

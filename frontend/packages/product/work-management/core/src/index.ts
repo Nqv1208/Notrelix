@@ -16,6 +16,7 @@ export * from "./types/saved-filter-types";
 export * from "./types/form-types";
 export * from "./types/shared-types";
 export * from "./types/board-access-types";
+export * from "./types/attachment-types";
 export * from "./types/board-settings-types";
 export * from "./types/board-automation-types";
 export * from "./types/workspace-automation-types";
@@ -37,6 +38,7 @@ export * from "./utils/item-file-rules";
 export * from "./utils/item-title";
 export * from "./utils/move-preview";
 export * from "./utils/checklist-ops";
+export * from "./utils/board-share-models";
 export * from "./field-types";
 
 // Kanban types

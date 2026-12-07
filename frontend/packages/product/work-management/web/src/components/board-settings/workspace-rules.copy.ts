@@ -101,6 +101,10 @@ export const workspaceRulesEn = {
       name: "The server did not accept the name. Give the rule a name of up to 160 characters.",
       trigger:
         "The server did not accept the trigger. Choose the trigger again.",
+      triggerUnavailable:
+        "This trigger cannot run yet, so the rule was not saved. Choose another trigger.",
+      actionUnavailable:
+        "One of these actions cannot run yet, so the rule was not saved. Remove it or choose another action.",
       conditions:
         "The server did not accept the conditions. Each one must name something that exists on this board.",
       actions:
@@ -184,6 +188,15 @@ export const workspaceRulesEn = {
       "automation.rate-limited":
         "This rule started too many runs in a short time, so it paused new runs for a moment.",
     },
+    rerun: "Rerun the failed step",
+    rerunning: "Rerunning",
+    rerunOf: "Rerun, starting at action {{step}}",
+    rerunWhy: {
+      "rule-off":
+        "Turn the rule on again, once what failed is fixed, to rerun this step.",
+      running: "A rerun of this step is already waiting or running.",
+      limit: "This step was already rerun three times.",
+    },
     cancel: "Cancel run",
     cancelName: "Cancel run from {{time}}",
     confirmCancel: {
@@ -260,6 +273,51 @@ export const workspaceRulesEn = {
       member: "person",
     },
   },
+  page: {
+    title: "Automations",
+    intro:
+      "Every rule of this workspace: the rules of its boards and the rules that belong to no board. A rule of the whole workspace reacts to items of any board and can call an n8n webhook.",
+    create: "New workspace rule",
+    boardFilter: "Board",
+    statusFilter: "Status",
+    allBoards: "All boards",
+    wholeWorkspace: "Whole workspace",
+    anyStatus: "Any status",
+    on: "On",
+    off: "Off",
+    scopeWorkspace: "Whole workspace",
+    noMatch: "No rule matches these filters.",
+    empty: "This workspace has no rule yet.",
+    loading: "Loading the rules",
+    error: "The rules could not be loaded.",
+    retry: "Try again",
+    forbidden: {
+      title: "Only workspace owners and admins manage automations",
+      body: "Ask an owner or an admin of this workspace to create or change a workspace rule.",
+    },
+    form: {
+      title: "New rule for the whole workspace",
+      name: "Name",
+      trigger: "When",
+      webhookPath: "n8n webhook path",
+      webhookHint:
+        "The path after the n8n webhook address, for example sales/new-item. A rule never holds a password, token or key.",
+      submit: "Create rule",
+      saving: "Creating",
+      cancel: "Cancel",
+      pathInvalid:
+        "Use one or more parts of letters, digits, - or _ (up to 64 characters each), separated by /.",
+      nameRequired: "Give the rule a name.",
+      created: "The rule was created and is off. Turn it on when it is ready.",
+    },
+    triggers: {
+      ItemCreated: "An item is created on any board",
+      ItemAssigned: "A person is assigned to an item on any board",
+    },
+    actionWebhook: "call the n8n webhook “{{path}}”",
+    sentence: "{{trigger}}, {{action}}",
+    otherTrigger: "A rule trigger",
+  },
   feedback: {
     limit:
       "Your plan's limit of rules that are on is reached, so this rule was not turned on. Turn another rule off, or upgrade the plan.",
@@ -280,6 +338,13 @@ export const workspaceRulesEn = {
       "This rule was changed by someone else, so nothing was switched. The list now shows the current rule; try again.",
     "runner-refused":
       "That person cannot run this rule: they need permission to edit this board and what its actions touch.",
+    "rerun-not-rerunnable":
+      "This step cannot be rerun: the run changed, or it was already rerun.",
+    "rerun-rule-off": "The rule is off. Turn it on first, then rerun the step.",
+    "rerun-rule-invalid":
+      "The rule can no longer run: the person it runs as lost access, or what it points at is gone. Fix that first.",
+    "rerun-limit": "A step can be rerun at most three times.",
+    "rerun-in-progress": "A rerun of this step is already waiting or running.",
   },
 } as const;
 
@@ -380,6 +445,10 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     errors: {
       name: "Máy chủ không nhận tên này. Hãy đặt tên quy tắc tối đa 160 ký tự.",
       trigger: "Máy chủ không nhận điều kiện kích hoạt. Hãy chọn lại.",
+      triggerUnavailable:
+        "Điều kiện kích hoạt này chưa chạy được nên quy tắc chưa được lưu. Hãy chọn điều kiện khác.",
+      actionUnavailable:
+        "Một trong các hành động này chưa chạy được nên quy tắc chưa được lưu. Hãy bỏ nó hoặc chọn hành động khác.",
       conditions:
         "Máy chủ không nhận các điều kiện. Mỗi điều kiện phải trỏ tới thứ có trên board này.",
       actions:
@@ -463,6 +532,15 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
       "automation.rate-limited":
         "Quy tắc này bắt đầu quá nhiều lần chạy trong thời gian ngắn nên tạm dừng các lần chạy mới.",
     },
+    rerun: "Chạy lại bước lỗi",
+    rerunning: "Đang chạy lại",
+    rerunOf: "Chạy lại, bắt đầu từ hành động {{step}}",
+    rerunWhy: {
+      "rule-off":
+        "Hãy bật lại quy tắc, sau khi đã sửa nguyên nhân, để chạy lại bước này.",
+      running: "Một lần chạy lại của bước này đang chờ hoặc đang chạy.",
+      limit: "Bước này đã được chạy lại ba lần.",
+    },
     cancel: "Huỷ lần chạy",
     cancelName: "Huỷ lần chạy từ {{time}}",
     confirmCancel: {
@@ -538,6 +616,51 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
       member: "người",
     },
   },
+  page: {
+    title: "Tự động hoá",
+    intro:
+      "Mọi quy tắc của workspace: quy tắc của các bảng và quy tắc không thuộc bảng nào. Quy tắc của cả workspace phản ứng với việc ở bất kỳ bảng nào và có thể gọi một webhook n8n.",
+    create: "Quy tắc mới cho workspace",
+    boardFilter: "Bảng",
+    statusFilter: "Trạng thái",
+    allBoards: "Tất cả bảng",
+    wholeWorkspace: "Cả workspace",
+    anyStatus: "Mọi trạng thái",
+    on: "Bật",
+    off: "Tắt",
+    scopeWorkspace: "Cả workspace",
+    noMatch: "Không có quy tắc nào khớp bộ lọc này.",
+    empty: "Workspace này chưa có quy tắc nào.",
+    loading: "Đang tải các quy tắc",
+    error: "Không tải được các quy tắc.",
+    retry: "Thử lại",
+    forbidden: {
+      title: "Chỉ chủ và quản trị workspace quản lý tự động hoá",
+      body: "Hãy nhờ chủ hoặc quản trị viên của workspace tạo hoặc sửa quy tắc cấp workspace.",
+    },
+    form: {
+      title: "Quy tắc mới cho cả workspace",
+      name: "Tên",
+      trigger: "Khi",
+      webhookPath: "Đường dẫn webhook n8n",
+      webhookHint:
+        "Phần đường dẫn sau địa chỉ webhook của n8n, ví dụ sales/new-item. Quy tắc không bao giờ chứa mật khẩu, token hay khoá.",
+      submit: "Tạo quy tắc",
+      saving: "Đang tạo",
+      cancel: "Huỷ",
+      pathInvalid:
+        "Dùng một hoặc nhiều phần gồm chữ, số, - hoặc _ (tối đa 64 ký tự mỗi phần), ngăn cách bằng /.",
+      nameRequired: "Hãy đặt tên cho quy tắc.",
+      created: "Đã tạo quy tắc và đang tắt. Hãy bật khi đã sẵn sàng.",
+    },
+    triggers: {
+      ItemCreated: "Một việc được tạo ở bất kỳ bảng nào",
+      ItemAssigned: "Một người được giao một việc ở bất kỳ bảng nào",
+    },
+    actionWebhook: "gọi webhook n8n “{{path}}”",
+    sentence: "{{trigger}}, {{action}}",
+    otherTrigger: "Một điều kiện kích hoạt",
+  },
   feedback: {
     limit:
       "Gói của bạn đã hết số quy tắc được bật nên chưa bật quy tắc này. Hãy tắt một quy tắc khác hoặc nâng cấp gói.",
@@ -557,6 +680,15 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
       "Quy tắc này vừa được người khác thay đổi nên chưa bật hay tắt. Danh sách đã cập nhật, hãy thử lại.",
     "runner-refused":
       "Người này không chạy được quy tắc: họ cần quyền sửa bảng này và những gì hành động chạm tới.",
+    "rerun-not-rerunnable":
+      "Không chạy lại được bước này: lần chạy đã đổi, hoặc bước đã được chạy lại rồi.",
+    "rerun-rule-off":
+      "Quy tắc đang tắt. Hãy bật quy tắc trước rồi chạy lại bước.",
+    "rerun-rule-invalid":
+      "Quy tắc không còn chạy được: người mà quy tắc chạy thay mất quyền, hoặc mục nó trỏ tới đã mất. Hãy sửa trước.",
+    "rerun-limit": "Mỗi bước chỉ được chạy lại tối đa ba lần.",
+    "rerun-in-progress":
+      "Một lần chạy lại của bước này đang chờ hoặc đang chạy.",
   },
 };
 

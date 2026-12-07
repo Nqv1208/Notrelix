@@ -131,6 +131,35 @@ public class AccountMemberTests
         act.Should().Throw<BusinessRuleException>().WithMessage("Cannot remove the last owner of the account.");
     }
 
+    [Fact]
+    public void ChangingYourOwnRole_SuspendingOrRemovingYourself_IsRefused_WithTheOwnGrantCode()
+    {
+        var member = AccountMember.Create(_accountId, _userId, AccountRole.Admin, _actorId, _now);
+        ((IHasDomainEvents)member).ClearDomainEvents();
+
+        foreach (var act in new Action[]
+                 {
+                     () => member.ChangeRole(AccountRole.Member, _userId, 2, _now),
+                     () => member.Suspend(_userId, _now, 2),
+                     () => member.Remove(2, _userId, _now),
+                 })
+            act.Should().Throw<BusinessRuleException>().Where(e => e.RuleCode == Notrelix.Domain.Accounts.AccountRuleCodes.Accounts_Member_CannotChangeOwnGrant);
+        member.Role.Should().Be(AccountRole.Admin);
+        member.Status.Should().Be(AccountMemberStatus.Active);
+        member.IsDeleted.Should().BeFalse();
+        member.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TheLastOwnerRule_IsReportedBeforeTheOwnGrantRule()
+    {
+        var member = AccountMember.Create(_accountId, _userId, AccountRole.Owner, _actorId, _now);
+
+        var act = () => member.ChangeRole(AccountRole.Admin, _userId, 1, _now);
+
+        act.Should().Throw<BusinessRuleException>().Where(e => e.RuleCode == Notrelix.Domain.Accounts.AccountRuleCodes.Accounts_Owner_CannotDowngradeLastOwner);
+    }
+
     private AccountMember CreateMember(AccountRole role = AccountRole.Member)
     {
         return AccountMember.Create(_accountId, _userId, role, _actorId, _now);

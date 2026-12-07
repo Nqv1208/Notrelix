@@ -19,6 +19,7 @@ import {
   type ReportWidgetSpec,
 } from "@notrelix/features-workspace/web";
 import type { ReportsApiClient } from "./reports-api";
+import { readSpaceRows } from "./space-rows";
 
 /**
  * The calls behind the dashboards on the real backend (`Analytics.Dashboards.*`), shaped like the
@@ -541,9 +542,7 @@ export function createDashboardsApi(
         api.get<
           { id?: string; title?: string | null; isArchived?: boolean }[] | null
         >(`${root(workspaceId)}/boards`, QUIET),
-        api.get<
-          { id?: string; name?: string | null; isArchived?: boolean }[] | null
-        >(`${root(workspaceId)}/spaces/tree`, QUIET),
+        readSpaceRows(api, workspaceId),
       ]);
       return {
         boards: (boards ?? [])

@@ -1,4 +1,10 @@
+import {
+  enAdministration,
+  viAdministration,
+} from "./account-administration.copy";
+
 export const en = {
+  administration: enAdministration,
   title: "Account administration",
   scope: "{{account}} · {{workspaces}} · {{people}}",
   workspaces_one: "{{count}} workspace",
@@ -493,6 +499,7 @@ export const en = {
 export type AccountAdminCopy = typeof en;
 
 export const vi: AccountAdminCopy = {
+  administration: viAdministration,
   title: "Quản trị tài khoản",
   scope: "{{account}} · {{workspaces}} · {{people}}",
   workspaces_one: "{{count}} workspace",

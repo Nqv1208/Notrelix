@@ -12,6 +12,10 @@ export const integrationsSearchSchema = z.object({
   disconnect: z.boolean().optional(),
   connected: z.string().optional(),
   error: z.string().optional(),
+  /** With `error=account-changed`: the provider that signed in with another account, the account used before and the one that just signed in. */
+  provider: z.string().optional(),
+  previous: z.string().optional(),
+  next: z.string().optional(),
 });
 
 export type IntegrationsSearch = z.infer<typeof integrationsSearchSchema>;

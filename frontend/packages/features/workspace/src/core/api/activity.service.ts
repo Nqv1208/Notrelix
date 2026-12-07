@@ -1,20 +1,12 @@
+import type { WorkspaceActivityEntry } from "../types/workspace";
 import type { WorkspaceApiClient } from "./workspace.service";
+
+export type { WorkspaceActivityEntry };
 
 export interface ActivityEndpoints {
   workspaces: {
     activity: (workspaceId: string) => string;
   };
-}
-
-/** One line of the workspace feed (`WorkspaceActivityEntryDto`). `type` is the stable key; `title` the English fallback. */
-export interface WorkspaceActivityEntry {
-  readonly id: string;
-  readonly type: string;
-  readonly actorName: string | null;
-  readonly actorAvatarUrl: string | null;
-  readonly title: string;
-  readonly subjectName: string | null;
-  readonly occurredAt: string;
 }
 
 export interface WorkspaceActivityPage {

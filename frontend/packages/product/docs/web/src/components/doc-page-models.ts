@@ -295,6 +295,9 @@ export interface DocRelatedDoc {
   readonly href?: string;
 }
 
+/** The levels the Share dialog gives when inviting; Manager stays with the page creator and the workspace admins. */
+export type DocShareInviteLevel = "view" | "comment" | "edit";
+
 export interface DocShareMember {
   readonly id: string;
   readonly kind: "person" | "team";
@@ -772,12 +775,17 @@ export interface DocPageCallbacks {
   readonly onPageSetupOpen?: () => void;
   readonly onOpenComments?: () => void;
   readonly onAddBlock?: (type: BlockType) => void;
-  /** Gives a workspace member access to the page at the edit level. */
-  readonly onShareInvite?: (userId: string) => Promise<void>;
+  /** Gives a workspace member access to the page at the chosen level. */
+  readonly onShareInvite?: (
+    userId: string,
+    level: DocShareInviteLevel,
+  ) => Promise<void>;
   /** Makes a read-only public link that ends after this many days. */
   readonly onPublicLinkCreate?: (days: number) => void;
   readonly onPublicLinkRevoke?: (linkId: string) => void;
   /** Forgets the address shown after a link was made. */
   readonly onPublicLinkDismiss?: () => void;
   readonly onPublicLinkRetry?: () => void;
+  /** Writes the shown address to the clipboard (the container owns the clipboard); a rejection shows no "copied". */
+  readonly onPublicLinkCopy?: (url: string) => Promise<void> | void;
 }

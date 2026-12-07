@@ -24,6 +24,13 @@ public static class AutomationRuleCodes
     public const string Automation_Execution_FailureClassNotTerminal = "Automation_Execution_FailureClassNotTerminal";
     public const string Automation_Execution_FailureClassNotRetryable = "Automation_Execution_FailureClassNotRetryable";
 
+    // ── Rerun (UC-AUT-I03) ────────────────────────────────────────────────
+    public const string Automation_Rerun_NotRerunnable = "Automation_Rerun_NotRerunnable";
+    public const string Automation_Rerun_RuleNotActive = "Automation_Rerun_RuleNotActive";
+    public const string Automation_Rerun_RuleInvalid = "Automation_Rerun_RuleInvalid";
+    public const string Automation_Rerun_LimitReached = "Automation_Rerun_LimitReached";
+    public const string Automation_Rerun_InProgress = "Automation_Rerun_InProgress";
+
     // ── Agent ─────────────────────────────────────────────────────────────
     public const string Automation_Agent_InvalidStatusTransition = "Automation_Agent_InvalidStatusTransition";
     public const string Automation_Agent_InvalidInstructionJson = "Automation_Agent_InvalidInstructionJson";
@@ -41,6 +48,7 @@ public static class AutomationRuleCodes
     public const string Automation_Action_InvalidConfigJson = "Automation_Action_InvalidConfigJson";
     public const string Automation_Action_ConfigCannotBeNullJson = "Automation_Action_ConfigCannotBeNullJson";
     public const string Automation_Action_InvalidType = "Automation_Action_InvalidType";
+    public const string Automation_Action_NotRunnable = "Automation_Action_NotRunnable";
     public const string Automation_ActionValidator_UnknownActionType = "Automation_ActionValidator_UnknownActionType";
     public const string Automation_ActionValidator_InvalidWebhookJson = "Automation_ActionValidator_InvalidWebhookJson";
     public const string Automation_ActionValidator_InvalidSendEmailJson = "Automation_ActionValidator_InvalidSendEmailJson";
@@ -54,6 +62,7 @@ public static class AutomationRuleCodes
     public const string Automation_Trigger_InvalidConfigJson = "Automation_Trigger_InvalidConfigJson";
     public const string Automation_Trigger_ConfigCannotBeNullJson = "Automation_Trigger_ConfigCannotBeNullJson";
     public const string Automation_Trigger_InvalidType = "Automation_Trigger_InvalidType";
+    public const string Automation_Trigger_NotRunnable = "Automation_Trigger_NotRunnable";
     public const string Automation_Condition_ConfigMustBeValidJson = "Automation_Condition_ConfigMustBeValidJson";
     public const string Automation_Condition_InvalidConfigJson = "Automation_Condition_InvalidConfigJson";
     public const string Automation_TriggerValidator_UnknownTriggerType = "Automation_TriggerValidator_UnknownTriggerType";

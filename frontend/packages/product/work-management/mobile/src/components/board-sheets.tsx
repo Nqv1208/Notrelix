@@ -10,7 +10,7 @@ import {
   Text,
   useTheme,
 } from "@notrelix/ui-mobile";
-import type { BoardSharingData } from "@notrelix/work-management-state";
+import type { BoardSharingData } from "@notrelix/work-management-core";
 import { copy } from "../copy";
 import type { ShareState } from "../data/use-board-sharing";
 import type { BoardSortId } from "../model/board-model";

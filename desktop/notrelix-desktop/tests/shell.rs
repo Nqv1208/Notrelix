@@ -791,8 +791,16 @@ fn a_refused_decision_puts_the_request_back_with_the_reason(cx: &mut TestAppCont
 fn a_successful_decision_refreshes_the_feed_and_my_work(cx: &mut TestAppContext) {
     let (rig, handle, _) = seeded_with_server(cx, "approve-ok", ResponseTemplate::new(200));
     click(cx, handle, eid(approve_id()));
+    // Both lists were read once when the screen opened, so only a read that comes after the decision is the refresh.
+    let read_after_decision = |suffix: &str| {
+        let calls = rig.requests("");
+        calls
+            .iter()
+            .position(|(_, p)| p.ends_with("/decision"))
+            .is_some_and(|d| calls[d..].iter().any(|(_, p)| p.ends_with(suffix)))
+    };
     wait_until(cx, handle, |_, _| {
-        !rig.requests("/home/feed").is_empty() && !rig.requests("/my-work/extended").is_empty()
+        read_after_decision("/home/feed") && read_after_decision("/my-work/extended")
     });
     assert_eq!(rig.requests("/decision").len(), 1);
 }

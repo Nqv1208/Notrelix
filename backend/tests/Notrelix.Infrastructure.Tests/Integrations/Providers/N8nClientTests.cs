@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Public.Commands;
 using Notrelix.Infrastructure.Integrations.Providers;
 using Notrelix.Infrastructure.Options;
@@ -275,6 +276,53 @@ public class N8nClientTests
         var result = await client.TriggerWebhookAsync("card-assigned", "{}");
 
         result.Error.Should().NotContain("n8n.internal");
+    }
+
+    [Fact]
+    public async Task ARetry_ShowsN8nTheSameOperationIdentity_AndEveryCallIsSigned()
+    {
+        const string secret = "n8n-shared-secret";
+        const string payload = "{\"executionId\":\"0c2f5f0e-1c1d-4b3c-9f55-7a3b1d3a9a10\",\"ruleId\":\"r1\"}";
+        var seen = new List<(string? Operation, string? Timestamp, string? Signature, string Body)>();
+        var http = new HttpClient(new StubHandler(async (request, _) =>
+        {
+            seen.Add((
+                request.Headers.GetValues("X-Notrelix-Operation").SingleOrDefault(),
+                request.Headers.GetValues("X-Notrelix-Timestamp").SingleOrDefault(),
+                request.Headers.GetValues("X-Notrelix-Signature").SingleOrDefault(),
+                await request.Content!.ReadAsStringAsync()));
+            return new HttpResponseMessage(seen.Count == 1 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK);
+        }));
+        var client = new N8nClient(http, Microsoft.Extensions.Options.Options.Create(
+            new N8nOptions { WebhookBasePath = "https://n8n.test/webhook", WebhookSecret = secret }));
+
+        await client.TriggerWebhookAsync("card-assigned", payload);
+        await client.TriggerWebhookAsync("card-assigned", payload);
+
+        seen.Should().HaveCount(2);
+        seen.Select(call => call.Operation).Should().OnlyContain(id => id == "0c2f5f0e-1c1d-4b3c-9f55-7a3b1d3a9a10");
+        foreach (var call in seen)
+        {
+            call.Body.Should().Be(payload);
+            call.Signature.Should().Be(WebhookSignature.Compute(secret, call.Timestamp!, payload));
+            call.Signature.Should().NotContain(secret);
+        }
+    }
+
+    [Fact]
+    public async Task WithoutASecret_NoSignatureIsSent_AndAPayloadWithoutAnIdentityCarriesNone()
+    {
+        HttpRequestMessage? seen = null;
+        var client = ClientWith((request, _) =>
+        {
+            seen = request;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        });
+
+        await client.TriggerWebhookAsync("card-assigned", "{}");
+
+        seen!.Headers.Contains("X-Notrelix-Signature").Should().BeFalse();
+        seen.Headers.Contains("X-Notrelix-Operation").Should().BeFalse();
     }
 
     private sealed class StubHandler(

@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { CircleCheck } from "lucide-react";
-import { Skeleton } from "@notrelix/ui-web";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cn, Skeleton, useIsMobile } from "@notrelix/ui-web";
 import { formatCopy } from "../shell/shell-models";
 import type { SectionState } from "../home/home-models";
 import {
@@ -11,12 +10,14 @@ import {
   InboxToolbar,
 } from "./inbox-list";
 import {
-  INBOX_TABS,
+  inboxTabCounts,
   type InboxActions,
   type InboxItemView,
   type InboxTab,
+  inTab,
 } from "./inbox-models";
 import { InboxRead, InboxReadEmpty } from "./inbox-read";
+import { InboxReadPhone } from "./inbox-read-phone";
 import type { WorkspaceInboxCopy } from "./workspace-inbox.copy";
 
 /** The view state a story or test starts from; the page owns it afterwards. */
@@ -117,21 +118,6 @@ export function inboxDayLabel(
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
 }
 
-function inTab(item: InboxItemView, tab: InboxTab): boolean {
-  switch (tab) {
-    case "need":
-      return item.need !== null;
-    case "mention":
-      return item.kind === "mention";
-    case "assigned":
-      return item.kind === "assign";
-    case "follow":
-      return item.following;
-    case "all":
-      return true;
-  }
-}
-
 function ListSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="flex-1 overflow-hidden">
@@ -190,15 +176,18 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
     () => new Set(props.initialView?.openBundles ?? []),
   );
 
-  const counts = useMemo<Partial<Record<InboxTab, number>>>(() => {
-    const derived: Partial<Record<InboxTab, number>> = {};
-    for (const id of INBOX_TABS) {
-      // The design counts three tabs; "Following" and "All" carry no number.
-      if (id === "all" || id === "follow") continue;
-      derived[id] = items.filter((item) => inTab(item, id)).length;
-    }
-    return { ...derived, ...props.counts };
-  }, [items, props.counts]);
+  // A tab counts the rows it lists (unread ones, as the tab opens); the producer's totals only
+  // reach further than the loaded rows when older ones are still to load.
+  const counts = useMemo<Partial<Record<InboxTab, number>>>(
+    () =>
+      inboxTabCounts(
+        items,
+        tab,
+        unreadOnly,
+        props.loadMore ? props.counts : undefined,
+      ),
+    [items, tab, unreadOnly, props.counts, props.loadMore],
+  );
 
   const snoozedActive = props.snoozed?.active === true;
   const doneActive = props.done?.active === true || snoozedActive;
@@ -218,7 +207,25 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
     ? selectable.findIndex((item) => item.id === selected.id)
     : -1;
 
-  const select = useCallback((id: string) => setSelectedId(id), []);
+  // On a phone the list and the reading pane are two pages: the pane opens on a tap and Back returns.
+  const [readOpen, setReadOpen] = useState(false);
+  const listScroll = useRef<HTMLDivElement>(null);
+  const savedScroll = useRef(0);
+  const select = useCallback((id: string) => {
+    savedScroll.current = listScroll.current?.scrollTop ?? 0;
+    setSelectedId(id);
+    setReadOpen(true);
+  }, []);
+  const back = useCallback(() => setReadOpen(false), []);
+  const phone = useIsMobile();
+  // Another list (a tab, the unread toggle, Done, Snoozed) or no row left is the list page again.
+  const view = `${tab}|${unreadOnly}|${doneActive}|${snoozedActive}|${selected === null}`;
+  useEffect(() => setReadOpen(false), [view]);
+  const phoneRead = phone && readOpen && selected !== null;
+  useEffect(() => {
+    if (!phoneRead && listScroll.current)
+      listScroll.current.scrollTop = savedScroll.current;
+  }, [phoneRead]);
   const move = useCallback(
     (step: 1 | -1) => {
       const next = selectable[position + step];
@@ -286,7 +293,10 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
       <section
         data-f="list"
         aria-label={copy.listLabel}
-        className="box-content flex h-full min-h-0 w-[440px] flex-none flex-col border-r border-border bg-popover dark:bg-card"
+        className={cn(
+          "box-content flex h-full min-h-0 w-[440px] flex-none flex-col border-r border-border bg-popover max-md:box-border max-md:w-full max-md:border-r-0 dark:bg-card",
+          phoneRead && "max-md:hidden",
+        )}
       >
         <InboxListHeader
           copy={copy}
@@ -331,7 +341,7 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
               <button
                 type="button"
                 onClick={props.onRetry}
-                className="inline-flex h-7 cursor-pointer items-center rounded-[8px] border border-line-strong bg-popover px-2.5 text-crumb font-medium text-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring dark:bg-card"
+                className="inline-flex h-7 cursor-pointer items-center rounded-[8px] border border-line-strong bg-popover px-2.5 text-crumb font-medium text-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring max-md:h-11 max-md:px-4 dark:bg-card"
               >
                 {copy.retry}
               </button>
@@ -339,19 +349,9 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
           ) : nothing ? (
             <div
               data-f="empty"
-              className="flex flex-1 flex-col items-center justify-center gap-2.5 p-10 text-center text-muted-foreground"
+              className="flex flex-1 flex-col items-center justify-center gap-2.5 p-10 text-center text-muted-foreground max-md:px-10 max-md:pb-16"
             >
-              <span
-                data-f="eic"
-                className="grid size-[52px] place-items-center rounded-[14px] bg-status-chip-done text-work-status-done"
-              >
-                <CircleCheck
-                  aria-hidden="true"
-                  className="size-6"
-                  strokeWidth={1.8}
-                />
-              </span>
-              <b className="text-base leading-[1.45] font-semibold text-foreground">
+              <b className="text-base leading-[1.45] font-semibold text-foreground max-md:text-xl max-md:leading-[26px] max-md:font-bold">
                 {snoozedActive
                   ? copy.snoozedEmpty.title
                   : doneActive
@@ -362,7 +362,7 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
                         ? copy.filteredEmpty.title
                         : copy.empty.title}
               </b>
-              <p className="m-0 max-w-[44ch] text-nav leading-[1.45] font-normal">
+              <p className="m-0 max-w-[44ch] text-nav leading-[1.45] font-normal max-md:text-base max-md:leading-6">
                 {snoozedActive
                   ? copy.snoozedEmpty.text
                   : doneActive
@@ -377,7 +377,7 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
                 <button
                   type="button"
                   onClick={() => setUnreadOnly(false)}
-                  className="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-line-strong bg-popover px-3 text-compact font-medium text-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring dark:bg-card"
+                  className="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-line-strong bg-popover px-3 text-compact font-medium text-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring max-md:h-11 max-md:rounded-xl max-md:px-4 dark:bg-card"
                 >
                   {copy.filteredEmpty.showAll}
                 </button>
@@ -391,14 +391,18 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
                   onClick={
                     props.settingsHref ? props.onOpenSettings : undefined
                   }
-                  className="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-line-strong bg-popover px-3 text-compact leading-[1.45] font-medium text-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-not-allowed dark:bg-card"
+                  className="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-line-strong bg-popover px-3 text-compact leading-[1.45] font-medium text-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring aria-disabled:cursor-not-allowed max-md:h-11 max-md:rounded-xl max-md:px-4 dark:bg-card"
                 >
                   {copy.empty.settings}
                 </button>
               ) : null}
             </div>
           ) : (
-            <div data-f="items" className="flex-1 overflow-auto">
+            <div
+              data-f="items"
+              ref={listScroll}
+              className="flex-1 overflow-auto"
+            >
               {days.map((day) => (
                 <div key={day.label}>
                   <InboxDayHeader>{day.label}</InboxDayHeader>
@@ -423,6 +427,9 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
                   ))}
                 </div>
               ))}
+              <p className="m-0 hidden px-4 pt-3 text-xs leading-[1.45] text-meta-foreground max-md:block">
+                {copy.grouped}
+              </p>
               {props.loadMore ? (
                 <div className="flex justify-center p-3">
                   <button
@@ -430,7 +437,7 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
                     type="button"
                     disabled={props.loadMore.loading}
                     onClick={props.loadMore.onLoadMore}
-                    className="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-line-strong bg-popover px-3 text-compact font-medium text-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60 dark:bg-card"
+                    className="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-line-strong bg-popover px-3 text-compact font-medium text-foreground outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60 max-md:h-11 max-md:px-4 dark:bg-card"
                   >
                     {props.loadMore.loading ? copy.loadingMore : copy.loadMore}
                   </button>
@@ -441,7 +448,24 @@ export function WorkspaceInboxSurface(props: WorkspaceInboxSurfaceProps) {
         </div>
       </section>
 
-      {selected ? (
+      {phone ? (
+        phoneRead && selected ? (
+          <InboxReadPhone
+            copy={copy}
+            item={selected}
+            timeLabel={inboxTimeLabel(copy, selected.at, now)}
+            position={position}
+            total={selectable.length}
+            onPrevious={() => move(-1)}
+            onNext={() => move(1)}
+            onBack={back}
+            onHandled={handled}
+            actions={actions}
+            snoozeOpen={snoozeOpen}
+            onSnoozeOpen={setSnoozeOpen}
+          />
+        ) : null
+      ) : selected ? (
         <InboxRead
           copy={copy}
           item={selected}

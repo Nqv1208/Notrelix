@@ -90,6 +90,7 @@ export function workspaceRulesPanel(
     onSetRunner: written,
     onCheck: async () => ({ ok: true, items: [] }),
     onCancelRun: written,
+    onRerunStep: written,
     deleted: {
       status: "ready",
       data: [

@@ -11,7 +11,11 @@
 export { cn } from "./lib/cn";
 
 // ── Responsive Hooks ───────────────────────────────────────────────
-export { useIsMobile } from "./hooks/use-mobile";
+export {
+  PHONE_MAX_WIDTH,
+  PHONE_MEDIA_QUERY,
+  useIsMobile,
+} from "./hooks/use-mobile";
 export {
   useIsTablet,
   TABLET_MIN_WIDTH,
@@ -63,6 +67,7 @@ export * from "./components/ui/progress";
 export * from "./components/ui/radio-group";
 export * from "./components/ui/resizable";
 export * from "./components/ui/scroll-area";
+export * from "./components/ui/scroll-tabs";
 export * from "./components/ui/select";
 export * from "./components/ui/separator";
 export * from "./components/ui/sheet";

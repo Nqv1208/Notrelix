@@ -24,6 +24,7 @@ export type SetupSection =
   | "access"
   | "sharing"
   | "integrations"
+  | "automations"
   | "billing";
 
 export interface SetupFrameLink {
@@ -37,8 +38,14 @@ export interface SetupFrameProps {
   readonly active: SetupSection;
   /** Counts beside the sections; `null` leaves a count out. */
   readonly counts: Partial<Record<SetupSection, number | null>>;
-  /** Where each section lives; `null` = no page yet, drawn inert. */
-  readonly links: Record<SetupSection, SetupFrameLink | null>;
+  /**
+   * Where each section lives; `null` = no page yet, drawn inert. `automations` is for owners and admins only, so a
+   * frame without it leaves the section out of the menu.
+   */
+  readonly links: Record<
+    Exclude<SetupSection, "automations">,
+    SetupFrameLink | null
+  > & { readonly automations?: SetupFrameLink | null };
 }
 
 const ICONS: Record<SetupSection, GlyphName> = {
@@ -49,12 +56,13 @@ const ICONS: Record<SetupSection, GlyphName> = {
   access: "shieldCheck",
   sharing: "shield",
   integrations: "plug",
+  automations: "bolt",
   billing: "card",
 };
 
 const GROUPS: readonly (readonly SetupSection[])[] = [
   ["general", "members", "teams", "departments", "access"],
-  ["sharing", "integrations", "billing"],
+  ["sharing", "integrations", "automations", "billing"],
 ];
 
 export function WorkspaceSetupFrame({
@@ -76,17 +84,25 @@ export function WorkspaceSetupFrame({
   children: React.ReactNode;
 }) {
   const markTone: MarkToneId = markToneFor(frame.workspaceId);
+  const navRef = React.useRef<HTMLElement>(null);
+  // Phone: the menu scrolls sideways, so the open section is brought into view (replace with ScrollTabs).
+  React.useEffect(() => {
+    const nav = navRef.current;
+    const on = nav?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!nav || !on) return;
+    nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+  }, [frame.active]);
   return (
     <div data-f="page" className="flex h-full min-h-0 flex-col">
       <header
         data-f="head"
-        className="border-b border-line px-7 pt-[18px] pb-4"
+        className="border-b border-line px-7 pt-[18px] pb-4 max-md:px-4 max-md:pt-3 max-md:pb-3"
       >
         <div className="flex items-center gap-3.5">
           <IdentityMark
             name={frame.workspaceName}
             markTone={markTone}
-            className="size-10 rounded-[11px] text-body"
+            className="size-10 rounded-[11px] text-body max-md:hidden"
           />
           <div className="flex flex-col">
             <small className="text-crumb leading-[1.45] text-meta-foreground">
@@ -104,9 +120,14 @@ export function WorkspaceSetupFrame({
       >
         {hideNav ? null : (
           <nav
+            ref={navRef}
             data-f="snav"
             aria-label={copy.setup.label}
-            className="box-border flex w-[212px] shrink-0 flex-col gap-0.5 border-r border-line px-3 py-4 max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:py-2"
+            className={cn(
+              "box-border flex w-[212px] shrink-0 flex-col gap-0.5 border-r border-line px-3 py-4 max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:px-4 max-md:py-2",
+              // A one-item menu is only a chip repeating the page title: not drawn on a phone.
+              only && "max-md:hidden",
+            )}
           >
             {GROUPS.map((all, index) => {
               const group = only
@@ -124,17 +145,21 @@ export function WorkspaceSetupFrame({
                   ) : null}
                   {group.map((section) => {
                     const link = frame.links[section];
+                    if (link === undefined) return null;
                     const on = section === frame.active;
                     const count = frame.counts[section];
                     const className = cn(
-                      "flex h-[34px] items-center gap-[9px] rounded-[7px] px-2.5 text-nav leading-[1.45] font-medium text-muted-foreground hover:bg-state-hover-strong hover:text-foreground max-md:shrink-0 max-md:whitespace-nowrap",
+                      "flex h-[34px] items-center gap-[9px] rounded-[7px] px-2.5 text-nav leading-[1.45] font-medium text-muted-foreground hover:bg-state-hover-strong hover:text-foreground max-md:h-touch max-md:shrink-0 max-md:whitespace-nowrap",
                       on &&
                         "bg-popover font-semibold text-foreground ring-1 ring-line hover:bg-popover dark:bg-card dark:hover:bg-card",
                       FOCUS,
                     );
                     const body = (
                       <>
-                        <Glyph name={ICONS[section]} className="size-4" />
+                        <Glyph
+                          name={ICONS[section]}
+                          className="size-4 max-md:hidden"
+                        />
                         {copy.setup.items[section]}
                         {count !== undefined && count !== null ? (
                           <span className="ml-auto text-xs font-medium text-meta-foreground">
@@ -176,7 +201,7 @@ export function WorkspaceSetupFrame({
         )}
         <div
           data-f="content"
-          className="relative flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-7 pt-[22px] pb-8"
+          className="relative flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-7 pt-[22px] pb-8 max-md:px-4 max-md:pt-4"
         >
           {children}
         </div>

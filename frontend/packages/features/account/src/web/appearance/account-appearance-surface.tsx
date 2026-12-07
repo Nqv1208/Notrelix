@@ -300,7 +300,8 @@ function Preview({
             dot="bg-work-status-review"
             tail={<span>{p.dateTwo}</span>}
           />
-          <div className="flex items-center gap-3">
+          {/* Phone: the two look-alike controls do nothing, so they are not drawn. */}
+          <div className="flex items-center gap-3 max-md:hidden">
             <span className="inline-flex h-[30px] items-center gap-1.5 rounded-[7px] bg-primary px-[11px] text-crumb leading-[1.45] font-semibold whitespace-nowrap text-primary-foreground">
               <Plus className="size-4" />
               {p.addItem}
@@ -310,7 +311,7 @@ function Preview({
             </span>
           </div>
         </div>
-        <p className="m-0 border-t border-line px-3.5 pt-2.5 pb-3 text-xs leading-normal text-muted-foreground">
+        <p className="m-0 border-t border-line px-3.5 pt-2.5 pb-3 text-xs leading-normal text-muted-foreground max-md:hidden">
           <b className="font-semibold text-foreground">{p.changes}</b>
           {p.changesTo}
           <b className="font-semibold text-foreground">{p.stays}</b>

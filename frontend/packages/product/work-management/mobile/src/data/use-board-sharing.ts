@@ -3,7 +3,7 @@ import type { OperationResponse } from "@notrelix/contracts";
 import {
   toBoardSharingData,
   type BoardSharingData,
-} from "@notrelix/work-management-state";
+} from "@notrelix/work-management-core";
 import { useWorkHost } from "../host/work-host";
 
 export type ShareState = "loading" | "ready" | "no-access" | "error";

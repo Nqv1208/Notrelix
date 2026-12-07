@@ -9,6 +9,7 @@ import {
   listFixture,
 } from "../../verification/workspace-integrations-fixtures";
 import {
+  IntegrationAccountChangeDialog,
   IntegrationConnectDialog,
   IntegrationDetailSurface,
   IntegrationDisconnectDialog,
@@ -196,6 +197,24 @@ export const SecretDialog: Story = {
       links={links}
       open
       secret="whsec_example_0000000000000000000000000000"
+      onClose={noop}
+    />
+  ),
+  tags: ["fui-surface--workspace.integrations", "fui-state--Default"],
+};
+export const AccountChangeDialog: Story = {
+  render: () => (
+    <IntegrationAccountChangeDialog
+      copy={copy}
+      links={links}
+      open
+      change={{
+        provider: "Slack",
+        previous: "Minh An Workspace",
+        next: "Minh An Đà Nẵng",
+      }}
+      submitting={false}
+      onConfirm={noop}
       onClose={noop}
     />
   ),

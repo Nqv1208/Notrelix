@@ -15,6 +15,10 @@ public class RawSqlArchitectureTests
         // semantics that EF cannot express)
         "src/Notrelix.Infrastructure/Data/ApplicationDbContext.BillingCapacity.cs",
 
+        // Reason: Account administration calls the owner-defined functions of 039_account_membership_entry.sql (member
+        // directory, invitation claim, domain auto-join) and takes the Account owner-set row lock (SELECT ... FOR UPDATE)
+        "src/Notrelix.Infrastructure/Accounts/Admin/AccountAdminStore.cs",
+
         // Reason: the access grant is written and revoked through the owner-defined ops.upsert_access_grant /
         // ops.revoke_access_grant functions (the application role has no grant write policy)
         "src/Notrelix.Infrastructure/Data/Authz/AccessGrantProjectionService.cs",

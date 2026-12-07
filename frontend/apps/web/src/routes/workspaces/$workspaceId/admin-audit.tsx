@@ -12,6 +12,7 @@ import {
 import { useLocale } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { useRouteWorkspaceId } from "./account/use-account-pages";
+import { accountAdminLinks } from "./admin-links";
 
 export function AccountAuditPage() {
   const { api: runtimeClient } = useAppRuntime();
@@ -82,12 +83,7 @@ export function AccountAuditPage() {
       copy={copy}
       state={state}
       overview={overview}
-      links={{
-        overview: `${base}/admin`,
-        workspaces: `${base}/account/workspaces`,
-        billing: `${base}/billing`,
-        roles: `${base}/admin/roles`,
-      }}
+      links={accountAdminLinks(workspaceId)}
       area={area}
       window={window}
       formatTime={formatTime}
