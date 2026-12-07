@@ -13,6 +13,7 @@ import {
 } from "../../../verification/workspace-billing-fixtures";
 import { BillingBuyDialog, BillingSeatInviteDialog } from "../billing-dialogs";
 import { BillingCompareSurface } from "../billing-compare-surface";
+import { Rich } from "../billing-parts";
 import { BillingOverviewSurface } from "../billing-overview-surface";
 import type { BillingOverviewDto } from "../billing-models";
 
@@ -179,5 +180,34 @@ describe("BillingSeatInviteDialog", () => {
     ).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Bớt người" }));
     expect(onEmails).toHaveBeenCalledWith(INVITE_EMAILS.slice(0, 6));
+  });
+});
+
+describe("Rich bold runs", () => {
+  it("renders a complete <b> run as bold and the rest as plain text", () => {
+    const { container } = renderPureUi(<Rich text="Hello <b>world</b> end" />);
+    const bold = container.querySelectorAll("b");
+    expect(bold).toHaveLength(1);
+    expect(bold[0]?.textContent).toBe("world");
+    expect(container.textContent).toBe("Hello world end");
+  });
+
+  it("renders text without markup unchanged", () => {
+    const { container } = renderPureUi(<Rich text="Plain copy" />);
+    expect(container.querySelectorAll("b")).toHaveLength(0);
+    expect(container.textContent).toBe("Plain copy");
+  });
+
+  it("renders an unterminated <b> as literal text", () => {
+    const { container } = renderPureUi(<Rich text="Note <b>unterminated" />);
+    expect(container.querySelectorAll("b")).toHaveLength(0);
+    expect(container.textContent).toBe("Note <b>unterminated");
+  });
+
+  it("renders a bold run longer than 300 characters as literal text", () => {
+    const literal = `<b>${"x".repeat(301)}</b>`;
+    const { container } = renderPureUi(<Rich text={literal} />);
+    expect(container.querySelectorAll("b")).toHaveLength(0);
+    expect(container.textContent).toBe(literal);
   });
 });
