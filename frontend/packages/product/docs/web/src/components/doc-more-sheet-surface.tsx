@@ -19,6 +19,8 @@ export interface DocMoreSheetProps {
   readonly canShare?: boolean;
   /** A host action (Discuss); it renders nothing when it has nothing to show. */
   readonly headerAction?: ReactNode;
+  /** The document menu bar (File is the page's own sheet): Edit, View, Insert, Format, Tools. */
+  readonly menus?: ReactNode;
   readonly callbacks?: DocPageCallbacks;
 }
 
@@ -72,6 +74,7 @@ export function DocMoreSheet({
   trigger,
   canShare = false,
   headerAction,
+  menus,
   callbacks,
 }: DocMoreSheetProps) {
   const h = copy.header;
@@ -118,6 +121,15 @@ export function DocMoreSheet({
           </SheetClose>
         </div>
         <div className="flex flex-col px-2 pb-3">
+          {menus ? (
+            <div className="mb-1 flex flex-col gap-0.5">{menus}</div>
+          ) : null}
+          {callbacks?.onPrint ? (
+            <Row
+              label={copy.toolbar.print}
+              onSelect={choose(callbacks.onPrint)}
+            />
+          ) : null}
           <Row
             label={h.share}
             popup="dialog"

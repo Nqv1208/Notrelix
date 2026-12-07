@@ -134,7 +134,12 @@ const DEFAULT_MENU_VIEW: MenuViewState = {
  * menus belong to the editor. One tab stop; arrows move between the menus,
  * Down/Enter/Space opens one, Escape closes it.
  */
-function DocMenuBar({
+/**
+ * The six menu buttons (Edit, View, Insert, Format, Tools) of the document menu
+ * bar. On a phone the page renders this inside its More sheet instead of the
+ * toolbar, so the tool row is the only chrome row above the text.
+ */
+export function DocMenuBar({
   copy,
   editor,
   fileMenuOpen,
@@ -345,14 +350,16 @@ export function DocToolbarSurface({
 
   return (
     <div className="relative z-20 shrink-0 border-b border-border bg-doc-page">
-      <DocMenuBar
-        copy={copy}
-        editor={editor}
-        fileMenuOpen={fileMenuOpen}
-        canEdit={canFormat}
-        menu={menu}
-        callbacks={callbacks}
-      />
+      {phone ? null : (
+        <DocMenuBar
+          copy={copy}
+          editor={editor}
+          fileMenuOpen={fileMenuOpen}
+          canEdit={canFormat}
+          menu={menu}
+          callbacks={callbacks}
+        />
+      )}
       {editor && menu && !menu.view.toolbarShown ? null : editor ? (
         <div className={SCROLL_FADE}>
           <EditorToolbar
@@ -372,9 +379,11 @@ export function DocToolbarSurface({
           >
             {tool("undo", t.undo, icon(Undo2))}
             {tool("redo", t.redo, icon(Redo2))}
-            {tool("print", t.print, icon(Printer), {
-              onClick: callbacks?.onPrint,
-            })}
+            {phone
+              ? null
+              : tool("print", t.print, icon(Printer), {
+                  onClick: callbacks?.onPrint,
+                })}
             <Separator />
             <div className="relative inline-flex">
               <button
