@@ -49,6 +49,7 @@ public class CompleteIntegrationAuthorizationCommandHandler
     private readonly IIntegrationProviderSettings _settings;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
+    private readonly IAuditService _audit;
 
     public CompleteIntegrationAuthorizationCommandHandler(
         IIntegrationDbContext context,
@@ -57,8 +58,10 @@ public class CompleteIntegrationAuthorizationCommandHandler
         IIntegrationOAuthStateProtector stateProtector,
         IIntegrationProviderSettings settings,
         ICurrentRequestContext requestContext,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _secretStore = secretStore;
         _client = client;
@@ -135,10 +138,14 @@ public class CompleteIntegrationAuthorizationCommandHandler
                 .ToListAsync(cancellationToken);
             foreach (var binding in bindings) binding.Deactivate(actorId, now);
             connection.Disconnect(actorId, now);
+            await IntegrationConnectionAudit.RecordAsync(
+                _audit, request.WorkspaceId, actorId, connection, IntegrationConnectionAudit.Disconnected, cancellationToken,
+                new { reason = "account-changed" });
             connection = null;
         }
 
         string version;
+        var action = connection is null ? IntegrationConnectionAudit.Connected : IntegrationConnectionAudit.Reauthorized;
         if (connection is null)
         {
             connection = IntegrationConnection.Create(
@@ -161,6 +168,7 @@ public class CompleteIntegrationAuthorizationCommandHandler
 
         _context.IntegrationSecretVersions.Add(IntegrationSecretVersion.Create(connection.Id, version, secretReference, now));
         foreach (var scope in tokens.Scopes) connection.AddScope(scope, actorId, now);
+        await IntegrationConnectionAudit.RecordAsync(_audit, request.WorkspaceId, actorId, connection, action, cancellationToken);
 
         return Result<IntegrationConnectionDto>.Success(IntegrationConnectionMapper.ToDto(connection));
     }

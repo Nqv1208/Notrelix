@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Notrelix.Application.Common.Auditing;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Connections;
@@ -35,6 +36,7 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
     private readonly Mock<IIntegrationOAuthStateProtector> _stateProtector = new();
     private readonly Mock<IIntegrationProviderSettings> _settings = new();
     private readonly FakeCurrentRequestContext _requestContext = new FakeCurrentRequestContext().AsUser(UserId);
+    private readonly Mock<IAuditService> _audit = new();
 
     public CompleteIntegrationAuthorizationCommandHandlerTests()
     {
@@ -62,7 +64,8 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
         _stateProtector.Object,
         _settings.Object,
         _requestContext,
-        FakeDateTimeProvider.WithFixedTime(Now));
+        FakeDateTimeProvider.WithFixedTime(Now),
+        _audit.Object);
 
     private static CompleteIntegrationAuthorizationCommand Command(
         string code = "good-code", string state = ValidState, Guid? workspaceId = null, string provider = GoogleKey) =>

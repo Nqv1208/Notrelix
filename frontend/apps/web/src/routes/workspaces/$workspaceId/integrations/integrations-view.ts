@@ -40,6 +40,12 @@ const ACTIVITY_LABELS: Record<string, keyof IntegrationsCopy["real"]["live"]> =
   {
     IntegrationProviderGrantRevoked: "revoked",
     IntegrationProviderRevokeFailed: "revokeFailed",
+    IntegrationConnected: "connected",
+    IntegrationReauthorized: "reauthorized",
+    IntegrationPaused: "paused",
+    IntegrationResumed: "resumed",
+    IntegrationDisconnected: "disconnected",
+    RegenerateWebhookSecret: "secretRegenerated",
   };
 
 function activityRows(
