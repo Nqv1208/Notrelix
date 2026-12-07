@@ -6,6 +6,6 @@ public sealed record IntegrationSecretRotatedDomainEvent(
     Guid WorkspaceId,
     Guid ConnectionId,
     string Version,
-    Guid RotatedBy,
+    Guid? RotatedBy,
     DateTimeOffset OccurredAt
 ) : WorkspaceScopedDomainEvent(AccountId, WorkspaceId, OccurredAt);

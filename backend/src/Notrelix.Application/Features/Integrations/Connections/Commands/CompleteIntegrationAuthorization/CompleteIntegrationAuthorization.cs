@@ -99,6 +99,7 @@ public class CompleteIntegrationAuthorizationCommandHandler
         }
 
         var now = _clock.UtcNow;
+        var accessTokenExpiresAt = IntegrationTokenExpiry.At(now, tokens.ExpiresInSeconds);
         var accountId = _requestContext.RequireAccountId();
 
         var connection = await _context.IntegrationConnections.FirstOrDefaultAsync(c =>
@@ -150,9 +151,9 @@ public class CompleteIntegrationAuthorizationCommandHandler
         {
             connection = IntegrationConnection.Create(
                 accountId, request.WorkspaceId, entry.Provider, actorId, now, tokens.ProviderAccountId,
-                providerAccountName: tokens.ProviderAccountName);
+                expiresAt: accessTokenExpiresAt, providerAccountName: tokens.ProviderAccountName);
             version = "1";
-            connection.RotateSecret(version, secretReference, actorId, now);
+            connection.RotateAccessToken(version, secretReference, accessTokenExpiresAt, actorId, now);
             _context.IntegrationConnections.Add(connection);
         }
         else
@@ -160,10 +161,10 @@ public class CompleteIntegrationAuthorizationCommandHandler
             version = (int.Parse(connection.CurrentSecretVersion ?? "0") + 1).ToString();
             if (connection.Status is IntegrationConnectionStatus.Expired or IntegrationConnectionStatus.Error)
             {
-                connection.Reconnect(tokens.ProviderAccountId, expiresAt: null, actorId, now, tokens.ProviderAccountName);
+                connection.Reconnect(tokens.ProviderAccountId, accessTokenExpiresAt, actorId, now, tokens.ProviderAccountName);
             }
 
-            connection.RotateSecret(version, secretReference, actorId, now);
+            connection.RotateAccessToken(version, secretReference, accessTokenExpiresAt, actorId, now);
         }
 
         _context.IntegrationSecretVersions.Add(IntegrationSecretVersion.Create(connection.Id, version, secretReference, now));
