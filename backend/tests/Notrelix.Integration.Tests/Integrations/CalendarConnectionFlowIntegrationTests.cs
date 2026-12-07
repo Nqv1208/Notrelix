@@ -162,6 +162,8 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
         services.AddScoped<Notrelix.Application.Features.Automation.Abstractions.IAutomationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<Notrelix.Application.Features.Workspaces.Abstractions.IWorkspaceDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<Notrelix.Application.Features.Accounts.Abstractions.IAccountDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
+        // The audit row is covered by the Application unit tests; this suite proves the connection flow itself.
+        services.AddScoped<Notrelix.Application.Common.Auditing.IAuditService>(_ => new Mock<Notrelix.Application.Common.Auditing.IAuditService>().Object);
         services.AddScoped<ConnectCalendarCommandHandler>();
         services.AddScoped<DisconnectCalendarCommandHandler>();
 

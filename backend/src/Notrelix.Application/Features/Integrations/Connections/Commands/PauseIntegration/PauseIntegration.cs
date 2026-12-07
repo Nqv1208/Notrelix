@@ -15,18 +15,28 @@ public class PauseIntegrationCommandHandler : IRequestHandler<PauseIntegrationCo
     private readonly IIntegrationDbContext _context;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
+    private readonly IAuditService _audit;
 
-    public PauseIntegrationCommandHandler(IIntegrationDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider clock)
+    public PauseIntegrationCommandHandler(
+        IIntegrationDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider clock, IAuditService audit)
     {
         _context = context;
         _requestContext = requestContext;
         _clock = clock;
+        _audit = audit;
     }
 
     public async Task<Result<IntegrationConnectionDto>> Handle(PauseIntegrationCommand request, CancellationToken cancellationToken)
     {
         var connection = await IntegrationConnectionLookup.RequireAsync(_context, request.WorkspaceId, request.ConnectionId, cancellationToken);
+        var wasPaused = connection.Status == IntegrationConnectionStatus.Paused;
         connection.Pause(_requestContext.UserId, _clock.UtcNow);
+        if (!wasPaused)
+        {
+            await IntegrationConnectionAudit.RecordAsync(
+                _audit, request.WorkspaceId, _requestContext.UserId, connection, IntegrationConnectionAudit.Paused, cancellationToken);
+        }
+
         return Result<IntegrationConnectionDto>.Success(IntegrationConnectionMapper.ToDto(connection));
     }
 }

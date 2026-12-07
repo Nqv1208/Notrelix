@@ -400,6 +400,34 @@ describe("the live reads of the detail", () => {
     ]);
   });
 
+  it("names each lifecycle action the backend records in words", () => {
+    const actions: [string, keyof typeof copy.real.live][] = [
+      ["IntegrationConnected", "connected"],
+      ["IntegrationReauthorized", "reauthorized"],
+      ["IntegrationPaused", "paused"],
+      ["IntegrationResumed", "resumed"],
+      ["IntegrationDisconnected", "disconnected"],
+      ["RegenerateWebhookSecret", "secretRegenerated"],
+    ];
+    const detail = detailOf(connection(), copy, {
+      ...options,
+      reads: reads({
+        activity: {
+          state: "ready",
+          rows: actions.map(([action], index) => ({
+            ...activityRow,
+            id: `row-${index}`,
+            action,
+          })),
+        },
+      }),
+    });
+
+    expect(detail.activity.map((row) => row.text)).toEqual(
+      actions.map(([, label]) => copy.real.live[label]),
+    );
+  });
+
   it("shows no rows while the activity is loading, failed or refused", () => {
     for (const state of ["loading", "error", "denied"] as const) {
       const detail = detailOf(connection(), copy, {

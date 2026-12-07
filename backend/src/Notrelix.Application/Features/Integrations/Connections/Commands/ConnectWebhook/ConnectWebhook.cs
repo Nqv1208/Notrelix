@@ -24,19 +24,22 @@ public class ConnectWebhookCommandHandler : IRequestHandler<ConnectWebhookComman
     private readonly IWebhookTargetPolicy _policy;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
+    private readonly IAuditService _audit;
 
     public ConnectWebhookCommandHandler(
         IIntegrationDbContext context,
         IIntegrationSecretStore secretStore,
         IWebhookTargetPolicy policy,
         ICurrentRequestContext requestContext,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        IAuditService audit)
     {
         _context = context;
         _secretStore = secretStore;
         _policy = policy;
         _requestContext = requestContext;
         _clock = clock;
+        _audit = audit;
     }
 
     public async Task<Result<CreatedWebhookConnectionDto>> Handle(
@@ -90,6 +93,8 @@ public class ConnectWebhookCommandHandler : IRequestHandler<ConnectWebhookComman
         connection.RotateSecret("1", secretReference, actorId, now);
         _context.IntegrationConnections.Add(connection);
         _context.IntegrationSecretVersions.Add(IntegrationSecretVersion.Create(connection.Id, "1", secretReference, now));
+        await IntegrationConnectionAudit.RecordAsync(
+            _audit, request.WorkspaceId, actorId, connection, IntegrationConnectionAudit.Connected, cancellationToken);
 
         return Result<CreatedWebhookConnectionDto>.Success(
             new CreatedWebhookConnectionDto(IntegrationConnectionMapper.ToDto(connection), signingSecret));

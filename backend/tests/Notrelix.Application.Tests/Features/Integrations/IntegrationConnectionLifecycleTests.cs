@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Notrelix.Application.Common.Auditing;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Connections.Commands.ConnectWebhook;
 using Notrelix.Application.Features.Integrations.Connections.Commands.DisconnectIntegration;
@@ -28,6 +29,7 @@ public class IntegrationConnectionLifecycleTests : IDisposable
     private readonly TestIntegrationDbContext _context;
     private readonly Mock<IIntegrationSecretStore> _secrets = new();
     private readonly Mock<IWebhookTargetPolicy> _policy = new();
+    private readonly Mock<IAuditService> _audit = new();
     private readonly FakeCurrentRequestContext _request = new FakeCurrentRequestContext().AsUser(UserId);
     private readonly List<string> _stored = [];
 
@@ -45,13 +47,13 @@ public class IntegrationConnectionLifecycleTests : IDisposable
     public void Dispose() => _context.Dispose();
 
     private ConnectWebhookCommandHandler Connect() =>
-        new(_context, _secrets.Object, _policy.Object, _request, FakeDateTimeProvider.WithFixedTime(Now));
+        new(_context, _secrets.Object, _policy.Object, _request, FakeDateTimeProvider.WithFixedTime(Now), _audit.Object);
 
-    private PauseIntegrationCommandHandler Pause() => new(_context, _request, FakeDateTimeProvider.WithFixedTime(Now));
+    private PauseIntegrationCommandHandler Pause() => new(_context, _request, FakeDateTimeProvider.WithFixedTime(Now), _audit.Object);
 
-    private ResumeIntegrationCommandHandler Resume() => new(_context, _request, FakeDateTimeProvider.WithFixedTime(Now));
+    private ResumeIntegrationCommandHandler Resume() => new(_context, _request, FakeDateTimeProvider.WithFixedTime(Now), _audit.Object);
 
-    private DisconnectIntegrationCommandHandler Disconnect() => new(_context, _request, FakeDateTimeProvider.WithFixedTime(Now));
+    private DisconnectIntegrationCommandHandler Disconnect() => new(_context, _request, FakeDateTimeProvider.WithFixedTime(Now), _audit.Object);
 
     private IntegrationConnection Seed(Guid workspaceId, string url = "https://hooks.example.test/inbox")
     {
