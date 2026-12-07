@@ -118,6 +118,50 @@ public class AutomationRule : SoftDeletableAggregateRoot, IWorkspaceScoped
         RaiseDomainEvent(new AutomationRuleDisabledDomainEvent(AccountId, WorkspaceId, Id, updatedBy, updatedAt));
     }
 
+    /// <summary>The reason a board's archive gives the rules it pauses (UC-AUT-E06); only this reason resumes on unarchive.</summary>
+    public const string BoardArchivedReason = "The rule's board was archived.";
+
+    /// <summary>
+    /// Resumes a rule that the archive of its board paused (UC-AUT-E06). A rule a person or the platform stopped for
+    /// another reason is left alone. Returns false when nothing was resumed; the rule is validated again first.
+    /// </summary>
+    public bool ResumeAfterBoardRestore(DateTimeOffset restoredAt)
+    {
+        EnsureNotDeleted();
+        if (Status != AutomationRuleStatus.Disabled || DisabledReason != BoardArchivedReason) return false;
+
+        AutomationRuleValidator.ValidateForActivation(Name, Configuration);
+        if (!HasExecutor)
+            throw new BusinessRuleException(
+                AutomationRuleCodes.Automation_Rule_MustHaveExecutor,
+                "Automation rule has no executor and cannot be enabled; recreate it.");
+
+        var pending = PrepareAuditUpdate(null, restoredAt);
+        Status = AutomationRuleStatus.Active;
+        DisabledReason = null;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        RaiseDomainEvent(new AutomationRuleEnabledDomainEvent(AccountId, WorkspaceId, Id, Guid.Empty, restoredAt));
+        return true;
+    }
+
+    /// <summary>
+    /// Replaces the board-pause reason with the reason the rule stays stopped for (UC-AUT-E06), so it no longer
+    /// resumes on unarchive: a runner that was revoked, or a rule that no longer validates, wins over the pause.
+    /// Changes nothing on a rule the board did not pause.
+    /// </summary>
+    public void ReplaceBoardPauseReason(string reason, DateTimeOffset updatedAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotNullOrWhiteSpace(reason);
+        if (Status != AutomationRuleStatus.Disabled || DisabledReason != BoardArchivedReason) return;
+
+        var pending = PrepareAuditUpdate(null, updatedAt);
+        DisabledReason = reason.Trim();
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
     /// <summary>
     /// Circuit-breaker disable: the platform (not a user) stops the rule after
     /// repeated execution failures. Same state transition as <see cref="Disable"/>

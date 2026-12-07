@@ -65,8 +65,32 @@ public sealed class N8nAutomationRuleEvaluator
         return _accountOperating ??= (await _accountStatus.GetAsync(accountId, cancellationToken)).IsOperating();
     }
 
-    public async Task ExecuteAsync(
+    public Task ExecuteAsync(
         AutomationTriggerContext trigger,
+        CancellationToken cancellationToken) =>
+        EvaluateAsync(trigger, onlyRuleId: null, cancellationToken);
+
+    /// <summary>
+    /// UC-AUT-B05: one occurrence of a scheduled rule. Only that rule is evaluated, on the occurrence's stable
+    /// <paramref name="occurrenceId"/> as its trigger id, so the same rule-and-trigger unique index that stops a
+    /// redelivered fact also stops a second scheduler instance from starting the same occurrence twice.
+    /// </summary>
+    public Task ExecuteScheduledAsync(
+        Guid ruleId,
+        Guid accountId,
+        Guid workspaceId,
+        Guid occurrenceId,
+        DateTimeOffset occurredAt,
+        CancellationToken cancellationToken) =>
+        EvaluateAsync(
+            new AutomationTriggerContext(
+                accountId, workspaceId, "ScheduleTrigger", occurrenceId, null, occurrenceId, null, occurredAt),
+            ruleId,
+            cancellationToken);
+
+    private async Task EvaluateAsync(
+        AutomationTriggerContext trigger,
+        Guid? onlyRuleId,
         CancellationToken cancellationToken)
     {
         // The integration event carries authoritative account/workspace scope;
@@ -78,7 +102,8 @@ public sealed class N8nAutomationRuleEvaluator
             .Where(rule =>
                 rule.WorkspaceId == workspaceId &&
                 rule.AccountId == accountId &&
-                rule.Status == AutomationRuleStatus.Active)
+                rule.Status == AutomationRuleStatus.Active &&
+                (onlyRuleId == null || rule.Id == onlyRuleId))
             .ToListAsync(cancellationToken);
 
         // AUT-022: when the fact was caused by an Automation execution, resolve

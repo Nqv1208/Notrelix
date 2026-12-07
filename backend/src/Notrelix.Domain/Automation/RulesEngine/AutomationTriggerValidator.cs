@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Notrelix.Domain.Automation.Scheduled;
 
 namespace Notrelix.Domain.Automation.RulesEngine;
 
@@ -46,6 +47,10 @@ public static class AutomationTriggerValidator
 
     private static void ValidateScheduleConfig(string? configuration)
     {
+        // The shape the runtime runs (daily or weekly, IANA zone) is accepted; the structural cron or interval check
+        // below stays as it was. Saving refuses a cron or interval schedule, which nothing runs (ScheduleTriggerConfiguration).
+        if (ScheduleTriggerConfiguration.TryParse(configuration, out _, out _)) return;
+
         if (string.IsNullOrWhiteSpace(configuration))
             throw new BusinessRuleException(AutomationRuleCodes.Automation_TriggerValidator_InvalidScheduleTriggerJson, "ScheduleTrigger requires a configuration with 'cron' or 'interval' property.");
 

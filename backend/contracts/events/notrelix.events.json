@@ -433,6 +433,11 @@
           "name": "BoardArchived",
           "context": "WorkManagement",
           "maturity": "Stub"
+        },
+        {
+          "name": "BoardArchivedAutomationConsumer",
+          "context": "Automation",
+          "maturity": "Implemented"
         }
       ]
     },
@@ -1007,6 +1012,11 @@
           "name": "BoardUnarchived",
           "context": "WorkManagement",
           "maturity": "Stub"
+        },
+        {
+          "name": "BoardUnarchivedAutomationConsumer",
+          "context": "Automation",
+          "maturity": "Implemented"
         }
       ]
     },

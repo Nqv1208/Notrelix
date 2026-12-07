@@ -183,3 +183,49 @@ public sealed class WorkspaceMemberRoleChangedAutomationConsumerDefinition
         });
     }
 }
+
+public sealed class BoardArchivedAutomationConsumerDefinition
+    : ConsumerDefinition<BoardArchivedAutomationConsumer>
+{
+    public BoardArchivedAutomationConsumerDefinition()
+    {
+        EndpointName = "notrelix-automation-board-archived-v1";
+        ConcurrentMessageLimit = 4;
+    }
+
+    protected override void ConfigureConsumer(
+        IReceiveEndpointConfigurator endpointConfigurator,
+        IConsumerConfigurator<BoardArchivedAutomationConsumer> consumerConfigurator,
+        IRegistrationContext context)
+    {
+        endpointConfigurator.PrefetchCount = 8;
+        endpointConfigurator.UseMessageRetry(r =>
+        {
+            r.Interval(3, TimeSpan.FromMilliseconds(200));
+            r.Ignore<ArgumentException>();
+        });
+    }
+}
+
+public sealed class BoardUnarchivedAutomationConsumerDefinition
+    : ConsumerDefinition<BoardUnarchivedAutomationConsumer>
+{
+    public BoardUnarchivedAutomationConsumerDefinition()
+    {
+        EndpointName = "notrelix-automation-board-unarchived-v1";
+        ConcurrentMessageLimit = 4;
+    }
+
+    protected override void ConfigureConsumer(
+        IReceiveEndpointConfigurator endpointConfigurator,
+        IConsumerConfigurator<BoardUnarchivedAutomationConsumer> consumerConfigurator,
+        IRegistrationContext context)
+    {
+        endpointConfigurator.PrefetchCount = 8;
+        endpointConfigurator.UseMessageRetry(r =>
+        {
+            r.Interval(3, TimeSpan.FromMilliseconds(200));
+            r.Ignore<ArgumentException>();
+        });
+    }
+}
