@@ -75,6 +75,88 @@ public sealed class AccountMembersAdminTests : AccountAdminHandlerTestBase
     }
 
     [Fact]
+    public async Task AnAdmin_CannotGrantAdmin()
+    {
+        SignInAs(AccountRole.Admin);
+        var member = AddMember(AccountRole.Member);
+
+        await FluentActions.Awaiting(() => Role().Handle(new ChangeAccountMemberRoleCommand(member.Id, "Admin", member.Version), default))
+            .Should().ThrowAsync<ForbiddenException>().Where(e => e.Code == AccountAdminErrors.AdminOnlyByOwner);
+        member.Role.Should().Be(AccountRole.Member);
+        Store.Grants.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AnAdmin_CannotDemoteAnAdmin()
+    {
+        SignInAs(AccountRole.Admin);
+        var otherAdmin = AddMember(AccountRole.Admin);
+
+        await FluentActions.Awaiting(() => Role().Handle(new ChangeAccountMemberRoleCommand(otherAdmin.Id, "Member", otherAdmin.Version), default))
+            .Should().ThrowAsync<ForbiddenException>().Where(e => e.Code == AccountAdminErrors.AdminOnlyByOwner);
+        otherAdmin.Role.Should().Be(AccountRole.Admin);
+        Store.Grants.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AnAdmin_CannotSuspendOrRemoveAnAdmin()
+    {
+        SignInAs(AccountRole.Admin);
+        var otherAdmin = AddMember(AccountRole.Admin);
+
+        foreach (var action in new[] { AccountMemberAction.Suspend, AccountMemberAction.Remove })
+            await FluentActions.Awaiting(() => Status().Handle(new SetAccountMemberStatusCommand(otherAdmin.Id, action, otherAdmin.Version), default))
+                .Should().ThrowAsync<ForbiddenException>().Where(e => e.Code == AccountAdminErrors.AdminOnlyByOwner);
+        otherAdmin.Status.Should().Be(AccountMemberStatus.Active);
+        Store.Grants.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AnAdmin_CannotSuspendThemselves_BecauseTheyAreAnAdmin()
+    {
+        SignInAs(AccountRole.Admin);
+        var self = Context.AccountMembers.Local.Single(m => m.UserId == ActorId);
+
+        await FluentActions.Awaiting(() => Status().Handle(new SetAccountMemberStatusCommand(self.Id, AccountMemberAction.Suspend, self.Version), default))
+            .Should().ThrowAsync<ForbiddenException>().Where(e => e.Code == AccountAdminErrors.AdminOnlyByOwner);
+        self.Status.Should().Be(AccountMemberStatus.Active);
+    }
+
+    [Fact]
+    public async Task AnOwner_GrantsDemotesSuspendsAndRemovesAnAdmin()
+    {
+        SignInAs(AccountRole.Owner);
+        var promoted = AddMember(AccountRole.Member);
+        var demoted = AddMember(AccountRole.Admin);
+        var suspended = AddMember(AccountRole.Admin);
+        var removed = AddMember(AccountRole.Admin);
+
+        await Role().Handle(new ChangeAccountMemberRoleCommand(promoted.Id, "Admin", promoted.Version), default);
+        await Role().Handle(new ChangeAccountMemberRoleCommand(demoted.Id, "Member", demoted.Version), default);
+        await Status().Handle(new SetAccountMemberStatusCommand(suspended.Id, AccountMemberAction.Suspend, suspended.Version), default);
+        await Status().Handle(new SetAccountMemberStatusCommand(removed.Id, AccountMemberAction.Remove, removed.Version), default);
+
+        promoted.Role.Should().Be(AccountRole.Admin);
+        demoted.Role.Should().Be(AccountRole.Member);
+        suspended.Status.Should().Be(AccountMemberStatus.Suspended);
+        removed.DeletedAt.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("Member")]
+    [InlineData("BillingAdmin")]
+    [InlineData("SecurityAdmin")]
+    public async Task AnAdmin_StillGrantsAndChangesTheOrdinaryRoles(string role)
+    {
+        SignInAs(AccountRole.Admin);
+        var member = AddMember(AccountRole.Member);
+
+        await Role().Handle(new ChangeAccountMemberRoleCommand(member.Id, role, member.Version), default);
+
+        member.Role.Should().Be(Enum.Parse<AccountRole>(role));
+    }
+
+    [Fact]
     public async Task NobodyChangesTheirOwnRoleOrStanding_EvenWithAnotherOwnerPresent()
     {
         var self = AddMember(AccountRole.Owner, ActorId);

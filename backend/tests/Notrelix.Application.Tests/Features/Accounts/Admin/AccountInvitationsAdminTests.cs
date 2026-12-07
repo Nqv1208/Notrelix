@@ -10,6 +10,15 @@ public sealed class AccountInvitationsAdminTests : AccountAdminHandlerTestBase
 {
     private InviteToAccountCommandHandler Invite() => new(Context, Store, new FakeTokens(), Log, Request.Object, Clock.Object);
 
+    private AccountInvitation AddInvitation(AccountRole role)
+    {
+        var invitation = AccountInvitation.Create(
+            Account.Id, "pending@x.com", role, ActorId, Now, TimeSpan.FromDays(7), new string('b', 64));
+        Context.AccountInvitations.Add(invitation);
+        Context.SaveChanges();
+        return invitation;
+    }
+
     [Fact]
     public async Task AnAdmin_Invites_OnePendingInvitation_TheHashIsStored_AndTheTokenIsReturnedOnce()
     {
@@ -35,7 +44,7 @@ public sealed class AccountInvitationsAdminTests : AccountAdminHandlerTestBase
         var first = await Invite().Handle(new InviteToAccountCommand("a@x.com", "Member", null), default);
         await Context.SaveChangesAsync();
 
-        var second = await Invite().Handle(new InviteToAccountCommand("A@x.com", "Admin", 3), default);
+        var second = await Invite().Handle(new InviteToAccountCommand("A@x.com", "Member", 3), default);
 
         second.Data!.Invitation.Id.Should().Be(first.Data!.Invitation.Id);
         second.Data.Token.Should().BeNull();
@@ -72,6 +81,50 @@ public sealed class AccountInvitationsAdminTests : AccountAdminHandlerTestBase
         await FluentActions.Awaiting(() => Invite().Handle(new InviteToAccountCommand("a@x.com", "Owner", null), default))
             .Should().ThrowAsync<ForbiddenException>();
         Context.AccountInvitations.Local.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AnAdmin_CannotInviteAsAdmin()
+    {
+        SignInAs(AccountRole.Admin);
+        await FluentActions.Awaiting(() => Invite().Handle(new InviteToAccountCommand("a@x.com", "Admin", null), default))
+            .Should().ThrowAsync<ForbiddenException>().Where(e => e.Code == AccountAdminErrors.AdminOnlyByOwner);
+        Context.AccountInvitations.Local.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AnOwner_InvitesAsAdmin()
+    {
+        SignInAs(AccountRole.Owner);
+        var result = await Invite().Handle(new InviteToAccountCommand("a@x.com", "Admin", null), default);
+        await Context.SaveChangesAsync();
+
+        result.Succeeded.Should().BeTrue();
+        Context.AccountInvitations.Local.Single().Role.Should().Be(AccountRole.Admin);
+    }
+
+    [Fact]
+    public async Task AnAdmin_CannotRevokeAnAdminInvitation_AndItStaysPending()
+    {
+        SignInAs(AccountRole.Admin);
+        var invitation = AddInvitation(AccountRole.Admin);
+        var handler = new RevokeAccountInvitationCommandHandler(Context, Log, Request.Object, Clock.Object);
+
+        await FluentActions.Awaiting(() => handler.Handle(new RevokeAccountInvitationCommand(invitation.Id, invitation.Version), default))
+            .Should().ThrowAsync<ForbiddenException>().Where(e => e.Code == AccountAdminErrors.AdminOnlyByOwner);
+        invitation.Status.Should().Be(AccountInvitationStatus.Pending);
+    }
+
+    [Fact]
+    public async Task AnOwner_RevokesAnAdminInvitation()
+    {
+        SignInAs(AccountRole.Owner);
+        var invitation = AddInvitation(AccountRole.Admin);
+        var handler = new RevokeAccountInvitationCommandHandler(Context, Log, Request.Object, Clock.Object);
+
+        await handler.Handle(new RevokeAccountInvitationCommand(invitation.Id, invitation.Version), default);
+
+        invitation.Status.Should().Be(AccountInvitationStatus.Revoked);
     }
 
     [Fact]

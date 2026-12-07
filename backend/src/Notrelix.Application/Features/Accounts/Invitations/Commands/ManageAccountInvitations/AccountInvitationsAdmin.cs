@@ -88,7 +88,7 @@ public sealed class InviteToAccountCommandHandler : IRequestHandler<InviteToAcco
             .FirstOrDefaultAsync(m => m.AccountId == accountId && m.UserId == _request.UserId
                                       && m.Status == AccountMemberStatus.Active && m.DeletedAt == null, ct)
             ?? throw new NotFoundException("Member", _request.UserId);
-        AccountAdminSupport.RequireOwnerForOwnerChange(actor.Role, role);
+        AccountAdminSupport.RequireRoleAuthority(actor.Role, role);
 
         var email = Notrelix.Domain.SharedKernel.Email.Create(request.Email).Value;
         var now = _clock.UtcNow;
@@ -147,7 +147,7 @@ public sealed class RevokeAccountInvitationCommandHandler : IRequestHandler<Revo
         var actor = await _context.AccountMembers.AsNoTracking()
             .FirstOrDefaultAsync(m => m.AccountId == accountId && m.UserId == _request.UserId && m.DeletedAt == null, ct);
         if (actor is null) throw new NotFoundException("Member", _request.UserId);
-        AccountAdminSupport.RequireOwnerForOwnerChange(actor.Role, invitation.Role);
+        AccountAdminSupport.RequireRoleAuthority(actor.Role, invitation.Role);
 
         var before = invitation.Version;
         invitation.Revoke(_request.UserId, _clock.UtcNow);

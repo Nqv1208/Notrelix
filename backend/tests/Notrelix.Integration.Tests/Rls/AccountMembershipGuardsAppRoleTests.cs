@@ -146,6 +146,25 @@ public sealed class AccountMembershipGuardsAppRoleTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SetGrant_OnlyAnActiveOwner_GrantsChangesOrRemovesTheAdminRole()
+    {
+        // The guard reads the membership row's role, so the Admin target is made an Admin there as well as in the grant.
+        await OwnerExecAsync("UPDATE account.account_members SET role = 'Admin' WHERE account_id = @a AND user_id = @u",
+            ("a", _a.AccountId), ("u", _member2.Id));
+        (await GrantAsync(_a.User, _a.AccountId, _member2, "Admin")).Should().BeNull("an Owner may make an Admin");
+
+        (await GrantAsync(_admin, _a.AccountId, _member, "Admin")).Should().Contain("only an Owner");
+        (await GrantAsync(_admin, _a.AccountId, _member2, "Member")).Should().Contain("only an Owner");
+        (await GrantAsync(_admin, _a.AccountId, _member2, "Admin", "Suspended")).Should().Contain("only an Owner");
+        (await GrantAsync(_admin, _a.AccountId, _member2, "Admin", "Removed")).Should().Contain("only an Owner");
+
+        (await GrantOfAsync(_a.AccountId, _member)).Should().StartWith("Member/Active");
+        (await GrantOfAsync(_a.AccountId, _member2)).Should().StartWith("Admin/Active");
+        (await GrantAsync(_a.User, _a.AccountId, _member2, "Member")).Should().BeNull("an Owner may demote an Admin");
+        (await GrantOfAsync(_a.AccountId, _member2)).Should().StartWith("Member/Active");
+    }
+
+    [Fact]
     public async Task SetGrant_NobodyChangesTheirOwnGrant()
     {
         (await GrantAsync(_a.User, _a.AccountId, _a.User, "Admin")).Should().Contain("own grant");
