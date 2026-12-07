@@ -4,6 +4,9 @@
  *   Integrations.Connections.List       — GET    /workspaces/:workspaceId/integrations
  *   Integrations.Connections.Get        — GET    /workspaces/:workspaceId/integrations/:connectionId
  *   Integrations.Connections.ListDeliveries — GET /workspaces/:workspaceId/integrations/:connectionId/deliveries
+ *   Integrations.Connections.ListActivity — GET /workspaces/:workspaceId/integrations/:connectionId/activity
+ *   Integrations.Connections.UsedBy     — GET    /workspaces/:workspaceId/integrations/:connectionId/used-by
+ *   Integrations.Connections.DisconnectImpact — GET /workspaces/:workspaceId/integrations/:connectionId/disconnect-impact
  *   Integrations.Connections.Authorize  — GET    /workspaces/:workspaceId/integrations/:provider/authorize
  *   Integrations.Webhooks.Connect       — POST   /workspaces/:workspaceId/integrations/webhooks
  *   Integrations.Connections.Pause      — POST   /workspaces/:workspaceId/integrations/:connectionId/pause
@@ -105,6 +108,57 @@ export const integrationsOperations = [
       const items = all.slice(start, start + PAGE);
       const next = start + PAGE < all.length ? String(start + PAGE) : null;
       return ok({ items, nextCursor: next, hasNextPage: next !== null });
+    },
+  }),
+  // The mock keeps no audit rows and no automation rules that reference a connection, so these answer empty.
+  defineMockOperation<WithConnection, never, unknown>({
+    id: "integrations.activity",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Connections.ListActivity",
+    },
+    method: "GET",
+    route: "/workspaces/:workspaceId/integrations/:connectionId/activity",
+    async handle({ params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      if (!store.integrations.find(params.connectionId)) return notFound();
+      return ok({ items: [], nextCursor: null, hasNextPage: false });
+    },
+  }),
+  defineMockOperation<WithConnection, never, unknown>({
+    id: "integrations.usedBy",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Connections.UsedBy",
+    },
+    method: "GET",
+    route: "/workspaces/:workspaceId/integrations/:connectionId/used-by",
+    async handle({ params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      if (!store.integrations.find(params.connectionId)) return notFound();
+      return ok({ rules: [] });
+    },
+  }),
+  defineMockOperation<WithConnection, never, unknown>({
+    id: "integrations.disconnectImpact",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Connections.DisconnectImpact",
+    },
+    method: "GET",
+    route:
+      "/workspaces/:workspaceId/integrations/:connectionId/disconnect-impact",
+    async handle({ params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      if (!store.integrations.find(params.connectionId)) return notFound();
+      return ok({
+        rulesThatStop: 0,
+        boardsAffected: 0,
+        queuedRunsThatStop: 0,
+        heldDeliveries: 0,
+        linksThatStay: 0,
+        rules: [],
+      });
     },
   }),
   defineMockOperation<WithProvider, never, unknown>({

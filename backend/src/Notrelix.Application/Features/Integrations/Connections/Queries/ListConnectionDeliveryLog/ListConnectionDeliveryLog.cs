@@ -1,6 +1,3 @@
-using System.Buffers.Text;
-using System.Globalization;
-using System.Text;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Integrations.Abstractions;
 
@@ -62,7 +59,7 @@ public sealed class ListConnectionDeliveryLogQueryHandler
         var rows = _context.OutboundDeliveryLog.AsNoTracking()
             .Where(d => d.WorkspaceId == request.WorkspaceId && d.ConnectionId == request.ConnectionId);
 
-        if (OutboundDeliveryCursor.TryDecode(request.Cursor, out var after))
+        if (ConnectionKeysetCursor.TryDecode(request.Cursor, out var after))
         {
             rows = rows.Where(d => d.CreatedAt < after.CreatedAt
                                    || (d.CreatedAt == after.CreatedAt && d.Id.CompareTo(after.Id) < 0));
@@ -87,7 +84,7 @@ public sealed class ListConnectionDeliveryLogQueryHandler
             d.UpdatedAt,
             d.DeliveredAt)).ToList();
 
-        var nextCursor = hasMore ? OutboundDeliveryCursor.Encode(page[limit - 1].CreatedAt, page[limit - 1].Id) : null;
+        var nextCursor = hasMore ? ConnectionKeysetCursor.Encode(page[limit - 1].CreatedAt, page[limit - 1].Id) : null;
         return Result<CursorPage<OutboundDeliveryLogEntryDto>>.Success(new CursorPage<OutboundDeliveryLogEntryDto>(items, nextCursor));
     }
 }
@@ -100,46 +97,8 @@ public sealed class ListConnectionDeliveryLogQueryValidator : AbstractValidator<
             .InclusiveBetween(1, ListConnectionDeliveryLogQuery.MaxLimit)
             .When(x => x.Limit.HasValue);
         RuleFor(x => x.Cursor)
-            .Must(c => OutboundDeliveryCursor.TryDecode(c, out _))
+            .Must(c => ConnectionKeysetCursor.TryDecode(c, out _))
             .When(x => !string.IsNullOrEmpty(x.Cursor))
             .WithMessage("Cursor is not a valid delivery cursor.");
-    }
-}
-
-/// <summary>Opaque keyset cursor over (created-at, id): base64url of <c>"&lt;utc-ticks&gt;:&lt;id-N&gt;"</c>.</summary>
-internal static class OutboundDeliveryCursor
-{
-    public static string Encode(DateTimeOffset createdAt, Guid id) =>
-        Base64Url.EncodeToString(Encoding.UTF8.GetBytes(
-            $"{createdAt.UtcTicks.ToString(CultureInfo.InvariantCulture)}:{id:N}"));
-
-    public static bool TryDecode(string? value, out (DateTimeOffset CreatedAt, Guid Id) position)
-    {
-        position = default;
-        if (string.IsNullOrEmpty(value) || value.Length > 128)
-            return false;
-
-        string raw;
-        try
-        {
-            raw = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(value));
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-
-        var parts = raw.Split(':');
-        if (parts.Length != 2
-            || !Guid.TryParseExact(parts[1], "N", out var id)
-            || !long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks)
-            || ticks < DateTimeOffset.MinValue.UtcTicks
-            || ticks > DateTimeOffset.MaxValue.UtcTicks)
-        {
-            return false;
-        }
-
-        position = (new DateTimeOffset(ticks, TimeSpan.Zero), id);
-        return true;
     }
 }

@@ -32,6 +32,18 @@ export type DeliveryPage = NonNullable<
 >;
 export type DeliveryEntry = NonNullable<DeliveryPage["items"]>[number];
 
+export type ActivityPage = NonNullable<
+  OperationResponse<"Integrations.Connections.ListActivity">
+>;
+export type ActivityEntry = NonNullable<ActivityPage["items"]>[number];
+export type UsedByDto = NonNullable<
+  OperationResponse<"Integrations.Connections.UsedBy">
+>;
+export type UsedByRule = NonNullable<UsedByDto["rules"]>[number];
+export type DisconnectImpactDto = NonNullable<
+  OperationResponse<"Integrations.Connections.DisconnectImpact">
+>;
+
 /** A new webhook and its signing secret, known only in this answer. */
 export interface CreatedWebhook {
   readonly connection: IntegrationConnection;
@@ -113,6 +125,27 @@ export function createIntegrationsApi(api: IntegrationsApiClient) {
       return api.post<RegeneratedSecret>(
         `${one(workspaceId, connectionId)}/secret`,
         { expectedVersion },
+        QUIET,
+      );
+    },
+    /** The connection's activity, newest first: the first page (the list does not page yet). */
+    activity(workspaceId: string, connectionId: string) {
+      return api.get<ActivityPage>(
+        `${one(workspaceId, connectionId)}/activity`,
+        QUIET,
+      );
+    },
+    /** The Automation rules that use the connection. */
+    usedBy(workspaceId: string, connectionId: string) {
+      return api.get<UsedByDto>(
+        `${one(workspaceId, connectionId)}/used-by`,
+        QUIET,
+      );
+    },
+    /** What a disconnect would stop and keep, read before the member confirms. */
+    disconnectImpact(workspaceId: string, connectionId: string) {
+      return api.get<DisconnectImpactDto>(
+        `${one(workspaceId, connectionId)}/disconnect-impact`,
         QUIET,
       );
     },

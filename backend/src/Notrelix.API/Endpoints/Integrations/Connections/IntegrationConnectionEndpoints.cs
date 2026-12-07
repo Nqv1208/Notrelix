@@ -12,6 +12,9 @@ using Notrelix.Application.Features.Integrations.Connections.Commands.ResumeInte
 using Notrelix.Application.Features.Integrations.Connections.Commands.TestIntegration;
 using Notrelix.Application.Features.Integrations.Connections.Queries.ListIntegrations;
 using Notrelix.Application.Features.Integrations.Connections.Queries.GetIntegrationConnection;
+using Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy;
+using Notrelix.Application.Features.Integrations.Connections.Queries.GetIntegrationDisconnectImpact;
+using Notrelix.Application.Features.Integrations.Connections.Queries.ListConnectionActivity;
 using Notrelix.Application.Features.Integrations.Connections.Queries.ListConnectionDeliveryLog;
 using Notrelix.Application.Features.Integrations.Connections.Queries.StartIntegrationAuthorization;
 
@@ -46,6 +49,21 @@ public static class IntegrationConnectionEndpoints
             .WithName("Integrations.Connections.ListDeliveries")
             .WithSummary("The delivery log of an outgoing webhook connection, newest first (cursor page, default 50, max 200)")
             .Produces<CursorPage<OutboundDeliveryLogEntryDto>>();
+
+        group.MapWorkspaceGet("/{connectionId:guid}/activity", ListActivityAsync)
+            .WithName("Integrations.Connections.ListActivity")
+            .WithSummary("The activity of one connection, newest first (cursor page, default 50, max 200); history outlives a disconnect")
+            .Produces<CursorPage<IntegrationActivityEntryDto>>();
+
+        group.MapWorkspaceGet("/{connectionId:guid}/used-by", UsedByAsync)
+            .WithName("Integrations.Connections.UsedBy")
+            .WithSummary("The Automation rules that use one connection, with their scope, status and the person each runs as")
+            .Produces<IntegrationConnectionUsedByDto>();
+
+        group.MapWorkspaceGet("/{connectionId:guid}/disconnect-impact", DisconnectImpactAsync)
+            .WithName("Integrations.Connections.DisconnectImpact")
+            .WithSummary("What a disconnect stops (rules, queued runs, held deliveries) and what stays (created calendar links)")
+            .Produces<IntegrationDisconnectImpactDto>();
 
         group.MapWorkspacePost("/webhooks", ConnectWebhookAsync)
             .WithName("Integrations.Webhooks.Connect")
@@ -96,6 +114,16 @@ public static class IntegrationConnectionEndpoints
     private static async Task<IResult> ListDeliveriesAsync(
         Guid workspaceId, Guid connectionId, string? cursor, int? limit, ISender sender)
         => (await sender.Send(new ListConnectionDeliveryLogQuery(workspaceId, connectionId, cursor, limit))).ToApiResult();
+
+    private static async Task<IResult> ListActivityAsync(
+        Guid workspaceId, Guid connectionId, string? cursor, int? limit, ISender sender)
+        => (await sender.Send(new ListConnectionActivityQuery(workspaceId, connectionId, cursor, limit))).ToApiResult();
+
+    private static async Task<IResult> UsedByAsync(Guid workspaceId, Guid connectionId, ISender sender)
+        => (await sender.Send(new GetConnectionUsedByQuery(workspaceId, connectionId))).ToApiResult();
+
+    private static async Task<IResult> DisconnectImpactAsync(Guid workspaceId, Guid connectionId, ISender sender)
+        => (await sender.Send(new GetIntegrationDisconnectImpactQuery(workspaceId, connectionId))).ToApiResult();
 
     private static async Task<IResult> AuthorizeAsync(
         Guid workspaceId, string provider, bool? acceptAccountChange, HttpRequest request, IConfiguration configuration, ISender sender)

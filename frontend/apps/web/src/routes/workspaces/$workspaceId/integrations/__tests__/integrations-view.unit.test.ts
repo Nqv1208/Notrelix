@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { integrationsCopy } from "@notrelix/features-workspace/web";
 import type {
+  ActivityEntry,
   DeliveryEntry,
+  DisconnectImpactDto,
   IntegrationConnection,
   IntegrationsOverview,
+  UsedByRule,
 } from "../integrations-api";
 import {
   accountChangeOf,
@@ -13,6 +16,7 @@ import {
   listOf,
   providerNameOf,
   settledResultOf,
+  type DetailReads,
 } from "../integrations-view";
 
 const copy = integrationsCopy("en");
@@ -337,5 +341,139 @@ describe("the provider account", () => {
       accountChangeOf({ error: "account-changed", provider: "slack" }, copy),
     ).toBeNull();
     expect(accountChangeOf({}, copy)).toBeNull();
+  });
+});
+
+describe("the live reads of the detail", () => {
+  const activityRow: ActivityEntry = {
+    id: "0f0f0f0f-1111-2222-3333-555555555555",
+    action: "IntegrationProviderGrantRevoked",
+    outcome: "Succeeded",
+    severity: "Info",
+    occurredAt: "2026-12-06T02:00:00Z",
+  };
+  const rule = (patch: Partial<UsedByRule> = {}): UsedByRule => ({
+    ruleId: "r1",
+    name: "Notify sales",
+    scope: "workspace",
+    boardId: null,
+    status: "enabled",
+    runnerUserId: "u1",
+    queuedRuns: 0,
+    ...patch,
+  });
+  const impact = (
+    patch: Partial<DisconnectImpactDto> = {},
+  ): DisconnectImpactDto => ({
+    rulesThatStop: 0,
+    boardsAffected: 0,
+    queuedRunsThatStop: 0,
+    heldDeliveries: 0,
+    linksThatStay: 0,
+    rules: [],
+    ...patch,
+  });
+  const reads = (patch: Partial<DetailReads> = {}): DetailReads => ({
+    activity: { state: "ready", rows: [] },
+    usedBy: { state: "ready", rows: [] },
+    impact: { state: "ready", impact: null },
+    ...patch,
+  });
+
+  it("names a revoke result in words and keeps an unknown action code as it is", () => {
+    const detail = detailOf(connection(), copy, {
+      ...options,
+      reads: reads({
+        activity: {
+          state: "ready",
+          rows: [
+            activityRow,
+            { ...activityRow, id: "x", action: "SomethingNew" },
+          ],
+        },
+      }),
+    });
+
+    expect(detail.activity.map((row) => row.text)).toEqual([
+      copy.real.live.revoked,
+      "SomethingNew",
+    ]);
+  });
+
+  it("shows no rows while the activity is loading, failed or refused", () => {
+    for (const state of ["loading", "error", "denied"] as const) {
+      const detail = detailOf(connection(), copy, {
+        ...options,
+        reads: reads({ activity: { state, rows: [activityRow] } }),
+      });
+      expect(detail.activity).toEqual([]);
+      expect(detail.live?.activity).toBe(state);
+    }
+  });
+
+  it("lists the rules that use the connection and the people they run as", () => {
+    const detail = detailOf(connection(), copy, {
+      ...options,
+      members: new Map([["u1", "Lan"]]),
+      reads: reads({
+        usedBy: {
+          state: "ready",
+          rows: [
+            rule({ queuedRuns: 2 }),
+            rule({
+              ruleId: "r2",
+              name: "Board hook",
+              scope: "board",
+              boardId: "b1",
+              status: "disabled",
+              runnerUserId: "u2",
+            }),
+          ],
+        },
+      }),
+    });
+
+    expect(detail.usedIn.map((row) => row.title)).toEqual([
+      "Notify sales",
+      "Board hook",
+    ]);
+    expect(detail.usedIn[0]!.sub).toContain(
+      copy.real.live.queued.replace("{{count}}", "2"),
+    );
+    expect(detail.live?.runsAs.map((line) => line.who)).toEqual([
+      "Lan",
+      copy.real.unknownMember,
+    ]);
+  });
+
+  it("names what a disconnect stops and keeps, and says nothing for a zero count", () => {
+    const detail = detailOf(connection(), copy, {
+      ...options,
+      reads: reads({
+        impact: {
+          state: "ready",
+          impact: impact({
+            rulesThatStop: 2,
+            boardsAffected: 1,
+            linksThatStay: 3,
+          }),
+        },
+      }),
+    });
+
+    expect(detail.disconnect?.impact?.stops).toEqual([
+      copy.real.live.rulesStop.replace("{{count}}", "2"),
+      copy.real.live.boardsAffected.replace("{{count}}", "1"),
+    ]);
+    expect(detail.disconnect?.impact?.keeps).toEqual([
+      copy.real.live.linksStay.replace("{{count}}", "3"),
+    ]);
+  });
+
+  it("leaves the live block out of a drawn fixture that has no reads", () => {
+    const detail = detailOf(connection(), copy, options);
+
+    expect(detail.live).toBeUndefined();
+    expect(detail.disconnect?.impact).toBeUndefined();
   });
 });

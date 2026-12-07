@@ -7600,6 +7600,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.GetConnectionUsedByQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.GetConnectionUsedByQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Integrations.Connections.Queries.GetIntegrationConnection.GetIntegrationConnectionQuery",
     "kind": "Query",
     "principalMarkers": [
@@ -7622,6 +7647,56 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Integrations.Connections.Queries.GetIntegrationConnection.GetIntegrationConnectionQueryHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Integrations.Connections.Queries.GetIntegrationDisconnectImpact.GetIntegrationDisconnectImpactQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Integrations.Connections.Queries.GetIntegrationDisconnectImpact.GetIntegrationDisconnectImpactQueryHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Integrations.Connections.Queries.ListConnectionActivity.ListConnectionActivityQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Integrations.Connections.Queries.ListConnectionActivity.ListConnectionActivityQueryHandler"
     ]
   },
   {
