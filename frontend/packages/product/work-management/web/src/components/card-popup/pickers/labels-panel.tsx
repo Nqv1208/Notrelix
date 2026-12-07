@@ -326,7 +326,9 @@ export function LabelsPanel({ onClose }: { onClose: () => void }) {
           />
         ) : null}
         {shown.length === 0 ? (
-          <Hint className="px-1 py-2">{fillPopupCopy(t.empty, { query })}</Hint>
+          <Hint className="px-1 py-2">
+            {typed ? fillPopupCopy(t.empty, { query }) : t.emptyBoard}
+          </Hint>
         ) : null}
       </div>
       {canEdit && callbacks.onCreateLabel ? (

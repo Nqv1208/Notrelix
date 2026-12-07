@@ -510,7 +510,7 @@ export const PanelInput = forwardRef<
     <input
       ref={ref}
       className={cn(
-        "box-border h-11 w-full rounded-[8px] border border-line-strong bg-popover px-3 text-[14px] text-foreground md:h-9 placeholder:text-meta-foreground focus:border-primary focus:ring-[3px] focus:ring-brand-subtle focus:outline-none",
+        "box-border h-11 w-full rounded-[8px] border border-line-strong bg-popover px-3 text-base md:text-sm text-foreground md:h-9 placeholder:text-meta-foreground focus:border-primary focus:ring-[3px] focus:ring-brand-subtle focus:outline-none",
         invalid && "border-danger ring-[3px] ring-danger-subtle",
         className,
       )}

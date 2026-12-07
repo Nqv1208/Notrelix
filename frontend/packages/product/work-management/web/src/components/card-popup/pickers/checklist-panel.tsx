@@ -49,6 +49,8 @@ export function ChecklistPanel({ onClose }: { onClose: () => void }) {
         id="popup-checklist-title"
         value={title}
         maxLength={200}
+        // The default name is selected on focus, so typing replaces it.
+        onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setTitle(event.target.value)}
       />
       {slots.checklistExtras ? (

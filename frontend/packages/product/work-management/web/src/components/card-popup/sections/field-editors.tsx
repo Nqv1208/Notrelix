@@ -1237,7 +1237,7 @@ function TypedControl({
               aria-label={field.name}
               aria-invalid={Boolean(invalid) || undefined}
               onChange={(e) => setDraft(e.target.value)}
-              className="box-border w-full resize-y rounded-[8px] border border-line-strong bg-popover px-3 py-2 text-[14px] text-foreground focus:border-primary focus:ring-[3px] focus:ring-brand-subtle focus:outline-none"
+              className="box-border w-full resize-y rounded-[8px] border border-line-strong bg-popover px-3 py-2 text-base md:text-sm text-foreground focus:border-primary focus:ring-[3px] focus:ring-brand-subtle focus:outline-none"
             />
           ) : (
             <PanelInput

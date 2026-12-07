@@ -94,19 +94,26 @@ export function PeoplePanel({ onClose }: { onClose: () => void }) {
       <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
         {label(person)}
       </span>
-      <IconBtn
-        small
-        aria-label={fillPopupCopy(on ? t.removeOne : t.assignOne, {
-          name: person.name,
-        })}
-        onClick={() => toggle(person.userId)}
-      >
-        {on ? (
-          <X aria-hidden="true" className="size-4" />
-        ) : (
+      {on ? (
+        // A named 44 px control on a phone: the word says what it does, the name says whom.
+        <button
+          type="button"
+          aria-label={fillPopupCopy(t.removeOne, { name: person.name })}
+          onClick={() => toggle(person.userId)}
+          className="inline-flex h-11 shrink-0 items-center gap-1 rounded-[8px] border-0 bg-transparent px-2.5 text-[13px] font-medium text-muted-foreground hover:bg-state-hover-strong hover:text-foreground md:h-8"
+        >
+          <X aria-hidden="true" className="size-3.5" />
+          {t.remove}
+        </button>
+      ) : (
+        <IconBtn
+          small
+          aria-label={fillPopupCopy(t.assignOne, { name: person.name })}
+          onClick={() => toggle(person.userId)}
+        >
           <Plus aria-hidden="true" className="size-4" />
-        )}
-      </IconBtn>
+        </IconBtn>
+      )}
     </div>
   );
 

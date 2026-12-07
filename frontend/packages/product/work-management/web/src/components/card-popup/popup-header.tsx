@@ -257,7 +257,7 @@ function GroupPicker() {
               onChange={(event) =>
                 setPosition(event.target.value === "top" ? "top" : "bottom")
               }
-              className="h-9 w-full appearance-none rounded-[8px] border border-line-strong bg-popover pr-9 pl-3 text-[14px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:h-11"
+              className="h-9 w-full appearance-none rounded-[8px] border border-line-strong bg-popover pr-9 pl-3 text-base md:text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:h-11"
             >
               <option value="top">{t.positionTop}</option>
               <option value="bottom">{t.positionBottom}</option>
