@@ -80,7 +80,6 @@ public static class BackgroundJobsRegistration
         services.AddScoped<ResourceAccessChangeRetentionSweeper>();
         AddWorker<ResourceAccessChangeRetentionService>();
 
-        // Workspaces: delete onboarding drafts past their 30-day expiry (reads already treat them as absent).
         // Accounts: Pending invitations past their expiry become Expired, one Account at a time.
         services.AddOptions<AccountInvitationExpirySweepOptions>()
             .Bind(configuration.GetSection(AccountInvitationExpirySweepOptions.SectionName))
@@ -89,6 +88,7 @@ public static class BackgroundJobsRegistration
         services.AddScoped<AccountInvitationExpirySweeper>();
         AddWorker<AccountInvitationExpirySweepService>();
 
+        // Workspaces: delete onboarding drafts past their 30-day expiry (reads already treat them as absent).
         services.AddOptions<OnboardingDraftSweepOptions>()
             .Bind(configuration.GetSection(OnboardingDraftSweepOptions.SectionName))
             .ValidateOnStart();
