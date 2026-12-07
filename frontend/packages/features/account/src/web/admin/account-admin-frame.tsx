@@ -1,8 +1,23 @@
 import * as React from "react";
-import { CreditCard, FileText, House, Lock, Shield, Sun } from "lucide-react";
+import {
+  CreditCard,
+  FileText,
+  Globe,
+  House,
+  Lock,
+  Route,
+  Settings,
+  Shield,
+  Sun,
+  TriangleAlert,
+  Users,
+} from "lucide-react";
 import { cn } from "@notrelix/ui-web";
 
-import type { AccountAdminOverview } from "../../core/types/account";
+import type {
+  AccountAdminOverview,
+  AccountRoleName,
+} from "../../core/types/account";
 import { BTN_PRIMARY, FOCUS, initialsOf } from "../shared/account-parts";
 import { fillCopy, pluralCopy } from "../shared/account-surface-model";
 import type { AccountAdminCopy } from "./account-admin.copy";
@@ -14,9 +29,22 @@ export interface AccountAdminLinks {
   readonly billing: string;
   readonly roles?: string;
   readonly audit?: string;
+  readonly general?: string;
+  readonly members?: string;
+  readonly region?: string;
+  readonly routes?: string;
+  readonly danger?: string;
 }
 
-export type AccountAdminSection = "overview" | "roles" | "audit";
+export type AccountAdminSection =
+  | "overview"
+  | "roles"
+  | "audit"
+  | "general"
+  | "members"
+  | "region"
+  | "routes"
+  | "danger";
 
 const MARK_TONES = [
   "bg-mark-blue text-mark-blue-foreground",
@@ -174,6 +202,8 @@ export interface AccountAdminFrameProps {
   readonly section: AccountAdminSection;
   readonly overview: AccountAdminOverview | null;
   readonly accountName: string | null;
+  /** The caller's role when the page read it itself (the overview is not loaded there). */
+  readonly myRole?: AccountRoleName | null;
   readonly links: AccountAdminLinks;
   readonly onNavigate: (href: string) => void;
   readonly children: React.ReactNode;
@@ -184,6 +214,7 @@ export function AccountAdminFrame({
   section,
   overview,
   accountName,
+  myRole,
   links,
   onNavigate,
   children,
@@ -207,7 +238,11 @@ export function AccountAdminFrame({
   const roleTotal = overview
     ? overview.roles.builtIn + overview.roles.customActive
     : undefined;
-  const isOwner = overview?.account.myRole === "Owner";
+  const role = overview?.account.myRole ?? myRole ?? null;
+  const isOwner = role === "Owner";
+  // Unknown while loading: the page itself shows the refusal.
+  const canAdmin = role === null || role === "Owner" || role === "Admin";
+  const nav = copy.administration.nav;
 
   return (
     <main className="relative flex min-h-full min-w-0 flex-1 flex-col">
@@ -253,11 +288,39 @@ export function AccountAdminFrame({
             onNavigate={onNavigate}
           />
           <NavItem
+            current={section === "general"}
+            href={links.general}
+            icon={<Settings aria-hidden="true" />}
+            label={nav.general}
+            onNavigate={onNavigate}
+          />
+          <NavItem
+            current={section === "members"}
+            href={canAdmin ? links.members : undefined}
+            icon={<Users aria-hidden="true" />}
+            label={nav.members}
+            onNavigate={onNavigate}
+          />
+          <NavItem
             current={section === "roles"}
             href={links.roles}
             icon={<Shield aria-hidden="true" />}
             label={copy.nav.roles}
             count={roleTotal}
+            onNavigate={onNavigate}
+          />
+          <NavItem
+            current={section === "region"}
+            href={canAdmin ? links.region : undefined}
+            icon={<Globe aria-hidden="true" />}
+            label={nav.region}
+            onNavigate={onNavigate}
+          />
+          <NavItem
+            current={section === "routes"}
+            href={canAdmin ? links.routes : undefined}
+            icon={<Route aria-hidden="true" />}
+            label={nav.routes}
             onNavigate={onNavigate}
           />
           <div
@@ -277,6 +340,15 @@ export function AccountAdminFrame({
             label={copy.nav.audit}
             onNavigate={onNavigate}
           />
+          {isOwner ? (
+            <NavItem
+              current={section === "danger"}
+              href={links.danger}
+              icon={<TriangleAlert aria-hidden="true" />}
+              label={nav.danger}
+              onNavigate={onNavigate}
+            />
+          ) : null}
         </nav>
 
         <div className="relative flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-7 pt-[22px] pb-8 max-sm:px-4">

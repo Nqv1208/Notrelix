@@ -5,10 +5,13 @@ import type {
 import { parseWorkspaceRole, roleWireValue } from "../model/members";
 import type {
   CreateWorkspaceInvitationInput,
+  InviteManyOutcome,
   PendingInvitation,
   WorkspaceInvitation,
 } from "../types/workspace";
 import type { WorkspaceApiClient } from "./workspace.service";
+
+export type { InviteManyOutcome };
 
 export interface InvitationsEndpoints {
   workspaces: {
@@ -162,21 +165,13 @@ function wireEntries(
 
 type InviteManyBody = OperationRequestBody<"Workspaces.Members.InviteMembers">;
 
-const INVITE_OUTCOMES = [
+const INVITE_OUTCOMES: readonly InviteManyOutcome["outcome"][] = [
   "sent",
   "already-member",
   "already-pending",
   "invalid",
   "refused",
-] as const;
-
-/** What happened to one address of a batch invitation (`InviteMemberOutcomeDto`). */
-export interface InviteManyOutcome {
-  readonly email: string;
-  readonly outcome: (typeof INVITE_OUTCOMES)[number];
-  /** The stable code of a refusal (`workspace.guest_invites_off`, a rule code); `null` otherwise. */
-  readonly code: string | null;
-}
+];
 
 /** Reads the outcomes; a row that cannot be read whole is shown as refused, never dropped. */
 export function parseInviteManyOutcomes(payload: unknown): InviteManyOutcome[] {

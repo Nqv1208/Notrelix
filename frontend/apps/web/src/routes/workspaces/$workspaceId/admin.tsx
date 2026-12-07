@@ -9,6 +9,7 @@ import {
 import { useLocale } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { useRouteWorkspaceId } from "./account/use-account-pages";
+import { accountAdminLinks } from "./admin-links";
 
 // Roles have no page yet, so their entries stay unlinked.
 export function AccountAdminPage() {
@@ -73,12 +74,7 @@ export function AccountAdminPage() {
     <AccountAdminSurface
       copy={copy}
       state={state}
-      links={{
-        workspaces: `${base}/account/workspaces`,
-        billing: `${base}/billing`,
-        roles: `${base}/admin/roles`,
-        audit: `${base}/admin/audit`,
-      }}
+      links={accountAdminLinks(workspaceId)}
       formatDay={formatDay}
       formatTime={formatTime}
       onRetry={() => void refetch()}

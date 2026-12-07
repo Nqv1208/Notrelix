@@ -11,6 +11,9 @@ internal static class ShareLinkResources
     public const string PublicMode = "Public";
     public const string PageKind = "documents.page";
 
+    /// <summary>The longest a share link may live, in days: one fixed maximum for every workspace.</summary>
+    public const int MaxExpiryDays = 90;
+
     public static bool IsPublic(string accessMode) => string.Equals(accessMode, PublicMode, StringComparison.OrdinalIgnoreCase);
 
     public static ResourceKind ParseKind(string value) =>

@@ -10,6 +10,7 @@ import {
   homeRoute,
   inviteRoute,
   inviteLinkRoute,
+  accountInvitationRoute,
   publicFormRoute,
   publicPageRoute,
   onboardingRoute,
@@ -46,6 +47,11 @@ import { docRoute, docsIndexRoute } from "./routes/documents.routes";
 import { billingRoute } from "./routes/billing.routes";
 import {
   accountAdminRoute,
+  accountGeneralRoute,
+  accountMembersRoute,
+  accountRegionRoute,
+  accountRoutesRoute,
+  accountDangerRoute,
   accountAuditRoute,
   accountRolesRoute,
   accountRoleNewRoute,
@@ -53,6 +59,7 @@ import {
   accountRoleUsageRoute,
 } from "./routes/admin.routes";
 import { integrationsRoute } from "./routes/integrations.routes";
+import { automationsRoute } from "./routes/automations.routes";
 import { searchRoute } from "./routes/search.routes";
 import {
   chatChannelRoute,
@@ -83,6 +90,7 @@ export const routeTree = rootRoute.addChildren([
   homeRoute,
   inviteRoute,
   inviteLinkRoute,
+  accountInvitationRoute,
   publicFormRoute,
   publicPageRoute,
   onboardingRoute,
@@ -115,12 +123,18 @@ export const routeTree = rootRoute.addChildren([
     spaceRoute,
     billingRoute,
     accountAdminRoute,
+    accountGeneralRoute,
+    accountMembersRoute,
+    accountRegionRoute,
+    accountRoutesRoute,
+    accountDangerRoute,
     accountAuditRoute,
     accountRolesRoute,
     accountRoleNewRoute,
     accountRoleEditRoute,
     accountRoleUsageRoute,
     integrationsRoute,
+    automationsRoute,
     searchRoute,
     chatRoute,
     chatChannelRoute,

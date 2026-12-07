@@ -37,6 +37,10 @@ export interface SsoDomain {
   readonly verifiedAt: string | null;
   /** Another Account has proved this domain first. */
   readonly claimed: boolean;
+  /** A person with a verified email on this domain joins the Account as a Member (never a workspace). */
+  readonly autoJoin: boolean;
+  /** The version the auto-join switch quotes; a stale one is refused (412). */
+  readonly version: number;
 }
 
 export interface SsoSettings {
@@ -113,6 +117,8 @@ export function parseSsoDomain(wire: unknown): SsoDomain {
       status === "Pending" ? textOrNull(row.txtValue, "domain.txtValue") : null,
     verifiedAt: textOrNull(row.verifiedAt, "domain.verifiedAt"),
     claimed: row.claimed === true,
+    autoJoin: row.autoJoin === true,
+    version: typeof row.version === "number" ? row.version : 0,
   };
 }
 

@@ -51,6 +51,8 @@ function invalidAreaOf(error: unknown): WorkspaceRuleInvalidArea | undefined {
   const code = String((error as { ruleCode?: unknown } | null)?.ruleCode ?? "");
   if (code === "Automation_Configuration_SecretFieldNotAllowed")
     return "secret";
+  if (code === "Automation_Trigger_NotRunnable") return "trigger-unavailable";
+  if (code === "Automation_Action_NotRunnable") return "action-unavailable";
   if (code === "Automation_Rule_NameCannotBeEmpty") return "name";
   if (code === "Automation_Rule_MustHaveTrigger") return "trigger";
   if (
@@ -115,8 +117,35 @@ export function automationWriteFailure(
   return { ok: false, reason: "failed" };
 }
 
+/** A refused rerun: the page says which refusal it was, by the server's stable code. */
+export function rerunFailure(
+  error: unknown,
+): Extract<WorkspaceAutomationWriteResult, { ok: false }> {
+  const code = (error as { ruleCode?: unknown } | null)?.ruleCode;
+  switch (code) {
+    case "Automation_Rerun_RuleNotActive":
+      return { ok: false, reason: "rerun-rule-off" };
+    case "Automation_Rerun_RuleInvalid":
+      return { ok: false, reason: "rerun-rule-invalid" };
+    case "Automation_Rerun_LimitReached":
+      return { ok: false, reason: "rerun-limit" };
+    case "Automation_Rerun_InProgress":
+      return { ok: false, reason: "rerun-in-progress" };
+    case "Automation_Rerun_NotRerunnable":
+      return { ok: false, reason: "rerun-not-rerunnable" };
+  }
+  switch (errorKind(error)) {
+    case "forbidden":
+      return { ok: false, reason: "forbidden" };
+    case "not_found":
+      return { ok: false, reason: "not-found" };
+    default:
+      return { ok: false, reason: "failed" };
+  }
+}
+
 /** A refused cancel: the page says which refusal it was (403, 404 or 409). */
-function cancelFailure(
+export function cancelFailure(
   error: unknown,
 ): Extract<WorkspaceAutomationWriteResult, { ok: false }> {
   switch (errorKind(error)) {
@@ -237,6 +266,17 @@ export function useWorkspaceAutomations(
         boardId,
         input.ruleId,
         input.runId,
+      ),
+  });
+
+  const rerunMutation = useMutation({
+    mutationFn: (input: { ruleId: string; runId: string; stepIndex: number }) =>
+      workspaceAutomations.rerunStep(
+        workspaceId,
+        boardId,
+        input.ruleId,
+        input.runId,
+        input.stepIndex,
       ),
   });
 
@@ -406,6 +446,27 @@ export function useWorkspaceAutomations(
     [cancelMutation, refresh],
   );
 
+  const rerunStep = useCallback(
+    async (
+      ruleId: string,
+      runId: string,
+      stepIndex: number,
+    ): Promise<WorkspaceAutomationWriteResult> => {
+      try {
+        await rerunMutation.mutateAsync({ ruleId, runId, stepIndex });
+        // The new run joins the open rule's history.
+        await refresh();
+        return { ok: true };
+      } catch (error) {
+        const result = rerunFailure(error);
+        // The run or the rule changed under the page: re-read so it shows the truth.
+        await refresh();
+        return result;
+      }
+    },
+    [rerunMutation, refresh],
+  );
+
   const forbidden = errorKind(rules.error) === "forbidden";
   return {
     rules: rules.data ?? [],
@@ -420,6 +481,7 @@ export function useWorkspaceAutomations(
     setRunner,
     check,
     cancelRun,
+    rerunStep,
     restore,
     deleted: {
       status: deleted.isError

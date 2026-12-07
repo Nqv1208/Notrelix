@@ -1015,7 +1015,7 @@ public sealed class MfaFlowTests : IAsyncLifetime
         }
 
         private IAuthSessionIssuer SessionIssuer(ApplicationDbContext context) =>
-            new AuthSessionIssuer(_jwt.Object, context, _time.Object, new Mock<IClientMetadata>().Object, Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>());
+            new AuthSessionIssuer(_jwt.Object, context, _time.Object, new Mock<IClientMetadata>().Object, Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityActivityRecorder>(), Mock.Of<Notrelix.Application.Features.Accounts.Public.Domains.IAccountDomainAutoJoin>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<AuthSessionIssuer>.Instance);
 
         public async Task<Result<MfaEnrollmentStartResult>> SendStartEnrollment(Guid userId, bool withProof = true)
         {

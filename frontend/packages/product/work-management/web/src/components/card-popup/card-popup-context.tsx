@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
-import type { LinkAttachResult } from "@notrelix/work-management-state";
 import type {
   Board,
+  LinkAttachResult,
   CardDetail,
   FieldDefinition,
 } from "@notrelix/work-management-core";

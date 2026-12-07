@@ -84,4 +84,39 @@ describe("AccountFrame", () => {
     expect(document.body.textContent).toContain("Nguyễn Thị Phương Anh");
     view.unmount();
   });
+
+  it("shows the list of pages for a phone when no page is chosen, and a back bar on a pushed page", () => {
+    const copy = frameCopyFixture("en");
+    const onList = vi.fn();
+    const listLink = { href: "/account", onNavigate: onList };
+    const list = renderPureUi(
+      <AccountFrame
+        {...frameDefaultScenario("en")}
+        phoneList
+        listLink={listLink}
+      >
+        <p>page</p>
+      </AccountFrame>,
+    );
+    const rows = document.querySelectorAll('[data-f="phone-row"]');
+    expect(rows).toHaveLength(6 + 1);
+    expect(document.querySelector('[data-f="phone-profile"]')).not.toBeNull();
+    expect(document.querySelector('[data-f="phone-back"]')).toBeNull();
+    list.unmount();
+
+    const page = renderPureUi(
+      <AccountFrame {...frameDefaultScenario("en")} listLink={listLink}>
+        <p>page</p>
+      </AccountFrame>,
+    );
+    expect(document.querySelector('[data-f="phone-list"]')).toBeNull();
+    const back = document.querySelector<HTMLAnchorElement>(
+      '[data-f="phone-back"]',
+    )!;
+    expect(back.textContent).toBe(copy.title);
+    back.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(back);
+    expect(onList).toHaveBeenCalledTimes(1);
+    page.unmount();
+  });
 });

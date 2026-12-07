@@ -65,6 +65,8 @@ export const en = {
     mfaLabel: "Two-step verification",
     mfaHelp:
       "Set for the whole account by its Owner, in Account settings, Security.",
+    switchOn: "On",
+    switchOff: "Off",
     mfaOn: "Required by your account",
     mfaOff: "Not required by your account",
     timeZoneLabel: "Time zone",
@@ -269,6 +271,8 @@ export const vi: WorkspaceSettingsCopy = {
     mfaLabel: "Xác minh hai bước",
     mfaHelp:
       "Chủ sở hữu tài khoản đặt cho cả tài khoản, trong Cài đặt tài khoản, mục Bảo mật.",
+    switchOn: "Bật",
+    switchOff: "Tắt",
     mfaOn: "Tài khoản của bạn bắt buộc",
     mfaOff: "Tài khoản của bạn không bắt buộc",
     timeZoneLabel: "Múi giờ",

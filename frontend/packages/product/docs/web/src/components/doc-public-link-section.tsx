@@ -1,5 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { cn } from "@notrelix/ui-web";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  cn,
+} from "@notrelix/ui-web";
 import { fillDocCopy, type DocPageCopy } from "./doc-page.copy";
 import type { DocPageCallbacks, DocPublicLinkView } from "./doc-page-models";
 
@@ -45,9 +52,10 @@ export function DocPublicLinkSection({
 
   const copyAddress = () => {
     if (!view.createdUrl) return;
-    void navigator.clipboard
-      ?.writeText(view.createdUrl)
-      .then(() => setCopied(true));
+    void Promise.resolve(callbacks?.onPublicLinkCopy?.(view.createdUrl)).then(
+      () => setCopied(true),
+      () => undefined,
+    );
   };
 
   let body: ReactNode;
@@ -173,18 +181,25 @@ export function DocPublicLinkSection({
             >
               {c.expiryLabel}
             </label>
-            <select
-              id="doc-public-days"
-              value={days}
-              onChange={(event) => setDays(Number(event.target.value))}
-              className="box-border h-8 rounded-[7px] border border-line-strong bg-doc-panel px-2 text-compact text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            <Select
+              value={String(days)}
+              onValueChange={(value) => setDays(Number(value))}
             >
-              {DAYS.map((value) => (
-                <option key={value} value={value}>
-                  {value === 7 ? c.days7 : value === 30 ? c.days30 : c.days90}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                id="doc-public-days"
+                size="sm"
+                className="rounded-[7px] bg-doc-panel px-2 shadow-none"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DAYS.map((value) => (
+                  <SelectItem key={value} value={String(value)}>
+                    {value === 7 ? c.days7 : value === 30 ? c.days30 : c.days90}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <button
               type="button"
               disabled={view.busy}

@@ -68,7 +68,7 @@ public class CreateShareLinkCommandHandler : IRequestHandler<CreateShareLinkComm
         if (request.ExpiresAt is null)
         {
             throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
-                "ShareLinkExpiryRequired",
+                Notrelix.Domain.Governance.GovernanceRuleCodes.Governance_ShareLink_ExpiryRequired,
                 "A share link needs an expiry.");
         }
 
@@ -76,8 +76,16 @@ public class CreateShareLinkCommandHandler : IRequestHandler<CreateShareLinkComm
         if (expiresAt <= now)
         {
             throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
-                "ShareLinkExpiryInPast",
+                Notrelix.Domain.Governance.GovernanceRuleCodes.Governance_ShareLink_ExpiryInPast,
                 "A share link cannot expire in the past.");
+        }
+
+        // The longest a link may live: 90 days, one fixed maximum for every workspace.
+        if (expiresAt > now.AddDays(ShareLinkResources.MaxExpiryDays))
+        {
+            throw new Notrelix.Domain.Common.Exceptions.BusinessRuleException(
+                Notrelix.Domain.Governance.GovernanceRuleCodes.Governance_ShareLink_ExpiryTooFar,
+                $"A share link can last at most {ShareLinkResources.MaxExpiryDays} days.");
         }
 
         var level = Enum.Parse<PermissionLevel>(request.Level, ignoreCase: true);

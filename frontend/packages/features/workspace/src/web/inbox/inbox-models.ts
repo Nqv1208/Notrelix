@@ -162,3 +162,42 @@ export interface InboxItemView {
   readonly href: string | null;
   readonly detail: InboxDetailView | null;
 }
+
+/** Whether a notification belongs to a tab. */
+export function inTab(item: InboxItemView, tab: InboxTab): boolean {
+  switch (tab) {
+    case "need":
+      return item.need !== null;
+    case "mention":
+      return item.kind === "mention";
+    case "assigned":
+      return item.kind === "assign";
+    case "follow":
+      return item.following;
+    case "all":
+      return true;
+  }
+}
+
+/**
+ * The number beside each tab (the design counts three; Following and All carry none). It is the length of
+ * the list the tab shows: every tab but All lists unread rows as it opens, and the open tab follows the
+ * toggle. `produced` totals (the host's) raise a count only when the loaded rows are not all of them.
+ */
+export function inboxTabCounts(
+  items: readonly InboxItemView[],
+  active: InboxTab,
+  unreadOnly: boolean,
+  produced?: Partial<Record<InboxTab, number>>,
+): Partial<Record<InboxTab, number>> {
+  const counts: Partial<Record<InboxTab, number>> = {};
+  for (const id of INBOX_TABS) {
+    if (id === "all" || id === "follow") continue;
+    const unread = id === active ? unreadOnly : true;
+    const listed = items.filter(
+      (item) => inTab(item, id) && (!unread || item.unread),
+    ).length;
+    counts[id] = Math.max(listed, produced?.[id] ?? 0);
+  }
+  return counts;
+}

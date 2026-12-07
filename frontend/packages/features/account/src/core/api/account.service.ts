@@ -9,6 +9,27 @@ import {
   type SsoSettings,
 } from "../sso";
 import {
+  parseAccountInfo,
+  parseInvitation,
+  parseInviteResult,
+  parseLifecycle,
+  parseMember,
+  parseRegion,
+  parseRoute,
+  parseRoutes,
+  type AccountInfo,
+  type AccountInvitation,
+  type AccountLifecycle,
+  type AccountMember,
+  type AccountRegion,
+  type AccountRoutes,
+  type InviteInput,
+  type InviteResult,
+  type MemberAction,
+  type RouteChange,
+  type WorkspaceRoute,
+} from "../administration";
+import {
   parseCustomRoles,
   parsePermissionCatalog,
   type CustomRole,
@@ -159,6 +180,20 @@ export interface AccountEndpoints {
     ssoDomain: (domainId: string) => string;
     ssoDomainVerify: (domainId: string) => string;
     ssoRequire: string;
+    ssoDomainAutoJoin: (domainId: string) => string;
+    rename: string;
+    members: string;
+    memberRole: (memberId: string) => string;
+    memberStatus: (memberId: string) => string;
+    invitations: string;
+    invitationRevoke: (invitationId: string) => string;
+    invitationAccept: string;
+    lifecycle: string;
+    lifecycleClose: string;
+    lifecycleReopen: string;
+    region: string;
+    routes: string;
+    routeChange: (routeId: string) => string;
   };
   workspaces: {
     apiTokens: (workspaceId: string) => string;
@@ -1379,6 +1414,202 @@ export function createAccountService(
       await api.put<void>(
         endpoints.accounts.ssoRequire,
         { required },
+        { ...PAGE_QUIET, headers: await accountHeader() },
+      );
+    },
+
+    /** The Account with its status and version (the version a rename quotes). */
+    async getAccountInfo(): Promise<AccountInfo> {
+      return parseAccountInfo(
+        await api.get<unknown>(endpoints.accounts.current, {
+          ...PAGE_QUIET,
+          headers: await accountHeader(),
+        }),
+      );
+    },
+
+    /** Owner or Admin; a stale version answers 412, a Closed Account 403 `account.suspended`. */
+    async renameAccount(name: string, expectedVersion: number): Promise<void> {
+      await api.put<void>(
+        endpoints.accounts.rename,
+        { name, expectedVersion },
+        { ...PAGE_QUIET, headers: await accountHeader() },
+      );
+    },
+
+    /** Owner and Admin only. */
+    async listMembers(): Promise<AccountMember[]> {
+      const wire = await api.get<unknown[]>(endpoints.accounts.members, {
+        ...PAGE_QUIET,
+        headers: await accountHeader(),
+      });
+      return (wire ?? []).map(parseMember);
+    },
+
+    async changeMemberRole(
+      memberId: string,
+      role: string,
+      expectedVersion: number,
+    ): Promise<void> {
+      await api.put<void>(
+        endpoints.accounts.memberRole(memberId),
+        { role, expectedVersion },
+        { ...PAGE_QUIET, headers: await accountHeader() },
+      );
+    },
+
+    async setMemberStatus(
+      memberId: string,
+      action: MemberAction,
+      expectedVersion: number,
+    ): Promise<void> {
+      await api.put<void>(
+        endpoints.accounts.memberStatus(memberId),
+        { action, expectedVersion },
+        { ...PAGE_QUIET, headers: await accountHeader() },
+      );
+    },
+
+    async listInvitations(): Promise<AccountInvitation[]> {
+      const wire = await api.get<unknown[]>(endpoints.accounts.invitations, {
+        ...PAGE_QUIET,
+        headers: await accountHeader(),
+      });
+      return (wire ?? []).map(parseInvitation);
+    },
+
+    /** The link token comes back only here: it is not readable again. */
+    async invitePerson(input: InviteInput): Promise<InviteResult> {
+      return parseInviteResult(
+        await api.post<unknown>(endpoints.accounts.invitations, input, {
+          ...PAGE_QUIET,
+          headers: await accountHeader(),
+        }),
+      );
+    },
+
+    async revokeInvitation(
+      invitationId: string,
+      expectedVersion: number,
+    ): Promise<void> {
+      await api.post<void>(
+        endpoints.accounts.invitationRevoke(invitationId),
+        { expectedVersion },
+        { ...PAGE_QUIET, headers: await accountHeader() },
+      );
+    },
+
+    /** The signed-in person accepts; every refusal is one 404 `accounts.invitation.invalid`. No Account header: the person is not in it yet. */
+    async acceptInvitation(
+      token: string,
+    ): Promise<{ accountId: string; alreadyMember: boolean }> {
+      const wire = await api.post<{
+        accountId?: string;
+        alreadyMember?: boolean;
+      }>(endpoints.accounts.invitationAccept, { token }, PAGE_QUIET);
+      return {
+        accountId: wire?.accountId ?? "",
+        alreadyMember: wire?.alreadyMember === true,
+      };
+    },
+
+    /** Owner only. */
+    async getLifecycle(): Promise<AccountLifecycle> {
+      return parseLifecycle(
+        await api.get<unknown>(endpoints.accounts.lifecycle, {
+          ...PAGE_QUIET,
+          headers: await accountHeader(),
+        }),
+      );
+    },
+
+    async closeAccount(input: {
+      confirmName: string;
+      expectedVersion: number;
+      stepUpToken: string;
+    }): Promise<void> {
+      await api.post<void>(endpoints.accounts.lifecycleClose, input, {
+        ...PAGE_QUIET,
+        headers: await accountHeader(),
+      });
+    },
+
+    async reopenAccount(input: {
+      expectedVersion: number;
+      stepUpToken: string;
+      reason?: string;
+    }): Promise<void> {
+      await api.post<void>(endpoints.accounts.lifecycleReopen, input, {
+        ...PAGE_QUIET,
+        headers: await accountHeader(),
+      });
+    },
+
+    async getRegion(): Promise<AccountRegion> {
+      return parseRegion(
+        await api.get<unknown>(endpoints.accounts.region, {
+          ...PAGE_QUIET,
+          headers: await accountHeader(),
+        }),
+      );
+    },
+
+    /** Existing data does not move: only new data defaults to the region. */
+    async setRegion(
+      regionCode: string,
+      expectedVersion: number,
+    ): Promise<void> {
+      await api.put<void>(
+        endpoints.accounts.region,
+        { regionCode, expectedVersion },
+        { ...PAGE_QUIET, headers: await accountHeader() },
+      );
+    },
+
+    async listRoutes(): Promise<AccountRoutes> {
+      return parseRoutes(
+        await api.get<unknown>(endpoints.accounts.routes, {
+          ...PAGE_QUIET,
+          headers: await accountHeader(),
+        }),
+      );
+    },
+
+    async createRoute(input: {
+      slug: string;
+      workspaceId?: string;
+      isDefault: boolean;
+    }): Promise<WorkspaceRoute> {
+      return parseRoute(
+        await api.post<unknown>(endpoints.accounts.routes, input, {
+          ...PAGE_QUIET,
+          headers: await accountHeader(),
+        }),
+      );
+    },
+
+    async changeRoute(
+      routeId: string,
+      change: RouteChange,
+      expectedVersion: number,
+      workspaceId?: string,
+    ): Promise<void> {
+      await api.post<void>(
+        endpoints.accounts.routeChange(routeId),
+        { change, workspaceId, expectedVersion },
+        { ...PAGE_QUIET, headers: await accountHeader() },
+      );
+    },
+
+    /** Owner only; the domain must be Verified. */
+    async setDomainAutoJoin(
+      domainId: string,
+      enabled: boolean,
+      expectedVersion: number,
+    ): Promise<void> {
+      await api.put<void>(
+        endpoints.accounts.ssoDomainAutoJoin(domainId),
+        { enabled, expectedVersion },
         { ...PAGE_QUIET, headers: await accountHeader() },
       );
     },

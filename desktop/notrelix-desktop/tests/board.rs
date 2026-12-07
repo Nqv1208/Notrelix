@@ -21,12 +21,49 @@ use nx_api::{
     vault::{AlwaysLaunched, MemoryStore, Vault},
 };
 use serde_json::{Value, json};
-use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    sync::{Arc, Condvar, Mutex},
+    time::Duration,
+};
 use uuid::Uuid;
 use wiremock::{
-    Mock, MockServer, ResponseTemplate,
+    Mock, MockServer, Request, Respond, ResponseTemplate,
     matchers::{method, path, path_regex},
 };
+
+/// Holds a mock's answer until the test opens it, so a state that lasts only while a call is in flight can be asserted
+/// without racing the server. The mock server takes no other request while it holds one, so open the gate before the
+/// test asks the server anything. Dropping any clone opens it, so a failed test does not leave the server stuck.
+#[derive(Clone, Default)]
+struct Gate(Arc<(Mutex<bool>, Condvar)>);
+
+impl Gate {
+    fn open(&self) {
+        *self.0.0.lock().unwrap() = true;
+        self.0.1.notify_all();
+    }
+
+    fn answer(&self, template: ResponseTemplate) -> impl Respond + 'static {
+        struct Held(Gate, ResponseTemplate);
+        impl Respond for Held {
+            fn respond(&self, _: &Request) -> ResponseTemplate {
+                let (open, opened) = &*(self.0).0;
+                let waiting = opened.wait_while(open.lock().unwrap(), |open| !*open);
+                drop(waiting.unwrap());
+                self.1.clone()
+            }
+        }
+        Held(self.clone(), template)
+    }
+}
+
+impl Drop for Gate {
+    fn drop(&mut self) {
+        self.open();
+    }
+}
 
 struct Rig {
     runtime: Arc<Runtime>,
@@ -329,16 +366,23 @@ fn the_board_draws_its_lanes_and_cards_from_the_cache_and_asks_for_nothing(
 
 #[gpui_kit::test]
 fn the_board_shows_a_loading_state_then_its_data(cx: &mut TestAppContext) {
+    // The server holds the answer until the loading screen has been seen, so the screen cannot move on under the check.
+    let gate = Gate::default();
     let (_rig, handle, shell) = opened(cx, "loading", false, |r| {
         r.mount(
             Mock::given(method("GET"))
                 .and(path(full_path()))
-                .respond_with(ResponseTemplate::new(200).set_body_json(board_json(vec![]))),
+                .respond_with(
+                    gate.answer(ResponseTemplate::new(200).set_body_json(board_json(vec![]))),
+                ),
         );
         r.api()
     });
+    // Dropped before the rig, so the server is free again when a failed check unwinds.
+    let _release = gate.clone();
     go(cx, handle, &shell, Route::Board(erp()));
     assert!(present(cx, handle, copy::BOARD_LOADING), "loading first");
+    gate.open();
     wait_until(cx, handle, |cx, h| shows(cx, h, "board-lanes"));
 }
 

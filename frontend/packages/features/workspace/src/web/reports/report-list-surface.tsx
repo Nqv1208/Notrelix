@@ -40,7 +40,8 @@ export interface ReportListSurfaceProps {
   readonly capabilities?: ReportCapabilities;
 }
 
-const COLS = "grid-cols-[minmax(0,1fr)_170px_190px_130px_120px]";
+const COLS =
+  "grid-cols-[minmax(0,1fr)_170px_190px_130px_120px] max-xl:grid-cols-[minmax(0,1fr)_160px_110px_100px]";
 const FILTERS: readonly ReportListFilter[] = ["mine", "shared", "all"];
 const FILTERS_WITH_ARCHIVE: readonly ReportListFilter[] = [
   ...FILTERS,
@@ -131,7 +132,7 @@ export function ReportListSurface({
               {c.title}
             </h1>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2 max-md:ml-0 max-md:basis-full">
             {capabilities.dashboards && links.workReport ? (
               <ReportAnchor link={links.workReport} className={BTN}>
                 {copy.dash.workReport}
@@ -159,7 +160,7 @@ export function ReportListSurface({
         <div
           role="group"
           aria-label={c.filterLabel}
-          className="inline-flex gap-0.5 rounded-[9px] bg-state-hover-strong p-[3px]"
+          className="inline-flex gap-0.5 rounded-[9px] bg-state-hover-strong p-[3px] max-md:max-w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]"
         >
           {tabs.map((item) => (
             <button
@@ -168,7 +169,7 @@ export function ReportListSurface({
               aria-pressed={filter === item}
               onClick={() => onFilter(item)}
               className={cn(
-                "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-3 text-compact leading-[1.45] font-medium text-muted-foreground",
+                "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-3 text-compact leading-[1.45] font-medium text-muted-foreground max-md:flex-none max-md:gap-[3px] max-md:px-1.5 max-md:text-crumb max-md:whitespace-nowrap",
                 filter === item &&
                   "bg-popover font-semibold text-foreground shadow-segment dark:bg-card",
                 FOCUS,
@@ -188,7 +189,7 @@ export function ReportListSurface({
             </button>
           ))}
         </div>
-        <span className="ml-auto inline-flex items-center gap-1.5 text-caption tracking-normal leading-[1.45] text-meta-foreground">
+        <span className="ml-auto inline-flex items-center gap-1.5 text-caption tracking-normal leading-[1.45] text-meta-foreground max-md:ml-0 max-md:basis-full">
           {c.basis}
         </span>
       </div>
@@ -239,17 +240,19 @@ export function ReportListSurface({
           <div
             role="table"
             aria-label={c.tableLabel}
-            className="overflow-hidden rounded-[12px] border border-line bg-popover dark:bg-card"
+            className="overflow-hidden rounded-[12px] border border-line bg-popover max-md:flex max-md:flex-col max-md:gap-2.5 max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent dark:bg-card max-md:dark:bg-transparent"
           >
             <div
               role="row"
               className={cn(
-                "grid h-[35px] items-center gap-3.5 border-b border-line bg-surface-canvas px-4 text-micro leading-[1.45] font-semibold text-meta-foreground",
+                "grid h-[35px] items-center gap-3.5 border-b border-line bg-surface-canvas px-4 text-micro leading-[1.45] font-semibold text-meta-foreground max-md:sr-only",
                 COLS,
               )}
             >
               <span role="columnheader">{c.columns.report}</span>
-              <span role="columnheader">{c.columns.scope}</span>
+              <span role="columnheader" className="max-xl:hidden">
+                {c.columns.scope}
+              </span>
               <span role="columnheader">{c.columns.owner}</span>
               <span role="columnheader">{c.columns.access}</span>
               <span role="columnheader" className="text-right">
@@ -262,12 +265,15 @@ export function ReportListSurface({
                 link={links.report(report.id)}
                 role="row"
                 className={cn(
-                  "box-content grid min-h-16 items-center gap-3.5 border-t border-line px-4 first-of-type:border-t-0 hover:bg-surface-canvas",
+                  "box-content grid min-h-16 items-center gap-3.5 border-t border-line px-4 first-of-type:border-t-0 hover:bg-surface-canvas max-md:flex max-md:min-h-0 max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-2 max-md:rounded-[12px] max-md:border max-md:bg-popover max-md:px-3.5 max-md:py-3 max-md:hover:bg-surface-canvas max-md:dark:bg-card",
                   COLS,
                   FOCUS,
                 )}
               >
-                <span role="cell" className="flex min-w-0 items-center gap-2.5">
+                <span
+                  role="cell"
+                  className="flex min-w-0 items-center gap-2.5 max-md:flex-[1_1_100%]"
+                >
                   <span
                     aria-hidden="true"
                     className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-brand-subtle text-brand-ink"
@@ -278,12 +284,12 @@ export function ReportListSurface({
                     <b className="block truncate text-body leading-[1.45] font-semibold">
                       {report.name ?? c.unnamed}
                     </b>
-                    <small className="block text-caption tracking-normal leading-[1.45] text-meta-foreground">
+                    <small className="block text-caption tracking-normal leading-[1.45] text-meta-foreground md:max-xl:truncate">
                       {subtitleOf(copy, report)}
                     </small>
                   </span>
                 </span>
-                <span role="cell">
+                <span role="cell" className="max-xl:hidden">
                   <ScopeChip
                     label={report.scope.label}
                     tone={report.scope.tone}
@@ -320,7 +326,7 @@ export function ReportListSurface({
                 </span>
                 <span
                   role="cell"
-                  className="text-right text-caption tracking-normal leading-[1.45] text-meta-foreground tabular-nums"
+                  className="text-right text-caption tracking-normal leading-[1.45] text-meta-foreground tabular-nums max-md:flex-[1_1_100%] max-md:text-left"
                 >
                   {sameDay(report.updatedAt, now, timeZone)
                     ? formatCopy(c.updatedToday, {

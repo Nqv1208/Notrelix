@@ -12,6 +12,7 @@
  *   Automation.Rules.SetEnabled   PATCH /workspaces/:workspaceId/automations/:automationId/enabled
  *   Automation.Executions.List    GET   /automations/:automationId/executions
  *   Automation.Executions.Cancel  POST  /workspaces/:workspaceId/automations/:automationId/executions/:executionId/cancel
+ *   Automation.Executions.RerunStep POST /workspaces/:workspaceId/automations/:automationId/executions/:executionId/steps/:stepIndex/rerun
  */
 import { defineMockOperation } from "../../operations/types";
 import {
@@ -64,7 +65,12 @@ function definitionOf(body: DefinitionBody | undefined) {
     !body?.triggerEvent ||
     actions.length === 0 ||
     actions.length > MAX_ACTIONS ||
-    actions.some((action) => !RUNNABLE.has(action.type))
+    // A rule without a board may also call an n8n webhook (the producer's workspace path).
+    actions.some(
+      (action) =>
+        !RUNNABLE.has(action.type) &&
+        !(!body.boardId && action.type === "Webhook"),
+    )
   ) {
     return null;
   }
@@ -321,6 +327,57 @@ export const workspaceAutomationsOperations = [
         ) as MockHttpResult<void>;
       store.workspaceAutomations.cancel(execution);
       return noContent();
+    },
+  }),
+  defineMockOperation<
+    {
+      workspaceId: string;
+      automationId: string;
+      executionId: string;
+      stepIndex: string;
+    },
+    never,
+    unknown
+  >({
+    id: "automation.executions.rerunStep",
+    contract: {
+      kind: "openapi",
+      operationId: "Automation.Executions.RerunStep",
+    },
+    method: "POST",
+    route:
+      "/workspaces/:workspaceId/automations/:automationId/executions/:executionId/steps/:stepIndex/rerun",
+    async handle({ params, query, store }) {
+      const boardId = query.boardId ?? null;
+      if (!mayManageBoard(store, params.workspaceId, boardId))
+        return forbidden();
+      const rule = store.workspaceAutomations.find(params.automationId);
+      if (
+        !rule ||
+        rule.removed ||
+        rule.workspaceId !== params.workspaceId ||
+        (boardId && rule.boardId !== boardId)
+      )
+        return notFound("Automation rule not found");
+      const execution = store.workspaceAutomations.execution(
+        rule.id,
+        params.executionId,
+      );
+      if (!execution) return notFound("Automation execution not found");
+      const refusal = store.workspaceAutomations.rerunRefusal(
+        rule,
+        execution,
+        Number(params.stepIndex),
+      );
+      if (refusal)
+        return {
+          status: 422,
+          body: { message: refusal, errorCode: refusal, ruleCode: refusal },
+        } as never;
+      return created<string>(
+        store.workspaceAutomations.rerun(execution, Number(params.stepIndex))
+          .id,
+      );
     },
   }),
 ];

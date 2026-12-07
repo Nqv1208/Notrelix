@@ -18,6 +18,7 @@ internal static class StepUpPurposeMapping
         StepUpPurpose.EnrollMfa => MfaChallengePurpose.StepUpEnrollMfa,
         StepUpPurpose.TransferWorkspaceOwnership => MfaChallengePurpose.StepUpTransferWorkspaceOwnership,
         StepUpPurpose.ResetMemberMfa => MfaChallengePurpose.StepUpResetMemberMfa,
+        StepUpPurpose.ManageAccountLifecycle => MfaChallengePurpose.StepUpManageAccountLifecycle,
         _ => throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Unknown step-up purpose")
     };
 
@@ -34,6 +35,7 @@ internal static class StepUpPurposeMapping
         MfaChallengePurpose.StepUpEnrollMfa => StepUpPurpose.EnrollMfa,
         MfaChallengePurpose.StepUpTransferWorkspaceOwnership => StepUpPurpose.TransferWorkspaceOwnership,
         MfaChallengePurpose.StepUpResetMemberMfa => StepUpPurpose.ResetMemberMfa,
+        MfaChallengePurpose.StepUpManageAccountLifecycle => StepUpPurpose.ManageAccountLifecycle,
         _ => throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Not a step-up purpose")
     };
 }

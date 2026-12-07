@@ -43,4 +43,16 @@ export const accountQueryKeys = {
   /** The product-defined permission catalog; the same for every Account. */
   permissionCatalog: (accountId: string) =>
     accountQueryKey(accountId, "account", "permission-catalog"),
+  /** The Account with its status and version (what a rename quotes). */
+  info: (accountId: string) => accountQueryKey(accountId, "account", "info"),
+  members: (accountId: string) =>
+    accountQueryKey(accountId, "account", "members"),
+  invitations: (accountId: string) =>
+    accountQueryKey(accountId, "account", "invitations"),
+  lifecycle: (accountId: string) =>
+    accountQueryKey(accountId, "account", "lifecycle"),
+  region: (accountId: string) =>
+    accountQueryKey(accountId, "account", "region"),
+  routes: (accountId: string) =>
+    accountQueryKey(accountId, "account", "routes"),
 } as const;

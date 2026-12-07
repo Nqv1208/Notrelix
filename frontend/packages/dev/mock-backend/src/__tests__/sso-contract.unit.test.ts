@@ -505,6 +505,8 @@ describe("password and social sign-in while single sign-on is required", () => {
       verifiedAt: null,
       claimed: false,
       verifyAttempts: 0,
+      autoJoin: false,
+      autoJoinVersion: 1,
     });
     const google = await call("GET", "/auth/oauth/google/start");
     expect(google.body?.redirectTo).toBe(

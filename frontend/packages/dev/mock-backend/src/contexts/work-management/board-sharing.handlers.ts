@@ -36,6 +36,7 @@ import type { MockStore } from "../../state/mock-store";
 import type { MockBoardRecord } from "../../state/records";
 import type { MockHttpResult } from "../../transport/create-response";
 import { canManageBoard, canReadBoard } from "./boards.handlers";
+import { grantPagePermission } from "../documents/page-extras.handlers";
 
 const BOARD_KIND = "work-management.board";
 const LEVELS: readonly ShareLevel[] = [
@@ -385,6 +386,9 @@ export const boardSharingOperations = [
     method: "POST",
     route: "/resources/:resourceType/:resourceId/permissions",
     async handle({ params, body, store }) {
+      // A page is shared through the same route: its grants are kept by the Documents handlers.
+      if (params.resourceType === "documents.page")
+        return grantPagePermission(store, params, body);
       if (params.resourceType !== BOARD_KIND) return notFound();
       const { board, refusal } = managedBoard(store, params.resourceId);
       if (!board) return refusal;

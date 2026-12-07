@@ -115,7 +115,10 @@ export function UnreadBadge({ count }: { readonly count: number | null }) {
  * a 10.5 px label, 7 px above and 6 px below, 3 px between.
  */
 const RAIL_ITEM_CLASS =
-  "relative flex w-16 flex-col items-center gap-0.75 rounded-[10px] pt-1.75 pb-1.5 text-rail-label text-rail-foreground outline-none focus-visible:focus-ring [&_svg]:size-5 [&_svg]:stroke-[1.8]";
+  "relative flex w-16 flex-col items-center gap-0.75 rounded-[10px] pt-1.75 pb-1.5 text-rail-label text-rail-foreground outline-none focus-visible:focus-ring [&_svg]:size-5 [&_svg]:stroke-[1.8] in-data-[presentation=drawer]:h-13 in-data-[presentation=drawer]:w-19 in-data-[presentation=drawer]:justify-center in-data-[presentation=drawer]:rounded-none in-data-[presentation=drawer]:p-0";
+/** The mark above a rail label: 40 px in the rail, 44 px (a touch target) in the phone drawer. */
+export const RAIL_MARK_SIZE_CLASS =
+  "size-10 in-data-[presentation=drawer]:size-11";
 const SETTINGS_ITEM_CLASS =
   "flex items-start gap-2.5 rounded-[8px] px-2.5 py-2 text-nav text-foreground focus:bg-state-hover data-[highlighted]:bg-state-hover [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:flex-none [&>svg]:text-muted-foreground";
 const SETTINGS_NOTE_CLASS =
@@ -128,7 +131,12 @@ export function RailLabel({
 }: {
   readonly children: React.ReactNode;
 }) {
-  return <span className="block max-w-full truncate">{children}</span>;
+  // The phone drawer is the Mobile canvas rail: marks only, the names stay for assistive technology.
+  return (
+    <span className="block max-w-full truncate in-data-[presentation=drawer]:sr-only">
+      {children}
+    </span>
+  );
 }
 
 /**
@@ -204,7 +212,7 @@ export function NotrelixSystemRailSurface({
         // contrast: scope the rail's own ring for every focus-ring below.
         "flex gap-1 bg-rail text-rail-foreground outline-none [--focus-ring:var(--rail-focus-ring)]",
         drawer
-          ? "w-full shrink-0 flex-row flex-wrap items-start p-2"
+          ? "w-19 shrink-0 flex-col items-center gap-2.5 overflow-y-auto pt-[calc(var(--safe-top)+13px)] pb-[calc(var(--safe-bottom)+12px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           : "w-19 shrink-0 flex-col items-center overflow-y-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         overlay &&
           "fixed inset-y-0 left-0 z-sticky shadow-modal motion-safe:animate-in motion-safe:slide-in-from-left motion-safe:duration-180 motion-safe:ease-out",
@@ -242,7 +250,8 @@ export function NotrelixSystemRailSurface({
             <span
               aria-hidden="true"
               className={cn(
-                "flex size-10 items-center justify-center rounded-[11px] text-mark-lg",
+                "flex items-center justify-center rounded-[11px] text-mark-lg in-data-[presentation=drawer]:rounded-[13px]",
+                RAIL_MARK_SIZE_CLASS,
                 MARK_TONE_CLASS[workspace.tone],
                 workspace.current &&
                   "ring-2 ring-rail-active-foreground ring-offset-2 ring-offset-rail",
@@ -264,7 +273,7 @@ export function NotrelixSystemRailSurface({
       >
         <span
           aria-hidden="true"
-          className="flex h-8.5 w-10 items-center justify-center rounded-[9px] border-[1.5px] border-dashed border-rail-outline text-rail-foreground"
+          className="flex h-8.5 w-10 items-center justify-center rounded-[9px] border-[1.5px] border-dashed border-rail-outline text-rail-foreground in-data-[presentation=drawer]:size-11 in-data-[presentation=drawer]:rounded-full"
         >
           <Plus />
         </span>

@@ -704,7 +704,7 @@ export const useDocPageHost: UseDocPageHost = (
       }),
     publicLink,
     onShareInvite: candidates
-      ? (userId) => sharePage.mutateAsync({ userId, level: "edit" })
+      ? (userId, level) => sharePage.mutateAsync({ userId, level })
       : undefined,
     now,
     openPage: (targetId) =>

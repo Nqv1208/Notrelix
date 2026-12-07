@@ -6,6 +6,7 @@ using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Connections.Commands.CompleteIntegrationAuthorization;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
 using Notrelix.Domain.Integrations.Connections;
+using Notrelix.Domain.Integrations.Connections.Events;
 using Notrelix.Testing.Application.Fakes;
 
 namespace Notrelix.Application.Tests.Features.Integrations;
@@ -227,5 +228,132 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
         existing.Status.Should().Be(IntegrationConnectionStatus.Active);
         existing.CurrentSecretVersion.Should().Be("2");
         existing.CurrentSecretRef!.Value.Should().Be("secret-ref-1");
+    }
+
+    // B06 and C04: a different provider account is taken only after the member confirmed it.
+    private void ProviderReturnsAccount(string? id, string? name) =>
+        _client.Setup(c => c.ExchangeCodeAsync(IntegrationProvider.Google, "good-code", RedirectUri, ValidState, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new IntegrationOAuthTokens(RawAccessToken, RawRefreshToken, id, ["calendar.readonly"], name));
+
+    private void StateAccepts(bool accept) =>
+        _stateProtector.Setup(p => p.Unprotect(ValidState))
+            .Returns(new IntegrationOAuthState(GoogleKey, WorkspaceId, UserId, RedirectUri, accept));
+
+    private async Task<IntegrationConnection> SeedAsync(string? accountId, string? accountName, bool disconnected = false, bool expired = false)
+    {
+        var existing = IntegrationConnection.Create(
+            AccountId, WorkspaceId, IntegrationProvider.Google, UserId, Now, accountId, providerAccountName: accountName);
+        existing.RotateSecret("1", SecretRef.Create("old-secret-ref"), UserId, Now);
+        if (expired) existing.MarkExpired(UserId, Now);
+        if (disconnected) existing.Disconnect(UserId, Now);
+        _context.IntegrationConnections.Add(existing);
+        await _context.SaveChangesAsync();
+        return existing;
+    }
+
+    [Fact]
+    public async Task ReauthorizingWithAnotherAccount_AsksFirst_AndStoresNothing()
+    {
+        var existing = await SeedAsync("account-old", "old@minhan.vn", expired: true);
+        ProviderReturnsAccount("account-new", "new@minhan.vn");
+
+        var result = await RunAsync(Command());
+
+        result.Succeeded.Should().BeFalse();
+        IntegrationAccountChange.TryRead(result).Should().Be(new IntegrationAccountChange.Names("old@minhan.vn", "new@minhan.vn"));
+        _secrets.Verify(s => s.StoreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        existing.Status.Should().Be(IntegrationConnectionStatus.Expired, "nothing changed before the member confirmed");
+        existing.ProviderAccountId.Should().Be("account-old");
+    }
+
+    [Fact]
+    public async Task ReauthorizingWithTheSameAccount_NeverAsks_AndKeepsTheConnection()
+    {
+        var existing = await SeedAsync("Account-1", "a@minhan.vn", expired: true);
+        ProviderReturnsAccount("account-1", "a@minhan.vn");
+
+        var result = await RunAsync(Command());
+
+        result.Succeeded.Should().BeTrue();
+        result.Data!.Id.Should().Be(existing.Id);
+        existing.Status.Should().Be(IntegrationConnectionStatus.Active);
+    }
+
+    [Fact]
+    public async Task ConfirmedAccountChange_EndsTheOldConnection_AndCreatesANewOne()
+    {
+        var existing = await SeedAsync("account-old", "old@minhan.vn");
+        ProviderReturnsAccount("account-new", "new@minhan.vn");
+        StateAccepts(true);
+
+        var result = await RunAsync(Command());
+
+        result.Succeeded.Should().BeTrue();
+        result.Data!.Id.Should().NotBe(existing.Id, "a different account is a new logical connection");
+        result.Data.ProviderAccountName.Should().Be("new@minhan.vn");
+        existing.Status.Should().Be(IntegrationConnectionStatus.Revoked, "the old connection ends like any disconnect");
+        existing.DomainEvents.Should().ContainSingle(e => e is IntegrationConnectionRevokedDomainEvent);
+    }
+
+    [Fact]
+    public async Task ConnectingAgainAfterADisconnect_WithTheSameAccount_CreatesANewConnectionWithoutAsking()
+    {
+        var revoked = await SeedAsync("account-1", "a@minhan.vn", disconnected: true);
+        ProviderReturnsAccount("account-1", "a@minhan.vn");
+
+        var result = await RunAsync(Command());
+
+        result.Succeeded.Should().BeTrue();
+        result.Data!.Id.Should().NotBe(revoked.Id, "a revoked connection is never revived");
+        revoked.Status.Should().Be(IntegrationConnectionStatus.Revoked);
+    }
+
+    [Fact]
+    public async Task ConnectingAgainAfterADisconnect_WithAnotherAccount_AsksFirstThenCreatesTheNewConnection()
+    {
+        var revoked = await SeedAsync("account-old", "old@minhan.vn", disconnected: true);
+        ProviderReturnsAccount("account-new", "new@minhan.vn");
+
+        var refused = await RunAsync(Command());
+
+        refused.Succeeded.Should().BeFalse();
+        IntegrationAccountChange.TryRead(refused).Should().Be(new IntegrationAccountChange.Names("old@minhan.vn", "new@minhan.vn"));
+        _context.IntegrationConnections.Local.Should().ContainSingle().Which.Should().BeSameAs(revoked);
+
+        StateAccepts(true);
+        var accepted = await RunAsync(Command());
+
+        accepted.Succeeded.Should().BeTrue();
+        accepted.Data!.Id.Should().NotBe(revoked.Id);
+        revoked.Status.Should().Be(IntegrationConnectionStatus.Revoked);
+    }
+
+    [Theory]
+    [InlineData(null, "account-new")]
+    [InlineData("account-old", null)]
+    public async Task AnAccountTheProviderDidNotName_CannotBeCompared_AndIsAccepted(string? before, string? after)
+    {
+        var existing = await SeedAsync(before, null, expired: true);
+        ProviderReturnsAccount(after, null);
+
+        var result = await RunAsync(Command());
+
+        result.Succeeded.Should().BeTrue();
+        result.Data!.Id.Should().Be(existing.Id);
+    }
+
+    [Fact]
+    public async Task AnotherWorkspacesDisconnectedConnection_IsNotComparedWith()
+    {
+        var other = IntegrationConnection.Create(
+            AccountId, Guid.NewGuid(), IntegrationProvider.Google, UserId, Now, "account-other", providerAccountName: "other@x.vn");
+        other.Disconnect(UserId, Now);
+        _context.IntegrationConnections.Add(other);
+        await _context.SaveChangesAsync();
+        ProviderReturnsAccount("account-new", "new@minhan.vn");
+
+        var result = await RunAsync(Command());
+
+        result.Succeeded.Should().BeTrue("the comparison is within this workspace");
     }
 }

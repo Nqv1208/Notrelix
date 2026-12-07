@@ -99,6 +99,28 @@ export function authErrorMessage(
   return error === "refused" ? copy.authRefused : copy.authFailed;
 }
 
+/** The redirect that asks the member to confirm another provider account: the provider and the two account names, or null for any other landing. */
+export function accountChangeOf(
+  search: {
+    readonly error?: string | undefined;
+    readonly provider?: string | undefined;
+    readonly previous?: string | undefined;
+    readonly next?: string | undefined;
+  },
+  copy: IntegrationsCopy,
+): { provider: string; previous: string; next: string } | null {
+  return search.error === "account-changed" &&
+    search.provider &&
+    search.previous &&
+    search.next
+    ? {
+        provider: providerNameOf(search.provider, copy),
+        previous: search.previous,
+        next: search.next,
+      }
+    : null;
+}
+
 function rowOf(
   connection: IntegrationConnection,
   copy: IntegrationsCopy,
@@ -315,6 +337,9 @@ export function detailOf(
       k: copy.real.connectedAt,
       v: timeLabel(connection.connectedAt, options.locale),
     },
+    ...(connection.providerAccountName
+      ? [{ k: copy.real.account, v: connection.providerAccountName }]
+      : []),
     ...(connection.targetUrl
       ? [{ k: copy.real.receivingAddress, v: connection.targetUrl }]
       : []),
@@ -352,7 +377,11 @@ export function detailOf(
       ? {
           title: formatCopy(copy.real.reauthTitle, { name }),
           body: copy.real.reauthBody,
-          hint: null,
+          hint: connection.providerAccountName
+            ? formatCopy(copy.real.reauthHint, {
+                account: connection.providerAccountName,
+              })
+            : null,
           cta: webhook ? null : copy.reauthorize,
         }
       : (connection.status === "error" || connection.syncHealth === "failed") &&

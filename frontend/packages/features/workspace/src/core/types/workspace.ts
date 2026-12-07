@@ -292,3 +292,23 @@ export interface CreateWorkspaceInvitationInput {
   /** Optional initial Team and Space entries, applied together with the membership on acceptance. */
   initialEntries?: readonly InvitationEntryInput[];
 }
+
+/** One line of the workspace feed (`WorkspaceActivityEntryDto`). `type` is the stable key; `title` the English fallback. */
+export interface WorkspaceActivityEntry {
+  readonly id: string;
+  readonly type: string;
+  readonly actorName: string | null;
+  readonly actorAvatarUrl: string | null;
+  readonly title: string;
+  readonly subjectName: string | null;
+  readonly occurredAt: string;
+}
+
+/** What happened to one address of a batch invitation (`InviteMemberOutcomeDto`). */
+export interface InviteManyOutcome {
+  readonly email: string;
+  readonly outcome:
+    "sent" | "already-member" | "already-pending" | "invalid" | "refused";
+  /** The stable code of a refusal (`workspace.guest_invites_off`, a rule code); `null` otherwise. */
+  readonly code: string | null;
+}

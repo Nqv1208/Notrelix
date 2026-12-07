@@ -13,6 +13,7 @@ export const en = {
   providers: "Connected accounts",
   tokens: "API tokens",
   workspaces: "Your workspaces",
+  menuSettings: "Settings",
 };
 
 export type AccountNavCopy = typeof en;
@@ -28,6 +29,7 @@ export const vi: AccountNavCopy = {
   providers: "Tài khoản liên kết",
   tokens: "Token API",
   workspaces: "Workspace của bạn",
+  menuSettings: "Cài đặt",
 };
 
 export function accountNavCopy(locale: "vi" | "en"): AccountNavCopy {

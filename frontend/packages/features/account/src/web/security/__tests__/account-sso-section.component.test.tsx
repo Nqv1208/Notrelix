@@ -165,6 +165,8 @@ describe("AccountSsoSection", () => {
             txtValue: null,
             verifiedAt: "2026-01-01T00:00:00Z",
             claimed: false,
+            autoJoin: false,
+            version: 1,
           },
         ],
       })),
@@ -201,6 +203,8 @@ describe("AccountSsoSection", () => {
             txtValue: null,
             verifiedAt: "2026-01-01T00:00:00Z",
             claimed: false,
+            autoJoin: false,
+            version: 1,
           },
         ],
       })),
@@ -231,6 +235,8 @@ describe("AccountSsoSection", () => {
       txtValue: "notrelix-verify=zzz",
       verifiedAt: null,
       claimed: false,
+      autoJoin: false,
+      version: 1,
     };
     const addSsoDomain = vi.fn(async () => pending);
     const verifySsoDomain = vi.fn(async () => ({
@@ -249,5 +255,72 @@ describe("AccountSsoSection", () => {
       expect(screen.queryByText("notrelix-verify=zzz")).toBeNull(),
     );
     expect(screen.getByText(t.domains.verified)).toBeTruthy();
+  });
+
+  it("switches auto-join with the domain's version, then reads the row again for the next version", async () => {
+    const row = {
+      id: "d",
+      domain: "a.example",
+      status: "Verified" as const,
+      txtHost: "a.example",
+      txtValue: null,
+      verifiedAt: "2026-01-01T00:00:00Z",
+      claimed: false,
+      autoJoin: false,
+      version: 4,
+    };
+    const getSso = vi
+      .fn()
+      .mockResolvedValueOnce({ ...base, domains: [row] })
+      .mockResolvedValue({
+        ...base,
+        domains: [{ ...row, autoJoin: true, version: 5 }],
+      });
+    const setDomainAutoJoin = vi.fn(async () => undefined);
+    mount({ getSso, setDomainAutoJoin });
+    fireEvent.click(
+      await screen.findByRole("switch", {
+        name: "Let people on a.example join automatically",
+      }),
+    );
+    await waitFor(() =>
+      expect(setDomainAutoJoin).toHaveBeenCalledWith("d", true, 4),
+    );
+    await waitFor(() => expect(getSso).toHaveBeenCalledTimes(2));
+    expect(
+      (
+        await screen.findByRole("switch", {
+          name: "Let people on a.example join automatically",
+        })
+      ).getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("turns a stale auto-join (412) into the row note and reads the setup again", async () => {
+    const row = {
+      id: "d",
+      domain: "a.example",
+      status: "Verified" as const,
+      txtHost: "a.example",
+      txtValue: null,
+      verifiedAt: "2026-01-01T00:00:00Z",
+      claimed: false,
+      autoJoin: false,
+      version: 4,
+    };
+    const getSso = vi.fn(async () => ({ ...base, domains: [row] }));
+    mount({
+      getSso,
+      setDomainAutoJoin: vi.fn(async () => {
+        throw refusal(412, "common.precondition-failed");
+      }),
+    });
+    fireEvent.click(
+      await screen.findByRole("switch", {
+        name: "Let people on a.example join automatically",
+      }),
+    );
+    expect(await screen.findByText(t.domains.autoJoinStale)).toBeTruthy();
+    await waitFor(() => expect(getSso).toHaveBeenCalledTimes(2));
   });
 });

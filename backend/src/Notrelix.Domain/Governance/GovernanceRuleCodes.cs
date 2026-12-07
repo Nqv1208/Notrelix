@@ -32,6 +32,11 @@ public static class GovernanceRuleCodes
     public const string Governance_ShareLink_PublicMustHaveExpiry = "Governance_ShareLink_PublicMustHaveExpiry";
     public const string Governance_ShareLink_LevelAboveCommenter = "Governance_ShareLink_LevelAboveCommenter";
 
+    // Create-time expiry refusals of a share link (the API answers them 422).
+    public const string Governance_ShareLink_ExpiryRequired = "Governance_ShareLink_ExpiryRequired";
+    public const string Governance_ShareLink_ExpiryInPast = "Governance_ShareLink_ExpiryInPast";
+    public const string Governance_ShareLink_ExpiryTooFar = "Governance_ShareLink_ExpiryTooFar";
+
     // ── ResourcePermission ─────────────────────────────────────────────
     public const string Governance_ResourcePermission_SubjectTypeNotSupported = "Governance_ResourcePermission_SubjectTypeNotSupported";
     public const string Governance_ResourcePermission_ViewerRoleCapsGrant = "Governance_ResourcePermission_ViewerRoleCapsGrant";

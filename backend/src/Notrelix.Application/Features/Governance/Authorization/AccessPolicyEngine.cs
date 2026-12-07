@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Requests.Execution;
+using Notrelix.Application.Features.Accounts.Public.Status;
 using Notrelix.Application.Features.Governance.Public.Access;
 using Notrelix.Application.Features.WorkManagement.Public.Authorization;
 using Notrelix.Application.Features.Workspaces.Public.Invitations;
@@ -146,7 +147,10 @@ public sealed class AccessPolicyEngine : IAccessPolicyEvaluator
     {
         // A suspended or closed account is read-only for everyone in it, whatever the request (owner decision:
         // the platform operator suspends an account; its content stays and nothing is deleted).
-        if (request is IWriteRequest && facts.AccountSuspended)
+        // The one exception is the Owner's reopen of a Closed account still inside its reopen window: it carries
+        // ManageAccountLifecycle (Owner only, decided above), so a caller who is not the Owner never reaches this line.
+        if (request is IWriteRequest && facts.AccountSuspended
+            && !(request is IAccountReopenRequest && facts.AccountReopenable))
         {
             return AccessDecision.Deny(
                 AccessDecisionKind.Forbidden,

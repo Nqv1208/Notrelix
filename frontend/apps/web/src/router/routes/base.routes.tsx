@@ -16,6 +16,7 @@ import { VerifyEmailPage } from "../../routes/verify-email";
 import { HomePage } from "../../routes/home";
 import { InvitePage } from "../../routes/invite/$token";
 import { InviteLinkPage } from "../../routes/invite";
+import { AccountInvitationPage } from "../../routes/account-invitation";
 import { PublicFormRoutePage } from "../../routes/f/$publicKey";
 import { PublicPageRoutePage } from "../../routes/p/$linkToken";
 import { OnboardingPage } from "../../routes/onboarding/onboarding-page";
@@ -88,6 +89,15 @@ export const inviteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/invite/$token",
   component: InvitePage,
+});
+
+/** The link of an Account invitation: `?token=` is the single-use token. */
+export const accountInvitationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/account-invitation",
+  validateSearch: (search: Record<string, unknown>): { token?: string } =>
+    typeof search.token === "string" ? { token: search.token } : {},
+  component: AccountInvitationPage,
 });
 
 /** A public form: anyone with the link, no sign-in (the address is the form's public key). */

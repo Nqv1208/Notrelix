@@ -22,7 +22,8 @@ import { PanelLeftIcon } from "lucide-react";
 export const SIDEBAR_COOKIE_NAME = "sidebar_state";
 export const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = "16rem";
-const SIDEBAR_WIDTH_MOBILE = "18rem";
+/** The phone drawer: the 76 px workspace rail plus the 256 px panel (Mobile canvas Home-WS-Drawer). */
+const SIDEBAR_WIDTH_MOBILE = "20.75rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_WIDTH_TABLET = "15.5rem";
 const SIDEBAR_WIDTH_TABLET_ICON = "4rem";
@@ -232,7 +233,7 @@ function Sidebar({
           data-mobile="true"
           // A phone drawer takes the tablet band's 44 px touch rows (no phone sidebar is drawn).
           data-tablet="true"
-          className="group bg-sidebar text-sidebar-foreground w-(--sidebar-width) p-0 [&>button]:hidden"
+          className="group bg-sidebar text-sidebar-foreground w-(--sidebar-width) p-0 data-[side=left]:w-[var(--sidebar-width)] data-[side=left]:max-w-[calc(100vw-2.5rem)] data-[side=left]:sm:max-w-[calc(100vw-2.5rem)] data-[side=left]:overflow-hidden data-[side=left]:rounded-r-[22px] data-[side=right]:w-[var(--sidebar-width)] [&>button]:hidden"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,

@@ -69,7 +69,7 @@ import type {
   WorkspaceMember,
   WorkspaceRole,
 } from "../../core/types/workspace";
-import type { InviteManyOutcome } from "../../core/api/invitations.service";
+import type { InviteManyOutcome } from "../../core/types/workspace";
 import type { InvitationEntryRefusalReason } from "../../core/model/errors";
 import type { SectionState, SurfaceFormatters } from "../home/home-models";
 import { IdentityMark } from "../shell/shell-link";

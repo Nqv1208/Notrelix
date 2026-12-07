@@ -3246,7 +3246,8 @@
       "surfaceKind": "composition",
       "pureEntry": "src/components/board-settings/workspace-rules-section.tsx",
       "coveredSources": [
-        "src/components/board-settings/workspace-rule-editor.tsx"
+        "src/components/board-settings/workspace-rule-editor.tsx",
+        "src/components/board-settings/workspace-rule-runs.tsx"
       ],
       "stories": [
         {

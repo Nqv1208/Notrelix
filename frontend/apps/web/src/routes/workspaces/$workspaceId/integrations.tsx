@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  IntegrationAccountChangeDialog,
   IntegrationConnectDialog,
   IntegrationDetailSurface,
   IntegrationDisconnectDialog,
@@ -28,6 +29,7 @@ import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
 import type { IntegrationsSearch } from "../../../router/schemas/integrations-search-schema";
 import {
+  accountChangeOf,
   detailOf,
   listOf,
   authErrorMessage,
@@ -249,9 +251,11 @@ function AvailableIntegrationsPage() {
     [navigate, workspaceId],
   );
   const failed = () => toast.error(copy.unavailable);
+  const accountChange = accountChangeOf(search, copy);
 
-  // The provider's redirect lands here with `connected` or `error`.
+  // The provider's redirect lands here with `connected` or `error`; another provider account is asked about in a dialog, not a toast.
   useEffect(() => {
+    if (accountChange) return;
     if (search.connected === undefined && search.error === undefined) return;
     if (search.connected !== undefined) {
       toast.success(
@@ -268,8 +272,12 @@ function AvailableIntegrationsPage() {
   }, [search.connected, search.error]);
 
   const goAuthorize = useMutation({
-    mutationFn: async (provider: string) => {
-      const result = await api.authorize(workspaceId, provider);
+    mutationFn: async (input: { provider: string; accept?: boolean }) => {
+      const result = await api.authorize(
+        workspaceId,
+        input.provider,
+        input.accept === true,
+      );
       window.location.assign(result.authorizeUrl);
     },
     onError: failed,
@@ -357,7 +365,8 @@ function AvailableIntegrationsPage() {
       busy={false}
       onReload={() => void list.refetch()}
       onReauthorize={() =>
-        connection?.provider && goAuthorize.mutate(connection.provider)
+        connection?.provider &&
+        goAuthorize.mutate({ provider: connection.provider })
       }
       onDisconnect={() => setSearch({ item: itemKey, disconnect: true })}
       onTest={() => test.mutate()}
@@ -370,6 +379,7 @@ function AvailableIntegrationsPage() {
     <IntegrationsListSurface
       copy={copy}
       links={links}
+      locale={locale}
       state={stateOf({
         data: listDto,
         isError: list.isError && !forbidden,
@@ -404,12 +414,24 @@ function AvailableIntegrationsPage() {
         onNext={() =>
           isWebhook
             ? connectWebhook.mutate()
-            : connectItem && goAuthorize.mutate(connectItem.key)
+            : connectItem && goAuthorize.mutate({ provider: connectItem.key })
         }
         onClose={() => setSearch({})}
         {...(isWebhook
           ? { url: { value: url, error: urlError, onChange: setUrl } }
           : {})}
+      />
+      <IntegrationAccountChangeDialog
+        copy={copy}
+        links={links}
+        open={canManage && accountChange !== null}
+        change={accountChange}
+        submitting={goAuthorize.isPending}
+        onConfirm={() =>
+          search.provider &&
+          goAuthorize.mutate({ provider: search.provider, accept: true })
+        }
+        onClose={() => setSearch({})}
       />
       <IntegrationSecretDialog
         copy={copy}

@@ -46,7 +46,8 @@ public record AutomationExecutionStepDto(int Index, string Type, string Status, 
 /// <c>FailureClass</c> (UC-AUT-I02, I04) is the stable code of why a Failed run failed or why a Queued run is
 /// being retried (<c>target_gone</c>, <c>permission_revoked</c>, <c>invalid_configuration</c>, <c>rule_inactive</c>,
 /// <c>target_rejected</c>, <c>outcome_unknown</c>, <c>transient</c>); null otherwise and for runs that failed before
-/// the class was stored. <c>Error</c> stays a fixed English category (never provider text).
+/// the class was stored. <c>RerunOfExecutionId</c> and <c>RerunStepIndex</c> (UC-AUT-I03) name the failed run a run reran and
+/// the action it started from; null for a run a fact started. <c>Error</c> stays a fixed English category (never provider text).
 /// </summary>
 public record AutomationExecutionDto(
     Guid Id,
@@ -59,4 +60,6 @@ public record AutomationExecutionDto(
     DateTime CreatedAt,
     long? RuleVersion = null,
     IReadOnlyList<AutomationExecutionStepDto>? Steps = null,
-    string? FailureClass = null);
+    string? FailureClass = null,
+    Guid? RerunOfExecutionId = null,
+    int? RerunStepIndex = null);

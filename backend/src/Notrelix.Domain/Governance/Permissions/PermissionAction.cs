@@ -63,4 +63,7 @@ public enum PermissionAction
 
     // Analytics: making a dashboard visible to the whole workspace. Appended: the names are the persisted action identity.
     ManageDashboards,
+
+    // Account lifecycle (close and reopen): Owner only, never carried by a role.
+    ManageAccountLifecycle,
 }

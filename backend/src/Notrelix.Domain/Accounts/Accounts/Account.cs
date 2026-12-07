@@ -12,6 +12,9 @@ public class Account : SoftDeletableAggregateRoot, IAccountScoped
     public string? DefaultRegionCode { get; private set; }
     public string? PlanCode { get; private set; }
 
+    /// <summary>When the Account was closed (the reopen window counts from here, not from any later write); null while it is not Closed.</summary>
+    public DateTimeOffset? ClosedAt { get; private set; }
+
     private Account() : base() { }
 
     public static Account Create(
@@ -72,9 +75,25 @@ public class Account : SoftDeletableAggregateRoot, IAccountScoped
 
         var pending = PrepareAuditUpdate(archivedBy, archivedAt);
         Status = AccountStatus.Closed;
+        ClosedAt = archivedAt;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new AccountArchivedDomainEvent(Id, archivedBy, archivedAt));
+    }
+
+    /// <summary>The Owner's way back from Closed (the status is the only thing that changes; data was never touched).</summary>
+    public void Reopen(Guid reopenedBy, DateTimeOffset reopenedAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotEmpty(reopenedBy);
+        if (Status != AccountStatus.Closed) return;
+
+        var pending = PrepareAuditUpdate(reopenedBy, reopenedAt);
+        Status = AccountStatus.Active;
+        ClosedAt = null;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        RaiseDomainEvent(new AccountActivatedDomainEvent(Id, AccountStatus.Closed, reopenedBy, reopenedAt));
     }
 
     public void Suspend(Guid suspendedBy, DateTimeOffset suspendedAt, string? reason = null)
