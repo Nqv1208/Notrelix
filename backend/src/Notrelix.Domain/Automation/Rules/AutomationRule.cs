@@ -146,6 +146,23 @@ public class AutomationRule : SoftDeletableAggregateRoot, IWorkspaceScoped
     }
 
     /// <summary>
+    /// Replaces the board-pause reason with the reason the rule stays stopped for (UC-AUT-E06), so it no longer
+    /// resumes on unarchive: a runner that was revoked, or a rule that no longer validates, wins over the pause.
+    /// Changes nothing on a rule the board did not pause.
+    /// </summary>
+    public void ReplaceBoardPauseReason(string reason, DateTimeOffset updatedAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotNullOrWhiteSpace(reason);
+        if (Status != AutomationRuleStatus.Disabled || DisabledReason != BoardArchivedReason) return;
+
+        var pending = PrepareAuditUpdate(null, updatedAt);
+        DisabledReason = reason.Trim();
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
+    /// <summary>
     /// Circuit-breaker disable: the platform (not a user) stops the rule after
     /// repeated execution failures. Same state transition as <see cref="Disable"/>
     /// with no human actor; the Disabled fact carries an empty actor. The reason

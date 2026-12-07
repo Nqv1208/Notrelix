@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Application.Tests.Features.Automation.Executions;
 using Notrelix.Domain.Automation.Rules;
@@ -24,8 +25,14 @@ public class AutomationBoardLifecycleTests
         new(new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TestAutomationDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options);
 
-    private static AutomationBoardLifecycle Lifecycle(TestAutomationDbContext context) =>
-        new(context, new Clock(T0.AddHours(1)), NullLogger<AutomationBoardLifecycle>.Instance);
+    private static readonly Guid OptionId = Guid.CreateVersion7();
+
+    private static AutomationBoardLifecycle Lifecycle(TestAutomationDbContext context, Mock<IWorkActionPort>? port = null) =>
+        new(context, new Clock(T0.AddHours(1)), NullLogger<AutomationBoardLifecycle>.Instance,
+            Standing(port ?? new Mock<IWorkActionPort>()));
+
+    private static AutomationRuleStanding Standing(Mock<IWorkActionPort> port) =>
+        new(new AutomationExecutorAuthority(port.Object));
 
     private static AutomationRule BoardRule(TestAutomationDbContext context, Guid boardId, string name)
     {
@@ -33,7 +40,8 @@ public class AutomationBoardLifecycleTests
             AccountId, WorkspaceId, name,
             AutomationConfiguration.Create(
                 AutomationTriggerDefinition.Create("ItemCreated"),
-                AutomationActionDefinition.Create("Webhook", """{"webhookPath":"hook"}""")),
+                AutomationActionDefinition.Create(
+                    AutomationActionConfigs.Types.ChangeStatus, $$"""{"optionId":"{{OptionId}}"}""")),
             UserId, T0, boardId);
         rule.Enable(UserId, T0);
         context.AutomationRules.Add(rule);
@@ -139,5 +147,89 @@ public class AutomationBoardLifecycleTests
         await Lifecycle(context).OnBoardUnarchivedAsync(AccountId, WorkspaceId, board, CancellationToken.None);
 
         (await ReloadAsync(context, rule)).Status.Should().Be(AutomationRuleStatus.Archived);
+    }
+
+    [Fact]
+    public async Task RunnerRevokedWhileTheBoardIsArchived_StaysDisabled_WithTheRunnerReason()
+    {
+        await using var context = NewContext();
+        var board = Guid.NewGuid();
+        var rule = BoardRule(context, board, "paused, then its runner leaves");
+        await context.SaveChangesAsync();
+        await Lifecycle(context).OnBoardArchivedAsync(AccountId, WorkspaceId, board, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        var executor = new AutomationExecutorLifecycle(context, new Clock(T0.AddHours(1)), NullLogger<AutomationExecutorLifecycle>.Instance);
+        await executor.OnMemberRemovedAsync(AccountId, WorkspaceId, UserId, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        await Lifecycle(context).OnBoardUnarchivedAsync(AccountId, WorkspaceId, board, CancellationToken.None);
+
+        var reloaded = await ReloadAsync(context, rule);
+        reloaded.Status.Should().Be(AutomationRuleStatus.Disabled, "a revoked runner does not come back with the board");
+        reloaded.DisabledReason.Should().Be(AutomationExecutorLifecycle.RemovedReason);
+    }
+
+    [Fact]
+    public async Task TargetDeletedWhileTheBoardIsArchived_StaysDisabled_WithTheEnableReason()
+    {
+        await using var context = NewContext();
+        var board = Guid.NewGuid();
+        var rule = BoardRule(context, board, "paused, then its status is deleted");
+        await context.SaveChangesAsync();
+        await Lifecycle(context).OnBoardArchivedAsync(AccountId, WorkspaceId, board, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        var port = new Mock<IWorkActionPort>();
+        port.Setup(p => p.EnsureStatusOptionAsync(board, OptionId, It.IsAny<AutomationPrincipal>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new NotFoundException("Status", OptionId));
+
+        await Lifecycle(context, port).OnBoardUnarchivedAsync(AccountId, WorkspaceId, board, CancellationToken.None);
+
+        var reloaded = await ReloadAsync(context, rule);
+        reloaded.Status.Should().Be(AutomationRuleStatus.Disabled);
+        reloaded.DisabledReason.Should().StartWith("The rule cannot be enabled: 1 target(s)");
+        reloaded.DisabledReason.Should().NotBe(AutomationRule.BoardArchivedReason, "it must never resume on a later unarchive");
+    }
+
+    [Fact]
+    public async Task RuleThatBecameInvalidWhileTheBoardIsArchived_StaysDisabled()
+    {
+        await using var context = NewContext();
+        var board = Guid.NewGuid();
+        var rule = BoardRule(context, board, "paused, then its action is unknown");
+        await context.SaveChangesAsync();
+        await Lifecycle(context).OnBoardArchivedAsync(AccountId, WorkspaceId, board, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        var tracked = await context.AutomationRules.FirstAsync(r => r.Id == rule.Id);
+        typeof(AutomationRule)
+            .GetProperty(nameof(AutomationRule.Configuration))!
+            .SetValue(tracked, AutomationConfiguration.Create(
+                AutomationTriggerDefinition.Create("ItemCreated"),
+                AutomationActionDefinition.Create(AutomationActionConfigs.Types.ChangeStatus, "{}")));
+        await context.SaveChangesAsync();
+
+        await Lifecycle(context).OnBoardUnarchivedAsync(AccountId, WorkspaceId, board, CancellationToken.None);
+
+        var reloaded = await ReloadAsync(context, rule);
+        reloaded.Status.Should().Be(AutomationRuleStatus.Disabled);
+        reloaded.DisabledReason.Should().NotBeNullOrWhiteSpace();
+        reloaded.DisabledReason.Should().NotBe(AutomationRule.BoardArchivedReason);
+    }
+
+    [Fact]
+    public async Task AHealthyRule_WhoseRunnerAndTargetsStillPass_ResumesOnUnarchive()
+    {
+        await using var context = NewContext();
+        var board = Guid.NewGuid();
+        var rule = BoardRule(context, board, "paused and healthy");
+        await context.SaveChangesAsync();
+        await Lifecycle(context).OnBoardArchivedAsync(AccountId, WorkspaceId, board, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        await Lifecycle(context).OnBoardUnarchivedAsync(AccountId, WorkspaceId, board, CancellationToken.None);
+
+        (await ReloadAsync(context, rule)).Status.Should().Be(AutomationRuleStatus.Active);
     }
 }

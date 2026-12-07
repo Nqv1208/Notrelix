@@ -1,5 +1,6 @@
 using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Automation.Events;
+using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Domain.Automation.Rules;
 using Notrelix.Domain.Automation.Scheduled;
 using Notrelix.Infrastructure.Data;
@@ -65,6 +66,7 @@ internal sealed class ScheduledRuleSweeper
     private readonly IRlsSessionContext _rls;
     private readonly IDateTimeProvider _clock;
     private readonly N8nAutomationRuleEvaluator _evaluator;
+    private readonly AutomationRuleStanding _standing;
     private readonly ScheduledRuleOptions _options;
     private readonly ILogger<ScheduledRuleSweeper> _logger;
 
@@ -74,9 +76,11 @@ internal sealed class ScheduledRuleSweeper
         IRlsSessionContext rls,
         IDateTimeProvider clock,
         N8nAutomationRuleEvaluator evaluator,
+        AutomationRuleStanding standing,
         IOptions<ScheduledRuleOptions> options,
         ILogger<ScheduledRuleSweeper> logger)
     {
+        _standing = standing;
         _context = context;
         _tenant = tenant;
         _rls = rls;
@@ -194,6 +198,19 @@ internal sealed class ScheduledRuleSweeper
 
         var next = ScheduleOccurrences.NextAfter(schedule, now);
         var fire = active && schedule.Missed == ScheduleMissedPolicy.CatchUp;
+        if (fire)
+        {
+            // The runner and targets must still pass the enable checks: a rule that fails them is stopped visibly
+            // and never fired, and its occurrence is advanced so it does not burst on the next pass.
+            var stop = await _standing.FindStopReasonAsync(rule, cancellationToken);
+            if (stop is not null)
+            {
+                rule.DisableAutomatically(stop, now);
+                _logger.LogWarning("Scheduled rule {RuleId} was stopped instead of fired: {Reason}", ruleId, stop);
+                fire = false;
+            }
+        }
+
         if (fire)
         {
             await _evaluator.ExecuteScheduledAsync(

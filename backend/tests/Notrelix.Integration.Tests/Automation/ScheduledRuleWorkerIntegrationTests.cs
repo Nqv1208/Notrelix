@@ -5,10 +5,14 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Events.WorkManagement;
+using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Domain.Automation.Rules;
 using Notrelix.Domain.Automation.RulesEngine;
 using Notrelix.Domain.Automation.Scheduled;
+using Notrelix.Domain.SharedKernel;
+using Notrelix.Domain.SharedKernel.Ordering;
+using Notrelix.Domain.WorkManagement.BoardGroups;
 using Notrelix.Domain.Automation.Executions;
 using Notrelix.Infrastructure;
 using Notrelix.Infrastructure.BackgroundJobs;
@@ -53,13 +57,15 @@ public sealed class ScheduledRuleWorkerIntegrationTests : IAsyncLifetime
 
     /// <summary>A rule on a schedule, and its job, due at <paramref name="due"/>. Disabled rules are seeded Draft.</summary>
     private async Task<Guid> SeedScheduledRuleAsync(
-        OrgStack stack, string name, string triggerConfiguration, DateTimeOffset due, bool enabled)
+        OrgStack stack, string name, string triggerConfiguration, DateTimeOffset due, bool enabled, bool stripExecutor = false)
     {
         var configuration = AutomationConfiguration.Create(
             AutomationTriggerDefinition.Create("ScheduleTrigger", triggerConfiguration),
             AutomationActionDefinition.Create("Webhook", """{"webhookPath":"digest"}"""));
         var rule = AutomationRule.Create(stack.AccountId, stack.WorkspaceId, name, configuration, stack.OwnerId, OrgTreeTestHost.BaseTime);
         if (enabled) rule.Enable(stack.OwnerId, OrgTreeTestHost.BaseTime);
+        if (stripExecutor)
+            typeof(AutomationRule).GetProperty(nameof(AutomationRule.ExecutorUserId))!.SetValue(rule, null);
 
         var schedule = ScheduleTriggerConfiguration.Parse(triggerConfiguration).ToDefinition();
         var job = ScheduledJob.Create(stack.AccountId, stack.WorkspaceId, rule.Id, schedule, OrgTreeTestHost.BaseTime, due);
@@ -153,6 +159,24 @@ public sealed class ScheduledRuleWorkerIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ARuleWhoseRunnerIsGone_IsStoppedAndNeverFired()
+    {
+        var stack = await _host.SeedWorkspaceAsync();
+        var due = MicrosecondDue(DateTimeOffset.UtcNow.AddMinutes(-5));
+        var ruleId = await SeedScheduledRuleAsync(stack, "Orphaned digest", Daily, due, enabled: true, stripExecutor: true);
+        await using var provider = BuildProvider(_db);
+
+        (await RunSchedulerOnceAsync(provider)).Should().Be(0, "a rule that fails the enable checks starts nothing");
+
+        (await ExecutionsAsync(ruleId)).Should().BeEmpty("a rule without a runner never fires");
+        var rule = await RuleAsync(ruleId);
+        rule.Status.Should().Be(AutomationRuleStatus.Disabled, "the worker stops it visibly");
+        rule.DisabledReason.Should().Be("The rule has no executor and cannot run; recreate it.");
+        (await JobAsync(ruleId)).NextRunAt.Should().BeAfter(DateTimeOffset.UtcNow,
+            "the occurrence is advanced so the rule does not burst when it is looked at again");
+    }
+
+    [Fact]
     public async Task MissedOccurrences_RunAtMostOnce_AndSkippedOrDisabledRulesStartNothing()
     {
         var stack = await _host.SeedWorkspaceAsync();
@@ -181,11 +205,16 @@ public sealed class ScheduledRuleWorkerIntegrationTests : IAsyncLifetime
         var ruleId = Guid.Empty;
         await _host.WithSystemContextAsync(seed =>
         {
+            // A board rule moves items to a real group of its board; the enable checks (and so the resume) prove it.
+            var group = BoardGroup.Create(stack.AccountId, stack.WorkspaceId, boardId, "Group",
+                Color.Create("#0079BF"), FractionalIndex.Create("a0"), stack.OwnerId, OrgTreeTestHost.BaseTime);
+            seed.BoardGroups.Add(group);
             var rule = AutomationRule.Create(
                 stack.AccountId, stack.WorkspaceId, "Board rule",
                 AutomationConfiguration.Create(
                     AutomationTriggerDefinition.Create("ItemCreated"),
-                    AutomationActionDefinition.Create("Webhook", """{"webhookPath":"hook"}""")),
+                    AutomationActionDefinition.Create(
+                        AutomationActionConfigs.Types.MoveItem, $$"""{"targetGroupId":"{{group.Id}}"}""")),
                 stack.OwnerId, OrgTreeTestHost.BaseTime, boardId);
             rule.Enable(stack.OwnerId, OrgTreeTestHost.BaseTime);
             ruleId = rule.Id;
@@ -209,13 +238,25 @@ public sealed class ScheduledRuleWorkerIntegrationTests : IAsyncLifetime
         return await probe.AutomationRules.IgnoreQueryFilters().SingleAsync(r => r.Id == ruleId);
     }
 
-    /// <summary>Hands one board fact to its real Automation consumer, then commits what it changed, as the pipeline does.</summary>
+    /// <summary>
+    /// Hands one board fact to its real Automation consumer, as the pipeline does: the consumer's effect and its
+    /// commit share one transaction on the shared context, with RLS applied, so the runner check reads Work data
+    /// inside the open data session.
+    /// </summary>
     private async Task Deliver(OrgStack stack, Guid boardId, bool archive)
     {
-        await using var context = _db.CreateOwnerContext(WorkspaceTenant(stack));
-        var clock = new Mock<IDateTimeProvider>();
-        clock.Setup(c => c.UtcNow).Returns(OrgTreeTestHost.BaseTime.AddHours(1));
-        var lifecycle = new AutomationBoardLifecycle(context, clock.Object, NullLogger<AutomationBoardLifecycle>.Instance);
+        await using var provider = BuildProvider(_db);
+        await using var scope = provider.GetRequiredService<IServiceScopeFactory>().CreateWorkerAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        // A board event is a system operation over the event's workspace, as the sweeper runs its own work.
+        using var system = new SystemContextScope(
+            scope.ServiceProvider.GetRequiredService<ICurrentTenantContext>(),
+            NullLogger.Instance,
+            "board-archive-delivery",
+            new SystemOperationReason("Automation", "Deliver a board archive fact to its rules"));
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await scope.ServiceProvider.GetRequiredService<IRlsSessionContext>().ApplyAsync(CancellationToken.None);
+        var lifecycle = scope.ServiceProvider.GetRequiredService<AutomationBoardLifecycle>();
 
         if (archive)
         {
@@ -228,7 +269,8 @@ public sealed class ScheduledRuleWorkerIntegrationTests : IAsyncLifetime
             await new BoardUnarchivedAutomationConsumer(lifecycle).Consume(ConsumeContextFor(message));
         }
 
-        await context.SaveChangesAsync();
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     private static ConsumeContext<T> ConsumeContextFor<T>(T message) where T : class

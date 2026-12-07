@@ -13,15 +13,18 @@ public sealed class AutomationBoardLifecycle
     private readonly IAutomationDbContext _context;
     private readonly IDateTimeProvider _clock;
     private readonly ILogger<AutomationBoardLifecycle> _logger;
+    private readonly AutomationRuleStanding _standing;
 
     public AutomationBoardLifecycle(
         IAutomationDbContext context,
         IDateTimeProvider clock,
-        ILogger<AutomationBoardLifecycle> logger)
+        ILogger<AutomationBoardLifecycle> logger,
+        AutomationRuleStanding standing)
     {
         _context = context;
         _clock = clock;
         _logger = logger;
+        _standing = standing;
     }
 
     public async Task OnBoardArchivedAsync(Guid accountId, Guid workspaceId, Guid boardId, CancellationToken cancellationToken)
@@ -56,6 +59,16 @@ public sealed class AutomationBoardLifecycle
         var now = _clock.UtcNow;
         foreach (var rule in rules)
         {
+            // The same checks a manual enable runs: a rule whose runner or targets fail them stays off, with the reason
+            // the enable path gives, and no longer matches a later unarchive.
+            var stop = await _standing.FindStopReasonAsync(rule, cancellationToken);
+            if (stop is not null)
+            {
+                rule.ReplaceBoardPauseReason(stop, now);
+                _logger.LogWarning("Automation rule {RuleId} stays off after unarchive: {Reason}", rule.Id, stop);
+                continue;
+            }
+
             try
             {
                 if (rule.ResumeAfterBoardRestore(now))
@@ -63,8 +76,8 @@ public sealed class AutomationBoardLifecycle
             }
             catch (Notrelix.Domain.Common.Exceptions.BusinessRuleException ex)
             {
-                // A rule that no longer validates stays paused, visibly, until a person fixes it.
-                _logger.LogWarning("Automation rule {RuleId} stays paused after unarchive: {Reason}", rule.Id, ex.Message);
+                rule.ReplaceBoardPauseReason(ex.Message, now);
+                _logger.LogWarning("Automation rule {RuleId} stays off after unarchive: {Reason}", rule.Id, ex.Message);
             }
         }
     }
