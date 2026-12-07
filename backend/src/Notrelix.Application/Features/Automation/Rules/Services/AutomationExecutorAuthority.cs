@@ -153,6 +153,15 @@ public sealed class AutomationExecutorAuthority
     }
 
     /// <summary>
+    /// UC-AUT-B05: proves the runner still edits the rule's board in the workspace (the board proof the enable path
+    /// runs first). Raises the target-owned Forbidden/NotFound errors.
+    /// </summary>
+    public Task EnsureBoardEditableAsync(
+        Guid accountId, Guid workspaceId, Guid executorUserId, Guid boardId, CancellationToken cancellationToken) =>
+        _workActions.EnsureBoardGroupAsync(
+            boardId, null, new AutomationPrincipal(accountId, executorUserId, workspaceId), cancellationToken);
+
+    /// <summary>
     /// UC-AUT-D10: checks every action, condition and the trigger's group, and returns each target that is
     /// archived or deleted (a not-found from the target context) instead of stopping at the first. Authority
     /// refusals (forbidden) and malformed configuration still throw, as in <see cref="EnsureRuleAsync"/>.

@@ -1,4 +1,6 @@
 using Notrelix.Application.Features.Automation.Executions.Services;
+using Notrelix.Application.Features.Governance.Authorization;
+using Notrelix.Application.Features.Workspaces.Public.Members;
 using DomainBusinessRuleException = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
 
 namespace Notrelix.Application.Features.Automation.Rules.Services;
@@ -14,10 +16,12 @@ public sealed class AutomationRuleStanding
     public const string RunnerNoLongerPermittedReason = "The rule's executor no longer has permission for its actions.";
 
     private readonly AutomationExecutorAuthority _authority;
+    private readonly IWorkspaceMemberFacts _members;
 
-    public AutomationRuleStanding(AutomationExecutorAuthority authority)
+    public AutomationRuleStanding(AutomationExecutorAuthority authority, IWorkspaceMemberFacts members)
     {
         _authority = authority;
+        _members = members;
     }
 
     /// <returns>The reason the rule must stay stopped, or null when it may run.</returns>
@@ -25,6 +29,7 @@ public sealed class AutomationRuleStanding
     {
         if (AutomationRuleInvalidity.ReasonOf(rule) is { } invalid) return invalid;
         if (!rule.HasExecutor) return AutomationMoveItemUseCase.NoExecutorReason;
+        if (await FindRunnerPermissionStopAsync(rule, cancellationToken) is { } lostPermission) return lostPermission;
 
         try
         {
@@ -48,6 +53,42 @@ public sealed class AutomationRuleStanding
         catch (DomainBusinessRuleException ex)
         {
             return ex.Message;
+        }
+    }
+
+    /// <summary>
+    /// The shared fire-time check (AUT-020, UC-AUT-B05): the runner must still hold what the enable path asks for.
+    /// A workspace rule needs ManageAutomation and ManageIntegrations on its workspace; a board rule needs the runner to
+    /// still edit its board (the same proof the enable path runs). Returns the reason the rule must be stopped, or null.
+    /// Used by the event evaluator before any execution is created and by the scheduled sweep before it fires.
+    /// </summary>
+    public async Task<string?> FindRunnerPermissionStopAsync(AutomationRule rule, CancellationToken cancellationToken)
+    {
+        if (!rule.HasExecutor) return null;
+        var runner = rule.ExecutorUserId!.Value;
+
+        if (rule.BoardId is null)
+        {
+            var member = await _members.FindAsync(rule.WorkspaceId, runner, cancellationToken);
+            var holds = member is { IsActive: true }
+                        && WorkspaceRoleBaseline.Decide(member.Role, PermissionAction.ManageAutomation) == BaselineDecision.Allow
+                        && WorkspaceRoleBaseline.Decide(member.Role, PermissionAction.ManageIntegrations) == BaselineDecision.Allow;
+            return holds ? null : RunnerNoLongerPermittedReason;
+        }
+
+        try
+        {
+            await _authority.EnsureBoardEditableAsync(rule.AccountId, rule.WorkspaceId, runner, rule.BoardId.Value, cancellationToken);
+            return null;
+        }
+        catch (ForbiddenException)
+        {
+            return RunnerNoLongerPermittedReason;
+        }
+        catch (NotFoundException)
+        {
+            // The board is gone from the workspace: the broken-reference check names it; this check is about the runner.
+            return null;
         }
     }
 }

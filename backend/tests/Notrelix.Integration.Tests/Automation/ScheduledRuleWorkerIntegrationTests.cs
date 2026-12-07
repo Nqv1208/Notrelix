@@ -13,6 +13,7 @@ using Notrelix.Domain.Automation.Scheduled;
 using Notrelix.Domain.SharedKernel;
 using Notrelix.Domain.SharedKernel.Ordering;
 using Notrelix.Domain.WorkManagement.BoardGroups;
+using Notrelix.Domain.WorkManagement.Items;
 using Notrelix.Domain.Automation.Executions;
 using Notrelix.Infrastructure;
 using Notrelix.Infrastructure.BackgroundJobs;
@@ -230,6 +231,57 @@ public sealed class ScheduledRuleWorkerIntegrationTests : IAsyncLifetime
 
         await Deliver(stack, boardId, archive: false);
         (await RuleAsync(ruleId)).Status.Should().Be(AutomationRuleStatus.Active, "the rule the archive paused is active again");
+    }
+
+    [Fact]
+    public async Task ABoardSchedule_ActsOnEachLiveItemOfItsBoard_ExactlyOnce_AndNeverOnAnArchivedOne()
+    {
+        // UC-AUT-B05: the worker fans a board occurrence out over the board's live items; an archived item is never run.
+        var stack = await _host.SeedWorkspaceAsync();
+        var boardId = await _host.SeedBoardAsync(stack, "Digest board");
+        var due = MicrosecondDue(DateTimeOffset.UtcNow.AddMinutes(-5));
+        var ruleId = Guid.Empty;
+        await _host.WithSystemContextAsync(seed =>
+        {
+            var group = BoardGroup.Create(stack.AccountId, stack.WorkspaceId, boardId, "Group",
+                Color.Create("#0079BF"), FractionalIndex.Create("a0"), stack.OwnerId, OrgTreeTestHost.BaseTime);
+            seed.BoardGroups.Add(group);
+            for (var i = 0; i < 3; i++)
+            {
+                seed.BoardItems.Add(BoardItem.CreateRoot(stack.AccountId, stack.WorkspaceId, boardId, group.Id,
+                    $"Live {i}", FractionalIndex.Create($"a{i}"), stack.OwnerId, OrgTreeTestHost.BaseTime));
+            }
+
+            var archived = BoardItem.CreateRoot(stack.AccountId, stack.WorkspaceId, boardId, group.Id,
+                "Archived", FractionalIndex.Create("a9"), stack.OwnerId, OrgTreeTestHost.BaseTime);
+            archived.Archive(stack.OwnerId, OrgTreeTestHost.BaseTime);
+            seed.BoardItems.Add(archived);
+
+            var rule = AutomationRule.Create(
+                stack.AccountId, stack.WorkspaceId, "Board digest",
+                AutomationConfiguration.Create(
+                    AutomationTriggerDefinition.Create("ScheduleTrigger", Daily),
+                    AutomationActionDefinition.Create(
+                        AutomationActionConfigs.Types.MoveItem, $$"""{"targetGroupId":"{{group.Id}}"}""")),
+                stack.OwnerId, OrgTreeTestHost.BaseTime, boardId);
+            rule.Enable(stack.OwnerId, OrgTreeTestHost.BaseTime);
+            ruleId = rule.Id;
+            seed.AutomationRules.Add(rule);
+            seed.ScheduledJobs.Add(ScheduledJob.Create(stack.AccountId, stack.WorkspaceId, rule.Id,
+                ScheduleTriggerConfiguration.Parse(Daily).ToDefinition(), OrgTreeTestHost.BaseTime, due));
+            return Task.CompletedTask;
+        });
+        await using var provider = BuildProvider(_db);
+
+        (await RunSchedulerOnceAsync(provider)).Should().Be(1, "one board occurrence is started");
+        (await RunSchedulerOnceAsync(provider)).Should().Be(0, "the occurrence moved on when it fired");
+
+        var executions = (await ExecutionsAsync(ruleId)).Where(e => e.Status != AutomationExecutionStatus.Skipped).ToList();
+        executions.Should().HaveCount(3, "one execution per live item, and the archived item is excluded");
+        executions.Should().AllSatisfy(e => e.TriggerItemId.Should().NotBeNull());
+        executions.Select(e => e.TriggerId).Should().OnlyHaveUniqueItems();
+        executions.Select(e => e.TriggerId).Should().AllSatisfy(id =>
+            id.Should().NotBe(ScheduledRuleSweeper.OccurrenceId(ruleId, due), "the board occurrence is keyed per item"));
     }
 
     private async Task<AutomationRule> RuleAsync(Guid ruleId)

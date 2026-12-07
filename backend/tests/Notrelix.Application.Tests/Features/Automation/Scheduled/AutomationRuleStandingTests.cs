@@ -1,5 +1,6 @@
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Services;
+using Notrelix.Application.Features.Workspaces.Public.Members;
 using Notrelix.Domain.Automation.Rules;
 using Notrelix.Domain.Automation.RulesEngine;
 
@@ -29,8 +30,17 @@ public class AutomationRuleStandingTests
             AutomationActionDefinition.Create("Webhook", """{"webhookPath":"digest"}""")),
         UserId, T0);
 
-    private static AutomationRuleStanding Standing(Mock<IWorkActionPort> port) =>
-        new(new AutomationExecutorAuthority(port.Object));
+    private static AutomationRuleStanding Standing(Mock<IWorkActionPort> port, string role = "Owner") =>
+        new(new AutomationExecutorAuthority(port.Object), Members(role));
+
+    /// <summary>The runner's current membership: an active member with the given built-in role.</summary>
+    internal static IWorkspaceMemberFacts Members(string role)
+    {
+        var members = new Mock<IWorkspaceMemberFacts>();
+        members.Setup(m => m.FindAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WorkspaceMemberFact(UserId, role, true));
+        return members.Object;
+    }
 
     [Fact]
     public async Task AHealthyRule_HasNoStopReason()

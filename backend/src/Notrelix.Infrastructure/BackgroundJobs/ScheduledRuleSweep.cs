@@ -47,8 +47,9 @@ public sealed class ScheduledRuleOptionsValidator : IValidateOptions<ScheduledRu
 /// <summary>
 /// One pass over the schedule rules. Every rule with a ScheduleTrigger gets exactly one <see cref="ScheduledJob"/>
 /// whose next run is the next occurrence of its current schedule. A due occurrence of an Active, runnable rule
-/// starts one execution through the rule evaluator with the occurrence's own stable id as the trigger id, so a
-/// restart or a second worker cannot start the same occurrence twice (the rule-and-trigger unique index refuses it).
+/// starts its executions through the rule evaluator with stable trigger ids, so a restart or a second worker cannot
+/// start the same occurrence twice (the rule-and-trigger unique index refuses it). A workspace rule starts one execution
+/// on the occurrence's id; a board rule (UC-AUT-B05) starts one per matching item, on an id derived from occurrence and item.
 /// The job moves to the next occurrence in the same transaction that starts the execution.
 ///
 /// Missed occurrences: a due occurrence is never replayed in a burst. With the <c>catch-up</c> policy the rule runs
@@ -213,8 +214,19 @@ internal sealed class ScheduledRuleSweeper
 
         if (fire)
         {
-            await _evaluator.ExecuteScheduledAsync(
-                rule.Id, rule.AccountId, rule.WorkspaceId, OccurrenceId(rule.Id, due), due, cancellationToken);
+            var occurrence = OccurrenceId(rule.Id, due);
+            if (rule.BoardId is null)
+            {
+                await _evaluator.ExecuteScheduledAsync(
+                    rule.Id, rule.AccountId, rule.WorkspaceId, occurrence, due, cancellationToken);
+            }
+            else
+            {
+                // UC-AUT-B05: a board occurrence acts on each matching live item of its board, one execution per item.
+                await _evaluator.ExecuteScheduledBoardAsync(
+                    rule.Id, rule.AccountId, rule.WorkspaceId, occurrence, due, cancellationToken);
+            }
+
             job.MarkRunCompleted(next, now);
         }
         else
