@@ -330,6 +330,9 @@ public sealed class N8nAutomationRuleEvaluator
                 // A rule switched off after repeated failures says so on the rule itself; a rate limit is told once
                 // per window, so a runaway rule cannot fill its own history.
                 if (stop == RunawayStop.RateLimited
+                    && !_context.AutomationExecutions.Local.Any(e =>
+                        e.RuleId == rule.Id && e.Status == AutomationExecutionStatus.Skipped
+                        && e.Error == AutomationSkipReasons.RateLimited)
                     && !await _context.AutomationExecutions.AsNoTracking().AnyAsync(e =>
                         e.RuleId == rule.Id && e.Status == AutomationExecutionStatus.Skipped
                         && e.Error == AutomationSkipReasons.RateLimited
@@ -608,11 +611,17 @@ public sealed class N8nAutomationRuleEvaluator
             return RunawayStop.Disabled;
         }
 
+        // The limit counts occurrences, not executions: every execution a scheduled occurrence fans out to shares that
+        // occurrence's time (its StartedAt), so the whole fan-out is one start against the rule's limit. The trigger's
+        // own occurrence is not counted, so its later items and a retry are not throttled by their own siblings.
         var windowStart = trigger.OccurredAt - TimeSpan.FromSeconds(_guards.RateWindowSeconds);
         var started = await _context.AutomationExecutions
             .AsNoTracking()
-            .CountAsync(e => e.RuleId == rule.Id && e.CreatedAt > windowStart
-                && e.Status != AutomationExecutionStatus.Skipped, cancellationToken);
+            .Where(e => e.RuleId == rule.Id && e.CreatedAt > windowStart
+                && e.Status != AutomationExecutionStatus.Skipped && e.StartedAt != trigger.OccurredAt)
+            .Select(e => e.StartedAt)
+            .Distinct()
+            .CountAsync(cancellationToken);
 
         if (started >= _guards.MaxExecutionsPerWindow)
         {

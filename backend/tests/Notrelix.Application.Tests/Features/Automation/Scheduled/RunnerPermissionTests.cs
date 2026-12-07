@@ -5,7 +5,6 @@ using Notrelix.Application.Features.Automation;
 using Notrelix.Application.Features.Automation.Events;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Services;
-using Notrelix.Application.Features.Workspaces.Public.Members;
 using Notrelix.Application.Tests.Features.Automation.Executions;
 using Notrelix.Domain.Automation.Executions;
 using Notrelix.Domain.Automation.Rules;
@@ -46,17 +45,17 @@ public class RunnerPermissionTests
         return rule;
     }
 
-    /// <summary>The runner's membership in the workspace: active, with the given built-in role.</summary>
-    private static AutomationRuleStanding Standing(string role)
-    {
-        var members = new Mock<IWorkspaceMemberFacts>();
-        members.Setup(m => m.FindAsync(WorkspaceId, UserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new WorkspaceMemberFact(UserId, role, true));
-        return new AutomationRuleStanding(new AutomationExecutorAuthority(new Mock<IWorkActionPort>().Object), members.Object);
-    }
+    /// <summary>The runner's access in the workspace: its built-in role, and its custom role when it has one.</summary>
+    private static AutomationRuleStanding Standing(string role, AccessCustomRole? customRole = null) =>
+        new(new AutomationExecutorAuthority(new Mock<IWorkActionPort>().Object), RunnerAccessFixture.For(role, customRole));
 
-    private static N8nAutomationRuleEvaluator Evaluator(TestAutomationDbContext context, IIntegrationEventCollector events, string role) =>
-        new(context, events, new Clock(T0.AddMinutes(1)), Options.Create(new AutomationGuardOptions()), null, null, null, null, Standing(role));
+    private static AccessCustomRole CustomRole(params string[] added) =>
+        new(Guid.CreateVersion7(), "Member", new HashSet<string>(added), new HashSet<string>());
+
+    private static N8nAutomationRuleEvaluator Evaluator(
+        TestAutomationDbContext context, IIntegrationEventCollector events, string role, AccessCustomRole? customRole = null) =>
+        new(context, events, new Clock(T0.AddMinutes(1)), Options.Create(new AutomationGuardOptions()), null, null, null, null,
+            Standing(role, customRole));
 
     private static AutomationTriggerContext ItemCreated() =>
         new(AccountId, WorkspaceId, "ItemCreated", Guid.CreateVersion7(), UserId, Guid.CreateVersion7(), null, T0.AddMinutes(30));
@@ -122,5 +121,64 @@ public class RunnerPermissionTests
         await context.SaveChangesAsync();
 
         (await Standing("Owner").FindStopReasonAsync(rule, CancellationToken.None)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ACustomRoleGrantingBothActions_KeepsTheRunnerPermitted_AndTheRuleFires()
+    {
+        await using var context = NewContext();
+        var rule = WebhookRule(context, "ItemCreated", "{}");
+        await context.SaveChangesAsync();
+        var events = new IntegrationEventCollector();
+
+        await Evaluator(context, events, "Member", CustomRole("ManageAutomation", "ManageIntegrations"))
+            .ExecuteAsync(ItemCreated(), CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        (await context.AutomationExecutions.Where(e => e.RuleId == rule.Id).ToListAsync()).Should().ContainSingle();
+        events.CapturePending().Events.OfType<Notrelix.Application.Events.Automation.N8nDispatchRequestedV1>().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task ACustomRoleLackingOneAction_IsNotFired_AndTheRuleIsDisabled()
+    {
+        await using var context = NewContext();
+        var rule = WebhookRule(context, "ItemCreated", "{}");
+        await context.SaveChangesAsync();
+        var events = new IntegrationEventCollector();
+
+        await Evaluator(context, events, "Member", CustomRole("ManageIntegrations"))
+            .ExecuteAsync(ItemCreated(), CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        (await context.AutomationExecutions.Where(e => e.RuleId == rule.Id).ToListAsync()).Should().BeEmpty();
+        events.CapturePending().Events.Should().BeEmpty();
+        var stored = await context.AutomationRules.AsNoTracking().SingleAsync(r => r.Id == rule.Id);
+        stored.Status.Should().Be(AutomationRuleStatus.Disabled);
+        stored.DisabledReason.Should().Be(AutomationRuleStanding.RunnerNoLongerPermittedReason);
+    }
+
+    [Fact]
+    public async Task AFailedPermissionRead_FailsClosed_AndTheRuleIsNotFired()
+    {
+        await using var context = NewContext();
+        var rule = WebhookRule(context, "ItemCreated", "{}");
+        await context.SaveChangesAsync();
+        var facts = new Mock<IAccessFactsProvider>();
+        facts.Setup(f => f.ResolveAsync(It.IsAny<RequestDescriptor>(), It.IsAny<ExecutionContextSnapshot>(), It.IsAny<object>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("the facts read is down"));
+        var standing = new AutomationRuleStanding(
+            new AutomationExecutorAuthority(new Mock<IWorkActionPort>().Object),
+            new AutomationRunnerAccess(facts.Object, new AccessPolicyEngine()));
+        var events = new IntegrationEventCollector();
+        var evaluator = new N8nAutomationRuleEvaluator(context, events, new Clock(T0.AddMinutes(1)),
+            Options.Create(new AutomationGuardOptions()), null, null, null, null, standing);
+
+        await evaluator.ExecuteAsync(ItemCreated(), CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        (await context.AutomationExecutions.Where(e => e.RuleId == rule.Id).ToListAsync()).Should().BeEmpty();
+        events.CapturePending().Events.Should().BeEmpty();
+        (await context.AutomationRules.AsNoTracking().SingleAsync(r => r.Id == rule.Id)).Status.Should().Be(AutomationRuleStatus.Disabled);
     }
 }

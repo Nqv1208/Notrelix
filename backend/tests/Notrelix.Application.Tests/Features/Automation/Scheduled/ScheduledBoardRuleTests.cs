@@ -67,7 +67,7 @@ public class ScheduledBoardRuleTests
     }
 
     private static AutomationRuleStanding Standing(Mock<IWorkActionPort> port) =>
-        new(new AutomationExecutorAuthority(port.Object), AutomationRuleStandingTests.Members("Owner"));
+        new(new AutomationExecutorAuthority(port.Object), RunnerAccessFixture.For("Owner"));
 
     private static N8nAutomationRuleEvaluator Evaluator(
         TestAutomationDbContext context, IIntegrationEventCollector events, Mock<IWorkActionPort> port, int windowLimit = 10_000) =>
@@ -220,5 +220,42 @@ public class ScheduledBoardRuleTests
         var stored = await context.AutomationRules.AsNoTracking().SingleAsync(r => r.Id == rule.Id);
         stored.Status.Should().Be(AutomationRuleStatus.Disabled);
         stored.DisabledReason.Should().Be(AutomationRuleStanding.BoardNoLongerReachableReason);
+    }
+
+    [Fact]
+    public async Task OneOccurrenceFanningOutToManyItems_CountsAsOneStart_AgainstTheRateLimit()
+    {
+        await using var context = NewContext();
+        var rule = await StageBoardScheduleAsync(context);
+        var items = Ids(120);
+        var evaluator = Evaluator(context, new IntegrationEventCollector(), Port(items), windowLimit: 60);
+
+        await evaluator.ExecuteScheduledBoardAsync(rule.Id, AccountId, WorkspaceId, Guid.CreateVersion7(), T0, CancellationToken.None);
+
+        (await RunsAsync(context, rule.Id)).Should().HaveCount(120, "the fan-out is bounded by the item caps, not the rate limit");
+        (await context.AutomationExecutions.Where(e => e.RuleId == rule.Id && e.Status == AutomationExecutionStatus.Skipped).ToListAsync())
+            .Should().BeEmpty("no rate-limited record for one occurrence");
+    }
+
+    [Fact]
+    public async Task ASecondOccurrenceInTheSameWindow_CountsNormally_AgainstTheRateLimit()
+    {
+        await using var context = NewContext();
+        var rule = await StageBoardScheduleAsync(context);
+        var evaluator = Evaluator(context, new IntegrationEventCollector(), Port(Ids(3)), windowLimit: 2);
+        var first = T0;
+        var second = T0.AddSeconds(10);
+        var third = T0.AddSeconds(20);
+
+        await evaluator.ExecuteScheduledBoardAsync(rule.Id, AccountId, WorkspaceId, Guid.CreateVersion7(), first, CancellationToken.None);
+        await context.SaveChangesAsync();
+        await evaluator.ExecuteScheduledBoardAsync(rule.Id, AccountId, WorkspaceId, Guid.CreateVersion7(), second, CancellationToken.None);
+        await context.SaveChangesAsync();
+        await evaluator.ExecuteScheduledBoardAsync(rule.Id, AccountId, WorkspaceId, Guid.CreateVersion7(), third, CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        (await RunsAsync(context, rule.Id)).Should().HaveCount(6, "two occurrences started; the third is at the limit of two starts");
+        (await context.AutomationExecutions.Where(e => e.RuleId == rule.Id && e.Status == AutomationExecutionStatus.Skipped).ToListAsync())
+            .Should().ContainSingle().Which.Error.Should().Be(AutomationSkipReasons.RateLimited);
     }
 }

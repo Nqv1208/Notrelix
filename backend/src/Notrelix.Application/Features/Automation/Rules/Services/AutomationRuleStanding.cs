@@ -1,6 +1,4 @@
 using Notrelix.Application.Features.Automation.Executions.Services;
-using Notrelix.Application.Features.Governance.Authorization;
-using Notrelix.Application.Features.Workspaces.Public.Members;
 using DomainBusinessRuleException = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
 
 namespace Notrelix.Application.Features.Automation.Rules.Services;
@@ -19,12 +17,12 @@ public sealed class AutomationRuleStanding
     public const string BoardNoLongerReachableReason = "The rule's board can no longer be reached by its executor.";
 
     private readonly AutomationExecutorAuthority _authority;
-    private readonly IWorkspaceMemberFacts _members;
+    private readonly AutomationRunnerAccess _runnerAccess;
 
-    public AutomationRuleStanding(AutomationExecutorAuthority authority, IWorkspaceMemberFacts members)
+    public AutomationRuleStanding(AutomationExecutorAuthority authority, AutomationRunnerAccess runnerAccess)
     {
         _authority = authority;
-        _members = members;
+        _runnerAccess = runnerAccess;
     }
 
     /// <returns>The reason the rule must stay stopped, or null when it may run.</returns>
@@ -72,11 +70,14 @@ public sealed class AutomationRuleStanding
 
         if (rule.BoardId is null)
         {
-            var member = await _members.FindAsync(rule.WorkspaceId, runner, cancellationToken);
-            var holds = member is { IsActive: true }
-                        && WorkspaceRoleBaseline.Decide(member.Role, PermissionAction.ManageAutomation) == BaselineDecision.Allow
-                        && WorkspaceRoleBaseline.Decide(member.Role, PermissionAction.ManageIntegrations) == BaselineDecision.Allow;
-            return holds ? null : RunnerNoLongerPermittedReason;
+            // The same permission engine the pipeline uses, read for the runner on the rule: custom-role grants count.
+            foreach (var action in new[] { "ManageAutomation", "ManageIntegrations" })
+            {
+                if (!await _runnerAccess.HoldsRuleActionAsync(rule.AccountId, rule.WorkspaceId, rule.Id, runner, action, cancellationToken))
+                    return RunnerNoLongerPermittedReason;
+            }
+
+            return null;
         }
 
         try
