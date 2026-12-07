@@ -154,6 +154,7 @@ public class AutomationRule : SoftDeletableAggregateRoot, IWorkspaceScoped
 
         var pending = PrepareAuditUpdate(updatedBy, updatedAt);
         Configuration = configuration;
+        ConfigurationVersion++;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new AutomationConfigurationChangedDomainEvent(AccountId, WorkspaceId, Id, updatedBy, updatedAt));
