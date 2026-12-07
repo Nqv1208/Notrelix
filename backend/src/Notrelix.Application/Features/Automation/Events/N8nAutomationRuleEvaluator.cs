@@ -99,7 +99,8 @@ public sealed class N8nAutomationRuleEvaluator
         CancellationToken cancellationToken) =>
         EvaluateAsync(
             new AutomationTriggerContext(
-                accountId, workspaceId, "ScheduleTrigger", occurrenceId, null, occurrenceId, null, occurredAt),
+                accountId, workspaceId, "ScheduleTrigger", occurrenceId, null, occurrenceId, null, occurredAt,
+                ScheduledOccurrenceId: occurrenceId),
             ruleId,
             cancellationToken);
 
@@ -194,7 +195,7 @@ public sealed class N8nAutomationRuleEvaluator
     private static AutomationTriggerContext ScheduledItemTrigger(
         Guid accountId, Guid workspaceId, Guid occurrenceId, DateTimeOffset occurredAt, Guid boardId, Guid itemId) =>
         new(accountId, workspaceId, "ScheduleTrigger", ScheduledItemTriggerId(occurrenceId, itemId), null,
-            occurrenceId, null, occurredAt, boardId, itemId);
+            occurrenceId, null, occurredAt, boardId, itemId, ScheduledOccurrenceId: occurrenceId);
 
     /// <summary>The stable trigger id of one item in one occurrence: a retry of the occurrence finds the same id.</summary>
     public static Guid ScheduledItemTriggerId(Guid occurrenceId, Guid itemId) =>
@@ -358,7 +359,8 @@ public sealed class N8nAutomationRuleEvaluator
                 AutomationRuleSnapshot.From(rule).Serialize(),
                 // I03: kept so a manual rerun acts on the same item as the fact's actor.
                 rule.BoardId is null ? null : trigger.ItemId,
-                trigger.ActorUserId);
+                trigger.ActorUserId,
+                scheduledOccurrenceId: trigger.ScheduledOccurrenceId);
 
             _context.AutomationExecutions.Add(execution);
 
@@ -611,17 +613,22 @@ public sealed class N8nAutomationRuleEvaluator
             return RunawayStop.Disabled;
         }
 
-        // The limit counts occurrences, not executions: every execution a scheduled occurrence fans out to shares that
-        // occurrence's time (its StartedAt), so the whole fan-out is one start against the rule's limit. The trigger's
-        // own occurrence is not counted, so its later items and a retry are not throttled by their own siblings.
+        // Each event-triggered execution counts on its own. The executions one scheduled occurrence fans out to share
+        // its occurrence id and count as one start, so a fan-out cannot exceed the limit and a second occurrence in the
+        // window still counts. The trigger's own occurrence is left out, so its later items and a retry are not
+        // throttled by their own siblings.
         var windowStart = trigger.OccurredAt - TimeSpan.FromSeconds(_guards.RateWindowSeconds);
-        var started = await _context.AutomationExecutions
+        var inWindow = _context.AutomationExecutions
             .AsNoTracking()
             .Where(e => e.RuleId == rule.Id && e.CreatedAt > windowStart
-                && e.Status != AutomationExecutionStatus.Skipped && e.StartedAt != trigger.OccurredAt)
-            .Select(e => e.StartedAt)
+                && e.Status != AutomationExecutionStatus.Skipped);
+        var individual = await inWindow.CountAsync(e => e.ScheduledOccurrenceId == null, cancellationToken);
+        var occurrences = await inWindow
+            .Where(e => e.ScheduledOccurrenceId != null && e.ScheduledOccurrenceId != trigger.ScheduledOccurrenceId)
+            .Select(e => e.ScheduledOccurrenceId)
             .Distinct()
             .CountAsync(cancellationToken);
+        var started = individual + occurrences;
 
         if (started >= _guards.MaxExecutionsPerWindow)
         {

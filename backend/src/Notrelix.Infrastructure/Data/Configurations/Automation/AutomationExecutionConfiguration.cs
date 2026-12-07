@@ -38,6 +38,7 @@ public class AutomationExecutionConfiguration : IEntityTypeConfiguration<Automat
 
         builder.Property(x => x.TriggerItemId).HasColumnName("trigger_item_id");
         builder.Property(x => x.TriggerActorUserId).HasColumnName("trigger_actor_user_id");
+        builder.Property(x => x.ScheduledOccurrenceId).HasColumnName("scheduled_occurrence_id");
         builder.Property(x => x.RerunOfExecutionId).HasColumnName("rerun_of_execution_id");
         builder.Property(x => x.RerunStepIndex).HasColumnName("rerun_step_index");
 
