@@ -30,7 +30,7 @@ public sealed class AutomationRunnerAccess
         {
             var action = Enum.Parse<PermissionAction>(actionName, ignoreCase: false);
             var resource = ResourceRef.Create(ResourceKind.Create("automation.rule"), ruleId);
-            var request = new WorkspaceActionRequest(action, resource);
+            var request = new WorkspaceActionRequest { Action = action, Resource = resource };
             var descriptor = new RequestDescriptor(
                 typeof(WorkspaceActionRequest),
                 ApplicationRequestKind.Query,
@@ -60,8 +60,10 @@ public sealed class AutomationRunnerAccess
     }
 
     /// <summary>The action being asked of the runner, on the rule's resource.</summary>
-    private sealed record WorkspaceActionRequest(PermissionAction Action, ResourceRef Resource) : IRequirePermission
+    private sealed class WorkspaceActionRequest : IRequirePermission
     {
-        ResourceRef? IRequirePermission.Resource => Resource;
+        public PermissionAction Action { get; init; }
+
+        public ResourceRef? Resource { get; init; }
     }
 }
