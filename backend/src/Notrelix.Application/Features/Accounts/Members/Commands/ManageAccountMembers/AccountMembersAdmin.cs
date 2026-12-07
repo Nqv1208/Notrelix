@@ -91,7 +91,7 @@ public sealed class ChangeAccountMemberRoleCommandHandler : IRequestHandler<Chan
         var target = members.FirstOrDefault(m => m.Id == request.MemberId)
             ?? throw new NotFoundException("Member", request.MemberId);
 
-        AccountAdminSupport.RequireOwnerForOwnerChange(actor.Role, target.Role, newRole);
+        AccountAdminSupport.RequireRoleAuthority(actor.Role, target.Role, newRole);
         AccountAdminSupport.RequireVersion(target.Version, request.ExpectedVersion);
 
         var owners = members.Count(m => m.Role == AccountRole.Owner && m.Status == AccountMemberStatus.Active);
@@ -109,7 +109,7 @@ public sealed class ChangeAccountMemberRoleCommandHandler : IRequestHandler<Chan
 
 public enum AccountMemberAction { Suspend, Reactivate, Remove }
 
-/// <summary>Suspend, reactivate or remove a member. Admin cannot act on an Owner; the last Owner can be neither suspended nor removed.</summary>
+/// <summary>Suspend, reactivate or remove a member. Admin cannot act on an Owner or an Admin; the last Owner can be neither suspended nor removed.</summary>
 public sealed record SetAccountMemberStatusCommand(Guid MemberId, AccountMemberAction Action, long ExpectedVersion)
     : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IAccountRequest, IRequirePermission
 {
@@ -147,7 +147,7 @@ public sealed class SetAccountMemberStatusCommandHandler : IRequestHandler<SetAc
         var target = members.FirstOrDefault(m => m.Id == request.MemberId)
             ?? throw new NotFoundException("Member", request.MemberId);
 
-        AccountAdminSupport.RequireOwnerForOwnerChange(actor.Role, target.Role);
+        AccountAdminSupport.RequireRoleAuthority(actor.Role, target.Role);
         AccountAdminSupport.RequireVersion(target.Version, request.ExpectedVersion);
 
         var owners = members.Count(m => m.Role == AccountRole.Owner && m.Status == AccountMemberStatus.Active);

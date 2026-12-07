@@ -252,15 +252,28 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AnAdmin_CannotChangeOrRemoveAnOwner_ButChangesAMember_AndTheGrantFollows()
+    public async Task AnAdmin_CannotTouchAnOwnerOrGrantAdmin_ButChangesAnOrdinaryRole_AndAnOwnerGrantsAdmin()
     {
         var owner = await RowAsync(_a.User);
         (await InAsync(_admin, HttpMethod.Put, $"/api/v1/accounts/members/{owner.Id}/role", new { role = "Member", expectedVersion = owner.Version })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await InAsync(_admin, HttpMethod.Put, $"/api/v1/accounts/members/{owner.Id}/status", new { action = "Remove", expectedVersion = owner.Version })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         var member = await RowAsync(_member);
-        var changed = await InAsync(_admin, HttpMethod.Put, $"/api/v1/accounts/members/{member.Id}/role", new { role = "Admin", expectedVersion = member.Version });
-        changed.StatusCode.Should().Be(HttpStatusCode.NoContent, await changed.Content.ReadAsStringAsync());
+        var promoted = await InAsync(_admin, HttpMethod.Put, $"/api/v1/accounts/members/{member.Id}/role", new { role = "Admin", expectedVersion = member.Version });
+        promoted.StatusCode.Should().Be(HttpStatusCode.Forbidden, await promoted.Content.ReadAsStringAsync());
+        (await JsonAsync(promoted)).GetProperty("errorCode").GetString().Should().Be("accounts.admin-only-by-owner");
+        (await OwnerScalarAsync<bool>("SELECT is_account_admin FROM authz.access_grants WHERE account_id = @a AND user_id = @u AND workspace_id IS NULL", ("a", _a.AccountId), ("u", _member.Id))).Should().BeFalse();
+        (await OwnerScalarAsync<string>("SELECT role FROM account.account_members WHERE id = @m", ("m", member.Id))).Should().Be("Member");
+
+        var ordinary = await InAsync(_admin, HttpMethod.Put, $"/api/v1/accounts/members/{member.Id}/role", new { role = "SecurityAdmin", expectedVersion = member.Version });
+        ordinary.StatusCode.Should().Be(HttpStatusCode.NoContent, await ordinary.Content.ReadAsStringAsync());
+        (await OwnerScalarAsync<string>("SELECT role FROM account.account_members WHERE id = @m", ("m", member.Id))).Should().Be("SecurityAdmin");
+        (await OwnerScalarAsync<string>("SELECT role_codes[1] FROM authz.access_grants WHERE account_id = @a AND user_id = @u AND workspace_id IS NULL", ("a", _a.AccountId), ("u", _member.Id))).Should().Be("SecurityAdmin");
+        (await OwnerScalarAsync<bool>("SELECT is_account_admin FROM authz.access_grants WHERE account_id = @a AND user_id = @u AND workspace_id IS NULL", ("a", _a.AccountId), ("u", _member.Id))).Should().BeFalse();
+
+        var current = await RowAsync(_member);
+        var granted = await InAsync(_a.User, HttpMethod.Put, $"/api/v1/accounts/members/{current.Id}/role", new { role = "Admin", expectedVersion = current.Version });
+        granted.StatusCode.Should().Be(HttpStatusCode.NoContent, await granted.Content.ReadAsStringAsync());
         (await OwnerScalarAsync<bool>("SELECT is_account_admin FROM authz.access_grants WHERE account_id = @a AND user_id = @u AND workspace_id IS NULL", ("a", _a.AccountId), ("u", _member.Id))).Should().BeTrue();
         (await InAsync(_member, HttpMethod.Get, "/api/v1/accounts/members")).StatusCode.Should().Be(HttpStatusCode.OK, "the new Admin reads the people at once");
     }

@@ -35,7 +35,7 @@ $$;
 -- Projects a member's Account role and standing onto the Account-level grant (the row the Account policies read).
 -- Valid only in the tenant scope of that very Account and only for its administrators, and never a way around the
 -- Owner rules, whatever the caller sends: the person must be a member of the Account (a), only an active Owner grants,
--- changes or removes the Owner role or an Owner's grant (b), nobody changes their own grant (c), and the last active
+-- changes or removes the Owner or Admin role or an Owner's or Admin's grant (b), nobody changes their own grant (c), and the last active
 -- Owner is never demoted, suspended or removed (d). The Account row is locked first so two owner changes run one by one.
 -- The checks read the member rows as they stand BEFORE the request saves its own change.
 CREATE OR REPLACE FUNCTION ops.set_account_member_grant(
@@ -76,12 +76,12 @@ BEGIN
         RAISE EXCEPTION 'Account member grant write denied: nobody changes their own grant' USING ERRCODE = '42501';
     END IF;
 
-    -- (b) only an active Owner touches the Owner role or an Owner's grant
-    IF (p_role = 'Owner' OR v_target_role = 'Owner')
+    -- (b) only an active Owner touches the Owner or Admin role, or an Owner's or Admin's grant
+    IF (p_role IN ('Owner', 'Admin') OR v_target_role IN ('Owner', 'Admin'))
        AND NOT EXISTS (SELECT 1 FROM account.account_members m
                         WHERE m.account_id = p_account AND m.user_id = v_caller
                           AND m.role = 'Owner' AND m.status = 'Active' AND m.deleted_at IS NULL) THEN
-        RAISE EXCEPTION 'Account member grant write denied: only an Owner changes an Owner' USING ERRCODE = '42501';
+        RAISE EXCEPTION 'Account member grant write denied: only an Owner changes an Owner or an Admin' USING ERRCODE = '42501';
     END IF;
 
     -- (d) the Account always keeps an active Owner

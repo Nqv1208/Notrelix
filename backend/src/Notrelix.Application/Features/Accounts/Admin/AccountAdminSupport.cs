@@ -36,6 +36,7 @@ public static class AccountAdminErrors
     public const string RouteSlugTaken = "accounts.route.slug-taken";
     public const string RouteWorkspaceForeign = "accounts.route.workspace-foreign";
     public const string OwnerOnly = "accounts.owner-only";
+    public const string AdminOnlyByOwner = "accounts.admin-only-by-owner";
 }
 
 internal static class AccountAdminSupport
@@ -52,10 +53,16 @@ internal static class AccountAdminSupport
             ? parsed
             : throw new Notrelix.Application.Common.Exceptions.ValidationException("Choose Owner, Admin, Member, BillingAdmin or SecurityAdmin.");
 
-    /// <summary>An Admin never creates, changes or removes an Owner; only an Owner does.</summary>
-    public static void RequireOwnerForOwnerChange(AccountRole actor, params AccountRole[] touched)
+    /// <summary>
+    /// Only an Owner creates, changes or removes an Owner or an Admin. An Admin may act on the other roles only.
+    /// The rule covers every touched role, so an Admin acting on another Admin or on themselves is refused too.
+    /// </summary>
+    public static void RequireRoleAuthority(AccountRole actor, params AccountRole[] touched)
     {
-        if (actor != AccountRole.Owner && touched.Contains(AccountRole.Owner))
+        if (actor == AccountRole.Owner) return;
+        if (touched.Contains(AccountRole.Owner))
             throw new ForbiddenException("Only an Owner can change an Owner.", AccountAdminErrors.OwnerOnly);
+        if (touched.Contains(AccountRole.Admin))
+            throw new ForbiddenException("Only an Owner can grant, change or remove an Admin.", AccountAdminErrors.AdminOnlyByOwner);
     }
 }
