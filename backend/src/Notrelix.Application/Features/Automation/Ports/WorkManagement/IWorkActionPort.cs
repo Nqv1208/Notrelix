@@ -66,6 +66,13 @@ public interface IWorkActionPort
     /// <summary>What a rule condition reads about the item.</summary>
     Task<WorkActionItemFacts> GetItemFactsAsync(Guid itemId, Guid boardId, AutomationPrincipal principal, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// UC-AUT-B05: the ids of the board's live (not archived, not deleted) items in id order after
+    /// <paramref name="after"/>, at most <paramref name="limit"/>. NotFound when the board is not in the principal's workspace.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListActiveItemIdsAsync(
+        Guid boardId, Guid? after, int limit, AutomationPrincipal principal, CancellationToken cancellationToken);
+
     /// <summary>The option belongs to the board's Status field (NotFound otherwise).</summary>
     Task EnsureStatusOptionAsync(Guid boardId, Guid optionId, AutomationPrincipal principal, CancellationToken cancellationToken);
 

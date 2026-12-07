@@ -109,6 +109,13 @@ public interface IWorkItemActions
     /// <summary>The facts a condition reads about the item (not-found when it is not on the board).</summary>
     Task<WorkItemFacts> GetItemFactsAsync(Guid workspaceId, Guid itemId, Guid boardId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The ids of the board's items that are not archived, in id order after <paramref name="after"/>, at most
+    /// <paramref name="limit"/>. Deleted items are never returned. Semantic not-found when the board is not in the workspace.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListActiveItemIdsAsync(
+        Guid workspaceId, Guid boardId, Guid? after, int limit, CancellationToken cancellationToken);
+
     /// <summary>The option belongs to the board's Status field (semantic not-found otherwise).</summary>
     Task EnsureStatusOptionAsync(Guid workspaceId, Guid boardId, Guid optionId, CancellationToken cancellationToken);
 

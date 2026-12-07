@@ -14,4 +14,10 @@ public static class AutomationSkipReasons
 
     /// <summary>The rule already started its allowance of runs in the window.</summary>
     public const string RateLimited = "automation.rate-limited";
+
+    /// <summary>
+    /// UC-AUT-B05: a board schedule's occurrence matched more items than it runs in one pass; the rest are not run and
+    /// this record says so once for the occurrence.
+    /// </summary>
+    public const string ItemCapReached = "item cap reached";
 }

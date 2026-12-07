@@ -32,7 +32,7 @@ public class AutomationBoardLifecycleTests
             Standing(port ?? new Mock<IWorkActionPort>()));
 
     private static AutomationRuleStanding Standing(Mock<IWorkActionPort> port) =>
-        new(new AutomationExecutorAuthority(port.Object));
+        new(new AutomationExecutorAuthority(port.Object), RunnerAccessFixture.For("Owner"));
 
     private static AutomationRule BoardRule(TestAutomationDbContext context, Guid boardId, string name)
     {

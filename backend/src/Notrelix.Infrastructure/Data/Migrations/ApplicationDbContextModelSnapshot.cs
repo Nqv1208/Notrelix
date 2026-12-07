@@ -1370,6 +1370,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("rule_version");
 
+                    b.Property<Guid?>("ScheduledOccurrenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scheduled_occurrence_id");
+
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");

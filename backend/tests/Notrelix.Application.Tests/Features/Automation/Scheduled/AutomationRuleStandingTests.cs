@@ -29,8 +29,8 @@ public class AutomationRuleStandingTests
             AutomationActionDefinition.Create("Webhook", """{"webhookPath":"digest"}""")),
         UserId, T0);
 
-    private static AutomationRuleStanding Standing(Mock<IWorkActionPort> port) =>
-        new(new AutomationExecutorAuthority(port.Object));
+    private static AutomationRuleStanding Standing(Mock<IWorkActionPort> port, string role = "Owner") =>
+        new(new AutomationExecutorAuthority(port.Object), RunnerAccessFixture.For(role));
 
     [Fact]
     public async Task AHealthyRule_HasNoStopReason()

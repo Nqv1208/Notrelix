@@ -11,7 +11,7 @@ public sealed record RuleActionInput(string Type, string? Configuration);
 /// <summary>
 /// Builds a rule's configuration from what the author sent: one trigger, optional AND conditions
 /// and up to five ordered actions. Only triggers with a consumer and actions with an executor are accepted, and a board rule
-/// takes no integration action (those need the integrations permission).
+/// takes no integration action (those need the integrations permission). A scheduled rule may belong to a board (UC-AUT-B05).
 /// </summary>
 public static class AutomationRuleAssembler
 {
@@ -38,9 +38,6 @@ public static class AutomationRuleAssembler
             throw new DomainBusinessRuleException(
                 AutomationRuleCodes.Automation_Trigger_NotRunnable, $"The trigger '{triggerEvent}' cannot run yet: {scheduleReason}");
 
-        if (isSchedule && boardId is not null)
-            throw Invalid("A scheduled rule runs without a board item; it cannot belong to a board.");
-
         var definitions = new List<AutomationActionDefinition>();
         foreach (var input in actions)
         {
@@ -57,9 +54,10 @@ public static class AutomationRuleAssembler
             definitions.Add(definition);
         }
 
-        if (isSchedule)
+        if (isSchedule && boardId is null)
         {
-            // A scheduled occurrence has no item and no actor to act for: only a workspace rule of webhook actions can run.
+            // A workspace occurrence has no item and no actor to act for: only webhook actions can run.
+            // A board occurrence fans out over the board's items at fire time, so its item actions and conditions are valid.
             if (definitions.Any(d => AutomationActionConfigs.ActsOnItem(d.Type)))
                 throw Invalid("A scheduled rule can only send webhooks; item actions need an item.");
             if (!string.IsNullOrWhiteSpace(conditions))

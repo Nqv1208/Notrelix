@@ -474,6 +474,10 @@ public sealed class AutomationMoveItemExecutorCompositionIntegrationTests : IAsy
             Guid itemId, Guid targetGroupId, AutomationPrincipal automationPrincipal, CancellationToken cancellationToken) =>
             inner.EnsureMoveItemAllowedAsync(itemId, targetGroupId, automationPrincipal, cancellationToken);
 
+        public Task<IReadOnlyList<Guid>> ListActiveItemIdsAsync(
+            Guid boardId, Guid? after, int limit, AutomationPrincipal automationPrincipal, CancellationToken cancellationToken) =>
+            inner.ListActiveItemIdsAsync(boardId, after, limit, automationPrincipal, cancellationToken);
+
         public Task EnsureBoardGroupAsync(
             Guid boardId, Guid? groupId, AutomationPrincipal automationPrincipal, CancellationToken cancellationToken) =>
             inner.EnsureBoardGroupAsync(boardId, groupId, automationPrincipal, cancellationToken);

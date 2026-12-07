@@ -37,12 +37,35 @@ public class ScheduledRuleAssemblyTests
     }
 
     [Fact]
-    public void AScheduleOnABoard_IsRefused()
+    public void AScheduleOnABoard_IsAccepted_AndKeepsItsBoard()
+    {
+        // UC-AUT-B05: a board schedule fans out over the board's items at fire time, so it may belong to a board.
+        IReadOnlyList<RuleActionInput> status = [new("ChangeStatus", """{"optionId":"00000000-0000-0000-0000-000000000002"}""")];
+
+        var configuration = AutomationRuleAssembler.Assemble("ScheduleTrigger", Daily, Guid.NewGuid(), status, null);
+
+        configuration.Trigger.Type.Should().Be("ScheduleTrigger");
+    }
+
+    [Fact]
+    public void AScheduleOnABoard_StillRefusesAnIntegrationAction()
     {
         var act = () => AutomationRuleAssembler.Assemble("ScheduleTrigger", Daily, Guid.NewGuid(), Webhook, null);
 
         act.Should().Throw<Notrelix.Domain.Common.Exceptions.BusinessRuleException>()
-            .Which.Message.Should().Contain("cannot belong to a board");
+            .Which.Message.Should().Contain("integration action");
+    }
+
+    [Fact]
+    public void AScheduleOnABoard_TakesItemActionsAndConditions()
+    {
+        IReadOnlyList<RuleActionInput> status = [new("ChangeStatus", """{"optionId":"00000000-0000-0000-0000-000000000002"}""")];
+
+        var configuration = AutomationRuleAssembler.Assemble(
+            "ScheduleTrigger", Daily, Guid.NewGuid(), status, """{"all":[{"type":"status","optionId":"00000000-0000-0000-0000-000000000003"}]}""");
+
+        configuration.Action.Type.Should().Be("ChangeStatus");
+        configuration.Condition.Should().NotBeNull();
     }
 
     [Fact]

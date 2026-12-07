@@ -270,6 +270,20 @@ public sealed class WorkItemActions : IWorkItemActions
             values.Where(v => !v.Value.IsEmpty).ToDictionary(v => v.FieldId, v => v.Value.Data.Value));
     }
 
+    public async Task<IReadOnlyList<Guid>> ListActiveItemIdsAsync(
+        Guid workspaceId, Guid boardId, Guid? after, int limit, CancellationToken cancellationToken)
+    {
+        await EnsureBoardInWorkspaceAsync(workspaceId, boardId, cancellationToken);
+        var query = _context.BoardItems.AsNoTracking()
+            .Where(i => i.WorkspaceId == workspaceId && i.BoardId == boardId && !i.IsArchived);
+        if (after is { } cursor)
+        {
+            query = query.Where(i => i.Id.CompareTo(cursor) > 0);
+        }
+
+        return await query.OrderBy(i => i.Id).Take(limit).Select(i => i.Id).ToListAsync(cancellationToken);
+    }
+
     public async Task EnsureStatusOptionAsync(
         Guid workspaceId, Guid boardId, Guid optionId, CancellationToken cancellationToken)
     {

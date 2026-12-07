@@ -18,4 +18,5 @@ public sealed record AutomationTriggerContext(
     Guid? BoardId = null,
     Guid? ItemId = null,
     Guid? GroupId = null,
-    Guid? FromGroupId = null);
+    Guid? FromGroupId = null,
+    Guid? ScheduledOccurrenceId = null);
