@@ -2,7 +2,7 @@
 
 namespace Notrelix.Infrastructure.Data.Migrations
 {
-    /// <summary>UC-AUT-B05: the scheduled occurrence an execution belongs to, so the rate limit counts an occurrence once.</summary>
+    /// <summary>The scheduled occurrence an execution belongs to, so one occurrence counts once against the rate limit.</summary>
     [DbContext(typeof(ApplicationDbContext))]
     [Migration("20261208120000_AddAutomationScheduledOccurrence")]
     public partial class AddAutomationScheduledOccurrence : Migration
