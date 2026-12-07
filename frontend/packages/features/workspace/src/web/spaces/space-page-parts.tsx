@@ -549,11 +549,20 @@ export function SpaceHead({
           tone={markTone}
           className="size-10 rounded-[11px] text-mark-lg"
         />
-        <div data-f="crumbt" className="flex flex-col">
-          <small data-f="crumb" className="text-crumb text-meta-foreground">
+        <div
+          data-f="crumbt"
+          className="flex flex-col max-md:min-w-0 max-md:flex-1"
+        >
+          <small
+            data-f="crumb"
+            className="text-crumb text-meta-foreground max-md:break-words"
+          >
             {workspaceName}
           </small>
-          <h1 data-f="h1" className="m-0 text-list-title text-foreground">
+          <h1
+            data-f="h1"
+            className="m-0 text-list-title text-foreground max-md:break-words"
+          >
             {name}
           </h1>
         </div>
