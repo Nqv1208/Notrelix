@@ -211,6 +211,8 @@ public static class PersistenceRegistration
             global::Notrelix.Infrastructure.CrossContext.Collaboration.WorkManagement.WorkItemActivityFactsAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.Automation.Public.ActivityAttribution.IAutomationActivityFacts,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.Automation.AutomationActivityFactsAdapter>();
+        services.AddScoped<global::Notrelix.Application.Features.Automation.Public.ConnectionUsage.IAutomationConnectionUsage,
+            global::Notrelix.Infrastructure.CrossContext.Integrations.Automation.AutomationConnectionUsageAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Activity.Ports.IResourceActivityReader,
             global::Notrelix.Infrastructure.Data.Collaboration.ResourceActivityReader>();
         services.AddScoped<global::Notrelix.Application.Features.Collaboration.Public.WorkspaceActivity.IWorkspaceActivityFeed,

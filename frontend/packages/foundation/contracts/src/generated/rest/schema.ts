@@ -4664,6 +4664,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The activity of one connection, newest first (cursor page, default 50, max 200); history outlives a disconnect */
+        get: operations["Integrations.Connections.ListActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/used-by": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Automation rules that use one connection, with their scope, status and the person each runs as */
+        get: operations["Integrations.Connections.UsedBy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/disconnect-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a disconnect stops (rules, queued runs, held deliveries) and what stays (created calendar links) */
+        get: operations["Integrations.Connections.DisconnectImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/integrations/webhooks": {
         parameters: {
             query?: never;
@@ -10944,6 +10995,11 @@ export interface components {
             nextCursor?: string | null;
             readonly hasNextPage?: boolean;
         };
+        "Notrelix.Application.Common.Models.CursorPageOfIntegrationActivityEntryDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Integrations.Abstractions.IntegrationActivityEntryDto"][] | null;
+            nextCursor?: string | null;
+            readonly hasNextPage?: boolean;
+        };
         "Notrelix.Application.Common.Models.CursorPageOfMyWorkItemDto": {
             items?: components["schemas"]["Notrelix.Application.Features.WorkManagement.BoardItems.Queries.GetMyBoardItems.MyWorkItemDto"][] | null;
             nextCursor?: string | null;
@@ -12582,6 +12638,15 @@ export interface components {
             emailConfirmed?: boolean;
             sessionRefreshRequired?: boolean;
         };
+        "Notrelix.Application.Features.Integrations.Abstractions.IntegrationActivityEntryDto": {
+            /** Format: uuid */
+            id?: string;
+            action?: string | null;
+            outcome?: string | null;
+            severity?: string | null;
+            /** Format: date-time */
+            occurredAt?: string;
+        };
         "Notrelix.Application.Features.Integrations.Connections.Commands.RegenerateWebhookSecret.RegeneratedWebhookSecretDto": {
             connection?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"];
             signingSecret?: string | null;
@@ -12628,6 +12693,35 @@ export interface components {
         "Notrelix.Application.Features.Integrations.Connections.IntegrationsOverviewDto": {
             catalog?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationCatalogEntryDto"][] | null;
             connections?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"][] | null;
+        };
+        "Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.ConnectionRuleUsageDto": {
+            /** Format: uuid */
+            ruleId?: string;
+            name?: string | null;
+            scope?: string | null;
+            /** Format: uuid */
+            boardId?: string | null;
+            status?: string | null;
+            /** Format: uuid */
+            runnerUserId?: string | null;
+            /** Format: int32 */
+            queuedRuns?: number;
+        };
+        "Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.IntegrationConnectionUsedByDto": {
+            rules?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.ConnectionRuleUsageDto"][] | null;
+        };
+        "Notrelix.Application.Features.Integrations.Connections.Queries.GetIntegrationDisconnectImpact.IntegrationDisconnectImpactDto": {
+            /** Format: int32 */
+            rulesThatStop?: number;
+            /** Format: int32 */
+            boardsAffected?: number;
+            /** Format: int32 */
+            queuedRunsThatStop?: number;
+            /** Format: int32 */
+            heldDeliveries?: number;
+            /** Format: int32 */
+            linksThatStay?: number;
+            rules?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.ConnectionRuleUsageDto"][] | null;
         };
         "Notrelix.Application.Features.Integrations.Connections.Queries.ListConnectionDeliveryLog.OutboundDeliveryLogEntryDto": {
             /** Format: uuid */
@@ -27016,6 +27110,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Common.Models.CursorPageOfOutboundDeliveryLogEntryDto"];
+                };
+            };
+        };
+    };
+    "Integrations.Connections.ListActivity": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Common.Models.CursorPageOfIntegrationActivityEntryDto"];
+                };
+            };
+        };
+    };
+    "Integrations.Connections.UsedBy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.IntegrationConnectionUsedByDto"];
+                };
+            };
+        };
+    };
+    "Integrations.Connections.DisconnectImpact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Connections.Queries.GetIntegrationDisconnectImpact.IntegrationDisconnectImpactDto"];
                 };
             };
         };

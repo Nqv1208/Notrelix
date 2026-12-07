@@ -124,8 +124,32 @@ export interface IntegrationDetailDto {
     keeps: readonly string[];
     note: string;
     foot: string;
+    /** The live impact of a disconnect, when the impact read has answered or is still running. Absent on a drawn fixture. */
+    readonly impact?: DisconnectImpactState;
   } | null;
+  /** The live reads behind the Activity list, the Used-in list and the runs-as box. Absent on a drawn fixture. */
+  readonly live?: DetailLiveReads;
 }
+
+/** A live panel's read: still loading, failed, refused to this member, or answered. */
+export type LiveState = "loading" | "ready" | "error" | "denied";
+
+/** The disconnect impact: what stops and what stays, as the dialog says it. Counts are already composed into lines. */
+export interface DisconnectImpactState {
+  readonly state: LiveState;
+  /** What stops, one line per count that is not zero. */
+  readonly stops: readonly string[];
+  /** What stays, one line per kind that is not zero. */
+  readonly keeps: readonly string[];
+}
+
+export interface DetailLiveReads {
+  readonly activity: LiveState;
+  readonly usedBy: LiveState;
+  /** The people the rules run as, one line each: the name and the rules that run as them. */
+  readonly runsAs: readonly { readonly who: string; readonly rules: string }[];
+}
+
 export interface IntegrationsLinks {
   readonly list: BillingLink;
   readonly detail: (key: string) => BillingLink;
