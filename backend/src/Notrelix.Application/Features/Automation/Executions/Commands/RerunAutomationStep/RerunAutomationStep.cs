@@ -10,7 +10,7 @@ namespace Notrelix.Application.Features.Automation.Executions.Commands.RerunAuto
 
 /// <summary>
 /// UC-AUT-I03: a person reruns the step of a Failed execution that stopped it. The rerun is a new execution linked to the
-/// original, on the rule version the original ran on: the original is never changed, the steps that already succeeded are
+/// original, and it is refused when the rule changed since that run: the original is never changed, the steps that already succeeded are
 /// not run again, and the step and the steps after it run as the rule's runner. It needs the permission that edits the
 /// rule (a caller managing a board names it, ManageBoard there and the rule must be that board's; otherwise workspace
 /// settings, with integrations since the workspace path is the one that holds an n8n call). The rule must be enabled and
@@ -79,6 +79,10 @@ public class RerunAutomationStepCommandHandler : IRequestHandler<RerunAutomation
             .FirstOrDefaultAsync(item => item.Id == request.AutomationExecutionId, cancellationToken);
         if (original is null || original.RuleId != rule.Id)
             throw new NotFoundException(nameof(AutomationExecution), request.AutomationExecutionId);
+
+        // The checks below read the rule as it is now, so the snapshot that runs must be that same configuration.
+        if (original.RuleVersion is null || original.RuleVersion != rule.ConfigurationVersion)
+            throw Refused(AutomationRuleCodes.Automation_Rerun_NotRerunnable, "The rule changed since this run; run it again instead of rerunning a step.");
 
         // The step to rerun is the one the run stopped at: the first action that did not succeed.
         var snapshot = AutomationRuleSnapshot.TryDeserialize(original.ConfigurationSnapshot);
