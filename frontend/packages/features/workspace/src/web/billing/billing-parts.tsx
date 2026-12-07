@@ -188,13 +188,16 @@ export function InfoNote({
   );
 }
 
-/** Renders `<b>…</b>` runs of a copy string as bold. */
+const BOLD_RUN_SPLIT = /(<b>[^<]{0,300}<\/b>)/g;
+const BOLD_RUN = /^<b>[^<]{0,300}<\/b>$/;
+
+/** Renders `<b>…</b>` runs of a copy string as bold; anything else, including a stray `<b>`, stays literal text. */
 export function Rich({ text }: { text: string }) {
-  const parts = text.split(/(<b>[^<]{0,300}<\/b>)/g);
+  const parts = text.split(BOLD_RUN_SPLIT);
   return (
     <>
       {parts.map((part, index) =>
-        part.startsWith("<b>") ? (
+        BOLD_RUN.test(part) ? (
           <b key={index} className="font-semibold text-foreground">
             {part.slice(3, -4)}
           </b>
