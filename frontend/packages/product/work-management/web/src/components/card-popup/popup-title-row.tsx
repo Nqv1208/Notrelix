@@ -79,6 +79,7 @@ export function PopupTitleRow() {
       <input
         ref={ref}
         type="text"
+        spellCheck={false}
         value={draft}
         readOnly={!canEdit}
         maxLength={ITEM_TITLE_MAX_LENGTH}

@@ -160,7 +160,7 @@ export function RelationPickerPanel({
               onChange={(e) => setQuery(e.target.value)}
               aria-label={t.search}
               placeholder={t.search}
-              className="box-border h-9 w-full rounded-[8px] border border-line-strong bg-popover pr-3 pl-9 text-[14px] text-foreground focus:border-primary focus:outline-none"
+              className="box-border h-9 w-full rounded-[8px] border border-line-strong bg-popover pr-3 pl-9 text-base md:text-sm text-foreground focus:border-primary focus:outline-none"
             />
           </span>
           <div className="mb-1 text-[12px] font-semibold text-muted-foreground">

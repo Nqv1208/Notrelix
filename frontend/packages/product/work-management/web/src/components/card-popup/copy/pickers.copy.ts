@@ -23,6 +23,7 @@ export const en = {
     removeConfirm: "Press again to delete",
     removeNote: "Deleting the label takes it off {{count}} cards in the board.",
     empty: "No label matches “{{query}}”.",
+    emptyBoard: "No labels yet",
     failed: "Could not save. Try again.",
     colors: {
       blue: "Blue",
@@ -89,6 +90,7 @@ export const en = {
     assigned: "Assigned · {{count}}",
     others: "Other board members",
     removeOne: "Remove {{name}}",
+    remove: "Remove",
     assignOne: "Assign {{name}}",
     assignMe: "Assign to me",
     unassignMe: "Take me off",
@@ -160,6 +162,7 @@ export const vi: PickersCopy = {
     removeConfirm: "Bấm lần nữa để xoá",
     removeNote: "Xoá nhãn sẽ gỡ nó khỏi {{count}} thẻ trong board.",
     empty: "Không có nhãn nào khớp “{{query}}”.",
+    emptyBoard: "Chưa có nhãn nào",
     failed: "Chưa lưu được. Thử lại nhé.",
     colors: {
       blue: "Lam",
@@ -226,6 +229,7 @@ export const vi: PickersCopy = {
     assigned: "Đã giao · {{count}}",
     others: "Thành viên khác của board",
     removeOne: "Bỏ {{name}}",
+    remove: "Bỏ",
     assignOne: "Giao cho {{name}}",
     assignMe: "Giao cho tôi",
     unassignMe: "Bỏ tôi ra",

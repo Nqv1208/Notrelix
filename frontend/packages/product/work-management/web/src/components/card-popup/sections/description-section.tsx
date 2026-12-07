@@ -467,7 +467,7 @@ function Editor({
               submit();
             }
           }}
-          className="box-border block min-h-[150px] w-full resize-y rounded-b-lg border-0 bg-transparent px-3.5 py-3 text-[14px] leading-[1.55] text-foreground outline-none"
+          className="box-border block min-h-[150px] w-full resize-y rounded-b-lg border-0 bg-transparent px-3.5 py-3 text-base md:text-sm leading-[1.55] text-foreground outline-none"
         />
       </div>
       <div className="mt-2.5 flex items-center gap-2">

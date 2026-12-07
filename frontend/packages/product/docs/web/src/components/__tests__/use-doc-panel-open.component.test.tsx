@@ -29,7 +29,7 @@ describe("useDocPanelOpen", () => {
   it("starts closed on a phone until the person opens it, and a saved choice wins", () => {
     const real = window.matchMedia;
     window.matchMedia = ((query: string) => ({
-      matches: query.includes("639px"),
+      matches: query.includes("767px"),
     })) as typeof window.matchMedia;
     try {
       const view = renderPureUi(<Probe viewer="u1" storage={fakeStorage()} />);

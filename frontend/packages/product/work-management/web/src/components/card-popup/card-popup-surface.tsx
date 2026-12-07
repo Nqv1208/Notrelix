@@ -7,6 +7,7 @@ import {
   type CardPopupModel,
   type PopupStaleSchema,
 } from "./card-popup-context";
+import { useCardPopup } from "./card-popup-context";
 import { PopupHeader } from "./popup-header";
 import { PopupTitleRow } from "./popup-title-row";
 import { PopupQuickRow } from "./popup-quick-row";
@@ -159,11 +160,7 @@ export function CardPopupSurface({
                 <PopupTitleRow />
                 <PopupQuickRow />
                 <ChipsRow />
-                <DescriptionSection />
-                <FieldsSection />
-                <ChecklistsSection />
-                <AttachmentsSection />
-                <LinksSection />
+                <CreateOptionalSections />
               </div>
               <aside
                 aria-label={model.copy.shell.comments}
@@ -260,8 +257,9 @@ export function CardPopupSurface({
         {...fileDrop}
         overlayClassName="bg-black/40 backdrop-blur-none"
         className={cn(
-          "fixed top-3 left-0 flex h-[calc(100dvh-12px)] max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-t-[16px] rounded-b-none bg-popover p-0 text-[14px] text-foreground ring-0",
-          "md:top-1/2 md:left-1/2 md:h-[calc(100dvh-128px)] md:w-[1120px] md:max-w-[calc(100vw-48px)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[16px] md:shadow-popover",
+          // Full screen on a phone: no gap above, no rounded top, the status bar inset as padding.
+          "fixed top-0 left-0 flex h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-popover p-0 pt-(--safe-top) text-[14px] text-foreground ring-0",
+          "md:top-1/2 md:left-1/2 md:h-[calc(100dvh-128px)] md:w-[1120px] md:max-w-[calc(100vw-48px)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[16px] md:pt-0 md:shadow-popover",
           "sm:max-w-none",
           // A calmer entrance than the base 100 ms: the card is heavy to draw, and a longer ease hides its first frames.
           "duration-200 ease-out motion-reduce:animate-none",
@@ -271,5 +269,36 @@ export function CardPopupSurface({
         {body}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * The optional sections of the left column. In create mode on a phone a section
+ * that holds nothing yet stays out of sight: the quick "Add" menu is the one
+ * add control until the person adds something (Kanban-CardPopup-M-Create).
+ */
+function CreateOptionalSections() {
+  const { mode, card, data, addedFieldIds } = useCardPopup();
+  // Each check runs only in create mode: an open card always shows every section.
+  const hidden = (filled: () => boolean) =>
+    mode === "create" && !filled() && "max-md:hidden";
+  return (
+    <>
+      <div className={cn(hidden(() => Boolean(card.descriptionMd?.trim())))}>
+        <DescriptionSection />
+      </div>
+      <div className={cn(hidden(() => addedFieldIds.length > 0))}>
+        <FieldsSection />
+      </div>
+      <div className={cn(hidden(() => card.checklists.length > 0))}>
+        <ChecklistsSection />
+      </div>
+      <div className={cn(hidden(() => card.files.length > 0))}>
+        <AttachmentsSection />
+      </div>
+      <div className={cn(hidden(() => (data.links ?? []).length > 0))}>
+        <LinksSection />
+      </div>
+    </>
   );
 }

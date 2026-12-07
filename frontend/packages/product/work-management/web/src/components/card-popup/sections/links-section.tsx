@@ -228,7 +228,7 @@ export function AddLinkPanel({ onClose }: { onClose: () => void }) {
           onChange={(e) =>
             setRelation(e.target.value as ItemSheetLink["relation"])
           }
-          className="box-border h-9 w-full appearance-none rounded-[8px] border border-line-strong bg-popover px-3 pr-9 text-[14px] text-foreground focus:border-primary focus:ring-[3px] focus:ring-brand-subtle focus:outline-none"
+          className="box-border h-9 w-full appearance-none rounded-[8px] border border-line-strong bg-popover px-3 pr-9 text-base md:text-sm text-foreground focus:border-primary focus:ring-[3px] focus:ring-brand-subtle focus:outline-none"
         >
           {relations.map(([value, label]) => (
             <option key={value} value={value}>

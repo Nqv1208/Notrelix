@@ -195,7 +195,7 @@ function KeptDraft({ text }: { text: string }) {
         readOnly
         value={text}
         aria-label={t.title}
-        className="box-border max-h-32 min-h-16 w-full resize-none rounded-[10px] border border-line-strong bg-popover p-2.5 text-[13.5px] text-foreground"
+        className="box-border max-h-32 min-h-16 w-full resize-none rounded-[10px] border border-line-strong bg-popover p-2.5 text-base md:text-sm text-foreground"
       />
       <PanelBtn onClick={() => void navigator.clipboard?.writeText(text)}>
         {t.copy}

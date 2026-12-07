@@ -19,10 +19,10 @@ function defaultStorage(): PanelStorage | null {
   }
 }
 
-/** The panel is a sheet over the page below the `sm` breakpoint, so a phone starts with it closed. */
+/** The panel is a sheet over the page below the phone breakpoint (767 px), so a phone starts with it closed. */
 function openByDefault(): boolean {
   try {
-    return !window.matchMedia("(max-width: 639px)").matches;
+    return !window.matchMedia("(max-width: 767px)").matches;
   } catch {
     return true;
   }

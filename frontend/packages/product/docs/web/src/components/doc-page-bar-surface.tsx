@@ -40,6 +40,8 @@ export interface DocPageBarSurfaceProps {
   readonly commentCount?: number;
   /** A host action shown before Share (see `DocPageHost.headerAction`). */
   readonly headerAction?: ReactNode;
+  /** The document menu bar; on a phone it lives in the More sheet. */
+  readonly menus?: ReactNode;
   readonly callbacks?: DocPageCallbacks;
 }
 
@@ -142,89 +144,95 @@ function DocPhoneBar({
   panelOpen,
   commentCount = 0,
   headerAction,
+  menus,
   callbacks,
 }: DocPageBarSurfaceProps) {
   const h = copy.header;
   const edited = editedLabel(copy, header);
   const last = header.crumbs.length - 1;
+  const saveLabel =
+    saveState === "error"
+      ? h.saveFailed
+      : saveState === "saving"
+        ? h.saving
+        : saveState === "offline"
+          ? h.offline
+          : h.saved;
   return (
-    <>
-      <header className="box-border flex h-13 shrink-0 items-center gap-0.5 border-b border-border px-1.5">
-        {callbacks?.onLeavePage ? (
-          <button
-            type="button"
-            aria-label={h.back}
-            onClick={callbacks.onLeavePage}
-            className={PHONE_BUTTON}
-          >
-            <ChevronLeft aria-hidden="true" className="size-5 stroke-[1.8]" />
-          </button>
-        ) : null}
-        <nav
-          aria-label={copy.crumbLabel}
-          className="min-w-0 flex-1 truncate pl-1 text-[15px] leading-[1.45] font-semibold text-foreground"
+    <header className="box-border flex h-13 shrink-0 items-center gap-0.5 border-b border-border px-1.5">
+      {callbacks?.onLeavePage ? (
+        <button
+          type="button"
+          aria-label={h.back}
+          onClick={callbacks.onLeavePage}
+          className={PHONE_BUTTON}
         >
-          {header.crumbs.slice(0, last).map((crumb, index) => (
-            <span key={`${index}:${crumb}`} className="sr-only">
-              {crumb} /{" "}
-            </span>
-          ))}
-          <span aria-current="page">{header.crumbs[last]}</span>
-        </nav>
-        {panelOpen !== undefined && callbacks?.onOpenComments ? (
-          <button
-            type="button"
-            aria-label={
-              commentCount > 0
-                ? fillDocCopy(h.commentsOpen, { count: String(commentCount) })
-                : copy.panel.comments
-            }
-            onClick={callbacks.onOpenComments}
-            className={PHONE_BUTTON}
-          >
-            <MessageCircle aria-hidden="true" className="size-5 stroke-[1.8]" />
-            {commentCount > 0 ? (
-              <span
-                aria-hidden="true"
-                className="absolute top-1 right-0.5 box-border h-4 min-w-4 rounded-full bg-brand-solid px-[3px] text-center text-[10px] leading-4 font-semibold text-brand-solid-foreground"
-              >
-                {commentCount}
-              </span>
-            ) : null}
-          </button>
-        ) : null}
-        <DocMoreSheet
-          copy={copy}
-          canShare={canShare}
-          headerAction={headerAction}
-          callbacks={callbacks}
-          trigger={
-            <button type="button" aria-label={h.more} className={PHONE_BUTTON}>
-              <MoreHorizontal
-                aria-hidden="true"
-                className="size-5 stroke-[1.8]"
-              />
-            </button>
+          <ChevronLeft aria-hidden="true" className="size-5 stroke-[1.8]" />
+        </button>
+      ) : null}
+      <nav
+        aria-label={copy.crumbLabel}
+        className="min-w-0 flex-1 truncate pl-1 text-[15px] leading-[1.45] font-semibold text-foreground"
+      >
+        {header.crumbs.slice(0, last).map((crumb, index) => (
+          <span key={`${index}:${crumb}`} className="sr-only">
+            {crumb} /{" "}
+          </span>
+        ))}
+        <span aria-current="page">{header.crumbs[last]}</span>
+      </nav>
+      {/* One chrome row: the save state is a dot here; its words are in the label and the More sheet. */}
+      <span
+        role="status"
+        aria-label={saveLabel}
+        title={edited ?? saveLabel}
+        className={cn(
+          "mr-1 size-2 shrink-0 rounded-full",
+          saveState === "error"
+            ? "bg-danger-text"
+            : saveState === "saving" || saveState === "offline"
+              ? "bg-meta-foreground"
+              : "bg-success",
+        )}
+      />
+      {panelOpen !== undefined && callbacks?.onOpenComments ? (
+        <button
+          type="button"
+          aria-label={
+            commentCount > 0
+              ? fillDocCopy(h.commentsOpen, { count: String(commentCount) })
+              : copy.panel.comments
           }
-        />
-      </header>
-      <div className="box-content flex h-8 shrink-0 items-center gap-1.5 overflow-hidden border-b border-border px-4 whitespace-nowrap">
-        <SaveStatus copy={copy} saveState={saveState} callbacks={callbacks} />
-        {edited ? (
-          <>
+          onClick={callbacks.onOpenComments}
+          className={PHONE_BUTTON}
+        >
+          <MessageCircle aria-hidden="true" className="size-5 stroke-[1.8]" />
+          {commentCount > 0 ? (
             <span
               aria-hidden="true"
-              className="text-crumb text-meta-foreground"
+              className="absolute top-1 right-0.5 box-border h-4 min-w-4 rounded-full bg-brand-solid px-[3px] text-center text-[10px] leading-4 font-semibold text-brand-solid-foreground"
             >
-              ·
+              {commentCount}
             </span>
-            <span className="min-w-0 truncate text-crumb text-meta-foreground">
-              {edited}
-            </span>
-          </>
-        ) : null}
-      </div>
-    </>
+          ) : null}
+        </button>
+      ) : null}
+      <DocMoreSheet
+        copy={copy}
+        canShare={canShare}
+        headerAction={headerAction}
+        menus={menus}
+        callbacks={callbacks}
+        trigger={
+          <button type="button" aria-label={h.more} className={PHONE_BUTTON}>
+            <MoreHorizontal
+              aria-hidden="true"
+              className="size-5 stroke-[1.8]"
+            />
+          </button>
+        }
+      />
+    </header>
   );
 }
 
