@@ -73,7 +73,7 @@ public static class OutboundDeliverySkipReasonCodes
 /// One row of the delivery log for an outgoing webhook connection. It keeps the delivery identity, the event
 /// type, the attempt count, the last response status and the failure class. It never keeps the payload, the
 /// receiver's body, a header value or a secret, and it survives a disconnect so the history stays readable.
-/// The one exception is a delivery that waits for a receiver's Retry-After (UC-INT-L01): the message is kept only
+/// The one exception is a delivery that waits for a receiver's Retry-After: the message is kept only
 /// until that wait ends and the next attempt is sent, and it is cleared as soon as the delivery settles.
 /// </summary>
 public class OutboundDeliveryLogEntry : Entity, IWorkspaceScoped

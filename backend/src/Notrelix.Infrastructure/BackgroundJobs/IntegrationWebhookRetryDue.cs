@@ -6,7 +6,7 @@ using Notrelix.Infrastructure.Data;
 namespace Notrelix.Infrastructure.BackgroundJobs;
 
 /// <summary>
-/// Outgoing webhook deliveries that wait for a receiver's Retry-After (UC-INT-L01). Bound from
+/// Outgoing webhook deliveries that wait for a receiver's Retry-After. Bound from
 /// <c>Integrations:WebhookRetry</c> and validated on start.
 /// </summary>
 public sealed class IntegrationWebhookRetryOptions

@@ -31,7 +31,7 @@ public class RuntimeRolesRegistrationTests
     [Fact]
     public void WithWorkerRole_EveryBackgroundJobIsRegistered()
     {
-        // The 15th hosted service is the page quiet-version sweep; the 18th is the deleted-channel purge; the 19th and 20th are the Inbox retention and the deleted-page purge; the 21st and 22nd are the notification email and the notification digest. The 23rd is the automation run history retention sweep; the 24th is the account invitation expiry sweep. The 25th is the scheduled rule sweep (UC-AUT-B05). The 26th is the webhook retry sweep that sends again the deliveries whose Retry-After wait ended.
+        // The 15th hosted service is the page quiet-version sweep; the 18th is the deleted-channel purge; the 19th and 20th are the Inbox retention and the deleted-page purge; the 21st and 22nd are the notification email and the notification digest. The 23rd is the automation run history retention sweep; the 24th is the account invitation expiry sweep. The 25th is the scheduled rule sweep. The 26th is the webhook retry sweep that sends again the deliveries whose Retry-After wait ended.
         WorkerHostedServiceCount(RuntimeRoles.FromTokens(["worker"])).Should().Be(27);
         WorkerHostedServiceCount(RuntimeRoles.All).Should().Be(27);
     }

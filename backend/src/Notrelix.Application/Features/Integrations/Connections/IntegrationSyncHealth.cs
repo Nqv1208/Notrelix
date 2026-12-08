@@ -22,7 +22,7 @@ public static class IntegrationSyncHealth
     /// <summary>
     /// The health the stored state supports today: a connection that needs a new grant needs reauthorization, one in a grant
     /// error has failed health, a usable one whose last delivery failed has failed health (its status stays Active or Paused),
-    /// a usable one whose receiver is rate-limited reads rate-limited until the wait ends (UC-INT-L01: the due sweep clears the
+    /// a usable one whose receiver is rate-limited reads rate-limited until the wait ends (the due sweep clears the
     /// mark when it sends the waiting delivery again), and otherwise it is idle. Syncing, degraded and resync-required have no
     /// source yet and are never produced here.
     /// </summary>

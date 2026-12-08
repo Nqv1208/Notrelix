@@ -81,7 +81,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
     public DateTimeOffset? LastSuccessAt { get; private set; }
     public DateTimeOffset? LastErrorAt { get; private set; }
 
-    /// <summary>The receiver's rate-limit wait ends at this time: the sync health reads rate-limited until then (UC-INT-L01).</summary>
+    /// <summary>The receiver's rate-limit wait ends at this time: the sync health reads rate-limited until then.</summary>
     public DateTimeOffset? RateLimitedUntil { get; private set; }
 
     // Current secret state (replaces unbounded _secretVersions collection)
