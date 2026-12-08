@@ -1,4 +1,3 @@
-using Notrelix.Application.Common.Auditing;
 using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Public.Membership;

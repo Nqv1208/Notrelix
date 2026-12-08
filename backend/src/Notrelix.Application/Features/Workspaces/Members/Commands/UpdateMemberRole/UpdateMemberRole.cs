@@ -1,5 +1,4 @@
 using global::Notrelix.Application.Common.Models;
-using Notrelix.Application.Common.Auditing;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Features.Workspaces.Members.Services;

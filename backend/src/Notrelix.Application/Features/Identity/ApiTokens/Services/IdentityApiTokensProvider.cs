@@ -1,8 +1,5 @@
-using Notrelix.Application.Common.Auditing;
-using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.Abstractions;
 using Notrelix.Application.Features.Identity.Public.ApiTokens;
-using Notrelix.Domain.Common.Auditing;
 using Notrelix.Domain.Identity.Tokens;
 
 namespace Notrelix.Application.Features.Identity.ApiTokens.Services;

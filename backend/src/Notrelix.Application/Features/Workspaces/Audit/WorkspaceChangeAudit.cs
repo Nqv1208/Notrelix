@@ -1,7 +1,3 @@
-using Notrelix.Application.Common.Auditing;
-using Notrelix.Application.Common.Models;
-using Notrelix.Domain.Common.Auditing;
-
 namespace Notrelix.Application.Features.Workspaces.Audit;
 
 /// <summary>
