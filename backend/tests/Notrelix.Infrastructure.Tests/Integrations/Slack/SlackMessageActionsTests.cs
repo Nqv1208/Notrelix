@@ -70,7 +70,7 @@ public sealed class SlackMessageActionsTests
         accounts.Setup(a => a.GetAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(AccountStatusFact.Active);
 
         var actions = new SlackMessageActions(
-            h.Db, secrets.Object, principal.Object, accounts.Object,
+            h.Db, Mock.Of<Notrelix.Application.Common.Data.Rls.IRlsSessionContext>(), secrets.Object, principal.Object, accounts.Object,
             new HttpClient(new Handler(request =>
             {
                 h.Urls.Add(request.RequestUri!.ToString());
@@ -214,7 +214,7 @@ public sealed class SlackMessageActionsTests
         var accounts = new Mock<IAccountStatusFacts>();
         accounts.Setup(a => a.GetAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(AccountStatusFact.Active);
         var actions = new SlackMessageActions(
-            h.Db, secrets.Object, principal.Object, accounts.Object,
+            h.Db, Mock.Of<Notrelix.Application.Common.Data.Rls.IRlsSessionContext>(), secrets.Object, principal.Object, accounts.Object,
             new HttpClient(new Handler(_ =>
             {
                 calls++;

@@ -49,6 +49,7 @@ internal sealed class SlackMessageActions : ISlackMessageActions
         ["internal_error", "service_unavailable", "fatal_error", "request_timeout"];
 
     private readonly ApplicationDbContext _db;
+    private readonly IRlsSessionContext _rls;
     private readonly IIntegrationSecretStore _secrets;
     private readonly IIntegrationExecutionPrincipal _principal;
     private readonly IAccountStatusFacts _accountStatus;
@@ -58,6 +59,7 @@ internal sealed class SlackMessageActions : ISlackMessageActions
 
     public SlackMessageActions(
         ApplicationDbContext db,
+        IRlsSessionContext rls,
         IIntegrationSecretStore secrets,
         IIntegrationExecutionPrincipal principal,
         IAccountStatusFacts accountStatus,
@@ -66,6 +68,7 @@ internal sealed class SlackMessageActions : ISlackMessageActions
         ILogger<SlackMessageActions> logger)
     {
         _db = db;
+        _rls = rls;
         _secrets = secrets;
         _principal = principal;
         _accountStatus = accountStatus;
@@ -82,6 +85,32 @@ internal sealed class SlackMessageActions : ISlackMessageActions
 
     public async Task<N8nWebhookDispatchResult> PostMessageAsync(SlackMessageRequest request, CancellationToken cancellationToken)
     {
+        var prepared = await InScopeAsync(() => PrepareAsync(request, cancellationToken), cancellationToken);
+        if (prepared.Settled is { } settled) return settled;
+
+        // The provider call holds no transaction: it is between the scoped prepare and the scoped settle.
+        var answer = await SendAsync(prepared, cancellationToken);
+
+        return await InScopeAsync(() => SettleAsync(prepared, answer, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs one database phase in its own transaction with the tenant scope applied, and commits it. The session settings
+    /// are transaction-local, so every phase applies them again. Without a relational provider (unit tests) the phase runs as is.
+    /// </summary>
+    private async Task<T> InScopeAsync<T>(Func<Task<T>> phase, CancellationToken cancellationToken)
+    {
+        if (!_db.Database.IsRelational()) return await phase();
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await _rls.ApplyAsync(cancellationToken);
+        var result = await phase();
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    private async Task<Prepared> PrepareAsync(SlackMessageRequest request, CancellationToken cancellationToken)
+    {
         var now = _clock.UtcNow;
         var log = await _db.OutboundDeliveryLog.FirstOrDefaultAsync(
             d => d.Id == request.OperationId && d.WorkspaceId == request.WorkspaceId, cancellationToken);
@@ -94,27 +123,35 @@ internal sealed class SlackMessageActions : ISlackMessageActions
         else if (log.IsTerminal)
         {
             // Replayed: the recorded outcome answers, and nothing is posted again.
-            return Settled(log);
+            return Prepared.Done(Settled(log));
+        }
+        else if (log.Status == OutboundDeliveryStatus.Pending && log.AttemptCount >= 1)
+        {
+            // An attempt was recorded and no outcome followed: the process stopped during the call. Slack may have posted it,
+            // so the step settles as unknown and is never sent again.
+            log.RecordFailed(null, OutboundDeliveryFailureClass.OutcomeUnknown, now);
+            await _db.SaveChangesAsync(cancellationToken);
+            return Prepared.Done(new N8nWebhookDispatchResult(N8nWebhookOutcome.UnknownOutcome, SkipText.Interrupted));
         }
 
         if (!(await _accountStatus.GetAsync(request.AccountId, cancellationToken)).IsOperating())
-            return await SkipAsync(log, OutboundDeliverySkipReason.AccountSuspended, SkipText.AccountReadOnly, cancellationToken);
+            return Prepared.Done(await SkipAsync(log, OutboundDeliverySkipReason.AccountSuspended, SkipText.AccountReadOnly, cancellationToken));
 
         var connection = await _db.IntegrationConnections
             .Include(c => c.Scopes)
             .FirstOrDefaultAsync(c => c.Id == request.ConnectionId && c.WorkspaceId == request.WorkspaceId, cancellationToken);
         if (connection is null || connection.Provider != IntegrationProvider.Slack)
-            return await SkipAsync(log, OutboundDeliverySkipReason.ConnectionMissing, SkipText.Missing, cancellationToken);
+            return Prepared.Done(await SkipAsync(log, OutboundDeliverySkipReason.ConnectionMissing, SkipText.Missing, cancellationToken));
         if (connection.IsDeleted)
-            return await SkipAsync(log, OutboundDeliverySkipReason.ConnectionDeleted, SkipText.Deleted, cancellationToken);
+            return Prepared.Done(await SkipAsync(log, OutboundDeliverySkipReason.ConnectionDeleted, SkipText.Deleted, cancellationToken));
         if (connection.Status == IntegrationConnectionStatus.Revoked)
-            return await SkipAsync(log, OutboundDeliverySkipReason.ConnectionRevoked, SkipText.Revoked, cancellationToken);
+            return Prepared.Done(await SkipAsync(log, OutboundDeliverySkipReason.ConnectionRevoked, SkipText.Revoked, cancellationToken));
         if (connection.Status == IntegrationConnectionStatus.Paused)
-            return await SkipAsync(log, OutboundDeliverySkipReason.ConnectionPaused, SkipText.Paused, cancellationToken);
+            return Prepared.Done(await SkipAsync(log, OutboundDeliverySkipReason.ConnectionPaused, SkipText.Paused, cancellationToken));
         if (connection.Status == IntegrationConnectionStatus.Expired || connection.ExpiresAt <= now)
-            return await SkipAsync(log, OutboundDeliverySkipReason.ConnectionExpired, SkipText.Expired, cancellationToken);
+            return Prepared.Done(await SkipAsync(log, OutboundDeliverySkipReason.ConnectionExpired, SkipText.Expired, cancellationToken));
         if (connection.Status != IntegrationConnectionStatus.Active)
-            return await SkipAsync(log, OutboundDeliverySkipReason.ConnectionNotActive, SkipText.NotActive, cancellationToken);
+            return Prepared.Done(await SkipAsync(log, OutboundDeliverySkipReason.ConnectionNotActive, SkipText.NotActive, cancellationToken));
 
         var runAs = await _principal.ResolveAsync(request.WorkspaceId, connection.Id, cancellationToken);
         if (!runAs.Succeeded)
@@ -122,14 +159,14 @@ internal sealed class SlackMessageActions : ISlackMessageActions
             var reason = runAs.TypedErrors[0].Code == IntegrationExecutionPrincipal.ConnectorRemoved
                 ? OutboundDeliverySkipReason.ConnectorRemoved
                 : OutboundDeliverySkipReason.ConnectionRevoked;
-            return await SkipAsync(log, reason, SkipText.Principal, cancellationToken);
+            return Prepared.Done(await SkipAsync(log, reason, SkipText.Principal, cancellationToken));
         }
 
         if (!connection.Scopes.Any(s => s.Scope == ChatWriteScope))
         {
             log.RecordFailed(null, OutboundDeliveryFailureClass.ScopeMissing, now);
             await _db.SaveChangesAsync(cancellationToken);
-            return new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, SkipText.ScopeMissing);
+            return Prepared.Done(new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, SkipText.ScopeMissing));
         }
 
         var token = await AccessTokenAsync(connection, cancellationToken);
@@ -137,30 +174,26 @@ internal sealed class SlackMessageActions : ISlackMessageActions
         {
             log.RecordFailed(null, OutboundDeliveryFailureClass.GrantRefused, now);
             await _db.SaveChangesAsync(cancellationToken);
-            return new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, SkipText.NoToken);
+            return Prepared.Done(new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, SkipText.NoToken));
         }
 
         if (log.AttemptCount >= MaxAttempts)
         {
             log.RecordFailed(null, OutboundDeliveryFailureClass.RateLimited, now);
             await _db.SaveChangesAsync(cancellationToken);
-            return new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, SkipText.RateLimitedOut);
+            return Prepared.Done(new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, SkipText.RateLimitedOut));
         }
 
-        // The attempt is recorded before the call: a crash during the call leaves it on record.
+        // The attempt is recorded and committed before the call: a crash during the call leaves it on record.
         log.StartAttempt(log.AttemptCount + 1, now);
         await _db.SaveChangesAsync(cancellationToken);
-
-        return await SendAsync(connection, log, request, token, cancellationToken);
+        return Prepared.Send(request, token);
     }
 
-    private async Task<N8nWebhookDispatchResult> SendAsync(
-        IntegrationConnection connection,
-        OutboundDeliveryLogEntry log,
-        SlackMessageRequest request,
-        string token,
-        CancellationToken cancellationToken)
+    /// <summary>The provider call. Makes no database access, so it runs with no transaction held.</summary>
+    private async Task<SlackAnswer> SendAsync(Prepared prepared, CancellationToken cancellationToken)
     {
+        var request = prepared.Request!;
         var channel = request.Channel.TrimStart('#');
         var body = JsonSerializer.Serialize(new
         {
@@ -176,7 +209,7 @@ internal sealed class SlackMessageActions : ISlackMessageActions
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
         };
-        httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", prepared.Token!);
 
         int status;
         JsonDocument? document = null;
@@ -192,75 +225,76 @@ internal sealed class SlackMessageActions : ISlackMessageActions
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return await UnknownAsync(connection, log, null, "Slack did not answer in time; the outcome is unknown and the message is not sent again.", cancellationToken);
+            return new SlackAnswer(SlackAnswerKind.Unknown, null, "Slack did not answer in time; the outcome is unknown and the message is not sent again.");
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {
-            return await UnknownAsync(connection, log, null, "Slack could not be reached cleanly; the outcome is unknown and the message is not sent again.", cancellationToken);
+            return new SlackAnswer(SlackAnswerKind.Unknown, null, "Slack could not be reached cleanly; the outcome is unknown and the message is not sent again.");
         }
 
         using (document)
         {
-            if (status == 429)
-                return await RetryAsync(log, status, cancellationToken);
-
+            if (status == 429) return new SlackAnswer(SlackAnswerKind.Retry, status, SkipText.RateLimited);
             if (status >= 500)
-                return await UnknownAsync(connection, log, status, "Slack failed on its side; the outcome is unknown and the message is not sent again.", cancellationToken);
-
-            if (document is null)
-                return await RejectAsync(connection, log, status, "Slack refused the message.", cancellationToken);
+                return new SlackAnswer(SlackAnswerKind.Unknown, status, "Slack failed on its side; the outcome is unknown and the message is not sent again.");
+            if (document is null) return new SlackAnswer(SlackAnswerKind.Reject, status, "Slack refused the message.");
 
             var root = document.RootElement;
             if (root.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True)
-            {
-                log.RecordDelivered(status, _clock.UtcNow);
-                connection.RecordSuccess(_clock.UtcNow);
-                await _db.SaveChangesAsync(cancellationToken);
-                _logger.LogInformation("Slack message for operation {OperationId} was posted", log.Id);
-                return new N8nWebhookDispatchResult(N8nWebhookOutcome.Succeeded, null);
-            }
+                return new SlackAnswer(SlackAnswerKind.Delivered, status, null);
 
             var error = root.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
-            if (error == "ratelimited")
-                return await RetryAsync(log, status, cancellationToken);
-            if (error is not null && GrantRefusedErrors.Contains(error))
-            {
-                connection.RecordFailure(SkipText.Grant, _clock.UtcNow);
-                log.RecordFailed(status, OutboundDeliveryFailureClass.GrantRefused, _clock.UtcNow);
-                await _db.SaveChangesAsync(cancellationToken);
-                return new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, SkipText.Grant);
-            }
+            if (error == "ratelimited") return new SlackAnswer(SlackAnswerKind.Retry, status, SkipText.RateLimited);
+            if (error is not null && GrantRefusedErrors.Contains(error)) return new SlackAnswer(SlackAnswerKind.Grant, status, SkipText.Grant);
             if (error is not null && UnknownErrors.Contains(error))
-                return await UnknownAsync(connection, log, status, "Slack could not confirm the message; the outcome is unknown and the message is not sent again.", cancellationToken);
-
-            return await RejectAsync(connection, log, status, $"Slack did not post the message ({error ?? "no reason given"}).", cancellationToken);
+                return new SlackAnswer(SlackAnswerKind.Unknown, status, "Slack could not confirm the message; the outcome is unknown and the message is not sent again.");
+            return new SlackAnswer(SlackAnswerKind.Reject, status, $"Slack did not post the message ({error ?? "no reason given"}).");
         }
     }
 
-    private async Task<N8nWebhookDispatchResult> RetryAsync(OutboundDeliveryLogEntry log, int status, CancellationToken cancellationToken)
+    /// <summary>Records the answer on the delivery log and the connection, in its own scoped transaction.</summary>
+    private async Task<N8nWebhookDispatchResult> SettleAsync(Prepared prepared, SlackAnswer answer, CancellationToken cancellationToken)
     {
-        // Slack rate-limited the request, so it was not processed: another attempt under the same identity is safe.
-        log.RecordRetrying(status, OutboundDeliveryFailureClass.RateLimited, _clock.UtcNow);
-        await _db.SaveChangesAsync(cancellationToken);
-        return new N8nWebhookDispatchResult(N8nWebhookOutcome.RetryableFailure, SkipText.RateLimited);
-    }
+        var request = prepared.Request!;
+        var now = _clock.UtcNow;
+        var log = await _db.OutboundDeliveryLog.FirstAsync(
+            d => d.Id == request.OperationId && d.WorkspaceId == request.WorkspaceId, cancellationToken);
+        var connection = await _db.IntegrationConnections.FirstOrDefaultAsync(
+            c => c.Id == request.ConnectionId && c.WorkspaceId == request.WorkspaceId, cancellationToken);
 
-    private async Task<N8nWebhookDispatchResult> UnknownAsync(
-        IntegrationConnection connection, OutboundDeliveryLogEntry log, int? status, string text, CancellationToken cancellationToken)
-    {
-        log.RecordFailed(status, OutboundDeliveryFailureClass.OutcomeUnknown, _clock.UtcNow);
-        connection.RecordFailure(text, _clock.UtcNow);
-        await _db.SaveChangesAsync(cancellationToken);
-        return new N8nWebhookDispatchResult(N8nWebhookOutcome.UnknownOutcome, text);
-    }
+        switch (answer.Kind)
+        {
+            case SlackAnswerKind.Delivered:
+                log.RecordDelivered(answer.Status!.Value, now);
+                connection?.RecordSuccess(now);
+                await _db.SaveChangesAsync(cancellationToken);
+                _logger.LogInformation("Slack message for operation {OperationId} was posted", log.Id);
+                return new N8nWebhookDispatchResult(N8nWebhookOutcome.Succeeded, null);
 
-    private async Task<N8nWebhookDispatchResult> RejectAsync(
-        IntegrationConnection connection, OutboundDeliveryLogEntry log, int status, string text, CancellationToken cancellationToken)
-    {
-        log.RecordFailed(status, OutboundDeliveryFailureClass.ReceiverRejected, _clock.UtcNow);
-        connection.RecordFailure(text, _clock.UtcNow);
-        await _db.SaveChangesAsync(cancellationToken);
-        return new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, text);
+            case SlackAnswerKind.Retry:
+                // Slack rate-limited the request, so it was not processed: another attempt under the same identity is safe.
+                log.RecordRetrying(answer.Status, OutboundDeliveryFailureClass.RateLimited, now);
+                await _db.SaveChangesAsync(cancellationToken);
+                return new N8nWebhookDispatchResult(N8nWebhookOutcome.RetryableFailure, answer.Text);
+
+            case SlackAnswerKind.Unknown:
+                log.RecordFailed(answer.Status, OutboundDeliveryFailureClass.OutcomeUnknown, now);
+                connection?.RecordFailure(answer.Text!, now);
+                await _db.SaveChangesAsync(cancellationToken);
+                return new N8nWebhookDispatchResult(N8nWebhookOutcome.UnknownOutcome, answer.Text);
+
+            case SlackAnswerKind.Grant:
+                connection?.RecordFailure(SkipText.Grant, now);
+                log.RecordFailed(answer.Status, OutboundDeliveryFailureClass.GrantRefused, now);
+                await _db.SaveChangesAsync(cancellationToken);
+                return new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, answer.Text);
+
+            default:
+                log.RecordFailed(answer.Status, OutboundDeliveryFailureClass.ReceiverRejected, now);
+                connection?.RecordFailure(answer.Text!, now);
+                await _db.SaveChangesAsync(cancellationToken);
+                return new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, answer.Text);
+        }
     }
 
     private async Task<N8nWebhookDispatchResult> SkipAsync(
@@ -280,6 +314,23 @@ internal sealed class SlackMessageActions : ISlackMessageActions
             => new N8nWebhookDispatchResult(N8nWebhookOutcome.UnknownOutcome, SkipText.Replayed),
         _ => new N8nWebhookDispatchResult(N8nWebhookOutcome.TerminalFailure, SkipText.Replayed),
     };
+
+    /// <summary>What the prepare phase hands to the send: either the settled answer, or the message and its token (never logged).</summary>
+    private sealed class Prepared
+    {
+        public N8nWebhookDispatchResult? Settled { get; private init; }
+        public SlackMessageRequest? Request { get; private init; }
+        public string? Token { get; private init; }
+
+        public static Prepared Done(N8nWebhookDispatchResult settled) => new() { Settled = settled };
+        public static Prepared Send(SlackMessageRequest request, string token) => new() { Request = request, Token = token };
+
+        public override string ToString() => "slack send (token withheld)";
+    }
+
+    private enum SlackAnswerKind { Delivered, Retry, Unknown, Reject, Grant }
+
+    private sealed record SlackAnswer(SlackAnswerKind Kind, int? Status, string? Text);
 
     private async Task<string?> AccessTokenAsync(IntegrationConnection connection, CancellationToken cancellationToken)
     {
@@ -315,6 +366,7 @@ internal sealed class SlackMessageActions : ISlackMessageActions
         public const string RateLimited = "Slack rate-limited the message; it will be tried again.";
         public const string RateLimitedOut = "Slack kept rate-limiting the message, so it was not posted.";
         public const string Replayed = "This Slack message was already settled; it is not sent again.";
+        public const string Interrupted = "An earlier attempt to post this Slack message was interrupted; its outcome is unknown and it is not sent again.";
     }
 }
 
