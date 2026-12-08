@@ -43,14 +43,17 @@ public class UpdateAutomationRuleCommandHandler : IRequestHandler<UpdateAutomati
     private readonly IDateTimeProvider _clock;
     private readonly AutomationExecutorAuthority _authority;
     private readonly Ports.WorkManagement.IWorkActionPort _workActions;
+    private readonly IAuditService _audit;
 
     public UpdateAutomationRuleCommandHandler(
         IAutomationDbContext context,
         ICurrentRequestContext requestContext,
         IDateTimeProvider clock,
         AutomationExecutorAuthority authority,
-        Ports.WorkManagement.IWorkActionPort workActions)
+        Ports.WorkManagement.IWorkActionPort workActions,
+        IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _requestContext = requestContext;
         _clock = clock;
@@ -99,7 +102,12 @@ public class UpdateAutomationRuleCommandHandler : IRequestHandler<UpdateAutomati
                 cancellationToken);
         }
 
+        var before = AutomationRuleAudit.Capture(rule);
+        var versionBefore = rule.ConfigurationVersion;
         rule.Revise(request.Name, configuration, _requestContext.UserId, _clock.UtcNow);
+        if (rule.ConfigurationVersion != versionBefore)
+            await AutomationRuleAudit.RecordAsync(
+                _audit, rule, _requestContext.UserId, AutomationRuleAudit.Edited, before, cancellationToken);
         return Result.Success();
     }
 }

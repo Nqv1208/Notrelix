@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 
@@ -24,8 +25,10 @@ public class AddTeamMemberCommandHandler : IRequestHandler<AddTeamMemberCommand,
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _dateTimeProvider;
 
-    public AddTeamMemberCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider)
+    private readonly IAuditService _audit;
+    public AddTeamMemberCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _requestContext = requestContext;
         _dateTimeProvider = dateTimeProvider;
@@ -57,6 +60,10 @@ public class AddTeamMemberCommandHandler : IRequestHandler<AddTeamMemberCommand,
 
         var role = Enum.Parse<TeamMemberRole>(request.Role, ignoreCase: true);
         team.AddMember(request.UserId, role, _requestContext.UserId, _dateTimeProvider.UtcNow, workspaceMember.Id);
+        await WorkspaceChangeAudit.RecordAsync(
+            _audit, request.WorkspaceId, _requestContext.UserId, WorkspaceChangeAudit.TeamMemberAdded,
+            ResourceRef.Create(ResourceKind.Create(WorkspaceChangeAudit.TeamKind), request.TeamId, request.WorkspaceId), "User", request.UserId,
+            null, new { role = role.ToString() }, ct);
         return Result.Success();
     }
 }

@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 
@@ -24,8 +25,10 @@ public class ChangeTeamMemberRoleCommandHandler : IRequestHandler<ChangeTeamMemb
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _dateTimeProvider;
 
-    public ChangeTeamMemberRoleCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider)
+    private readonly IAuditService _audit;
+    public ChangeTeamMemberRoleCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _requestContext = requestContext;
         _dateTimeProvider = dateTimeProvider;
@@ -41,7 +44,15 @@ public class ChangeTeamMemberRoleCommandHandler : IRequestHandler<ChangeTeamMemb
             throw new NotFoundException(nameof(Team), request.TeamId);
 
         var newRole = Enum.Parse<TeamMemberRole>(request.NewRole, ignoreCase: true);
+        var previousRole = team.Members.FirstOrDefault(m => m.UserId == request.UserId && m.Status == TeamMemberStatus.Active)?.Role;
         team.ChangeMemberRole(request.UserId, newRole, _requestContext.UserId, _dateTimeProvider.UtcNow);
+        if (previousRole is { } before && before != newRole)
+        {
+            await WorkspaceChangeAudit.RecordAsync(
+                _audit, request.WorkspaceId, _requestContext.UserId, WorkspaceChangeAudit.TeamMemberRoleChanged,
+                ResourceRef.Create(ResourceKind.Create(WorkspaceChangeAudit.TeamKind), request.TeamId, request.WorkspaceId), "User", request.UserId,
+                new { role = before.ToString() }, new { role = newRole.ToString() }, ct);
+        }
         return Result.Success();
     }
 }

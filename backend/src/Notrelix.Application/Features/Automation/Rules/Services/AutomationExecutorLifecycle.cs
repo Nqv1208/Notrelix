@@ -20,12 +20,15 @@ public sealed class AutomationExecutorLifecycle
     private readonly IAutomationDbContext _context;
     private readonly IDateTimeProvider _clock;
     private readonly ILogger<AutomationExecutorLifecycle> _logger;
+    private readonly IAuditService _audit;
 
     public AutomationExecutorLifecycle(
         IAutomationDbContext context,
         IDateTimeProvider clock,
-        ILogger<AutomationExecutorLifecycle> logger)
+        ILogger<AutomationExecutorLifecycle> logger,
+        IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _clock = clock;
         _logger = logger;
@@ -73,7 +76,7 @@ public sealed class AutomationExecutorLifecycle
             // A board pause does not outlast the runner: the runner's stop replaces the pause reason so unarchive
             // cannot resume a rule whose runner is gone.
             if (rule.Status == AutomationRuleStatus.Active)
-                rule.DisableAutomatically(reason, now);
+                await AutomationRuleAudit.DisableByPlatformAsync(_audit, rule, reason, now, cancellationToken);
             else
                 rule.ReplaceBoardPauseReason(reason, now);
             _logger.LogWarning(

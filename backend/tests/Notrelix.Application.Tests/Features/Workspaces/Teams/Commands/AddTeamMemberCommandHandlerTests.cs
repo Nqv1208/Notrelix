@@ -6,7 +6,7 @@ namespace Notrelix.Application.Tests.Features.Workspaces.Teams.Commands;
 public class AddTeamMemberCommandHandlerTests : WorkspaceHandlerTestBase
 {
     private AddTeamMemberCommandHandler CreateSut() => new(
-        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object);
+        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     [Fact]
     public async Task Handle_WhenThePersonIsAnActiveMember_AddsThem()

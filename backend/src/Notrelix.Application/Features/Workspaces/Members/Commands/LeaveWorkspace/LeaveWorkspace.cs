@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.Public.ApiTokens;
 using Notrelix.Application.Features.Identity.Public.DefaultWorkspace;
@@ -42,6 +43,7 @@ public class LeaveWorkspaceCommandHandler : IRequestHandler<LeaveWorkspaceComman
     private readonly IWorkspaceOwnerUpdateLocker _locker;
     private readonly IIdentityDefaultWorkspace _defaultWorkspace;
     private readonly IIdentityApiTokens _apiTokens;
+    private readonly IAuditService _audit;
 
     public LeaveWorkspaceCommandHandler(
         IWorkspaceDbContext context,
@@ -50,8 +52,10 @@ public class LeaveWorkspaceCommandHandler : IRequestHandler<LeaveWorkspaceComman
         IWorkspaceGrantProjectionService grantProjection,
         IWorkspaceOwnerUpdateLocker locker,
         IIdentityDefaultWorkspace defaultWorkspace,
-        IIdentityApiTokens apiTokens)
+        IIdentityApiTokens apiTokens,
+        IAuditService audit)
     {
+        _audit = audit;
         _apiTokens = apiTokens;
         _context = context;
         _requestContext = requestContext;
@@ -92,9 +96,26 @@ public class LeaveWorkspaceCommandHandler : IRequestHandler<LeaveWorkspaceComman
                 "The last owner cannot leave; hand the workspace over first.", LastOwnerErrorCode);
         }
 
+        // Written while the leaver's grant still stands: it is the grant that lets them write this row.
+        await WorkspaceChangeAudit.RecordAsync(
+            _audit,
+            workspace.Id,
+            userId,
+            WorkspaceChangeAudit.MemberLeft,
+            WorkspaceChangeAudit.WorkspaceTarget(workspace.Id),
+            "User",
+            userId,
+            new { status = WorkspaceMemberStatus.Active.ToString(), role = member.Role.ToString() },
+            new { status = member.Status.ToString(), role = member.Role.ToString() },
+            ct);
+
         // Before the grant ends: the leaver's own grant is what lets them write these rows.
         await MemberDepartureCleanup.RunAsync(
             _context, workspace, userId, userId, _dateTimeProvider.UtcNow, ct);
+
+        // The tokens the person issued in this workspace leave with them, in the same transaction, and their
+        // revocation rows are written by the leaver, so this runs while their grant still stands.
+        await _apiTokens.RevokeForMemberAsync(userId, workspace.Id, userId, MemberAccessEnd.Left, ct);
 
         await _grantProjection.RevokeLeavingMemberGrantAsync(
             workspace.AccountId,
@@ -110,9 +131,6 @@ public class LeaveWorkspaceCommandHandler : IRequestHandler<LeaveWorkspaceComman
             workspace.AccountId, workspace.Id, userId, ct);
 
         await _defaultWorkspace.ClearIfAsync(userId, workspace.Id, ct);
-
-        // The tokens the person issued in this workspace leave with them, in the same transaction.
-        await _apiTokens.RevokeForMemberAsync(userId, workspace.Id, userId, MemberAccessEnd.Left, ct);
 
         // No access signal here: the grant ended in this transaction, so the person can no longer write a
         // workspace-scoped fact; their own client is cut by the periodic re-authorization pass.

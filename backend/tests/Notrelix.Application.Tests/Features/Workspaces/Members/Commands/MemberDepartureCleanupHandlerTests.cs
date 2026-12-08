@@ -16,11 +16,11 @@ public class MemberDepartureCleanupHandlerTests : WorkspaceHandlerTestBase
 
     private LeaveWorkspaceCommandHandler Leave() => new(
         DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object,
-        LockerMock.Object, new Mock<IIdentityDefaultWorkspace>().Object, new Mock<IIdentityApiTokens>().Object);
+        LockerMock.Object, new Mock<IIdentityDefaultWorkspace>().Object, new Mock<IIdentityApiTokens>().Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     private RemoveMemberCommandHandler Remove() => new(
         DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object, LockerMock.Object,
-        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, new Mock<IIdentityApiTokens>().Object);
+        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, new Mock<IIdentityApiTokens>().Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     private (Space Own, Space OtherWorkspace, Space Untouched, Team OwnTeam, Team OtherTeam) Arrange()
     {

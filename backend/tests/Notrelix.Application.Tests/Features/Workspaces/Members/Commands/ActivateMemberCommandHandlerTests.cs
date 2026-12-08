@@ -22,7 +22,7 @@ public class ActivateMemberCommandHandlerTests : WorkspaceHandlerTestBase
 
     private ActivateMemberCommandHandler CreateSut() => new(
         DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object, _seatGate.Object,
-        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object);
+        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     private WorkspaceMember Suspended(WorkspaceRole role = WorkspaceRole.Member)
     {

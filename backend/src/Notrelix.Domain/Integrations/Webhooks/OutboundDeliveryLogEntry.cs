@@ -73,6 +73,8 @@ public static class OutboundDeliverySkipReasonCodes
 /// One row of the delivery log for an outgoing webhook connection. It keeps the delivery identity, the event
 /// type, the attempt count, the last response status and the failure class. It never keeps the payload, the
 /// receiver's body, a header value or a secret, and it survives a disconnect so the history stays readable.
+/// The one exception is a delivery that waits for a receiver's Retry-After: the message is kept only
+/// until that wait ends and the next attempt is sent, and it is cleared as soon as the delivery settles.
 /// </summary>
 public class OutboundDeliveryLogEntry : Entity, IWorkspaceScoped
 {
@@ -88,6 +90,15 @@ public class OutboundDeliveryLogEntry : Entity, IWorkspaceScoped
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public DateTimeOffset? DeliveredAt { get; private set; }
+
+    /// <summary>The earliest time the next attempt may be sent after a Retry-After wait; null when no wait is pending.</summary>
+    public DateTimeOffset? NextAttemptAt { get; private set; }
+
+    /// <summary>The event payload to send again, kept only while a Retry-After wait is pending.</summary>
+    public string? RetryPayloadJson { get; private set; }
+
+    /// <summary>The occurrence time of the message to send again, kept with <see cref="RetryPayloadJson"/>.</summary>
+    public DateTimeOffset? RetryOccurredAt { get; private set; }
 
     private OutboundDeliveryLogEntry() : base() { }
 
@@ -133,14 +144,35 @@ public class OutboundDeliveryLogEntry : Entity, IWorkspaceScoped
         FailureClass = null;
         DeliveredAt = at;
         UpdatedAt = at;
+        ClearWait();
     }
 
+    /// <summary>A transient failure that the in-process redelivery schedule retries (no receiver wait).</summary>
     public void RecordRetrying(int? statusCode, OutboundDeliveryFailureClass failureClass, DateTimeOffset at)
     {
         if (IsTerminal) return;
         Status = OutboundDeliveryStatus.Retrying;
         ResponseStatusCode = statusCode;
         FailureClass = failureClass;
+        UpdatedAt = at;
+        ClearWait();
+    }
+
+    /// <summary>
+    /// A rate-limited answer with a Retry-After: the delivery waits until <paramref name="nextAttemptAt"/> and the sweep
+    /// sends the message again then. The payload is kept for that send only.
+    /// </summary>
+    public void RecordRetryAfter(
+        int statusCode, OutboundDeliveryFailureClass failureClass, DateTimeOffset nextAttemptAt,
+        string payloadJson, DateTimeOffset occurredAt, DateTimeOffset at)
+    {
+        if (IsTerminal) return;
+        Status = OutboundDeliveryStatus.Retrying;
+        ResponseStatusCode = statusCode;
+        FailureClass = failureClass;
+        NextAttemptAt = nextAttemptAt;
+        RetryPayloadJson = payloadJson;
+        RetryOccurredAt = occurredAt;
         UpdatedAt = at;
     }
 
@@ -151,6 +183,7 @@ public class OutboundDeliveryLogEntry : Entity, IWorkspaceScoped
         ResponseStatusCode = statusCode;
         FailureClass = failureClass;
         UpdatedAt = at;
+        ClearWait();
     }
 
     public void RecordSkipped(OutboundDeliverySkipReason reason, DateTimeOffset at)
@@ -159,5 +192,13 @@ public class OutboundDeliveryLogEntry : Entity, IWorkspaceScoped
         Status = OutboundDeliveryStatus.Skipped;
         SkipReason = reason;
         UpdatedAt = at;
+        ClearWait();
+    }
+
+    private void ClearWait()
+    {
+        NextAttemptAt = null;
+        RetryPayloadJson = null;
+        RetryOccurredAt = null;
     }
 }

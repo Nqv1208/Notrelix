@@ -15,7 +15,9 @@ public class IdentityApiTokensProviderTests : IdentityHandlerTestBase
     private ApiToken Token(Guid userId, Guid workspaceId, string hash) =>
         ApiToken.Create(AccountId, workspaceId, userId, "Token", hash, null, userId, TestNow, TestNow.AddDays(30));
 
-    private IdentityApiTokensProvider Sut() => new(IdentityContextMock.Object, DateTimeProviderMock.Object);
+    private readonly Moq.Mock<Notrelix.Application.Common.Auditing.IAuditService> _audit = new();
+
+    private IdentityApiTokensProvider Sut() => new(IdentityContextMock.Object, DateTimeProviderMock.Object, _audit.Object);
 
     [Fact]
     public async Task RevokeForMember_StopsThePersonsActiveTokensInThatWorkspaceOnly()
@@ -35,6 +37,22 @@ public class IdentityApiTokensProviderTests : IdentityHandlerTestBase
         leaver.RevokedAt.Should().Be(TestNow);
         leaverElsewhere.Status.Should().Be(ApiTokenStatus.Active, "the person is still a member of the other workspace");
         colleague.Status.Should().Be(ApiTokenStatus.Active);
+    }
+
+    [Fact]
+    public async Task RevokeForMember_WritesOneRevocationRowPerToken_InTheWorkspace()
+    {
+        var leaver = Token(TestUserId, WorkspaceId, "h1");
+        var leaverSecond = Token(TestUserId, WorkspaceId, "h2");
+        SetupApiTokens(leaver, leaverSecond);
+
+        await Sut().RevokeForMemberAsync(TestUserId, WorkspaceId, Admin, MemberAccessEnd.Removed, CancellationToken.None);
+
+        _audit.Verify(a => a.RecordAsync(
+            WorkspaceId, Admin, "RevokeApiToken", It.IsAny<Notrelix.Domain.SharedKernel.ResourceRef>(),
+            It.IsAny<Notrelix.Domain.Common.Auditing.AuditMetadata>(), It.IsAny<Notrelix.Domain.Common.Auditing.AuditSeverity>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>(), It.IsAny<Notrelix.Application.Common.Auditing.AuditChange?>()),
+            Times.Exactly(2));
     }
 
     [Fact]

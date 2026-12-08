@@ -35,6 +35,31 @@ public class IntegrationSyncHealthTests
     }
 
     [Fact]
+    public void ARateLimitedReceiver_ReadsRateLimited_UntilADeliveryGetsThrough()
+    {
+        var connection = Webhook();
+
+        connection.RecordRateLimited(Now.AddSeconds(30), Now);
+        IntegrationSyncHealth.Of(connection).Should().Be("rate-limited");
+        connection.Status.Should().Be(IntegrationConnectionStatus.Active, "a rate limit is not a failure of the connection");
+
+        connection.RecordSuccess(Now.AddSeconds(31));
+        IntegrationSyncHealth.Of(connection).Should().Be("idle");
+    }
+
+    [Fact]
+    public void AFailureOutranksARateLimit()
+    {
+        var connection = Webhook();
+        connection.RecordRateLimited(Now.AddSeconds(30), Now);
+
+        connection.RecordFailure("the receiver refused", Now.AddSeconds(1));
+
+        IntegrationSyncHealth.Of(connection).Should().Be("failed");
+        connection.RateLimitedUntil.Should().BeNull("the failure ends the wait for the health");
+    }
+
+    [Fact]
     public void AFailedDelivery_GivesActiveStatusAndFailedHealth_AndALaterSuccessGivesActiveAndIdle()
     {
         var connection = Webhook();

@@ -91,4 +91,48 @@ public class OutboundDeliveryLogEntryTests
         delivery.ResponseStatusCode.Should().Be(200);
         delivery.SkipReason.Should().BeNull();
     }
+
+    [Fact]
+    public void RetryAfter_KeepsTheWaitAndTheMessage_UntilTheDeliverySettles()
+    {
+        var delivery = Pending();
+        delivery.StartAttempt(1, Now);
+
+        delivery.RecordRetryAfter(429, OutboundDeliveryFailureClass.RateLimited, Now.AddSeconds(30), "{\"a\":1}", Now, Now);
+
+        delivery.Status.Should().Be(OutboundDeliveryStatus.Retrying);
+        delivery.NextAttemptAt.Should().Be(Now.AddSeconds(30));
+        delivery.RetryPayloadJson.Should().Be("{\"a\":1}");
+        delivery.RetryOccurredAt.Should().Be(Now);
+
+        delivery.RecordDelivered(200, Now.AddMinutes(1));
+
+        delivery.NextAttemptAt.Should().BeNull();
+        delivery.RetryPayloadJson.Should().BeNull();
+        delivery.RetryOccurredAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void RetryAfter_OnASettledDelivery_ChangesNothing()
+    {
+        var delivery = Pending();
+        delivery.RecordFailed(500, OutboundDeliveryFailureClass.ReceiverError, Now);
+
+        delivery.RecordRetryAfter(429, OutboundDeliveryFailureClass.RateLimited, Now.AddSeconds(30), "{}", Now, Now);
+
+        delivery.Status.Should().Be(OutboundDeliveryStatus.Failed);
+        delivery.NextAttemptAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void InProcessRetry_ClearsAnEarlierWait()
+    {
+        var delivery = Pending();
+        delivery.RecordRetryAfter(429, OutboundDeliveryFailureClass.RateLimited, Now.AddSeconds(30), "{}", Now, Now);
+
+        delivery.RecordRetrying(503, OutboundDeliveryFailureClass.ReceiverError, Now.AddSeconds(31));
+
+        delivery.NextAttemptAt.Should().BeNull();
+        delivery.RetryPayloadJson.Should().BeNull();
+    }
 }

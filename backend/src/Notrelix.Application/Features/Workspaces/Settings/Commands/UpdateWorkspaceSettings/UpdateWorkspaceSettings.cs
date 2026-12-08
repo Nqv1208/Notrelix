@@ -77,9 +77,24 @@ public class UpdateWorkspaceSettingsCommandHandler : IRequestHandler<UpdateWorks
                 ResourceRef.Create(ResourceKind.Create("workspaces.workspace"), workspace.Id, workspace.Id),
                 AuditMetadata.Create(),
                 weakened ? AuditSeverity.Warning : AuditSeverity.Info,
-                cancellationToken: ct);
+                cancellationToken: ct,
+                change: new AuditChange(
+                    null,
+                    null,
+                    SharingFacts(before),
+                    SharingFacts(settings)));
         }
 
         return Result.Success();
     }
+
+    // The sharing and invitation policy as an administrator reads it: switches, roles and day counts only.
+    private static object SharingFacts(WorkspaceSettings settings) => new
+    {
+        allowPublicSharing = settings.AllowPublicSharing,
+        allowGuestInvites = settings.AllowGuestInvites,
+        defaultMemberRole = settings.DefaultMemberRole.ToString(),
+        invitationExpiryDays = settings.InvitationExpiryDays,
+        guestDefaultExpiryDays = settings.GuestDefaultExpiryDays,
+    };
 }

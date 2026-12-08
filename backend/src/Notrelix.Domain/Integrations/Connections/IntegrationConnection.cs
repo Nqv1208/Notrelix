@@ -81,6 +81,9 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
     public DateTimeOffset? LastSuccessAt { get; private set; }
     public DateTimeOffset? LastErrorAt { get; private set; }
 
+    /// <summary>The receiver's rate-limit wait ends at this time: the sync health reads rate-limited until then.</summary>
+    public DateTimeOffset? RateLimitedUntil { get; private set; }
+
     // Current secret state (replaces unbounded _secretVersions collection)
     public string? CurrentSecretVersion { get; private set; }
     public SecretRef? CurrentSecretRef { get; private set; }
@@ -188,7 +191,22 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         if (LastSuccessAt.HasValue && LastSuccessAt.Value >= occurredAt && Status != IntegrationConnectionStatus.Error) return;
 
         LastSuccessAt = occurredAt;
+        RateLimitedUntil = null;
         if (Status == IntegrationConnectionStatus.Error) Status = IntegrationConnectionStatus.Active;
+        IncrementVersion();
+    }
+
+    /// <summary>
+    /// A receiver answered with a rate limit and a Retry-After: the sync health reads rate-limited until <paramref name="until"/>.
+    /// The status and the failure record do not change: a rate limit is not a failure.
+    /// </summary>
+    public void RecordRateLimited(DateTimeOffset until, DateTimeOffset occurredAt)
+    {
+        EnsureNotDeleted();
+        if (Status is IntegrationConnectionStatus.Revoked or IntegrationConnectionStatus.Expired) return;
+        if (RateLimitedUntil is { } current && current >= until) return;
+
+        RateLimitedUntil = until;
         IncrementVersion();
     }
 
@@ -207,6 +225,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
 
         ErrorDetail = error.Trim();
         LastErrorAt = occurredAt;
+        RateLimitedUntil = null;
         IncrementVersion();
     }
 

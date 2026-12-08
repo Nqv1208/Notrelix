@@ -148,7 +148,7 @@ public class SpaceHierarchyHandlerTests : WorkspaceHandlerTestBase
     {
         var it = await CreateAsync("IT");
         var outsider = Guid.NewGuid();
-        var handler = new AddSpaceMemberCommandHandler(_spaces, RequestContextMock.Object, DateTimeProviderMock.Object);
+        var handler = new AddSpaceMemberCommandHandler(_spaces, RequestContextMock.Object, DateTimeProviderMock.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
         var act = () => handler.Handle(new AddSpaceMemberCommand(TestWorkspaceId, it, "User", outsider, "Member", Get(it).Version), CancellationToken.None);
 
@@ -162,7 +162,7 @@ public class SpaceHierarchyHandlerTests : WorkspaceHandlerTestBase
         var it = await CreateAsync("IT");
         var team = Guid.NewGuid();
         _spaces.ActiveTeams.Add((TestWorkspaceId, team));
-        var handler = new AddSpaceMemberCommandHandler(_spaces, RequestContextMock.Object, DateTimeProviderMock.Object);
+        var handler = new AddSpaceMemberCommandHandler(_spaces, RequestContextMock.Object, DateTimeProviderMock.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
         await handler.Handle(new AddSpaceMemberCommand(TestWorkspaceId, it, "Team", team, "Viewer", Get(it).Version), CancellationToken.None);
 

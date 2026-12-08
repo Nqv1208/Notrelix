@@ -3,6 +3,7 @@ using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Billing.Public.Seats;
 using Notrelix.Application.Features.Governance.Public.Access;
 using Notrelix.Application.Features.Workspaces.Abstractions;
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Features.Workspaces.Invitations.Commands.AcceptInvitation;
 using Notrelix.Application.Features.Workspaces.Members.Services;
 
@@ -179,6 +180,7 @@ public sealed class InvitationAcceptanceService
                 workspace.AccountId, userId, invitation.InvitedBy, now, ct);
 
             invitation.Accept(userId, now);
+            await RecordAcceptedAsync(invitation, userId, ct);
             existingMember.Rejoin(invitation.Role, invitation.InvitedBy, now);
 
             await _grantProjection.SyncWorkspaceMemberGrantAsync(
@@ -193,6 +195,7 @@ public sealed class InvitationAcceptanceService
             // its entries apply only where the CURRENT role may hold them: a Guest is not a Team member
             // (Workspaces_Team_GuestCannotJoin) and holds no Space entry, so none are applied and the audit trail names them.
             invitation.Accept(userId, now);
+            await RecordAcceptedAsync(invitation, userId, ct);
             if (invitation.InitialEntries.Count > 0)
             {
                 if (Notrelix.Domain.Workspaces.Rules.WorkspaceMemberRules.TakesGuestSeat(existingMember.Role))
@@ -225,6 +228,7 @@ public sealed class InvitationAcceptanceService
                 ct);
 
         invitation.Accept(userId, now);
+        await RecordAcceptedAsync(invitation, userId, ct);
 
         var member = WorkspaceMember.Create(
             workspace.AccountId,
@@ -276,6 +280,19 @@ public sealed class InvitationAcceptanceService
             cancellationToken: ct,
             change: new AuditChange("workspaces.member", userId, null,
                 new { skippedEntries = skipped.Select(e => new { kind = e.Kind.ToString(), e.TargetId, e.Role }) }));
+
+    // A resource invitation already writes its own accept row (AcceptResourceInvitation), so only a plain workspace
+    // invitation, which admits its invitee as a member, writes this one. The row names the invitation, never the address.
+    private Task RecordAcceptedAsync(WorkspaceInvitation invitation, Guid userId, CancellationToken ct)
+    {
+        if (invitation.IsResourceInvitation)
+            return Task.CompletedTask;
+
+        return WorkspaceChangeAudit.RecordAsync(
+            _auditService, invitation.WorkspaceId, userId, WorkspaceChangeAudit.InvitationAccepted,
+            WorkspaceChangeAudit.WorkspaceTarget(invitation.WorkspaceId), "Invitation", invitation.Id,
+            new { status = WorkspaceInvitationStatus.Pending.ToString() }, new { status = invitation.Status.ToString() }, ct);
+    }
 
     private static AcceptInvitationResultDto ResultFor(Workspace workspace, WorkspaceInvitation invitation) =>
         new(workspace.Slug, invitation.WorkspaceId, invitation.ResourceGrant?.ResourceKind, invitation.ResourceGrant?.ResourceId);

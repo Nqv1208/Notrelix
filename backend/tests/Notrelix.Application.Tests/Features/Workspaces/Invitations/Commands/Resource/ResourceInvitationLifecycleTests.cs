@@ -255,7 +255,8 @@ public class ResourceInvitationLifecycleTests : WorkspaceHandlerTestBase
             DbContextMock.Object, _actors.Object, RequestContextMock.Object, DateTimeProviderMock.Object,
             _tokens.Object, _encryptor.Object, _events.Object,
             new InvitationInitialEntries(DbContextMock.Object, new Mock<Notrelix.Application.Features.Workspaces.Spaces.Services.ISpaceStore>().Object),
-            _memberEmails.Object, DeniedLimiter().Object, new Notrelix.Testing.Application.Fakes.FakeResourceVisibility());
+            _memberEmails.Object, DeniedLimiter().Object, new Notrelix.Testing.Application.Fakes.FakeResourceVisibility(),
+            Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
         var act = () => handler.Handle(new InviteMemberCommand(TestWorkspaceId, "a@example.com", WorkspaceRole.Member), CancellationToken.None);
 
@@ -373,7 +374,8 @@ public class ResourceInvitationLifecycleTests : WorkspaceHandlerTestBase
             new InvitationInitialEntries(DbContextMock.Object, new Mock<Notrelix.Application.Features.Workspaces.Spaces.Services.ISpaceStore>().Object),
             _memberEmails.Object,
             Mock.Of<Notrelix.Application.Features.Workspaces.Invitations.Services.IInvitationRateLimiter>(),
-            new Notrelix.Testing.Application.Fakes.FakeResourceVisibility());
+            new Notrelix.Testing.Application.Fakes.FakeResourceVisibility(),
+            Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
         var act = () => handler.Handle(
             new InviteMemberCommand(TestWorkspaceId, "a@example.com", WorkspaceRole.Admin), CancellationToken.None);
@@ -391,7 +393,7 @@ public class ResourceInvitationLifecycleTests : WorkspaceHandlerTestBase
             InvitationTokenHash.Create(Hash), 1, TestUserId, TestNow.AddDays(-1));
         SetupInvitations(invitation);
         var handler = new Notrelix.Application.Features.Workspaces.Invitations.Commands.ChangeInvitationRole.ChangeInvitationRoleCommandHandler(
-            DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object);
+            DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
         var act = () => handler.Handle(
             new Notrelix.Application.Features.Workspaces.Invitations.Commands.ChangeInvitationRole.ChangeInvitationRoleCommand(

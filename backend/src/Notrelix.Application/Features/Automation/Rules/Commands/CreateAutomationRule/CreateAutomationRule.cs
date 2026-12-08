@@ -43,14 +43,17 @@ public class CreateAutomationRuleCommandHandler : IRequestHandler<CreateAutomati
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly AutomationExecutorAuthority _executorAuthority;
     private readonly IWorkActionPort _workActions;
+    private readonly IAuditService _audit;
 
     public CreateAutomationRuleCommandHandler(
         IAutomationDbContext context,
         ICurrentRequestContext requestContext,
         IDateTimeProvider dateTimeProvider,
         AutomationExecutorAuthority executorAuthority,
-        IWorkActionPort workActions)
+        IWorkActionPort workActions,
+        IAuditService audit)
     {
+        _audit = audit;
         _workActions = workActions;
         _executorAuthority = executorAuthority;
         _context = context;
@@ -101,6 +104,8 @@ public class CreateAutomationRuleCommandHandler : IRequestHandler<CreateAutomati
             request.BoardId);
 
         _context.AutomationRules.Add(rule);
+        await AutomationRuleAudit.RecordAsync(
+            _audit, rule, _requestContext.UserId, AutomationRuleAudit.Created, null, cancellationToken);
 
         return Result<Guid>.Success(rule.Id);
     }

@@ -245,7 +245,7 @@ public sealed class ApiTokenFlowTests : IAsyncLifetime
 
         await using (var context = CreateSystemContext())
         {
-            var revoked = await new IdentityApiTokensProvider(context, Clock())
+            var revoked = await new IdentityApiTokensProvider(context, Clock(), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context))
                 .RevokeForMemberAsync(_user.Id, _workspaceId, colleague.Id, Notrelix.Application.Features.Identity.Public.ApiTokens.MemberAccessEnd.Removed, CancellationToken.None);
             await context.SaveChangesAsync();
             revoked.Should().Be(1);

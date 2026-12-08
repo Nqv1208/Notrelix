@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Events.Automation;
 using Notrelix.Application.Features.Automation.Executions.Queries.GetAutomationExecutions;
@@ -234,7 +235,7 @@ public class AutomationMultiActionTests
         var requestContext = new Mock<Notrelix.Application.Common.Context.ICurrentRequestContext>();
         requestContext.SetupGet(r => r.UserId).Returns(Executor);
         var handler = new Notrelix.Application.Features.Automation.Rules.Commands.DeleteAutomationRule.DeleteAutomationRuleCommandHandler(
-            context, requestContext.Object, new Clock(T0.AddMinutes(1)), capacity.Object);
+            context, requestContext.Object, new Clock(T0.AddMinutes(1)), capacity.Object, new Mock<IAuditService>().Object);
 
         await handler.Handle(new Notrelix.Application.Features.Automation.Rules.Commands.DeleteAutomationRule.DeleteAutomationRuleCommand(rule.Id, BoardId), default);
 

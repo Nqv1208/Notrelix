@@ -20,7 +20,7 @@ public class AddMemberCommandHandlerTests : WorkspaceHandlerTestBase
     }
 
     private AddMemberCommandHandler CreateSut() => new(
-        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object, _seatGate.Object, _accountFacts.Object);
+        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object, _seatGate.Object, _accountFacts.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     [Theory]
     [InlineData("another account")]

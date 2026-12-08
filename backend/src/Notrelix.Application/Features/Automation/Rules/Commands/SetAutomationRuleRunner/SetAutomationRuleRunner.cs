@@ -38,13 +38,16 @@ public class SetAutomationRuleRunnerCommandHandler : IRequestHandler<SetAutomati
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
     private readonly AutomationExecutorAuthority _authority;
+    private readonly IAuditService _audit;
 
     public SetAutomationRuleRunnerCommandHandler(
         IAutomationDbContext context,
         ICurrentRequestContext requestContext,
         IDateTimeProvider clock,
-        AutomationExecutorAuthority authority)
+        AutomationExecutorAuthority authority,
+        IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _requestContext = requestContext;
         _clock = clock;
@@ -79,7 +82,12 @@ public class SetAutomationRuleRunnerCommandHandler : IRequestHandler<SetAutomati
             await _authority.EnsureRuleAsync(
                 _requestContext.RequireAccountId(), rule.WorkspaceId, request.RunnerUserId, rule.Configuration, rule.BoardId, cancellationToken);
 
+        var before = AutomationRuleAudit.Capture(rule);
+        var versionBefore = rule.ConfigurationVersion;
         rule.ChangeRunner(request.RunnerUserId, _requestContext.UserId, _clock.UtcNow);
+        if (rule.ConfigurationVersion != versionBefore)
+            await AutomationRuleAudit.RecordAsync(
+                _audit, rule, _requestContext.UserId, AutomationRuleAudit.RunnerChanged, before, cancellationToken);
         return Result.Success();
     }
 }

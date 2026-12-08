@@ -136,7 +136,7 @@ public static class BackgroundJobsRegistration
         services.AddScoped<DeletedChatSpacePurger>();
         AddWorker<DeletedChatSpacePurgeService>();
 
-        // Automation: start the scheduled rules whose occurrence came due (UC-AUT-B05).
+        // Automation: start the scheduled rules whose occurrence came due.
         services.AddOptions<ScheduledRuleOptions>()
             .Bind(configuration.GetSection(ScheduledRuleOptions.SectionName))
             .ValidateOnStart();
@@ -151,6 +151,14 @@ public static class BackgroundJobsRegistration
         services.AddSingleton<IValidateOptions<IntegrationTokenRefreshOptions>, IntegrationTokenRefreshOptionsValidator>();
         services.AddScoped<IntegrationTokenRefreshSweeper>();
         AddWorker<IntegrationTokenRefreshService>();
+
+        // Integrations: send again the webhook deliveries whose receiver's Retry-After wait has ended.
+        services.AddOptions<IntegrationWebhookRetryOptions>()
+            .Bind(configuration.GetSection(IntegrationWebhookRetryOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<IntegrationWebhookRetryOptions>, IntegrationWebhookRetryOptionsValidator>();
+        services.AddScoped<IntegrationWebhookRetrySweeper>();
+        AddWorker<IntegrationWebhookRetryService>();
 
         // Collaboration: tell assignees about Items due tomorrow and overdue Items, once per Item and due day.
         services.AddOptions<DueDateNotificationOptions>()

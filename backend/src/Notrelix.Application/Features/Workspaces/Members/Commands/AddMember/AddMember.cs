@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Billing.Public.Seats;
@@ -25,9 +26,11 @@ public class AddMemberCommandHandler : IRequestHandler<AddMemberCommand, Result>
     private readonly IWorkspaceGrantProjectionService _grantProjection;
     private readonly IBillingSeatGate _seatGate;
     private readonly IAccountMembershipFacts _accountFacts;
+    private readonly IAuditService _audit;
 
-    public AddMemberCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IWorkspaceGrantProjectionService grantProjection, IBillingSeatGate seatGate, IAccountMembershipFacts accountFacts)
+    public AddMemberCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IWorkspaceGrantProjectionService grantProjection, IBillingSeatGate seatGate, IAccountMembershipFacts accountFacts, IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _requestContext = requestContext;
         _dateTimeProvider = dateTimeProvider;
@@ -103,6 +106,18 @@ public class AddMemberCommandHandler : IRequestHandler<AddMemberCommand, Result>
             request.UserId,
             request.Role,
             _dateTimeProvider.UtcNow,
+            ct);
+
+        await WorkspaceChangeAudit.RecordAsync(
+            _audit,
+            request.WorkspaceId,
+            _requestContext.UserId,
+            WorkspaceChangeAudit.MemberAdded,
+            WorkspaceChangeAudit.WorkspaceTarget(request.WorkspaceId),
+            "User",
+            request.UserId,
+            existingMember is null ? null : new { status = existingMember.Status.ToString(), role = existingMember.Role.ToString() },
+            new { status = WorkspaceMemberStatus.Active.ToString(), role = request.Role.ToString() },
             ct);
 
         if (existingMember is not null)

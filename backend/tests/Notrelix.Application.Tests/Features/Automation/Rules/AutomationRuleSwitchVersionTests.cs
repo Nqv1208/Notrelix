@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Commands.SetAutomationRuleEnabled;
@@ -48,7 +49,7 @@ public sealed class AutomationRuleSwitchVersionTests
             Mock.Of<ICurrentUser>(u => u.UserId == Actor),
             Mock.Of<IDateTimeProvider>(c => c.UtcNow == T0),
             new AutomationExecutorAuthority(Mock.Of<IWorkActionPort>()),
-            capacity.Object);
+            capacity.Object, new Mock<IAuditService>().Object);
         return (handler, capacity);
     }
 
