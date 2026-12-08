@@ -1,4 +1,5 @@
 using global::Notrelix.Application.Common.Models;
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Tokens;
 using Notrelix.Application.Events.Workspaces;
 using Notrelix.Application.Features.Governance.Public.Visibility;
@@ -66,6 +67,7 @@ public class InviteMemberCommandHandler : IRequestHandler<InviteMemberCommand, R
     private readonly IMemberEmailDisclosure _memberEmails;
     private readonly IInvitationRateLimiter _rateLimiter;
     private readonly IResourceVisibility _visibility;
+    private readonly IAuditService _audit;
 
     public InviteMemberCommandHandler(
         IWorkspaceDbContext workspaceContext,
@@ -78,8 +80,10 @@ public class InviteMemberCommandHandler : IRequestHandler<InviteMemberCommand, R
         InvitationInitialEntries initialEntries,
         IMemberEmailDisclosure memberEmails,
         IInvitationRateLimiter rateLimiter,
-        IResourceVisibility visibility)
+        IResourceVisibility visibility,
+        IAuditService audit)
     {
+        _audit = audit;
         _visibility = visibility;
         _rateLimiter = rateLimiter;
         _memberEmails = memberEmails;
@@ -154,6 +158,12 @@ public class InviteMemberCommandHandler : IRequestHandler<InviteMemberCommand, R
             initialEntries: entries);
 
         _workspaceContext.WorkspaceInvitations.Add(invitation);
+
+        // The row names the invitation and its role, never the address: an invitee's email is not written to the audit log.
+        await WorkspaceChangeAudit.RecordAsync(
+            _audit, request.WorkspaceId, _requestContext.UserId, WorkspaceChangeAudit.InvitationCreated,
+            WorkspaceChangeAudit.WorkspaceTarget(request.WorkspaceId), "Invitation", invitation.Id,
+            null, new { role = invitation.Role.ToString() }, ct);
 
         var protectedToken = _secretEncryptor.Protect(
             issuedToken.RawToken,

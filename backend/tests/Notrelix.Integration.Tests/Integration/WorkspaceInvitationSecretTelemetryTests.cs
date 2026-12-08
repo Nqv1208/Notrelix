@@ -96,7 +96,8 @@ public sealed class WorkspaceInvitationSecretTelemetryTests : IAsyncLifetime
                 m.ResolveAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>())
                     == Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>())),
             Moq.Mock.Of<Notrelix.Application.Features.Workspaces.Invitations.Services.IInvitationRateLimiter>(),
-            new Notrelix.Testing.Application.Fakes.FakeResourceVisibility());
+            new Notrelix.Testing.Application.Fakes.FakeResourceVisibility(),
+            Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
 
         var command = new InviteMemberCommand(workspaceId, "invitee@example.com", WorkspaceRole.Member);
         var result = await handler.Handle(command, CancellationToken.None);

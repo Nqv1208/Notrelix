@@ -39,7 +39,7 @@ public class InviteMemberActiveMemberTests : WorkspaceHandlerTestBase
         _tokens.Object, _encryptor.Object, _events.Object,
         new InvitationInitialEntries(DbContextMock.Object, new Mock<Notrelix.Application.Features.Workspaces.Spaces.Services.ISpaceStore>().Object),
         _memberEmails.Object, Mock.Of<Notrelix.Application.Features.Workspaces.Invitations.Services.IInvitationRateLimiter>(),
-        new Notrelix.Testing.Application.Fakes.FakeResourceVisibility());
+        new Notrelix.Testing.Application.Fakes.FakeResourceVisibility(), Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     private Task<Notrelix.Application.Common.Models.Result<Guid>> Invite(string email) =>
         Handler().Handle(new InviteMemberCommand(TestWorkspaceId, email, WorkspaceRole.Member), CancellationToken.None);

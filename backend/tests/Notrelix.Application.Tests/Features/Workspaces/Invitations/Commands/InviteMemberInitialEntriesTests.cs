@@ -44,7 +44,7 @@ public class InviteMemberInitialEntriesTests : WorkspaceHandlerTestBase
         _tokens.Object, _encryptor.Object, _events.Object,
         new InvitationInitialEntries(DbContextMock.Object, _store.Object),
         _memberEmails.Object, Mock.Of<Notrelix.Application.Features.Workspaces.Invitations.Services.IInvitationRateLimiter>(),
-        _visibility);
+        _visibility, Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     private Task<Notrelix.Application.Common.Models.Result<Guid>> Invite(
         WorkspaceRole role, params InvitationInitialEntryInput[] entries) =>

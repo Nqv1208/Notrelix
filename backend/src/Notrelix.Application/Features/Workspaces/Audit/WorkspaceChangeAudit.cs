@@ -19,6 +19,9 @@ public static class WorkspaceChangeAudit
     public const string MemberActivated = "WorkspaceMemberActivated";
     public const string MemberLeft = "WorkspaceMemberLeft";
     public const string InvitationRoleChanged = "WorkspaceInvitationRoleChanged";
+    public const string InvitationCreated = "WorkspaceInvitationCreated";
+    public const string InvitationCancelled = "WorkspaceInvitationCancelled";
+    public const string InvitationAccepted = "WorkspaceInvitationAccepted";
     public const string OwnershipTransferred = "WorkspaceOwnershipTransferred";
     public const string SpaceMemberRoleChanged = "SpaceMemberRoleChanged";
     public const string SpaceMemberAdded = "SpaceMemberAdded";
