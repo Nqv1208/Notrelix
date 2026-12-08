@@ -50,14 +50,17 @@ public class SetAutomationRuleEnabledCommandHandler : IRequestHandler<SetAutomat
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly AutomationExecutorAuthority _executorAuthority;
     private readonly IBillingCapacityActions _capacity;
+    private readonly IAuditService _audit;
 
     public SetAutomationRuleEnabledCommandHandler(
         IAutomationDbContext context,
         ICurrentUser currentUser,
         IDateTimeProvider dateTimeProvider,
         AutomationExecutorAuthority executorAuthority,
-        IBillingCapacityActions capacity)
+        IBillingCapacityActions capacity,
+        IAuditService audit)
     {
+        _audit = audit;
         _capacity = capacity;
         _executorAuthority = executorAuthority;
         _context = context;
@@ -93,6 +96,8 @@ public class SetAutomationRuleEnabledCommandHandler : IRequestHandler<SetAutomat
         // Only enabled rules count toward the plan limit: the slot is held from enable until disable or delete.
         var wasHoldingSlot = AutomationRuleCapacity.HoldsSlot(rule);
         var fromVersion = rule.Version;
+        var before = AutomationRuleAudit.Capture(rule);
+        var wasEnabled = rule.IsEnabled;
         var now = _dateTimeProvider.UtcNow;
 
         if (request.IsEnabled)
@@ -130,6 +135,9 @@ public class SetAutomationRuleEnabledCommandHandler : IRequestHandler<SetAutomat
             }
 
             rule.Enable(_currentUser.UserId, now);
+            if (!wasEnabled)
+                await AutomationRuleAudit.RecordAsync(
+                    _audit, rule, _currentUser.UserId, AutomationRuleAudit.Enabled, before, cancellationToken);
             if (!wasHoldingSlot)
                 await _capacity.ConsumeAsync(
                     new ConsumeCapacityRequest(AutomationRuleCapacity.Identity(rule, "enable", fromVersion, _currentUser.UserId, now)),
@@ -138,6 +146,9 @@ public class SetAutomationRuleEnabledCommandHandler : IRequestHandler<SetAutomat
         else
         {
             rule.Disable(_currentUser.UserId, now);
+            if (wasEnabled)
+                await AutomationRuleAudit.RecordAsync(
+                    _audit, rule, _currentUser.UserId, AutomationRuleAudit.Disabled, before, cancellationToken);
             if (wasHoldingSlot)
                 await _capacity.ReleaseAsync(
                     new ReleaseCapacityRequest(AutomationRuleCapacity.Identity(rule, "disable", fromVersion, _currentUser.UserId, now)),

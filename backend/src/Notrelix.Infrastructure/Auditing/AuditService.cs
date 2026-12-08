@@ -36,10 +36,12 @@ internal sealed class AuditService : IAuditService
         AuditChange? change = null)
     {
         var now = _dateTimeProvider.UtcNow;
+        // An empty actor is a change the platform made: no person is behind it, so the row has no actor user.
+        var isSystem = actorId == Guid.Empty;
         var auditLog = new Data.Audit.AuditLog(
             workspaceId: workspaceId,
-            actorUserId: actorId,
-            actorType: "User",
+            actorUserId: isSystem ? null : actorId,
+            actorType: isSystem ? "System" : "User",
             action: action,
             resourceType: target.Kind.Value,
             resourceId: target.ResourceId,

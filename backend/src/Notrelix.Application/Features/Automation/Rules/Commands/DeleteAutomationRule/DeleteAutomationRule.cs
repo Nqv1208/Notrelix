@@ -25,13 +25,16 @@ public class DeleteAutomationRuleCommandHandler : IRequestHandler<DeleteAutomati
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
     private readonly IBillingCapacityActions _capacity;
+    private readonly IAuditService _audit;
 
     public DeleteAutomationRuleCommandHandler(
         IAutomationDbContext context,
         ICurrentRequestContext requestContext,
         IDateTimeProvider clock,
-        IBillingCapacityActions capacity)
+        IBillingCapacityActions capacity,
+        IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _requestContext = requestContext;
         _clock = clock;
@@ -52,7 +55,9 @@ public class DeleteAutomationRuleCommandHandler : IRequestHandler<DeleteAutomati
         if (rule.IsRemoved) throw new NotFoundException(nameof(AutomationRule), request.AutomationRuleId);
         var wasHoldingSlot = AutomationRuleCapacity.HoldsSlot(rule);
         var fromVersion = rule.Version;
+        var before = AutomationRuleAudit.Capture(rule);
         rule.Remove(user, now);
+        await AutomationRuleAudit.RecordAsync(_audit, rule, user, AutomationRuleAudit.Removed, before, cancellationToken);
 
         // Only a rule that holds a slot (enabled, or auto-disabled and still holding it) releases one.
         if (wasHoldingSlot)

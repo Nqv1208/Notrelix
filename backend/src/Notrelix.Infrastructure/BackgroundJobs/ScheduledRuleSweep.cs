@@ -70,6 +70,7 @@ internal sealed class ScheduledRuleSweeper
     private readonly AutomationRuleStanding _standing;
     private readonly ScheduledRuleOptions _options;
     private readonly ILogger<ScheduledRuleSweeper> _logger;
+    private readonly IAuditService _audit;
 
     public ScheduledRuleSweeper(
         ApplicationDbContext context,
@@ -79,8 +80,10 @@ internal sealed class ScheduledRuleSweeper
         N8nAutomationRuleEvaluator evaluator,
         AutomationRuleStanding standing,
         IOptions<ScheduledRuleOptions> options,
-        ILogger<ScheduledRuleSweeper> logger)
+        ILogger<ScheduledRuleSweeper> logger,
+        IAuditService audit)
     {
+        _audit = audit;
         _standing = standing;
         _context = context;
         _tenant = tenant;
@@ -206,7 +209,7 @@ internal sealed class ScheduledRuleSweeper
             var stop = await _standing.FindStopReasonAsync(rule, cancellationToken);
             if (stop is not null)
             {
-                rule.DisableAutomatically(stop, now);
+                await AutomationRuleAudit.DisableByPlatformAsync(_audit, rule, stop, now, cancellationToken);
                 _logger.LogWarning("Scheduled rule {RuleId} was stopped instead of fired: {Reason}", ruleId, stop);
                 fire = false;
             }

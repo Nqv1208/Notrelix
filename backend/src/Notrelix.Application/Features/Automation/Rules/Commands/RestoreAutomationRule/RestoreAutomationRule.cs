@@ -25,12 +25,15 @@ public class RestoreAutomationRuleCommandHandler : IRequestHandler<RestoreAutoma
     private readonly IAutomationDbContext _context;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
+    private readonly IAuditService _audit;
 
     public RestoreAutomationRuleCommandHandler(
         IAutomationDbContext context,
         ICurrentRequestContext requestContext,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _requestContext = requestContext;
         _clock = clock;
@@ -54,7 +57,10 @@ public class RestoreAutomationRuleCommandHandler : IRequestHandler<RestoreAutoma
             throw new NotFoundException(nameof(AutomationRule), request.AutomationRuleId);
 
         await AutomationRuleLimits.EnsureRoomAsync(_context, rule.WorkspaceId, cancellationToken);
+        var before = AutomationRuleAudit.Capture(rule);
         rule.RestoreRemoved(_requestContext.UserId, now);
+        await AutomationRuleAudit.RecordAsync(
+            _audit, rule, _requestContext.UserId, AutomationRuleAudit.Restored, before, cancellationToken);
         return Result.Success();
     }
 }

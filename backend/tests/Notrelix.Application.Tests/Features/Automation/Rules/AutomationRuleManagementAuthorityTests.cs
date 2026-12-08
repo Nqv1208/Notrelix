@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Automation.Executions.Queries.GetAutomationExecutions;
 using Notrelix.Application.Features.Automation.Rules.Commands.CreateAutomationRule;
@@ -118,7 +119,7 @@ public sealed class AutomationRuleManagementAuthorityTests
         await context.SaveChangesAsync();
         var handler = new SetAutomationRuleEnabledCommandHandler(
             context, Mock.Of<ICurrentUser>(), Mock.Of<IDateTimeProvider>(),
-            new AutomationExecutorAuthority(Mock.Of<Notrelix.Application.Features.Automation.Ports.WorkManagement.IWorkActionPort>()), Mock.Of<IBillingCapacityActions>());
+            new AutomationExecutorAuthority(Mock.Of<Notrelix.Application.Features.Automation.Ports.WorkManagement.IWorkActionPort>()), Mock.Of<IBillingCapacityActions>(), new Mock<IAuditService>().Object);
 
         var act = () => handler.Handle(new SetAutomationRuleEnabledCommand(rule.Id, false, Guid.CreateVersion7()), default);
 
@@ -140,7 +141,7 @@ public sealed class AutomationRuleManagementAuthorityTests
         await context.SaveChangesAsync();
         var handler = new SetAutomationRuleEnabledCommandHandler(
             context, Mock.Of<ICurrentUser>(), Mock.Of<IDateTimeProvider>(),
-            new AutomationExecutorAuthority(Mock.Of<Notrelix.Application.Features.Automation.Ports.WorkManagement.IWorkActionPort>()), Mock.Of<IBillingCapacityActions>());
+            new AutomationExecutorAuthority(Mock.Of<Notrelix.Application.Features.Automation.Ports.WorkManagement.IWorkActionPort>()), Mock.Of<IBillingCapacityActions>(), new Mock<IAuditService>().Object);
 
         var act = () => handler.Handle(new SetAutomationRuleEnabledCommand(rule.Id, true, Board), default);
 
@@ -158,7 +159,7 @@ public sealed class AutomationRuleManagementAuthorityTests
         var clock = Mock.Of<IDateTimeProvider>(c => c.UtcNow == T0);
         var handler = new SetAutomationRuleEnabledCommandHandler(
             context, user, clock,
-            new AutomationExecutorAuthority(Mock.Of<Notrelix.Application.Features.Automation.Ports.WorkManagement.IWorkActionPort>()), Mock.Of<IBillingCapacityActions>());
+            new AutomationExecutorAuthority(Mock.Of<Notrelix.Application.Features.Automation.Ports.WorkManagement.IWorkActionPort>()), Mock.Of<IBillingCapacityActions>(), new Mock<IAuditService>().Object);
 
         var result = await handler.Handle(new SetAutomationRuleEnabledCommand(rule.Id, true, Board), default);
 
