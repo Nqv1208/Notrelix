@@ -16,8 +16,8 @@ namespace Notrelix.Application.Features.Automation.Events;
 /// a dispatchable action, creates an <see cref="AutomationExecution"/> and
 /// stages a durable outbox intent. The intent routes explicitly by action
 /// type: "MoveItem" rules stage the Work target-action dispatch (executed
-/// through the Automation→Work port); "Webhook" rules stage the n8n
-/// dispatch; any other configured action type fails the execution closed —
+/// through the Automation→Work port); "Webhook" and single-action "SlackMessage"
+/// rules stage the n8n dispatch (the Slack message goes through the Integrations operation); any other configured action type fails the execution closed —
 /// it is never silently rerouted to the wrong dispatcher (debt:
 /// M8-AUTOMATION-ACTION-PARITY). Both dispatch intents commit atomically
 /// with the consumer's transaction; the HTTP or target-action dispatch is
@@ -367,7 +367,8 @@ public sealed class N8nAutomationRuleEvaluator
 
             _context.AutomationExecutions.Add(execution);
 
-            if (rule.Configuration.Action.Type == AutomationActionConfigs.Types.Webhook)
+            if (rule.Configuration.Action.Type == AutomationActionConfigs.Types.Webhook
+                || (rule.Configuration.Action.Type == AutomationActionConfigs.Types.SlackMessage && rule.Configuration.Actions.Count == 1))
             {
                 _events.Add(new N8nDispatchRequestedV1(
                     Guid.CreateVersion7(),

@@ -1,3 +1,5 @@
+using Notrelix.Application.Features.Integrations.Public.SlackMessaging;
+using Notrelix.Application.Features.Automation.Ports;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Public.Commands;
 using Notrelix.Infrastructure.Integrations.Connections;
@@ -95,6 +97,11 @@ public static class IntegrationsRegistration
         services.AddScoped<Notrelix.Application.Features.Integrations.Abstractions.ICalendarWebhookBindingResolver, Notrelix.Infrastructure.Integrations.Webhooks.CalendarWebhookBindingResolver>();
         services.AddScoped<IN8nWebhookActions>(sp =>
             new N8nWebhookActions(sp.GetRequiredService<IN8nClient>()));
+        services.AddHttpClient<ISlackMessageActions, Notrelix.Infrastructure.Integrations.Slack.SlackMessageActions>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
+        services.AddScoped<IAutomationSlackConnectionCheck, Notrelix.Infrastructure.Integrations.Slack.AutomationSlackConnectionCheck>();
 
         return services;
     }

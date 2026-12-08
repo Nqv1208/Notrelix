@@ -152,8 +152,8 @@ public class AutomationProcessReferenceArchitectureTests
         enumType.Should().NotBeNull();
         var names = Enum.GetNames(enumType!);
         names.Should().BeEquivalentTo(
-            ["Succeeded", "RetryableFailure", "TerminalFailure", "UnknownOutcome"],
-            "the provider boundary must classify business, technical, and unknown outcomes");
+            ["Succeeded", "RetryableFailure", "TerminalFailure", "UnknownOutcome", "Skipped"],
+            "the provider boundary must classify business, technical, unknown and not-sent outcomes");
     }
 
     private static IReadOnlyList<Type> CollectTypes(Type root)

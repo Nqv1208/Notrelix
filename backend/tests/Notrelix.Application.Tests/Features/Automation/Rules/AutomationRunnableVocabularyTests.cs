@@ -40,12 +40,19 @@ public sealed class AutomationRunnableVocabularyTests
             .Which.RuleCode.Should().Be(AutomationRuleCodes.Automation_Trigger_NotRunnable);
     }
 
-    [Theory]
-    [InlineData("CreateItem")]
-    [InlineData("SlackMessage")]
-    public void AnActionWithoutAnExecutor_IsRefusedWithItsOwnCode(string action)
+    [Fact]
+    public void ASlackMessageAction_IsSaved_OnAWorkspaceRule_WithItsConnectionChannelAndText() =>
+        AutomationRuleAssembler.Assemble(
+                "ItemCreated", "{}", null,
+                [new RuleActionInput("SlackMessage", """{"connectionId":"6f1c2a3e-0000-4000-8000-000000000001","channel":"C0123456789","text":"Done"}""")],
+                null)
+            .Action.Type.Should().Be("SlackMessage");
+
+    [Fact]
+    public void AnActionWithoutAnExecutor_IsRefusedWithItsOwnCode()
     {
-        var json = action == "CreateItem" ? $$"""{"targetGroupId":"{{Group}}"}""" : """{"channel":"general"}""";
+        const string action = "CreateItem";
+        var json = $$"""{"targetGroupId":"{{Group}}"}""";
 
         var save = () => Assemble("ItemCreated", "{}", action, json);
 
