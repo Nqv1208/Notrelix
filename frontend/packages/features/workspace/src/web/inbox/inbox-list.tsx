@@ -342,7 +342,7 @@ export function InboxListHeader({
       >
         <h1
           data-f="h1"
-          className="m-0 text-sheet-title leading-[1.45] text-foreground max-md:shrink-0 max-md:text-(length:--type-scale-4xl) max-md:leading-10 max-md:font-bold max-md:tracking-[-0.02em]"
+          className="m-0 text-sheet-title leading-[1.45] text-foreground max-md:min-w-0 max-md:break-words max-md:text-(length:--type-scale-4xl) max-md:leading-10 max-md:font-bold max-md:tracking-[-0.02em]"
         >
           {copy.title}
         </h1>
@@ -394,7 +394,7 @@ export function InboxListHeader({
       {scope ? (
         <div
           data-f="scope"
-          className="px-4 pt-0.5 text-xs leading-[1.45] text-meta-foreground"
+          className="px-4 pt-0.5 text-xs leading-[1.45] text-meta-foreground max-md:break-words"
         >
           {formatCopy(copy.scope, { name: scope.workspaceName })}
           {scope.allHref ? (
@@ -542,7 +542,7 @@ export function InboxToolbar({
   return (
     <div
       data-f="lbar"
-      className="flex items-center gap-1.5 border-b border-border px-3 py-2"
+      className="flex items-center gap-1.5 border-b border-border px-3 py-2 max-md:overflow-x-auto max-md:[scrollbar-width:none]"
     >
       <button
         data-f="tog"

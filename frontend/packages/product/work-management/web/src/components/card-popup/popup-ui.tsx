@@ -24,6 +24,7 @@ import {
 import type { CardMember } from "@notrelix/work-management-core";
 import { identityMarkClass } from "../shared/item-display";
 import { useCardPopup } from "./card-popup-context";
+import { useVisualViewportBox } from "./use-visual-viewport-box";
 
 /**
  * The popup's own parts, sized to the artboard (px values are the artboard's).
@@ -404,8 +405,10 @@ export function PanelPopover({
   fieldSheet?: boolean;
 }) {
   const phone = useMediaQuery("(max-width: 767px)");
-  if (!phone) return <PanelPopoverDesktop {...props} />;
   const { trigger, open, onOpenChange, children, label } = props;
+  // Hooks run before the desktop return; the viewport is only read while a phone sheet is open.
+  const keyboard = useVisualViewportBox(phone && open);
+  if (!phone) return <PanelPopoverDesktop {...props} />;
   return (
     <>
       <Popover open={false} onOpenChange={onOpenChange}>
@@ -416,14 +419,24 @@ export function PanelPopover({
           side="bottom"
           showCloseButton={false}
           aria-describedby={undefined}
+          style={
+            keyboard
+              ? {
+                  // Above the keyboard, with the fields and Save inside the room that is left.
+                  bottom: keyboard.inset,
+                  maxHeight: Math.round(keyboard.height * 0.94),
+                }
+              : undefined
+          }
           onOpenAutoFocus={(event) => {
             const sheet = event.currentTarget as HTMLElement;
             event.preventDefault();
+            // preventScroll: focusing a field must not slide the page (and the card title) under the header.
             (
               sheet.querySelector<HTMLElement>(
                 "[data-picker-search],[data-autofocus]",
               ) ?? sheet
-            ).focus();
+            ).focus({ preventScroll: true });
           }}
           className={cn(
             "max-h-[94%] gap-0 overflow-y-auto rounded-t-[16px] data-[side=bottom]:border-t-0 bg-popover px-4 text-[14px] text-popover-foreground",
@@ -497,7 +510,7 @@ export const PanelInput = forwardRef<
     <input
       ref={ref}
       className={cn(
-        "box-border h-11 w-full rounded-[8px] border border-line-strong bg-popover px-3 text-[14px] text-foreground md:h-9 placeholder:text-meta-foreground focus:border-primary focus:ring-[3px] focus:ring-brand-subtle focus:outline-none",
+        "box-border h-11 w-full rounded-[8px] border border-line-strong bg-popover px-3 text-base md:text-sm text-foreground md:h-9 placeholder:text-meta-foreground focus:border-primary focus:ring-[3px] focus:ring-brand-subtle focus:outline-none",
         invalid && "border-danger ring-[3px] ring-danger-subtle",
         className,
       )}

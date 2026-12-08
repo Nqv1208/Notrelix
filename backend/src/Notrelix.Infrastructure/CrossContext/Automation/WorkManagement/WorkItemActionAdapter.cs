@@ -96,6 +96,10 @@ public sealed class WorkItemActionAdapter : IWorkActionPort
         return new WorkActionItemFacts(facts.GroupId, facts.StatusOptionId, facts.Name, facts.FieldValues);
     }
 
+    public Task<IReadOnlyList<Guid>> ListActiveItemIdsAsync(
+        Guid boardId, Guid? after, int limit, AutomationPrincipal principal, CancellationToken cancellationToken) =>
+        _workItemActions.ListActiveItemIdsAsync(principal.WorkspaceId, boardId, after, limit, cancellationToken);
+
     public Task EnsureStatusOptionAsync(
         Guid boardId, Guid optionId, AutomationPrincipal principal, CancellationToken cancellationToken) =>
         _workItemActions.EnsureStatusOptionAsync(principal.WorkspaceId, boardId, optionId, cancellationToken);

@@ -692,7 +692,7 @@ integrations.integration-connection-error-recorded|1|Notrelix.Domain.Integration
 integrations.integration-connection-error-recorded|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionErrorRecordedDomainEvent|Workspace|ErrorDetail|System.String|False
 integrations.integration-connection-error-recorded|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionErrorRecordedDomainEvent|Workspace|RecordedBy|System.Guid|False
 integrations.integration-connection-expired|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionExpiredDomainEvent|Workspace|ConnectionId|System.Guid|False
-integrations.integration-connection-expired|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionExpiredDomainEvent|Workspace|ExpiredBy|System.Guid|False
+integrations.integration-connection-expired|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionExpiredDomainEvent|Workspace|ExpiredBy|System.Guid|True
 integrations.integration-connection-reauthorized|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionReauthorizedDomainEvent|Workspace|ConnectionId|System.Guid|False
 integrations.integration-connection-reauthorized|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionReauthorizedDomainEvent|Workspace|UpdatedBy|System.Guid|False
 integrations.integration-connection-restored|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationConnectionRestoredDomainEvent|Workspace|ConnectionId|System.Guid|False
@@ -706,7 +706,7 @@ integrations.integration-scope-removed|1|Notrelix.Domain.Integrations.Connection
 integrations.integration-scope-removed|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationScopeRemovedDomainEvent|Workspace|RemovedBy|System.Guid|False
 integrations.integration-scope-removed|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationScopeRemovedDomainEvent|Workspace|Scope|System.String|False
 integrations.integration-secret-rotated|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationSecretRotatedDomainEvent|Workspace|ConnectionId|System.Guid|False
-integrations.integration-secret-rotated|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationSecretRotatedDomainEvent|Workspace|RotatedBy|System.Guid|False
+integrations.integration-secret-rotated|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationSecretRotatedDomainEvent|Workspace|RotatedBy|System.Guid|True
 integrations.integration-secret-rotated|1|Notrelix.Domain.Integrations.Connections.Events.IntegrationSecretRotatedDomainEvent|Workspace|Version|System.String|False
 integrations.integration-sync-failed|1|Notrelix.Domain.Integrations.Sync.Events.IntegrationSyncFailedDomainEvent|Workspace|Error|System.String|False
 integrations.integration-sync-failed|1|Notrelix.Domain.Integrations.Sync.Events.IntegrationSyncFailedDomainEvent|Workspace|SyncCursorId|System.Guid|False

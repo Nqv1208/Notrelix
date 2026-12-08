@@ -86,6 +86,12 @@ public class AutomationExecution : AggregateRoot, IWorkspaceScoped
     /// <summary>The trusted actor of the trigger fact, kept for the same reason.</summary>
     public Guid? TriggerActorUserId { get; private set; }
 
+    /// <summary>
+    /// The scheduled occurrence this execution belongs to (UC-AUT-B05); null for an execution a fact started. Every
+    /// execution a scheduled occurrence fans out to shares it, so the rate limit counts that occurrence once.
+    /// </summary>
+    public Guid? ScheduledOccurrenceId { get; private set; }
+
     /// <summary>UC-AUT-I03: the failed execution this one reruns; null for an execution a fact started.</summary>
     public Guid? RerunOfExecutionId { get; private set; }
 
@@ -151,7 +157,8 @@ public class AutomationExecution : AggregateRoot, IWorkspaceScoped
         long? ruleVersion = null,
         string? configurationSnapshot = null,
         Guid? triggerItemId = null,
-        Guid? triggerActorUserId = null)
+        Guid? triggerActorUserId = null,
+        Guid? scheduledOccurrenceId = null)
     {
         Guard.NotEmpty(accountId);
         Guard.NotEmpty(workspaceId);
@@ -174,7 +181,8 @@ public class AutomationExecution : AggregateRoot, IWorkspaceScoped
             RuleVersion = ruleVersion,
             ConfigurationSnapshot = configurationSnapshot,
             TriggerItemId = triggerItemId,
-            TriggerActorUserId = triggerActorUserId
+            TriggerActorUserId = triggerActorUserId,
+            ScheduledOccurrenceId = scheduledOccurrenceId,
         };
 
         execution.SetAuditOnCreate(null, startedAt);

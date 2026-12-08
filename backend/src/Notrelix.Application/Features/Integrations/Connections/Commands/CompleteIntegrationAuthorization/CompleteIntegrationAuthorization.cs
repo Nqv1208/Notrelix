@@ -49,6 +49,7 @@ public class CompleteIntegrationAuthorizationCommandHandler
     private readonly IIntegrationProviderSettings _settings;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
+    private readonly IAuditService _audit;
 
     public CompleteIntegrationAuthorizationCommandHandler(
         IIntegrationDbContext context,
@@ -57,8 +58,10 @@ public class CompleteIntegrationAuthorizationCommandHandler
         IIntegrationOAuthStateProtector stateProtector,
         IIntegrationProviderSettings settings,
         ICurrentRequestContext requestContext,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _secretStore = secretStore;
         _client = client;
@@ -96,6 +99,7 @@ public class CompleteIntegrationAuthorizationCommandHandler
         }
 
         var now = _clock.UtcNow;
+        var accessTokenExpiresAt = IntegrationTokenExpiry.At(now, tokens.ExpiresInSeconds);
         var accountId = _requestContext.RequireAccountId();
 
         var connection = await _context.IntegrationConnections.FirstOrDefaultAsync(c =>
@@ -135,17 +139,21 @@ public class CompleteIntegrationAuthorizationCommandHandler
                 .ToListAsync(cancellationToken);
             foreach (var binding in bindings) binding.Deactivate(actorId, now);
             connection.Disconnect(actorId, now);
+            await IntegrationConnectionAudit.RecordAsync(
+                _audit, request.WorkspaceId, actorId, connection, IntegrationConnectionAudit.Disconnected, cancellationToken,
+                new { reason = "account-changed" });
             connection = null;
         }
 
         string version;
+        var action = connection is null ? IntegrationConnectionAudit.Connected : IntegrationConnectionAudit.Reauthorized;
         if (connection is null)
         {
             connection = IntegrationConnection.Create(
                 accountId, request.WorkspaceId, entry.Provider, actorId, now, tokens.ProviderAccountId,
-                providerAccountName: tokens.ProviderAccountName);
+                expiresAt: accessTokenExpiresAt, providerAccountName: tokens.ProviderAccountName);
             version = "1";
-            connection.RotateSecret(version, secretReference, actorId, now);
+            connection.RotateAccessToken(version, secretReference, accessTokenExpiresAt, actorId, now);
             _context.IntegrationConnections.Add(connection);
         }
         else
@@ -153,14 +161,15 @@ public class CompleteIntegrationAuthorizationCommandHandler
             version = (int.Parse(connection.CurrentSecretVersion ?? "0") + 1).ToString();
             if (connection.Status is IntegrationConnectionStatus.Expired or IntegrationConnectionStatus.Error)
             {
-                connection.Reconnect(tokens.ProviderAccountId, expiresAt: null, actorId, now, tokens.ProviderAccountName);
+                connection.Reconnect(tokens.ProviderAccountId, accessTokenExpiresAt, actorId, now, tokens.ProviderAccountName);
             }
 
-            connection.RotateSecret(version, secretReference, actorId, now);
+            connection.RotateAccessToken(version, secretReference, accessTokenExpiresAt, actorId, now);
         }
 
         _context.IntegrationSecretVersions.Add(IntegrationSecretVersion.Create(connection.Id, version, secretReference, now));
         foreach (var scope in tokens.Scopes) connection.AddScope(scope, actorId, now);
+        await IntegrationConnectionAudit.RecordAsync(_audit, request.WorkspaceId, actorId, connection, action, cancellationToken);
 
         return Result<IntegrationConnectionDto>.Success(IntegrationConnectionMapper.ToDto(connection));
     }

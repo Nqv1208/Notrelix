@@ -20722,6 +20722,168 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/activity": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "The activity of one connection, newest first (cursor page, default 50, max 200); history outlives a disconnect",
+        "operationId": "Integrations.Connections.ListActivity",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "connectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Common.Models.CursorPageOfIntegrationActivityEntryDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/used-by": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "The Automation rules that use one connection, with their scope, status and the person each runs as",
+        "operationId": "Integrations.Connections.UsedBy",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "connectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.IntegrationConnectionUsedByDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/disconnect-impact": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "What a disconnect stops (rules, queued runs, held deliveries) and what stays (created calendar links)",
+        "operationId": "Integrations.Connections.DisconnectImpact",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "connectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Connections.Queries.GetIntegrationDisconnectImpact.IntegrationDisconnectImpactDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/integrations/webhooks": {
       "post": {
         "tags": [
@@ -46830,6 +46992,27 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Common.Models.CursorPageOfIntegrationActivityEntryDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Abstractions.IntegrationActivityEntryDto"
+            },
+            "nullable": true
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Common.Models.CursorPageOfMyWorkItemDto": {
         "type": "object",
         "properties": {
@@ -51752,6 +51935,32 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Integrations.Abstractions.IntegrationActivityEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "nullable": true
+          },
+          "severity": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Integrations.Connections.Commands.RegenerateWebhookSecret.RegeneratedWebhookSecretDto": {
         "type": "object",
         "properties": {
@@ -51897,6 +52106,88 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.ConnectionRuleUsageDto": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "scope": {
+            "type": "string",
+            "nullable": true
+          },
+          "boardId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "runnerUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "queuedRuns": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.IntegrationConnectionUsedByDto": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.ConnectionRuleUsageDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Integrations.Connections.Queries.GetIntegrationDisconnectImpact.IntegrationDisconnectImpactDto": {
+        "type": "object",
+        "properties": {
+          "rulesThatStop": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "boardsAffected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "queuedRunsThatStop": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "heldDeliveries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "linksThatStay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Connections.Queries.GetConnectionUsedBy.ConnectionRuleUsageDto"
             },
             "nullable": true
           }

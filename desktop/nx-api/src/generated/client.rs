@@ -8176,6 +8176,32 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto {
+        #[serde(
+            rename = "hasNextPage",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub has_next_page: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto,
+            >,
+        >,
+        #[serde(
+            rename = "nextCursor",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub next_cursor: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto {
+        pub fn builder() -> builder::NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationCommonModelsCursorPageOfMyWorkItemDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -13577,6 +13603,31 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub action: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "occurredAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub occurred_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub outcome: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub severity: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesIntegrationsConnectionsCommandsRegenerateWebhookSecretRegeneratedWebhookSecretDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -13758,6 +13809,99 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationsOverviewDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationsOverviewDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto {
+        #[serde(
+            rename = "boardId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub board_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "queuedRuns",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub queued_runs: ::std::option::Option<i32>,
+        #[serde(
+            rename = "ruleId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub rule_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "runnerUserId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub runner_user_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub scope: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub rules: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto,
+            >,
+        >,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto {
+        #[serde(
+            rename = "boardsAffected",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub boards_affected: ::std::option::Option<i32>,
+        #[serde(
+            rename = "heldDeliveries",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub held_deliveries: ::std::option::Option<i32>,
+        #[serde(
+            rename = "linksThatStay",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub links_that_stay: ::std::option::Option<i32>,
+        #[serde(
+            rename = "queuedRunsThatStop",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub queued_runs_that_stop: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub rules: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto,
+            >,
+        >,
+        #[serde(
+            rename = "rulesThatStop",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub rules_that_stop: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto {
             Default::default()
         }
     }
@@ -53521,6 +53665,107 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto {
+            has_next_page: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            next_cursor: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto {
+            fn default() -> Self {
+                Self {
+                    has_next_page: Ok(Default::default()),
+                    items: Ok(Default::default()),
+                    next_cursor: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto {
+            pub fn has_next_page<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.has_next_page = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for has_next_page: {e}")
+                    });
+                self
+            }
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+            pub fn next_cursor<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.next_cursor = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for next_cursor: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto,
+        >
+        for super::NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    has_next_page: value.has_next_page?,
+                    items: value.items?,
+                    next_cursor: value.next_cursor?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto,
+        > for NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto {
+            fn from(
+                value: super::NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto,
+            ) -> Self {
+                Self {
+                    has_next_page: Ok(value.has_next_page),
+                    items: Ok(value.items),
+                    next_cursor: Ok(value.next_cursor),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationCommonModelsCursorPageOfMyWorkItemDto {
             has_next_page: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -77766,6 +78011,136 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto {
+            action: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            occurred_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            outcome: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            severity: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto {
+            fn default() -> Self {
+                Self {
+                    action: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    occurred_at: Ok(Default::default()),
+                    outcome: Ok(Default::default()),
+                    severity: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto {
+            pub fn action<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.action = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for action: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn occurred_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.occurred_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for occurred_at: {e}")
+                    });
+                self
+            }
+            pub fn outcome<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.outcome = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for outcome: {e}")
+                    });
+                self
+            }
+            pub fn severity<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.severity = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for severity: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    action: value.action?,
+                    id: value.id?,
+                    occurred_at: value.occurred_at?,
+                    outcome: value.outcome?,
+                    severity: value.severity?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto,
+        >
+        for NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsAbstractionsIntegrationActivityEntryDto,
+            ) -> Self {
+                Self {
+                    action: Ok(value.action),
+                    id: Ok(value.id),
+                    occurred_at: Ok(value.occurred_at),
+                    outcome: Ok(value.outcome),
+                    severity: Ok(value.severity),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesIntegrationsConnectionsCommandsRegenerateWebhookSecretRegeneratedWebhookSecretDto {
             connection: ::std::result::Result<
                 ::std::option::Option<
@@ -78548,6 +78923,405 @@ pub mod types {
                 Self {
                     catalog: Ok(value.catalog),
                     connections: Ok(value.connections),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto {
+            board_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            queued_runs: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            rule_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            runner_user_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            scope: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto {
+            fn default() -> Self {
+                Self {
+                    board_id: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    queued_runs: Ok(Default::default()),
+                    rule_id: Ok(Default::default()),
+                    runner_user_id: Ok(Default::default()),
+                    scope: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto {
+            pub fn board_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.board_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for board_id: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn queued_runs<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.queued_runs = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for queued_runs: {e}")
+                    });
+                self
+            }
+            pub fn rule_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rule_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for rule_id: {e}")
+                    });
+                self
+            }
+            pub fn runner_user_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.runner_user_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for runner_user_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn scope<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.scope = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for scope: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    board_id: value.board_id?,
+                    name: value.name?,
+                    queued_runs: value.queued_runs?,
+                    rule_id: value.rule_id?,
+                    runner_user_id: value.runner_user_id?,
+                    scope: value.scope?,
+                    status: value.status?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto,
+        >
+        for NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto,
+            ) -> Self {
+                Self {
+                    board_id: Ok(value.board_id),
+                    name: Ok(value.name),
+                    queued_runs: Ok(value.queued_runs),
+                    rule_id: Ok(value.rule_id),
+                    runner_user_id: Ok(value.runner_user_id),
+                    scope: Ok(value.scope),
+                    status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto {
+            rules: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto {
+            fn default() -> Self {
+                Self {
+                    rules: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto {
+            pub fn rules<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rules = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for rules: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { rules: value.rules? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto,
+        >
+        for NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto,
+            ) -> Self {
+                Self { rules: Ok(value.rules) }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto {
+            boards_affected: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            held_deliveries: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            links_that_stay: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            queued_runs_that_stop: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            rules: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            rules_that_stop: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto {
+            fn default() -> Self {
+                Self {
+                    boards_affected: Ok(Default::default()),
+                    held_deliveries: Ok(Default::default()),
+                    links_that_stay: Ok(Default::default()),
+                    queued_runs_that_stop: Ok(Default::default()),
+                    rules: Ok(Default::default()),
+                    rules_that_stop: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto {
+            pub fn boards_affected<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.boards_affected = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for boards_affected: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn held_deliveries<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.held_deliveries = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for held_deliveries: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn links_that_stay<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.links_that_stay = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for links_that_stay: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn queued_runs_that_stop<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.queued_runs_that_stop = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for queued_runs_that_stop: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn rules<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByConnectionRuleUsageDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rules = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for rules: {e}")
+                    });
+                self
+            }
+            pub fn rules_that_stop<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rules_that_stop = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for rules_that_stop: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    boards_affected: value.boards_affected?,
+                    held_deliveries: value.held_deliveries?,
+                    links_that_stay: value.links_that_stay?,
+                    queued_runs_that_stop: value.queued_runs_that_stop?,
+                    rules: value.rules?,
+                    rules_that_stop: value.rules_that_stop?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto,
+        >
+        for NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto,
+            ) -> Self {
+                Self {
+                    boards_affected: Ok(value.boards_affected),
+                    held_deliveries: Ok(value.held_deliveries),
+                    links_that_stay: Ok(value.links_that_stay),
+                    queued_runs_that_stop: Ok(value.queued_runs_that_stop),
+                    rules: Ok(value.rules),
+                    rules_that_stop: Ok(value.rules_that_stop),
                 }
             }
         }
@@ -113950,6 +114724,24 @@ let response = client.integrations_connections_disconnect()
     ) -> builder::IntegrationsConnectionsDisconnect<'_> {
         builder::IntegrationsConnectionsDisconnect::new(self)
     }
+    /**The activity of one connection, newest first (cursor page, default 50, max 200); history outlives a disconnect
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/activity`
+
+```ignore
+let response = client.integrations_connections_list_activity()
+    .workspace_id(workspace_id)
+    .connection_id(connection_id)
+    .cursor(cursor)
+    .limit(limit)
+    .send()
+    .await;
+```*/
+    pub fn integrations_connections_list_activity(
+        &self,
+    ) -> builder::IntegrationsConnectionsListActivity<'_> {
+        builder::IntegrationsConnectionsListActivity::new(self)
+    }
     /**The delivery log of an outgoing webhook connection, newest first (cursor page, default 50, max 200)
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/deliveries`
@@ -113967,6 +114759,22 @@ let response = client.integrations_connections_list_deliveries()
         &self,
     ) -> builder::IntegrationsConnectionsListDeliveries<'_> {
         builder::IntegrationsConnectionsListDeliveries::new(self)
+    }
+    /**What a disconnect stops (rules, queued runs, held deliveries) and what stays (created calendar links)
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/disconnect-impact`
+
+```ignore
+let response = client.integrations_connections_disconnect_impact()
+    .workspace_id(workspace_id)
+    .connection_id(connection_id)
+    .send()
+    .await;
+```*/
+    pub fn integrations_connections_disconnect_impact(
+        &self,
+    ) -> builder::IntegrationsConnectionsDisconnectImpact<'_> {
+        builder::IntegrationsConnectionsDisconnectImpact::new(self)
     }
     /**Pause a connection
 
@@ -114032,6 +114840,22 @@ let response = client.integrations_connections_test()
         &self,
     ) -> builder::IntegrationsConnectionsTest<'_> {
         builder::IntegrationsConnectionsTest::new(self)
+    }
+    /**The Automation rules that use one connection, with their scope, status and the person each runs as
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/used-by`
+
+```ignore
+let response = client.integrations_connections_used_by()
+    .workspace_id(workspace_id)
+    .connection_id(connection_id)
+    .send()
+    .await;
+```*/
+    pub fn integrations_connections_used_by(
+        &self,
+    ) -> builder::IntegrationsConnectionsUsedBy<'_> {
+        builder::IntegrationsConnectionsUsedBy::new(self)
     }
     /**The provider's authorization page for the workspace (OAuth redirect flow)
 
@@ -166377,6 +167201,125 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::integrations_connections_list_activity`]
+
+[`Client::integrations_connections_list_activity`]: super::Client::integrations_connections_list_activity*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsConnectionsListActivity<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        connection_id: Result<::uuid::Uuid, String>,
+        cursor: Result<Option<::std::string::String>, String>,
+        limit: Result<Option<i32>, String>,
+    }
+    impl<'a> IntegrationsConnectionsListActivity<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                connection_id: Err("connection_id was not initialized".to_string()),
+                cursor: Ok(None),
+                limit: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn connection_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.connection_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for connection_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn cursor<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.cursor = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for cursor failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn limit<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.limit = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for limit failed".to_string());
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/activity`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationCommonModelsCursorPageOfIntegrationActivityEntryDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, connection_id, cursor, limit } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let connection_id = connection_id.map_err(Error::InvalidRequest)?;
+            let cursor = cursor.map_err(Error::InvalidRequest)?;
+            let limit = limit.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/{}/activity", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& connection_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("cursor", &cursor))
+                .query(&QueryParam::new("limit", &limit))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_connections_list_activity",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::integrations_connections_list_deliveries`]
 
 [`Client::integrations_connections_list_deliveries`]: super::Client::integrations_connections_list_deliveries*/
@@ -166485,6 +167428,94 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "integrations_connections_list_deliveries",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_connections_disconnect_impact`]
+
+[`Client::integrations_connections_disconnect_impact`]: super::Client::integrations_connections_disconnect_impact*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsConnectionsDisconnectImpact<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        connection_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> IntegrationsConnectionsDisconnectImpact<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                connection_id: Err("connection_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn connection_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.connection_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for connection_id failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/disconnect-impact`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetIntegrationDisconnectImpactIntegrationDisconnectImpactDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, connection_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let connection_id = connection_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/{}/disconnect-impact", client
+                .baseurl, encode_path(& workspace_id.to_string()), encode_path(&
+                connection_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_connections_disconnect_impact",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
@@ -166880,6 +167911,94 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "integrations_connections_test",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_connections_used_by`]
+
+[`Client::integrations_connections_used_by`]: super::Client::integrations_connections_used_by*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsConnectionsUsedBy<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        connection_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> IntegrationsConnectionsUsedBy<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                connection_id: Err("connection_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn connection_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.connection_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for connection_id failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/used-by`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesIntegrationsConnectionsQueriesGetConnectionUsedByIntegrationConnectionUsedByDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, connection_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let connection_id = connection_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/{}/used-by", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& connection_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_connections_used_by",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

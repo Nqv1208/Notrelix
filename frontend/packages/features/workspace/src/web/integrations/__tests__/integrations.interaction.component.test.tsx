@@ -428,3 +428,103 @@ describe("Integrations", () => {
     });
   });
 });
+
+describe("the live reads of the connection detail", () => {
+  it("says what a disconnect stops and keeps once the impact has counted it", () => {
+    renderPureUi(
+      <IntegrationDisconnectDialog
+        copy={copy}
+        links={links}
+        open
+        submitting={false}
+        onConfirm={noop}
+        onClose={noop}
+        detail={{
+          ...TEAMS_DETAIL,
+          disconnect: {
+            ...TEAMS_DETAIL.disconnect!,
+            impact: {
+              state: "ready",
+              stops: [copy.real.live.rulesStop.replace("{{count}}", "2")],
+              keeps: [copy.real.live.linksStay.replace("{{count}}", "3")],
+            },
+          },
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(copy.real.live.rulesStop.replace("{{count}}", "2")),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(copy.real.live.linksStay.replace("{{count}}", "3")),
+    ).toBeTruthy();
+    expect(screen.queryByText(copy.real.live.impactLoading)).toBeNull();
+  });
+
+  it("says the impact is still counting, and that disconnecting still works when it failed", () => {
+    const detail = (state: "loading" | "error") => ({
+      ...TEAMS_DETAIL,
+      disconnect: {
+        ...TEAMS_DETAIL.disconnect!,
+        impact: { state, stops: [], keeps: [] },
+      },
+    });
+    const { unmount } = renderPureUi(
+      <IntegrationDisconnectDialog
+        copy={copy}
+        links={links}
+        open
+        submitting={false}
+        onConfirm={noop}
+        onClose={noop}
+        detail={detail("loading")}
+      />,
+    );
+    expect(screen.getByText(copy.real.live.impactLoading)).toBeTruthy();
+    unmount();
+    renderPureUi(
+      <IntegrationDisconnectDialog
+        copy={copy}
+        links={links}
+        open
+        submitting={false}
+        onConfirm={noop}
+        onClose={noop}
+        detail={detail("error")}
+      />,
+    );
+    expect(screen.getByText(copy.real.live.impactError)).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: copy.disconnectDialog.confirm }),
+    ).toBeTruthy();
+  });
+
+  it("says each live panel is loading, refused or empty instead of drawing nothing", () => {
+    renderPureUi(
+      <IntegrationDetailSurface
+        copy={copy}
+        links={links}
+        state={{
+          status: "ready",
+          data: {
+            ...WEBHOOK_DETAIL,
+            activity: [],
+            usedIn: [],
+            live: { activity: "loading", usedBy: "denied", runsAs: [] },
+          },
+        }}
+        busy={false}
+        onReload={noop}
+        onReauthorize={noop}
+        onDisconnect={noop}
+        onTest={noop}
+        onPause={noop}
+        onRegenerate={noop}
+      />,
+    );
+    expect(screen.getByText(copy.real.live.loading)).toBeTruthy();
+    // The used-in list and the runs-as box both say the rules are not visible to this person.
+    expect(screen.getAllByText(copy.real.live.denied)).toHaveLength(2);
+    expect(screen.getByText(copy.real.live.runsAsTitle)).toBeTruthy();
+  });
+});

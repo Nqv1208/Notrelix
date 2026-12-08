@@ -13,7 +13,9 @@ public class ScheduledJob : SoftDeletableAggregateRoot, IWorkspaceScoped
 
     private ScheduledJob() : base() { }
 
-    public static ScheduledJob Create(Guid accountId, Guid workspaceId, Guid ruleId, ScheduleDefinition schedule, DateTimeOffset createdAt)
+    public static ScheduledJob Create(
+        Guid accountId, Guid workspaceId, Guid ruleId, ScheduleDefinition schedule, DateTimeOffset createdAt,
+        DateTimeOffset? firstRunAt = null)
     {
         Guard.NotEmpty(accountId);
         Guard.NotEmpty(workspaceId);
@@ -27,7 +29,7 @@ public class ScheduledJob : SoftDeletableAggregateRoot, IWorkspaceScoped
             RuleId = ruleId,
             Schedule = schedule,
             Status = ScheduledJobStatus.Active,
-            NextRunAt = createdAt
+            NextRunAt = firstRunAt ?? createdAt
         };
 
         job.SetAuditOnCreate(null, createdAt);
@@ -103,6 +105,18 @@ public class ScheduledJob : SoftDeletableAggregateRoot, IWorkspaceScoped
         Guard.NotNull(newSchedule);
         var pending = PrepareAuditUpdate(null, updatedAt);
         Schedule = newSchedule;
+        ApplyAuditUpdate(pending);
+        RaiseDomainEvent(new ScheduledJobUpdatedDomainEvent(AccountId, WorkspaceId, Id, updatedAt));
+    }
+
+    /// <summary>Moves the job to a new schedule and its next occurrence; the last run is kept.</summary>
+    public void Reschedule(ScheduleDefinition newSchedule, DateTimeOffset nextRunAt, DateTimeOffset updatedAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotNull(newSchedule);
+        var pending = PrepareAuditUpdate(null, updatedAt);
+        Schedule = newSchedule;
+        NextRunAt = nextRunAt;
         ApplyAuditUpdate(pending);
         RaiseDomainEvent(new ScheduledJobUpdatedDomainEvent(AccountId, WorkspaceId, Id, updatedAt));
     }

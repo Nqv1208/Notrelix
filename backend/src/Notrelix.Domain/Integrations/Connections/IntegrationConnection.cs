@@ -59,7 +59,14 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
     /// <summary>What the member recognizes the provider account by (an email, a workspace name); the identity is <see cref="ProviderAccountId"/>.</summary>
     public string? ProviderAccountName { get; private set; }
     public string? ErrorDetail { get; private set; }
+    /// <summary>When the access token stops being valid; null when the provider did not say (a webhook, or a Slack token that does not rotate).</summary>
     public DateTimeOffset? ExpiresAt { get; private set; }
+
+    /// <summary>
+    /// The refresh claim: a worker that holds it has the access token renewed until this instant, and no other worker
+    /// renews it before then. It is also the earliest next attempt after a transient refresh failure.
+    /// </summary>
+    public DateTimeOffset? RefreshLeaseUntil { get; private set; }
 
     /// <summary>The discriminator and schema version of this connection's configuration (see <see cref="IntegrationConfigurationSchema"/>).</summary>
     public string? ConfigurationKind { get; private set; }
@@ -236,13 +243,15 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         RaiseDomainEvent(new IntegrationConnectionReauthorizedDomainEvent(AccountId, WorkspaceId, Id, updatedBy, occurredAt));
     }
 
-    public void MarkExpired(Guid updatedBy, DateTimeOffset occurredAt)
+    /// <param name="updatedBy">The member who ended the grant, or null when the system did (a refresh the provider refused).</param>
+    public void MarkExpired(Guid? updatedBy, DateTimeOffset occurredAt)
     {
         EnsureNotDeleted();
         if (Status == IntegrationConnectionStatus.Expired) return;
 
         var pending = PrepareAuditUpdate(updatedBy, occurredAt);
         Status = IntegrationConnectionStatus.Expired;
+        RefreshLeaseUntil = null;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new IntegrationConnectionExpiredDomainEvent(AccountId, WorkspaceId, Id, updatedBy, occurredAt));
@@ -270,6 +279,18 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
     }
 
     public void RotateSecret(string version, SecretRef secretRef, Guid updatedBy, DateTimeOffset occurredAt)
+        => Rotate(version, secretRef, updatedBy, occurredAt, expiresAt: ExpiresAt, keepExpiry: true);
+
+    /// <summary>
+    /// Stores a new credential version of an OAuth grant together with the access token's expiry (null when the provider
+    /// did not say). The refresh claim is released: the new credential ends the renewal that was in progress.
+    /// </summary>
+    public void RotateAccessToken(
+        string version, SecretRef secretRef, DateTimeOffset? accessTokenExpiresAt, Guid? updatedBy, DateTimeOffset occurredAt)
+        => Rotate(version, secretRef, updatedBy, occurredAt, expiresAt: accessTokenExpiresAt, keepExpiry: false);
+
+    private void Rotate(
+        string version, SecretRef secretRef, Guid? updatedBy, DateTimeOffset occurredAt, DateTimeOffset? expiresAt, bool keepExpiry)
     {
         EnsureNotDeleted();
         Guard.NotNullOrWhiteSpace(version);
@@ -287,10 +308,38 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         CurrentSecretVersion = trimmedVersion;
         CurrentSecretRef = secretRef;
         SecretRotatedAt = occurredAt;
+        if (!keepExpiry)
+        {
+            ExpiresAt = expiresAt;
+            RefreshLeaseUntil = null;
+        }
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new IntegrationSecretRotatedDomainEvent(AccountId, WorkspaceId, Id, trimmedVersion, updatedBy, occurredAt));
     }
+
+    /// <summary>
+    /// Claims the right to renew this grant's access token until <paramref name="leaseUntil"/>. The claim is a write of the
+    /// row: of two workers that read the same version, only the first save commits, so the other one does not renew.
+    /// </summary>
+    public void ClaimForRefresh(DateTimeOffset leaseUntil)
+    {
+        EnsureNotDeleted();
+        RefreshLeaseUntil = WholeSeconds(leaseUntil);
+        IncrementVersion();
+    }
+
+    /// <summary>Gives the claim back: null when the renewal is over, or the instant of the next attempt after a transient failure.</summary>
+    public void ReleaseRefreshClaim(DateTimeOffset? retryAt)
+    {
+        EnsureNotDeleted();
+        RefreshLeaseUntil = retryAt is null ? null : WholeSeconds(retryAt.Value);
+        IncrementVersion();
+    }
+
+    // The lease is compared after a round trip through the database, which keeps microseconds: whole seconds compare equal.
+    private static DateTimeOffset WholeSeconds(DateTimeOffset instant)
+        => new(instant.Ticks - instant.Ticks % TimeSpan.TicksPerSecond, instant.Offset);
 
     public void AddScope(string scope, Guid addedBy, DateTimeOffset occurredAt)
     {

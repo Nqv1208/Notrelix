@@ -129,8 +129,8 @@ export function FieldsSection() {
             // Kanban-CardPopup-Create folds an empty fields section to the link-coloured action.
             <LinkBtn
               aria-haspopup="dialog"
-              // Under rows the action starts at the rows' own edge.
-              className={rows.length > 0 ? "-ml-2.5" : undefined}
+              // Under rows the action starts at the rows' own edge; the quick "Add" menu is the phone's one add control.
+              className={cn(rows.length > 0 && "-ml-2.5", "max-md:hidden")}
             >
               <Plus aria-hidden="true" className="size-[13px]" />
               {t.addFieldCreate}

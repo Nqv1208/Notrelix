@@ -18,6 +18,9 @@ BEGIN
                 THEN '(ops.is_account_admin(account_id) OR ops.is_workspace_admin(account_id, workspace_id) OR ops.has_permission(account_id, workspace_id, ''audit.read''))'
             WHEN ops.column_exists('audit', 'audit_logs', 'account_id')
                 THEN '(ops.is_account_admin(account_id) OR ops.has_permission(account_id, NULL, ''audit.read''))'
+            -- The workspace rows have no account column: a workspace Owner or Admin reads the rows of their workspace.
+            WHEN ops.column_exists('audit', 'audit_logs', 'workspace_id')
+                THEN '(workspace_id IS NOT NULL AND ops.is_workspace_admin(NULL, workspace_id))'
             ELSE 'false'
         END;
 

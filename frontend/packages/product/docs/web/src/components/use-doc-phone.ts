@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-/** Below the `sm` breakpoint the page chrome is the phone one (the side panel is a sheet there too). */
-const QUERY = "(max-width: 639px)";
+/** Below the `md` breakpoint (767 px) the page chrome is the phone one (the side panel is a sheet there too). */
+const QUERY = "(max-width: 767px)";
 
 function subscribe(onChange: () => void): () => void {
   try {

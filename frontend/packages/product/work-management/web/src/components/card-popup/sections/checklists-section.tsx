@@ -159,7 +159,7 @@ function InlineText({
         submit();
         onClose();
       }}
-      className="box-border h-8 min-w-0 flex-1 rounded-[8px] border border-primary bg-popover px-2.5 text-[14px] text-foreground ring-[3px] ring-brand-subtle outline-none placeholder:text-meta-foreground"
+      className="box-border h-8 min-w-0 flex-1 rounded-[8px] border border-primary bg-popover px-2.5 text-base md:text-sm text-foreground ring-[3px] ring-brand-subtle outline-none placeholder:text-meta-foreground"
     />
   );
 }

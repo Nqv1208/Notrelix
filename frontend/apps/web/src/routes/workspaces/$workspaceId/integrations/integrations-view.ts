@@ -1,17 +1,131 @@
 import type {
+  DetailLiveReads,
+  DisconnectImpactState,
   IntegrationCatalogDto,
   IntegrationDetailDto,
   IntegrationRowDto,
   IntegrationStatus,
   IntegrationsCopy,
   IntegrationsListDto,
+  LiveState,
 } from "@notrelix/features-workspace/web";
 import { formatCopy } from "@notrelix/features-workspace/web";
 import type {
+  ActivityEntry,
   DeliveryEntry,
+  DisconnectImpactDto,
   IntegrationConnection,
   IntegrationsOverview,
+  UsedByRule,
 } from "./integrations-api";
+
+/** One live panel's read: its state, and the rows once it has answered. */
+export interface LiveRead<T> {
+  readonly state: LiveState;
+  readonly rows: readonly T[];
+}
+
+/** The three live reads behind the detail page. Absent until the page asks for them. */
+export interface DetailReads {
+  readonly activity: LiveRead<ActivityEntry>;
+  readonly usedBy: LiveRead<UsedByRule>;
+  readonly impact: {
+    readonly state: LiveState;
+    readonly impact: DisconnectImpactDto | null;
+  };
+}
+
+/** The audit actions the backend records for a connection, in words; any other code shows as it is. */
+const ACTIVITY_LABELS: Record<string, keyof IntegrationsCopy["real"]["live"]> =
+  {
+    IntegrationProviderGrantRevoked: "revoked",
+    IntegrationProviderRevokeFailed: "revokeFailed",
+    IntegrationConnected: "connected",
+    IntegrationReauthorized: "reauthorized",
+    IntegrationPaused: "paused",
+    IntegrationResumed: "resumed",
+    IntegrationDisconnected: "disconnected",
+    RegenerateWebhookSecret: "secretRegenerated",
+  };
+
+function activityRows(
+  rows: readonly ActivityEntry[],
+  copy: IntegrationsCopy,
+  locale: string,
+): IntegrationDetailDto["activity"] {
+  return rows.map((row) => {
+    const label = row.action ? ACTIVITY_LABELS[row.action] : undefined;
+    return {
+      t: timeLabel(row.occurredAt, locale),
+      text: label ? copy.real.live[label] : (row.action ?? ""),
+      ref: null,
+    };
+  });
+}
+
+function usedByRows(
+  rules: readonly UsedByRule[],
+  copy: IntegrationsCopy,
+): IntegrationDetailDto["usedIn"] {
+  const live = copy.real.live;
+  return rules.map((rule) => ({
+    title: rule.name ?? "",
+    sub: [
+      rule.scope === "board" ? live.scopeBoard : live.scopeWorkspace,
+      rule.status === "enabled" ? live.ruleOn : live.ruleOff,
+      ...((rule.queuedRuns ?? 0) > 0
+        ? [formatCopy(live.queued, { count: String(rule.queuedRuns) })]
+        : []),
+    ].join(" · "),
+  }));
+}
+
+/** One line per person the rules run as, with the number of rules each one runs. */
+function runsAsOf(
+  rules: readonly UsedByRule[],
+  copy: IntegrationsCopy,
+  members: ReadonlyMap<string, string>,
+): DetailLiveReads["runsAs"] {
+  const counts = new Map<string, number>();
+  for (const rule of rules) {
+    const who = rule.runnerUserId ?? "";
+    counts.set(who, (counts.get(who) ?? 0) + 1);
+  }
+  return [...counts].map(([who, count]) => ({
+    who: members.get(who) ?? copy.real.unknownMember,
+    rules: formatCopy(copy.real.live.rulesRuns, { count: String(count) }),
+  }));
+}
+
+/** The lines the disconnect dialog adds: what stops, and what stays. Zero counts say nothing. */
+function impactOf(
+  read: DetailReads["impact"],
+  copy: IntegrationsCopy,
+): DisconnectImpactState {
+  const live = copy.real.live;
+  const impact = read.impact;
+  if (!impact) return { state: read.state, stops: [], keeps: [] };
+  const count = (n: number | undefined) => String(n ?? 0);
+  const at = (n: number | undefined) => (n ?? 0) > 0;
+  const stops = [
+    at(impact.rulesThatStop)
+      ? formatCopy(live.rulesStop, { count: count(impact.rulesThatStop) })
+      : null,
+    at(impact.boardsAffected)
+      ? formatCopy(live.boardsAffected, { count: count(impact.boardsAffected) })
+      : null,
+    at(impact.queuedRunsThatStop)
+      ? formatCopy(live.queuedStop, { count: count(impact.queuedRunsThatStop) })
+      : null,
+    at(impact.heldDeliveries)
+      ? formatCopy(live.heldStop, { count: count(impact.heldDeliveries) })
+      : null,
+  ].filter((line): line is string => line !== null);
+  const keeps = at(impact.linksThatStay)
+    ? [formatCopy(live.linksStay, { count: count(impact.linksThatStay) })]
+    : [];
+  return { state: read.state, stops, keeps };
+}
 
 /** The providers in the order the catalog lists them. */
 const PROVIDERS = ["google-calendar", "slack", "webhook"] as const;
@@ -322,6 +436,8 @@ export function detailOf(
     readonly scopes?: readonly string[];
     /** The webhook's delivery log, when this is a webhook. */
     readonly deliveries?: DeliveryLogInput;
+    /** The activity, used-by and impact reads, when the page has asked for them. */
+    readonly reads?: DetailReads;
   },
 ): IntegrationDetailDto {
   const provider = isProvider(connection.provider) ? connection.provider : null;
@@ -372,7 +488,10 @@ export function detailOf(
       sync: syncStatus(connection, copy),
     },
     overview,
-    activity: [],
+    activity:
+      options.reads?.activity.state === "ready"
+        ? activityRows(options.reads.activity.rows, copy, options.locale)
+        : [],
     callout: needsReauthorization(connection)
       ? {
           title: formatCopy(copy.real.reauthTitle, { name }),
@@ -397,7 +516,10 @@ export function detailOf(
         : null,
     pending: null,
     who: null,
-    usedIn: [],
+    usedIn:
+      options.reads?.usedBy.state === "ready"
+        ? usedByRows(options.reads.usedBy.rows, copy)
+        : [],
     perms: (text?.will.split("|") ?? []).map((t) => ({ t })),
     nots: (text?.wont.split("|") ?? []).map((t) => ({ t })),
     permNote: null,
@@ -422,6 +544,17 @@ export function detailOf(
       keeps: copy.real.disconnect.keeps.split("|"),
       note: copy.real.disconnect.note,
       foot: copy.real.disconnect.foot,
+      impact: options.reads ? impactOf(options.reads.impact, copy) : undefined,
     },
+    live: options.reads
+      ? {
+          activity: options.reads.activity.state,
+          usedBy: options.reads.usedBy.state,
+          runsAs:
+            options.reads.usedBy.state === "ready"
+              ? runsAsOf(options.reads.usedBy.rows, copy, options.members)
+              : [],
+        }
+      : undefined,
   };
 }

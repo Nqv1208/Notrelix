@@ -739,7 +739,7 @@ export function AccessBlock({
         {access.rows.length > 0 ? (
           <dl
             data-f="accdl"
-            className="m-0 grid grid-cols-[96px_1fr] gap-x-2.5 gap-y-2 text-crumb leading-[1.45]"
+            className="m-0 grid grid-cols-[96px_1fr] gap-x-2.5 gap-y-2 text-crumb leading-[1.45] max-md:grid-cols-[96px_minmax(0,1fr)]"
           >
             {access.rows.map((row) => (
               <div key={row.key} className="contents">
@@ -749,7 +749,7 @@ export function AccessBlock({
                 <dd
                   data-f="dd"
                   className={cn(
-                    "m-0",
+                    "m-0 max-md:break-words",
                     row.empty ? "text-meta-foreground" : "text-foreground",
                   )}
                 >

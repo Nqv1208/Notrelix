@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Notrelix.Application.Common.Auditing;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Connections;
@@ -35,6 +36,7 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
     private readonly Mock<IIntegrationOAuthStateProtector> _stateProtector = new();
     private readonly Mock<IIntegrationProviderSettings> _settings = new();
     private readonly FakeCurrentRequestContext _requestContext = new FakeCurrentRequestContext().AsUser(UserId);
+    private readonly Mock<IAuditService> _audit = new();
 
     public CompleteIntegrationAuthorizationCommandHandlerTests()
     {
@@ -62,7 +64,8 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
         _stateProtector.Object,
         _settings.Object,
         _requestContext,
-        FakeDateTimeProvider.WithFixedTime(Now));
+        FakeDateTimeProvider.WithFixedTime(Now),
+        _audit.Object);
 
     private static CompleteIntegrationAuthorizationCommand Command(
         string code = "good-code", string state = ValidState, Guid? workspaceId = null, string provider = GoogleKey) =>
@@ -228,6 +231,34 @@ public sealed class CompleteIntegrationAuthorizationCommandHandlerTests : IDispo
         existing.Status.Should().Be(IntegrationConnectionStatus.Active);
         existing.CurrentSecretVersion.Should().Be("2");
         existing.CurrentSecretRef!.Value.Should().Be("secret-ref-1");
+    }
+
+    [Fact]
+    public async Task TheAccessTokenLifetimeTheProviderStated_BecomesTheConnectionsExpiry()
+    {
+        _client.Setup(c => c.ExchangeCodeAsync(IntegrationProvider.Google, "good-code", RedirectUri, ValidState, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new IntegrationOAuthTokens(RawAccessToken, RawRefreshToken, "provider-account-1", ["calendar.readonly"], ExpiresInSeconds: 3599));
+
+        var result = await RunAsync(Command());
+
+        result.Succeeded.Should().BeTrue();
+        _context.IntegrationConnections.Local.Should().ContainSingle()
+            .Which.ExpiresAt.Should().Be(Now.AddSeconds(3599));
+    }
+
+    [Fact]
+    public async Task AReauthorizedConnection_TakesTheNewExpiry_EvenWhenItWasActive()
+    {
+        var existing = IntegrationConnection.Create(AccountId, WorkspaceId, IntegrationProvider.Google, UserId, Now, "provider-account-1", expiresAt: Now.AddMinutes(2));
+        existing.RotateSecret("1", SecretRef.Create("old-secret-ref"), UserId, Now);
+        _context.IntegrationConnections.Add(existing);
+        await _context.SaveChangesAsync();
+        _client.Setup(c => c.ExchangeCodeAsync(IntegrationProvider.Google, "good-code", RedirectUri, ValidState, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new IntegrationOAuthTokens(RawAccessToken, RawRefreshToken, "provider-account-1", ["calendar.readonly"], ExpiresInSeconds: 3600));
+
+        await RunAsync(Command());
+
+        existing.ExpiresAt.Should().Be(Now.AddSeconds(3600), "the old token's expiry must not outlive the new token");
     }
 
     // B06 and C04: a different provider account is taken only after the member confirmed it.
