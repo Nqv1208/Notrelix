@@ -6903,6 +6903,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("provider_account_name");
 
+                    b.Property<DateTimeOffset?>("RefreshLeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refresh_lease_until");
+
                     b.Property<DateTimeOffset?>("SecretRotatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("secret_rotated_at");

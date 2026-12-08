@@ -8,9 +8,29 @@ public interface IIntegrationProviderSettings
     bool IsConfigured(IntegrationProvider provider);
 }
 
-/// <summary>What the provider returned for a redeemed code. The account is who granted it: an id for identity and a name the member recognizes (null when the provider says neither).</summary>
+/// <summary>
+/// What the provider returned for a redeemed code or a refresh. The account is who granted it: an id for identity and a name the member
+/// recognizes (null when the provider says neither, and always null for a refresh). `ExpiresInSeconds` is the access token's lifetime
+/// as the provider stated it; null when it did not say.
+/// </summary>
 public sealed record IntegrationOAuthTokens(
-    string AccessToken, string? RefreshToken, string? ProviderAccountId, IReadOnlyList<string> Scopes, string? ProviderAccountName = null);
+    string AccessToken, string? RefreshToken, string? ProviderAccountId, IReadOnlyList<string> Scopes, string? ProviderAccountName = null,
+    int? ExpiresInSeconds = null);
+
+public enum IntegrationTokenRefreshOutcome
+{
+    /// <summary>The provider issued a new access token.</summary>
+    Refreshed,
+
+    /// <summary>The provider refused the refresh token (revoked, expired, or the member took the access back): the grant is over.</summary>
+    Revoked,
+
+    /// <summary>The provider could not answer now (outage, rate limit, network): nothing has changed and the next attempt may succeed.</summary>
+    Transient,
+}
+
+/// <summary>What a refresh came to. `Tokens` is set only when `Outcome` is Refreshed. `Detail` names the provider and the status, never a token.</summary>
+public sealed record IntegrationTokenRefreshResult(IntegrationTokenRefreshOutcome Outcome, IntegrationOAuthTokens? Tokens = null, string? Detail = null);
 
 /// <summary>The provider side of the OAuth redirect flow. Tokens never leave the backend.</summary>
 public interface IIntegrationOAuthClient
@@ -20,6 +40,10 @@ public interface IIntegrationOAuthClient
     /// <summary>Redeems the authorization code (with the protected `state` it was issued for); null when the provider refuses it.</summary>
     Task<IntegrationOAuthTokens?> ExchangeCodeAsync(
         IntegrationProvider provider, string code, string redirectUri, string state, CancellationToken cancellationToken);
+
+    /// <summary>Renews the access token with the refresh token. Never throws for a provider answer; the outcome says what it meant.</summary>
+    Task<IntegrationTokenRefreshResult> RefreshAsync(
+        IntegrationProvider provider, string refreshToken, CancellationToken cancellationToken);
 }
 
 /// <summary>

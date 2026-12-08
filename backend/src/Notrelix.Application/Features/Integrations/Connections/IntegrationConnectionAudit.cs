@@ -16,6 +16,9 @@ public static class IntegrationConnectionAudit
     public const string Resumed = "IntegrationResumed";
     public const string Disconnected = "IntegrationDisconnected";
 
+    /// <summary>The provider refused the refresh token, so the grant is over and the connection needs reauthorization.</summary>
+    public const string GrantEnded = "IntegrationGrantEnded";
+
     /// <summary>Recorded before this audit existed: the name is kept so the rows already written still read as one kind.</summary>
     public const string SecretRegenerated = "RegenerateWebhookSecret";
 

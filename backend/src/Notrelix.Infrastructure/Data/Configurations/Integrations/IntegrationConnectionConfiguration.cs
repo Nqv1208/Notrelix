@@ -20,6 +20,7 @@ public class IntegrationConnectionConfiguration : IEntityTypeConfiguration<Integ
         builder.Property(x => x.ConfigurationKind).HasColumnName("configuration_kind").HasMaxLength(64);
         builder.Property(x => x.ConfigurationVersion).HasColumnName("configuration_version").HasDefaultValue(0);
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+        builder.Property(x => x.RefreshLeaseUntil).HasColumnName("refresh_lease_until");
         builder.Property(x => x.TargetUrl).HasColumnName("target_url").HasMaxLength(2048);
         builder.Property(x => x.LastSuccessAt).HasColumnName("last_success_at");
         builder.Property(x => x.LastErrorAt).HasColumnName("last_error_at");

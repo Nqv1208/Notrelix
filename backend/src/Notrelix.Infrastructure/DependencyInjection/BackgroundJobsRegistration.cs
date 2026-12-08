@@ -144,6 +144,14 @@ public static class BackgroundJobsRegistration
         services.AddScoped<ScheduledRuleSweeper>();
         AddWorker<ScheduledRuleService>();
 
+        // Integrations: renew the OAuth access tokens that expire within the window, before the provider stops accepting them.
+        services.AddOptions<IntegrationTokenRefreshOptions>()
+            .Bind(configuration.GetSection(IntegrationTokenRefreshOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<IntegrationTokenRefreshOptions>, IntegrationTokenRefreshOptionsValidator>();
+        services.AddScoped<IntegrationTokenRefreshSweeper>();
+        AddWorker<IntegrationTokenRefreshService>();
+
         // Collaboration: tell assignees about Items due tomorrow and overdue Items, once per Item and due day.
         services.AddOptions<DueDateNotificationOptions>()
             .Bind(configuration.GetSection(DueDateNotificationOptions.SectionName))
