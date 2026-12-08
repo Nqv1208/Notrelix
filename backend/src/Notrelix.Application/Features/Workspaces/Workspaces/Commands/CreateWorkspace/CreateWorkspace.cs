@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 using Notrelix.Application.Features.Workspaces.Members.Services;
@@ -32,8 +34,10 @@ public class CreateWorkspaceCommandHandler : IRequestHandler<CreateWorkspaceComm
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IWorkspaceGrantProjectionService _grantProjection;
 
-    public CreateWorkspaceCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IWorkspaceGrantProjectionService grantProjection)
+    private readonly IAuditService _audit;
+    public CreateWorkspaceCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IWorkspaceGrantProjectionService grantProjection, IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _requestContext = requestContext;
         _dateTimeProvider = dateTimeProvider;
@@ -65,6 +69,11 @@ public class CreateWorkspaceCommandHandler : IRequestHandler<CreateWorkspaceComm
             WorkspaceRole.Owner,
             _dateTimeProvider.UtcNow,
             ct);
+
+        await WorkspaceChangeAudit.RecordAsync(
+            _audit, creationResult.Workspace.Id, _requestContext.UserId, WorkspaceChangeAudit.WorkspaceCreated,
+            WorkspaceChangeAudit.WorkspaceTarget(creationResult.Workspace.Id), null, null,
+            null, new { status = creationResult.Workspace.Status.ToString(), slug = finalSlug }, ct);
 
         return Result<Guid>.Success(creationResult.Workspace.Id);
     }

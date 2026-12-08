@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Notrelix.Application.Features.Workspaces.Audit;
 using global::Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.Public.ApiTokens;
 using Notrelix.Application.Features.Workspaces.Abstractions;
@@ -33,6 +35,7 @@ public class RemoveMemberCommandHandler : IRequestHandler<RemoveMemberCommand, R
 
     private readonly IAccessChangeSignal _access;
     private readonly IIdentityApiTokens _apiTokens;
+    private readonly IAuditService _audit;
 
     public RemoveMemberCommandHandler(
         IWorkspaceDbContext context,
@@ -41,8 +44,10 @@ public class RemoveMemberCommandHandler : IRequestHandler<RemoveMemberCommand, R
         IWorkspaceGrantProjectionService grantProjection,
         IWorkspaceOwnerUpdateLocker locker,
         IAccessChangeSignal access,
-        IIdentityApiTokens apiTokens)
+        IIdentityApiTokens apiTokens,
+        IAuditService audit)
     {
+        _audit = audit;
         _apiTokens = apiTokens;
         _access = access;
         _context = context;
@@ -74,7 +79,22 @@ public class RemoveMemberCommandHandler : IRequestHandler<RemoveMemberCommand, R
         var activeOwnerCount = await _context.WorkspaceMembers
             .CountAsync(m => m.WorkspaceId == workspace.Id && m.Role == WorkspaceRole.Owner && m.Status == WorkspaceMemberStatus.Active, ct);
 
+        var previousStatus = member.Status;
         member.Remove(activeOwnerCount, _requestContext.UserId, _dateTimeProvider.UtcNow);
+        if (previousStatus != member.Status)
+        {
+            await WorkspaceChangeAudit.RecordAsync(
+                _audit,
+                workspace.Id,
+                _requestContext.UserId,
+                WorkspaceChangeAudit.MemberRemoved,
+                WorkspaceChangeAudit.WorkspaceTarget(workspace.Id),
+                "User",
+                request.UserId,
+                new { status = previousStatus.ToString(), role = member.Role.ToString() },
+                new { status = member.Status.ToString(), role = member.Role.ToString() },
+                ct);
+        }
 
         await MemberDepartureCleanup.RunAsync(
             _context, workspace, request.UserId, _requestContext.UserId, _dateTimeProvider.UtcNow, ct);

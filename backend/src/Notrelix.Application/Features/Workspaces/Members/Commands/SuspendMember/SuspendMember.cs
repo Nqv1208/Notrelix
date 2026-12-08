@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.Public.ApiTokens;
 using Notrelix.Application.Features.Workspaces.Abstractions;
@@ -33,9 +35,11 @@ public class SuspendMemberCommandHandler : IRequestHandler<SuspendMemberCommand,
 
     private readonly IAccessChangeSignal _access;
     private readonly IIdentityApiTokens _apiTokens;
+    private readonly IAuditService _audit;
 
-    public SuspendMemberCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IWorkspaceGrantProjectionService grantProjection, IWorkspaceOwnerUpdateLocker locker, IAccessChangeSignal access, IIdentityApiTokens apiTokens)
+    public SuspendMemberCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IWorkspaceGrantProjectionService grantProjection, IWorkspaceOwnerUpdateLocker locker, IAccessChangeSignal access, IIdentityApiTokens apiTokens, IAuditService audit)
     {
+        _audit = audit;
         _apiTokens = apiTokens;
         _access = access;
         _context = context;
@@ -67,7 +71,22 @@ public class SuspendMemberCommandHandler : IRequestHandler<SuspendMemberCommand,
         var activeOwnerCount = await _context.WorkspaceMembers
             .CountAsync(m => m.WorkspaceId == request.WorkspaceId && m.Role == WorkspaceRole.Owner && m.Status == WorkspaceMemberStatus.Active, ct);
 
+        var previousStatus = member.Status;
         member.Suspend(_requestContext.UserId, _dateTimeProvider.UtcNow, activeOwnerCount);
+        if (previousStatus != member.Status)
+        {
+            await WorkspaceChangeAudit.RecordAsync(
+                _audit,
+                request.WorkspaceId,
+                _requestContext.UserId,
+                WorkspaceChangeAudit.MemberSuspended,
+                WorkspaceChangeAudit.WorkspaceTarget(request.WorkspaceId),
+                "User",
+                request.UserId,
+                new { status = previousStatus.ToString(), role = member.Role.ToString() },
+                new { status = member.Status.ToString(), role = member.Role.ToString() },
+                ct);
+        }
 
         await _grantProjection.RevokeWorkspaceMemberGrantAsync(
             workspace.AccountId,

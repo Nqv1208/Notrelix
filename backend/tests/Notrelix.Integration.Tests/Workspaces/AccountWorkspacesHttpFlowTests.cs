@@ -61,11 +61,11 @@ public sealed class AccountWorkspacesHttpFlowTests : IAsyncLifetime
         var clock = new Mock<IDateTimeProvider>();
         clock.Setup(c => c.UtcNow).Returns(now);
         var projection = new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context));
-        var created = await new CreateWorkspaceCommandHandler(context, request.Object, clock.Object, projection)
+        var created = await new CreateWorkspaceCommandHandler(context, request.Object, clock.Object, projection, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context))
             .Handle(new CreateWorkspaceCommand("Acme", null, false), default);
         await context.SaveChangesAsync();
         _workspace = created.Data;
-        await new AddMemberCommandHandler(context, request.Object, clock.Object, projection, Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)))
+        await new AddMemberCommandHandler(context, request.Object, clock.Object, projection, Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context))
             .Handle(new AddMemberCommand(_workspace, _bob.Id, WorkspaceRole.Member), default);
         await context.SaveChangesAsync();
     }

@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 using Notrelix.Application.Features.Workspaces.Workspaces.Commands.CreateWorkspace;
@@ -29,11 +31,13 @@ public class ChangeWorkspaceSlugCommandHandler : IRequestHandler<ChangeWorkspace
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _dateTimeProvider;
 
+    private readonly IAuditService _audit;
     public ChangeWorkspaceSlugCommandHandler(
         IWorkspaceDbContext context,
         ICurrentRequestContext requestContext,
-        IDateTimeProvider dateTimeProvider)
+        IDateTimeProvider dateTimeProvider, IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _requestContext = requestContext;
         _dateTimeProvider = dateTimeProvider;
@@ -58,7 +62,12 @@ public class ChangeWorkspaceSlugCommandHandler : IRequestHandler<ChangeWorkspace
         if (taken)
             throw new ConflictException("The workspace address is already taken in this account.", CreateWorkspaceCommandHandler.SlugTakenErrorCode);
 
+        var previousSlug = workspace.Slug;
         workspace.ChangeSlug(slug, _requestContext.UserId, _dateTimeProvider.UtcNow);
+        await WorkspaceChangeAudit.RecordAsync(
+            _audit, workspace.Id, _requestContext.UserId, WorkspaceChangeAudit.WorkspaceSlugChanged,
+            WorkspaceChangeAudit.WorkspaceTarget(workspace.Id), null, null,
+            new { slug = previousSlug }, new { slug }, ct);
 
         return Result.Success();
     }

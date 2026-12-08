@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Identity.Security.Abstractions;
 using Notrelix.Application.Features.Identity.Security.DTOs;
@@ -34,14 +36,16 @@ public class TransferOwnershipCommandHandler : IRequestHandler<TransferOwnership
     private readonly IWorkspaceOwnerUpdateLocker _locker;
     private readonly ISecurityStepUpService _stepUp;
 
+    private readonly IAuditService _audit;
     public TransferOwnershipCommandHandler(
         IWorkspaceDbContext context,
         ICurrentRequestContext requestContext,
         IDateTimeProvider dateTimeProvider,
         IWorkspaceGrantProjectionService grantProjection,
         IWorkspaceOwnerUpdateLocker locker,
-        ISecurityStepUpService stepUp)
+        ISecurityStepUpService stepUp, IAuditService audit)
     {
+        _audit = audit;
         _stepUp = stepUp;
         _locker = locker;
         _context = context;
@@ -90,6 +94,8 @@ public class TransferOwnershipCommandHandler : IRequestHandler<TransferOwnership
 
         var now = _dateTimeProvider.UtcNow;
 
+        var newOwnerPreviousRole = newOwner.Role;
+        var currentOwnerPreviousRole = currentOwner.Role;
         newOwner.PromoteToOwner(currentOwnerId, now);
         currentOwner.ChangeRole(WorkspaceRole.Admin, currentOwnerId, 2, now);
 
@@ -108,6 +114,15 @@ public class TransferOwnershipCommandHandler : IRequestHandler<TransferOwnership
             WorkspaceRole.Admin,
             now,
             ct);
+
+        await WorkspaceChangeAudit.RecordAsync(
+            _audit, request.WorkspaceId, currentOwnerId, WorkspaceChangeAudit.OwnershipTransferred,
+            WorkspaceChangeAudit.WorkspaceTarget(request.WorkspaceId), "User", request.NewOwnerId,
+            new { role = newOwnerPreviousRole.ToString() }, new { role = WorkspaceRole.Owner.ToString() }, ct);
+        await WorkspaceChangeAudit.RecordAsync(
+            _audit, request.WorkspaceId, currentOwnerId, WorkspaceChangeAudit.OwnershipTransferred,
+            WorkspaceChangeAudit.WorkspaceTarget(request.WorkspaceId), "User", currentOwnerId,
+            new { role = currentOwnerPreviousRole.ToString() }, new { role = WorkspaceRole.Admin.ToString() }, ct);
 
         return Result.Success();
     }

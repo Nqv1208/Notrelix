@@ -197,10 +197,10 @@ public sealed class WorkspaceMembershipConcurrencyEvidenceTests : IAsyncLifetime
 
         var handlerA = new UpdateMemberRoleCommandHandler(
             contextA, RequestContext(ownerAId), Clock(), GrantProjection(contextA), new WorkspaceOwnerUpdateLocker(contextA),
-            new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object);
+            new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, Notrelix.Integration.Tests.Auditing.TestAuditService.For(contextA));
         var handlerB = new UpdateMemberRoleCommandHandler(
             contextB, RequestContext(ownerBId), Clock(), GrantProjection(contextB), new WorkspaceOwnerUpdateLocker(contextB),
-            new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object);
+            new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, Notrelix.Integration.Tests.Auditing.TestAuditService.For(contextB));
 
         // Handler A wins the race: it acquires the workspace row lock, observes
         // two owners, demotes ownerA, and holds the lock until we commit below.
@@ -271,11 +271,11 @@ public sealed class WorkspaceMembershipConcurrencyEvidenceTests : IAsyncLifetime
         var sessionId = Guid.CreateVersion7();
         var stepUp = new HandoverStepUp(Clock());
         var transfer = new TransferOwnershipCommandHandler(
-            contextA, RequestContext(ownerId, sessionId), Clock(), GrantProjection(contextA), new WorkspaceOwnerUpdateLocker(contextA), stepUp.Service);
+            contextA, RequestContext(ownerId, sessionId), Clock(), GrantProjection(contextA), new WorkspaceOwnerUpdateLocker(contextA), stepUp.Service, Notrelix.Integration.Tests.Auditing.TestAuditService.For(contextA));
         var remove = new RemoveMemberCommandHandler(
             contextB, RequestContext(ownerId), Clock(), GrantProjection(contextB), new WorkspaceOwnerUpdateLocker(contextB),
             new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object,
-            new Notrelix.Application.Features.Identity.ApiTokens.Services.IdentityApiTokensProvider(contextB, Clock()));
+            new Notrelix.Application.Features.Identity.ApiTokens.Services.IdentityApiTokensProvider(contextB, Clock(), Notrelix.Integration.Tests.Auditing.TestAuditService.For(contextB)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(contextB));
 
         (await transfer.Handle(new TransferOwnershipCommand(workspace.Id, newOwnerId, 1, await stepUp.ProofAsync(ownerId, sessionId, workspace.Id, newOwnerId)), CancellationToken.None))
             .Succeeded.Should().BeTrue();

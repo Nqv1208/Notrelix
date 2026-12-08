@@ -391,7 +391,7 @@ public sealed class AccountWorkspacesAndAvatarRlsIntegrationTests : IAsyncLifeti
         await using var context = CreateContext(tenant);
         var handler = new CreateWorkspaceCommandHandler(
             context, RequestOf(creator, accountId).Object, Clock().Object,
-            new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)));
+            new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
         var created = await handler.Handle(new CreateWorkspaceCommand(name, null, false), default);
         created.Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();
@@ -406,7 +406,7 @@ public sealed class AccountWorkspacesAndAvatarRlsIntegrationTests : IAsyncLifeti
         var handler = new AddMemberCommandHandler(
             context, RequestOf(actor, accountId).Object, Clock().Object,
             new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)),
-            Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)));
+            Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
         (await handler.Handle(new AddMemberCommand(workspaceId, userId, role), default)).Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();
     }
@@ -472,7 +472,7 @@ public sealed class AccountWorkspacesAndAvatarRlsIntegrationTests : IAsyncLifeti
                 new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)),
                 new WorkspaceOwnerUpdateLocker(context),
                 new IdentityDefaultWorkspaceProvider(context, Clock().Object),
-                new Notrelix.Application.Features.Identity.ApiTokens.Services.IdentityApiTokensProvider(context, Clock().Object));
+                new Notrelix.Application.Features.Identity.ApiTokens.Services.IdentityApiTokensProvider(context, Clock().Object, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
             return (await handler.Handle(new LeaveWorkspaceCommand(workspaceId), default)).Succeeded;
         });
 

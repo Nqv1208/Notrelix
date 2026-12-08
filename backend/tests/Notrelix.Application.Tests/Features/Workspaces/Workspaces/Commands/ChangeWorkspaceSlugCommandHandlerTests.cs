@@ -8,7 +8,7 @@ namespace Notrelix.Application.Tests.Features.Workspaces.Workspaces.Commands;
 public class ChangeWorkspaceSlugCommandHandlerTests : WorkspaceHandlerTestBase
 {
     private ChangeWorkspaceSlugCommandHandler CreateSut() => new(
-        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object);
+        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     private Workspace InSameAccount(string slug) =>
         Workspace.Create(TestAccountId, TestUserId, "Other", slug, TestNow);

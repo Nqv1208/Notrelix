@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Billing.Public.Seats;
 using Notrelix.Application.Features.Workspaces.Abstractions;
@@ -31,9 +33,11 @@ public class ActivateMemberCommandHandler : IRequestHandler<ActivateMemberComman
     private readonly IWorkspaceGrantProjectionService _grantProjection;
     private readonly IBillingSeatGate _seatGate;
     private readonly IAccessChangeSignal _access;
+    private readonly IAuditService _audit;
 
-    public ActivateMemberCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IWorkspaceGrantProjectionService grantProjection, IBillingSeatGate seatGate, IAccessChangeSignal access)
+    public ActivateMemberCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IWorkspaceGrantProjectionService grantProjection, IBillingSeatGate seatGate, IAccessChangeSignal access, IAuditService audit)
     {
+        _audit = audit;
         _access = access;
         _context = context;
         _requestContext = requestContext;
@@ -71,7 +75,22 @@ public class ActivateMemberCommandHandler : IRequestHandler<ActivateMemberComman
                 "No seat of this account's plan is available for this role.");
         }
 
+        var previousStatus = member.Status;
         member.Activate(_requestContext.UserId, _dateTimeProvider.UtcNow);
+        if (previousStatus != member.Status)
+        {
+            await WorkspaceChangeAudit.RecordAsync(
+                _audit,
+                workspace.Id,
+                _requestContext.UserId,
+                WorkspaceChangeAudit.MemberActivated,
+                WorkspaceChangeAudit.WorkspaceTarget(workspace.Id),
+                "User",
+                request.UserId,
+                new { status = previousStatus.ToString(), role = member.Role.ToString() },
+                new { status = member.Status.ToString(), role = member.Role.ToString() },
+                ct);
+        }
 
         await _grantProjection.SyncWorkspaceMemberGrantAsync(
             workspace.AccountId,

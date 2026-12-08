@@ -7,7 +7,7 @@ public class UnarchiveWorkspaceCommandHandlerTests : WorkspaceHandlerTestBase
     private readonly Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal> _access = new();
 
     private UnarchiveWorkspaceCommandHandler CreateSut() => new(
-        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, _access.Object);
+        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, _access.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     [Fact]
     public async Task Handle_WhenWorkspaceExists_Archived_UnarchivesSuccessfully()

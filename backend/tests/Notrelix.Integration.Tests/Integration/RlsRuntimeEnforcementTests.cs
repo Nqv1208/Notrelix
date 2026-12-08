@@ -514,7 +514,7 @@ public sealed class RlsRuntimeEnforcementTests : IAsyncLifetime
         clock.Setup(c => c.UtcNow).Returns(FixedTime);
 
         var handler = new CreateWorkspaceCommandHandler(
-            context, requestContext.Object, clock.Object, new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)));
+            context, requestContext.Object, clock.Object, new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
 
         var result = await handler.Handle(new CreateWorkspaceCommand("Runtime Grant Workspace", null, false), default);
         result.Succeeded.Should().BeTrue();
@@ -568,14 +568,14 @@ public sealed class RlsRuntimeEnforcementTests : IAsyncLifetime
         var projection = new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context));
 
         var createHandler = new CreateWorkspaceCommandHandler(
-            context, requestContext.Object, clock.Object, projection);
+            context, requestContext.Object, clock.Object, projection, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
         var created = await createHandler.Handle(new CreateWorkspaceCommand("Runtime Revocation Workspace", null, false), default);
         created.Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();
         var workspaceId = created.Data;
 
         var addHandler = new AddMemberCommandHandler(
-            context, requestContext.Object, clock.Object, projection, Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)));
+            context, requestContext.Object, clock.Object, projection, Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
         var added = await addHandler.Handle(new AddMemberCommand(workspaceId, memberId, WorkspaceRole.Member), default);
         added.Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();
@@ -627,7 +627,7 @@ public sealed class RlsRuntimeEnforcementTests : IAsyncLifetime
             new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)),
             new WorkspaceOwnerUpdateLocker(context),
             new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object,
-            new Notrelix.Application.Features.Identity.ApiTokens.Services.IdentityApiTokensProvider(context, clock.Object));
+            new Notrelix.Application.Features.Identity.ApiTokens.Services.IdentityApiTokensProvider(context, clock.Object, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
 
         var memberVersion = await context.WorkspaceMembers.IgnoreQueryFilters().AsNoTracking()
             .Where(m => m.WorkspaceId == workspaceId && m.UserId == memberId)
@@ -676,7 +676,7 @@ public sealed class RlsRuntimeEnforcementTests : IAsyncLifetime
             new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)),
             new WorkspaceOwnerUpdateLocker(context),
             new Moq.Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object,
-            new Notrelix.Application.Features.Identity.ApiTokens.Services.IdentityApiTokensProvider(context, clock.Object));
+            new Notrelix.Application.Features.Identity.ApiTokens.Services.IdentityApiTokensProvider(context, clock.Object, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
 
         var memberVersion = await context.WorkspaceMembers.IgnoreQueryFilters().AsNoTracking()
             .Where(m => m.WorkspaceId == workspaceId && m.UserId == memberId)

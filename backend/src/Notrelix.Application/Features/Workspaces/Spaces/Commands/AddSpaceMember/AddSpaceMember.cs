@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Spaces.Services;
 
@@ -28,8 +30,10 @@ public class AddSpaceMemberCommandHandler : IRequestHandler<AddSpaceMemberComman
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _dateTimeProvider;
 
-    public AddSpaceMemberCommandHandler(ISpaceStore spaces, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider)
+    private readonly IAuditService _audit;
+    public AddSpaceMemberCommandHandler(ISpaceStore spaces, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IAuditService audit)
     {
+        _audit = audit;
         _spaces = spaces;
         _requestContext = requestContext;
         _dateTimeProvider = dateTimeProvider;
@@ -52,6 +56,10 @@ public class AddSpaceMemberCommandHandler : IRequestHandler<AddSpaceMemberComman
             throw new NotFoundException(subjectType == SpaceMemberSubjectType.User ? "WorkspaceMember" : nameof(Team), request.SubjectId);
 
         space.AddMember(subjectType, request.SubjectId, role, _requestContext.UserId, _dateTimeProvider.UtcNow);
+        await WorkspaceChangeAudit.RecordAsync(
+            _audit, request.WorkspaceId, _requestContext.UserId, WorkspaceChangeAudit.SpaceMemberAdded,
+            ResourceRef.Create(ResourceKind.Create(WorkspaceChangeAudit.SpaceKind), request.SpaceId, request.WorkspaceId), subjectType.ToString(), request.SubjectId,
+            null, new { role = role.ToString() }, ct);
         return Result.Success();
     }
 }
