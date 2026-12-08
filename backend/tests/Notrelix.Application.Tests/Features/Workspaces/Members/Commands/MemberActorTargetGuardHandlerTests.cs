@@ -40,17 +40,17 @@ public class MemberActorTargetGuardHandlerTests : WorkspaceHandlerTestBase
 
     private RemoveMemberCommandHandler Remove() => new(
         DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object, LockerMock.Object,
-        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, ApiTokens.Object);
+        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, ApiTokens.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     private SuspendMemberCommandHandler Suspend() => new(
         DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object, LockerMock.Object,
-        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, ApiTokens.Object);
+        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, ApiTokens.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     private ActivateMemberCommandHandler Activate() => new(
         DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object,
         Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g =>
             g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)),
-        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object);
+        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     [Theory]
     [MemberData(nameof(OrdinaryTargets))]

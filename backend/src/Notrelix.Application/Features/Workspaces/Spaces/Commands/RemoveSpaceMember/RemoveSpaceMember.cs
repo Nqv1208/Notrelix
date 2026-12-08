@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Spaces.Services;
 
@@ -28,8 +29,10 @@ public class RemoveSpaceMemberCommandHandler : IRequestHandler<RemoveSpaceMember
 
     private readonly IAccessChangeSignal _access;
 
-    public RemoveSpaceMemberCommandHandler(ISpaceStore spaces, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IAccessChangeSignal access)
+    private readonly IAuditService _audit;
+    public RemoveSpaceMemberCommandHandler(ISpaceStore spaces, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IAccessChangeSignal access, IAuditService audit)
     {
+        _audit = audit;
         _access = access;
         _spaces = spaces;
         _requestContext = requestContext;
@@ -42,7 +45,15 @@ public class RemoveSpaceMemberCommandHandler : IRequestHandler<RemoveSpaceMember
             ?? throw new NotFoundException(nameof(Space), request.SpaceId);
 
         var subjectType = Enum.Parse<SpaceMemberSubjectType>(request.SubjectType, ignoreCase: true);
+        var previousRole = space.Members.FirstOrDefault(m => m.SubjectType == subjectType && m.SubjectId == request.SubjectId)?.Role;
         space.RemoveMember(subjectType, request.SubjectId, _requestContext.UserId, _dateTimeProvider.UtcNow);
+        if (previousRole is { } before)
+        {
+            await WorkspaceChangeAudit.RecordAsync(
+                _audit, request.WorkspaceId, _requestContext.UserId, WorkspaceChangeAudit.SpaceMemberRemoved,
+                ResourceRef.Create(ResourceKind.Create(WorkspaceChangeAudit.SpaceKind), request.SpaceId, request.WorkspaceId), subjectType.ToString(), request.SubjectId,
+                new { role = before.ToString() }, null, ct);
+        }
         if (string.Equals(request.SubjectType, "User", StringComparison.OrdinalIgnoreCase)) _access.WorkspacePerson(request.WorkspaceId, request.SubjectId); else _access.Workspace(request.WorkspaceId);
         return Result.Success();
     }

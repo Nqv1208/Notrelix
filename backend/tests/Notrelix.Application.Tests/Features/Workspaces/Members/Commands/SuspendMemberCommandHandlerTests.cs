@@ -9,7 +9,7 @@ public class SuspendMemberCommandHandlerTests : WorkspaceHandlerTestBase
 
     private SuspendMemberCommandHandler CreateSut() => new(
         DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object, LockerMock.Object,
-        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, ApiTokens.Object);
+        new Mock<Notrelix.Application.Common.Realtime.IAccessChangeSignal>().Object, ApiTokens.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     [Fact]
     public async Task Handle_WhenMemberExists_SuspendsSuccessfully()

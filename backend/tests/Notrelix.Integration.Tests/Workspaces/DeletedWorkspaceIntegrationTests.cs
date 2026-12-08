@@ -336,7 +336,7 @@ public sealed class DeletedWorkspaceIntegrationTests : IAsyncLifetime
         await using var context = CreateContext(System());
         var handler = new CreateWorkspaceCommandHandler(
             context, RequestOf(creator, accountId).Object, Clock(),
-            new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)));
+            new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
         var created = await handler.Handle(new CreateWorkspaceCommand(name, null, isPersonal), default);
         created.Succeeded.Should().BeTrue(string.Join("; ", created.Errors));
         await context.SaveChangesAsync();
@@ -350,7 +350,7 @@ public sealed class DeletedWorkspaceIntegrationTests : IAsyncLifetime
             context, RequestOf(actor, accountId).Object, Clock(),
             new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)),
             Mock.Of<Notrelix.Application.Features.Billing.Public.Seats.IBillingSeatGate>(g => g.CanAdmitAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)),
-            Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)));
+            Mock.Of<Notrelix.Application.Features.Accounts.Public.Membership.IAccountMembershipFacts>(f => f.IsActiveMemberAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult(true)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
         (await handler.Handle(new AddMemberCommand(workspaceId, userId, role), default)).Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();
     }

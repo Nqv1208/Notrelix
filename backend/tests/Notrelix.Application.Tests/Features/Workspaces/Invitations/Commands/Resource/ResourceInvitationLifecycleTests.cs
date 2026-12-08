@@ -391,7 +391,7 @@ public class ResourceInvitationLifecycleTests : WorkspaceHandlerTestBase
             InvitationTokenHash.Create(Hash), 1, TestUserId, TestNow.AddDays(-1));
         SetupInvitations(invitation);
         var handler = new Notrelix.Application.Features.Workspaces.Invitations.Commands.ChangeInvitationRole.ChangeInvitationRoleCommandHandler(
-            DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object);
+            DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
         var act = () => handler.Handle(
             new Notrelix.Application.Features.Workspaces.Invitations.Commands.ChangeInvitationRole.ChangeInvitationRoleCommand(
