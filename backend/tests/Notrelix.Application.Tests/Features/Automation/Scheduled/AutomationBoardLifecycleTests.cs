@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
@@ -29,7 +30,7 @@ public class AutomationBoardLifecycleTests
 
     private static AutomationBoardLifecycle Lifecycle(TestAutomationDbContext context, Mock<IWorkActionPort>? port = null) =>
         new(context, new Clock(T0.AddHours(1)), NullLogger<AutomationBoardLifecycle>.Instance,
-            Standing(port ?? new Mock<IWorkActionPort>()));
+            Standing(port ?? new Mock<IWorkActionPort>()), new Mock<IAuditService>().Object);
 
     private static AutomationRuleStanding Standing(Mock<IWorkActionPort> port) =>
         new(new AutomationExecutorAuthority(port.Object), RunnerAccessFixture.For("Owner"));
@@ -159,7 +160,7 @@ public class AutomationBoardLifecycleTests
         await Lifecycle(context).OnBoardArchivedAsync(AccountId, WorkspaceId, board, CancellationToken.None);
         await context.SaveChangesAsync();
 
-        var executor = new AutomationExecutorLifecycle(context, new Clock(T0.AddHours(1)), NullLogger<AutomationExecutorLifecycle>.Instance);
+        var executor = new AutomationExecutorLifecycle(context, new Clock(T0.AddHours(1)), NullLogger<AutomationExecutorLifecycle>.Instance, new Mock<IAuditService>().Object);
         await executor.OnMemberRemovedAsync(AccountId, WorkspaceId, UserId, CancellationToken.None);
         await context.SaveChangesAsync();
 

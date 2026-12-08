@@ -8,7 +8,7 @@ namespace Notrelix.Application.Tests.Features.Workspaces.Workspaces.Commands;
 public class CreateWorkspaceCommandHandlerTests : WorkspaceHandlerTestBase
 {
     private CreateWorkspaceCommandHandler CreateSut() => new(
-        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object);
+        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     [Fact]
     public async Task Handle_NameThatDerivesTheSlug_StoresTheDerivedSlug()

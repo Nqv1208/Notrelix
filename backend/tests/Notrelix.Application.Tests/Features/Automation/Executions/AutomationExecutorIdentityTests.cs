@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -210,7 +211,7 @@ public class AutomationExecutorIdentityTests
         var currentUser = new Mock<ICurrentUser>();
         currentUser.Setup(u => u.UserId).Returns(TriggerActor);
         var handler = new SetAutomationRuleEnabledCommandHandler(
-            context, currentUser.Object, new Clock(T0), new AutomationExecutorAuthority(port.Object), Mock.Of<IBillingCapacityActions>());
+            context, currentUser.Object, new Clock(T0), new AutomationExecutorAuthority(port.Object), Mock.Of<IBillingCapacityActions>(), new Mock<IAuditService>().Object);
 
         var act = () => handler.Handle(new SetAutomationRuleEnabledCommand(rule.Id, true), CancellationToken.None);
 
@@ -250,7 +251,7 @@ public class AutomationExecutorIdentityTests
     }
 
     private static AutomationExecutorLifecycle Lifecycle(TestAutomationDbContext context) =>
-        new(context, new Clock(T0.AddHours(2)), NullLogger<AutomationExecutorLifecycle>.Instance);
+        new(context, new Clock(T0.AddHours(2)), NullLogger<AutomationExecutorLifecycle>.Instance, new Mock<IAuditService>().Object);
 
     [Fact]
     public async Task MemberRemoved_DisablesOnlyThatExecutorsActiveRules_WithReason()

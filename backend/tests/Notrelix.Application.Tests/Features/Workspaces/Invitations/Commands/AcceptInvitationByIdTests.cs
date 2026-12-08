@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Auditing;
+using Notrelix.Domain.Common.Auditing;
 using Notrelix.Application.Features.Accounts.Public.Membership;
 using Notrelix.Application.Features.Governance.Public.Access;
 using Notrelix.Application.Features.Identity.Public.Facts;
@@ -17,6 +18,8 @@ namespace Notrelix.Application.Tests.Features.Workspaces.Invitations.Commands;
 /// </summary>
 public class AcceptInvitationByIdTests : AcceptInvitationHandlerTestBase
 {
+    private readonly Mock<IAuditService> _audit = new();
+
     private Task<Notrelix.Application.Common.Models.Result<AcceptInvitationResultDto>> Accept(Guid id) =>
         new AcceptInvitationByIdCommandHandler(
             new InviteeInvitations(DbContextMock.Object, CreateTokenScope(), new Mock<IActorLookupService>().Object),
@@ -27,7 +30,7 @@ public class AcceptInvitationByIdTests : AcceptInvitationHandlerTestBase
                 GrantProjectionMock.Object,
                 new InvitationInitialEntries(DbContextMock.Object, new Mock<ISpaceStore>().Object),
                 new Mock<IGuestResourceAccessActions>().Object,
-                new Mock<IAuditService>().Object,
+                _audit.Object,
                 SeatGateMock.Object),
             IdentityUserFactsMock.Object,
             RequestContextMock.Object,
@@ -53,6 +56,24 @@ public class AcceptInvitationByIdTests : AcceptInvitationHandlerTestBase
         GrantProjectionMock.Verify(
             p => p.SyncWorkspaceMemberGrantAsync(
                 TestAccountId, TestWorkspaceId, TestUserId, WorkspaceRole.Member, TestNow, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task AcceptingAWorkspaceInvitation_WritesOneRow_NamingTheInvitation()
+    {
+        var invitation = CreateInvitation();
+        SetupInvitations(invitation);
+        ActiveWorkspace();
+        SetupMembers();
+
+        (await Accept(invitation.Id)).Succeeded.Should().BeTrue();
+
+        _audit.Verify(
+            a => a.RecordAsync(
+                TestWorkspaceId, TestUserId, "WorkspaceInvitationAccepted", It.IsAny<ResourceRef>(), It.IsAny<AuditMetadata>(),
+                It.IsAny<AuditSeverity>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>(),
+                It.Is<AuditChange?>(c => c != null && c.SubjectId == invitation.Id && c.SubjectType == "Invitation")),
             Times.Once);
     }
 

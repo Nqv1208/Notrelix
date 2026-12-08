@@ -12,7 +12,7 @@ public class LeaveWorkspaceHandlerTests : WorkspaceHandlerTestBase
 
     private LeaveWorkspaceCommandHandler Leave() => new(
         DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object,
-        GrantProjectionMock.Object, LockerMock.Object, _defaults.Object, _apiTokens.Object);
+        GrantProjectionMock.Object, LockerMock.Object, _defaults.Object, _apiTokens.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     private SetDefaultWorkspaceCommandHandler SetDefault() => new(
         DbContextMock.Object, RequestContextMock.Object, _defaults.Object);

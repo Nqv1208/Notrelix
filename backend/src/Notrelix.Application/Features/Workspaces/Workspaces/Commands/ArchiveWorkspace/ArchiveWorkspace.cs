@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 using Notrelix.Application.Features.Workspaces.Public.Lifecycle;
@@ -22,8 +23,10 @@ public class ArchiveWorkspaceCommandHandler : IRequestHandler<ArchiveWorkspaceCo
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IAccessChangeSignal _access;
 
-    public ArchiveWorkspaceCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IAccessChangeSignal access)
+    private readonly IAuditService _audit;
+    public ArchiveWorkspaceCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IAccessChangeSignal access, IAuditService audit)
     {
+        _audit = audit;
         _access = access;
         _context = context;
         _requestContext = requestContext;
@@ -38,7 +41,15 @@ public class ArchiveWorkspaceCommandHandler : IRequestHandler<ArchiveWorkspaceCo
         if (workspace is null)
             throw new NotFoundException(nameof(Workspace), request.WorkspaceId);
 
+        var previousStatus = workspace.Status;
         workspace.Archive(_requestContext.UserId, _dateTimeProvider.UtcNow);
+        if (previousStatus != workspace.Status)
+        {
+            await WorkspaceChangeAudit.RecordAsync(
+                _audit, workspace.Id, _requestContext.UserId, WorkspaceChangeAudit.WorkspaceArchived,
+                WorkspaceChangeAudit.WorkspaceTarget(workspace.Id), null, null,
+                new { status = previousStatus.ToString() }, new { status = workspace.Status.ToString() }, ct);
+        }
         // Live typing and presence subscriptions learn the new state now, not at the next periodic pass.
         _access.Workspace(request.WorkspaceId);
         return Result.Success();

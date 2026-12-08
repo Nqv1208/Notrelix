@@ -14,13 +14,16 @@ public sealed class AutomationBoardLifecycle
     private readonly IDateTimeProvider _clock;
     private readonly ILogger<AutomationBoardLifecycle> _logger;
     private readonly AutomationRuleStanding _standing;
+    private readonly IAuditService _audit;
 
     public AutomationBoardLifecycle(
         IAutomationDbContext context,
         IDateTimeProvider clock,
         ILogger<AutomationBoardLifecycle> logger,
-        AutomationRuleStanding standing)
+        AutomationRuleStanding standing,
+        IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _clock = clock;
         _logger = logger;
@@ -40,7 +43,7 @@ public sealed class AutomationBoardLifecycle
         var now = _clock.UtcNow;
         foreach (var rule in rules)
         {
-            rule.DisableAutomatically(AutomationRule.BoardArchivedReason, now);
+            await AutomationRuleAudit.DisableByPlatformAsync(_audit, rule, AutomationRule.BoardArchivedReason, now, cancellationToken);
             _logger.LogInformation("Automation rule {RuleId} was paused: its board {BoardId} was archived.", rule.Id, boardId);
         }
     }
@@ -71,8 +74,14 @@ public sealed class AutomationBoardLifecycle
 
             try
             {
+                var before = AutomationRuleAudit.Capture(rule);
                 if (rule.ResumeAfterBoardRestore(now))
+                {
                     _logger.LogInformation("Automation rule {RuleId} was resumed: its board {BoardId} was unarchived.", rule.Id, boardId);
+                    await AutomationRuleAudit.RecordAsync(
+                        _audit, rule, AutomationRuleAudit.SystemActor, AutomationRuleAudit.Enabled, before, cancellationToken,
+                        "The rule's board was unarchived.");
+                }
             }
             catch (Notrelix.Domain.Common.Exceptions.BusinessRuleException ex)
             {

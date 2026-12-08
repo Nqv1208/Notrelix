@@ -654,6 +654,7 @@ public sealed class CreateAutomationRulePipelineTests : IAsyncLifetime
         services.AddScoped<IExecutionContextReader>(sp =>
             sp.GetRequiredService<Notrelix.Application.Common.Context.ExecutionContext>());
 
+        services.AddSingleton(new Mock<IClientMetadata>().Object);
         services.AddOptions<IdempotencyOptions>().Configure(_ => { });
         services.AddSingleton<IIdempotencyRequestFingerprint, JsonIdempotencyRequestFingerprint>();
         services.AddSingleton<IIdempotencyReplayPolicy, DefaultIdempotencyReplayPolicy>();

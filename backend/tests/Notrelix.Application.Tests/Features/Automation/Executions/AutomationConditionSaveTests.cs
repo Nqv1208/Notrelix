@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Commands.CreateAutomationRule;
@@ -78,7 +79,7 @@ public sealed class AutomationConditionSaveTests
         var request = Mock.Of<ICurrentRequestContext>(r => r.UserId == Executor && r.RequireAccountId() == AccountId);
         var handler = new CreateAutomationRuleCommandHandler(
             context, request, Mock.Of<IDateTimeProvider>(c => c.UtcNow == DateTimeOffset.UtcNow),
-            new AutomationExecutorAuthority(port.Object), port.Object);
+            new AutomationExecutorAuthority(port.Object), port.Object, new Mock<IAuditService>().Object);
 
         var save = () => handler.Handle(
             new CreateAutomationRuleCommand(

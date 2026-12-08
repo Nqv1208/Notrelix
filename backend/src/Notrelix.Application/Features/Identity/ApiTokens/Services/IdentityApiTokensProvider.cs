@@ -12,11 +12,13 @@ public sealed class IdentityApiTokensProvider : IIdentityApiTokens
 {
     private readonly IIdentityDbContext _context;
     private readonly IDateTimeProvider _dateTimeProvider;
+    private readonly IAuditService _audit;
 
-    public IdentityApiTokensProvider(IIdentityDbContext context, IDateTimeProvider dateTimeProvider)
+    public IdentityApiTokensProvider(IIdentityDbContext context, IDateTimeProvider dateTimeProvider, IAuditService audit)
     {
         _context = context;
         _dateTimeProvider = dateTimeProvider;
+        _audit = audit;
     }
 
     public async Task<int> RevokeForMemberAsync(
@@ -42,6 +44,20 @@ public sealed class IdentityApiTokensProvider : IIdentityApiTokens
         foreach (var token in tokens)
         {
             token.Revoke(revokedBy, now, revokedReason);
+            // One row per token that ends: the cascade is a revocation like any other, in the same unit of work.
+            await _audit.RecordAsync(
+                workspaceId,
+                revokedBy,
+                "RevokeApiToken",
+                ResourceRef.Create(ResourceKind.Create("workspaces.workspace"), workspaceId, workspaceId),
+                AuditMetadata.Create(),
+                AuditSeverity.Info,
+                cancellationToken: cancellationToken,
+                change: new AuditChange(
+                    "User",
+                    userId,
+                    new { tokenId = token.Id, status = ApiTokenStatus.Active.ToString() },
+                    new { tokenId = token.Id, status = ApiTokenStatus.Revoked.ToString(), reason = revokedReason.ToString() }));
         }
 
         return tokens.Count;

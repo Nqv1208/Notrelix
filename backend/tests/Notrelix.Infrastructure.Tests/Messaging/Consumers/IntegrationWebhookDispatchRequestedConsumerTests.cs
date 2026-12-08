@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -56,11 +57,11 @@ public sealed class IntegrationWebhookDispatchRequestedConsumerTests
 
     private static async Task<OutboundDeliveryLogEntry> Run(
         Harness h, string type = IntegrationWebhookDispatchRequestedV1.ItemCreatedType, Guid? connectionId = null,
-        HttpStatusCode answer = HttpStatusCode.OK)
+        HttpStatusCode answer = HttpStatusCode.OK, int? retryAfterSeconds = null, Guid? deliveryId = null)
     {
         var message = new IntegrationWebhookDispatchRequestedV1(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), connectionId ?? h.Connection.Id, type,
-            h.AccountId, h.Connection.WorkspaceId, Now, Guid.CreateVersion7());
+            Guid.CreateVersion7(), deliveryId ?? Guid.CreateVersion7(), connectionId ?? h.Connection.Id, type,
+            h.AccountId, h.Connection.WorkspaceId, Now, Guid.CreateVersion7(), PayloadJson: "{\"item\":\"a\"}");
         var principal = new Mock<IIntegrationExecutionPrincipal>();
         principal.Setup(p => p.ResolveAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(h.Principal ?? Result<IntegrationPrincipal>.Success(
@@ -73,7 +74,13 @@ public sealed class IntegrationWebhookDispatchRequestedConsumerTests
         var consumer = new IntegrationWebhookDispatchRequestedConsumer(
             h.Db,
             secrets.Object,
-            new OutboundWebhookSender(new Factory(new Handler(() => { h.Sent++; return new HttpResponseMessage(answer); }))),
+            new OutboundWebhookSender(new Factory(new Handler(() =>
+            {
+                h.Sent++;
+                var response = new HttpResponseMessage(answer);
+                if (retryAfterSeconds is { } seconds) response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(seconds));
+                return response;
+            }))),
             new FixedClock(),
             accounts.Object,
             principal.Object,
@@ -215,6 +222,102 @@ public sealed class IntegrationWebhookDispatchRequestedConsumerTests
         log.Status.Should().Be(OutboundDeliveryStatus.Failed);
         log.ResponseStatusCode.Should().Be(404);
         log.FailureClass.Should().Be(OutboundDeliveryFailureClass.ReceiverRejected);
+    }
+
+    [Fact]
+    public async Task A429WithRetryAfter_WaitsForTheReceiversTime_AndDoesNotFailTheConnection()
+    {
+        var h = Seed();
+
+        var log = await Run(h, answer: HttpStatusCode.TooManyRequests, retryAfterSeconds: 30);
+
+        h.Sent.Should().Be(1, "the first attempt is sent");
+        log.Status.Should().Be(OutboundDeliveryStatus.Retrying);
+        log.NextAttemptAt.Should().Be(Now.AddSeconds(30));
+        log.RetryPayloadJson.Should().NotBeNullOrEmpty("the message is kept for the send after the wait");
+        log.RetryOccurredAt.Should().Be(Now);
+        log.FailureClass.Should().Be(OutboundDeliveryFailureClass.RateLimited);
+        log.AttemptCount.Should().Be(1, "the rate-limited attempt counts toward the budget");
+        h.Connection.Status.Should().Be(IntegrationConnectionStatus.Active, "a rate limit never marks the connection failed");
+        h.Connection.RateLimitedUntil.Should().Be(Now.AddSeconds(30), "the sync health reads rate-limited until then");
+    }
+
+    [Fact]
+    public async Task ARetryAfterLongerThanTheCap_WaitsOnlyTheCap()
+    {
+        var h = Seed();
+
+        var log = await Run(h, answer: HttpStatusCode.TooManyRequests, retryAfterSeconds: 86_400);
+
+        log.NextAttemptAt.Should().Be(Now + WebhookRetryAfter.Cap);
+    }
+
+    [Fact]
+    public async Task A429WithoutRetryAfter_KeepsTheInProcessRedelivery()
+    {
+        var h = Seed();
+        var deliveryId = Guid.CreateVersion7();
+
+        var act = () => Run(h, answer: HttpStatusCode.TooManyRequests, deliveryId: deliveryId);
+
+        await act.Should().ThrowAsync<WebhookDispatchRetryableException>();
+        var log = await h.Db.OutboundDeliveryLog.SingleAsync(d => d.Id == deliveryId);
+        log.Status.Should().Be(OutboundDeliveryStatus.Retrying);
+        log.NextAttemptAt.Should().BeNull("no wait without a Retry-After");
+        log.RetryPayloadJson.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ARateLimitedAttemptThatUsesUpTheBudget_FailsAndIsNotWaitedOn()
+    {
+        var h = Seed();
+        var deliveryId = Guid.CreateVersion7();
+        var earlier = OutboundDeliveryLogEntry.Create(deliveryId, h.AccountId, h.Connection.WorkspaceId, h.Connection.Id, IntegrationWebhookDispatchRequestedV1.ItemCreatedType, Now);
+        earlier.StartAttempt(WebhookRedeliveryPolicy.MaxRedeliveries, Now);
+        h.Db.OutboundDeliveryLog.Add(earlier);
+        await h.Db.SaveChangesAsync();
+
+        var log = await Run(h, answer: HttpStatusCode.TooManyRequests, retryAfterSeconds: 30, deliveryId: deliveryId);
+
+        h.Sent.Should().Be(1, "the eighth attempt is the last one sent");
+        log.AttemptCount.Should().Be(WebhookRedeliveryPolicy.MaxAttempts);
+        log.Status.Should().Be(OutboundDeliveryStatus.Failed, "the budget of eight attempts is used up");
+        log.NextAttemptAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ASettledDelivery_IsNeverSentAgain()
+    {
+        var h = Seed();
+        var deliveryId = Guid.CreateVersion7();
+        var settled = OutboundDeliveryLogEntry.Create(deliveryId, h.AccountId, h.Connection.WorkspaceId, h.Connection.Id, IntegrationWebhookDispatchRequestedV1.ItemCreatedType, Now);
+        settled.RecordDelivered(200, Now);
+        h.Db.OutboundDeliveryLog.Add(settled);
+        await h.Db.SaveChangesAsync();
+
+        await Run(h, deliveryId: deliveryId);
+
+        h.Sent.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task APausedConnection_AtTheLaterSend_IsSkipped_AndTheWaitIsCleared()
+    {
+        var h = Seed(c => c.Pause(Guid.CreateVersion7(), Now));
+        var deliveryId = Guid.CreateVersion7();
+        var waiting = OutboundDeliveryLogEntry.Create(deliveryId, h.AccountId, h.Connection.WorkspaceId, h.Connection.Id, IntegrationWebhookDispatchRequestedV1.ItemCreatedType, Now);
+        waiting.StartAttempt(1, Now);
+        waiting.RecordRetryAfter(429, OutboundDeliveryFailureClass.RateLimited, Now.AddSeconds(-1), "{}", Now, Now);
+        h.Db.OutboundDeliveryLog.Add(waiting);
+        await h.Db.SaveChangesAsync();
+
+        var log = await Run(h, deliveryId: deliveryId);
+
+        h.Sent.Should().Be(0);
+        log.Status.Should().Be(OutboundDeliveryStatus.Skipped);
+        log.SkipReason.Should().Be(OutboundDeliverySkipReason.ConnectionPaused);
+        log.NextAttemptAt.Should().BeNull();
+        log.RetryPayloadJson.Should().BeNull();
     }
 
     private sealed class FixedClock : IDateTimeProvider

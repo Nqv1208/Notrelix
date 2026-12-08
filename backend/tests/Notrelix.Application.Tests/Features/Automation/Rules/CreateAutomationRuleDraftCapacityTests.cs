@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Commands.CreateAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Services;
@@ -37,7 +38,7 @@ public class CreateAutomationRuleDraftCapacityTests
             _requestContextMock.Object,
             clockMock.Object,
             new AutomationExecutorAuthority(new Mock<IWorkActionPort>().Object),
-            new Mock<IWorkActionPort>().Object);
+            new Mock<IWorkActionPort>().Object, new Mock<IAuditService>().Object);
     }
 
     private static CreateAutomationRuleCommand Command() =>

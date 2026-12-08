@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Abstractions;
 
@@ -27,8 +28,10 @@ public class ChangeInvitationRoleCommandHandler : IRequestHandler<ChangeInvitati
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _dateTimeProvider;
 
-    public ChangeInvitationRoleCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider)
+    private readonly IAuditService _audit;
+    public ChangeInvitationRoleCommandHandler(IWorkspaceDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider dateTimeProvider, IAuditService audit)
     {
+        _audit = audit;
         _context = context;
         _requestContext = requestContext;
         _dateTimeProvider = dateTimeProvider;
@@ -42,7 +45,15 @@ public class ChangeInvitationRoleCommandHandler : IRequestHandler<ChangeInvitati
         if (invitation is null)
             throw new NotFoundException(nameof(WorkspaceInvitation), request.InvitationId);
 
+        var previousRole = invitation.Role;
         invitation.ChangeRole(request.NewRole, _requestContext.UserId, _dateTimeProvider.UtcNow);
+        if (previousRole != invitation.Role)
+        {
+            await WorkspaceChangeAudit.RecordAsync(
+                _audit, request.WorkspaceId, _requestContext.UserId, WorkspaceChangeAudit.InvitationRoleChanged,
+                WorkspaceChangeAudit.WorkspaceTarget(request.WorkspaceId), "Invitation", invitation.Id,
+                new { role = previousRole.ToString() }, new { role = invitation.Role.ToString() }, ct);
+        }
         return Result.Success();
     }
 }

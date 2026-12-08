@@ -753,6 +753,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
         services.AddSingleton(currentUserMock.Object);
         services.AddSingleton(clockMock.Object);
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(new Mock<Notrelix.Application.Common.Context.IClientMetadata>().Object);
         // AUT-020: capacity flows create Webhook rules, which never reach the Work port.
         services.AddSingleton(new Moq.Mock<Notrelix.Application.Features.Automation.Ports.WorkManagement.IWorkActionPort>().Object);
         services.AddScoped<Notrelix.Application.Features.Automation.Rules.Services.AutomationExecutorAuthority>();

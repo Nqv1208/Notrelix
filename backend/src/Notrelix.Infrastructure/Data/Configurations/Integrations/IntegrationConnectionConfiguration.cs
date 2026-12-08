@@ -24,6 +24,7 @@ public class IntegrationConnectionConfiguration : IEntityTypeConfiguration<Integ
         builder.Property(x => x.TargetUrl).HasColumnName("target_url").HasMaxLength(2048);
         builder.Property(x => x.LastSuccessAt).HasColumnName("last_success_at");
         builder.Property(x => x.LastErrorAt).HasColumnName("last_error_at");
+        builder.Property(x => x.RateLimitedUntil).HasColumnName("rate_limited_until");
 
         builder.Ignore(x => x.IsDeleted);
         builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");

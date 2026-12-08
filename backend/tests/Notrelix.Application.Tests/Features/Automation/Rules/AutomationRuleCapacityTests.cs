@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Commands.DeleteAutomationRule;
@@ -42,13 +43,13 @@ public sealed class AutomationRuleCapacityTests
             Mock.Of<ICurrentUser>(u => u.UserId == Actor),
             Mock.Of<IDateTimeProvider>(c => c.UtcNow == T0),
             new AutomationExecutorAuthority(Mock.Of<IWorkActionPort>()),
-            capacity.Object);
+            capacity.Object, new Mock<IAuditService>().Object);
 
     private static DeleteAutomationRuleCommandHandler Deleter(TestAutomationDbContext context, Mock<IBillingCapacityActions> capacity) =>
         new(context,
             Mock.Of<ICurrentRequestContext>(r => r.UserId == Actor),
             Mock.Of<IDateTimeProvider>(c => c.UtcNow == T0),
-            capacity.Object);
+            capacity.Object, new Mock<IAuditService>().Object);
 
     private static Mock<IBillingCapacityActions> Capacity()
     {

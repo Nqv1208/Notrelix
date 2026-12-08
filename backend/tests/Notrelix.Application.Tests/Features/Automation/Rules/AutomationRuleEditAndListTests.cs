@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Automation.Executions.Queries.GetAutomationExecutions;
 using Notrelix.Application.Features.Automation.Executions.Services;
@@ -63,7 +64,7 @@ public sealed class AutomationRuleEditAndListTests
 
     private static UpdateAutomationRuleCommandHandler UpdateHandler(TestAutomationDbContext context) =>
         new(context, Request(Editor), new Clock(T0.AddHours(1)),
-            new AutomationExecutorAuthority(Mock.Of<IWorkActionPort>()), Mock.Of<IWorkActionPort>());
+            new AutomationExecutorAuthority(Mock.Of<IWorkActionPort>()), Mock.Of<IWorkActionPort>(), new Mock<IAuditService>().Object);
 
     private static UpdateAutomationRuleCommand Edit(AutomationRule rule, long expectedVersion, string name = "renamed", Guid? board = null) =>
         new(rule.Id, name, "ItemCreated", "{}", [new RuleActionInput("ChangeStatus", SetStatus.Item2)],
@@ -128,7 +129,7 @@ public sealed class AutomationRuleEditAndListTests
         var rowVersion = rule.Version;
         var handler = new UpdateAutomationRuleCommandHandler(
             context, Request(Creator), new Clock(T0.AddHours(1)),
-            new AutomationExecutorAuthority(Mock.Of<IWorkActionPort>()), Mock.Of<IWorkActionPort>());
+            new AutomationExecutorAuthority(Mock.Of<IWorkActionPort>()), Mock.Of<IWorkActionPort>(), new Mock<IAuditService>().Object);
 
         var result = await handler.Handle(Edit(rule, 1, name: "rule"), default);
         await context.SaveChangesAsync();
@@ -151,7 +152,7 @@ public sealed class AutomationRuleEditAndListTests
         removed.Remove(Creator, T0);
         await context.SaveChangesAsync();
         var handler = new CreateAutomationRuleCommandHandler(
-            context, Request(Creator), new Clock(T0), new AutomationExecutorAuthority(Mock.Of<IWorkActionPort>()), Mock.Of<IWorkActionPort>());
+            context, Request(Creator), new Clock(T0), new AutomationExecutorAuthority(Mock.Of<IWorkActionPort>()), Mock.Of<IWorkActionPort>(), new Mock<IAuditService>().Object);
 
         var act = () => handler.Handle(
             new CreateAutomationRuleCommand(Workspace, "one more", "ItemCreated", "ChangeStatus", SetStatus.Item2, Board), default);
@@ -171,7 +172,7 @@ public sealed class AutomationRuleEditAndListTests
         gone.Remove(Creator, T0);
         for (var i = 0; i < AutomationRuleLimits.MaxRulesPerWorkspace; i++) NewRule(context, $"rule {i}");
         await context.SaveChangesAsync();
-        var handler = new RestoreAutomationRuleCommandHandler(context, Request(Creator), new Clock(T0.AddDays(1)));
+        var handler = new RestoreAutomationRuleCommandHandler(context, Request(Creator), new Clock(T0.AddDays(1)), new Mock<IAuditService>().Object);
 
         var act = () => handler.Handle(new RestoreAutomationRuleCommand(gone.Id, Board), default);
 
@@ -215,7 +216,7 @@ public sealed class AutomationRuleEditAndListTests
         var rule = NewRule(context);
         await context.SaveChangesAsync();
         var handler = new DeleteAutomationRuleCommandHandler(
-            context, Request(Creator), new Clock(T0.AddMinutes(1)), Mock.Of<IBillingCapacityActions>());
+            context, Request(Creator), new Clock(T0.AddMinutes(1)), Mock.Of<IBillingCapacityActions>(), new Mock<IAuditService>().Object);
 
         var wrongBoard = () => handler.Handle(new DeleteAutomationRuleCommand(rule.Id, Guid.CreateVersion7()), default);
         await wrongBoard.Should().ThrowAsync<NotFoundException>();

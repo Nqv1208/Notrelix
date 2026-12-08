@@ -198,6 +198,8 @@ public class WorkspaceCreationPipelineAuthorizationTests : IAsyncLifetime
         services.AddScoped<IWorkspaceDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IAccountDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IGovernanceDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<Notrelix.Application.Common.Auditing.IAuditService>(sp =>
+            Notrelix.Integration.Tests.Auditing.TestAuditService.For(sp.GetRequiredService<ApplicationDbContext>()));
         services.AddScoped<IWorkspaceGrantProjectionService>(sp =>
             new WorkspaceGrantProjectionServiceAdapter(
                 new AccessGrantProjectionService(sp.GetRequiredService<ApplicationDbContext>())));

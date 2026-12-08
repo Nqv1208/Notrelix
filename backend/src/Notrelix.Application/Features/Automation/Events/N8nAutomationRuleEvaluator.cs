@@ -34,6 +34,7 @@ public sealed class N8nAutomationRuleEvaluator
     private readonly IAccountStatusFacts? _accountStatus;
     private readonly IAutomationMessagePort? _messages;
     private readonly AutomationRuleStanding? _standing;
+    private readonly IAuditService? _audit;
 
     private const string NoExecutorReason = "The rule has no executor and cannot run; recreate it.";
 
@@ -58,8 +59,10 @@ public sealed class N8nAutomationRuleEvaluator
         IWorkActionPort? workActions = null,
         IAccountStatusFacts? accountStatus = null,
         IAutomationMessagePort? messages = null,
-        AutomationRuleStanding? standing = null)
+        AutomationRuleStanding? standing = null,
+        IAuditService? audit = null)
     {
+        _audit = audit;
         _standing = standing;
         _messages = messages;
         _accountStatus = accountStatus;
@@ -255,7 +258,7 @@ public sealed class N8nAutomationRuleEvaluator
             // its first evaluation, visibly, instead of running as someone else.
             if (!rule.HasExecutor)
             {
-                rule.DisableAutomatically(NoExecutorReason, _clock.UtcNow);
+                await AutomationRuleAudit.DisableByPlatformAsync(_audit, rule, NoExecutorReason, _clock.UtcNow, cancellationToken);
                 _logger.LogWarning(
                     "Automation rule {RuleId} was disabled: it has no executor.", rule.Id);
                 continue;
@@ -275,7 +278,7 @@ public sealed class N8nAutomationRuleEvaluator
             if (_standing is not null
                 && await _standing.FindRunnerPermissionStopAsync(rule, cancellationToken) is { } lostPermission)
             {
-                rule.DisableAutomatically(lostPermission, _clock.UtcNow);
+                await AutomationRuleAudit.DisableByPlatformAsync(_audit, rule, lostPermission, _clock.UtcNow, cancellationToken);
                 _logger.LogWarning("Automation rule {RuleId} was disabled: {Reason}", rule.Id, lostPermission);
                 continue;
             }
@@ -605,7 +608,7 @@ public sealed class N8nAutomationRuleEvaluator
             && recent.All(status => status == AutomationExecutionStatus.Failed))
         {
             var reason = $"Disabled after {_guards.ConsecutiveFailureLimit} consecutive failed executions.";
-            rule.DisableAutomatically(reason, _clock.UtcNow);
+            await AutomationRuleAudit.DisableByPlatformAsync(_audit, rule, reason, _clock.UtcNow, cancellationToken);
             await NotifyRunnerAsync(rule, trigger, reason, cancellationToken);
             _logger.LogWarning(
                 "Automation rule {RuleId} was disabled after {Failures} consecutive failed executions.",

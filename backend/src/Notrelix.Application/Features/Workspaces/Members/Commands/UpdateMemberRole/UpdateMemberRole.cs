@@ -1,5 +1,6 @@
 using global::Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Workspaces.Abstractions;
+using Notrelix.Application.Features.Workspaces.Audit;
 using Notrelix.Application.Features.Workspaces.Members.Services;
 
 namespace Notrelix.Application.Features.Workspaces.Members.Commands.UpdateMemberRole;
@@ -31,6 +32,7 @@ public class UpdateMemberRoleCommandHandler : IRequestHandler<UpdateMemberRoleCo
     private readonly IWorkspaceOwnerUpdateLocker _locker;
 
     private readonly IAccessChangeSignal _access;
+    private readonly IAuditService _audit;
 
     public UpdateMemberRoleCommandHandler(
         IWorkspaceDbContext context,
@@ -38,8 +40,10 @@ public class UpdateMemberRoleCommandHandler : IRequestHandler<UpdateMemberRoleCo
         IDateTimeProvider dateTimeProvider,
         IWorkspaceGrantProjectionService grantProjection,
         IWorkspaceOwnerUpdateLocker locker,
-        IAccessChangeSignal access)
+        IAccessChangeSignal access,
+        IAuditService audit)
     {
+        _audit = audit;
         _access = access;
         _context = context;
         _requestContext = requestContext;
@@ -64,7 +68,22 @@ public class UpdateMemberRoleCommandHandler : IRequestHandler<UpdateMemberRoleCo
         var activeOwnerCount = await _context.WorkspaceMembers
             .CountAsync(m => m.WorkspaceId == workspace.Id && m.Role == WorkspaceRole.Owner && m.Status == WorkspaceMemberStatus.Active, ct);
 
+        var previousRole = member.Role;
         member.ChangeRole(request.Role, _requestContext.UserId, activeOwnerCount, _dateTimeProvider.UtcNow);
+        if (previousRole != member.Role)
+        {
+            await WorkspaceChangeAudit.RecordAsync(
+                _audit,
+                workspace.Id,
+                _requestContext.UserId,
+                WorkspaceChangeAudit.MemberRoleChanged,
+                WorkspaceChangeAudit.WorkspaceTarget(workspace.Id),
+                "User",
+                request.UserId,
+                new { role = previousRole.ToString() },
+                new { role = member.Role.ToString() },
+                ct);
+        }
 
         await _grantProjection.SyncWorkspaceMemberGrantAsync(
             workspace.AccountId,

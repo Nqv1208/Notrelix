@@ -32,7 +32,7 @@ public class TransferOwnershipCommandHandlerTests : WorkspaceHandlerTestBase
     private string? _proofGivenFor;
 
     private TransferOwnershipCommandHandler CreateSut() => new(
-        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object, LockerMock.Object, _stepUp.Object);
+        DbContextMock.Object, RequestContextMock.Object, DateTimeProviderMock.Object, GrantProjectionMock.Object, LockerMock.Object, _stepUp.Object, Moq.Mock.Of<Notrelix.Application.Common.Auditing.IAuditService>());
 
     private void SeedOwnerAndAdmin(out Guid adminId)
     {

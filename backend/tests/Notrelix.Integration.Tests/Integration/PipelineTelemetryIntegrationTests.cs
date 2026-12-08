@@ -425,6 +425,8 @@ public sealed class PipelineTelemetryIntegrationTests : IAsyncLifetime
         services.AddScoped<ICollaborationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IAutomationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IIntegrationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<Notrelix.Application.Common.Auditing.IAuditService>(sp =>
+            Notrelix.Integration.Tests.Auditing.TestAuditService.For(sp.GetRequiredService<ApplicationDbContext>()));
 
         services.AddSingleton<IOptions<RlsOptions>>(Options.Create(new RlsOptions
         {

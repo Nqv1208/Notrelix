@@ -282,6 +282,7 @@ public sealed class TeamAdministrationReadIntegrationTests : IAsyncLifetime
         services.AddSingleton(credentialMock.Object);
         services.AddSingleton(clockMock.Object);
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<Notrelix.Application.Common.Context.IClientMetadata>(new Moq.Mock<Notrelix.Application.Common.Context.IClientMetadata>().Object);
 
         services.AddSingleton<IRequestDescriptorRegistry>(
             RequestDescriptorRegistry.Create(typeof(GetTeamQuery).Assembly));
