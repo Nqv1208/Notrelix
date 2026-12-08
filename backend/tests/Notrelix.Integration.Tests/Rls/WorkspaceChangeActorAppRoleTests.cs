@@ -176,6 +176,50 @@ public sealed class WorkspaceChangeActorAppRoleTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Owner_InvitesAPerson_AndCancelsTheInvitation_EachRowNamesTheInvitationNotTheAddress()
+    {
+        using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        using var owner = await ClientFor(_a.User, factory);
+        var workspace = $"/api/v1/workspaces/{_a.WorkspaceId}";
+        const string email = "invited-person@example.com";
+
+        await Ensure(await owner.PostKeyedAsync($"{workspace}/members/", new { email, role = "Member" }), "the Owner invites a person");
+        var invitation = await InvitationIdForAsync(email);
+        await Ensure(await owner.DeleteAsync($"{workspace}/invitations/{invitation}"), "the Owner cancels the invitation");
+        await Ensure(await owner.DeleteAsync($"{workspace}/invitations/{invitation}"), "cancelling an ended invitation is a no-op");
+
+        var rows = await WorkspaceRowsAsync();
+        var created = rows.Should().ContainSingle(r => r.Action == "WorkspaceInvitationCreated" && r.SubjectId == invitation).Subject;
+        created.ActorUserId.Should().Be(_a.User.Id);
+        created.AfterJson!.RootElement.GetProperty("role").GetString().Should().Be("Member");
+
+        var cancelled = rows.Should().ContainSingle(r => r.Action == "WorkspaceInvitationCancelled" && r.SubjectId == invitation).Subject;
+        cancelled.ActorUserId.Should().Be(_a.User.Id, "the Owner is the actor of the cancel");
+        cancelled.BeforeJson!.RootElement.GetProperty("status").GetString().Should().Be("Pending");
+        cancelled.AfterJson!.RootElement.GetProperty("status").GetString().Should().Be("Revoked");
+
+        rows.Where(r => r.Action.StartsWith("WorkspaceInvitation"))
+            .Select(r => (r.BeforeJson?.RootElement.GetRawText() ?? "") + (r.AfterJson?.RootElement.GetRawText() ?? ""))
+            .Should().NotContain(json => json.Contains(email), "an audit row never carries an invitee's address");
+
+        (await ReadActionsAsync(_a.AccountId, _a.WorkspaceId, _mia.Id)).Should().NotContain(a => a.StartsWith("WorkspaceInvitation"),
+            "a plain Member reads no invitation row");
+        (await ReadActionsAsync(_a.AccountId, _a.WorkspaceId, _a.User.Id)).Should().Contain(new[] { "WorkspaceInvitationCreated", "WorkspaceInvitationCancelled" });
+    }
+
+    [Fact]
+    public async Task PlainMember_CannotInvite_AndWritesNoInvitationRow()
+    {
+        using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        using var mia = await ClientFor(_mia, factory);
+
+        (await mia.PostKeyedAsync($"/api/v1/workspaces/{_a.WorkspaceId}/members/", new { email = "refused-person@example.com", role = "Member" }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden, "inviting is Owner or Admin");
+
+        (await WorkspaceRowsAsync()).Should().NotContain(r => r.Action == "WorkspaceInvitationCreated");
+    }
+
+    [Fact]
     public async Task PlainMember_ReadsNoGovernanceRows_AndTheOwnerReadsThem()
     {
         using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
@@ -234,6 +278,9 @@ public sealed class WorkspaceChangeActorAppRoleTests : IAsyncLifetime
 
     private Task<Guid> InvitationIdAsync() => OwnerReadAsync(ctx =>
         ctx.WorkspaceInvitations.AsNoTracking().Where(i => i.WorkspaceId == _a.WorkspaceId).Select(i => i.Id).SingleAsync());
+
+    private Task<Guid> InvitationIdForAsync(string email) => OwnerReadAsync(ctx =>
+        ctx.WorkspaceInvitations.AsNoTracking().Where(i => i.WorkspaceId == _a.WorkspaceId && i.Email == email).Select(i => i.Id).SingleAsync());
 
     private Task<long> InvitationVersionAsync(Guid invitation) => OwnerReadAsync(ctx =>
         ctx.WorkspaceInvitations.AsNoTracking().Where(i => i.Id == invitation).Select(i => i.Version).SingleAsync());
