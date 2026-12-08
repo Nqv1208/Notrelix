@@ -113,6 +113,10 @@ public class LeaveWorkspaceCommandHandler : IRequestHandler<LeaveWorkspaceComman
         await MemberDepartureCleanup.RunAsync(
             _context, workspace, userId, userId, _dateTimeProvider.UtcNow, ct);
 
+        // The tokens the person issued in this workspace leave with them, in the same transaction, and their
+        // revocation rows are written by the leaver, so this runs while their grant still stands.
+        await _apiTokens.RevokeForMemberAsync(userId, workspace.Id, userId, MemberAccessEnd.Left, ct);
+
         await _grantProjection.RevokeLeavingMemberGrantAsync(
             workspace.AccountId,
             workspace.Id,
@@ -127,9 +131,6 @@ public class LeaveWorkspaceCommandHandler : IRequestHandler<LeaveWorkspaceComman
             workspace.AccountId, workspace.Id, userId, ct);
 
         await _defaultWorkspace.ClearIfAsync(userId, workspace.Id, ct);
-
-        // The tokens the person issued in this workspace leave with them, in the same transaction.
-        await _apiTokens.RevokeForMemberAsync(userId, workspace.Id, userId, MemberAccessEnd.Left, ct);
 
         // No access signal here: the grant ended in this transaction, so the person can no longer write a
         // workspace-scoped fact; their own client is cut by the periodic re-authorization pass.
