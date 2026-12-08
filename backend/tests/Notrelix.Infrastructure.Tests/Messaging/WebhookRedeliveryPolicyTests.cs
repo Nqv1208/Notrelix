@@ -61,4 +61,27 @@ public class WebhookRedeliveryPolicyTests
     {
         Run(failuresBeforeSuccess: int.MaxValue).Should().Be((8, false));
     }
+
+    [Theory]
+    [InlineData(429)]
+    [InlineData(503)]
+    public void ARateLimitOrUnavailableWithRetryAfter_WaitsForTheReceiver(int status)
+    {
+        WebhookRedeliveryPolicy.WaitsForReceiver(status, TimeSpan.FromSeconds(30)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void WithoutRetryAfter_TheInProcessScheduleApplies()
+    {
+        WebhookRedeliveryPolicy.WaitsForReceiver(429, null).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(408)]
+    [InlineData(404)]
+    public void OtherAnswersWithRetryAfter_DoNotWait(int status)
+    {
+        WebhookRedeliveryPolicy.WaitsForReceiver(status, TimeSpan.FromSeconds(30)).Should().BeFalse();
+    }
 }

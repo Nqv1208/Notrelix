@@ -37,4 +37,12 @@ public static class WebhookRedeliveryPolicy
     /// </summary>
     public static bool ShouldRedeliver(int redeliveriesMade, WebhookSendOutcome outcome) =>
         outcome == WebhookSendOutcome.Transient && redeliveriesMade < MaxRedeliveries;
+
+    /// <summary>
+    /// Whether a receiver's rate limit (429, or 503) asked for a wait with Retry-After. Such a delivery is not redelivered
+    /// in process: it waits until the receiver's time and the due sweep sends it again. Without a Retry-After
+    /// the in-process schedule above applies.
+    /// </summary>
+    public static bool WaitsForReceiver(int? statusCode, TimeSpan? retryAfter) =>
+        retryAfter is not null && statusCode is 429 or 503;
 }

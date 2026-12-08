@@ -22,12 +22,16 @@ public static class IntegrationSyncHealth
     /// <summary>
     /// The health the stored state supports today: a connection that needs a new grant needs reauthorization, one in a grant
     /// error has failed health, a usable one whose last delivery failed has failed health (its status stays Active or Paused),
-    /// and otherwise it is idle. Syncing, degraded, rate-limited and resync-required have no source yet and are never produced here.
+    /// a usable one whose receiver is rate-limited reads rate-limited until the wait ends (the due sweep clears the
+    /// mark when it sends the waiting delivery again), and otherwise it is idle. Syncing, degraded and resync-required have no
+    /// source yet and are never produced here.
     /// </summary>
     public static string Of(IntegrationConnection connection) => connection.Status switch
     {
         IntegrationConnectionStatus.Expired => ReauthorizationRequired,
         IntegrationConnectionStatus.Error => Failed,
-        _ => connection.LastDeliveryFailed ? Failed : Idle,
+        _ when connection.LastDeliveryFailed => Failed,
+        _ when connection.RateLimitedUntil is not null => RateLimited,
+        _ => Idle,
     };
 }
