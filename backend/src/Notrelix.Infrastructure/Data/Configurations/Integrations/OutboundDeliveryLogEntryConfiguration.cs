@@ -23,8 +23,15 @@ public class OutboundDeliveryLogEntryConfiguration : IEntityTypeConfiguration<Ou
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").IsRequired();
         builder.Property(x => x.DeliveredAt).HasColumnName("delivered_at");
+        builder.Property(x => x.NextAttemptAt).HasColumnName("next_attempt_at");
+        builder.Property(x => x.RetryPayloadJson).HasColumnName("retry_payload_json");
+        builder.Property(x => x.RetryOccurredAt).HasColumnName("retry_occurred_at");
 
         builder.HasIndex(x => new { x.WorkspaceId, x.ConnectionId, x.CreatedAt, x.Id })
             .HasDatabaseName("idx_outbound_delivery_log_entries_connection_history");
+
+        builder.HasIndex(x => x.NextAttemptAt)
+            .HasFilter("next_attempt_at IS NOT NULL")
+            .HasDatabaseName("idx_outbound_delivery_log_entries_next_attempt");
     }
 }

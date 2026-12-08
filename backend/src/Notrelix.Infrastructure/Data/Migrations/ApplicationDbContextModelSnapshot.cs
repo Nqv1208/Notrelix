@@ -6903,6 +6903,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("provider_account_name");
 
+                    b.Property<DateTimeOffset?>("RateLimitedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rate_limited_until");
+
                     b.Property<DateTimeOffset?>("RefreshLeaseUntil")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("refresh_lease_until");
@@ -7150,9 +7154,21 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("failure_class");
 
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
                     b.Property<int?>("ResponseStatusCode")
                         .HasColumnType("integer")
                         .HasColumnName("response_status_code");
+
+                    b.Property<DateTimeOffset?>("RetryOccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retry_occurred_at");
+
+                    b.Property<string>("RetryPayloadJson")
+                        .HasColumnType("text")
+                        .HasColumnName("retry_payload_json");
 
                     b.Property<string>("SkipReason")
                         .HasMaxLength(40)
@@ -7175,6 +7191,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_outbound_delivery_log_entries");
+
+                    b.HasIndex("NextAttemptAt")
+                        .HasDatabaseName("idx_outbound_delivery_log_entries_next_attempt")
+                        .HasFilter("next_attempt_at IS NOT NULL");
 
                     b.HasIndex("WorkspaceId", "ConnectionId", "CreatedAt", "Id")
                         .HasDatabaseName("idx_outbound_delivery_log_entries_connection_history");

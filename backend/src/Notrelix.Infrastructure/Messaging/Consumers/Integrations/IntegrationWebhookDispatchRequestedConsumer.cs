@@ -19,6 +19,8 @@ namespace Notrelix.Infrastructure.Messaging.Consumers.Integrations;
 ///   <item>5xx, 408, 429, timeout, refused: the message is redelivered under the same delivery identity
 ///   (`X-Notrelix-Delivery`), so the receiver can ignore a repeat; once the attempts are used up the
 ///   connection records the failure and the message is done.</item>
+///   <item>429 or 503 with a Retry-After: the delivery waits until that time, and the due sweep sends the same message again
+///   then. No consumer slot is held while waiting, and the connection is not marked failed.</item>
 ///   <item>Any other answer or a refused address: the failure is recorded at once and the message is done.</item>
 /// </list>
 ///
@@ -70,6 +72,11 @@ public sealed class IntegrationWebhookDispatchRequestedConsumer : IConsumer<Inte
                 message.DeliveryId, message.AccountIdValue, message.WorkspaceIdValue, message.ConnectionId, message.DeliveryType, now);
             _db.OutboundDeliveryLog.Add(log);
         }
+        else if (log.IsTerminal)
+        {
+            // A settled delivery is never sent again, whatever message arrives for it.
+            return;
+        }
 
         var connection = await _db.IntegrationConnections.FirstOrDefaultAsync(c =>
             c.Id == message.ConnectionId
@@ -113,8 +120,10 @@ public sealed class IntegrationWebhookDispatchRequestedConsumer : IConsumer<Inte
             return;
         }
 
-        var retryAttempt = context.GetRetryAttempt();
-        log.StartAttempt(retryAttempt + 1, now);
+        // Redeliveries already made: the in-process retries of this message, or the attempts a Retry-After wait
+        // recorded on the row before the sweep sent it again. A rate-limit wait counts as an attempt toward the budget.
+        var redeliveriesMade = Math.Max(context.GetRetryAttempt(), log.AttemptCount);
+        log.StartAttempt(redeliveriesMade + 1, now);
         var body = JsonSerializer.Serialize(new
         {
             id = message.DeliveryId,
@@ -127,8 +136,21 @@ public sealed class IntegrationWebhookDispatchRequestedConsumer : IConsumer<Inte
         var result = await _sender.SendAsync(
             connection!.TargetUrl!, secret, message.DeliveryId, message.DeliveryType, body, now, ct);
 
-        if (WebhookRedeliveryPolicy.ShouldRedeliver(retryAttempt, result.Outcome))
+        if (WebhookRedeliveryPolicy.ShouldRedeliver(redeliveriesMade, result.Outcome))
         {
+            if (WebhookRedeliveryPolicy.WaitsForReceiver(result.StatusCode, result.RetryAfter))
+            {
+                // The receiver named its wait: nothing holds a consumer slot; the due sweep sends the message again.
+                var at = _clock.UtcNow;
+                var until = at + result.RetryAfter!.Value;
+                log.RecordRetryAfter(
+                    result.StatusCode!.Value, result.FailureClass!.Value, until,
+                    message.PayloadJson ?? "{}", message.OccurredAt, at);
+                connection!.RecordRateLimited(until, at);
+                await _db.SaveChangesAsync(ct);
+                return;
+            }
+
             log.RecordRetrying(result.StatusCode, result.FailureClass!.Value, _clock.UtcNow);
             await _db.SaveChangesAsync(ct);
             throw new WebhookDispatchRetryableException(message.DeliveryId, result.Description);
