@@ -111,18 +111,41 @@ public static class AutomationActionValidator
         }
     }
 
+    /// <summary>
+    /// A Slack message names its workspace connection (an identity, never a token), a channel (a channel ID or a name, an
+    /// optional leading #) and a text of at most <see cref="SlackMessageMaxTextLength"/> characters.
+    /// </summary>
+    public const int SlackMessageMaxTextLength = 3000;
+
+    private static readonly System.Text.RegularExpressions.Regex SlackChannelPattern =
+        new(@"^#?([CGD][A-Z0-9]{8,}|[a-z0-9][a-z0-9._-]{0,79})$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     private static void ValidateSlackMessageConfig(string? configuration)
     {
+        const string requirement = "SlackMessage action requires 'connectionId', 'channel' and 'text'.";
         if (string.IsNullOrWhiteSpace(configuration))
-            throw new BusinessRuleException(AutomationRuleCodes.Automation_ActionValidator_InvalidSlackMessageJson, "SlackMessage action requires a configuration with 'channel' property.");
+            throw new BusinessRuleException(AutomationRuleCodes.Automation_ActionValidator_InvalidSlackMessageJson, requirement);
 
         try
         {
             using var doc = JsonDocument.Parse(configuration);
             var root = doc.RootElement;
 
-            if (!root.TryGetProperty("channel", out _))
-                throw new BusinessRuleException(AutomationRuleCodes.Automation_ActionValidator_InvalidSlackMessageJson, "SlackMessage action configuration must contain 'channel'.");
+            if (!root.TryGetProperty("connectionId", out var connection)
+                || connection.ValueKind != JsonValueKind.String
+                || !Guid.TryParse(connection.GetString(), out _))
+                throw new BusinessRuleException(AutomationRuleCodes.Automation_ActionValidator_InvalidSlackMessageJson, "SlackMessage 'connectionId' must be the identity of a Slack connection.");
+
+            if (!root.TryGetProperty("channel", out var channel)
+                || channel.ValueKind != JsonValueKind.String
+                || !SlackChannelPattern.IsMatch(channel.GetString()?.Trim() ?? string.Empty))
+                throw new BusinessRuleException(AutomationRuleCodes.Automation_ActionValidator_InvalidSlackMessageJson, "SlackMessage 'channel' must be a Slack channel ID or name.");
+
+            if (!root.TryGetProperty("text", out var text)
+                || text.ValueKind != JsonValueKind.String
+                || string.IsNullOrWhiteSpace(text.GetString())
+                || text.GetString()!.Length > SlackMessageMaxTextLength)
+                throw new BusinessRuleException(AutomationRuleCodes.Automation_ActionValidator_InvalidSlackMessageJson, $"SlackMessage 'text' must be 1 to {SlackMessageMaxTextLength} characters.");
         }
         catch (JsonException ex)
         {

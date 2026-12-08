@@ -10,7 +10,7 @@ public class AutomationRuleTests
     {
         "Webhook" => """{"webhookPath":"example/hook"}""",
         "SendEmail" => """{"templateId":"tpl_1"}""",
-        "SlackMessage" => """{"channelId":"C123","text":"test"}""",
+        "SlackMessage" => """{"connectionId":"6f1c2a3e-0000-4000-8000-000000000001","channel":"C0123456789","text":"test"}""",
         _ => null
     };
 

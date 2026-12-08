@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Integrations.Public.SlackMessaging;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Events.Automation;
 using Notrelix.Application.Features.Automation.Abstractions;
@@ -62,7 +63,7 @@ public class N8nDispatchUseCaseTests
     private static N8nDispatchUseCase CreateUseCase(
         IAutomationDbContext context,
         IN8nWebhookActions? provider) =>
-        new(context, provider ?? new FakeProvider(), new FixedClock(TestNow));
+        new(context, provider ?? new FakeProvider(), Mock.Of<ISlackMessageActions>(), new FixedClock(TestNow));
 
     private static N8nDispatchRequestedV1 NewMessage(Guid executionId, Guid ruleId) =>
         new(Guid.CreateVersion7(), executionId, ruleId, AccountId, WorkspaceId,

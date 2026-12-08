@@ -47,9 +47,10 @@ public static class AutomationRuleAssembler
                     AutomationRuleCodes.Automation_Action_NotRunnable, $"The action '{definition.Type}' cannot run yet.");
             if (boardId is not null && AutomationActionKinds.IsIntegration(definition.Type))
                 throw Invalid("A board rule cannot use an integration action.");
-            if (boardId is null && definition.Type is not (AutomationActionConfigs.Types.MoveItem or AutomationActionConfigs.Types.Webhook))
+            if (boardId is null && definition.Type is not (AutomationActionConfigs.Types.MoveItem or AutomationActionConfigs.Types.Webhook
+                or AutomationActionConfigs.Types.SlackMessage))
                 throw Invalid($"The action '{definition.Type}' needs a board rule.");
-            if (definition.Type == AutomationActionConfigs.Types.Webhook)
+            if (definition.Type is AutomationActionConfigs.Types.Webhook or AutomationActionConfigs.Types.SlackMessage)
                 AutomationActionValidator.Validate(definition);
             definitions.Add(definition);
         }

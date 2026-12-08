@@ -264,6 +264,23 @@ public class AutomationExecution : AggregateRoot, IWorkspaceScoped
     }
 
     /// <summary>
+    /// A running attempt whose step does not apply (for example the connection it needs is paused). The run ends as Skipped
+    /// with the reason; a skip never counts as a failure.
+    /// </summary>
+    public void Skip(string reason, DateTimeOffset finishedAt)
+    {
+        if (Status != AutomationExecutionStatus.Running)
+            throw new BusinessRuleException(AutomationRuleCodes.Automation_Execution_CannotFailUnlessRunning, "Execution can only be skipped from Running state.");
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new BusinessRuleException(AutomationRuleCodes.Automation_Execution_ErrorRequiredOnFail, "A skip needs a reason.");
+
+        Status = AutomationExecutionStatus.Skipped;
+        Error = reason;
+        FinishedAt = finishedAt;
+        IncrementVersion();
+    }
+
+    /// <summary>
     /// Automation-owned retry semantic for a failed dispatch attempt: the
     /// execution records the attempt evidence and returns to Queued so a later
     /// Automation attempt can run against the same execution identity.

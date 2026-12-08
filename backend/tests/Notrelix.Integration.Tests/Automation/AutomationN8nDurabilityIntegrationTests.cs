@@ -702,6 +702,7 @@ public sealed class AutomationN8nDurabilityIntegrationTests : IAsyncLifetime
         var useCase = new N8nDispatchUseCase(
             context,
             new N8nWebhookActions(adapter),
+            Mock.Of<Notrelix.Application.Features.Integrations.Public.SlackMessaging.ISlackMessageActions>(),
             clockMock.Object);
         var claims = new MessageDeduplicationStore(
             context,

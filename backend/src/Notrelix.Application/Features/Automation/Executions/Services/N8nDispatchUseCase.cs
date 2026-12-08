@@ -1,5 +1,7 @@
+using Notrelix.Application.Features.Integrations.Public.SlackMessaging;
 using Notrelix.Application.Features.Automation.Abstractions;
 using Notrelix.Application.Features.Integrations.N8n.Configuration;
+using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Application.Features.Integrations.Public.Commands;
 
 namespace Notrelix.Application.Features.Automation.Executions.Services;
@@ -28,7 +30,11 @@ public enum N8nDispatchPrepareOutcome
 public sealed record N8nDispatchPreparation(
     N8nDispatchPrepareOutcome Outcome,
     string? WebhookPath = null,
-    string? Payload = null);
+    string? Payload = null,
+    SlackSendTarget? Slack = null);
+
+/// <summary>The Slack message an attempt sends: the workspace connection, the channel and the text as the rule wrote it.</summary>
+public sealed record SlackSendTarget(Guid ConnectionId, string Channel, string Text);
 
 /// <summary>
 /// Outcome of reconciling a residual <c>Processing</c> claim after a crash.
@@ -66,15 +72,18 @@ public sealed class N8nDispatchUseCase
 {
     private readonly IAutomationDbContext _context;
     private readonly IN8nWebhookActions _n8nWebhookActions;
+    private readonly ISlackMessageActions _slackMessageActions;
     private readonly IDateTimeProvider _clock;
 
     public N8nDispatchUseCase(
         IAutomationDbContext context,
         IN8nWebhookActions n8nWebhookActions,
+        ISlackMessageActions slackMessageActions,
         IDateTimeProvider clock)
     {
         _context = context;
         _n8nWebhookActions = n8nWebhookActions;
+        _slackMessageActions = slackMessageActions;
         _clock = clock;
     }
 
@@ -129,6 +138,20 @@ public sealed class N8nDispatchUseCase
             return new N8nDispatchPreparation(N8nDispatchPrepareOutcome.PrerequisiteSettled);
         }
 
+        if (rule.Configuration.Action.Type == AutomationActionConfigs.Types.SlackMessage)
+        {
+            if (!AutomationActionConfigs.TryParseSlackMessage(
+                    rule.Configuration.Action.Configuration, out var connectionId, out var channel, out var text))
+            {
+                execution.Fail(AutomationFailureClass.InvalidConfiguration, "Automation rule has a missing or invalid Slack message configuration.", _clock.UtcNow);
+                return new N8nDispatchPreparation(N8nDispatchPrepareOutcome.PrerequisiteSettled);
+            }
+
+            return new N8nDispatchPreparation(
+                N8nDispatchPrepareOutcome.ReadyForDispatch,
+                Slack: new SlackSendTarget(connectionId, channel, text));
+        }
+
         if (string.IsNullOrWhiteSpace(rule.Configuration.Action.Configuration) ||
             !N8nAutomationConfiguration.TryGetWebhookPath(rule.Configuration.Action.Configuration, out var webhookPath))
         {
@@ -152,6 +175,24 @@ public sealed class N8nDispatchUseCase
         string payload,
         CancellationToken cancellationToken)
         => _n8nWebhookActions.TriggerWebhookAsync(webhookPath, payload, cancellationToken);
+
+    /// <summary>
+    /// Sends the Slack message of one attempt through the Integrations operation. The operation identity is the execution,
+    /// so a replay of the attempt finds the recorded outcome and posts nothing again.
+    /// </summary>
+    public Task<N8nWebhookDispatchResult> SendSlackMessageAsync(
+        Application.Events.Automation.N8nDispatchRequestedV1 message,
+        SlackSendTarget target,
+        CancellationToken cancellationToken)
+        => _slackMessageActions.PostMessageAsync(
+            new SlackMessageRequest(
+                message.WorkspaceIdValue,
+                message.AccountIdValue,
+                message.ExecutionId,
+                target.ConnectionId,
+                target.Channel,
+                target.Text),
+            cancellationToken);
 
     /// <summary>
     /// Settles one attempt outcome inside the caller's second transaction.
@@ -181,6 +222,11 @@ public sealed class N8nDispatchUseCase
 
             case N8nWebhookOutcome.TerminalFailure:
                 execution.Fail(AutomationFailureClass.TargetRejected, result.Error ?? "n8n webhook rejected the dispatch.", now);
+                return true;
+
+            case N8nWebhookOutcome.Skipped:
+                // The step does not apply (the connection is paused, expired or gone): nothing was sent, and a skip is not a failure.
+                execution.Skip(result.Error ?? "The step was skipped.", now);
                 return true;
 
             case N8nWebhookOutcome.RetryableFailure:

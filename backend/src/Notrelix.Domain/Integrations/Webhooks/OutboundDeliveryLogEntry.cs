@@ -42,6 +42,15 @@ public enum OutboundDeliveryFailureClass
 
     /// <summary>The connection has no signing secret to sign the delivery with.</summary>
     SecretMissing,
+
+    /// <summary>The provider may or may not have processed the call (a timeout, a dropped answer, a 5xx). Never sent again.</summary>
+    OutcomeUnknown,
+
+    /// <summary>The provider grant does not carry the scope the message needs (a Slack connection without chat:write).</summary>
+    ScopeMissing,
+
+    /// <summary>The provider refused the grant (revoked, expired or reauthorization needed); the member reconnects.</summary>
+    GrantRefused,
 }
 
 /// <summary>Why a queued delivery was skipped instead of sent (UC-INT-L02).</summary>
@@ -60,6 +69,12 @@ public enum OutboundDeliverySkipReason
 
     /// <summary>The stored configuration has a discriminator or schema version this build does not know, so it is not used (fails closed).</summary>
     ConfigurationUnsupported,
+
+    /// <summary>The access token is past its expiry and no renewal has succeeded; the member reconnects.</summary>
+    ConnectionExpired,
+
+    /// <summary>The connection is in Error or another state that does not send (a grant problem).</summary>
+    ConnectionNotActive,
 }
 
 public static class OutboundDeliverySkipReasonCodes

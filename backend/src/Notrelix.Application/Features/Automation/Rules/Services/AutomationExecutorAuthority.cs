@@ -1,3 +1,4 @@
+using Notrelix.Application.Features.Automation.Ports;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Domain.Automation;
 using Notrelix.Domain.Automation.RulesEngine;
@@ -16,10 +17,12 @@ namespace Notrelix.Application.Features.Automation.Rules.Services;
 public sealed class AutomationExecutorAuthority
 {
     private readonly IWorkActionPort _workActions;
+    private readonly IAutomationSlackConnectionCheck? _slackConnections;
 
-    public AutomationExecutorAuthority(IWorkActionPort workActions)
+    public AutomationExecutorAuthority(IWorkActionPort workActions, IAutomationSlackConnectionCheck? slackConnections = null)
     {
         _workActions = workActions;
+        _slackConnections = slackConnections;
     }
 
     public async Task EnsureCanExecuteAsync(
@@ -88,6 +91,19 @@ public sealed class AutomationExecutorAuthority
             }
 
             await _workActions.EnsureBoardGroupAsync(board, targetGroup, principal, cancellationToken);
+            return;
+        }
+
+        if (string.Equals(action.Type, AutomationActionConfigs.Types.SlackMessage, StringComparison.OrdinalIgnoreCase))
+        {
+            // A Slack action names a connection of this workspace that can post now; the send checks it again.
+            if (!AutomationActionConfigs.TryParseSlackMessage(action.Configuration, out var connectionId, out _, out _))
+                throw Invalid("SlackMessage needs a connection, a channel and a text.");
+            // A host without the Slack check refuses the action rather than saving it unchecked.
+            var reason = _slackConnections is null
+                ? "Slack actions are not available on this host."
+                : await _slackConnections.CheckUsableAsync(workspaceId, connectionId, cancellationToken);
+            if (reason is not null) throw Invalid(reason);
             return;
         }
 
