@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using MassTransit;
 using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Common.Diagnostics;
@@ -605,7 +606,7 @@ public sealed class AutomationMoveItemExecutorCompositionIntegrationTests : IAsy
         var clock = new Moq.Mock<Notrelix.Application.Common.Time.IDateTimeProvider>();
         clock.Setup(c => c.UtcNow).Returns(Now);
         var handler = new SetAutomationRuleEnabledCommandHandler(
-            context, currentUser.Object, clock.Object, new AutomationExecutorAuthority(port!), Mock.Of<IBillingCapacityActions>());
+            context, currentUser.Object, clock.Object, new AutomationExecutorAuthority(port!), Mock.Of<IBillingCapacityActions>(), new Mock<IAuditService>().Object);
 
         var act = () => handler.Handle(new SetAutomationRuleEnabledCommand(graph.RuleId, true), CancellationToken.None);
 
@@ -681,7 +682,7 @@ public sealed class AutomationMoveItemExecutorCompositionIntegrationTests : IAsy
         await using var context = _db.CreateOwnerContext(WorkspaceTenant(graph.AccountId, graph.WorkspaceId, graph.OwnerUserId));
         var clock = new Moq.Mock<Notrelix.Application.Common.Time.IDateTimeProvider>();
         clock.Setup(c => c.UtcNow).Returns(Now);
-        var lifecycle = new AutomationExecutorLifecycle(context, clock.Object, NullLogger<AutomationExecutorLifecycle>.Instance);
+        var lifecycle = new AutomationExecutorLifecycle(context, clock.Object, NullLogger<AutomationExecutorLifecycle>.Instance, new Mock<IAuditService>().Object);
         var consume = new Moq.Mock<ConsumeContext<TMessage>>();
         consume.SetupGet(c => c.Message).Returns(message);
         consume.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);

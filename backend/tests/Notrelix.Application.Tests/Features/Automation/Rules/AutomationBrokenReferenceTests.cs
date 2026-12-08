@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Commands.SetAutomationRuleEnabled;
@@ -69,7 +70,7 @@ public sealed class AutomationBrokenReferenceTests
             Mock.Of<ICurrentUser>(u => u.UserId == Actor),
             Mock.Of<IDateTimeProvider>(c => c.UtcNow == T0),
             new AutomationExecutorAuthority(Port().Object),
-            capacity.Object);
+            capacity.Object, new Mock<IAuditService>().Object);
 
         var act = () => handler.Handle(new SetAutomationRuleEnabledCommand(rule.Id, true, Board), default);
 

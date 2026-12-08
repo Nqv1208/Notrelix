@@ -24,6 +24,7 @@ public sealed class AutomationMoveItemUseCase
     private readonly IAutomationDbContext _context;
     private readonly IWorkActionPort _workActions;
     private readonly IDateTimeProvider _clock;
+    private readonly IAuditService? _audit;
     private readonly IOrderingConflictClassifier _orderingConflicts;
     private readonly ICorrelationContext? _correlation;
     private readonly IAutomationMessagePort? _messages;
@@ -38,8 +39,10 @@ public sealed class AutomationMoveItemUseCase
         IDateTimeProvider clock,
         IOrderingConflictClassifier orderingConflicts,
         ICorrelationContext? correlation = null,
-        IAutomationMessagePort? messages = null)
+        IAutomationMessagePort? messages = null,
+        IAuditService? audit = null)
     {
+        _audit = audit;
         _correlation = correlation;
         _messages = messages;
         _context = context;
@@ -122,7 +125,8 @@ public sealed class AutomationMoveItemUseCase
         // fail closed and stop the rule.
         if (snapshot.ExecutorUserId is not { } executorUserId || executorUserId == Guid.Empty)
         {
-            if (!rule.IsRemoved) rule.DisableAutomatically(NoExecutorReason, _clock.UtcNow);
+            if (!rule.IsRemoved)
+                await AutomationRuleAudit.DisableByPlatformAsync(_audit, rule, NoExecutorReason, _clock.UtcNow, cancellationToken);
             return await startAndFail(AutomationFailureClass.InvalidConfiguration, "The rule has no executor; the automation cannot execute.");
         }
 
@@ -380,7 +384,7 @@ public sealed class AutomationMoveItemUseCase
         string executionError,
         CancellationToken cancellationToken)
     {
-        rule.DisableAutomatically(ruleReason, _clock.UtcNow);
+        await AutomationRuleAudit.DisableByPlatformAsync(_audit, rule, ruleReason, _clock.UtcNow, cancellationToken);
         execution.Fail(failureClass, executionError, _clock.UtcNow);
         await _context.SaveChangesAsync(cancellationToken);
         return true;

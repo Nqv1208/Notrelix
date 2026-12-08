@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Automation.DTOs;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
@@ -53,7 +54,7 @@ public sealed class AutomationRunnerAndCheckTests
     }
 
     private static SetAutomationRuleRunnerCommandHandler RunnerHandler(TestAutomationDbContext context, Mock<IWorkActionPort>? port = null) =>
-        new(context, Request(), new Clock(T0.AddHours(1)), new AutomationExecutorAuthority((port ?? new Mock<IWorkActionPort>()).Object));
+        new(context, Request(), new Clock(T0.AddHours(1)), new AutomationExecutorAuthority((port ?? new Mock<IWorkActionPort>()).Object), new Mock<IAuditService>().Object);
 
     private static CheckAutomationRuleQueryHandler CheckHandler(TestAutomationDbContext context, Mock<IWorkActionPort>? port = null) =>
         new(context, new AutomationExecutorAuthority((port ?? new Mock<IWorkActionPort>()).Object));

@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Features.Automation.Rules.Commands.RestoreAutomationRule;
 using Notrelix.Domain.Automation.Rules;
@@ -37,7 +38,7 @@ public sealed class RestoreAutomationRuleTests
     private static RestoreAutomationRuleCommandHandler Handler(TestAutomationDbContext context, DateTimeOffset now) =>
         new(context,
             Mock.Of<ICurrentRequestContext>(r => r.UserId == Actor),
-            Mock.Of<IDateTimeProvider>(c => c.UtcNow == now));
+            Mock.Of<IDateTimeProvider>(c => c.UtcNow == now), new Mock<IAuditService>().Object);
 
     [Fact]
     public async Task Restore_RuleDeletedTenDaysAgo_ComesBackDisabled()
