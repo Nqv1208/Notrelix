@@ -78,7 +78,30 @@ const dayOf = (value: string | null | undefined, tz?: string): Day | null => {
 };
 
 const INPUT =
-  "box-border h-11 w-full min-w-0 rounded-[8px] border border-line-strong bg-popover px-3 text-[14px] md:h-9 text-foreground focus:border-primary focus:ring-[3px] focus:ring-brand-subtle focus:outline-none disabled:bg-background disabled:text-meta-foreground";
+  "box-border h-11 w-full min-w-0 rounded-[8px] border border-line-strong bg-popover px-3 text-base md:text-sm md:h-9 text-foreground focus:border-primary focus:ring-[3px] focus:ring-brand-subtle focus:outline-none disabled:bg-background disabled:text-meta-foreground";
+
+/** A checkbox in a 44 px hit area on a phone; 18 px on the desktop popover. */
+function Toggle({
+  checked,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  label: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <span className="-m-1 inline-grid size-11 shrink-0 place-items-center md:m-0 md:size-[18px]">
+      <input
+        type="checkbox"
+        checked={checked}
+        aria-label={label}
+        onChange={(event) => onChange(event.target.checked)}
+        className="m-0 size-[18px] shrink-0 accent-primary"
+      />
+    </span>
+  );
+}
 
 /** The time of the due date: a list of half hours. */
 function TimeSelect({
@@ -372,7 +395,7 @@ export function DatesPanel({ onClose }: { onClose: () => void }) {
               onFocus={() => setFocused(day)}
               onClick={() => setTargetDay(day)}
               className={cn(
-                "relative grid h-[34px] place-items-center border-0 bg-transparent p-0 text-[13.5px] text-foreground hover:bg-state-hover-strong focus-visible:outline-2 focus-visible:outline-primary",
+                "relative grid h-11 place-items-center border-0 md:h-[34px] bg-transparent p-0 text-[13.5px] text-foreground hover:bg-state-hover-strong focus-visible:outline-2 focus-visible:outline-primary",
                 "rounded-[6px]",
                 outside && "text-meta-foreground",
                 inRange && "rounded-none bg-brand-subtle",
@@ -396,50 +419,63 @@ export function DatesPanel({ onClose }: { onClose: () => void }) {
         >
           {t.start}
         </span>
-        <div className="flex items-center gap-2.5">
-          <input
-            type="checkbox"
-            checked={startOn}
-            aria-label={t.useStart}
-            onChange={(event) => {
-              setStartOn(event.target.checked);
-              if (event.target.checked) {
+        {startOn ? (
+          <div className="flex items-center gap-2.5">
+            <Toggle
+              checked={startOn}
+              label={t.useStart}
+              onChange={(checked) => {
+                setStartOn(checked);
+                if (checked) {
+                  setTarget("start");
+                  setStartText(startText || dueText || format(today));
+                } else setTarget("due");
+              }}
+            />
+            <input
+              type="text"
+              inputMode="numeric"
+              value={startText}
+              placeholder={t.placeholder}
+              aria-labelledby="popup-date-start"
+              aria-invalid={startBad || orderBad || undefined}
+              onFocus={() => setTarget("start")}
+              onChange={(event) => {
+                setStartText(event.target.value);
+                const day = parse(event.target.value);
+                if (day) setShown({ year: day.year, month: day.month });
+              }}
+              className={cn(
+                INPUT,
+                "flex-1",
+                (startBad || orderBad) &&
+                  "border-danger ring-[3px] ring-danger-subtle",
+              )}
+              style={{ flex: "1.2 1 0%" }}
+            />
+            <TimeSelect
+              value={startTime}
+              label={t.startTime}
+              placeholder={t.timePlaceholder}
+              disabled={false}
+              onChange={setStartTime}
+            />
+          </div>
+        ) : (
+          // Off reads as a choice, not a greyed field: the row offers the switch and nothing else.
+          <label className="flex h-11 items-center gap-2.5 text-[14px] text-foreground">
+            <Toggle
+              checked={false}
+              label={t.useStart}
+              onChange={(checked) => {
+                setStartOn(checked);
                 setTarget("start");
                 setStartText(startText || dueText || format(today));
-              } else setTarget("due");
-            }}
-            className="m-0 size-[18px] shrink-0 accent-primary"
-          />
-          <input
-            type="text"
-            inputMode="numeric"
-            disabled={!startOn}
-            value={startText}
-            placeholder={t.placeholder}
-            aria-labelledby="popup-date-start"
-            aria-invalid={startBad || orderBad || undefined}
-            onFocus={() => setTarget("start")}
-            onChange={(event) => {
-              setStartText(event.target.value);
-              const day = parse(event.target.value);
-              if (day) setShown({ year: day.year, month: day.month });
-            }}
-            className={cn(
-              INPUT,
-              "flex-1",
-              (startBad || orderBad) &&
-                "border-danger ring-[3px] ring-danger-subtle",
-            )}
-            style={{ flex: "1.2 1 0%" }}
-          />
-          <TimeSelect
-            value={startTime}
-            label={t.startTime}
-            placeholder={t.timePlaceholder}
-            disabled={!startOn}
-            onChange={setStartTime}
-          />
-        </div>
+              }}
+            />
+            {t.useStart}
+          </label>
+        )}
         {orderBad ? (
           <Hint error className="mt-1.5">
             <TriangleAlert
@@ -459,15 +495,13 @@ export function DatesPanel({ onClose }: { onClose: () => void }) {
           {t.due}
         </span>
         <div className="flex items-center gap-2.5">
-          <input
-            type="checkbox"
+          <Toggle
             checked={dueOn}
-            aria-label={t.useDue}
-            onChange={(event) => {
-              setDueOn(event.target.checked);
+            label={t.useDue}
+            onChange={(checked) => {
+              setDueOn(checked);
               setTarget("due");
             }}
-            className="m-0 size-[18px] shrink-0 accent-primary"
           />
           <input
             type="text"

@@ -5,6 +5,6 @@ public sealed record IntegrationConnectionExpiredDomainEvent(
     Guid AccountId,
     Guid WorkspaceId,
     Guid ConnectionId,
-    Guid ExpiredBy,
+    Guid? ExpiredBy,
     DateTimeOffset OccurredAt
 ) : WorkspaceScopedDomainEvent(AccountId, WorkspaceId, OccurredAt);

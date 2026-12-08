@@ -33,8 +33,21 @@ public sealed class N8nAutomationRuleEvaluator
     private readonly IWorkActionPort? _workActions;
     private readonly IAccountStatusFacts? _accountStatus;
     private readonly IAutomationMessagePort? _messages;
+    private readonly AutomationRuleStanding? _standing;
 
     private const string NoExecutorReason = "The rule has no executor and cannot run; recreate it.";
+
+    /// <summary>UC-AUT-B05: the most items one board occurrence runs. Items beyond it are not run and one skipped record says so.</summary>
+    public const int MaxItemsPerScheduledOccurrence = 500;
+
+    /// <summary>
+    /// UC-AUT-B05: the most items one board occurrence reads and checks against the conditions, matching or not. A board
+    /// with few matches stops here; the same skipped record says the occurrence was capped.
+    /// </summary>
+    public const int MaxItemsScannedPerScheduledOccurrence = 2000;
+
+    /// <summary>How many item ids one read of a board's items returns.</summary>
+    private const int ItemPageSize = 500;
 
     public N8nAutomationRuleEvaluator(
         IAutomationDbContext context,
@@ -44,8 +57,10 @@ public sealed class N8nAutomationRuleEvaluator
         ILogger<N8nAutomationRuleEvaluator>? logger = null,
         IWorkActionPort? workActions = null,
         IAccountStatusFacts? accountStatus = null,
-        IAutomationMessagePort? messages = null)
+        IAutomationMessagePort? messages = null,
+        AutomationRuleStanding? standing = null)
     {
+        _standing = standing;
         _messages = messages;
         _accountStatus = accountStatus;
         _workActions = workActions;
@@ -65,8 +80,136 @@ public sealed class N8nAutomationRuleEvaluator
         return _accountOperating ??= (await _accountStatus.GetAsync(accountId, cancellationToken)).IsOperating();
     }
 
-    public async Task ExecuteAsync(
+    public Task ExecuteAsync(
         AutomationTriggerContext trigger,
+        CancellationToken cancellationToken) =>
+        EvaluateAsync(trigger, onlyRuleId: null, cancellationToken);
+
+    /// <summary>
+    /// UC-AUT-B05: one occurrence of a scheduled rule. Only that rule is evaluated, on the occurrence's stable
+    /// <paramref name="occurrenceId"/> as its trigger id, so the same rule-and-trigger unique index that stops a
+    /// redelivered fact also stops a second scheduler instance from starting the same occurrence twice.
+    /// </summary>
+    public Task ExecuteScheduledAsync(
+        Guid ruleId,
+        Guid accountId,
+        Guid workspaceId,
+        Guid occurrenceId,
+        DateTimeOffset occurredAt,
+        CancellationToken cancellationToken) =>
+        EvaluateAsync(
+            new AutomationTriggerContext(
+                accountId, workspaceId, "ScheduleTrigger", occurrenceId, null, occurrenceId, null, occurredAt,
+                ScheduledOccurrenceId: occurrenceId),
+            ruleId,
+            cancellationToken);
+
+    /// <summary>
+    /// UC-AUT-B05: one occurrence of a board-scoped scheduled rule. The occurrence acts on each live item of the rule's
+    /// board that matches the rule's conditions at fire time, one execution per (rule, occurrence, item): the trigger id is
+    /// derived from those three, so a retry, a restart or a second worker never duplicates an item. Items beyond
+    /// <see cref="MaxItemsPerScheduledOccurrence"/> are not run, and one skipped record says so for the occurrence.
+    /// Item reads go through the Work Management port; the per-item start is the same evaluation an event-triggered rule gets.
+    /// </summary>
+    public async Task ExecuteScheduledBoardAsync(
+        Guid ruleId,
+        Guid accountId,
+        Guid workspaceId,
+        Guid occurrenceId,
+        DateTimeOffset occurredAt,
+        CancellationToken cancellationToken)
+    {
+        var rule = await _context.AutomationRules.FirstOrDefaultAsync(r =>
+            r.Id == ruleId && r.AccountId == accountId && r.WorkspaceId == workspaceId
+            && r.Status == AutomationRuleStatus.Active, cancellationToken);
+        if (rule is null || rule.BoardId is not { } boardId || !rule.HasExecutor || _workActions is null) return;
+
+        var principal = new AutomationPrincipal(accountId, rule.ExecutorUserId!.Value, workspaceId);
+        var toRun = new List<Guid>();
+        var scanned = 0;
+        var capped = false;
+        Guid? after = null;
+        while (!capped)
+        {
+            var batch = await _workActions.ListActiveItemIdsAsync(boardId, after, ItemPageSize, principal, cancellationToken);
+            foreach (var itemId in batch)
+            {
+                // Scan cap: an item beyond the scan limit is never read, whether or not it would match.
+                if (scanned == MaxItemsScannedPerScheduledOccurrence)
+                {
+                    capped = true;
+                    break;
+                }
+
+                scanned++;
+                if (rule.Configuration.Condition is not null)
+                {
+                    // Items whose conditions do not hold, or cannot be read, are not counted and leave no record: the
+                    // occurrence acts on matching items only. An unreadable item is not run either.
+                    var itemTrigger = ScheduledItemTrigger(accountId, workspaceId, occurrenceId, occurredAt, boardId, itemId);
+                    if (await ConditionsOutcomeAsync(rule, itemTrigger, cancellationToken) != ConditionOutcome.Holds) continue;
+                }
+
+                if (toRun.Count == MaxItemsPerScheduledOccurrence)
+                {
+                    capped = true;
+                    break;
+                }
+
+                toRun.Add(itemId);
+            }
+
+            if (batch.Count < ItemPageSize) break;
+            after = batch[^1];
+        }
+
+        foreach (var itemId in toRun)
+        {
+            await EvaluateAsync(
+                ScheduledItemTrigger(accountId, workspaceId, occurrenceId, occurredAt, boardId, itemId),
+                ruleId,
+                cancellationToken);
+        }
+
+        if (capped)
+        {
+            var capTriggerId = ScheduledCapTriggerId(occurrenceId);
+            var recorded = await _context.AutomationExecutions.AsNoTracking()
+                .AnyAsync(e => e.RuleId == rule.Id && e.TriggerId == capTriggerId, cancellationToken);
+            if (!recorded)
+            {
+                _context.AutomationExecutions.Add(AutomationExecution.CreateSkipped(
+                    accountId,
+                    workspaceId,
+                    rule.Id,
+                    capTriggerId,
+                    occurredAt,
+                    rule.ConfigurationVersion,
+                    AutomationRuleSnapshot.From(rule).Serialize(),
+                    _clock.UtcNow,
+                    AutomationSkipReasons.ItemCapReached));
+            }
+        }
+    }
+
+    private static AutomationTriggerContext ScheduledItemTrigger(
+        Guid accountId, Guid workspaceId, Guid occurrenceId, DateTimeOffset occurredAt, Guid boardId, Guid itemId) =>
+        new(accountId, workspaceId, "ScheduleTrigger", ScheduledItemTriggerId(occurrenceId, itemId), null,
+            occurrenceId, null, occurredAt, boardId, itemId, ScheduledOccurrenceId: occurrenceId);
+
+    /// <summary>The stable trigger id of one item in one occurrence: a retry of the occurrence finds the same id.</summary>
+    public static Guid ScheduledItemTriggerId(Guid occurrenceId, Guid itemId) =>
+        new(System.Security.Cryptography.MD5.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"scheduled-occurrence-item:{occurrenceId:N}:{itemId:N}")));
+
+    /// <summary>The stable trigger id of the one item-cap record of an occurrence.</summary>
+    public static Guid ScheduledCapTriggerId(Guid occurrenceId) =>
+        new(System.Security.Cryptography.MD5.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"scheduled-occurrence-cap:{occurrenceId:N}")));
+
+    private async Task EvaluateAsync(
+        AutomationTriggerContext trigger,
+        Guid? onlyRuleId,
         CancellationToken cancellationToken)
     {
         // The integration event carries authoritative account/workspace scope;
@@ -78,7 +221,8 @@ public sealed class N8nAutomationRuleEvaluator
             .Where(rule =>
                 rule.WorkspaceId == workspaceId &&
                 rule.AccountId == accountId &&
-                rule.Status == AutomationRuleStatus.Active)
+                rule.Status == AutomationRuleStatus.Active &&
+                (onlyRuleId == null || rule.Id == onlyRuleId))
             .ToListAsync(cancellationToken);
 
         // AUT-022: when the fact was caused by an Automation execution, resolve
@@ -125,6 +269,16 @@ public sealed class N8nAutomationRuleEvaluator
                     cancellationToken);
 
             if (exists) continue;
+
+            // Fire-time check (AUT-020, UC-AUT-B05): a runner who lost the permission the rule's actions need does not
+            // get an execution; the rule is switched off on the rule itself, with the reason a person sees.
+            if (_standing is not null
+                && await _standing.FindRunnerPermissionStopAsync(rule, cancellationToken) is { } lostPermission)
+            {
+                rule.DisableAutomatically(lostPermission, _clock.UtcNow);
+                _logger.LogWarning("Automation rule {RuleId} was disabled: {Reason}", rule.Id, lostPermission);
+                continue;
+            }
 
             // A suspended or closed Account is read-only (UC-WSP-D06): the rule does not run and nothing is
             // dispatched; the fact is kept as a Skipped execution with the reason, once per fact (the check above).
@@ -177,6 +331,9 @@ public sealed class N8nAutomationRuleEvaluator
                 // A rule switched off after repeated failures says so on the rule itself; a rate limit is told once
                 // per window, so a runaway rule cannot fill its own history.
                 if (stop == RunawayStop.RateLimited
+                    && !_context.AutomationExecutions.Local.Any(e =>
+                        e.RuleId == rule.Id && e.Status == AutomationExecutionStatus.Skipped
+                        && e.Error == AutomationSkipReasons.RateLimited)
                     && !await _context.AutomationExecutions.AsNoTracking().AnyAsync(e =>
                         e.RuleId == rule.Id && e.Status == AutomationExecutionStatus.Skipped
                         && e.Error == AutomationSkipReasons.RateLimited
@@ -202,7 +359,8 @@ public sealed class N8nAutomationRuleEvaluator
                 AutomationRuleSnapshot.From(rule).Serialize(),
                 // I03: kept so a manual rerun acts on the same item as the fact's actor.
                 rule.BoardId is null ? null : trigger.ItemId,
-                trigger.ActorUserId);
+                trigger.ActorUserId,
+                scheduledOccurrenceId: trigger.ScheduledOccurrenceId);
 
             _context.AutomationExecutions.Add(execution);
 
@@ -455,11 +613,22 @@ public sealed class N8nAutomationRuleEvaluator
             return RunawayStop.Disabled;
         }
 
+        // Each event-triggered execution counts on its own. The executions one scheduled occurrence fans out to share
+        // its occurrence id and count as one start, so a fan-out cannot exceed the limit and a second occurrence in the
+        // window still counts. The trigger's own occurrence is left out, so its later items and a retry are not
+        // throttled by their own siblings.
         var windowStart = trigger.OccurredAt - TimeSpan.FromSeconds(_guards.RateWindowSeconds);
-        var started = await _context.AutomationExecutions
+        var inWindow = _context.AutomationExecutions
             .AsNoTracking()
-            .CountAsync(e => e.RuleId == rule.Id && e.CreatedAt > windowStart
-                && e.Status != AutomationExecutionStatus.Skipped, cancellationToken);
+            .Where(e => e.RuleId == rule.Id && e.CreatedAt > windowStart
+                && e.Status != AutomationExecutionStatus.Skipped);
+        var individual = await inWindow.CountAsync(e => e.ScheduledOccurrenceId == null, cancellationToken);
+        var occurrences = await inWindow
+            .Where(e => e.ScheduledOccurrenceId != null && e.ScheduledOccurrenceId != trigger.ScheduledOccurrenceId)
+            .Select(e => e.ScheduledOccurrenceId)
+            .Distinct()
+            .CountAsync(cancellationToken);
+        var started = individual + occurrences;
 
         if (started >= _guards.MaxExecutionsPerWindow)
         {

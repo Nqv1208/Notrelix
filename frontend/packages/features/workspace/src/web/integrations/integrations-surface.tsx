@@ -37,6 +37,7 @@ import type {
   IntegrationStatus,
   IntegrationsLinks,
   IntegrationsListDto,
+  LiveState,
 } from "./integrations-models";
 import type { IntegrationsCopy } from "./integrations.copy";
 
@@ -570,6 +571,29 @@ export interface IntegrationDetailProps extends Shared {
 
 const LIST_T =
   "flex items-center gap-2 border-b border-line px-3.5 py-3 text-compact leading-[1.45] font-semibold";
+/** A line of a live panel that is not an answer yet: loading, failed or refused, else the empty-state line. */
+function liveText(
+  state: LiveState,
+  copy: IntegrationsCopy,
+  ready: string,
+): string {
+  if (state === "loading") return copy.real.live.loading;
+  if (state === "denied") return copy.real.live.denied;
+  if (state === "error") return copy.real.live.error;
+  return ready;
+}
+
+function LiveNote({ text }: { readonly text: string }) {
+  return (
+    <p
+      role="status"
+      className="px-3.5 py-[11px] text-compact leading-[1.45] text-meta-foreground"
+    >
+      {text}
+    </p>
+  );
+}
+
 function PermList({
   items,
   no,
@@ -984,11 +1008,22 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               ) : null}
             </section>
           ) : null}
-          {d.activity.length > 0 ? (
+          {d.live || d.activity.length > 0 ? (
             <section data-f="list" aria-labelledby="act-t" className={CARD}>
               <div className={LIST_T}>
                 <span id="act-t">{copy.activity}</span>
               </div>
+              {d.live && d.live.activity !== "ready" ? (
+                <LiveNote
+                  text={liveText(
+                    d.live.activity,
+                    copy,
+                    copy.real.live.activityEmpty,
+                  )}
+                />
+              ) : d.live && d.activity.length === 0 ? (
+                <LiveNote text={copy.real.live.activityEmpty} />
+              ) : null}
               {d.activity.map((a) => (
                 <div
                   key={a.t + a.text}
@@ -1022,11 +1057,18 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               </p>
             </section>
           ) : null}
-          {d.usedIn.length > 0 ? (
+          {d.live || d.usedIn.length > 0 ? (
             <section data-f="box" aria-labelledby="use-t" className={BOX}>
               <h3 id="use-t" className={BOX_TITLE}>
                 {copy.usedIn}
               </h3>
+              {d.live && d.live.usedBy !== "ready" ? (
+                <p className={BOX_TEXT}>
+                  {liveText(d.live.usedBy, copy, copy.real.live.usedByEmpty)}
+                </p>
+              ) : d.live && d.usedIn.length === 0 ? (
+                <p className={BOX_TEXT}>{copy.real.live.usedByEmpty}</p>
+              ) : null}
               {d.usedIn.map((u, i) => (
                 <div
                   key={u.title}
@@ -1048,6 +1090,28 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
                   />
                 </div>
               ))}
+            </section>
+          ) : null}
+          {d.live ? (
+            <section data-f="box" aria-labelledby="runs-t" className={BOX}>
+              <h3 id="runs-t" className={BOX_TITLE}>
+                {copy.real.live.runsAsTitle}
+              </h3>
+              {d.live.usedBy !== "ready" ? (
+                <p className={BOX_TEXT}>
+                  {liveText(d.live.usedBy, copy, copy.real.live.runsAsEmpty)}
+                </p>
+              ) : d.live.runsAs.length === 0 ? (
+                <p className={BOX_TEXT}>{copy.real.live.runsAsEmpty}</p>
+              ) : (
+                d.live.runsAs.map((r) => (
+                  <p key={r.who} className={BOX_TEXT}>
+                    <b className="font-semibold">{r.who}</b>
+                    {" · "}
+                    {r.rules}
+                  </p>
+                ))
+              )}
             </section>
           ) : null}
           {d.config ? (
@@ -1673,14 +1737,30 @@ export function IntegrationDisconnectDialog(
               >
                 {x.intro}
               </DialogDescription>
+              {x.impact && x.impact.state !== "ready" ? (
+                <InfoNote>
+                  {x.impact.state === "loading"
+                    ? copy.real.live.impactLoading
+                    : copy.real.live.impactError}
+                </InfoNote>
+              ) : null}
               <div className="grid grid-cols-2 gap-3.5">
                 <div>
                   <h3 className={H3}>{c.stops}</h3>
-                  <PermList items={x.stops.map((t) => ({ t }))} no />
+                  <PermList
+                    items={[...(x.impact?.stops ?? []), ...x.stops].map(
+                      (t) => ({ t }),
+                    )}
+                    no
+                  />
                 </div>
                 <div>
                   <h3 className={H3}>{c.keeps}</h3>
-                  <PermList items={x.keeps.map((t) => ({ t }))} />
+                  <PermList
+                    items={[...(x.impact?.keeps ?? []), ...x.keeps].map(
+                      (t) => ({ t }),
+                    )}
+                  />
                 </div>
               </div>
               <InfoNote>{x.note}</InfoNote>

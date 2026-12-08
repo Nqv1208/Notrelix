@@ -23,11 +23,11 @@ public sealed class TestIntegrationDbContext(DbContextOptions<TestIntegrationDbC
     DbSet<IntegrationSyncCursor> IIntegrationDbContext.IntegrationSyncCursors => null!;
     DbSet<WebhookSubscription> IIntegrationDbContext.WebhookSubscriptions => null!;
     DbSet<WebhookDelivery> IIntegrationDbContext.WebhookDeliveries => null!;
-    DbSet<OutboundDeliveryLogEntry> IIntegrationDbContext.OutboundDeliveryLog => null!;
+    public DbSet<OutboundDeliveryLogEntry> OutboundDeliveryLog { get; set; } = null!;
     DbSet<InboundWebhookEvent> IIntegrationDbContext.InboundWebhookEvents => null!;
     public DbSet<CalendarIntegration> CalendarIntegrations { get; set; } = null!;
     DbSet<CalendarEvent> IIntegrationDbContext.CalendarEvents => null!;
-    DbSet<CalendarEventLink> IIntegrationDbContext.CalendarEventLinks => null!;
+    public DbSet<CalendarEventLink> CalendarEventLinks { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,10 +37,8 @@ public sealed class TestIntegrationDbContext(DbContextOptions<TestIntegrationDbC
         modelBuilder.Ignore<IntegrationSyncCursor>();
         modelBuilder.Ignore<WebhookSubscription>();
         modelBuilder.Ignore<WebhookDelivery>();
-        modelBuilder.Ignore<OutboundDeliveryLogEntry>();
         modelBuilder.Ignore<InboundWebhookEvent>();
         modelBuilder.Ignore<CalendarEvent>();
-        modelBuilder.Ignore<CalendarEventLink>();
 
         modelBuilder.Entity<IntegrationConnection>(entity =>
         {

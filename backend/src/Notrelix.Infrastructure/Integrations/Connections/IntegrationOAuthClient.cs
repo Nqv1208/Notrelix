@@ -116,11 +116,105 @@ internal sealed class IntegrationOAuthClient : IIntegrationOAuthClient
                 ? granted.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries)
                 : options.Scopes;
             var (account, accountName) = provider == IntegrationProvider.Slack ? SlackTeam(root) : GoogleAccount(root);
-            return new IntegrationOAuthTokens(access, refresh, account, scopes, accountName);
+            return new IntegrationOAuthTokens(access, refresh, account, scopes, accountName, ExpiresIn(root));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             _logger.LogWarning(ex, "The {Provider} token endpoint could not be reached", provider);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Renews the access token with the refresh token. Google answers 400 invalid_grant for a refresh token that was revoked or expired;
+    /// Slack answers 200 with ok=false and the same meaning in `error` (only when token rotation is on for the app). Any other answer is
+    /// transient: the connection is left as it is and the worker tries again later.
+    /// </summary>
+    public async Task<IntegrationTokenRefreshResult> RefreshAsync(
+        IntegrationProvider provider, string refreshToken, CancellationToken cancellationToken)
+    {
+        var options = Require(provider);
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["refresh_token"] = refreshToken,
+            ["client_id"] = options.ClientId!,
+            ["client_secret"] = options.ClientSecret!,
+        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, options.TokenEndpoint)
+        {
+            Content = new FormUrlEncodedContent(form),
+        };
+
+        try
+        {
+            using var response = await _http.SendAsync(request, cancellationToken);
+            var status = (int)response.StatusCode;
+            using var body = await ParseOrNullAsync(response, cancellationToken);
+            var root = body?.RootElement;
+            var error = root is { ValueKind: JsonValueKind.Object } r && r.TryGetProperty("error", out var e) ? e.GetString() : null;
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var revoked = provider == IntegrationProvider.Google && error == "invalid_grant";
+                return Refusal(provider, status, revoked);
+            }
+
+            if (provider == IntegrationProvider.Slack
+                && !(root is { } slack && slack.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True))
+            {
+                return Refusal(provider, status, error is not null && SlackRevoked.Contains(error));
+            }
+
+            if (root is not { ValueKind: JsonValueKind.Object } payload
+                || !payload.TryGetProperty("access_token", out var accessToken)
+                || accessToken.GetString() is not { Length: > 0 } access)
+            {
+                return new IntegrationTokenRefreshResult(IntegrationTokenRefreshOutcome.Transient, Detail: $"{provider} refresh answered {status} without a token");
+            }
+
+            // The provider may or may not rotate the refresh token: the one it sends back replaces the stored one, otherwise it stays.
+            var rotated = payload.TryGetProperty("refresh_token", out var r2) ? r2.GetString() : null;
+            var tokens = new IntegrationOAuthTokens(access, string.IsNullOrEmpty(rotated) ? null : rotated, null, options.Scopes, null, ExpiresIn(payload));
+            return new IntegrationTokenRefreshResult(IntegrationTokenRefreshOutcome.Refreshed, tokens, $"{provider} refresh answered {status}");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException
+                                       && !cancellationToken.IsCancellationRequested)
+        {
+            // The exception text is left out of the log: an HTTP stack may echo request details.
+            _logger.LogWarning("The {Provider} token endpoint could not be reached for a refresh ({ExceptionType})", provider, ex.GetType().Name);
+            return new IntegrationTokenRefreshResult(IntegrationTokenRefreshOutcome.Transient, Detail: "the provider could not be reached");
+        }
+    }
+
+    // Slack errors that mean the refresh token is no longer usable (the grant is over), as opposed to a transient Slack error.
+    private static readonly HashSet<string> SlackRevoked =
+        ["invalid_refresh_token", "invalid_auth", "token_revoked", "token_expired", "account_inactive", "not_authed"];
+
+    private IntegrationTokenRefreshResult Refusal(IntegrationProvider provider, int status, bool grantOver)
+    {
+        // Only the provider and the status are logged; a refresh token never is.
+        _logger.LogWarning(
+            "The {Provider} token endpoint refused a refresh with {Status}: {Outcome}",
+            provider, status, grantOver ? "grant over" : "retry later");
+        return new IntegrationTokenRefreshResult(
+            grantOver ? IntegrationTokenRefreshOutcome.Revoked : IntegrationTokenRefreshOutcome.Transient,
+            Detail: $"{provider} refresh answered {status}");
+    }
+
+    private static int? ExpiresIn(JsonElement root)
+        => root.TryGetProperty("expires_in", out var seconds) && seconds.ValueKind == JsonValueKind.Number && seconds.TryGetInt32(out var value)
+            ? value
+            : null;
+
+    private static async Task<JsonDocument?> ParseOrNullAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
+        }
+        catch (JsonException)
+        {
             return null;
         }
     }

@@ -1370,6 +1370,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("rule_version");
 
+                    b.Property<Guid?>("ScheduledOccurrenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scheduled_occurrence_id");
+
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
@@ -6898,6 +6902,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("provider_account_name");
+
+                    b.Property<DateTimeOffset?>("RefreshLeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refresh_lease_until");
 
                     b.Property<DateTimeOffset?>("SecretRotatedAt")
                         .HasColumnType("timestamp with time zone")

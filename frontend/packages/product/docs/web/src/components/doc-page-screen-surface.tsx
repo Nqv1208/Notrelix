@@ -70,6 +70,7 @@ import { DocTemplatesDialogSurface } from "./doc-templates-dialog-surface";
 import { DocSidePanelSurface } from "./doc-side-panel-surface";
 import {
   DEFAULT_TOOLBAR_CURRENT,
+  DocMenuBar,
   DocToolbarSurface,
   type DocToolbarCurrent,
 } from "./doc-toolbar-surface";
@@ -328,6 +329,17 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
     tools,
   } = props;
   const focusMode = tools?.view.focusMode === true;
+  const toolbarMenu = tools
+    ? {
+        view: {
+          ...tools.view,
+          panelOpen,
+          panelTab,
+        },
+        hosts: tools.hosts,
+        onSpellcheck: tools.onSpellcheck,
+      }
+    : undefined;
 
   const scroller = useRef<HTMLDivElement | null>(null);
   const [spyId, setSpyId] = useState<string | null>(null);
@@ -454,6 +466,18 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
               canShare={share !== undefined}
               panelOpen={versions ? undefined : panelOpen}
               commentCount={comments.filter((c) => !c.resolved).length}
+              menus={
+                editor && toolbarMenu ? (
+                  <DocMenuBar
+                    copy={copy}
+                    editor={editor}
+                    fileMenuOpen={overlay.kind === "fileMenu"}
+                    canEdit={canFormat && !readOnly}
+                    menu={toolbarMenu}
+                    callbacks={callbacks}
+                  />
+                ) : undefined
+              }
               callbacks={callbacks}
             />
           </div>
@@ -468,19 +492,7 @@ function DocPageReady(props: DocPageScreenSurfaceProps) {
             canFormat={canFormat && !readOnly}
             editor={editor}
             callbacks={callbacks}
-            menu={
-              tools
-                ? {
-                    view: {
-                      ...tools.view,
-                      panelOpen,
-                      panelTab,
-                    },
-                    hosts: tools.hosts,
-                    onSpellcheck: tools.onSpellcheck,
-                  }
-                : undefined
-            }
+            menu={toolbarMenu}
           />
         )}
         <div className="relative flex min-h-0 flex-1">

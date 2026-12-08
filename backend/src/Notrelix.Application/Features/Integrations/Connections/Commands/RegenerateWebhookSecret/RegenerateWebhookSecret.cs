@@ -89,7 +89,7 @@ public sealed class RegenerateWebhookSecretCommandHandler
         await _auditService.RecordAsync(
             request.WorkspaceId,
             actorId,
-            "RegenerateWebhookSecret",
+            IntegrationConnectionAudit.SecretRegenerated,
             ResourceRef.Create(ResourceKind.Create(ConnectionResourceKind), connection.Id, request.WorkspaceId),
             AuditMetadata.Create(),
             AuditSeverity.Info,

@@ -1,5 +1,6 @@
 using global::Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Integrations.Abstractions;
+using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
 
 namespace Notrelix.Application.Features.Integrations.Calendar.Commands.ConnectCalendar;
@@ -33,17 +34,20 @@ public class ConnectCalendarCommandHandler : IRequestHandler<ConnectCalendarComm
     private readonly IIntegrationSecretStore _secretStore;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
+    private readonly IAuditService _audit;
 
     public ConnectCalendarCommandHandler(
         IIntegrationDbContext context,
         IIntegrationSecretStore secretStore,
         ICurrentRequestContext requestContext,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        IAuditService audit)
     {
         _context = context;
         _secretStore = secretStore;
         _requestContext = requestContext;
         _clock = clock;
+        _audit = audit;
     }
 
     public async Task<Result<Guid>> Handle(ConnectCalendarCommand request, CancellationToken cancellationToken)
@@ -81,6 +85,7 @@ public class ConnectCalendarCommandHandler : IRequestHandler<ConnectCalendarComm
                     && c.DeletedAt == null
                     && c.Status == IntegrationConnectionStatus.Active, cancellationToken);
 
+            var action = connection is null ? IntegrationConnectionAudit.Connected : IntegrationConnectionAudit.Reauthorized;
             string version;
             if (connection is not null)
             {
@@ -109,6 +114,8 @@ public class ConnectCalendarCommandHandler : IRequestHandler<ConnectCalendarComm
             var secretVersion = IntegrationSecretVersion.Create(
                 connection.Id, version, secretReference, now);
             _context.IntegrationSecretVersions.Add(secretVersion);
+            await IntegrationConnectionAudit.RecordAsync(_audit, workspaceId, actorId, connection, action, cancellationToken,
+                new { calendar = calendarProvider.ToString() });
 
             // One-of-many: a workspace binds one Calendar integration per
             // provider. An existing binding is reused only when it still

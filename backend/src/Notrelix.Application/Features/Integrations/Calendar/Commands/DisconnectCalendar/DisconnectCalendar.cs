@@ -1,5 +1,6 @@
 using global::Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Integrations.Abstractions;
+using Notrelix.Application.Features.Integrations.Connections;
 
 namespace Notrelix.Application.Features.Integrations.Calendar.Commands.DisconnectCalendar;
 
@@ -22,15 +23,18 @@ public class DisconnectCalendarCommandHandler : IRequestHandler<DisconnectCalend
     private readonly IIntegrationDbContext _context;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
+    private readonly IAuditService _audit;
 
     public DisconnectCalendarCommandHandler(
         IIntegrationDbContext context,
         ICurrentRequestContext requestContext,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        IAuditService audit)
     {
         _context = context;
         _requestContext = requestContext;
         _clock = clock;
+        _audit = audit;
     }
 
     public async Task<Result> Handle(DisconnectCalendarCommand request, CancellationToken cancellationToken)
@@ -60,7 +64,13 @@ public class DisconnectCalendarCommandHandler : IRequestHandler<DisconnectCalend
         {
             var connection = await _context.IntegrationConnections
                 .FirstOrDefaultAsync(c => c.Id == connectionId && c.DeletedAt == null, cancellationToken);
-            connection?.Disconnect(actorId, now);
+            if (connection is { Status: not IntegrationConnectionStatus.Revoked })
+            {
+                connection.Disconnect(actorId, now);
+                await IntegrationConnectionAudit.RecordAsync(
+                    _audit, calendar.WorkspaceId, actorId, connection, IntegrationConnectionAudit.Disconnected, cancellationToken,
+                    new { calendar = calendar.Provider.ToString() });
+            }
         }
 
         return Result.Success();

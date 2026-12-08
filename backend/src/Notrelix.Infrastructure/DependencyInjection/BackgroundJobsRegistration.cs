@@ -80,7 +80,6 @@ public static class BackgroundJobsRegistration
         services.AddScoped<ResourceAccessChangeRetentionSweeper>();
         AddWorker<ResourceAccessChangeRetentionService>();
 
-        // Workspaces: delete onboarding drafts past their 30-day expiry (reads already treat them as absent).
         // Accounts: Pending invitations past their expiry become Expired, one Account at a time.
         services.AddOptions<AccountInvitationExpirySweepOptions>()
             .Bind(configuration.GetSection(AccountInvitationExpirySweepOptions.SectionName))
@@ -89,6 +88,7 @@ public static class BackgroundJobsRegistration
         services.AddScoped<AccountInvitationExpirySweeper>();
         AddWorker<AccountInvitationExpirySweepService>();
 
+        // Workspaces: delete onboarding drafts past their 30-day expiry (reads already treat them as absent).
         services.AddOptions<OnboardingDraftSweepOptions>()
             .Bind(configuration.GetSection(OnboardingDraftSweepOptions.SectionName))
             .ValidateOnStart();
@@ -135,6 +135,22 @@ public static class BackgroundJobsRegistration
         services.AddSingleton<IValidateOptions<DeletedChatSpacePurgeOptions>, DeletedChatSpacePurgeOptionsValidator>();
         services.AddScoped<DeletedChatSpacePurger>();
         AddWorker<DeletedChatSpacePurgeService>();
+
+        // Automation: start the scheduled rules whose occurrence came due (UC-AUT-B05).
+        services.AddOptions<ScheduledRuleOptions>()
+            .Bind(configuration.GetSection(ScheduledRuleOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<ScheduledRuleOptions>, ScheduledRuleOptionsValidator>();
+        services.AddScoped<ScheduledRuleSweeper>();
+        AddWorker<ScheduledRuleService>();
+
+        // Integrations: renew the OAuth access tokens that expire within the window, before the provider stops accepting them.
+        services.AddOptions<IntegrationTokenRefreshOptions>()
+            .Bind(configuration.GetSection(IntegrationTokenRefreshOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<IntegrationTokenRefreshOptions>, IntegrationTokenRefreshOptionsValidator>();
+        services.AddScoped<IntegrationTokenRefreshSweeper>();
+        AddWorker<IntegrationTokenRefreshService>();
 
         // Collaboration: tell assignees about Items due tomorrow and overdue Items, once per Item and due day.
         services.AddOptions<DueDateNotificationOptions>()

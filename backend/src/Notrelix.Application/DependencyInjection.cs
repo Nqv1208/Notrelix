@@ -308,6 +308,9 @@ public static class DependencyInjection
         services.AddScoped<N8nDispatchUseCase>();
         services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationExecutorAuthority>();
         services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationExecutorLifecycle>();
+        services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationBoardLifecycle>();
+        services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationRuleStanding>();
+        services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationRunnerAccess>();
         services.AddScoped<
             global::Notrelix.Application.Features.Automation.Executions.Services.AutomationMoveItemUseCase>();
 

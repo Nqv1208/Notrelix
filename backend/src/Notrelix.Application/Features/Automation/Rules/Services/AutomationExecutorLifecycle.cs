@@ -63,13 +63,19 @@ public sealed class AutomationExecutorLifecycle
                 rule.AccountId == accountId &&
                 rule.WorkspaceId == workspaceId &&
                 rule.ExecutorUserId == userId &&
-                rule.Status == AutomationRuleStatus.Active)
+                (rule.Status == AutomationRuleStatus.Active ||
+                 (rule.Status == AutomationRuleStatus.Disabled && rule.DisabledReason == AutomationRule.BoardArchivedReason)))
             .ToListAsync(cancellationToken);
 
         var now = _clock.UtcNow;
         foreach (var rule in rules)
         {
-            rule.DisableAutomatically(reason, now);
+            // A board pause does not outlast the runner: the runner's stop replaces the pause reason so unarchive
+            // cannot resume a rule whose runner is gone.
+            if (rule.Status == AutomationRuleStatus.Active)
+                rule.DisableAutomatically(reason, now);
+            else
+                rule.ReplaceBoardPauseReason(reason, now);
             _logger.LogWarning(
                 "Automation rule {RuleId} was disabled: {Reason}",
                 rule.Id, reason);

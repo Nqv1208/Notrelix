@@ -327,7 +327,7 @@ export function AttachmentsSection() {
         {canEdit && !unreadable ? (
           <SmallBtn
             ref={addButton}
-            className="max-md:h-11"
+            className={cn("max-md:h-11", mode === "create" && "max-md:hidden")}
             aria-haspopup="dialog"
             aria-label={t.addLabel}
             onClick={(event) => openPicker("attach", event.currentTarget)}

@@ -19,12 +19,15 @@ public class DisconnectIntegrationCommandHandler : IRequestHandler<DisconnectInt
     private readonly IIntegrationDbContext _context;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
+    private readonly IAuditService _audit;
 
-    public DisconnectIntegrationCommandHandler(IIntegrationDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider clock)
+    public DisconnectIntegrationCommandHandler(
+        IIntegrationDbContext context, ICurrentRequestContext requestContext, IDateTimeProvider clock, IAuditService audit)
     {
         _context = context;
         _requestContext = requestContext;
         _clock = clock;
+        _audit = audit;
     }
 
     public async Task<Result> Handle(DisconnectIntegrationCommand request, CancellationToken cancellationToken)
@@ -44,6 +47,8 @@ public class DisconnectIntegrationCommandHandler : IRequestHandler<DisconnectInt
         foreach (var binding in bindings) binding.Deactivate(actorId, now);
 
         connection.Disconnect(actorId, now);
+        await IntegrationConnectionAudit.RecordAsync(
+            _audit, request.WorkspaceId, actorId, connection, IntegrationConnectionAudit.Disconnected, cancellationToken);
         return Result.Success();
     }
 }

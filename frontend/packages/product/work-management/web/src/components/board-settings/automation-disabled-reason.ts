@@ -16,6 +16,7 @@ const KNOWN: Readonly<
   "The rule's target no longer exists or is not visible to its executor.":
     "targetGone",
   "The rule has no executor and cannot run; recreate it.": "noExecutor",
+  "The rule's board was archived.": "boardArchived",
 };
 
 const REPEATED = /^Disabled after (\d+) consecutive failed executions\.$/;

@@ -28,6 +28,7 @@ import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
 import type { IntegrationsSearch } from "../../../router/schemas/integrations-search-schema";
+import type { LiveState } from "@notrelix/features-workspace/web";
 import {
   accountChangeOf,
   detailOf,
@@ -36,6 +37,7 @@ import {
   memberListOf,
   providerNameOf,
   settledResultOf,
+  type DetailReads,
 } from "./integrations/integrations-view";
 import {
   integrationsKeys,
@@ -66,6 +68,17 @@ function isKind(error: unknown, kind: string): boolean {
 }
 
 const isForbidden = (error: unknown) => isKind(error, "forbidden");
+
+/** A live read's state: denied when the backend refused it, failed on any other error, loading until it answers. */
+const liveStateOf = (read: {
+  readonly data: unknown;
+  readonly isError: boolean;
+  readonly error: unknown;
+}): LiveState => {
+  if (read.data !== undefined) return "ready";
+  if (read.isError) return isForbidden(read.error) ? "denied" : "error";
+  return "loading";
+};
 
 /**
  * Integrations: the connections in use and the catalog, or one connection when
@@ -172,6 +185,49 @@ function AvailableIntegrationsPage() {
     () => (log.data?.pages ?? []).flatMap((page) => page.items ?? []),
     [log.data],
   );
+  // The live panels of the detail: the activity, the rules that use the connection, and the disconnect impact.
+  // A denied read is a state of its own; the page keeps working from the list while any of them is loading or failed.
+  const activity = useQuery({
+    queryKey: [
+      ...integrationsKeys.detail(workspaceId, itemKey ?? ""),
+      "activity",
+    ],
+    queryFn: () => api.activity(workspaceId, itemKey ?? ""),
+    enabled: connection !== undefined,
+    retry: false,
+  });
+  const usedBy = useQuery({
+    queryKey: [
+      ...integrationsKeys.detail(workspaceId, itemKey ?? ""),
+      "used-by",
+    ],
+    queryFn: () => api.usedBy(workspaceId, itemKey ?? ""),
+    enabled: connection !== undefined,
+    retry: false,
+  });
+  const impact = useQuery({
+    queryKey: [
+      ...integrationsKeys.detail(workspaceId, itemKey ?? ""),
+      "impact",
+    ],
+    queryFn: () => api.disconnectImpact(workspaceId, itemKey ?? ""),
+    enabled: connection !== undefined && search.disconnect === true,
+    retry: false,
+  });
+  const reads = useMemo<DetailReads>(
+    () => ({
+      activity: {
+        state: liveStateOf(activity),
+        rows: activity.data?.items ?? [],
+      },
+      usedBy: {
+        state: liveStateOf(usedBy),
+        rows: usedBy.data?.rules ?? [],
+      },
+      impact: { state: liveStateOf(impact), impact: impact.data ?? null },
+    }),
+    [activity, usedBy, impact],
+  );
   const detailDto = useMemo(
     () =>
       connection
@@ -180,6 +236,7 @@ function AvailableIntegrationsPage() {
             locale,
             members,
             scopes: detail.data?.scopes ?? [],
+            reads,
             ...(isWebhookConnection
               ? {
                   deliveries: {
@@ -201,6 +258,7 @@ function AvailableIntegrationsPage() {
       copy,
       locale,
       members,
+      reads,
       detail.data,
       isWebhookConnection,
       logRows,

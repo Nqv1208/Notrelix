@@ -13,9 +13,9 @@ import { DocPageBarSurface } from "../doc-page-surfaces";
 const realMatchMedia = window.matchMedia;
 
 beforeEach(() => {
-  // A 320 px phone: the `sm` breakpoint (640 px) is not reached.
+  // A 320 px phone: the phone breakpoint (767 px, `max-md`) is reached.
   window.matchMedia = ((query: string) => ({
-    matches: query.includes("639px"),
+    matches: query.includes("767px"),
   })) as typeof window.matchMedia;
 });
 

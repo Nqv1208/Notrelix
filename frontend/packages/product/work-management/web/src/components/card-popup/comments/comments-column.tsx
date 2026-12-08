@@ -295,7 +295,7 @@ function Bubble({
                     edit.save();
                   }
                 }}
-                className="min-h-16 resize-none border-0 bg-transparent px-3 py-2.5 text-[14px] leading-[1.5] shadow-none focus-visible:ring-0"
+                className="min-h-16 resize-none border-0 bg-transparent px-3 py-2.5 text-base md:text-sm leading-[1.5] shadow-none focus-visible:ring-0"
               />
             </div>
             <div className="flex justify-end gap-1.5">
@@ -569,7 +569,7 @@ function Composer() {
           }
           draft.handleKeyDown(event);
         }}
-        className="min-h-[76px] resize-none border-0 bg-transparent px-3.5 py-2.5 text-[14px] shadow-none focus-visible:ring-0"
+        className="min-h-[76px] resize-none border-0 bg-transparent px-3.5 py-2.5 text-base md:text-sm shadow-none focus-visible:ring-0"
       />
       <div className="flex items-center gap-1.5 px-2 pb-2">
         <IconBtn
