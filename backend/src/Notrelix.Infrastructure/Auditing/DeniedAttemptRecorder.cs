@@ -37,7 +37,8 @@ internal sealed class DeniedAttemptRecorder : IDeniedAttemptRecorder
     {
         try
         {
-            if (!_limiter.TryAcquire(attempt.WorkspaceId, attempt.ActorUserId, attempt.Action, out var suppressedSince))
+            var admission = _limiter.TryAcquire(attempt.WorkspaceId, attempt.ActorUserId, attempt.Action);
+            if (!admission.Write)
             {
                 return;
             }
@@ -63,7 +64,8 @@ internal sealed class DeniedAttemptRecorder : IDeniedAttemptRecorder
             {
                 permission = attempt.Action,
                 reason = attempt.DecisionCode ?? "Forbidden",
-                suppressedSince,
+                suppressedSince = admission.SuppressedSince,
+                overflowSince = admission.OverflowSince,
             });
 
             db.EnterpriseAuditLogs.Add(new AuditLog(
@@ -101,30 +103,45 @@ internal sealed class DeniedAttemptRecorder : IDeniedAttemptRecorder
 }
 
 /// <summary>
-/// Bounds denial rows: one row per (workspace, actor, action) per window. Repeats inside the window are counted, and the
-/// count is written into the next row for that key (suppressedSince), so a flood stays visible in the trail. Tracked
-/// keys are capped per workspace, so one workspace cannot use up another's budget, and globally, so memory is bounded.
-/// When a cap is reached the least recently recorded key is evicted and the new key is admitted: a new denial is never
-/// dropped for lack of room. An evicted key's pending suppressed count is lost, which the caller cannot see.
+/// Bounds denial rows: one row per (workspace, actor, action) per window. Repeats inside the window are counted and the
+/// count is written into the next row for that key (suppressedSince). Only expired keys are ever removed. When a cap is
+/// reached and no key has expired, the new key is refused and counted per workspace (overflowSince), which is written
+/// into the next row of that workspace, so nothing is dropped silently and a rotating actor cannot buy a row per request.
+/// Caps: per workspace (one workspace cannot exhaust another's budget) and global (bounded memory). Expired entries are
+/// swept at most once per <see cref="SweepInterval"/>; a per-workspace prune runs when that workspace is at its cap.
+/// An expired key's pending suppressed count is discarded with it when it is swept.
 /// </summary>
 internal sealed class DeniedAttemptRateLimiter
 {
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(30);
     public const int MaxKeysPerWorkspace = 200;
     public const int MaxTrackedKeys = 10_000;
+
+    /// <summary>
+    /// Write: the row is written. SuppressedSince and OverflowSince are the counts to carry in it (zero when none).
+    /// </summary>
+    internal readonly record struct Admission(bool Write, int SuppressedSince, int OverflowSince);
 
     private sealed class Entry
     {
         public DateTimeOffset LastRecorded { get; set; }
-        public int SuppressedSinceRecorded { get; set; }
+        public int SuppressedSince { get; set; }
+    }
+
+    private sealed class WorkspaceState
+    {
+        public Dictionary<(Guid ActorId, string Action), Entry> Keys { get; } = new();
+        public int Overflow { get; set; }
     }
 
     private readonly Lock _gate = new();
     private readonly Func<DateTimeOffset> _now;
     private readonly int _perWorkspaceCap;
     private readonly int _globalCap;
-    private readonly Dictionary<Guid, Dictionary<(Guid ActorId, string Action), Entry>> _byWorkspace = new();
+    private readonly Dictionary<Guid, WorkspaceState> _workspaces = new();
     private int _tracked;
+    private DateTimeOffset _lastSweep = DateTimeOffset.MinValue;
 
     public DeniedAttemptRateLimiter()
         : this(() => DateTimeOffset.UtcNow, MaxKeysPerWorkspace, MaxTrackedKeys)
@@ -138,97 +155,121 @@ internal sealed class DeniedAttemptRateLimiter
         _globalCap = globalCap;
     }
 
-    internal int TrackedKeys => Volatile.Read(ref _tracked);
+    internal int TrackedKeys
+    {
+        get { lock (_gate) return _tracked; }
+    }
+
+    /// <summary>Recounts the entries from the tables; tests compare it with <see cref="TrackedKeys"/>.</summary>
+    internal int RecountedKeys
+    {
+        get { lock (_gate) return _workspaces.Values.Sum(state => state.Keys.Count); }
+    }
 
     internal int TrackedKeysIn(Guid workspaceId)
     {
         lock (_gate)
         {
-            return _byWorkspace.TryGetValue(workspaceId, out var keys) ? keys.Count : 0;
+            return _workspaces.TryGetValue(workspaceId, out var state) ? state.Keys.Count : 0;
         }
     }
 
-    /// <summary>
-    /// Decides whether this denial is written. <paramref name="suppressedSince"/> is the number of refused repeats of the
-    /// same key since its last written row (zero when none).
-    /// </summary>
-    public bool TryAcquire(Guid workspaceId, Guid actorId, string action, out int suppressedSince)
+    internal int OverflowPending(Guid workspaceId)
     {
-        var key = (actorId, action);
-        var now = _now();
         lock (_gate)
         {
-            if (!_byWorkspace.TryGetValue(workspaceId, out var keys))
-            {
-                keys = new Dictionary<(Guid ActorId, string Action), Entry>();
-                _byWorkspace[workspaceId] = keys;
-            }
+            return _workspaces.TryGetValue(workspaceId, out var state) ? state.Overflow : 0;
+        }
+    }
 
-            if (keys.TryGetValue(key, out var entry))
+    public Admission TryAcquire(Guid workspaceId, Guid actorId, string action)
+    {
+        var key = (actorId, action);
+        lock (_gate)
+        {
+            var now = _now();
+
+            if (_workspaces.TryGetValue(workspaceId, out var known) && known.Keys.TryGetValue(key, out var entry))
             {
                 if (now - entry.LastRecorded < Window)
                 {
-                    entry.SuppressedSinceRecorded++;
-                    suppressedSince = 0;
-                    return false;
+                    entry.SuppressedSince++;
+                    return new Admission(false, 0, 0);
                 }
 
-                suppressedSince = entry.SuppressedSinceRecorded;
+                var suppressed = entry.SuppressedSince;
                 entry.LastRecorded = now;
-                entry.SuppressedSinceRecorded = 0;
-                return true;
+                entry.SuppressedSince = 0;
+                return Written(known, suppressed);
             }
 
-            if (keys.Count >= _perWorkspaceCap)
+            // A new key: make room only by removing expired entries, and only then look the workspace up again, since a
+            // sweep may remove an empty workspace table.
+            if (StateFor(workspaceId).Keys.Count >= _perWorkspaceCap)
             {
-                EvictOldest(keys);
+                PruneExpired(StateFor(workspaceId), now);
             }
 
-            if (_tracked >= _globalCap)
+            if (_tracked >= _globalCap && now - _lastSweep >= SweepInterval)
             {
-                EvictOldestGlobal();
+                Sweep(now);
             }
 
-            keys[key] = new Entry { LastRecorded = now };
-            _tracked++;
-            suppressedSince = 0;
-            return true;
-        }
-    }
-
-    private void EvictOldest(Dictionary<(Guid ActorId, string Action), Entry> keys)
-    {
-        var oldest = keys.MinBy(pair => pair.Value.LastRecorded);
-        keys.Remove(oldest.Key);
-        _tracked--;
-    }
-
-    private void EvictOldestGlobal()
-    {
-        Guid? workspaceOfOldest = null;
-        (Guid ActorId, string Action) keyOfOldest = default;
-        var oldestAt = DateTimeOffset.MaxValue;
-        foreach (var (workspaceId, keys) in _byWorkspace)
-        {
-            foreach (var pair in keys)
+            var state = StateFor(workspaceId);
+            if (state.Keys.Count >= _perWorkspaceCap || _tracked >= _globalCap)
             {
-                if (pair.Value.LastRecorded < oldestAt)
+                if (state.Overflow < int.MaxValue)
                 {
-                    oldestAt = pair.Value.LastRecorded;
-                    workspaceOfOldest = workspaceId;
-                    keyOfOldest = pair.Key;
+                    state.Overflow++;
                 }
+
+                return new Admission(false, 0, 0);
             }
+
+            state.Keys[key] = new Entry { LastRecorded = now };
+            _tracked++;
+            return Written(state, 0);
+        }
+    }
+
+    private WorkspaceState StateFor(Guid workspaceId)
+    {
+        if (!_workspaces.TryGetValue(workspaceId, out var state))
+        {
+            state = new WorkspaceState();
+            _workspaces[workspaceId] = state;
         }
 
-        if (workspaceOfOldest is { } workspace)
+        return state;
+    }
+
+    private Admission Written(WorkspaceState state, int suppressed)
+    {
+        var overflow = state.Overflow;
+        state.Overflow = 0;
+        return new Admission(true, suppressed, overflow);
+    }
+
+    private void PruneExpired(WorkspaceState state, DateTimeOffset now)
+    {
+        var expired = state.Keys.Where(pair => now - pair.Value.LastRecorded >= Window).Select(pair => pair.Key).ToArray();
+        foreach (var key in expired)
         {
-            var keys = _byWorkspace[workspace];
-            keys.Remove(keyOfOldest);
+            state.Keys.Remove(key);
             _tracked--;
-            if (keys.Count == 0)
+        }
+    }
+
+    private void Sweep(DateTimeOffset now)
+    {
+        _lastSweep = now;
+        foreach (var workspaceId in _workspaces.Keys.ToArray())
+        {
+            var state = _workspaces[workspaceId];
+            PruneExpired(state, now);
+            if (state.Keys.Count == 0 && state.Overflow == 0)
             {
-                _byWorkspace.Remove(workspace);
+                _workspaces.Remove(workspaceId);
             }
         }
     }
