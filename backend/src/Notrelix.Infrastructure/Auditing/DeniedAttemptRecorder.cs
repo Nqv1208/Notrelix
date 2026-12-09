@@ -19,6 +19,8 @@ namespace Notrelix.Infrastructure.Auditing;
 /// </remarks>
 internal sealed class DeniedAttemptRecorder : IDeniedAttemptRecorder
 {
+    public static readonly TimeSpan WriteTimeout = TimeSpan.FromSeconds(5);
+
     private readonly IServiceProvider _services;
     private readonly DeniedAttemptRateLimiter _limiter;
     private readonly ILogger<DeniedAttemptRecorder> _logger;
@@ -35,13 +37,20 @@ internal sealed class DeniedAttemptRecorder : IDeniedAttemptRecorder
 
     public async Task RecordAsync(DeniedAttempt attempt, CancellationToken cancellationToken)
     {
+        // The request's token is deliberately not used for the write: a client that disconnects right after the refusal
+        // must not cancel its row. The write has its own bounded timeout instead.
+        _ = cancellationToken;
+        var admission = default(DeniedAttemptRateLimiter.Admission);
         try
         {
-            var admission = _limiter.TryAcquire(attempt.WorkspaceId, attempt.ActorUserId, attempt.Action);
+            admission = _limiter.TryAcquire(attempt.WorkspaceId, attempt.ActorUserId, attempt.Action);
             if (!admission.Write)
             {
                 return;
             }
+
+            using var timeout = new CancellationTokenSource(WriteTimeout);
+            var writeToken = timeout.Token;
 
             // Collaborators are resolved here, not in the constructor: a host that does not register one cannot
             // activate the recorder, and that must not fail the refused request. A missing one fails this write
@@ -57,8 +66,8 @@ internal sealed class DeniedAttemptRecorder : IDeniedAttemptRecorder
             await using var db = new ApplicationDbContext(options, tenant);
             var rls = new RlsSessionContext(db, rlsOptions, tenant);
 
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            await rls.ApplyAsync(cancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(writeToken);
+            await rls.ApplyAsync(writeToken);
 
             var metadata = JsonSerializer.SerializeToDocument(new
             {
@@ -89,11 +98,18 @@ internal sealed class DeniedAttemptRecorder : IDeniedAttemptRecorder
                 metadataJson: metadata,
                 occurredAt: DateTimeOffset.UtcNow));
 
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+            await db.SaveChangesAsync(writeToken);
+            await transaction.CommitAsync(writeToken);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
+            // A failed or timed-out write gives its counts back, so the next row still carries them. The refusal the
+            // caller receives is never changed by this.
+            if (admission.Write)
+            {
+                _limiter.Restore(attempt.WorkspaceId, attempt.ActorUserId, attempt.Action, admission);
+            }
+
             _logger.LogError(
                 exception,
                 "Denied attempt audit row for {PermissionAction} could not be persisted; the refusal is returned unchanged",
@@ -117,6 +133,12 @@ internal sealed class DeniedAttemptRateLimiter
     public static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(30);
     public const int MaxKeysPerWorkspace = 200;
     public const int MaxTrackedKeys = 10_000;
+
+    /// <summary>
+    /// A workspace below this many keys is admitted its new key even when the global table is full, so a new workspace's
+    /// first denials are always written. The global cap bounds the keys above this quota.
+    /// </summary>
+    public const int MinReservedKeysPerWorkspace = 8;
 
     /// <summary>
     /// Write: the row is written. SuppressedSince and OverflowSince are the counts to carry in it (zero when none).
@@ -216,13 +238,11 @@ internal sealed class DeniedAttemptRateLimiter
             }
 
             var state = StateFor(workspaceId);
-            if (state.Keys.Count >= _perWorkspaceCap || _tracked >= _globalCap)
+            var atWorkspaceCap = state.Keys.Count >= _perWorkspaceCap;
+            var globalFullAboveQuota = _tracked >= _globalCap && state.Keys.Count >= MinReservedKeysPerWorkspace;
+            if (atWorkspaceCap || globalFullAboveQuota)
             {
-                if (state.Overflow < int.MaxValue)
-                {
-                    state.Overflow++;
-                }
-
+                state.Overflow = Saturated(state.Overflow, 1);
                 return new Admission(false, 0, 0);
             }
 
@@ -242,6 +262,32 @@ internal sealed class DeniedAttemptRateLimiter
 
         return state;
     }
+
+    /// <summary>
+    /// Gives back the counts of an admission whose row was not written. LastRecorded is left as it is, so the window
+    /// still holds and a retry storm against a failing database is not created. If the key has gone (swept), its
+    /// suppressed repeats are counted as overflow of the workspace, so they stay visible.
+    /// </summary>
+    internal void Restore(Guid workspaceId, Guid actorId, string action, Admission admission)
+    {
+        lock (_gate)
+        {
+            var state = StateFor(workspaceId);
+            if (state.Keys.TryGetValue((actorId, action), out var entry))
+            {
+                entry.SuppressedSince = Saturated(entry.SuppressedSince, admission.SuppressedSince);
+            }
+            else
+            {
+                state.Overflow = Saturated(state.Overflow, admission.SuppressedSince);
+            }
+
+            state.Overflow = Saturated(state.Overflow, admission.OverflowSince);
+        }
+    }
+
+    private static int Saturated(int counter, int amount) =>
+        amount > int.MaxValue - counter ? int.MaxValue : counter + amount;
 
     private Admission Written(WorkspaceState state, int suppressed)
     {

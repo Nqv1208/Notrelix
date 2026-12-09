@@ -161,4 +161,71 @@ public sealed class DeniedAttemptRateLimiterTests
             harness.Limiter.TrackedKeysIn(workspace).Should().BeLessThanOrEqualTo(5);
         }
     }
+
+    [Fact]
+    public void AWorkspaceBelowTheReservedQuota_IsAdmittedWhileTheGlobalTableIsFull()
+    {
+        var harness = new Harness(perWorkspace: 200, global: 10);
+        var busy = Guid.NewGuid();
+        for (var i = 0; i < 10; i++)
+        {
+            harness.Limiter.TryAcquire(busy, Guid.NewGuid(), Action).Write.Should().BeTrue();
+        }
+
+        var newWorkspace = Guid.NewGuid();
+        var admitted = Enumerable.Range(0, DeniedAttemptRateLimiter.MinReservedKeysPerWorkspace)
+            .Count(_ => harness.Limiter.TryAcquire(newWorkspace, Guid.NewGuid(), Action).Write);
+
+        admitted.Should().Be(DeniedAttemptRateLimiter.MinReservedKeysPerWorkspace);
+        harness.Limiter.TrackedKeys.Should().Be(harness.Limiter.RecountedKeys);
+    }
+
+    [Fact]
+    public void AWorkspaceAtItsReservedQuota_WithAFullGlobalTable_IsCountedAsOverflow()
+    {
+        var harness = new Harness(perWorkspace: 200, global: 10);
+        var busy = Guid.NewGuid();
+        for (var i = 0; i < 10; i++)
+        {
+            harness.Limiter.TryAcquire(busy, Guid.NewGuid(), Action);
+        }
+
+        var quotaWorkspace = Guid.NewGuid();
+        for (var i = 0; i < DeniedAttemptRateLimiter.MinReservedKeysPerWorkspace; i++)
+        {
+            harness.Limiter.TryAcquire(quotaWorkspace, Guid.NewGuid(), Action);
+        }
+
+        var refused = harness.Limiter.TryAcquire(quotaWorkspace, Guid.NewGuid(), Action);
+
+        refused.Write.Should().BeFalse();
+        harness.Limiter.OverflowPending(quotaWorkspace).Should().Be(1, "it is counted, not dropped silently");
+        harness.Limiter.TrackedKeys.Should().Be(harness.Limiter.RecountedKeys);
+    }
+
+    [Fact]
+    public void FailedWrite_Restore_GivesBackTheCounts_AndTheRepeatInTheWindowStaysSuppressed()
+    {
+        var harness = new Harness(perWorkspace: 1, global: 100);
+        var workspace = Guid.NewGuid();
+        var actor = Guid.NewGuid();
+        harness.Limiter.TryAcquire(workspace, actor, Action).Write.Should().BeTrue();
+        harness.Limiter.TryAcquire(workspace, actor, Action);
+        harness.Limiter.TryAcquire(workspace, actor, Action);
+        harness.Limiter.TryAcquire(workspace, Guid.NewGuid(), Action).Write.Should().BeFalse("refused at the workspace cap");
+        harness.Advance(TimeSpan.FromMinutes(6));
+
+        var admission = harness.Limiter.TryAcquire(workspace, actor, Action);
+        admission.Should().BeEquivalentTo(new DeniedAttemptRateLimiter.Admission(true, 2, 1));
+        harness.Limiter.Restore(workspace, actor, Action, admission);
+
+        harness.Limiter.TryAcquire(workspace, actor, Action).Write.Should().BeFalse("LastRecorded still holds the window");
+        harness.Advance(TimeSpan.FromMinutes(5));
+        var next = harness.Limiter.TryAcquire(workspace, actor, Action);
+
+        next.Write.Should().BeTrue();
+        next.SuppressedSince.Should().Be(3, "the two restored repeats plus the one in the window");
+        next.OverflowSince.Should().Be(1, "the restored overflow");
+        harness.Limiter.TrackedKeys.Should().Be(harness.Limiter.RecountedKeys);
+    }
 }
