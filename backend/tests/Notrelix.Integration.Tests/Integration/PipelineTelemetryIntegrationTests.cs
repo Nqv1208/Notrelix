@@ -1,3 +1,4 @@
+using Notrelix.Application.Common.Auditing;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using MediatR;
@@ -413,6 +414,7 @@ public sealed class PipelineTelemetryIntegrationTests : IAsyncLifetime
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ExecutionContextBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataSessionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccessControlBehavior<,>));
+        services.TryAddScoped<IDeniedAttemptRecorder>(_ => new Mock<IDeniedAttemptRecorder>().Object);
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(IdempotencyBehavior<,>));
 
         services.AddScoped<ApplicationDbContext>(sp =>

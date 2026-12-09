@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Text.Json;
 using MassTransit;
 using MediatR;
@@ -190,6 +192,7 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ExecutionContextBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataSessionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccessControlBehavior<,>));
+        services.TryAddScoped<IDeniedAttemptRecorder>(_ => new Mock<IDeniedAttemptRecorder>().Object);
         services.AddScoped<IResourceLocator, ResourceLocator>();
         services.AddOptions<IdempotencyOptions>().Configure(_ => { });
         services.AddSingleton<IIdempotencyRequestFingerprint, JsonIdempotencyRequestFingerprint>();
