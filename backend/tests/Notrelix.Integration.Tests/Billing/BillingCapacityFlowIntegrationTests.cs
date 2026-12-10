@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -766,6 +768,7 @@ public sealed class BillingCapacityFlowIntegrationTests : IAsyncLifetime
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ExecutionContextBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataSessionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccessControlBehavior<,>));
+        services.TryAddScoped<IDeniedAttemptRecorder>(_ => new Mock<IDeniedAttemptRecorder>().Object);
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(IdempotencyBehavior<,>));
 
         services.AddScoped<ApplicationDbContext>(sp =>

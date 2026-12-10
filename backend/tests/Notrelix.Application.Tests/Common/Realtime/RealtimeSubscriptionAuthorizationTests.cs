@@ -1,3 +1,4 @@
+using Notrelix.Application.Tests.Common.Behaviors;
 using Notrelix.Application.Common.Diagnostics;
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Common.Realtime.Gateway;
@@ -337,7 +338,7 @@ public sealed class RealtimeSubscriptionAuthorizationTests
             var contextBehavior = new ExecutionContextBehavior<TRequest, Result<RealtimeSubscriptionGrant>>(
                 descriptors.Object, execution, tenant.Object, credential.Object, _locator, _bootstrap);
             var accessBehavior = new AccessControlBehavior<TRequest, Result<RealtimeSubscriptionGrant>>(
-                descriptors.Object, execution, provider.Object, new AccessPolicyEngine(), new PipelineMetrics(),
+                descriptors.Object, execution, provider.Object, new AccessPolicyEngine(), new PipelineMetrics(), new RecordingDeniedAttempts(),
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<AccessControlBehavior<TRequest, Result<RealtimeSubscriptionGrant>>>.Instance);
 
             return await contextBehavior.Handle(

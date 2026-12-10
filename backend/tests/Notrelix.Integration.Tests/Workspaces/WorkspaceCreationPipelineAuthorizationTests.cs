@@ -1,3 +1,5 @@
+using Notrelix.Application.Common.Auditing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notrelix.Application.Common.Diagnostics;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -237,6 +239,7 @@ public class WorkspaceCreationPipelineAuthorizationTests : IAsyncLifetime
         // matching the canonical frozen behavior order.
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DataSessionBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AccessControlBehavior<,>));
+        services.TryAddScoped<IDeniedAttemptRecorder>(_ => new Mock<IDeniedAttemptRecorder>().Object);
 
         // The REAL production command handler.
         services.AddTransient<

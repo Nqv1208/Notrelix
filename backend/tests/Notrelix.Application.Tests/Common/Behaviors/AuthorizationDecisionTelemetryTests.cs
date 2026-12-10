@@ -202,7 +202,7 @@ public sealed class AuthorizationDecisionTelemetryTests
             executionContext.Object,
             new Mock<IAccessFactsProvider>().Object,
             policy.Object,
-            new PipelineMetrics(),
+            new PipelineMetrics(), new RecordingDeniedAttempts(),
             logger);
     }
 
