@@ -3310,6 +3310,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace audit log, newest first (Owner and Admin)
+         * @description Audit rows of the workspace as a cursor page: default 50, max 200 (limit). Pass nextCursor back as cursor for the next page. Filters are optional and combine: resourceType, resourceId, actorUserId, action, outcome, severity, occurredFrom (inclusive) and occurredTo (exclusive). A Member is refused (403) and the refusal is audited.
+         */
+        get: operations["Governance.AuditLog.List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resources/{resourceType}/{resourceId}/permissions": {
         parameters: {
             query?: never;
@@ -10975,6 +10995,11 @@ export interface components {
             nextCursor?: string | null;
             readonly hasNextPage?: boolean;
         };
+        "Notrelix.Application.Common.Models.CursorPageOfAuditLogEntryDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Governance.Abstractions.AuditLogEntryDto"][] | null;
+            nextCursor?: string | null;
+            readonly hasNextPage?: boolean;
+        };
         "Notrelix.Application.Common.Models.CursorPageOfBlockDto": {
             items?: components["schemas"]["Notrelix.Application.Features.Documents.DTOs.BlockDto"][] | null;
             nextCursor?: string | null;
@@ -12316,6 +12341,27 @@ export interface components {
         "Notrelix.Application.Features.Documents.DTOs.RestorePageVersionResultDto": {
             version?: components["schemas"]["Notrelix.Application.Features.Documents.DTOs.PageVersionDto"];
             blocks?: components["schemas"]["Notrelix.Application.Features.Documents.DTOs.BlockDto"][] | null;
+        };
+        "Notrelix.Application.Features.Governance.Abstractions.AuditLogEntryDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            /** Format: uuid */
+            actorUserId?: string | null;
+            actorType?: string | null;
+            action?: string | null;
+            resourceType?: string | null;
+            /** Format: uuid */
+            resourceId?: string | null;
+            subjectType?: string | null;
+            /** Format: uuid */
+            subjectId?: string | null;
+            severity?: string | null;
+            outcome?: string | null;
+            metadata?: unknown;
+            before?: unknown;
+            after?: unknown;
         };
         "Notrelix.Application.Features.Governance.Authorization.PermissionBaseline": {
             owner?: string | null;
@@ -23806,6 +23852,75 @@ export interface operations {
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Governance.AuditLog.List": {
+        parameters: {
+            query?: {
+                resourceType?: string;
+                resourceId?: string;
+                actorUserId?: string;
+                action?: string;
+                outcome?: string;
+                severity?: string;
+                occurredFrom?: string;
+                occurredTo?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Common.Models.CursorPageOfAuditLogEntryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

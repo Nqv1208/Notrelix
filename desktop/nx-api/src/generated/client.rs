@@ -8074,6 +8074,32 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto {
+        #[serde(
+            rename = "hasNextPage",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub has_next_page: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto,
+            >,
+        >,
+        #[serde(
+            rename = "nextCursor",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub next_cursor: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto {
+        pub fn builder() -> builder::NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationCommonModelsCursorPageOfBlockDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -12401,6 +12427,67 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesDocumentsDtOsRestorePageVersionResultDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesDocumentsDtOsRestorePageVersionResultDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub action: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "actorType",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub actor_type: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "actorUserId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub actor_user_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<::serde_json::Value>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub before: ::std::option::Option<::serde_json::Value>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub metadata: ::std::option::Option<::serde_json::Value>,
+        #[serde(
+            rename = "occurredAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub occurred_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub outcome: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "resourceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub resource_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "resourceType",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub resource_type: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub severity: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "subjectId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub subject_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "subjectType",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub subject_type: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto {
             Default::default()
         }
     }
@@ -53266,6 +53353,106 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto {
+            has_next_page: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            next_cursor: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto {
+            fn default() -> Self {
+                Self {
+                    has_next_page: Ok(Default::default()),
+                    items: Ok(Default::default()),
+                    next_cursor: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto {
+            pub fn has_next_page<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.has_next_page = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for has_next_page: {e}")
+                    });
+                self
+            }
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+            pub fn next_cursor<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.next_cursor = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for next_cursor: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto,
+        > for super::NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    has_next_page: value.has_next_page?,
+                    items: value.items?,
+                    next_cursor: value.next_cursor?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto,
+        > for NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto {
+            fn from(
+                value: super::NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto,
+            ) -> Self {
+                Self {
+                    has_next_page: Ok(value.has_next_page),
+                    items: Ok(value.items),
+                    next_cursor: Ok(value.next_cursor),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationCommonModelsCursorPageOfBlockDto {
             has_next_page: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -72975,6 +73162,305 @@ pub mod types {
                 Self {
                     blocks: Ok(value.blocks),
                     version: Ok(value.version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto {
+            action: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            actor_type: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            actor_user_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            after: ::std::result::Result<
+                ::std::option::Option<::serde_json::Value>,
+                ::std::string::String,
+            >,
+            before: ::std::result::Result<
+                ::std::option::Option<::serde_json::Value>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            metadata: ::std::result::Result<
+                ::std::option::Option<::serde_json::Value>,
+                ::std::string::String,
+            >,
+            occurred_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            outcome: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            resource_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            resource_type: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            severity: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            subject_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            subject_type: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto {
+            fn default() -> Self {
+                Self {
+                    action: Ok(Default::default()),
+                    actor_type: Ok(Default::default()),
+                    actor_user_id: Ok(Default::default()),
+                    after: Ok(Default::default()),
+                    before: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    metadata: Ok(Default::default()),
+                    occurred_at: Ok(Default::default()),
+                    outcome: Ok(Default::default()),
+                    resource_id: Ok(Default::default()),
+                    resource_type: Ok(Default::default()),
+                    severity: Ok(Default::default()),
+                    subject_id: Ok(Default::default()),
+                    subject_type: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto {
+            pub fn action<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.action = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for action: {e}")
+                    });
+                self
+            }
+            pub fn actor_type<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.actor_type = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for actor_type: {e}")
+                    });
+                self
+            }
+            pub fn actor_user_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.actor_user_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for actor_user_id: {e}")
+                    });
+                self
+            }
+            pub fn after<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::serde_json::Value>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.after = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for after: {e}")
+                    });
+                self
+            }
+            pub fn before<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::serde_json::Value>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.before = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for before: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn metadata<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::serde_json::Value>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.metadata = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for metadata: {e}")
+                    });
+                self
+            }
+            pub fn occurred_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.occurred_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for occurred_at: {e}")
+                    });
+                self
+            }
+            pub fn outcome<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.outcome = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for outcome: {e}")
+                    });
+                self
+            }
+            pub fn resource_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.resource_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for resource_id: {e}")
+                    });
+                self
+            }
+            pub fn resource_type<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.resource_type = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for resource_type: {e}")
+                    });
+                self
+            }
+            pub fn severity<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.severity = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for severity: {e}")
+                    });
+                self
+            }
+            pub fn subject_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.subject_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for subject_id: {e}")
+                    });
+                self
+            }
+            pub fn subject_type<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.subject_type = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for subject_type: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto,
+        > for super::NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    action: value.action?,
+                    actor_type: value.actor_type?,
+                    actor_user_id: value.actor_user_id?,
+                    after: value.after?,
+                    before: value.before?,
+                    id: value.id?,
+                    metadata: value.metadata?,
+                    occurred_at: value.occurred_at?,
+                    outcome: value.outcome?,
+                    resource_id: value.resource_id?,
+                    resource_type: value.resource_type?,
+                    severity: value.severity?,
+                    subject_id: value.subject_id?,
+                    subject_type: value.subject_type?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto,
+        > for NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesGovernanceAbstractionsAuditLogEntryDto,
+            ) -> Self {
+                Self {
+                    action: Ok(value.action),
+                    actor_type: Ok(value.actor_type),
+                    actor_user_id: Ok(value.actor_user_id),
+                    after: Ok(value.after),
+                    before: Ok(value.before),
+                    id: Ok(value.id),
+                    metadata: Ok(value.metadata),
+                    occurred_at: Ok(value.occurred_at),
+                    outcome: Ok(value.outcome),
+                    resource_id: Ok(value.resource_id),
+                    resource_type: Ok(value.resource_type),
+                    severity: Ok(value.severity),
+                    subject_id: Ok(value.subject_id),
+                    subject_type: Ok(value.subject_type),
                 }
             }
         }
@@ -112563,6 +113049,31 @@ let response = client.workspaces_workspaces_unarchive_workspace()
         &self,
     ) -> builder::WorkspacesWorkspacesUnarchiveWorkspace<'_> {
         builder::WorkspacesWorkspacesUnarchiveWorkspace::new(self)
+    }
+    /**The workspace audit log, newest first (Owner and Admin)
+
+Audit rows of the workspace as a cursor page: default 50, max 200 (limit). Pass nextCursor back as cursor for the next page. Filters are optional and combine: resourceType, resourceId, actorUserId, action, outcome, severity, occurredFrom (inclusive) and occurredTo (exclusive). A Member is refused (403) and the refusal is audited.
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/audit-logs`
+
+```ignore
+let response = client.governance_audit_log_list()
+    .workspace_id(workspace_id)
+    .action(action)
+    .actor_user_id(actor_user_id)
+    .cursor(cursor)
+    .limit(limit)
+    .occurred_from(occurred_from)
+    .occurred_to(occurred_to)
+    .outcome(outcome)
+    .resource_id(resource_id)
+    .resource_type(resource_type)
+    .severity(severity)
+    .send()
+    .await;
+```*/
+    pub fn governance_audit_log_list(&self) -> builder::GovernanceAuditLogList<'_> {
+        builder::GovernanceAuditLogList::new(self)
     }
     /**Get workspace automation rules (deleted=true lists the rules deleted within the restore window)
 
@@ -154142,6 +154653,257 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "workspaces_workspaces_unarchive_workspace",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::governance_audit_log_list`]
+
+[`Client::governance_audit_log_list`]: super::Client::governance_audit_log_list*/
+    #[derive(Debug, Clone)]
+    pub struct GovernanceAuditLogList<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        action: Result<Option<::std::string::String>, String>,
+        actor_user_id: Result<Option<::uuid::Uuid>, String>,
+        cursor: Result<Option<::std::string::String>, String>,
+        limit: Result<Option<i32>, String>,
+        occurred_from: Result<Option<::chrono::DateTime<::chrono::offset::Utc>>, String>,
+        occurred_to: Result<Option<::chrono::DateTime<::chrono::offset::Utc>>, String>,
+        outcome: Result<Option<::std::string::String>, String>,
+        resource_id: Result<Option<::uuid::Uuid>, String>,
+        resource_type: Result<Option<::std::string::String>, String>,
+        severity: Result<Option<::std::string::String>, String>,
+    }
+    impl<'a> GovernanceAuditLogList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                action: Ok(None),
+                actor_user_id: Ok(None),
+                cursor: Ok(None),
+                limit: Ok(None),
+                occurred_from: Ok(None),
+                occurred_to: Ok(None),
+                outcome: Ok(None),
+                resource_id: Ok(None),
+                resource_type: Ok(None),
+                severity: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn action<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.action = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for action failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn actor_user_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.actor_user_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for actor_user_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn cursor<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.cursor = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for cursor failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn limit<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.limit = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for limit failed".to_string());
+            self
+        }
+        pub fn occurred_from<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::chrono::DateTime<::chrono::offset::Utc>>,
+        {
+            self.occurred_from = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: chrono :: DateTime < :: chrono :: offset :: Utc >` for occurred_from failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn occurred_to<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::chrono::DateTime<::chrono::offset::Utc>>,
+        {
+            self.occurred_to = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: chrono :: DateTime < :: chrono :: offset :: Utc >` for occurred_to failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn outcome<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.outcome = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for outcome failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn resource_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.resource_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for resource_id failed".to_string()
+                });
+            self
+        }
+        pub fn resource_type<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.resource_type = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for resource_type failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn severity<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.severity = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for severity failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/audit-logs`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationCommonModelsCursorPageOfAuditLogEntryDto,
+            >,
+            Error<()>,
+        > {
+            let Self {
+                client,
+                workspace_id,
+                action,
+                actor_user_id,
+                cursor,
+                limit,
+                occurred_from,
+                occurred_to,
+                outcome,
+                resource_id,
+                resource_type,
+                severity,
+            } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let action = action.map_err(Error::InvalidRequest)?;
+            let actor_user_id = actor_user_id.map_err(Error::InvalidRequest)?;
+            let cursor = cursor.map_err(Error::InvalidRequest)?;
+            let limit = limit.map_err(Error::InvalidRequest)?;
+            let occurred_from = occurred_from.map_err(Error::InvalidRequest)?;
+            let occurred_to = occurred_to.map_err(Error::InvalidRequest)?;
+            let outcome = outcome.map_err(Error::InvalidRequest)?;
+            let resource_id = resource_id.map_err(Error::InvalidRequest)?;
+            let resource_type = resource_type.map_err(Error::InvalidRequest)?;
+            let severity = severity.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/audit-logs", client.baseurl, encode_path(&
+                workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("action", &action))
+                .query(&QueryParam::new("actorUserId", &actor_user_id))
+                .query(&QueryParam::new("cursor", &cursor))
+                .query(&QueryParam::new("limit", &limit))
+                .query(&QueryParam::new("occurredFrom", &occurred_from))
+                .query(&QueryParam::new("occurredTo", &occurred_to))
+                .query(&QueryParam::new("outcome", &outcome))
+                .query(&QueryParam::new("resourceId", &resource_id))
+                .query(&QueryParam::new("resourceType", &resource_type))
+                .query(&QueryParam::new("severity", &severity))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "governance_audit_log_list",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
