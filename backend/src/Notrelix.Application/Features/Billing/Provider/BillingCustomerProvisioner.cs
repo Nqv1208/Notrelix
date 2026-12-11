@@ -1,16 +1,15 @@
 using Notrelix.Application.Features.Billing.Abstractions;
-using Notrelix.Domain.Billing.Customers;
 
 namespace Notrelix.Application.Features.Billing.Provider;
 
 /// <summary>
-/// Creates the provider customer for an account once. The provider call is keyed by the account, so a retry after a crash
-/// reaches the same customer. The stored reference is the only thing kept: no card or bank data ever passes through here.
-/// A concurrent winner of the unique account index is reported as a conflict; the caller retries and reads the winner back.
+/// Creates the provider customer for an account once. The stored reference is read first; only when none exists is the
+/// provider called, outside any database transaction, with a key derived from the account, so a retry after a crash reaches
+/// the same customer. The reference is then stored once: a concurrent creation that stored first wins, and its reference is
+/// the one returned. Only the reference is kept: no card or bank data ever passes through here.
 /// </summary>
 public sealed class BillingCustomerProvisioner(
-    IBillingDbContext billing,
-    IBillingAccountGateway accounts,
+    IBillingCustomerStore store,
     IBillingProvider provider,
     IDateTimeProvider clock) : IBillingCustomerProvisioning
 {
@@ -20,43 +19,15 @@ public sealed class BillingCustomerProvisioner(
     {
         if (accountId == Guid.Empty) throw new ArgumentException("An account id is required.", nameof(accountId));
 
-        var stored = await FindStoredAsync(accountId, cancellationToken);
-        if (stored is not null) return stored;
-
-        if (!await accounts.AccountExistsAsync(accountId, cancellationToken)) throw new NotFoundException("Account", accountId);
+        var lookup = await store.FindAsync(accountId, cancellationToken);
+        if (!lookup.AccountExists) throw new NotFoundException("Account", accountId);
+        if (lookup.ProviderCustomerId is { } stored) return new BillingCustomerRef(accountId, stored);
 
         var created = await provider.CreateCustomerAsync(
             new CreateProviderCustomer(IdempotencyKeyPrefix + accountId.ToString("D"), accountId), cancellationToken);
         if (!created.Succeeded) throw new BillingProviderException(created.ErrorCode!, created.Retryable);
 
-        var now = clock.UtcNow;
-        billing.BillingCustomers.Add(BillingCustomer.Create(accountId, created.Value!.Id, null, now));
-        accounts.RecordBillingCustomerCreated(accountId, now);
-
-        try
-        {
-            await billing.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
-        {
-            // A concurrent call stored the customer first. The same idempotency key made it the same provider object; the
-            // caller retries in a new unit of work, where the stored reference is read back.
-            throw new ConflictException("The payment customer for this account was created by a concurrent request.");
-        }
-
-        return new BillingCustomerRef(accountId, created.Value.Id);
-    }
-
-    private static bool IsUniqueViolation(DbUpdateException ex) =>
-        (ex.InnerException?.Message ?? ex.Message).Contains("23505", StringComparison.Ordinal)
-        || (ex.InnerException?.Message ?? ex.Message).Contains("duplicate key", StringComparison.OrdinalIgnoreCase);
-
-    private async Task<BillingCustomerRef?> FindStoredAsync(Guid accountId, CancellationToken cancellationToken)
-    {
-        var row = await billing.BillingCustomers.AsNoTracking()
-            .Where(c => c.AccountId == accountId)
-            .Select(c => new { c.AccountId, c.ProviderCustomerId })
-            .FirstOrDefaultAsync(cancellationToken);
-        return row is null ? null : new BillingCustomerRef(row.AccountId, row.ProviderCustomerId);
+        var winner = await store.StoreOnceAsync(accountId, created.Value!.Id, clock.UtcNow, cancellationToken);
+        return new BillingCustomerRef(accountId, winner.ProviderCustomerId);
     }
 }

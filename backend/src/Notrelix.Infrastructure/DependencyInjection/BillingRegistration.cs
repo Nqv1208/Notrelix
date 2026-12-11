@@ -52,10 +52,10 @@ public static class BillingRegistration
             client.Timeout = StripeBillingProvider.RequestTimeout;
         });
         services.AddScoped<IBillingProvider, StripeBillingProvider>();
-        services.AddScoped<IBillingAccountGateway, AccountBillingGateway>();
+        services.AddScoped<IBillingCustomerStore, BoundedBillingCustomerStore>();
         services.AddScoped<IBillingWebhookVerifier, StripeWebhookVerifier>();
-        services.AddScoped<IBillingWebhookReceiptStore, WorkerBillingWebhookReceiptStore>();
-        services.AddScoped<IBillingCustomerProvisioning, WorkerBillingCustomerProvisioning>();
+        services.AddScoped<IBillingWebhookReceiptStore, BoundedBillingWebhookReceiptStore>();
+        services.AddScoped<IBillingCustomerProvisioning, BillingCustomerProvisioner>();
 
         return services;
     }

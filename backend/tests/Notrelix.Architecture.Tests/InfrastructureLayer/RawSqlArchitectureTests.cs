@@ -27,6 +27,14 @@ public class RawSqlArchitectureTests
         // insert-only ops.record_security_event function
         "src/Notrelix.Infrastructure/Data/Audit/SecurityAuditSink.cs",
 
+        // Reason: the provider customer reference is read and stored through the owner-defined
+        // ops.find_billing_customer / ops.store_billing_customer functions (migration 040; the application role has no write)
+        "src/Notrelix.Infrastructure/Billing/Provisioning/BoundedBillingCustomerStore.cs",
+
+        // Reason: the provider webhook receipt is stored through the owner-defined ops.record_billing_webhook_receipt
+        // function (migration 040; the application role has no write on billing_events)
+        "src/Notrelix.Infrastructure/Billing/Webhooks/BoundedBillingWebhookReceiptStore.cs",
+
         // Reason: claim outbox messages with SKIP LOCKED
         "src/Notrelix.Infrastructure/BackgroundJobs/OutboxDispatcher.cs",
 

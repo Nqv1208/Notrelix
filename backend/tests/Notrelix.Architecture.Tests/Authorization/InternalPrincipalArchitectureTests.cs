@@ -129,6 +129,9 @@ public class InternalPrincipalArchitectureTests
         ("ops.disclosable_member_emails", "uuid, uuid[]", "notrelix_app, notrelix_worker"),
         ("ops.shared_member_phones", "uuid, uuid[]", "notrelix_app"),
         ("ops.has_api_token_binding", "uuid, uuid", "notrelix_app"),
+        ("ops.record_billing_webhook_receipt", "uuid, text, text, text, text, text, jsonb, timestamptz, timestamptz", "notrelix_app"),
+        ("ops.find_billing_customer", "uuid", "notrelix_app"),
+        ("ops.store_billing_customer", "uuid, text, timestamptz", "notrelix_app"),
     ];
 
     [Fact]

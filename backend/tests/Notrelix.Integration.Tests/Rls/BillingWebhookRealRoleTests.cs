@@ -13,11 +13,11 @@ using Npgsql;
 namespace Notrelix.Integration.Tests.Rls;
 
 /// <summary>
-/// The payment provider paths on the real logins. The production host runs as the application role with the worker login
-/// for background work: a signed delivery is stored through the worker login only (no application-role write exists on
-/// billing_events), a replay or a concurrent double delivery stores one receipt, an unknown event type is kept and ignored, and
-/// the provider customer for an account is created once with only its reference stored. The provider is a fake; no call
-/// reaches Stripe, and the signing secret is a fake.
+/// The payment provider paths on the real application login, the one the serving process runs as. A signed delivery is stored
+/// through the owner-defined ops.record_billing_webhook_receipt function (no application-role write exists on billing_events),
+/// a replay or a concurrent double delivery stores one receipt, an unknown event type is kept and ignored, and the provider
+/// customer for an account is created once with only its reference stored, through the owner-defined customer functions. The
+/// provider is a fake; no call reaches Stripe, and the signing secret is a fake.
 /// </summary>
 [Collection("DatabaseAppRole")]
 [Trait("Category", "RlsAppRole")]
@@ -96,7 +96,7 @@ public sealed class BillingWebhookRealRoleTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ASignedDelivery_IsStoredThroughTheWorkerLogin_AndAReplayChangesNothing()
+    public async Task ASignedDelivery_IsStoredThroughTheBoundedFunction_AndAReplayChangesNothing()
     {
         using var factory = Host();
         using var client = factory.CreateClient();

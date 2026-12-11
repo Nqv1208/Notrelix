@@ -1024,8 +1024,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §18-§20, §68 BIL-024; spec BILREQ058, BILREQ059.
 - Acceptance: Given a retry after a crash, then one provider customer exists.
-- Evidence: BE Yes (`BillingCustomerProvisioner`, `WorkerBillingCustomerProvisioning`, `StripeBillingProvider`, `BillingCustomer`, `AccountAdminChange` kind `BillingCustomerCreated`) · FE none · Design none · Tests: `StripeBillingProviderTests`, `BillingWebhookRealRoleTests` (once-only, race, provider failure) · Real e2e none.
-- State: IMPLEMENTING — Built: `BillingCustomerProvisioner` (Application) with the worker-scoped `WorkerBillingCustomerProvisioning`; `StripeBillingProvider` over HTTP (fixed host, pinned version, Idempotency-Key from the account id). Create-once is proven on the real roles, including a concurrent race. Remaining: the trigger (no caller yet, lane 2), UC-BIL-N02 to N04..
+- Evidence: BE Yes (`BillingCustomerProvisioner`, `BoundedBillingCustomerStore`, `StripeBillingProvider`, `BillingCustomer`, `AccountAdminChange` kind `BillingCustomerCreated`) · FE none · Design none · Tests: `StripeBillingProviderTests`, `BillingWebhookRealRoleTests` (once-only, race, provider failure) · Real e2e none.
+- State: IMPLEMENTING — Built: `BillingCustomerProvisioner` (Application) reads and stores the reference through the owner-defined `ops.find_billing_customer` and `ops.store_billing_customer` functions (migration 040) on the application login; the provider call runs outside any transaction; `StripeBillingProvider` over HTTP (fixed host, pinned version, Idempotency-Key from the account id). Create-once is proven on the real roles, including a concurrent race. Remaining: the trigger (no caller yet, lane 2), UC-BIL-N02 to N04..
 
 ### UC-BIL-N02 Start a checkout or subscription change
 - Capability: N. BIL-014 Provider customer/subscription mapping
@@ -1098,8 +1098,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §70 BIL-025; spec BILREQ066, BILREQ127.
 - Acceptance: Given two deliveries, then one effect.
-- Evidence: BE Yes (`BillingWebhookReceiptRecorder`, `WorkerBillingWebhookReceiptStore`) · FE none · Design none · Tests: `BillingWebhookRealRoleTests` (replay, four concurrent deliveries) · Real e2e none.
-- State: IMPLEMENTING — Built: unique index `idx_billing_events_provider_event_id` (migration `AddBillingEventReceiptFields`); a replay is found before insert and a concurrent duplicate fails the index, both answered 2xx with one receipt. Remaining: none for receipts; no state is applied yet (UC-BIL-P03 and lane 2)..
+- Evidence: BE Yes (`BillingWebhookReceiptRecorder`, `BoundedBillingWebhookReceiptStore`, `ops.record_billing_webhook_receipt`) · FE none · Design none · Tests: `BillingWebhookRealRoleTests` (replay, four concurrent deliveries), `BillingBoundedFunctionRealRoleTests` (grants, no direct write, scoped read, replay) · Real e2e none.
+- State: IMPLEMENTING — Built: unique index `idx_billing_events_provider_event_id` (migration `AddBillingEventReceiptFields`); the bounded function `ops.record_billing_webhook_receipt` (migration 040) inserts with `ON CONFLICT (provider_event_id) DO NOTHING` and answers `Duplicate`, so a replay and a concurrent duplicate are both answered 2xx with one receipt. Remaining: none for receipts; no state is applied yet (UC-BIL-P03 and lane 2)..
 
 ### UC-BIL-P02 Ignore unknown provider events safely
 - Capability: P. BIL-016 Provider webhook idempotency
