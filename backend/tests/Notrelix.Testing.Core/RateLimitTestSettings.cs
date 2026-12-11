@@ -21,6 +21,7 @@ public static class RateLimitTestSettings
         "GeneralAnonymous",
         "WebhookIntakeByIp",
         "CallMediaWebhookByIp",
+        "StripeWebhookByIp",
         "ApiKeyAuthenticated",
     ];
 

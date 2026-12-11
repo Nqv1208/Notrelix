@@ -6,5 +6,8 @@ public enum BillingEventType
     SubscriptionUpdated,
     SubscriptionDeleted,
     InvoicePaid,
-    InvoicePaymentFailed
+    InvoicePaymentFailed,
+
+    /// <summary>A provider event this system has no mapping for. It is kept as a receipt and ignored.</summary>
+    Unmapped
 }

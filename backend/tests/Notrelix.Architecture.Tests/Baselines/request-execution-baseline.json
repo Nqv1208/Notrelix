@@ -1425,6 +1425,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Billing.Webhooks.HandleBillingWebhookCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAnonymousRequest"
+    ],
+    "scopeMarkers": [
+      "IGlobalRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": false,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Webhooks.HandleBillingWebhookCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Chat.Attachments.Commands.CommitMessageAttachmentUpload.CommitMessageAttachmentUploadCommand",
     "kind": "Command",
     "principalMarkers": [

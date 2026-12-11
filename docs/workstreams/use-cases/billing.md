@@ -60,9 +60,9 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | K | BIL-011 Payment-method lifecycle | 5 | 4 | 1 | 0 | 0 | 0 | 0 |
 | L | BIL-012 Invoice lifecycle | 6 | 3 | 3 | 0 | 0 | 0 | 0 |
 | M | BIL-013 Payment lifecycle | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
-| N | BIL-014 Provider customer/subscription mapping | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
-| O | BIL-015 Provider webhook verification | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| P | BIL-016 Provider webhook idempotency | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
+| N | BIL-014 Provider customer/subscription mapping | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
+| O | BIL-015 Provider webhook verification | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
+| P | BIL-016 Provider webhook idempotency | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
 | Q | BIL-017 Provider state reconciliation | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
 | R | BIL-018 Upgrade/downgrade/cancel | 12 | 5 | 5 | 1 | 1 | 0 | 0 |
 | S | BIL-019 Trial/grace/delinquency | 6 | 5 | 1 | 0 | 0 | 0 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 4 | 2 | 0 | 0 | 0 | 0 |
-| | **All** | **99** | **57** | **26** | **7** | **8** | **1** | **0** |
+| | **All** | **99** | **53** | **30** | **7** | **8** | **1** | **0** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console) and `feature-availability.real.e2e.spec.ts`.
 
@@ -79,7 +79,7 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 
 1. **The real product is mock-only.** Overview, comparison, invoices, seat quote and purchase, downgrade, contact sales and past due have no backend endpoint (UC-BIL-A02, B02, L01, R03, R10, R11).
 2. **No billing permission.** The plan and capability reads now use `ViewBilling` (Owner only, a custom role may add it; owner-approved tightening 2026-10-31, an Admin no longer reads billing); a tenant has no plan switch, the platform operator changes the plan; billing managers and delegation do not exist (UC-BIL-J02, J05).
-3. **No payment provider, no money path.** Payment methods, invoices, payments, checkout, webhooks and reconciliation are DEFINED only (capabilities K to Q). Decision 46 defers it; the domain is ready, the handlers are not.
+3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, webhook verification and receipt storage are built (UC-BIL-N01, O01, P01, P02; IMPLEMENTING). Checkout, portal, payment methods, invoices, payments, subscription application and reconciliation are still DEFINED (K to Q).
 4. **No lifecycle worker.** Renewal, trial end, scheduled downgrade, cancellation and expiry never run (UC-BIL-B04 to B06, C02, R08).
 5. **Delinquency is not enforced.** Past due is a domain state with no trigger, and the seat gate ignores it (UC-BIL-S01, S02).
 6. **Seats and storage are enforced in one place or none.** Only invitation acceptance checks seats; storage is displayed but nothing enforces it (UC-BIL-F03, F04).
@@ -181,13 +181,13 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-M01 | Pay an open invoice | M | Billing managers | No | Mock | qua-han | No | IMPLEMENTING | Mock-only |
 | UC-BIL-M02 | Record payment settlement from the provider | M | System (webhook worker) | Dom | No | No | No | DEFINED | No provider |
 | UC-BIL-M03 | Record a failed payment | M | System | Dom | No | qua-han | No | DEFINED | No provider |
-| UC-BIL-N01 | Create the provider customer for an account | N | System | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
+| UC-BIL-N01 | Create the provider customer for an account | N | System | Yes | No | No | No | IMPLEMENTING | Built: create once, keyed by account, reference only, audited. Remaining: the trigger (lane 2) |
 | UC-BIL-N02 | Start a checkout or subscription change | N | Billing managers | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
 | UC-BIL-N03 | Open the provider's billing portal | N | Billing managers | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
 | UC-BIL-N04 | Read the state of a billing operation | N | Billing managers | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
-| UC-BIL-O01 | Verify a provider webhook and store the receipt | O | System (public endpoint, not browser-authorized) | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
-| UC-BIL-P01 | Make duplicate webhook delivery harmless | P | System | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
-| UC-BIL-P02 | Ignore unknown provider events safely | P | System | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
+| UC-BIL-O01 | Verify a provider webhook and store the receipt | O | System (public endpoint, not browser-authorized) | Yes | No | No | No | IMPLEMENTING | Built: signature and age verified, 400 empty on refusal, 503 without secret, 1 MiB cap. Remaining: owner sets the Stripe secrets |
+| UC-BIL-P01 | Make duplicate webhook delivery harmless | P | System | Yes | No | No | No | IMPLEMENTING | Built: unique provider event id, replay and concurrent delivery store one receipt (real-role test) |
+| UC-BIL-P02 | Ignore unknown provider events safely | P | System | Yes | No | No | No | IMPLEMENTING | Built: unmapped type kept as Unmapped and Ignored, answered 2xx (real-role test) |
 | UC-BIL-P03 | Apply out-of-order events correctly | P | System | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
 | UC-BIL-Q01 | Reconcile a subscription with the provider | Q | System; scoped repair by privileged operator | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
 | UC-BIL-Q02 | Resolve an operation with unknown outcome | Q | System | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
@@ -1024,8 +1024,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §18-§20, §68 BIL-024; spec BILREQ058, BILREQ059.
 - Acceptance: Given a retry after a crash, then one provider customer exists.
-- Evidence: BE none (`BillingCustomer` entity) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen (owner decision 46: no payment provider yet).
+- Evidence: BE Yes (`BillingCustomerProvisioner`, `BoundedBillingCustomerStore`, `StripeBillingProvider`, `BillingCustomer`, `AccountAdminChange` kind `BillingCustomerCreated`) · FE none · Design none · Tests: `StripeBillingProviderTests`, `BillingWebhookRealRoleTests` (once-only, race, provider failure) · Real e2e none.
+- State: IMPLEMENTING — Built: `BillingCustomerProvisioner` (Application) reads and stores the reference through the owner-defined `ops.find_billing_customer` and `ops.store_billing_customer` functions (migration 040) on the application login; the provider call runs outside any transaction; `StripeBillingProvider` over HTTP (fixed host, pinned version, Idempotency-Key from the account id). Create-once is proven on the real roles, including a concurrent race. Remaining: the trigger (no caller yet, lane 2), UC-BIL-N02 to N04..
 
 ### UC-BIL-N02 Start a checkout or subscription change
 - Capability: N. BIL-014 Provider customer/subscription mapping
@@ -1082,8 +1082,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §69; spec BILREQ064, BILREQ065, BILREQ067, BILREQ102.
 - Acceptance: Given a forged body, then it is rejected and nothing is stored.
-- Evidence: BE none (`BillingEvent` entity, `ProviderEventId`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen (owner decision 46: no payment provider yet).
+- Evidence: BE Yes (`StripeWebhookVerifier`, `HandleBillingWebhookCommand`, `BillingWebhookReceiptRecorder`, `BillingEvent` with `ProviderEventId`) · FE none · Design none · Tests: `StripeWebhookVerifierTests`, `StripeWebhookHttpContractTests`, `BillingWebhookRealRoleTests` · Real e2e none.
+- State: IMPLEMENTING — Built: `StripeWebhookVerifier` (documented `v1` HMAC over `t.body`, constant-time, five-minute tolerance); `MapStripeWebhookEndpoint` at `/api/v1/billing/webhooks/stripe`, anonymous, CSRF-exempt by signature, 503 with no secret, 413 over 1 MiB, 400 with an empty body on any refusal. Remaining: the owner sets `Billing:Stripe:SecretKey` and `Billing:Stripe:WebhookSecret` and registers the endpoint with the provider..
 
 ## P. BIL-016 Provider webhook idempotency
 
@@ -1098,8 +1098,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §70 BIL-025; spec BILREQ066, BILREQ127.
 - Acceptance: Given two deliveries, then one effect.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen (owner decision 46: no payment provider yet).
+- Evidence: BE Yes (`BillingWebhookReceiptRecorder`, `BoundedBillingWebhookReceiptStore`, `ops.record_billing_webhook_receipt`) · FE none · Design none · Tests: `BillingWebhookRealRoleTests` (replay, four concurrent deliveries), `BillingBoundedFunctionRealRoleTests` (grants, no direct write, scoped read, replay) · Real e2e none.
+- State: IMPLEMENTING — Built: unique index `idx_billing_events_provider_event_id` (migration `AddBillingEventReceiptFields`); the bounded function `ops.record_billing_webhook_receipt` (migration 040) inserts with `ON CONFLICT (provider_event_id) DO NOTHING` and answers `Duplicate`, so a replay and a concurrent duplicate are both answered 2xx with one receipt. Remaining: none for receipts; no state is applied yet (UC-BIL-P03 and lane 2)..
 
 ### UC-BIL-P02 Ignore unknown provider events safely
 - Capability: P. BIL-016 Provider webhook idempotency
@@ -1112,8 +1112,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §87 BIL-029; spec BILREQ068.
 - Acceptance: Given an unknown type, then it is Ignored and acknowledged.
-- Evidence: BE none (`BillingEventStatus.Ignored`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen (owner decision 46: no payment provider yet).
+- Evidence: BE Yes (`BillingEventTypeMap`, `BillingEventStatus.Ignored`) · FE none · Design none · Tests: `BillingWebhookRealRoleTests` (unknown type), `HandleBillingWebhookCommandTests` · Real e2e none.
+- State: IMPLEMENTING — Built: `BillingEventTypeMap` maps the five known types; any other type is stored as `Unmapped` and marked `Ignored` in the same save, and answered 2xx. Remaining: the map grows as lane 2 handles more types..
 
 ### UC-BIL-P03 Apply out-of-order events correctly
 - Capability: P. BIL-016 Provider webhook idempotency

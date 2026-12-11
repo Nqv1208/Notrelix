@@ -27,6 +27,8 @@ public interface IBillingDbContext
     DbSet<WorkspaceFeatureUsage> WorkspaceFeatureUsages { get; }
     DbSet<PaymentMethod> PaymentMethods { get; }
 
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Atomically seeds the per-scope usage row on first use for a capability:
     /// INSERT ... ON CONFLICT DO NOTHING that materializes CurrentUsage from the

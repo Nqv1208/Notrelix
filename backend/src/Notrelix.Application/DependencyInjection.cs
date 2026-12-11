@@ -295,6 +295,8 @@ public static class DependencyInjection
         services.AddScoped<IBillingCapabilityFacts, BillingCapabilityFactsProvider>();
         services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanCatalogReader>();
         services.AddScoped<Notrelix.Application.Features.Billing.Plans.BillingPlanResolver>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Provider.BillingCustomerProvisioner>();
+        services.AddScoped<Notrelix.Application.Features.Billing.Webhooks.BillingWebhookReceiptRecorder>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Public.Reports.IWorkReportFacts,
             Notrelix.Application.Features.WorkManagement.BoardItems.Services.WorkReportFactsService>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.SpaceSubtree.ISpaceSubtreeFacts,
