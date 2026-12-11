@@ -195,6 +195,8 @@ internal sealed class OrgTreeTestHost
         // Public forms: the per-form scope, the workspace public-links fact and the captcha test double.
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Sharing.IWorkspaceSharingFacts,
             Notrelix.Infrastructure.Workspaces.Sharing.WorkspaceSharingFactsReader>();
+        services.AddScoped<Notrelix.Application.Features.Workspaces.Public.ApiTokens.IWorkspaceApiTokenPolicyFacts,
+            Notrelix.Infrastructure.Workspaces.ApiTokens.WorkspaceApiTokenPolicyFactsReader>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Forms.Services.PublicFormScope>();
         services.AddSingleton<Notrelix.Application.Features.WorkManagement.Forms.Services.ICaptchaVerifier, Notrelix.Testing.Application.Fakes.FakeCaptchaVerifier>();
         services.AddScoped<Notrelix.Application.Features.Collaboration.Comments.Services.ICommentTargetAccess,
