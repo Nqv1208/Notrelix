@@ -54,6 +54,8 @@ public class CsrfApplicabilityInventoryArchitectureTests : ArchitectureTestBase
             "no ambient session read or established; response is enumeration-safe generic"),
         ["CalendarEndpoints.cs"] = new(false, "CSRF_NOT_REQUIRED",
             "provider webhook callback authenticates by HMAC signature, not by ambient browser session"),
+        ["MapStripeWebhookEndpoint.cs"] = new(false, "CSRF_NOT_REQUIRED",
+            "payment provider webhook authenticates by a Stripe-Signature HMAC over the raw body, not by ambient browser session; sets no cookie"),
         ["MapCallMediaWebhookEndpoint.cs"] = new(false, "CSRF_NOT_REQUIRED",
             "media server webhook authenticates by a signed JWT over the raw body, not by ambient browser session"),
         ["MapPublicFormEndpoints.cs"] = new(false, "CSRF_NOT_REQUIRED",

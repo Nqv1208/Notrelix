@@ -1758,11 +1758,26 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("error");
 
+                    b.Property<string>("ObjectId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("object_id");
+
+                    b.Property<DateTimeOffset>("ProviderCreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("provider_created_at");
+
                     b.Property<string>("ProviderEventId")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("provider_event_id");
+
+                    b.Property<string>("ProviderEventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("provider_event_type");
 
                     b.Property<string>("RawData")
                         .IsRequired()
@@ -1804,6 +1819,7 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasName("pk_billing_events");
 
                     b.HasIndex("ProviderEventId")
+                        .IsUnique()
                         .HasDatabaseName("idx_billing_events_provider_event_id");
 
                     b.HasIndex("Type")

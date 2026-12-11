@@ -31,6 +31,7 @@ Notrelix.Domain.Billing.BillingEvents.BillingEventType|System.Int32|Subscription
 Notrelix.Domain.Billing.BillingEvents.BillingEventType|System.Int32|SubscriptionDeleted|2
 Notrelix.Domain.Billing.BillingEvents.BillingEventType|System.Int32|InvoicePaid|3
 Notrelix.Domain.Billing.BillingEvents.BillingEventType|System.Int32|InvoicePaymentFailed|4
+Notrelix.Domain.Billing.BillingEvents.BillingEventType|System.Int32|Unmapped|5
 Notrelix.Domain.Billing.Payments.PaymentProvider|System.Int32|Stripe|0
 Notrelix.Domain.Billing.Payments.PaymentProvider|System.Int32|PayPal|1
 Notrelix.Domain.Billing.Payments.PaymentProvider|System.Int32|Manual|2

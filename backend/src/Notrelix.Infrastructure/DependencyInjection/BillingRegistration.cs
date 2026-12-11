@@ -1,6 +1,12 @@
+using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Public.Subscription;
 using Notrelix.Application.Features.Billing.Subscriptions.Services;
+using Notrelix.Application.Features.Billing.Provider;
+using Notrelix.Application.Features.Billing.Webhooks;
 using Notrelix.Infrastructure.Billing;
+using Notrelix.Infrastructure.Billing.Provisioning;
+using Notrelix.Infrastructure.Billing.Stripe;
+using Notrelix.Infrastructure.Billing.Webhooks;
 
 namespace Notrelix.Infrastructure;
 
@@ -37,6 +43,19 @@ public static class BillingRegistration
         }
 
         services.AddScoped<Notrelix.Application.Features.Billing.Abstractions.IBillingUsageReader, BillingUsageReader>();
+
+        // The payment provider behind its port. Stripe is always registered; without a secret key it fails closed.
+        services.AddOptions<StripeBillingOptions>().BindConfiguration(StripeBillingOptions.SectionName);
+        services.AddHttpClient(StripeBillingProvider.HttpClientName, client =>
+        {
+            client.BaseAddress = StripeBillingProvider.BaseAddress;
+            client.Timeout = StripeBillingProvider.RequestTimeout;
+        });
+        services.AddScoped<IBillingProvider, StripeBillingProvider>();
+        services.AddScoped<IBillingAccountGateway, AccountBillingGateway>();
+        services.AddScoped<IBillingWebhookVerifier, StripeWebhookVerifier>();
+        services.AddScoped<IBillingWebhookReceiptStore, WorkerBillingWebhookReceiptStore>();
+        services.AddScoped<IBillingCustomerProvisioning, WorkerBillingCustomerProvisioning>();
 
         return services;
     }
