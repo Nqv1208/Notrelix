@@ -40,6 +40,7 @@ using Notrelix.API.Endpoints.Documents.Templates;
 using Notrelix.API.Endpoints.Documents.Versions;
 using Notrelix.API.Endpoints.Integrations.Calendar;
 using Notrelix.API.Endpoints.Integrations.Connections;
+using Notrelix.API.Endpoints.Governance.AuditLog;
 using Notrelix.API.Endpoints.Governance.ResourcePermissions;
 using Notrelix.API.Endpoints.Governance.ShareLinks;
 using Notrelix.API.Endpoints.Governance.Roles;
@@ -211,6 +212,7 @@ public static class EndpointRouteBuilderExtensions
         app.MapResourcePermissionsEndpoints();
         app.MapShareLinksEndpoints();
         app.MapCustomRoleEndpoints_();
+        app.MapAuditLogEndpoints_();
 
         // Automation
         app.MapRulesEndpoints();

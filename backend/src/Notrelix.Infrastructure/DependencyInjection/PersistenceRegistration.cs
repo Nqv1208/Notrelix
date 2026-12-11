@@ -278,6 +278,7 @@ public static class PersistenceRegistration
         services.AddScoped<global::Notrelix.Application.Features.Identity.Public.DeliveryAddresses.IMemberDeliveryAddresses, Notrelix.Infrastructure.Identity.Users.MemberDeliveryAddresses>();
         services.AddScoped<global::Notrelix.Application.Features.Identity.Profiles.Ports.IAvatarStorageKeyReadPort, Notrelix.Infrastructure.Identity.Profiles.AvatarStorageKeyLookup>();
         services.AddScoped<Notrelix.Application.Features.Governance.Abstractions.IResourceAccessChangeReader, Notrelix.Infrastructure.Data.Authz.EfResourceAccessChangeReader>();
+        services.AddScoped<Notrelix.Application.Features.Governance.Abstractions.IAuditLogReader, Notrelix.Infrastructure.Auditing.EfAuditLogReader>();
         services.AddScoped(sp => ActivatorUtilities.CreateInstance<ApplicationDbContextInitialiser>(
             sp, sp.GetRequiredService<OwnerDbContextProvider>().Context));
         services.AddScoped(sp => new RlsPolicyApplier(
