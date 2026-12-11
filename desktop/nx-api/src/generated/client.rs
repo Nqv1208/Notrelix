@@ -6894,6 +6894,26 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "maxLifetimeDays",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub max_lifetime_days: ::std::option::Option<i32>,
+    }
+    impl NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest {
+        pub fn builder() -> builder::NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsWorkspacesSettingsRequestsUpdateWorkspaceSettingsRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -18543,6 +18563,11 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub allow_public_sharing: ::std::option::Option<bool>,
+        #[serde(
+            rename = "apiTokenMaxLifetimeDays",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub api_token_max_lifetime_days: ::std::option::Option<i32>,
         #[serde(
             rename = "defaultMemberRole",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -48403,6 +48428,82 @@ pub mod types {
                     data: Ok(value.data),
                     step: Ok(value.step),
                     workspace_id: Ok(value.workspace_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            max_lifetime_days: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    max_lifetime_days: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn max_lifetime_days<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.max_lifetime_days = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for max_lifetime_days: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest,
+        >
+        for super::NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    max_lifetime_days: value.max_lifetime_days?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest,
+        > for NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest {
+            fn from(
+                value: super::NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    max_lifetime_days: Ok(value.max_lifetime_days),
                 }
             }
         }
@@ -100780,6 +100881,10 @@ pub mod types {
                 ::std::option::Option<bool>,
                 ::std::string::String,
             >,
+            api_token_max_lifetime_days: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
             default_member_role: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -100819,6 +100924,7 @@ pub mod types {
                 Self {
                     allow_guest_invites: Ok(Default::default()),
                     allow_public_sharing: Ok(Default::default()),
+                    api_token_max_lifetime_days: Ok(Default::default()),
                     default_member_role: Ok(Default::default()),
                     enforce_mfa: Ok(Default::default()),
                     guest_default_expiry_days: Ok(Default::default()),
@@ -100855,6 +100961,20 @@ pub mod types {
                     .map_err(|e| {
                         format!(
                             "error converting supplied value for allow_public_sharing: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn api_token_max_lifetime_days<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.api_token_max_lifetime_days = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for api_token_max_lifetime_days: {e}"
                         )
                     });
                 self
@@ -100973,6 +101093,7 @@ pub mod types {
                 Ok(Self {
                     allow_guest_invites: value.allow_guest_invites?,
                     allow_public_sharing: value.allow_public_sharing?,
+                    api_token_max_lifetime_days: value.api_token_max_lifetime_days?,
                     default_member_role: value.default_member_role?,
                     enforce_mfa: value.enforce_mfa?,
                     guest_default_expiry_days: value.guest_default_expiry_days?,
@@ -100994,6 +101115,7 @@ pub mod types {
                 Self {
                     allow_guest_invites: Ok(value.allow_guest_invites),
                     allow_public_sharing: Ok(value.allow_public_sharing),
+                    api_token_max_lifetime_days: Ok(value.api_token_max_lifetime_days),
                     default_member_role: Ok(value.default_member_role),
                     enforce_mfa: Ok(value.enforce_mfa),
                     guest_default_expiry_days: Ok(value.guest_default_expiry_days),
@@ -116177,6 +116299,22 @@ let response = client.workspaces_settings_update_workspace_settings()
         &self,
     ) -> builder::WorkspacesSettingsUpdateWorkspaceSettings<'_> {
         builder::WorkspacesSettingsUpdateWorkspaceSettings::new(self)
+    }
+    /**Set the maximum lifetime of new API tokens (Owner only)
+
+Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/settings/api-token-policy`
+
+```ignore
+let response = client.workspaces_settings_update_api_token_policy()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn workspaces_settings_update_api_token_policy(
+        &self,
+    ) -> builder::WorkspacesSettingsUpdateApiTokenPolicy<'_> {
+        builder::WorkspacesSettingsUpdateApiTokenPolicy::new(self)
     }
     /**Change the workspace address
 
@@ -173463,6 +173601,114 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "workspaces_settings_update_workspace_settings",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::workspaces_settings_update_api_token_policy`]
+
+[`Client::workspaces_settings_update_api_token_policy`]: super::Client::workspaces_settings_update_api_token_policy*/
+    #[derive(Debug, Clone)]
+    pub struct WorkspacesSettingsUpdateApiTokenPolicy<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest,
+            String,
+        >,
+    }
+    impl<'a> WorkspacesSettingsUpdateApiTokenPolicy<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest,
+            ) -> types::builder::NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/settings/api-token-policy`
+        pub async fn send(self) -> Result<ResponseValue<types::SystemVoid>, Error<()>> {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsWorkspacesSettingsRequestsUpdateApiTokenPolicyRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/settings/api-token-policy", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "workspaces_settings_update_api_token_policy",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

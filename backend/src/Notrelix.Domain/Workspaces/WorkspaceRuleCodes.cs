@@ -111,6 +111,7 @@ public static class WorkspaceRuleCodes
     public const string Workspaces_Settings_LanguageInvalid = "Workspaces_Settings_LanguageInvalid";
     public const string Workspaces_Settings_TimeZoneInvalid = "Workspaces_Settings_TimeZoneInvalid";
     public const string Workspaces_Settings_WeekStartInvalid = "Workspaces_Settings_WeekStartInvalid";
+    public const string Workspaces_Settings_ApiTokenMaxLifetimeDaysOutOfRange = "Workspaces_Settings_ApiTokenMaxLifetimeDaysOutOfRange";
 
     // ── Navigation (recents and pins, WX-DEC-011) ─────────────────────────
     public const string Workspaces_Navigation_UnsupportedResourceKind = "Workspaces_Navigation_UnsupportedResourceKind";

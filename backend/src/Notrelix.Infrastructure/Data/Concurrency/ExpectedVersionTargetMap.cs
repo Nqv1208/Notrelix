@@ -124,6 +124,7 @@ using Notrelix.Application.Features.WorkManagement.Views.Commands.UpdateSavedFil
 using Notrelix.Domain.WorkManagement.Items;
 using Notrelix.Domain.Workspaces.Workspaces;
 using Notrelix.Application.Features.Integrations.Connections.Commands.RegenerateWebhookSecret;
+using Notrelix.Application.Features.Workspaces.Settings.Commands.UpdateApiTokenPolicy;
 using Notrelix.Application.Features.Workspaces.Settings.Commands.UpdateWorkspaceSettings;
 using Notrelix.Domain.Integrations.Connections;
 using Notrelix.Application.Features.Workspaces.Workspaces.Commands.ArchiveWorkspace;
@@ -380,6 +381,7 @@ public sealed class ExpectedVersionTargetMap
         [typeof(UpdateWorkspaceProfileCommand)] = new(WorkspaceKind, typeof(Workspace)),
         [typeof(ChangeWorkspaceSlugCommand)] = new(WorkspaceKind, typeof(Workspace)),
         [typeof(UpdateWorkspaceSettingsCommand)] = new(WorkspaceKind, typeof(Workspace)),
+        [typeof(UpdateApiTokenPolicyCommand)] = new(WorkspaceKind, typeof(Workspace)),
         // Integrations — regenerating a webhook secret is protected by the connection's version
         [typeof(RegenerateWebhookSecretCommand)] = new(IntegrationConnectionKind, typeof(IntegrationConnection)),
 

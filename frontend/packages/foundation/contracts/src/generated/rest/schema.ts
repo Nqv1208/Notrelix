@@ -8593,6 +8593,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/settings/api-token-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the maximum lifetime of new API tokens (Owner only) */
+        put: operations["Workspaces.Settings.UpdateApiTokenPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/security-ext": {
         parameters: {
             query?: never;
@@ -10675,6 +10692,12 @@ export interface components {
             /** Format: uuid */
             workspaceId?: string | null;
             data?: unknown;
+        };
+        "Notrelix.API.Contracts.Workspaces.Settings.Requests.UpdateApiTokenPolicyRequest": {
+            /** Format: int32 */
+            maxLifetimeDays?: number | null;
+            /** Format: int64 */
+            expectedVersion?: number;
         };
         "Notrelix.API.Contracts.Workspaces.Settings.Requests.UpdateWorkspaceSettingsRequest": {
             allowPublicSharing?: boolean;
@@ -14247,6 +14270,8 @@ export interface components {
             language?: string | null;
             timeZone?: string | null;
             weekStart?: string | null;
+            /** Format: int32 */
+            apiTokenMaxLifetimeDays?: number | null;
         };
         "Notrelix.Application.Features.Workspaces.Spaces.Queries.GetDeletedSpaces.DeletedSpaceDto": {
             /** Format: uuid */
@@ -36912,6 +36937,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Notrelix.API.Contracts.Workspaces.Settings.Requests.UpdateWorkspaceSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+        };
+    };
+    "Workspaces.Settings.UpdateApiTokenPolicy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Workspaces.Settings.Requests.UpdateApiTokenPolicyRequest"];
             };
         };
         responses: {

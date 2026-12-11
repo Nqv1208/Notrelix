@@ -64,7 +64,7 @@ State of 2026-12-06, after the Governance lanes.
 2. The workspace sharing policy is enforced when a link is created and is a switch on the Sharing and security page (UC-GOV-G06, DONE). A guest-invite switch for the whole workspace is enforced on the server (UC-GOV-G10, HARDENING); its share-dialog state is not checked yet.
 3. Custom roles are built end to end: create, change, archive, assign and list (UC-GOV-C01 to C06, DONE).
 4. The audit log has a read API with filters and an audit row per read, but no screen and no export (UC-GOV-H02 screen, H03). Audit rows are written for grants, revokes, share-link create and disable, API-token issue and revoke, and Board access changes; role change, member lifecycle and sharing-policy change are not all covered, and denied attempts are not audited (UC-GOV-F04, F05).
-5. API tokens have a screen, scopes chosen at issue, a paged list and audit rows (UC-GOV-H05 to H07, DONE). A workspace cap shorter than 365 days is not built (UC-GOV-H08).
+5. API tokens have a screen, scopes chosen at issue, a paged list and audit rows (UC-GOV-H05 to H07, DONE). A workspace cap shorter than 365 days is built on the backend, not yet on a screen (UC-GOV-H08, IMPLEMENTING).
 6. Grant and revoke carry an expected version and a repeated revoke is a safe no-op (UC-GOV-D03, D04, DONE).
 7. Expiry of a resource entry (GOV-031) conflicts with the owner decision that excludes expiry; `guestDefaultExpiryDays` has nothing behind it (UC-GOV-D12, BLOCKED), and the 90-day retention of Board access changes has no purge job (UC-GOV-D11, BLOCKED on owner decision 3).
 8. Admin-plane use cases wait for owner decisions 1 to 9 (UC-GOV-H13, H14, BLOCKED).
@@ -100,7 +100,7 @@ Leaders compared: Atlassian (organization audit log), Asana (roles and admin con
 | Guest controls: admins may block guest invites, restrict by domain, auto-remove idle guests (Notion, Asana) | Guest invite switch enforced on the server (UC-GOV-G10, hardening); company domain and guest count shown; no auto-removal | UC-GOV-G10 (enterprise baseline) |
 | Org-level control of public links (Asana, Notion) | Policy flag stored, not enforced | UC-GOV-G06 |
 | List of active public links per resource with revoke | Pages: list with expiry, create and turn off in the Share dialog; Boards: server only | UC-GOV-G04 (enterprise baseline) |
-| Token policy: maximum lifetime, org-wide (GitHub) | No cap | UC-GOV-H08 (enterprise baseline) |
+| Token policy: maximum lifetime, per workspace (GitHub) | Backend cap built (Owner only); no screen | UC-GOV-H08 (enterprise baseline) |
 | Audit of the audit: reads and exports are logged | Reads are logged (one row per actor per five minutes); exports not built | UC-GOV-H04 |
 | Security events and denied attempts recorded for sensitive actions | None | UC-GOV-F05 (enterprise baseline) |
 
@@ -175,7 +175,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-H05 | Issue an API token for a workspace | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): screen, scopes and the narrowing rule (L23) |
 | UC-GOV-H06 | List API tokens | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): list screen with all states |
 | UC-GOV-H07 | Revoke an API token | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): revoke confirmation and 401 after revoke |
-| UC-GOV-H08 | Cap API token lifetime by workspace policy (enterprise baseline) | H | Workspace Owner | No | No | No | No | DEFINED | Not built. |
+| UC-GOV-H08 | Cap API token lifetime by workspace policy (enterprise baseline) | H | Workspace Owner | Yes | No | No | No | IMPLEMENTING | Backend built: Owner-only cap, refused beyond the cap at issue, audited; screen, expiry flag and real e2e missing. |
 | UC-GOV-H09 | Manage roles on a governance screen | H | Workspace Owner | No | Part | No | No | DEFINED | Depends on C01-C06 and on a design. |
 | UC-GOV-H10 | Read outbox statistics (platform operator) | H | Platform operator (`SystemAdmin` role) | Yes | No | No | No | DONE | DONE (gov-implementing PR): role granted to no production principal (pinned); tenant user is refused |
 | UC-GOV-H11 | List pending and failed outbox messages | H | Platform operator | Yes | No | No | No | DONE | DONE (gov-implementing PR): clamp tested; operator reads need no audit row (L21) |
@@ -1126,8 +1126,9 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - UI states: validation error, conflict
 - Rules: Lead decision L7. Enterprise baseline: GitHub org PAT policy.
 - Acceptance: Given a cap of 90 days, When a token with a 120-day expiry is requested, Then 422.
-- Evidence: BE none · FE none · Tests none · Real e2e none · Design none
-- State: DEFINED - Not built.
+- Evidence: BE `Workspaces/Settings/Commands/UpdateApiTokenPolicy/` (command and validator; `ManageApiTokens`, Owner only in the role baseline) · `Workspaces/Public/ApiTokens/IWorkspaceApiTokenPolicyFacts.cs`, read by `Identity/ApiTokens/Commands/CreateApiToken/CreateApiTokenCommand.cs` · API `PUT /api/v1/workspaces/{id}/settings/api-token-policy` · Tests: Domain `WorkspaceSettingsTests`; Application `UpdateApiTokenPolicyCommandHandlerTests`, `UpdateApiTokenPolicyCommandValidatorTests`, `ApiTokenHandlerTests` (cap cases); Integration on the application role `Rls/WorkspaceApiTokenPolicyAppRoleTests`.
+- Rules: the cap lives on the workspace settings and changes only through its own command, so the shared settings command (Owner and Admin) never changes it. A refusal at issue uses the existing lifetime-exceeded code (`identity.api-tokens.lifetime-exceeded`), which answers 400 like the platform maximum already does, not 422 as the acceptance line says. Tokens issued before a cap is lowered keep working until their own expiry.
+- State: IMPLEMENTING. Backend only, no screen or artboard. Missing: the Owner screen; the list flag for a token above the cap (the output line's "flagged, not silently revoked" is not built); a real end-to-end run. Not DONE until the screen and that flag exist.
 
 ### UC-GOV-H09 Manage roles on a governance screen
 - Capability: H Governance administration UI (team spec, Governance list)

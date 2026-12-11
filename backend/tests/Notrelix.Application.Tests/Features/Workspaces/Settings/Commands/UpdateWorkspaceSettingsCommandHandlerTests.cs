@@ -59,6 +59,19 @@ public class UpdateWorkspaceSettingsCommandHandlerTests : WorkspaceHandlerTestBa
     }
 
     [Fact]
+    public async Task Handle_KeepsTheApiTokenCap_BecauseOnlyTheOwnerCommandChangesIt()
+    {
+        var workspace = CreateWorkspace();
+        workspace.UpdateSettings(workspace.Settings.WithApiTokenMaxLifetimeDays(60), TestUserId, TestNow);
+        SetupWorkspaces(workspace);
+
+        await CreateSut().Handle(new UpdateWorkspaceSettingsCommand(workspace.Id, false, true, "Member", 14, 2), CancellationToken.None);
+
+        workspace.Settings.InvitationExpiryDays.Should().Be(14);
+        workspace.Settings.ApiTokenMaxLifetimeDays.Should().Be(60);
+    }
+
+    [Fact]
     public async Task Handle_WhenAChangeIsSaved_RecordsOneInfoAuditFact()
     {
         var workspace = CreateWorkspace();

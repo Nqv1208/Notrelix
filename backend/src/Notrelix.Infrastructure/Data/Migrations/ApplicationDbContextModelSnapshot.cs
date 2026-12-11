@@ -15835,6 +15835,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                                 .HasDefaultValue(false)
                                 .HasColumnName("settings_allow_public_sharing");
 
+                            b1.Property<int?>("ApiTokenMaxLifetimeDays")
+                                .HasColumnType("integer")
+                                .HasColumnName("settings_api_token_max_lifetime_days");
+
                             b1.Property<string>("DefaultMemberRole")
                                 .IsRequired()
                                 .HasMaxLength(50)

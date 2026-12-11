@@ -14,6 +14,7 @@ public static class MapSettingsEndpoints
 
         group.MapGetWorkspaceSettings();
         group.MapUpdateWorkspaceSettings();
+        group.MapUpdateApiTokenPolicy();
 
         var securityExtGroup = app
             .MapGroup("/api/v1/workspaces/{workspaceId:guid}/security-ext")
