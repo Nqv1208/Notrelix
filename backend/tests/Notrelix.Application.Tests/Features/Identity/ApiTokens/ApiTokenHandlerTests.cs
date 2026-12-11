@@ -6,6 +6,7 @@ using Notrelix.Application.Features.Identity.ApiTokens.Commands.CreateApiToken;
 using Notrelix.Application.Features.Identity.ApiTokens.Commands.RevokeApiToken;
 using Notrelix.Application.Features.Identity.ApiTokens.Queries.ListApiTokens;
 using Notrelix.Application.Features.Identity.Security.DTOs;
+using Notrelix.Application.Features.Workspaces.Public.ApiTokens;
 using Notrelix.Domain.Common.Auditing;
 using Notrelix.Domain.Identity.Tokens;
 
@@ -90,15 +91,22 @@ public class ApiTokenHandlerTests : IdentityHandlerTestBase
                 ApplicationErrorType.PreconditionFailed)));
     }
 
-    private CreateApiTokenCommandHandler CreateSut(FakeApiTokenSecretService? secretService = null) => new(
-        IdentityContextMock.Object,
-        RequestContextMock.Object,
-        StepUpServiceMock.Object,
-        secretService ?? new FakeApiTokenSecretService(),
-        DateTimeProviderMock.Object,
-        NullLogger<CreateApiTokenCommandHandler>.Instance,
-        _audit.Object,
-        SecurityNoticeMock.Object);
+    private CreateApiTokenCommandHandler CreateSut(FakeApiTokenSecretService? secretService = null, int? workspaceCapDays = null)
+    {
+        var policy = new Mock<IWorkspaceApiTokenPolicyFacts>();
+        policy.Setup(p => p.FindMaxLifetimeDaysAsync(TestWorkspaceId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(workspaceCapDays);
+        return new(
+            IdentityContextMock.Object,
+            RequestContextMock.Object,
+            StepUpServiceMock.Object,
+            secretService ?? new FakeApiTokenSecretService(),
+            DateTimeProviderMock.Object,
+            NullLogger<CreateApiTokenCommandHandler>.Instance,
+            _audit.Object,
+            SecurityNoticeMock.Object,
+            policy.Object);
+    }
 
     [Fact]
     public async Task Create_WithValidStepUp_ReturnsRawSecretOnceAndPersistsDigest()
@@ -358,6 +366,49 @@ public class ApiTokenHandlerTests : IdentityHandlerTestBase
             CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Create_BeyondTheWorkspaceCap_IsRefusedBeforeStepUpIsConsumed()
+    {
+        SetupWorkspaceActor();
+        SetupValidStepUp(StepUpPurpose.IssueApiToken);
+
+        var result = await CreateSut(workspaceCapDays: 30).Handle(new CreateApiTokenCommand(
+            TestWorkspaceId, "Deploy token", TestNow.AddDays(31), Scopes, ValidProof), CancellationToken.None);
+
+        result.Succeeded.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.Contains("30 days in this workspace"));
+        IdentityContextMock.Object.ApiTokens.Should().BeEmpty();
+        StepUpServiceMock.Verify(
+            s => s.ConsumeAsync(It.IsAny<string>(), TestUserId, TestSessionId,
+                StepUpPurpose.IssueApiToken, It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task Create_ExactlyAtTheWorkspaceCap_IsAccepted()
+    {
+        SetupWorkspaceActor();
+        SetupValidStepUp(StepUpPurpose.IssueApiToken);
+
+        var result = await CreateSut(workspaceCapDays: 30).Handle(new CreateApiTokenCommand(
+            TestWorkspaceId, "Deploy token", TestNow.AddDays(30), Scopes, ValidProof), CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Create_WithoutExpiryUnderAWorkspaceCap_IsRefused()
+    {
+        SetupWorkspaceActor();
+        SetupValidStepUp(StepUpPurpose.IssueApiToken);
+
+        var result = await CreateSut(workspaceCapDays: 30).Handle(new CreateApiTokenCommand(
+            TestWorkspaceId, "Deploy token", null, Scopes, ValidProof), CancellationToken.None);
+
+        result.Succeeded.Should().BeFalse();
+        IdentityContextMock.Object.ApiTokens.Should().BeEmpty();
     }
 
     private static bool AuditPayloadIsSecretFree(AuditChange? change, string rawSecret)

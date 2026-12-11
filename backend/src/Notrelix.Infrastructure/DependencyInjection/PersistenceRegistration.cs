@@ -175,6 +175,8 @@ public static class PersistenceRegistration
             Notrelix.Infrastructure.Accounts.Status.AccountStatusFactsReader>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Sharing.IWorkspaceSharingFacts,
             Notrelix.Infrastructure.Workspaces.Sharing.WorkspaceSharingFactsReader>();
+        services.AddScoped<Notrelix.Application.Features.Workspaces.Public.ApiTokens.IWorkspaceApiTokenPolicyFacts,
+            Notrelix.Infrastructure.Workspaces.ApiTokens.WorkspaceApiTokenPolicyFactsReader>();
         services.AddScoped<Notrelix.Application.Features.Governance.Public.ShareLinks.IPublicShareLinkFacts,
             Notrelix.Infrastructure.CrossContext.Governance.ShareLinks.PublicShareLinkFactsReader>();
         services.AddScoped<Notrelix.Application.Features.Workspaces.Public.Members.IMemberOtherAccountFacts,

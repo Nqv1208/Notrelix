@@ -23,7 +23,9 @@ public record WorkspaceSettingsDto(
     string? Language = null,
     // What the workspace's boards inherit: the chosen value, else the default.
     string TimeZone = "Asia/Ho_Chi_Minh",
-    string WeekStart = "monday"
+    string WeekStart = "monday",
+    // Null when the workspace sets no cap on API token lifetime.
+    int? ApiTokenMaxLifetimeDays = null
 );
 
 public class GetWorkspaceSettingsQueryHandler : IRequestHandler<GetWorkspaceSettingsQuery, Result<WorkspaceSettingsDto>>
@@ -58,6 +60,7 @@ public class GetWorkspaceSettingsQueryHandler : IRequestHandler<GetWorkspaceSett
             s.Size,
             s.Language,
             s.TimeZone ?? WorkspaceProfile.DefaultTimeZone,
-            s.WeekStart ?? WorkspaceProfile.DefaultWeekStart));
+            s.WeekStart ?? WorkspaceProfile.DefaultWeekStart,
+            s.ApiTokenMaxLifetimeDays));
     }
 }

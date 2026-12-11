@@ -61,7 +61,9 @@ public class UpdateWorkspaceSettingsCommandHandler : IRequestHandler<UpdateWorks
             request.Size ?? workspace.Settings.Size,
             request.Language ?? workspace.Settings.Language,
             request.TimeZone ?? workspace.Settings.TimeZone,
-            request.WeekStart ?? workspace.Settings.WeekStart);
+            request.WeekStart ?? workspace.Settings.WeekStart,
+            // The API token cap has its own command (Owner only); this one never changes it.
+            workspace.Settings.ApiTokenMaxLifetimeDays);
 
         var before = workspace.Settings;
         var versionBefore = workspace.Version;

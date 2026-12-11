@@ -105,7 +105,8 @@ public sealed class ApiTokenFlowTests : IAsyncLifetime
             new ApiTokenSecretService(), time.Object,
             NullLogger<CreateApiTokenCommandHandler>.Instance,
             new Mock<IAuditService>().Object,
-            Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityNotice>());
+            Mock.Of<Notrelix.Application.Features.Identity.Security.Abstractions.ISecurityNotice>(),
+            Mock.Of<Notrelix.Application.Features.Workspaces.Public.ApiTokens.IWorkspaceApiTokenPolicyFacts>());
         var result = await handler.Handle(new CreateApiTokenCommand(
             _workspaceId, name, expiresAt, ApiTokenScopes.All().Scopes.ToList(), "proof-token"), CancellationToken.None);
         await context.SaveChangesAsync();
