@@ -65,10 +65,10 @@ public sealed class WorkspaceGovernanceAuditAppRoleTests : IAsyncLifetime
         (await owner.DeleteAsync($"{member}?expectedVersion={await MemberVersionAsync(_mia.Id)}")).IsSuccessStatusCode.Should().BeTrue();
 
         var settingsVersion = await WorkspaceVersionAsync();
-        var settings = new { allowPublicSharing = true, allowGuestInvites = false, defaultMemberRole = "Member", invitationExpiryDays = 7, expectedVersion = settingsVersion };
+        var settings = new { allowPublicSharing = true, allowGuestInvites = true, defaultMemberRole = "Member", invitationExpiryDays = 7, expectedVersion = settingsVersion };
         (await owner.PutAsJsonAsync($"{workspace}/settings", settings)).IsSuccessStatusCode.Should().BeTrue();
         var afterSettings = await WorkspaceVersionAsync();
-        (await owner.PutAsJsonAsync($"{workspace}/settings", new { allowPublicSharing = true, allowGuestInvites = false, defaultMemberRole = "Member", invitationExpiryDays = 7, expectedVersion = afterSettings }))
+        (await owner.PutAsJsonAsync($"{workspace}/settings", new { allowPublicSharing = true, allowGuestInvites = true, defaultMemberRole = "Member", invitationExpiryDays = 7, expectedVersion = afterSettings }))
             .IsSuccessStatusCode.Should().BeTrue("an unchanged settings write is a no-op");
 
         (await owner.PatchAsJsonAsync($"{workspace}/slug", new { slug = $"renamed-{Guid.NewGuid():N}"[..20], expectedVersion = await WorkspaceVersionAsync() }))
@@ -102,6 +102,8 @@ public sealed class WorkspaceGovernanceAuditAppRoleTests : IAsyncLifetime
         settingsRow.Severity.Should().Be("Warning", "opening public sharing weakens the workspace's posture");
         settingsRow.BeforeJson!.RootElement.GetProperty("allowPublicSharing").GetBoolean().Should().BeFalse();
         settingsRow.AfterJson!.RootElement.GetProperty("allowPublicSharing").GetBoolean().Should().BeTrue();
+        settingsRow.BeforeJson!.RootElement.GetProperty("allowGuestInvites").GetBoolean().Should().BeFalse();
+        settingsRow.AfterJson!.RootElement.GetProperty("allowGuestInvites").GetBoolean().Should().BeTrue("the guest switch is audited with its before and after values");
     }
 
     [Fact]
