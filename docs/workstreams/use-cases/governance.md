@@ -46,13 +46,13 @@ Capability letters follow the Governance list of the team spec, in order.
 | A | WG-GOV resource/action model | 4 | 1 | 2 | 0 | 1 | 0 | 0 |
 | B | Built-in roles | 5 | 0 | 1 | 0 | 3 | 1 | 0 |
 | C | Custom roles | 6 | 0 | 0 | 0 | 6 | 0 | 0 |
-| D | Permission assignment | 15 | 2 | 2 | 3 | 3 | 3 | 2 |
+| D | Permission assignment | 14 | 3 | 2 | 3 | 3 | 3 | 0 |
 | E | Effective permission evaluation | 13 | 1 | 5 | 1 | 2 | 4 | 0 |
 | F | Protected operation integration | 5 | 2 | 1 | 1 | 0 | 1 | 0 |
-| G | Share-link lifecycle and policy | 10 | 3 | 1 | 2 | 2 | 0 | 2 |
-| H | Governance administration UI | 14 | 5 | 5 | 1 | 1 | 0 | 2 |
+| G | Share-link lifecycle and policy | 10 | 5 | 1 | 2 | 2 | 0 | 0 |
+| H | Governance administration UI | 14 | 7 | 5 | 1 | 1 | 0 | 0 |
 | I | Architecture coverage for resource kinds and actions | 3 | 1 | 0 | 0 | 1 | 1 | 0 |
-|  | Total | 75 | 15 | 17 | 8 | 19 | 10 | 6 |
+|  | Total | 74 | 20 | 17 | 8 | 19 | 10 | 0 |
 
 Ten use cases are DONE in the index (B01, D01, D03, D04, E01, E04, E05, E06, F01, I01); each Evidence line names its proof. The execution pack certifies Governance parts as VERIFIED or PARTIALLY_VERIFIED on a base commit (certification (removed; see git history), records P2B-CERT-004 to P2B-CERT-016); that is backend proof only.
 
@@ -60,14 +60,14 @@ Ten use cases are DONE in the index (B01, D01, D03, D04, E01, E04, E05, E06, F01
 
 State of 2026-12-06, after the Governance lanes.
 
-1. Share links: Pages create, list and turn links off from the Share dialog, and a public Page link opens for a visitor (owner decision 2026-12-06). Board links stay server-only and no anonymous Board visitor exists (UC-GOV-G03, BLOCKED on the owner decision). Link password and rotation wait on it (UC-GOV-G05).
+1. Share links: Pages create, list and turn links off from the Share dialog, and a public Page link opens for a visitor (owner decision 2026-12-06). Board links stay server-only and no anonymous Board visitor exists (UC-GOV-G03, decided 2026-12-11, register 8: anonymous read-only visitor, Pages only). Link password and rotation are not decided (UC-GOV-G05).
 2. The workspace sharing policy is enforced when a link is created and is a switch on the Sharing and security page (UC-GOV-G06, DONE). A guest-invite switch for the whole workspace is enforced on the server (UC-GOV-G10, HARDENING); its share-dialog state is not checked yet.
 3. Custom roles are built end to end: create, change, archive, assign and list (UC-GOV-C01 to C06, DONE).
 4. The audit log has a read API with filters and an audit row per read, but no screen and no export (UC-GOV-H02 screen, H03). Audit rows are written for grants, revokes, share-link create and disable, API-token issue and revoke, and Board access changes; role change, member lifecycle and sharing-policy change are not all covered, and denied attempts are not audited (UC-GOV-F04, F05).
 5. API tokens have a screen, scopes chosen at issue, a paged list and audit rows (UC-GOV-H05 to H07, DONE). A workspace cap shorter than 365 days is built on the backend, not yet on a screen (UC-GOV-H08, IMPLEMENTING).
 6. Grant and revoke carry an expected version and a repeated revoke is a safe no-op (UC-GOV-D03, D04, DONE).
-7. Expiry of a resource entry (GOV-031) conflicts with the owner decision that excludes expiry; `guestDefaultExpiryDays` has nothing behind it (UC-GOV-D12, BLOCKED), and the 90-day retention of Board access changes has no purge job (UC-GOV-D11, BLOCKED on owner decision 3).
-8. Admin-plane use cases wait for owner decisions 1 to 9 (UC-GOV-H13, H14, BLOCKED).
+7. Expiry of a resource entry (GOV-031) is removed from scope by the owner decision of 2026-12-11 (register 11; UC-GOV-D12); `guestDefaultExpiryDays` stays unused. The 90-day retention of Board access changes is decided the same day (UC-GOV-D11, DEFINED); its sweep exists but is off by default.
+8. Admin-plane use cases follow the nine AD-1 decisions of 2026-12-11 (register 10; UC-GOV-H13, H14, DEFINED).
 9. Real end-to-end proof: the Board grant, change and revoke journey, one Guest read check, Page sharing (`documents-permissions.real.e2e.spec.ts`) and the API-token journey run against the real backend. Team grants, invitations and the Sharing and security page have none, and the Guest spec still accepts 403 or 404 for a hidden Board where README section 7 demands the identical NotFound.
 
 ## 1.3 Defects in shipped code
@@ -76,13 +76,13 @@ State of 2026-12-06, after the Governance lanes.
 |---|---|---|
 | Share-link create ignored the policy, the level, returned the token hash and wrote no audit row | Fixed: policy enforced, level honoured, no token or hash in the response, audit row, 90-day maximum, expiry refusals answer 422 | `.../ShareLinks/Commands/CreateShareLink/CreateShareLinkCommand.cs` |
 | Share-link disable was authorized as `ManageWorkspace` and wrote no audit row | Fixed: authorized like create, audited | `.../ShareLinks/Commands/DisableShareLink/DisableShareLinkCommand.cs` |
-| Grant endpoint accepts `ExpiresAt` in the API contract but the validator always rejects it | Open: the field is dead on the wire until UC-GOV-D12 is decided | `.../GrantResourcePermission/GrantResourcePermissionCommandValidator.cs` |
+| Grant endpoint accepts `ExpiresAt` in the API contract but the validator always rejects it | Open: the field is dead on the wire; expiry was removed from scope 2026-12-11 (UC-GOV-D12) | `.../GrantResourcePermission/GrantResourcePermissionCommandValidator.cs` |
 | Grant and revoke carried no expected version; a repeated revoke gave NotFound | Fixed (UC-GOV-D03, D04) | `GrantResourcePermissionCommand.cs`, `RevokeResourcePermissionCommand.cs` |
 | Permission list was unbounded | Fixed: 500-entry cap tested (UC-GOV-D05) | `.../Queries/GetResourcePermissions/GetResourcePermissionsQuery.cs` |
 | `features/governance` held routes with no backend | Fixed for roles (used by the Board Share dialog and the roles screens); `governance.service.ts` is still not imported outside its package index | `frontend/packages/features/governance/src/core/api/governance.service.ts` |
 | Dead Domain types: `CustomRole` is now used; `MemberRoleAssignment`, `PermissionTemplate`, `FieldPermission`, `GuestAccessPolicy`, `ResourcePolicy`, `SharingPolicy` have no Application use case | Open for the rest (L11, L15) | `backend/src/Notrelix.Domain/Governance` |
 | Audit service filled no subject, before or after fields and no correlation id | Fixed: it writes subject, before, after and the correlation id | `backend/src/Notrelix.Infrastructure/Auditing/AuditService.cs` |
-| The 90-day retention of `resource_access_changes` has no purge job in source | Open (UC-GOV-D11, BLOCKED) | `backend/src/Notrelix.Infrastructure/Data/Authz/EfResourceAccessChangeReader.cs` |
+| The 90-day retention of `resource_access_changes` has no purge job in source | Open (UC-GOV-D11, DEFINED 2026-12-11: 90 days, then batch delete; sweep off by default) | `backend/src/Notrelix.Infrastructure/Data/Authz/EfResourceAccessChangeReader.cs` |
 | Realtime authorization was checked at subscribe time only | Fixed: revoke while connected is tested (UC-GOV-E09) | `backend/src/Notrelix.API/Realtime/RealtimeAuthorization.cs` |
 | Real spec accepts 403 or 404 for a hidden Board where README section 7 demands identical NotFound | Open | `frontend/e2e/real/guest-permission.real.e2e.spec.ts` |
 | A person of the same Account who is not a Workspace member got Forbidden for an existing resource and NotFound for a made-up id | Fixed: the policy engine answers the identical NotFound; evidence `NonMemberDisclosureTests` on PostgreSQL, `AccessPolicyEngineCharacterizationTests`, `RealtimeSubscriptionAuthorizationTests` | `backend/src/Notrelix.Application/Features/Governance/Authorization/AccessPolicyEngine.cs` |
@@ -135,8 +135,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-D08 | A Guest reaches only what was shared with them | D | Guest | Yes | Part | Part | Part | DONE | DONE (gov-hardening PR): list, read-by-id, search and My Work for a Guest are proven by existing suites |
 | UC-GOV-D09 | Make a Board Private and see who loses it | D | Board manager | Yes | Yes | Yes | No | DONE | DONE (gov-hardening PR): Integration suite run and passing; web confirmation covered |
 | UC-GOV-D10 | Read the sharing and access summary of a Board | D | Anyone who can read the Board | Yes | Yes | Yes | Part | DONE | DONE (gov-hardening PR): Integration suite run and passing; non-manager counts-only proven |
-| UC-GOV-D11 | Keep a 90-day log of Board access changes | D | Board manager reads; system writes | Yes | Yes | Yes | No | BLOCKED | owner decision 3 (retention and deletion) |
-| UC-GOV-D12 | End an explicit entry on a date (expiry) | D | Board or Page manager | No | No | No | No | BLOCKED | Owner must decide whether GOV-031 (and the Guest default expiry pre-fill, `guestDefaultExpiryDays`) is built now or removed from the ... |
+| UC-GOV-D11 | Keep a 90-day log of Board access changes | D | Board manager reads; system writes | Yes | Yes | Yes | No | DEFINED | Decision 2026-12-11 (register 11): keep the Board access-change log 90 days, then delete in batches. |
 | UC-GOV-D13 | Explicit permission rules with priority and time window | D | Workspace Owner (future API) | Part | No | No | No | DEFINED | Engine evaluates rules; no command, endpoint or UI creates them. Lead decision L15: not built until a product need exists. |
 | UC-GOV-D14 | Apply a permission template | D | Workspace Owner (future) | Part | No | No | No | DEFINED | Domain only; no handler or endpoint. Not part of the owner's next scope. |
 | UC-GOV-D15 | Share a Page | D | Page manager | Yes | Yes | No | No | DONE | DONE (gov-implementing PR): level choice (View default), Governance contract, refusal sentences |
@@ -160,9 +159,9 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-F05 | Audit denied attempts on security-sensitive actions | F | System | Yes | No | No | No | DONE | DONE (gov-denied-audit PR): the pipeline records a Denied row for the governed set (L4) in its own transaction on the application role; a non-member writes nothing; one row per actor, action and workspace per 5 minutes; Integration `DeniedAttemptAuditAppRoleTests` (4 pass) |
 | UC-GOV-G01 | Create a share link for a Board or Page | G | Board or Page sharer | Part | Part | Part | No | DONE | DONE (gov-implementing PR): 90-day maximum, no idempotency key, expiry refusals 422 (L20); Page dialog creates |
 | UC-GOV-G02 | Revoke (disable) a share link | G | Board or Page sharer, workspace Owner | Yes | Part | Part | No | DONE | DONE for Pages (this PR, lead decision L17): Share-dialog public link section turns a link off after a confirmation. Board part: BLOCKED until UC-GOV-G03 (Board links stay server-only) |
-| UC-GOV-G03 | A visitor opens a resource through a share link | G | Anonymous or signed-in visitor | No | No | No | No | BLOCKED | Owner must decide the execution principal of an anonymous visitor, abuse controls and whether Board links are in scope at all (76.4 says ... |
+| UC-GOV-G03 | A visitor opens a resource through a share link | G | Anonymous or signed-in visitor | No | No | No | No | DEFINED | Decision 2026-12-11 (register 8): a share-link visitor is an anonymous read-only principal with no workspace membership; Pages only, never Boards; rate limit per link and per IP; links always expire; anonymous commenting stays out. |
 | UC-GOV-G04 | List the share links of a resource | G | Board or Page sharer | Yes | Part | Part | No | DONE | DONE for Pages (this PR, lead decision L17): open links with expiry in the Share dialog; the list route also serves Boards, with no Board screen until UC-GOV-G03 |
-| UC-GOV-G05 | Link expiry, password and rotation | G | Link sharer | Part | No | No | No | BLOCKED | Depends on UC-GOV-G03 (no consumer). Domain rules exist and are tested. |
+| UC-GOV-G05 | Link expiry, password and rotation | G | Link sharer | Part | No | No | No | DEFINED | Decision 2026-12-11 (register 8): links always expire. Password and rotation are not covered by that decision and stay undecided. |
 | UC-GOV-G06 | Turn share links off for the whole workspace | G | Workspace Owner, Admin | Part | Yes | Yes | No | DONE | DONE (gov-hardening PR): switch, 412 conflict, read-only and write proven at page level |
 | UC-GOV-G07 | Show the sharing policy inside the resource Share dialog | G | Board or Page sharer | Yes | Yes | Yes | No | DONE | DONE (gov-hardening PR): policy line tested in the surface and in the host |
 | UC-GOV-G08 | Copy the resource address (a locator, not a share link) | G | Any viewer | Yes | Yes | Yes | No | DONE | DONE (gov-hardening PR): copied locator and failure tested |
@@ -180,8 +179,8 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-H10 | Read outbox statistics (platform operator) | H | Platform operator (`SystemAdmin` role) | Yes | No | No | No | DONE | DONE (gov-implementing PR): role granted to no production principal (pinned); tenant user is refused |
 | UC-GOV-H11 | List pending and failed outbox messages | H | Platform operator | Yes | No | No | No | DONE | DONE (gov-implementing PR): clamp tested; operator reads need no audit row (L21) |
 | UC-GOV-H12 | Read one outbox message | H | Platform operator | Yes | No | No | No | DONE | DONE (gov-hardening PR): secrets in the stored Error text are masked and the text is bounded |
-| UC-GOV-H13 | Workspace administration console | H | Workspace Owner, Admin | Part | Part | Part | No | BLOCKED | Owner decisions 1-9 of the admin plane (roadmap AD-1) are pending. Needed: what the console contains, who may open each area, whether ... |
-| UC-GOV-H14 | Account administration console | H | Account Owner, Admin | Part | Part | Part | No | BLOCKED | Same pending owner decisions as UC-GOV-H13; Accounts owns the content, Governance only the access rule. |
+| UC-GOV-H13 | Workspace administration console | H | Workspace Owner, Admin | Part | Part | Part | No | DEFINED | Decision 2026-12-11 (register 10): the nine AD-1 decisions of the admin console (contents, access per role, Owner-only areas read-only, one settings shell, audit filters, token area, board settings linked, mobile subset). |
+| UC-GOV-H14 | Account administration console | H | Account Owner, Admin | Part | Part | Part | No | DEFINED | Decision 2026-12-11 (register 10): the same nine AD-1 decisions; Accounts owns the content, Governance only the access rule. |
 | UC-GOV-I01 | Every endpoint declares its authorization | I | Developer, CI | Yes | No | No | n/a | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-GOV-I02 | Tenant isolation holds for governance data | I | Developer, CI | Yes | No | No | Part | DONE | DONE (gov-hardening PR): named cross-tenant negatives for share links, permissions and access changes on the application role |
 | UC-GOV-I03 | Migrate the action and resource vocabulary safely | I | Developer | Part | No | No | No | DEFINED | No rehearsal test of a vocabulary migration. |
@@ -558,7 +557,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: [Governance §44.3, §65-§72](../../product/governance.md) GOV-020, GOV-021.
 - Acceptance: Given a revoke, When committed, Then a `Removed` row exists; When the request rolls back, Then none.
 - Evidence: BE `ResourceAccessChangeRecorder`, `EfResourceAccessChangeReader` · FE `buildSharingLog` in work-management web · Tests `backend/tests/Notrelix.Domain.Tests/Governance/ResourceAccessChangeTests.cs` · Real e2e none · Design `Final-Share` (Nhật ký) · BE (retention) `Infrastructure/BackgroundJobs/ResourceAccessChangeRetention.cs`, `Governance:AccessChanges:Retention` in `configuration-and-runtime.md`
-- State: BLOCKED on owner decision 3 (deletion and retention). Built: a hosted sweep that deletes rows past their own `retention_until` in bounded `SKIP LOCKED` batches under the worker scope (reads already hide them). It permanently deletes history and `docs/product/governance.md` sets no retention for these rows, so it is off by default (`Governance:AccessChanges:Retention:Enabled` is false and no environment config sets it) until the owner sets the rule. Page-level changes are still not recorded: the log is for Boards, as this use case says. Missing: the owner rule, then tests and owner check.
+- State: DEFINED — owner decision 2026-12-11 (register 11): keep the Board access-change log 90 days, then delete in batches. The sweep exists in code and stays off by default until the 90-day rule is configured and tested.
 
 ### UC-GOV-D12 End an explicit entry on a date (expiry)
 - Capability: D Permission assignment (team spec, Governance list)
@@ -572,7 +571,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: [Governance §30.2](../../product/governance.md) GOV-031 conflicts with Product decision (owner, 2026-10-30) of Part 4, which excludes expiry from this scope.
 - Acceptance: Given the decision is reversed, When an entry expires, Then the holder gets NotFound at decision time and in lists.
 - Evidence: BE validator rule `Expiration is not supported for resource permissions` · Tests `GrantResourcePermissionCommandValidatorTests` · Real e2e none · Design none (Final-Share shows no expiry control)
-- State: BLOCKED - Owner must decide whether GOV-031 (and the Guest default expiry pre-fill, `guestDefaultExpiryDays`) is built now or removed from the product doc. The setting already exists in `WorkspaceSettings`.
+- State: removed from scope 2026-12-11 (owner decision, register 11): expiry of a resource entry (GOV-031) and the guest default expiry pre-fill (`guestDefaultExpiryDays`) are not built. Not DEFINED; the row was taken out of the index.
 
 ### UC-GOV-D13 Explicit permission rules with priority and time window
 - Capability: D Permission assignment (team spec, Governance list)
@@ -915,7 +914,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: [Governance §33, §37, §40](../../product/governance.md) GOV-010, GOV-011; WGREQ103, WGREQ156; Product decision (owner, 2026-10-30) 76.4 (no public Board share links in Work Management); owner item 67 (anonymous principal).
 - Acceptance: Given an Active link, When a visitor opens it, Then they read the target and no other resource.
 - Evidence: BE none (links can be created but never used) · FE none · Tests none · Real e2e none · Design none
-- State: BLOCKED - Owner must decide the execution principal of an anonymous visitor, abuse controls and whether Board links are in scope at all (76.4 says no). Same open question as anonymous public forms. Partly answered 2026-12-06 for pages only: a Public share link of a page opens `GET /api/v1/public/pages/{linkToken}` as a per-page database principal with a rate limit (UC-DCT-A15); Board links stay out of scope and password or workspace-only links still have no visitor path.
+- State: DEFINED — owner decision 2026-12-11 (register 8): a share-link visitor is an anonymous read-only principal with no workspace membership; links open Pages only, never Boards; rate limit per link and per IP; links always expire; anonymous commenting stays out. A Pages public link already works (UC-DCT-A15); Board links are out of scope.
 
 ### UC-GOV-G04 List the share links of a resource
 - Capability: G Share-link lifecycle and policy (team spec, Governance list)
@@ -943,7 +942,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: [Governance §37-§39](../../product/governance.md) GOV-010; WGREQ101.
 - Acceptance: Given an expired link, When used, Then denied.
 - Evidence: BE Domain `IsExpired`, `Expire`, `RotateTokenHash`, modes `Public`, `PasswordProtected`, `WorkspaceOnly` (no application path) · Domain `Notrelix.Domain/Governance/ShareLinks/ShareLink.cs`, `ShareLinkTokenHash.cs` · Tests `backend/tests/Notrelix.Domain.Tests/Governance/ShareLinks/ShareLinkTests.cs`, `ShareLinkBoundaryTests.cs`, `ShareLinkTokenHashTests.cs` · Real e2e none · Design none
-- State: BLOCKED - Depends on UC-GOV-G03 (no consumer). Domain rules exist and are tested.
+- State: DEFINED — owner decision 2026-12-11 (register 8): links always expire. Password and rotation are not decided and are not part of this state.
 
 ### UC-GOV-G06 Turn share links off for the whole workspace
 - Capability: G Share-link lifecycle and policy (team spec, Governance list)
@@ -1198,7 +1197,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: Product decision pending (owner decisions 1-9 of the admin plane are not yet taken).
 - Acceptance: Cannot be written until the decisions exist.
 - Evidence: BE settings and members endpoints exist per context · FE routes `settings.tsx`, `members.tsx`, `security.tsx` · Tests none for the console · Real e2e `frontend/e2e/real/admin-persistence.real.e2e.spec.ts` (an item rename, not the console) · Design `Final-Settings`
-- State: BLOCKED - Owner decisions 1-9 of the admin plane (roadmap AD-1) are pending. Needed: what the console contains, who may open each area, whether Admin sees Owner-only areas, navigation and the audit surface, token and role areas, board settings internals, mobile.
+- State: DEFINED — owner decision 2026-12-11 (register 10, AD-1, nine decisions): contents are Overview, Members and Teams, Roles, Sharing and security, API tokens, Audit log, Integrations, Billing link. Owner opens all; Admin opens all except ownership transfer, workspace deletion, token lifetime cap and billing management; Admin sees Owner-only areas read-only with an "Owner only" label, not hidden. One settings shell with a left section list. The audit log section reads the audit-log endpoint and filters denied attempts. The token area lists workspace tokens for Owner and Admin; members keep their own in the profile. Board settings internals stay on the board and are linked, not copied. Mobile web gets a read-only subset (members, audit log); the full console from tablet width up.
 
 ### UC-GOV-H14 Account administration console
 - Capability: H Governance administration UI (team spec, Governance list)
@@ -1212,7 +1211,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: Product decision pending (same admin-plane decisions); semantics owned by Accounts, see [Accounts use cases](accounts.md).
 - Acceptance: Cannot be written until the decisions exist.
 - Evidence: FE `frontend/apps/web/src/routes/workspaces/$workspaceId/account/security.tsx` (personal security) · Tests none · Real e2e none · Design `Final-Account`
-- State: BLOCKED - Same pending owner decisions as UC-GOV-H13; Accounts owns the content, Governance only the access rule.
+- State: DEFINED — owner decision 2026-12-11 (register 10, AD-1): the same nine decisions as UC-GOV-H13; Accounts owns the content, Governance only the access rule.
 
 ## Capability I: Architecture coverage for resource kinds and actions
 
@@ -1272,7 +1271,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Product decision (owner, 2026-10-30): the last Manager of a Board cannot be removed or demoted; the assignee access warning fires whenever access narrows (UC-GOV-D03, D09).
 - Product decision (owner, 2026-10-30): a Guest invitation to one Board is a Workspaces resource invitation and its UI is the Board Share dialog (UC-GOV-D07).
 - Product decision (owner, 2026-10-26): anonymous public forms wait for the owner because the execution principal and abuse controls are a security choice (UC-GOV-G03 shares this question).
-- Pending (roadmap AD-1): owner decisions 1 to 9 of the admin plane are not yet taken (UC-GOV-H13, H14).
+- Decided 2026-12-11 (roadmap AD-1, register 10): the nine admin-plane decisions are taken (UC-GOV-H13, H14).
 
 ## 4.2 Lead decisions
 
@@ -1315,7 +1314,7 @@ The owning document is [Governance](../../product/governance.md) unless stated.
 8. Section 24: state L11 (field-level permission deferred) so no part of the product implies it.
 9. [Workspaces](../../product/workspaces.md): record that the sharing policy `allowPublicSharing` is enforced by Governance at share-link creation and access time.
 10. A new short section naming the platform-operator plane of L9 and the `SystemAdmin` role, owned with Platform.
-11. After the owner takes decisions 1 to 9 of the admin plane: add the admin-plane section here and unblock UC-GOV-H13 and H14.
+11. Add the admin-plane section here from the nine AD-1 decisions of 2026-12-11 (UC-GOV-H13, H14).
 
 # 6. Not covered
 

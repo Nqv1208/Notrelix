@@ -150,8 +150,8 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-H12 | Turn domain auto-join on or off | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | Switch plus sign-in hook; never blocks sign-in, Member only, proven on the application login |
 | UC-ACC-H13 | Configure the Account identity provider | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | OIDC only this release (decision 2 of Part 4); SAML, a separate enable step and plan entitlement (H20) are out of this use case |
 | UC-ACC-H14 | Route sign-in to the Account IdP by domain | H | Identity (consumer) | yes | yes | none | none | DONE | built 2026-11-21, see the Evidence line |
-| UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | domain only | no | none | none | BLOCKED | SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
-| UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | BLOCKED | SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
+| UC-ACC-H15 | Configure a SCIM directory and its token | H | Owner, SecurityAdmin | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
+| UC-ACC-H16 | Run a SCIM sync and deprovision people | H | System | domain only | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design. |
 | UC-ACC-H17 | Set the default data region | H | Owner, Admin | yes | yes | none | none | DONE | Region from the supported list with version and audit; Workspace read waits for a Workspace region field |
 | UC-ACC-H18 | Manage Account-to-Workspace routes | H | Owner, Admin | yes | yes | none | none | DONE | Routes with ownership check, one default and unique slug; slug of a deleted route stays reserved |
 | UC-ACC-H19 | Read the Account administration audit trail (enterprise baseline) | H | Owner, SecurityAdmin | yes | no | none | none | DONE | none; workspace-level changes are not in this log (stated limit); readers are Owner and Admin (`ManageAccount`) |
@@ -698,6 +698,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Acceptance: Given a created directory, When the token is rotated, Then calls with the old token fail. Given a later read, When the screen loads, Then the token is not returned.
 - Evidence: BE `ScimDirectory.Create`, `Enable`, `Disable`, `UpdateCredentials`, `MarkError` (no command) · FE none · Design none · Tests `ScimDirectoryTests` · Real e2e none
 - State: BLOCKED — SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design.
+- Deferred: by owner decision 2026-12-11 (register 12). State unchanged (BLOCKED).
 
 ### UC-ACC-H16 Run a SCIM sync and deprovision people
 - Capability: H Account-level administration integration
@@ -712,6 +713,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Acceptance: Given a deactivation in the directory, When the run completes, Then the member is Suspended, their sessions end, and their content stays. Given the last Owner is deactivated, When the run executes, Then that item fails and others still apply.
 - Evidence: BE `ScimSyncRun.Start`, `Complete`, `Fail`, `Cancel`; `ScimDirectory.RecordSync` (no caller) · FE none · Design none · Tests `ScimSyncRunTests`, `ScimDirectoryTests` · Real e2e none
 - State: BLOCKED — SCIM deferred by lead until web app complete; needs a separate SCIM auth-scheme design.
+- Deferred: by owner decision 2026-12-11 (register 12). State unchanged (BLOCKED).
 
 ### UC-ACC-H17 Set the default data region
 - Capability: H Account-level administration integration
