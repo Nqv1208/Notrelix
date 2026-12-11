@@ -56,11 +56,11 @@ Dates: this catalog was written on 2026-10-30. No use case has a recorded owner 
 | B | COL-002 Comment target contract | 18 | 0 | 0 | 2 | 7 | 9 | 0 |
 | C | COL-003 Comment authorization | 6 | 0 | 0 | 0 | 2 | 3 | 1 |
 | D | COL-004 Comment activity/events | 14 | 0 | 0 | 0 | 12 | 2 | 0 |
-| E | COL-005 Collaboration realtime | 5 | 0 | 0 | 1 | 3 | 0 | 1 |
+| E | COL-005 Collaboration realtime | 5 | 1 | 0 | 1 | 3 | 0 | 0 |
 | F | COL-006 Target deletion/retention | 7 | 1 | 0 | 1 | 4 | 0 | 1 |
 | G | COL-007 Collaboration query/state | 16 | 0 | 0 | 2 | 9 | 5 | 0 |
-| H | COL-008 Collaboration hardening | 8 | 0 | 0 | 0 | 6 | 0 | 2 |
-| | Total | 85 | 1 | 0 | 6 | 44 | 29 | 5 |
+| H | COL-008 Collaboration hardening | 8 | 1 | 0 | 0 | 6 | 0 | 1 |
+| | Total | 85 | 3 | 0 | 6 | 44 | 29 | 3 |
 
 Collaboration has no dedicated capability for inbox, preferences, attachments, watchers or presence in the team spec. They sit in the nearest capability: attachments and watchers under B (target contract), notifications production under D, presence under E, Inbox, preferences and read state under G.
 
@@ -185,7 +185,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-E01 | See new comments live on an open item or page | E | Anyone with view access to the open target | yes | yes | yes | no | DONE | Item comments, reactions and attachments announce on the Board stream and page comments on the page stream; the open card or page rereads over REST. Proved without a browser: the item and page paths, a refused write sends nothing, and every write handler takes the notifier. |
 | UC-COL-E02 | Inbox unread count updates live | E | The recipient | yes | yes | yes | no | DONE | Every producer of an entry announces through the interceptor; read, unread, done, reopen, snooze and read-all announce from their handlers, so the badge and list of the person's other tabs refresh. Proved on PostgreSQL through the pipeline: one frame per change, none for a repeat. |
 | UC-COL-E03 | See who else is viewing a page (presence) | E | Anyone with view access | yes | yes | yes | no | DONE | Pages: presence on the page stream in gateway memory, heartbeat, idle, 45-second expiry, leave at once, never grants access. Decided 2026-12-06: an item has no presence in this release. |
-| UC-COL-E04 | Typing and cursor indicators | E | Editors of a page | no | no | no | no | BLOCKED | Waits for the live co-editing ADR that decision 3 leaves open (Documents owns it). |
+| UC-COL-E04 | Typing and cursor indicators | E | Editors of a page | no | no | no | no | DEFINED | Decision 2026-12-11 (register 9): live co-editing is a separate Yjs project, scheduled after the Billing money path. |
 | UC-COL-E05 | Recover after reconnect, gap or revoked access | E | Any connected client | yes | yes | yes | no | DONE | Streams are versioned and re-authorized; the client rereads on ack, gap, duplicate, reset, reconnect and revocation, a lost page shows no access, presence is rebuilt by the next heartbeat. Component tests for gap, revocation and page recovery. |
 | UC-COL-F01 | Item deleted or archived: comments follow the item | F | System | yes | n/a | yes | no | DONE | A trashed item answers NotFound for its comments, reactions, attachments and followers while the rows stay; a restore brings them back; an archived item stays readable and takes no new comment, reaction, attachment or follower; the purge removes them after 30 days. Proved on PostgreSQL through the pipeline. |
 | UC-COL-F02 | Page removed or block deleted: comments stay as history | F | System | yes | yes | yes | no | DONE | A trashed page hides its comments and refuses new ones while the rows stay; a restore brings them back; the purge removes them after 30 days; a comment anchored to a deleted block shows detached with its quote. |
@@ -217,7 +217,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 | UC-COL-H05 | Rate limits and abuse controls | H | Any caller | yes | yes | n/a | no | DONE | Comment, reaction and upload handlers count one person in one workspace (30, 60, 20 a minute) and answer 429 with Retry-After; the web app shows a toast naming what was limited and the wait, in English and Vietnamese. |
 | UC-COL-H06 | A mention retry notifies once | H | System | yes | n/a | n/a | no | DONE | A mention delivered twice makes one entry: a delivery that loses the insert race on the deduplication key is a no-op and any other violation still throws; concurrent delivery is proven on PostgreSQL. |
 | UC-COL-H07 | Provider comment sync maps through Collaboration operations | H | An integration (provider adapter) | no | no | no | no | IMPLEMENTING | The integration execution principal is decided and built (an integration runs as the person who connected it, limited to their own permissions at run time: `IIntegrationExecutionPrincipal`, [automation-integrations.md](automation-integrations.md)). The provider comment adapter that would call it does not exist yet. |
-| UC-COL-H08 | Guest and public comments | H | Anonymous or public-link visitors | no | no | no | no | BLOCKED | Anonymous principal and abuse controls are an owner decision. |
+| UC-COL-H08 | Guest and public comments | H | Anonymous or public-link visitors | no | no | no | no | DEFINED | Decision 2026-12-11 (register 8): anonymous commenting stays out until abuse controls exist; the anonymous visitor is the read-only principal of the share-link decision. |
 
 ## 3. Use cases
 
@@ -975,7 +975,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Rules: Product Cursor/typing (section 42); spec DCREQ209; decision 3 (no CRDT now).
 - Acceptance: Not defined until live co-editing is decided.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: BLOCKED — Waits for the live co-editing ADR that decision 3 leaves open (Documents owns it).
+- State: DEFINED — owner decision 2026-12-11 (register 9): live co-editing is a separate Yjs project, scheduled after the Billing money path, not before. Documents owns the live editing it displays.
 
 ### UC-COL-E05 Recover after reconnect, gap or revoked access
 - Capability: E, COL-005 Collaboration realtime
@@ -1437,7 +1437,7 @@ Letter to capability map (team spec [documents-collaboration.md](../teams/docume
 - Rules: Product Abuse controls (97); owner-only question: anonymous public execution principal.
 - Acceptance: Not defined.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: BLOCKED — Anonymous principal and abuse controls are an owner decision.
+- State: DEFINED — owner decision 2026-12-11 (register 8): anonymous commenting stays out until abuse controls exist; the anonymous principal is the read-only share-link visitor.
 
 ### Endpoints with no use case
 

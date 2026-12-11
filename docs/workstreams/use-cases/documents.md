@@ -57,9 +57,9 @@ Letters follow the Documents list in the team spec (section 4): A Page lifecycle
 | H      | Editor state reconciliation      | 8         | 0       | 0            | 2           | 5         | 1    | 0       |
 | I      | Document permissions             | 7         | 1       | 0            | 1           | 2         | 3    | 0       |
 | J      | Document events and activity     | 8         | 0       | 0            | 2           | 4         | 2    | 0       |
-| K      | Document realtime                | 3         | 0       | 0            | 0           | 2         | 0    | 1       |
+| K      | Document realtime                | 3         | 1 | 0            | 0           | 2         | 0    | 0 |
 | L      | Recovery and conflict hardening  | 5         | 1       | 0            | 1           | 3         | 0    | 0       |
-|        | Total                            | 82        | 3       | 0            | 17          | 25        | 34   | 3       |
+|        | Total                            | 82        | 4 | 0            | 17          | 25        | 34   | 2 |
 
 The table above is counted from the rows below (recounted 2026-11-30); a use case is DONE only when the owner has checked it. History: on 2026-11-09 no use case was DONE, and 20 were HARDENING because a `frontend/e2e/real` spec drives them against the real backend: `documents.real.e2e.spec.ts` (create, write a block, rename, reload, share, guest sees it only after sharing), `documents-trash-links.real.e2e.spec.ts` (trash, restore, delete for good, page reference and backlink) and `documents-structure.real.e2e.spec.ts` (move a page under another with its version, a stale or circular move refused, trash with children and restore, reorder and delete a block against its version; this spec calls the routes, it does not click the screens). Everything else that has both backend and frontend code is INTEGRATING. On 2026-11-09 six more moved to HARDENING on code reading alone (E02, E03, F03, H06, H08, K02); no e2e was run for them, and their State lines say so. The same day nine more moved to HARDENING on tests (B03, B05, D03, D05, F01, I02, I04, L02, L03): the Application tests were run, the integration tests were written for CI, and no e2e was run.
 
@@ -72,7 +72,7 @@ The table above is counted from the rows below (recounted 2026-11-30); a use cas
 5. Rename is authorized with `ManageBoard`, a Work Management action, and three stubs do the same (UC-DCT-I02).
 6. No bounds: block count per page, page count per list and tree, version list, trash list and backlinks are all unbounded reads (UC-DCT-G02, G06, J05).
 7. No idempotency for creates (page, template, version, page from template) (UC-DCT-L04).
-8. Page visibility Public was decided and built 2026-12-06 (UC-DCT-A15) and favorites were decided 2026-12-06 (UC-DCT-A16); live co-editing (UC-DCT-K03) is the one use case still BLOCKED; the retention rule for A17 and L05 is decided 2026-11-01 and not built; live co-editing needs an ADR (UC-DCT-K03).
+8. Page visibility Public was decided and built 2026-12-06 (UC-DCT-A15) and favorites were decided 2026-12-06 (UC-DCT-A16); live co-editing (UC-DCT-K03) is decided 2026-12-11 (register 9): a separate Yjs project after the Billing money path; the retention rule for A17 and L05 is decided 2026-11-01 and not built; live co-editing needs an ADR (UC-DCT-K03).
 9. Only three integration events exist (`PageCreated`, `PageArchived`, `PageBlocksSaved`); rename, move, restore, delete and block facts reach no consumer, so Automation, Analytics and page activity cannot be built (UC-DCT-J02, J08). The page's realtime frame is produced since 2026-11-27 (UC-DCT-K01); writes made with ExecuteUpdate still send none.
 10. Import and convert-to-task are multi-write client orchestrations that can leave an empty page or an unlinked line; offline editing, unknown block types and revoked-access behaviour have no UI (UC-DCT-A13, D06, H04, E09, I07). The canvas has no artboard for the trash dialog, version history, templates, import and export dialogs, table and media blocks or the conflict notice.
 
@@ -195,7 +195,7 @@ Capability letters: see section 1.1. Columns BE and FE say whether code exists: 
 | UC-DCT-J08 | Read page activity | J | Viewer | yes | yes | none | none | DONE | Activity feed proven (#879); empty history route retired; header reads the newest activity |
 | UC-DCT-K01 | See other people's changes on an open page                 | K          | Viewer                                          | yes     | yes     | none                    | none     | DONE | Page stream authorized by ViewPage; a block save announces page:<id>; accepted under the 2026-11-19 DoD |
 | UC-DCT-K02 | Recover after a dropped connection                         | K          | Viewer                                          | partial | yes     | none                    | none     | DONE | Reconnect refetches the stored blocks; unit-tested |
-| UC-DCT-K03 | Edit together with live cursors                            | K          | Editor                                          | none    | none    | none                    | none     | BLOCKED | Owner ask (2026-12-06): approve live co-editing (CRDT such as Yjs) as a project, or keep block versions as the only arbiter for now? |
+| UC-DCT-K03 | Edit together with live cursors                            | K          | Editor                                          | none    | none    | none                    | none     | DEFINED | Decision 2026-12-11 (register 9): live co-editing is a separate Yjs (CRDT) project, scheduled after the Billing money path, not before. |
 | UC-DCT-L01 | Restore a version with the guard                           | L          | Editor                                          | yes     | yes     | Doc-Ver                 | real     | DONE | Restore checks today's schema and replays once per key (block already DONE) |
 | UC-DCT-L02 | Refuse a stale block write                                 | L          | Editor                                          | yes     | yes     | none                    | none     | DONE | Stale 412 for update, delete, reorder, batch and restore; nothing changed |
 | UC-DCT-L03 | Apply a batch completely or not at all                     | L          | Editor                                          | yes     | yes     | none                    | none     | DONE | Batch rolls back as a whole on PostgreSQL |
@@ -1440,7 +1440,7 @@ Team capability 11 (team id DCT-011). Requirements `DCREQ030`, `DCREQ031`. Realt
 - Rules: product doc sections 33, 34 (product rule DCT-012); `DCREQ031`.
 - Acceptance: not writable until an ADR defines authority, merge, offline and history.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: BLOCKED — needs the ADR that decision 3 names (CRDT or OT, merge, offline, permission revocation, history relationship). Owner ask (2026-12-06): approve live co-editing (a CRDT such as Yjs) as a project now, or keep block versions as the only arbiter for now?
+- State: DEFINED — owner decision 2026-12-11 (register 9): approved as a separate Yjs (CRDT) project, scheduled after the Billing money path, not before. The ADR it needs is not written yet; no code exists.
 
 ## Capability L: Recovery and conflict hardening
 
@@ -1589,7 +1589,7 @@ Owner decisions come from the lead's decision record of 2026-10-26 (item 75 date
 - Decided 2026-12-06 (owner, no longer blocking): public page links are link-only and not indexed, with a workspace switch that is off by default and instant revocation (UC-DCT-A15).
 - Favorites: needs the owning context (UC-DCT-A16).
 - Decided 2026-11-01 (no longer blocking): pages are trashed 30 days, then purged (UC-DCT-A17, L05). Search projections, exports and backups are not covered by that decision.
-- Live co-editing: needs an ADR (UC-DCT-K03).
+- Live co-editing: a separate Yjs project after the Billing money path, decided 2026-12-11 (UC-DCT-K03); its ADR is not written yet.
 
 # 5. Canonical updates required
 

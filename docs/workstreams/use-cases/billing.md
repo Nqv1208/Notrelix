@@ -58,7 +58,7 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 1 | 3 | 0 | 0 | 0 |
 | J | BIL-010 Billing administration | 5 | 2 | 2 | 0 | 1 | 0 | 0 |
 | K | BIL-011 Payment-method lifecycle | 5 | 4 | 1 | 0 | 0 | 0 | 0 |
-| L | BIL-012 Invoice lifecycle | 6 | 2 | 3 | 0 | 0 | 0 | 1 |
+| L | BIL-012 Invoice lifecycle | 6 | 3 | 3 | 0 | 0 | 0 | 0 |
 | M | BIL-013 Payment lifecycle | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
 | N | BIL-014 Provider customer/subscription mapping | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
 | O | BIL-015 Provider webhook verification | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 4 | 2 | 0 | 0 | 0 | 0 |
-| | **All** | **99** | **56** | **26** | **7** | **8** | **1** | **1** |
+| | **All** | **99** | **57** | **26** | **7** | **8** | **1** | **0** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console) and `feature-availability.real.e2e.spec.ts`.
 
@@ -176,7 +176,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-L02 | Open an invoice | L | Billing managers | No | Mock | hoa-don | No | IMPLEMENTING | Mock-only |
 | UC-BIL-L03 | Download an invoice PDF | L | Billing managers | No | Mock | hoa-don | No | IMPLEMENTING | Mock-only |
 | UC-BIL-L04 | Issue an invoice for a charge | L | System | Dom | No | No | No | DEFINED | No handler |
-| UC-BIL-L05 | Void or credit an invoice | L | Billing operator | Dom | No | No | No | BLOCKED | Same principal decision as UC-BIL-D02 |
+| UC-BIL-L05 | Void or credit an invoice | L | Billing operator | Dom | No | No | No | DEFINED | Decision 2026-12-11 (register 14): void or credit is a platform-operator action with a reason and an audit row, idempotent against Stripe. |
 | UC-BIL-L06 | Show VAT and buyer tax data on invoices (enterprise baseline) | L | System | No | Mock | hoa-don | No | DEFINED | No tax model |
 | UC-BIL-M01 | Pay an open invoice | M | Billing managers | No | Mock | qua-han | No | IMPLEMENTING | Mock-only |
 | UC-BIL-M02 | Record payment settlement from the provider | M | System (webhook worker) | Dom | No | No | No | DEFINED | No provider |
@@ -951,7 +951,7 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Rules: Product §60; spec BILREQ074.
 - Acceptance: Given a paid invoice, when voided, then it is refused.
 - Evidence: BE none (`Invoice.Void`) · FE none · Design none · Tests none · Real e2e none
-- State: BLOCKED — Same principal decision as UC-BIL-D02.
+- State: DEFINED — owner decision 2026-12-11 (register 14): void or credit is a platform-operator action with a reason and an audit row, idempotent against Stripe.
 
 ### UC-BIL-L06 Show VAT and buyer tax data on invoices (enterprise baseline)
 - Capability: L. BIL-012 Invoice lifecycle

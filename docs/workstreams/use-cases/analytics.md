@@ -44,7 +44,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | D | Projection identity/idempotency | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | E | Projection ordering/late-event policy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F | Projection rebuild/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
-| G | Account/workspace metrics | 2 | 1 | 0 | 0 | 0 | 0 | 1 |
+| G | Account/workspace metrics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | H | WorkManagement analytics | 5 | 1 | 0 | 0 | 4 | 0 | 0 |
 | I | Documents/Collaboration analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | J | Automation/Integrations analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -61,8 +61,8 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | U | Observability | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
-| X | Hardening | 2 | 1 | 0 | 0 | 0 | 0 | 1 |
-| | Total | 61 | 28 | 13 | 3 | 15 | 0 | 2 |
+| X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| | Total | 61 | 30 | 13 | 3 | 15 | 0 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -121,7 +121,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-F01 | Rebuild a workspace placement projection | F | Operator | yes | no | n/a | no | IMPLEMENTING | no trigger, no audit |
 | UC-ANA-F02 | Backfill a projection beside live traffic | F | Operator | no | no | n/a | no | DEFINED | no cutover rule built |
 | UC-ANA-G01 | Workspace activity and membership metrics | G | Workspace admin | no | no | Final-Reports | no | DEFINED | no source handoff |
-| UC-ANA-G02 | Feature and workspace usage rollups | G | Workspace admin | no | no | none | no | BLOCKED | usage metric undecided |
+| UC-ANA-G02 | Feature and workspace usage rollups | G | Workspace admin | no | no | none | no | DEFINED | Decision 2026-12-11 (register 13): Analytics owns daily product-usage rollups derived from outbox events (one new rollup table; the no-growth freeze is lifted for it); Billing owns billable meters. |
 | UC-ANA-H01 | Read a board work report | H | Board reader | yes | yes | Final-Reports | yes | DONE | DONE (this PR): states, freshness line, layout and axe at three widths, restricted-member and cross-tenant proofs |
 | UC-ANA-H02 | Read the workspace work report | H | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): zero-board report proved at handler, database and page |
 | UC-ANA-H03 | Narrow the workspace report to a department space | H | Workspace owner, admin | yes | yes | Final-Reports | no | DONE | DONE (this PR): space narrowing, refusal drawn as the forbidden state |
@@ -170,7 +170,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-W02 | Migrate widget config and snapshot payload versions | W | System | no | no | n/a | no | DEFINED | no migration path |
 | UC-ANA-W03 | Retire the duplicate widget vocabulary | W | Analytics team | domain | yes | n/a | no | DONE | DONE (this PR): enum merged, frontend kinds mapped to the four, mock builder retired |
 | UC-ANA-X01 | A live number updates and recovers from a gap | X | Workspace member | no | no | none | no | DEFINED | no producer |
-| UC-ANA-X02 | Cross-tenant administrative analytics | X | Platform operator | no | no | none | no | BLOCKED | principal undecided |
+| UC-ANA-X02 | Cross-tenant administrative analytics | X | Platform operator | no | no | none | no | DEFINED | Decision 2026-12-11 (register 13): platform operator only; aggregates only, no tenant content or per-user identifiers; at least 5 tenants per bucket; every query audited. |
 
 Endpoints with no use case: none. The two report routes appear in H01 to H04, N01, O01 and R01. The `/health` routes belong to [platform-foundation](platform-foundation.md).
 
@@ -358,7 +358,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: AR-GAP-07; ARREQ079; product ANA022, section 64 (Billing usage is not Analytics usage).
 - Acceptance: Given the decision is made, When a rollup runs, Then it is populated by a named producer. Until then no number is shown.
 - Evidence: BE persistence types `WorkspaceUsageDaily`, `FeatureUsageDaily` only · FE none · Design none · Tests none · Real e2e none
-- State: BLOCKED — decide which usage fact is Analytics-owned and which is Billing-owned, and name the producer; the spec freezes both tables at no growth.
+- State: DEFINED — owner decision 2026-12-11 (register 13): Analytics owns the daily product-usage rollup table derived from outbox events (the no-growth freeze is lifted for this one table); Billing owns billable meters, which this use case does not read.
 
 ## Capability H: WorkManagement analytics
 
@@ -1080,7 +1080,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA024; product sections 68, 69.
 - Acceptance: Given the decision is made, When an operator runs it, Then it is audited and invisible to workspace users.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: BLOCKED — decide the principal (platform operator or account owner), the allowed aggregates, and the audit trail; no tenant-isolation choice is made here.
+- State: DEFINED — owner decision 2026-12-11 (register 13): cross-tenant analytics are for the platform operator only; aggregates only, no tenant content or per-user identifiers; at least 5 tenants per bucket; every query is audited.
 
 # 4. Product decisions applied
 

@@ -162,7 +162,7 @@ Products compared and what was taken:
 | UC-WSP-F07 | Set my own job title | F | Any active member | yes | yes | Final-Account | none | DONE | Every state and rule of the row is covered by tests that ran in this PR; see the State line. |
 | UC-WSP-F08 | Set another member's job title | F | Owner, Admin | yes | yes | Wsp-Var-JobTitle, Wsp-Var-JobTitle-Err | none | DONE | Every state and rule of the row is covered by tests that ran in this PR; see the State line. |
 | UC-WSP-F09 | Clean a person's Space and Team entries when they leave (enterprise baseline) | F | System | no | yes | Wsp-Var-Teams-NeedLead-T | none | DONE | built and tested for leave and removal, with the 'needs a lead' state; see the Evidence line |
-| UC-WSP-F10 | Provision members from an identity directory (SCIM) | F | System principal of Accounts | no | no | none | none | BLOCKED | Deferred to 0.2 (lead ruling 2026-11-19): needs Accounts SCIM provisioning (UC-ACC-H15, H16). Decision: system principal for provisioning and its permission. |
+| UC-WSP-F10 | Provision members from an identity directory (SCIM) | F | System principal of Accounts | no | no | none | none | BLOCKED | Deferred by owner decision 2026-12-11 (register 12). Deferred to 0.2 (lead ruling 2026-11-19): needs Accounts SCIM provisioning (UC-ACC-H15, H16). Decision: system principal for provisioning and its permission. |
 | UC-WSP-G01 | Invite a person to the workspace by email | G | Owner, Admin | yes | yes | Final-Members | workspace-invitations-manage.real.e2e.spec.ts | DONE | accepted 2026-11-02, see the Evidence line; the duplicate and retry cases are proven on the real stack only |
 | UC-WSP-G02 | Invite with initial Team and Space entries | G | Owner, Admin | yes | yes | Final-Members, Wsp-Var-Invites-Invite | none | DONE | Dialog form, picker, per-entry refusals and the inviter's Space visibility proven (see the State line). |
 | UC-WSP-G03 | List workspace invitations | G | Owner, Admin | yes | yes | Final-Members | workspace-invitations-manage.real.e2e.spec.ts | DONE | closed 2026-11-03, see the Evidence line |
@@ -635,6 +635,7 @@ The label of each part is its capability. Ids are `UC-WSP-<letter><nn>`. UI stat
 - Acceptance: Not testable until the principal model exists.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
 - State: BLOCKED — Deferred to 0.2 (lead ruling 2026-11-19): needs Accounts SCIM provisioning (UC-ACC-H15, H16: directory command, SCIM protocol endpoint, sync worker). Only the Domain exists (`ScimDirectory`, `ScimSyncRun`); there is no Application command, endpoint or worker, so there is nothing to call a Workspaces provisioning action. Decision: system principal for provisioning and its permission.
+- Deferred: by owner decision 2026-12-11 (register 12). State unchanged (BLOCKED).
 
 ## G. Invitation create
 
