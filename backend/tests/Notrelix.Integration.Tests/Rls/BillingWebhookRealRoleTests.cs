@@ -7,6 +7,7 @@ using Notrelix.API;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notrelix.Application.Features.Billing.Provider;
+using Notrelix.Infrastructure.Identity.Services;
 using Notrelix.Integration.Tests.Containers;
 using Npgsql;
 
@@ -142,6 +143,7 @@ public sealed class BillingWebhookRealRoleTests : IAsyncLifetime
         var provider = new CountingProvider();
         using var factory = Host(provider);
         using var scope = factory.Services.CreateScope();
+        EnterRequestOfAccount(scope, tenant);
         var provisioning = scope.ServiceProvider.GetRequiredService<IBillingCustomerProvisioning>();
 
         var first = await provisioning.EnsureAsync(tenant.AccountId, CancellationToken.None);
@@ -164,6 +166,7 @@ public sealed class BillingWebhookRealRoleTests : IAsyncLifetime
         var results = await Task.WhenAll(Enumerable.Range(0, 3).Select(async _ =>
         {
             using var scope = factory.Services.CreateScope();
+            EnterRequestOfAccount(scope, tenant);
             return await scope.ServiceProvider.GetRequiredService<IBillingCustomerProvisioning>()
                 .EnsureAsync(tenant.AccountId, CancellationToken.None);
         }));
@@ -179,6 +182,7 @@ public sealed class BillingWebhookRealRoleTests : IAsyncLifetime
         var provider = new CountingProvider { Fail = true };
         using var factory = Host(provider);
         using var scope = factory.Services.CreateScope();
+        EnterRequestOfAccount(scope, tenant);
 
         var act = () => scope.ServiceProvider.GetRequiredService<IBillingCustomerProvisioning>()
             .EnsureAsync(tenant.AccountId, CancellationToken.None);
@@ -187,6 +191,14 @@ public sealed class BillingWebhookRealRoleTests : IAsyncLifetime
         thrown.Which.Retryable.Should().BeTrue();
         (await CustomerRowsAsync(tenant.AccountId)).Should().Be(0);
     }
+
+    /// <summary>
+    /// Makes the scope the request of the account being provisioned: the store applies that request's session context, and
+    /// the database accepts only the account the request names.
+    /// </summary>
+    private static void EnterRequestOfAccount(IServiceScope scope, AppRoleTenant tenant) =>
+        ((CurrentTenantContext)scope.ServiceProvider.GetRequiredService<ICurrentTenantContext>())
+            .SetAccount(tenant.AccountId, tenant.User.Id);
 
     private async Task<long> CustomerRowsAsync(Guid accountId)
     {

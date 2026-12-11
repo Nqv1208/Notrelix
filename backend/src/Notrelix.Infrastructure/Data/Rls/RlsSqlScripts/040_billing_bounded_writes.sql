@@ -2,14 +2,17 @@
 -- 040_billing_bounded_writes.sql — Billing receipts and provider customers through bounded functions
 -- =============================================================================
 -- The application login has no INSERT, UPDATE or DELETE on billing.billing_events or billing.billing_customers
--- (021). A verified provider delivery and the provider customer of an account are written by these three
--- owner-defined functions instead. Each one takes the facts of one write, validates them, and returns only what
--- the caller needs. None reads the request scope or a tenant header: the event or account it touches is the
--- argument. Each is granted to the application login only (no worker grant, no PUBLIC).
+-- (021). A verified provider delivery and the provider customer of an account are written by these owner-defined
+-- functions instead. Each one takes the facts of one write, validates them, and returns only what the caller needs.
+-- Each is granted to the application login only (no worker grant, no PUBLIC).
 --
---   ops.record_billing_webhook_receipt  stores one receipt keyed by the provider event id; 'Duplicate' on a replay
---   ops.find_billing_customer           reads the stored provider customer reference of one account
---   ops.store_billing_customer          stores the provider customer reference of one account, once
+--   ops.record_billing_webhook_receipt  stores one receipt keyed by the provider event id; 'Duplicate' on a replay.
+--                                       Scope-free on purpose: the webhook is anonymous and the receipt holds no
+--                                       tenant data.
+--   ops.find_billing_customer           reads the stored provider customer reference of one account; only inside
+--                                       the account's own request scope
+--   ops.store_billing_customer          stores the provider customer reference of one account, once; only inside
+--                                       the account's own request scope
 -- =============================================================================
 
 -- Inserts one receipt. A provider event id already stored changes nothing and answers 'Duplicate'; a concurrent
@@ -78,7 +81,8 @@ END;
 $$;
 
 -- Reads the account and its stored provider customer. No row means the account does not exist; a row with a NULL
--- reference means the account has no provider customer yet. Reads one account only, and never writes.
+-- reference means the account has no provider customer yet. Reads one account only, and never writes. Raises
+-- 42501 unless the request scope names p_account, so a missing account and another account look the same.
 CREATE OR REPLACE FUNCTION ops.find_billing_customer(p_account uuid)
 RETURNS TABLE (account_exists boolean, provider_customer_id text)
 LANGUAGE plpgsql
@@ -89,6 +93,11 @@ AS $$
 BEGIN
     IF p_account IS NULL THEN
         RAISE EXCEPTION 'An account id is required' USING ERRCODE = '22023';
+    END IF;
+    -- The request scope must name this account. Absent or other-account scopes get the same error, so the
+    -- existence of another account is never disclosed.
+    IF p_account IS DISTINCT FROM ops.current_account_id() THEN
+        RAISE EXCEPTION 'Billing customer access denied for the current scope' USING ERRCODE = '42501';
     END IF;
 
     RETURN QUERY
@@ -104,7 +113,8 @@ $$;
 
 -- Stores the provider customer reference of an account, once. The first caller inserts the row and the admin audit
 -- entry in the same statement and gets created = true; a later or concurrent caller gets the stored reference back
--- with created = false and writes nothing. An unknown account raises P0002 and writes nothing.
+-- with created = false and writes nothing. Raises 42501 unless the request scope names p_account; an unknown account
+-- in that scope raises P0002 and writes nothing.
 CREATE OR REPLACE FUNCTION ops.store_billing_customer(
     p_account uuid,
     p_provider_customer_id text,
@@ -118,6 +128,11 @@ AS $$
 BEGIN
     IF p_account IS NULL THEN
         RAISE EXCEPTION 'An account id is required' USING ERRCODE = '22023';
+    END IF;
+    -- The request scope must name this account. Absent or other-account scopes get the same error, so the
+    -- existence of another account is never disclosed.
+    IF p_account IS DISTINCT FROM ops.current_account_id() THEN
+        RAISE EXCEPTION 'Billing customer access denied for the current scope' USING ERRCODE = '42501';
     END IF;
     IF p_provider_customer_id IS NULL OR length(p_provider_customer_id) = 0 OR length(p_provider_customer_id) > 255 THEN
         RAISE EXCEPTION 'Invalid provider customer reference' USING ERRCODE = '22023';

@@ -125,40 +125,31 @@ public sealed class BillingBoundedFunctionRealRoleTests : IAsyncLifetime
     {
         var mine = await AppRoleTenants.SeedAsync(_fixture, "bounded-mine@example.com", "BoundedMine", "hash");
         var other = await AppRoleTenants.SeedAsync(_fixture, "bounded-other@example.com", "BoundedOther", "hash");
-        await ExecuteAsAppAsync("SELECT * FROM ops.store_billing_customer(@a, 'cus_mine', now())", ("a", mine.AccountId));
-        await ExecuteAsAppAsync("SELECT * FROM ops.store_billing_customer(@a, 'cus_other', now())", ("a", other.AccountId));
+        (await StoreAsync(mine.AccountId, mine.AccountId, "cus_mine")).Should().Be(("cus_mine", true));
+        (await StoreAsync(other.AccountId, other.AccountId, "cus_other")).Should().Be(("cus_other", true));
 
         // Without a session scope the application login sees no customer row at all.
         (await ScalarAsync<long>(_fixture.AppConnectionString, "SELECT count(*) FROM billing.billing_customers")).Should().Be(0);
 
         // Inside the scope of one account, its own customer is visible and the other account's is not.
-        await using var connection = new NpgsqlConnection(_fixture.AppConnectionString);
-        await connection.OpenAsync();
-        await using var transaction = await connection.BeginTransactionAsync();
-        await using (var scope = new NpgsqlCommand(
-            "SELECT set_config('app.request_scope', 'app', true), set_config('app.current_user_id', @u, true), " +
-            "set_config('app.current_account_id', @a, true), set_config('app.current_workspace_id', @w, true)", connection, transaction))
+        var counts = await InScopeAsync(mine.AccountId, async (connection, transaction) =>
         {
-            scope.Parameters.AddWithValue("u", mine.User.Id.ToString());
-            scope.Parameters.AddWithValue("a", mine.AccountId.ToString());
-            scope.Parameters.AddWithValue("w", mine.WorkspaceId.ToString());
-            await scope.ExecuteNonQueryAsync();
-        }
-        long ownRows, otherRows;
-        await using (var own = new NpgsqlCommand("SELECT count(*) FROM billing.billing_customers WHERE account_id = @a", connection, transaction))
-        {
-            own.Parameters.AddWithValue("a", mine.AccountId);
-            ownRows = (long)(await own.ExecuteScalarAsync())!;
-        }
-        await using (var foreign = new NpgsqlCommand("SELECT count(*) FROM billing.billing_customers WHERE account_id = @a", connection, transaction))
-        {
-            foreign.Parameters.AddWithValue("a", other.AccountId);
-            otherRows = (long)(await foreign.ExecuteScalarAsync())!;
-        }
-        await transaction.CommitAsync();
+            long ownRows, otherRows;
+            await using (var own = new NpgsqlCommand("SELECT count(*) FROM billing.billing_customers WHERE account_id = @a", connection, transaction))
+            {
+                own.Parameters.AddWithValue("a", mine.AccountId);
+                ownRows = (long)(await own.ExecuteScalarAsync())!;
+            }
+            await using (var foreign = new NpgsqlCommand("SELECT count(*) FROM billing.billing_customers WHERE account_id = @a", connection, transaction))
+            {
+                foreign.Parameters.AddWithValue("a", other.AccountId);
+                otherRows = (long)(await foreign.ExecuteScalarAsync())!;
+            }
+            return (ownRows, otherRows);
+        }, mine);
 
-        ownRows.Should().Be(1, "the positive control: the account's own customer is visible in its scope");
-        otherRows.Should().Be(0, "another account's customer is never visible");
+        counts.ownRows.Should().Be(1, "the positive control: the account's own customer is visible in its scope");
+        counts.otherRows.Should().Be(0, "another account's customer is never visible");
     }
 
     [Fact]
@@ -193,8 +184,8 @@ public sealed class BillingBoundedFunctionRealRoleTests : IAsyncLifetime
     {
         var tenant = await AppRoleTenants.SeedAsync(_fixture, "bounded-once@example.com", "BoundedOnce", "hash");
 
-        var first = await StoreCustomerAsAppAsync(tenant.AccountId, "cus_first");
-        var second = await StoreCustomerAsAppAsync(tenant.AccountId, "cus_second");
+        var first = await StoreAsync(tenant.AccountId, tenant.AccountId, "cus_first");
+        var second = await StoreAsync(tenant.AccountId, tenant.AccountId, "cus_second");
 
         first.Should().Be(("cus_first", true));
         second.Should().Be(("cus_first", false), "the stored reference is answered; the new one is not written");
@@ -203,10 +194,19 @@ public sealed class BillingBoundedFunctionRealRoleTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task FindBillingCustomer_InItsOwnScope_ReturnsTheStoredReference()
+    {
+        var tenant = await AppRoleTenants.SeedAsync(_fixture, "bounded-own-find@example.com", "BoundedOwnFind", "hash");
+        await StoreAsync(tenant.AccountId, tenant.AccountId, "cus_own");
+
+        (await FindAsync(tenant.AccountId, tenant.AccountId)).Should().Be((true, "cus_own"));
+    }
+
+    [Fact]
     public async Task StoreBillingCustomer_ForAnUnknownAccount_RaisesAndWritesNothing()
     {
         var unknown = Guid.NewGuid();
-        var act = () => ExecuteAsAppAsync("SELECT * FROM ops.store_billing_customer(@a, 'cus_ghost', now())", ("a", unknown));
+        var act = () => StoreAsync(unknown, unknown, "cus_ghost");
 
         (await act.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("P0002");
         (await CustomerCountAsync(unknown)).Should().Be(0);
@@ -217,32 +217,123 @@ public sealed class BillingBoundedFunctionRealRoleTests : IAsyncLifetime
     {
         var tenant = await AppRoleTenants.SeedAsync(_fixture, "bounded-find@example.com", "BoundedFind", "hash");
 
-        var none = await FindCustomerAsAppAsync(tenant.AccountId);
-        none.Should().Be((true, null));
-        var missing = await FindCustomerAsAppAsync(Guid.NewGuid());
-        missing.Should().Be((false, null));
+        (await FindAsync(tenant.AccountId, tenant.AccountId)).Should().Be((true, null));
+
+        // A scope that names an account which does not exist: the function reports it missing and writes nothing.
+        var missing = Guid.NewGuid();
+        (await FindAsync(missing, missing)).Should().Be((false, null));
     }
 
-    private async Task<(string Reference, bool Created)> StoreCustomerAsAppAsync(Guid accountId, string reference)
+    [Fact]
+    public async Task FindAndStore_ForAnotherAccount_RaiseInsufficientPrivilege_AndDiscloseNothing()
+    {
+        var mine = await AppRoleTenants.SeedAsync(_fixture, "bounded-cross-mine@example.com", "BoundedCrossMine", "hash");
+        var other = await AppRoleTenants.SeedAsync(_fixture, "bounded-cross-other@example.com", "BoundedCrossOther", "hash");
+        await StoreAsync(other.AccountId, other.AccountId, "cus_other_secret");
+        var unknown = Guid.NewGuid();
+
+        var findOther = await Record(() => FindAsync(mine.AccountId, other.AccountId));
+        var findUnknown = await Record(() => FindAsync(mine.AccountId, unknown));
+        var storeOther = await Record(() => StoreAsync(mine.AccountId, other.AccountId, "cus_injected"));
+        var storeUnknown = await Record(() => StoreAsync(mine.AccountId, unknown, "cus_injected_unknown"));
+
+        foreach (var error in new[] { findOther, findUnknown, storeOther, storeUnknown })
+        {
+            error.SqlState.Should().Be("42501");
+            error.Message.Should().NotContain(other.AccountId.ToString());
+            error.Message.Should().NotContain(unknown.ToString());
+            error.Message.Should().NotContain("cus_other_secret");
+        }
+        findUnknown.Message.Should().Be(findOther.Message, "an existing and a non-existing account answer the same");
+        storeUnknown.Message.Should().Be(storeOther.Message, "an existing and a non-existing account answer the same");
+
+        (await CustomerCountAsync(other.AccountId)).Should().Be(1, "the other account keeps its only customer");
+        (await ScalarAsync<string>(_fixture.OwnerConnectionString,
+            "SELECT provider_customer_id FROM billing.billing_customers WHERE account_id = @a", ("a", other.AccountId)))
+            .Should().Be("cus_other_secret");
+        (await CustomerCountAsync(unknown)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task FindAndStore_WithoutAnyScope_RaiseInsufficientPrivilege_AndWriteNothing()
+    {
+        var tenant = await AppRoleTenants.SeedAsync(_fixture, "bounded-noscope@example.com", "BoundedNoScope", "hash");
+
+        var find = await Record(() => FindAsync(null, tenant.AccountId));
+        find.SqlState.Should().Be("42501");
+
+        var store = await Record(() => StoreAsync(null, tenant.AccountId, "cus_noscope"));
+        store.SqlState.Should().Be("42501");
+
+        (await CustomerCountAsync(tenant.AccountId)).Should().Be(0);
+    }
+
+    private static async Task<PostgresException> Record<T>(Func<Task<T>> act)
+    {
+        try
+        {
+            await act();
+        }
+        catch (PostgresException ex)
+        {
+            return ex;
+        }
+        throw new InvalidOperationException("The call was expected to raise a PostgresException.");
+    }
+
+    /// <summary>
+    /// Runs one action on an application-login connection in a transaction. A non-null account enters the
+    /// request scope of that account (app scope, current account), transaction-local as the request code sets it.
+    /// </summary>
+    private async Task<T> InScopeAsync<T>(
+        Guid? accountId, Func<NpgsqlConnection, NpgsqlTransaction, Task<T>> action, AppRoleTenant? tenant = null)
     {
         await using var connection = new NpgsqlConnection(_fixture.AppConnectionString);
         await connection.OpenAsync();
-        await using var command = new NpgsqlCommand("SELECT provider_customer_id, created FROM ops.store_billing_customer(@a, @r, now())", connection);
-        command.Parameters.AddWithValue("a", accountId);
-        command.Parameters.AddWithValue("r", reference);
-        await using var reader = await command.ExecuteReaderAsync();
-        (await reader.ReadAsync()).Should().BeTrue();
-        return (reader.GetString(0), reader.GetBoolean(1));
+        await using var transaction = await connection.BeginTransactionAsync();
+        if (accountId is { } account)
+        {
+            await using var scope = new NpgsqlCommand(
+                "SELECT set_config('app.request_scope', 'app', true), set_config('app.current_account_id', @a, true)",
+                connection, transaction);
+            scope.Parameters.AddWithValue("a", account.ToString());
+            await scope.ExecuteNonQueryAsync();
+        }
+        if (tenant is not null)
+        {
+            // The row policies of the account read the user and the workspace as well as the account.
+            await using var more = new NpgsqlCommand(
+                "SELECT set_config('app.current_user_id', @u, true), set_config('app.current_workspace_id', @w, true)",
+                connection, transaction);
+            more.Parameters.AddWithValue("u", tenant.User.Id.ToString());
+            more.Parameters.AddWithValue("w", tenant.WorkspaceId.ToString());
+            await more.ExecuteNonQueryAsync();
+        }
+        var result = await action(connection, transaction);
+        await transaction.CommitAsync();
+        return result;
     }
 
-    private async Task<(bool Exists, string? Reference)> FindCustomerAsAppAsync(Guid accountId)
-    {
-        await using var connection = new NpgsqlConnection(_fixture.AppConnectionString);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand("SELECT account_exists, provider_customer_id FROM ops.find_billing_customer(@a)", connection);
-        command.Parameters.AddWithValue("a", accountId);
-        await using var reader = await command.ExecuteReaderAsync();
-        (await reader.ReadAsync()).Should().BeTrue();
-        return (reader.GetBoolean(0), reader.IsDBNull(1) ? null : reader.GetString(1));
-    }
+    private Task<(string Reference, bool Created)> StoreAsync(Guid? scope, Guid accountId, string reference) =>
+        InScopeAsync(scope, async (connection, transaction) =>
+        {
+            await using var command = new NpgsqlCommand(
+                "SELECT provider_customer_id, created FROM ops.store_billing_customer(@a, @r, now())", connection, transaction);
+            command.Parameters.AddWithValue("a", accountId);
+            command.Parameters.AddWithValue("r", reference);
+            await using var reader = await command.ExecuteReaderAsync();
+            (await reader.ReadAsync()).Should().BeTrue();
+            return (reader.GetString(0), reader.GetBoolean(1));
+        });
+
+    private Task<(bool Exists, string? Reference)> FindAsync(Guid? scope, Guid accountId) =>
+        InScopeAsync(scope, async (connection, transaction) =>
+        {
+            await using var command = new NpgsqlCommand(
+                "SELECT account_exists, provider_customer_id FROM ops.find_billing_customer(@a)", connection, transaction);
+            command.Parameters.AddWithValue("a", accountId);
+            await using var reader = await command.ExecuteReaderAsync();
+            (await reader.ReadAsync()).Should().BeTrue();
+            return (reader.GetBoolean(0), reader.IsDBNull(1) ? null : reader.GetString(1));
+        });
 }
