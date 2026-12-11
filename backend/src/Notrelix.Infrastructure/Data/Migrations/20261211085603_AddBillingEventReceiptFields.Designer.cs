@@ -13,7 +13,7 @@ using NpgsqlTypes;
 namespace Notrelix.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261211045019_AddBillingEventReceiptFields")]
+    [Migration("20261211085603_AddBillingEventReceiptFields")]
     partial class AddBillingEventReceiptFields
     {
         /// <inheritdoc />
@@ -15853,6 +15853,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                                 .HasColumnType("boolean")
                                 .HasDefaultValue(false)
                                 .HasColumnName("settings_allow_public_sharing");
+
+                            b1.Property<int?>("ApiTokenMaxLifetimeDays")
+                                .HasColumnType("integer")
+                                .HasColumnName("settings_api_token_max_lifetime_days");
 
                             b1.Property<string>("DefaultMemberRole")
                                 .IsRequired()
