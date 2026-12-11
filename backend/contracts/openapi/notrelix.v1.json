@@ -39183,6 +39183,57 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/settings/api-token-policy": {
+      "put": {
+        "tags": [
+          "Workspaces.Settings",
+          "Workspaces.Settings"
+        ],
+        "summary": "Set the maximum lifetime of new API tokens (Owner only)",
+        "operationId": "Workspaces.Settings.UpdateApiTokenPolicy",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Workspaces.Settings.Requests.UpdateApiTokenPolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/System.Void"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/security-ext": {
       "get": {
         "tags": [
@@ -46074,6 +46125,21 @@
           },
           "data": {
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.API.Contracts.Workspaces.Settings.Requests.UpdateApiTokenPolicyRequest": {
+        "type": "object",
+        "properties": {
+          "maxLifetimeDays": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "additionalProperties": false
@@ -56743,6 +56809,11 @@
           },
           "weekStart": {
             "type": "string",
+            "nullable": true
+          },
+          "apiTokenMaxLifetimeDays": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           }
         },

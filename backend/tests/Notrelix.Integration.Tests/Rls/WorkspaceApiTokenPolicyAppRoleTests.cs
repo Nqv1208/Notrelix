@@ -108,6 +108,30 @@ public sealed class WorkspaceApiTokenPolicyAppRoleTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnAdminMayChangeSharedSettings_ButNotTheTokenCap()
+    {
+        using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        using var admin = await ClientFor(_ana, factory);
+        var workspace = $"/api/v1/workspaces/{_a.WorkspaceId}";
+
+        (await admin.PutAsJsonAsync($"{workspace}/settings", new
+        {
+            allowPublicSharing = false,
+            allowGuestInvites = false,
+            defaultMemberRole = "Member",
+            invitationExpiryDays = 7,
+            expectedVersion = await WorkspaceVersionAsync(),
+        })).StatusCode.Should().Be(HttpStatusCode.NoContent, "the shared settings command allows Owner and Admin");
+
+        (await admin.PutAsJsonAsync($"{workspace}/settings/api-token-policy", new { maxLifetimeDays = 30, expectedVersion = await WorkspaceVersionAsync() }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden, "the token cap is Owner only, whatever the shared settings allow");
+
+        var settings = await admin.GetFromJsonAsync<JsonElement>($"{workspace}/settings");
+        settings.GetProperty("apiTokenMaxLifetimeDays").ValueKind.Should().Be(JsonValueKind.Null, "the refused change left the cap unset");
+        (await WorkspaceRowsAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task IssuedTokensRespectTheCap_AndAnEarlierTokenKeepsItsExpiry()
     {
         using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
