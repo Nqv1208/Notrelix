@@ -17,7 +17,9 @@ public record UpdateWorkspaceSettingsCommand(
     string? WeekStart = null
 ) : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission, IExpectedVersionRequest
 {
-    public PermissionAction Action => PermissionAction.ManageWorkspace;
+    // Owner and Admin (Lead decision L8). The switches here are workspace policy, not lifecycle, so they take the
+    // workspace-settings action rather than the Owner-only ManageWorkspace.
+    public PermissionAction Action => PermissionAction.ManageWorkspaceSettings;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("workspaces.workspace"), WorkspaceId, WorkspaceId);
     long IExpectedVersionRequest.ExpectedVersion => ExpectedVersion;
     ResourceRef IExpectedVersionRequest.Resource => Resource;
