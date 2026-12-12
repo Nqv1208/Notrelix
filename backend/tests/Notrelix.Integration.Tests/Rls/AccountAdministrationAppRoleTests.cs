@@ -132,7 +132,7 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
     {
         var r = await SendAsync(who, account ?? _a.AccountId, HttpMethod.Get, "/api/v1/accounts/members");
         r.StatusCode.Should().Be(HttpStatusCode.OK);
-        return await JsonAsync(r);
+        return (await JsonAsync(r)).GetProperty("items");
     }
 
     // ---- H03 / H04 / H06 ---------------------------------------------------------------------------------------------

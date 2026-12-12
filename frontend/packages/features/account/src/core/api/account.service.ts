@@ -13,14 +13,15 @@ import {
   parseInvitation,
   parseInviteResult,
   parseLifecycle,
-  parseMember,
+  parseMemberPage,
   parseRegion,
   parseRoute,
   parseRoutes,
   type AccountInfo,
   type AccountInvitation,
   type AccountLifecycle,
-  type AccountMember,
+  type AccountMemberPage,
+  type AccountMemberQuery,
   type AccountRegion,
   type AccountRoutes,
   type InviteInput,
@@ -1438,12 +1439,18 @@ export function createAccountService(
     },
 
     /** Owner and Admin only. */
-    async listMembers(): Promise<AccountMember[]> {
-      const wire = await api.get<unknown[]>(endpoints.accounts.members, {
-        ...PAGE_QUIET,
-        headers: await accountHeader(),
+    async listMembers(filter: AccountMemberQuery = {}): Promise<AccountMemberPage> {
+      const qs = query({
+        search: filter.search?.trim() || null,
+        role: filter.role || null,
+        status: filter.status || null,
+        cursor: filter.cursor ?? null,
       });
-      return (wire ?? []).map(parseMember);
+      const wire = await api.get<unknown>(
+        qs ? `${endpoints.accounts.members}?${qs}` : endpoints.accounts.members,
+        { ...PAGE_QUIET, headers: await accountHeader() },
+      );
+      return parseMemberPage(wire);
     },
 
     async changeMemberRole(
