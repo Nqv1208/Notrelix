@@ -105,6 +105,8 @@ export interface ReportCapabilities {
   /** The filter bar and its toggle. */
   readonly filters: boolean;
   readonly export: boolean;
+  /** The file formats the export dialog offers (the first is chosen at first). */
+  readonly exportFormats: readonly ("pdf" | "csv")[];
   readonly reload: boolean;
   /** The list behind a workload row. */
   readonly drill: boolean;
@@ -118,6 +120,7 @@ export const FULL_CAPABILITIES: ReportCapabilities = {
   archive: false,
   filters: true,
   export: true,
+  exportFormats: ["pdf", "csv"],
   reload: true,
   drill: true,
   layouts: true,
@@ -127,7 +130,8 @@ export const FULL_CAPABILITIES: ReportCapabilities = {
 export const DASHBOARD_CAPABILITIES: ReportCapabilities = {
   archive: true,
   filters: false,
-  export: false,
+  export: true,
+  exportFormats: ["csv"],
   reload: false,
   drill: false,
   layouts: false,
