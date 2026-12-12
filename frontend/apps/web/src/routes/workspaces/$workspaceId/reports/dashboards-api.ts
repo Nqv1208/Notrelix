@@ -169,6 +169,14 @@ export function widgetOf(widget: Widget): ReportWidgetDto {
     titleKey: null,
     staleAsOf: null,
     someBoardsHidden: figures?.someBoardsHidden === true,
+    ...(widget.metric
+      ? {
+          definition: {
+            version: widget.metric.version ?? 1,
+            latestVersion: widget.metric.latestVersion ?? 1,
+          },
+        }
+      : {}),
   };
   if (!figures || figures.state === "NoReadableBoards")
     return { ...base, kind: "unavailable" };

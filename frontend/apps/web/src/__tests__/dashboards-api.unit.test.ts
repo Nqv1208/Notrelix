@@ -38,6 +38,16 @@ const widget = (over: Record<string, unknown>) =>
   }) as never;
 
 describe("widgetOf: the four kinds, drawn from the viewer's figures", () => {
+  it("carries the Metric version the widget shows and the newest released one", () => {
+    const drawn = widgetOf(
+      widget({
+        metric: { id: "overdue-items", version: 1, latestVersion: 2 },
+        figures: { state: "Ready", total: 0, byStatus: [] },
+      }),
+    );
+    expect(drawn.definition).toEqual({ version: 1, latestVersion: 2 });
+  });
+
   it("draws items by status as four buckets that add up, counting an item with no status as to do", () => {
     const drawn = widgetOf(
       widget({

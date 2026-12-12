@@ -146,6 +146,9 @@ export const en = {
     },
     hidden:
       "Some boards of this widget are hidden from you. The numbers cover only the boards you can read.",
+    metricVersion: "Figure definition version {{version}}.",
+    metricOlder:
+      "Counted by an earlier definition (version {{version}}). Version {{latest}} exists and its numbers are not comparable with these.",
     unavailable:
       "None of the boards this widget covers are open to you, so it shows no figures.",
     definitions: {
@@ -678,6 +681,9 @@ export const vi: ReportsCopy = {
     },
     hidden:
       "Một số board của widget này bị ẩn với bạn. Số liệu chỉ tính các board bạn đọc được.",
+    metricVersion: "Định nghĩa số liệu phiên bản {{version}}.",
+    metricOlder:
+      "Đang tính theo định nghĩa cũ (phiên bản {{version}}). Đã có phiên bản {{latest}} và số liệu không so sánh được với các số này.",
     unavailable:
       "Bạn không mở được board nào mà widget này bao gồm, nên widget không hiện số liệu.",
     definitions: {

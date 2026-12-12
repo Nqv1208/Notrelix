@@ -3,12 +3,14 @@ using Notrelix.Application.Features.Analytics.Dashboards.DTOs;
 using Notrelix.Application.Features.Analytics.Reports;
 using Notrelix.Application.Features.WorkManagement.Public.Reports;
 using Notrelix.Application.Features.Workspaces.Public.SpaceSubtree;
+using Notrelix.Domain.Analytics.Metrics;
 using Notrelix.Domain.Analytics.Widgets;
 
 namespace Notrelix.Application.Features.Analytics.Dashboards.Services;
 
 /// <summary>What a widget names: the boards and spaces it covers (both empty = every board the viewer may read) and its period.</summary>
-public sealed record DashboardWidgetScope(IReadOnlyList<Guid> BoardIds, IReadOnlyList<Guid> SpaceIds, int Weeks)
+public sealed record DashboardWidgetScope(
+    IReadOnlyList<Guid> BoardIds, IReadOnlyList<Guid> SpaceIds, int Weeks, int MetricVersion = WidgetConfigSchema.FirstMetricVersion)
 {
     public bool IsWorkspaceWide => BoardIds.Count == 0 && SpaceIds.Count == 0;
 
@@ -18,7 +20,8 @@ public sealed record DashboardWidgetScope(IReadOnlyList<Guid> BoardIds, IReadOnl
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         var scope = root.GetProperty("scope");
-        return new DashboardWidgetScope(Ids(scope, "boardIds"), Ids(scope, "spaceIds"), root.GetProperty("weeks").GetInt32());
+        return new DashboardWidgetScope(
+            Ids(scope, "boardIds"), Ids(scope, "spaceIds"), root.GetProperty("weeks").GetInt32(), WidgetConfigSchema.MetricVersionOf(root));
     }
 
     private static IReadOnlyList<Guid> Ids(JsonElement scope, string name) =>
@@ -110,7 +113,22 @@ public sealed class DashboardWidgetFigures
         var spaces = scope.SpaceIds.Where(visibleSpaceIds.Contains).ToList();
         if (boards.Count > 0) scopeObject["boardIds"] = boards;
         if (spaces.Count > 0) scopeObject["spaceIds"] = spaces;
-        return JsonSerializer.SerializeToElement(new Dictionary<string, object> { ["scope"] = scopeObject, ["weeks"] = scope.Weeks });
+        // Every stored schema is read as the current one, so a schema 1 row and a schema 2 row look alike to the client.
+        return JsonSerializer.SerializeToElement(new Dictionary<string, object>
+        {
+            ["schemaVersion"] = WidgetConfigSchema.Current,
+            ["metricVersion"] = scope.MetricVersion,
+            ["scope"] = scopeObject,
+            ["weeks"] = scope.Weeks
+        });
+    }
+
+    /// <summary>The Metric a widget shows: its version stays what the owner chose, and the newest released one is named beside it.</summary>
+    public static WidgetMetricDto MetricOf(WidgetType type, DashboardWidgetScope scope)
+    {
+        var id = MetricCatalog.IdOf(type);
+        var latest = MetricCatalog.Registry.Latest().Single(d => d.Id == id).Version;
+        return new WidgetMetricDto(id, scope.MetricVersion, latest);
     }
 
     private static WidgetFiguresDto ReadyFigures(int boardCount, bool someHidden, DateTimeOffset now) =>

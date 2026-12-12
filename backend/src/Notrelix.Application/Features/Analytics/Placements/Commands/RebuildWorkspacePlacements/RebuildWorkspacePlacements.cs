@@ -30,15 +30,14 @@ public class RebuildWorkspacePlacementsCommandHandler
 {
     private readonly IWorkItemProjectionSourceAdapter _projectionSource;
     private readonly WorkspaceWorkItemPlacementService _service;
-    private readonly IAuditService? _audit;
-    private readonly ICurrentRequestContext? _requestContext;
+    private readonly IAuditService _audit;
+    private readonly ICurrentRequestContext _requestContext;
 
-    // The audit pair is optional so a test can build the handler over the projection alone; the host always supplies it.
     public RebuildWorkspacePlacementsCommandHandler(
         IWorkItemProjectionSourceAdapter projectionSource,
         WorkspaceWorkItemPlacementService service,
-        IAuditService? audit = null,
-        ICurrentRequestContext? requestContext = null)
+        IAuditService audit,
+        ICurrentRequestContext requestContext)
     {
         _projectionSource = projectionSource;
         _service = service;
@@ -56,12 +55,11 @@ public class RebuildWorkspacePlacementsCommandHandler
         await _service.RebuildWorkspaceAsync(request.WorkspaceId, snapshot, cancellationToken);
 
         // The rebuild changes derived rows for a whole workspace, so who ran it and how many rows it covered is recorded.
-        if (_audit is not null && _requestContext is not null)
-            await _audit.RecordAsync(
-                request.WorkspaceId, _requestContext.UserId, AnalyticsAuditActions.PlacementsRebuilt,
-                request.Resource, AuditMetadata.Create(), AuditSeverity.Info,
-                cancellationToken: cancellationToken,
-                change: new AuditChange(null, null, null, new { rows = snapshot.Count }));
+        await _audit.RecordAsync(
+            request.WorkspaceId, _requestContext.UserId, AnalyticsAuditActions.PlacementsRebuilt,
+            request.Resource, AuditMetadata.Create(), AuditSeverity.Info,
+            cancellationToken: cancellationToken,
+            change: new AuditChange(null, null, null, new { rows = snapshot.Count }));
 
         return Result<int>.Success(snapshot.Count);
     }

@@ -4,7 +4,9 @@ using Notrelix.Domain.Analytics.Widgets;
 namespace Notrelix.Domain.Analytics.Dashboards;
 
 /// <summary>
-/// The one config contract of every widget kind: <c>{ "scope": { "boardIds": [uuid], "spaceIds": [uuid] }, "weeks": 4|8|12|26 }</c>.
+/// The one config contract of every widget kind: <c>{ "scope": { "boardIds": [uuid], "spaceIds": [uuid] }, "weeks": 4|8|12|26 }</c>,
+/// stored as schema 1 (no <c>schemaVersion</c>) or schema 2 (<c>"schemaVersion": 2</c> plus <c>"metricVersion": n</c>, the released
+/// Metric version the widget shows). A schema 1 row reads as Metric version 1 (see <see cref="WidgetConfigSchema"/>).
 /// <c>scope</c> is required but may be empty (every board the viewer may read); both lists are optional. Unknown keys
 /// at either level are refused, so a config never carries a field no reader understands.
 /// </summary>
@@ -34,9 +36,12 @@ public static class WidgetConfigValidator
 
         foreach (var property in root.EnumerateObject())
         {
-            if (property.Name is not ("scope" or "weeks"))
+            if (property.Name is not ("scope" or "weeks" or "schemaVersion" or "metricVersion"))
                 return (false, $"Unknown config key '{property.Name}'.");
         }
+
+        var versionError = WidgetConfigSchema.Validate(type, root);
+        if (versionError is not null) return (false, versionError);
 
         if (!root.TryGetProperty("weeks", out var weeksEl) || weeksEl.ValueKind != JsonValueKind.Number
             || !weeksEl.TryGetInt32(out var weeks) || !AllowedWeeks.Contains(weeks))
