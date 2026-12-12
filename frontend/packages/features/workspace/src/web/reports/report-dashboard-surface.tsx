@@ -941,6 +941,7 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
           copy={copy}
           canEdit={canEdit}
           showLayouts={caps.layouts}
+          dashboard={caps.dashboards}
           applying={applying}
           failed={failed.has("layout")}
           onApplyLayout={(layout) => {

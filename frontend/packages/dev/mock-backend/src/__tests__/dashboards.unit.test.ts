@@ -17,6 +17,7 @@ const labels = (manager: boolean): DashboardLabels => ({
   privateLabel: "Only you",
   untitled: "Untitled",
   shareTarget: "Everyone",
+  kindTitle: (kind) => kind,
   canShareWithWorkspace: () => manager,
 });
 
@@ -204,5 +205,26 @@ describe("dashboards in the mock world", () => {
     expect([v1.status, v2.status]).toEqual([201, 201]);
     expect(unreleased.status).toBe(422);
     expect(noSchema.status).toBe(422);
+  });
+
+  it("starts an empty dashboard from a layout and lists the items behind a workload row, the same number the row counts", async () => {
+    const api = setup();
+    const created = await api.create(ws);
+    const laid = await api.applyLayout(ws, created.id, "team");
+    expect(laid.widgets.map((w) => w.spec.kind)).toEqual([
+      "OpenItemsPerAssignee",
+      "OverdueItems",
+      "ItemsByStatus",
+    ]);
+    const workload = laid.widgets.find((w) => w.kind === "workload")!;
+    const row = workload.kind === "workload" ? workload.rows[0]! : null;
+    expect(row).not.toBeNull();
+    const list = await api.drilldown(ws, created.id, row!.key);
+    expect(list.board).toBeNull();
+    expect(list.total).toBe(row!.open);
+    expect(list.items.length).toBe(Math.min(row!.open, 50));
+    await expect(
+      api.drilldown(ws, created.id, `${laid.widgets[2]!.id}:none`),
+    ).rejects.toMatchObject({ status: 404 });
   });
 });

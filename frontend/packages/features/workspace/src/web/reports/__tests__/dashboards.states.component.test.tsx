@@ -169,7 +169,7 @@ describe("dashboard list states", () => {
 });
 
 describe("dashboard states", () => {
-  it("shows the kinds the server has, and no filter, export or reload", () => {
+  it("shows the kinds the server has and a reload, with no filter bar and no export yet", () => {
     const flow: ReportWidgetDto = {
       ...widgetBase,
       title: "Hoàn thành so với tạo mới",
@@ -191,8 +191,9 @@ describe("dashboard states", () => {
     expect(screen.getByRole("img").getAttribute("aria-label")).toContain(
       "hoàn thành 2, tạo mới 3",
     );
-    for (const name of ["Xuất", "Bộ lọc", "Tải lại"])
+    for (const name of ["Xuất", "Bộ lọc"])
       expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.getByRole("button", { name: "Tải lại" })).toBeTruthy();
   });
 
   it("draws no figure for a widget whose boards the viewer may not read", () => {
@@ -384,16 +385,27 @@ describe("dashboard states", () => {
     expect(within(dialog).getByText(copy.dash.share.needsManager)).toBeTruthy();
   });
 
-  it("starts an empty dashboard from its widgets, with no starting layouts", () => {
+  it("starts an empty dashboard from a layout of its four kinds, or from one widget at a time", async () => {
+    const onApplyLayout = vi.fn(() => Promise.resolve(true));
+    const onOpenAdd = vi.fn();
     renderPureUi(
       <ReportDashboardSurface
         {...dashboardScenario({
           report: emptyReport(),
           capabilities: real,
+          onApplyLayout,
+          onOpenAdd,
         })}
       />,
     );
     expect(screen.getByText(copy.dash.startTitle)).toBeTruthy();
+    expect(screen.getByText(copy.dash.layouts.team.body)).toBeTruthy();
     expect(screen.queryByText(copy.start.layouts.project.title)).toBeNull();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: copy.start.use })[1]!,
+    );
+    await vi.waitFor(() => expect(onApplyLayout).toHaveBeenCalledWith("team"));
+    fireEvent.click(screen.getByRole("button", { name: copy.dash.add.title }));
+    expect(onOpenAdd).toHaveBeenCalled();
   });
 });

@@ -298,6 +298,11 @@ export const en = {
     loading: "Loading items",
     error: "The list did not load.",
     retry: "Try again",
+    subWidget: "From the open items per person widget · numbers as of {{asOf}}",
+    board: "Board {{name}}",
+    more: "Showing the first {{shown}} of {{total}}, earliest due first.",
+    hidden:
+      "Some boards of this widget are hidden from you, so the list leaves them out.",
   },
   export: {
     title: "Export report",
@@ -475,6 +480,23 @@ export const en = {
     startTitle: "This dashboard has no widgets yet",
     startIntro:
       "Add a widget to show items by status, finished against created, open items per person, or overdue items. Each viewer sees numbers from the boards they may read.",
+    startLayoutsIntro:
+      "Start from a layout of widgets over every board you can read, then change, drop or add widgets as you like.",
+    layouts: {
+      project: {
+        title: "Project tracking",
+        body: "Items by status · Finished against created · Overdue items.",
+      },
+      team: {
+        title: "Team workload",
+        body: "Open items per person · Overdue items · Items by status.",
+      },
+      deadline: {
+        title: "Deadlines",
+        body: "Overdue items · Finished against created.",
+      },
+    },
+    layoutFailed: "The layout was not applied. Try again.",
     archive: "Archive",
     archiveTitle: "Archive this dashboard?",
     archiveBody:
@@ -838,6 +860,11 @@ export const vi: ReportsCopy = {
     loading: "Đang tải danh sách việc",
     error: "Chưa tải được danh sách việc.",
     retry: "Thử lại",
+    subWidget: "Từ widget Việc đang mở theo người · số liệu đến {{asOf}}",
+    board: "Board {{name}}",
+    more: "Hiển thị {{shown}} trên {{total}} việc đầu tiên, hạn gần nhất trước.",
+    hidden:
+      "Một số board của widget này bị ẩn với bạn, nên danh sách không gồm chúng.",
   },
   export: {
     title: "Xuất báo cáo",
@@ -1015,6 +1042,23 @@ export const vi: ReportsCopy = {
     startTitle: "Bảng điều khiển này chưa có widget nào",
     startIntro:
       "Thêm widget để xem việc theo trạng thái, hoàn thành so với tạo mới, việc đang mở theo người, hoặc việc quá hạn. Mỗi người xem thấy số liệu từ các board họ đọc được.",
+    startLayoutsIntro:
+      "Bắt đầu từ một bố cục widget trên mọi board bạn đọc được, rồi đổi, bỏ hoặc thêm widget tuỳ ý.",
+    layouts: {
+      project: {
+        title: "Theo dõi dự án",
+        body: "Việc theo trạng thái · Hoàn thành so với tạo mới · Việc quá hạn.",
+      },
+      team: {
+        title: "Khối lượng nhóm",
+        body: "Việc đang mở theo người · Việc quá hạn · Việc theo trạng thái.",
+      },
+      deadline: {
+        title: "Hạn chót",
+        body: "Việc quá hạn · Hoàn thành so với tạo mới.",
+      },
+    },
+    layoutFailed: "Chưa áp dụng được bố cục. Hãy thử lại.",
     archive: "Lưu trữ",
     archiveTitle: "Lưu trữ bảng điều khiển này?",
     archiveBody:

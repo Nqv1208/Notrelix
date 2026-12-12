@@ -138,4 +138,38 @@ public class DashboardWidgetFiguresTests
         Assert.False(scope.IsWorkspaceWide);
         Assert.True(DashboardWidgetScope.Parse("""{"weeks":4,"scope":{}}""").IsWorkspaceWide);
     }
+
+    [Fact]
+    public async Task The_item_list_of_a_row_covers_only_the_readable_boards_and_names_the_person()
+    {
+        var person = Guid.CreateVersion7();
+        _actors.Setup(a => a.FindManyAsync(It.Is<IReadOnlyList<Guid>>(ids => ids.Single() == person), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new ActorSnapshot(person, "Ann", null)]);
+        _facts.Setup(f => f.OpenItemsAsync(
+                WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), person, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WorkReportOpenItemsFact(
+                1, [new WorkReportOpenItemFact(Guid.CreateVersion7(), BoardA, "Plan", "PLN-1", "Write", Now)]));
+
+        var items = await Service().ItemsOfAsync(
+            Scope([BoardA, BoardPrivate]), WorkspaceId, [BoardA, BoardB], [], person, Now, CancellationToken.None);
+
+        Assert.Equal(DashboardWidgetFigures.Ready, items.State);
+        Assert.True(items.SomeBoardsHidden);
+        Assert.Equal("Ann", items.AssigneeName);
+        Assert.Single(items.Items);
+        _facts.Verify(f => f.OpenItemsAsync(
+            WorkspaceId, It.Is<IReadOnlyCollection<Guid>>(b => b.Count == 1 && b.Single() == BoardA), person, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task The_item_list_of_a_widget_over_only_unreadable_boards_is_not_read_at_all()
+    {
+        var items = await Service().ItemsOfAsync(
+            Scope([BoardPrivate]), WorkspaceId, [BoardA], [], null, Now, CancellationToken.None);
+
+        Assert.Equal(DashboardWidgetFigures.NoReadableBoards, items.State);
+        Assert.Empty(items.Items);
+        _facts.Verify(f => f.OpenItemsAsync(
+            It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
 }

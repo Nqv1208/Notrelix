@@ -72,3 +72,20 @@ public sealed record WidgetFiguresDto(
     IReadOnlyList<ReportAssigneeDto>? ByAssignee,
     int? OverdueTotal,
     IReadOnlyList<WidgetOverdueItemDto>? Overdue);
+
+public sealed record WidgetItemDto(Guid ItemId, Guid BoardId, string BoardTitle, string? ItemKey, string Name, DateTimeOffset? DueAt);
+
+/// <summary>
+/// The open Items behind one row of a workload widget, for the viewer: only Items on boards the viewer may read, within the
+/// widget's own scope. <c>State</c> is <c>Ready</c> or <c>NoReadableBoards</c> (no list, never an empty one). <c>SomeBoardsHidden</c>
+/// says the widget names boards the viewer cannot read, with no count of what is hidden. <c>Total</c> is every open Item of the
+/// row; <c>Items</c> lists the first of them, earliest due first. <c>AssigneeId</c> is null for the row of unassigned Items.
+/// </summary>
+public sealed record WidgetItemsDto(
+    string State,
+    bool SomeBoardsHidden,
+    DateTimeOffset GeneratedAt,
+    Guid? AssigneeId,
+    string? AssigneeName,
+    int Total,
+    IReadOnlyList<WidgetItemDto> Items);
