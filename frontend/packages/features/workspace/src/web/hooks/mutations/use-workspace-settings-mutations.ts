@@ -75,6 +75,28 @@ export function createUseWorkspaceSettingsMutations({
       },
     });
 
+    const updateApiTokenPolicy = useMutation({
+      mutationFn: ({
+        maxLifetimeDays,
+        expectedVersion,
+      }: {
+        maxLifetimeDays: number | null;
+        expectedVersion: number;
+      }) =>
+        service.updateApiTokenPolicy(
+          workspaceId,
+          maxLifetimeDays,
+          expectedVersion,
+        ),
+      retry: false,
+      onSettled: async () => {
+        await queryClient.invalidateQueries({
+          queryKey: workspaceQueryKeys.settings(workspaceId),
+        });
+        await refreshWorkspace();
+      },
+    });
+
     const archive = useMutation({
       mutationFn: (expectedVersion: number) =>
         service.archive(workspaceId, expectedVersion),
@@ -146,6 +168,7 @@ export function createUseWorkspaceSettingsMutations({
       updateProfile,
       changeSlug,
       updateSettings,
+      updateApiTokenPolicy,
       archive,
       unarchive,
       remove,

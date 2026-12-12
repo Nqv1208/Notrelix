@@ -10,6 +10,7 @@ import {
   type AccountTokenScope,
   type AccountTokensIssueFlow,
 } from "@notrelix/features-account";
+import { createUseWorkspaceSettings } from "@notrelix/features-workspace/web";
 import { useLocale } from "@notrelix/i18n";
 import { useAppRuntime } from "@notrelix/runtime-web";
 import { useRouteWorkspaceId, useToast } from "./use-account-pages";
@@ -78,6 +79,9 @@ export function AccountTokensPage() {
     () => ({ api: runtimeClient.api, endpoints: runtimeClient.endpoints }),
     [runtimeClient],
   );
+  // The workspace's cap on a token's life, to flag tokens issued for longer (UC-GOV-H08).
+  const useSettings = useMemo(() => createUseWorkspaceSettings(deps), [deps]);
+  const settings = useSettings(workspaceId);
   const useApiTokens = useMemo(() => createUseApiTokens(deps), [deps]);
   const useSecurity = useMemo(() => createUseSecurity(deps), [deps]);
   const { service, first, tokens, hasMore, loadingMore, loadMore, invalidate } =
@@ -303,6 +307,7 @@ export function AccountTokensPage() {
       section={section}
       denied={denied}
       now={now}
+      maxLifetimeDays={settings.data?.apiTokenMaxLifetimeDays ?? null}
       flow={flow}
       busy={busy}
       loadingMore={loadingMore}
