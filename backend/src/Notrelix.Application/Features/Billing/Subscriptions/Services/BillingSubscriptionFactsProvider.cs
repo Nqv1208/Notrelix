@@ -30,7 +30,7 @@ public sealed class BillingSubscriptionFactsProvider : IBillingSubscriptionFacts
         var now = _clock.UtcNow;
         var activeTiers = await _context.Subscriptions
             .Where(s => s.AccountId == accountId
-                && s.Status == SubscriptionStatus.Active
+                && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trialing)
                 && s.CurrentPeriodEnd > now)
             .Select(s => s.Tier)
             .ToListAsync(cancellationToken);
