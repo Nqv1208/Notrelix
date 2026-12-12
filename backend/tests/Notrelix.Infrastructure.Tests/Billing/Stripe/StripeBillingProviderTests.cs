@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using Microsoft.Extensions.Options;
 using Notrelix.Application.Features.Billing.Provider;
+using Notrelix.Infrastructure.Configuration;
 using Notrelix.Infrastructure.Billing.Stripe;
 
 namespace Notrelix.Infrastructure.Tests.Billing.Stripe;
@@ -35,13 +36,18 @@ public class StripeBillingProviderTests
     }
 
     private static (StripeBillingProvider Provider, Transport Transport) Build(
-        Func<HttpRequestMessage, HttpResponseMessage> respond, string? secretKey = FakeKey)
+        Func<HttpRequestMessage, HttpResponseMessage> respond, string? secretKey = FakeKey, Uri? appBase = null)
     {
         var transport = new Transport(respond);
         var client = new HttpClient(transport) { BaseAddress = StripeBillingProvider.BaseAddress, Timeout = StripeBillingProvider.RequestTimeout };
         var provider = new StripeBillingProvider(
             new Factory(client),
-            new Monitor(new StripeBillingOptions { SecretKey = secretKey }),
+            new Monitor(new StripeBillingOptions
+            {
+                SecretKey = secretKey,
+                Prices = new(StringComparer.OrdinalIgnoreCase) { ["pro"] = "price_test_pro" },
+            }),
+            Microsoft.Extensions.Options.Options.Create(new FrontendOptions { AppBaseUrl = appBase ?? new Uri("https://app.example.test/") }),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<StripeBillingProvider>.Instance);
         return (provider, transport);
     }
@@ -145,6 +151,99 @@ public class StripeBillingProviderTests
         result.ErrorCode.Should().Be(BillingProviderErrors.Unavailable);
         result.Retryable.Should().BeTrue();
         result.ErrorCode.Should().NotContain(FakeKey);
+    }
+
+    private const string WorkspacePath = "/workspaces/7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d/billing";
+
+    private static CreateProviderCheckout Checkout(string family = "pro", string path = WorkspacePath) =>
+        new("notrelix-billing-operation-op1", AccountId, "cus_test_123", family, path);
+
+    private static string Decode(string body) => Uri.UnescapeDataString(body.Replace('+', ' '));
+
+    [Fact]
+    public async Task ACheckout_IsSent_WithTheMappedPrice_TheOperationKey_AndReturnAddressesFromTheConfiguredApp()
+    {
+        var (provider, transport) = Build(_ => Json(HttpStatusCode.OK, "{\"id\":\"cs_test_1\",\"url\":\"https://checkout.stripe.com/c/pay/cs_test_1\"}"));
+
+        var result = await provider.CreateCheckoutSessionAsync(Checkout(), CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        result.Value.Should().Be(new ProviderHostedSession("https://checkout.stripe.com/c/pay/cs_test_1"));
+        var sent = transport.Requests.Should().ContainSingle().Subject;
+        sent.RequestUri.Should().Be(new Uri("https://api.stripe.com/v1/checkout/sessions"));
+        sent.Headers.GetValues("Idempotency-Key").Should().ContainSingle().Which.Should().Be("notrelix-billing-operation-op1");
+        var body = Decode(transport.Bodies.Single());
+        body.Should().Contain("mode=subscription").And.Contain("customer=cus_test_123")
+            .And.Contain("line_items[0][price]=price_test_pro").And.Contain("line_items[0][quantity]=1")
+            .And.Contain($"success_url=https://app.example.test{WorkspacePath}?checkout=success")
+            .And.Contain($"cancel_url=https://app.example.test{WorkspacePath}?checkout=canceled")
+            .And.Contain($"subscription_data[metadata][notrelix_account_id]={AccountId:D}");
+    }
+
+    [Fact]
+    public async Task APlanFamilyWithoutAProviderPrice_FailsClosed_WithoutARequest()
+    {
+        var (provider, transport) = Build(_ => throw new InvalidOperationException("must not be called"));
+
+        var result = await provider.CreateCheckoutSessionAsync(Checkout(family: "enterprise"), CancellationToken.None);
+
+        result.ErrorCode.Should().Be(BillingProviderErrors.PlanNotMapped);
+        result.Retryable.Should().BeFalse();
+        transport.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task WithoutAnAppAddress_OrWithAnExternalReturnPath_NoHostedSessionIsRequested()
+    {
+        var (provider, transport) = Build(_ => throw new InvalidOperationException("must not be called"), appBase: null);
+        var (noBase, noBaseTransport) = Build(_ => throw new InvalidOperationException("must not be called"), appBase: new Uri("/relative", UriKind.Relative));
+
+        (await provider.CreateCheckoutSessionAsync(Checkout(path: "https://evil.example/x"), CancellationToken.None))
+            .ErrorCode.Should().Be(BillingProviderErrors.NotConfigured);
+        (await noBase.CreatePortalSessionAsync(new CreateProviderPortal("k", "cus_1", WorkspacePath), CancellationToken.None))
+            .ErrorCode.Should().Be(BillingProviderErrors.NotConfigured);
+        transport.Requests.Should().BeEmpty();
+        noBaseTransport.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task APortalSession_IsSent_ForTheCustomer_WithAReturnAddress()
+    {
+        var (provider, transport) = Build(_ => Json(HttpStatusCode.OK, "{\"url\":\"https://billing.stripe.com/p/session/test_1\"}"));
+
+        var result = await provider.CreatePortalSessionAsync(new CreateProviderPortal("notrelix-billing-operation-op2", "cus_test_123", WorkspacePath), CancellationToken.None);
+
+        result.Value.Should().Be(new ProviderHostedSession("https://billing.stripe.com/p/session/test_1"));
+        transport.Requests.Single().RequestUri.Should().Be(new Uri("https://api.stripe.com/v1/billing_portal/sessions"));
+        Decode(transport.Bodies.Single()).Should().Contain("customer=cus_test_123").And.Contain($"return_url=https://app.example.test{WorkspacePath}");
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"url\":\"http://checkout.stripe.com/c/pay/x\"}")]
+    [InlineData("{\"url\":\"https://evil.example/c/pay/x\"}")]
+    [InlineData("{\"url\":\"https://stripe.com.evil.example/x\"}")]
+    [InlineData("{\"url\":42}")]
+    public async Task AHostedLink_OutsideTheProvidersOwnDomain_IsNeverAccepted(string body)
+    {
+        var (provider, _) = Build(_ => Json(HttpStatusCode.OK, body));
+
+        var checkout = await provider.CreateCheckoutSessionAsync(Checkout(), CancellationToken.None);
+        var portal = await provider.CreatePortalSessionAsync(new CreateProviderPortal("k", "cus_1", WorkspacePath), CancellationToken.None);
+
+        checkout.ErrorCode.Should().Be(BillingProviderErrors.Malformed);
+        portal.ErrorCode.Should().Be(BillingProviderErrors.Malformed);
+        checkout.Retryable.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AHostedSession_WithoutASecretKey_FailsClosed()
+    {
+        var (provider, transport) = Build(_ => throw new InvalidOperationException("must not be called"), secretKey: null);
+
+        (await provider.CreateCheckoutSessionAsync(Checkout(), CancellationToken.None)).ErrorCode.Should().Be(BillingProviderErrors.NotConfigured);
+        (await provider.CreatePortalSessionAsync(new CreateProviderPortal("k", "cus_1", WorkspacePath), CancellationToken.None)).ErrorCode.Should().Be(BillingProviderErrors.NotConfigured);
+        transport.Requests.Should().BeEmpty();
     }
 
     private sealed class Monitor(StripeBillingOptions value) : IOptionsMonitor<StripeBillingOptions>

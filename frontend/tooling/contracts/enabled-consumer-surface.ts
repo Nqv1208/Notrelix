@@ -202,6 +202,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
   {
     context: "Governance",
     classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAuditLogService",
+    consumerFile:
+      "frontend/packages/features/governance/src/core/api/audit-log.service.ts",
+    capability: "Governance.AuditLog.List",
+    operationId: "Governance.AuditLog.List",
+    mutation: false,
+  },
+  {
+    context: "Governance",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAuditLogService",
+    consumerFile:
+      "frontend/packages/features/governance/src/core/api/audit-log.service.ts",
+    capability: "Governance.AuditLog.Export",
+    operationId: "Governance.AuditLog.Export",
+    mutation: false,
+  },
+  {
+    context: "Governance",
+    classification: "CANONICAL_MOCKED",
     consumerSymbol: "createWorkspaceRolesService",
     consumerFile:
       "frontend/packages/features/governance/src/core/api/workspace-roles.service.ts",
@@ -4237,6 +4257,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     capability: "Billing.Trial.Start",
     operationId: "Billing.Trial.Start",
     mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Checkout.Start",
+    operationId: "Billing.Checkout.Start",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Portal.Open",
+    operationId: "Billing.Portal.Open",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Operation.Get",
+    operationId: "Billing.Operation.Get",
+    mutation: false,
   },
   {
     context: "Analytics",

@@ -419,23 +419,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/accounts/billing/customer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create the account's payment customer if it does not exist, and return whether it exists (Owner only) */
-        post: operations["Accounts.EnsureBillingCustomer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/outbox/stats": {
         parameters: {
             query?: never;
@@ -963,6 +946,57 @@ export interface paths {
         put?: never;
         /** Ask sales to contact the account about the contract-priced plan; an open request answers a repeat */
         post: operations["Billing.ContactSales.Request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a checkout of a paid plan and return the operation to poll; the provider call runs later, outside the request */
+        post: operations["Billing.Checkout.Start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept the opening of the provider's billing portal and return the operation to poll */
+        post: operations["Billing.Portal.Open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/operations/{operationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the state of a billing operation: pending, succeeded, failed or unknown */
+        get: operations["Billing.Operation.Get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3444,6 +3478,26 @@ export interface paths {
          * @description Audit rows of the workspace as a cursor page: default 50, max 200 (limit). Pass nextCursor back as cursor for the next page. Filters are optional and combine: resourceType, resourceId, actorUserId, action, outcome, severity, occurredFrom (inclusive) and occurredTo (exclusive). A Member is refused (403) and the refusal is audited.
          */
         get: operations["Governance.AuditLog.List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/audit-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export the workspace audit log as CSV (Owner only)
+         * @description A CSV of the rows the filters match, newest first, from the last 365 days only. The filters are those of the list. More than 10,000 matching rows is refused with 400 (code governance.audit-log.export-too-large): narrow the filters. Only the workspace Owner may export; an Admin is refused (403). Every export writes an AuditLogExport audit row naming the filters and the row count, and fails when that row cannot be written.
+         */
+        get: operations["Governance.AuditLog.Export"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11588,6 +11642,25 @@ export interface components {
             /** Format: int32 */
             remaining?: number | null;
         };
+        "Notrelix.Application.Features.Billing.Operations.BillingOperationDto": {
+            /** Format: uuid */
+            id?: string;
+            kind?: string | null;
+            status?: string | null;
+            url?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            errorCode?: string | null;
+        };
+        "Notrelix.Application.Features.Billing.Operations.Commands.OpenBillingPortal.OpenBillingPortalBody": {
+            /** Format: uuid */
+            operationId?: string;
+        };
+        "Notrelix.Application.Features.Billing.Operations.Commands.StartBillingCheckout.StartBillingCheckoutBody": {
+            /** Format: uuid */
+            operationId?: string;
+            planCode?: string | null;
+        };
         "Notrelix.Application.Features.Billing.Operator.OperatorAccountBillingDto": {
             currentPlan?: components["schemas"]["Notrelix.Application.Features.Billing.Operator.OperatorCurrentPlanDto"];
             subscription?: components["schemas"]["Notrelix.Application.Features.Billing.Operator.OperatorSubscriptionDto"];
@@ -11713,11 +11786,6 @@ export interface components {
             availablePlans?: components["schemas"]["Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingPlanDto"][] | null;
             subscription?: components["schemas"]["Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingSubscriptionStateDto"];
             salesRequest?: components["schemas"]["Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingSalesRequestDto"];
-        };
-        "Notrelix.Application.Features.Billing.Provider.Commands.EnsureBillingCustomer.BillingCustomerStateDto": {
-            /** Format: uuid */
-            accountId?: string;
-            hasProviderCustomer?: boolean;
         };
         "Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact.SalesRequestDto": {
             /** Format: date-time */
@@ -15525,26 +15593,6 @@ export interface operations {
             };
         };
     };
-    "Accounts.EnsureBillingCustomer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Provider.Commands.EnsureBillingCustomer.BillingCustomerStateDto"];
-                };
-            };
-        };
-    };
     GetOutboxStats: {
         parameters: {
             query?: never;
@@ -16781,6 +16829,81 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Billing.Checkout.Start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operations.Commands.StartBillingCheckout.StartBillingCheckoutBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operations.BillingOperationDto"];
+                };
+            };
+        };
+    };
+    "Billing.Portal.Open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operations.Commands.OpenBillingPortal.OpenBillingPortalBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operations.BillingOperationDto"];
+                };
+            };
+        };
+    };
+    "Billing.Operation.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                operationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operations.BillingOperationDto"];
                 };
             };
         };
@@ -24411,6 +24534,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Common.Models.CursorPageOfAuditLogEntryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Governance.AuditLog.Export": {
+        parameters: {
+            query?: {
+                resourceType?: string;
+                resourceId?: string;
+                actorUserId?: string;
+                action?: string;
+                outcome?: string;
+                severity?: string;
+                occurredFrom?: string;
+                occurredTo?: string;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": components["schemas"]["System.Void"];
                 };
             };
             /** @description Bad Request */

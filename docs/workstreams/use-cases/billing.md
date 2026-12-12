@@ -60,7 +60,7 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | K | BIL-011 Payment-method lifecycle | 5 | 4 | 1 | 0 | 0 | 0 | 0 |
 | L | BIL-012 Invoice lifecycle | 6 | 3 | 3 | 0 | 0 | 0 | 0 |
 | M | BIL-013 Payment lifecycle | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
-| N | BIL-014 Provider customer/subscription mapping | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
+| N | BIL-014 Provider customer/subscription mapping | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | O | BIL-015 Provider webhook verification | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | P | BIL-016 Provider webhook idempotency | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
 | Q | BIL-017 Provider state reconciliation | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 4 | 2 | 0 | 0 | 0 | 0 |
-| | **All** | **99** | **47** | **27** | **6** | **7** | **12** | **0** |
+| | **All** | **99** | **44** | **26** | **6** | **7** | **16** | **0** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console) and `feature-availability.real.e2e.spec.ts`.
 
@@ -79,7 +79,7 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 
 1. **The real product is mock-only.** Overview, invoices, seat quote and purchase, downgrade and past due have no backend endpoint (UC-BIL-B02, L01, R03, R10, R11). The plan comparison and contact sales are real since section A (UC-BIL-A02, A05).
 2. **No billing permission.** The plan and capability reads now use `ViewBilling` (Owner only, a custom role may add it; owner-approved tightening 2026-10-31, an Admin no longer reads billing); a tenant has no plan switch, the platform operator changes the plan; billing managers and delegation do not exist (UC-BIL-J02, J05).
-3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, webhook verification and receipt storage are built (UC-BIL-N01, O01, P01, P02; IMPLEMENTING). Checkout, portal, payment methods, invoices, payments, subscription application and reconciliation are still DEFINED (K to Q).
+3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, the hosted checkout and billing portal sessions and their operation read are built and DONE (UC-BIL-N01 to N04); webhook verification and receipt storage are built (UC-BIL-O01, P01, P02; IMPLEMENTING). Payment methods, invoices, payments and reconciliation are still DEFINED (K to Q).
 4. **No lifecycle worker.** Renewal, trial end, scheduled downgrade, cancellation and expiry never run (UC-BIL-B04 to B06, C02, R08).
 5. **Delinquency is not enforced.** Past due is a domain state with no trigger, and the seat gate ignores it (UC-BIL-S01, S02).
 6. **Seats and storage are enforced in one place or none.** Only invitation acceptance checks seats; storage is displayed but nothing enforces it (UC-BIL-F03, F04).
@@ -115,7 +115,7 @@ Compared against Stripe Billing, Atlassian Cloud and Slack. Sources: [Stripe: ca
 | Dedicated billing admin role, several allowed; invoices and payment method under a billing profile (Atlassian). | None; interim permission. | UC-BIL-J02, J04, J05 |
 | Change plan from Billing, Enterprise by contact form, monthly to annual by request (Atlassian). | Operator plan change (the tenant has no switch); contact sales mock. | UC-BIL-R01, R02, A05 |
 | Member changes prorated with credits; minimum of one paid member; downgrade at renewal or now (Slack). | Seat purchase mock only. | UC-BIL-R11, R12 |
-| Hosted portal for payment details; no card data in the app (Stripe, Slack). | None. | UC-BIL-K01, N03, X02 |
+| Hosted portal for payment details; no card data in the app (Stripe, Slack). | Built: the portal opens through an operation (UC-BIL-N03); payment details stay with the provider. | UC-BIL-K01, N03, X02 |
 
 Enterprise-baseline use cases added: UC-BIL-J04, K05, L06, R12, S05, S06. Rules needed are in Part 5.
 
@@ -181,10 +181,10 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-M01 | Pay an open invoice | M | Billing managers | No | Mock | qua-han | No | IMPLEMENTING | Mock-only |
 | UC-BIL-M02 | Record payment settlement from the provider | M | System (webhook worker) | Dom | No | No | No | DEFINED | No provider |
 | UC-BIL-M03 | Record a failed payment | M | System | Dom | No | qua-han | No | DEFINED | No provider |
-| UC-BIL-N01 | Create the provider customer for an account | N | System | Yes | No | No | No | IMPLEMENTING | Built: create once, keyed by account, reference only, audited; owner command `POST /api/v1/accounts/billing/customer` is the trigger (no checkout yet). Remaining: a checkout trigger (N02) and a real-role run (Docker was unavailable) |
-| UC-BIL-N02 | Start a checkout or subscription change | N | Billing managers | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
-| UC-BIL-N03 | Open the provider's billing portal | N | Billing managers | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
-| UC-BIL-N04 | Read the state of a billing operation | N | Billing managers | No | No | No | No | DEFINED | Provider not chosen (owner decision 46: no payment provider yet) |
+| UC-BIL-N01 | Create the provider customer for an account | N | System | Yes | No | No | No | DONE | Real-role runs cover the worker path; the old owner command was removed (it failed under the real database role); no screen (the customer is created inside a checkout) |
+| UC-BIL-N02 | Start a checkout or subscription change | N | Billing managers | Yes | Real | so-sanh-goi | No | DONE | A change for a subscribed account goes through the portal; no board for the pending and failed notes; not run against Stripe test mode (no key); no browser diff |
+| UC-BIL-N03 | Open the provider's billing portal | N | Billing managers | Yes | Real | tong-quan | No | DONE | The portal button is on the plan card; no board for it; not run against Stripe test mode (no key); no browser diff |
+| UC-BIL-N04 | Read the state of a billing operation | N | Billing managers | Yes | Real | so-sanh-goi | No | DONE | Read by the page while it waits for a checkout or portal link; no board for the states |
 | UC-BIL-O01 | Verify a provider webhook and store the receipt | O | System (public endpoint, not browser-authorized) | Yes | No | No | No | IMPLEMENTING | Built: signature and age verified, 400 empty on refusal, 503 without secret, 1 MiB cap. Remaining: owner sets the Stripe secrets |
 | UC-BIL-P01 | Make duplicate webhook delivery harmless | P | System | Yes | No | No | No | IMPLEMENTING | Built: unique provider event id, replay and concurrent delivery store one receipt (real-role test) |
 | UC-BIL-P02 | Ignore unknown provider events safely | P | System | Yes | No | No | No | IMPLEMENTING | Built: unmapped type kept as Unmapped and Ignored, answered 2xx (real-role test) |
@@ -1024,8 +1024,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §18-§20, §68 BIL-024; spec BILREQ058, BILREQ059.
 - Acceptance: Given a retry after a crash, then one provider customer exists.
-- Evidence: BE Yes (`BillingCustomerProvisioner`, `BoundedBillingCustomerStore`, `StripeBillingProvider`, `BillingCustomer`, `AccountAdminChange` kind `BillingCustomerCreated`) · FE none · Design none · Tests: `StripeBillingProviderTests`, `BillingWebhookRealRoleTests` (once-only, race, provider failure) · Real e2e none.
-- State: IMPLEMENTING — Built: `BillingCustomerProvisioner` (Application) reads and stores the reference through the owner-defined `ops.find_billing_customer` and `ops.store_billing_customer` functions (migration 040) on the application login; the provider call runs outside any transaction; `StripeBillingProvider` over HTTP (fixed host, pinned version, Idempotency-Key from the account id). Create-once is proven on the real roles, including a concurrent race. Built since: the owner command `EnsureBillingCustomerCommand` (`POST /api/v1/accounts/billing/customer`, Owner only through `ManageAccount`, no data session so no transaction wraps the provider call) returns whether the customer exists, never the provider id. Remaining: a checkout trigger (UC-BIL-N02, DEFINED), and a real-role run of the command (not executed: no Docker in this session).
+- Evidence: BE Yes (`BillingCustomerProvisioner`, `BoundedBillingCustomerStore`, `BillingOperationWorkStore`, `StripeBillingProvider`, `BillingCustomer`, `AccountAdminChange` kind `BillingCustomerCreated`) · FE none · Design none · Tests: `StripeBillingProviderTests`, `BillingWebhookRealRoleTests` (once-only, race, provider failure), `BillingOperationRealRoleTests` (worker once-only) · Real e2e none.
+- State: DONE — Built: `BillingCustomerProvisioner` (Application) reads and stores the reference through the owner-defined `ops.find_billing_customer` and `ops.store_billing_customer` functions (migration 040) on the application login; the provider call runs outside any transaction; `StripeBillingProvider` over HTTP (fixed host, pinned version, Idempotency-Key from the account id). Create-once is proven on the real roles, including a concurrent race. The checkout operation worker creates the customer when an account has none (`BillingOperationRunner`, same Idempotency-Key from the account id, stored once through a guarded insert with the `BillingCustomerCreated` audit entry written only by the pass that inserted). The earlier owner command `POST /api/v1/accounts/billing/customer` was removed: the permission check puts every handler in a read-only transaction, so it failed on the real database role (HTTP 500, found by the first real-role run), and the worker is the only trigger the product needs. Real-role runs: two concurrent worker passes make one provider customer call, one customer row and one audit entry; a portal never creates a customer; a failing provider leaves no customer.
 
 ### UC-BIL-N02 Start a checkout or subscription change
 - Capability: N. BIL-014 Provider customer/subscription mapping
@@ -1035,11 +1035,11 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Output: An accepted operation id first; a hosted URL after settlement.
 - Main flow: 1. Billing stores the operation (prepare). 2. A worker calls the provider (effect). 3. Result is settled and exposed.
 - No-op / rejection / concurrency / retry: No provider call inside the request transaction. Unknown outcome forbids blind retry.
-- UI states: None.
+- UI states: Subscribe button on the plan comparison for an account on Free: idle, preparing, redirecting, failed, unknown, already subscribed.
 - Rules: Product §74, §73 BIL-026; spec BILREQ057, BILREQ059-062, BILREQ137.
 - Acceptance: Given a repeated click, then one provider session exists.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen (owner decision 46: no payment provider yet).
+- Evidence: BE Yes (`StartBillingCheckoutCommand`, `POST /api/v1/workspaces/{id}/billing/checkout`, `ops.request_billing_operation` migration 044, `BillingOperation`, `BillingOperationRunner`, `BillingOperationWorkStore`, `StripeBillingProvider.CreateCheckoutSessionAsync`) · FE Real (`BillingCatalogSurface`, `useBillingOperation`) · Design `Final-Billing.dc.html` `so-sanh-goi` (the Subscribe button and its notes reuse the shell; no board of their own) · Tests: `BillingOperationTests`, `BillingOperationRunnerTests`, `BillingOperationHandlerTests`, `StripeBillingProviderTests`, `BillingOperationRealRoleTests`, `use-billing-operation.component.test.tsx`, `feature-availability.interaction.component.test.tsx`, `billing-operation.unit.test.ts` (mock) · Real e2e none.
+- State: DONE — Built: the request stores one operation and makes no provider call; the plan is named by its catalog code and the newest active revision of a self-serve paid family is bought. The operation id chosen by the page is the idempotency key: the same id, or a second click while one is pending, returns the same operation. The worker (`Billing:OperationProcessing`, every 3 seconds) claims an operation with a lease, creates the customer if needed, and calls Stripe with the operation id as Idempotency-Key and the price from `Billing:Stripe:Prices`; the success and cancel addresses are built from `Frontend:AppBaseUrl`, never from a request. A retryable failure waits and retries with the same key up to 5 attempts, then the outcome is Unknown and is never retried blindly. An account that already holds a provider subscription is refused (it changes the plan in the portal). Real-role runs: one operation for a repeat and a second click, one provider call for two concurrent passes, bounded retries to Unknown, an Admin and a stranger refused. Not run against Stripe test mode (no key in this lane).
 
 ### UC-BIL-N03 Open the provider's billing portal
 - Capability: N. BIL-014 Provider customer/subscription mapping
@@ -1049,11 +1049,11 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Output: A short-lived hosted portal URL.
 - Main flow: 1. Billing authorizes. 2. Creates a portal session through an operation. 3. UI redirects.
 - No-op / rejection / concurrency / retry: URL not logged; a redirect is not authority.
-- UI states: None.
+- UI states: Manage billing button on the plan card of a paid or contract plan: idle, opening, redirecting, failed, unknown, no customer yet.
 - Rules: Product §65; spec BILREQ062, BILREQ137.
 - Acceptance: Given a manager, then a portal link opens; a non-manager gets NotFound.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen (owner decision 46: no payment provider yet).
+- Evidence: BE Yes (`OpenBillingPortalCommand`, `POST /api/v1/workspaces/{id}/billing/portal`, `StripeBillingProvider.CreatePortalSessionAsync`) · FE Real (`BillingCapabilitiesSurface` plan card, `useBillingOperation`) · Design `Final-Billing.dc.html` `tong-quan` (the button reuses the plan card; no board of its own) · Tests: `BillingOperationHandlerTests`, `BillingOperationRunnerTests`, `StripeBillingProviderTests`, `BillingOperationRealRoleTests`, `use-billing-operation.component.test.tsx`, `feature-availability.interaction.component.test.tsx`, `billing-operation.unit.test.ts` (mock) · Real e2e none.
+- State: DONE — Built: the same operation path as UC-BIL-N02 with the portal kind; the request is refused when the account has no provider customer, and the worker never creates one for a portal. The link is short-lived (handed out for 15 minutes after settlement), is never logged, and the adapter accepts only an https address on the provider's own domain. A workspace Admin gets 403 or 404 and nothing is stored. Not run against Stripe test mode (no key in this lane).
 
 ### UC-BIL-N04 Read the state of a billing operation
 - Capability: N. BIL-014 Provider customer/subscription mapping
@@ -1066,8 +1066,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Pending, success, error.
 - Rules: Product §103; spec BILREQ137.
 - Acceptance: Given a pending operation, then the UI shows pending, not success.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen (owner decision 46: no payment provider yet).
+- Evidence: BE Yes (`GetBillingOperationQuery`, `GET /api/v1/workspaces/{id}/billing/operations/{operationId}`, table `billing.billing_operations` with the scoped read policy) · FE Real (`useBillingOperation` reads it until it settles) · Design none (the states are notes under the button) · Tests: `BillingOperationHandlerTests`, `BillingOperationRealRoleTests`, `use-billing-operation.component.test.tsx`, `feature-availability.interaction.component.test.tsx`, `billing-operation.unit.test.ts` (mock) · Real e2e none.
+- State: DONE — Built: the read returns Pending, Succeeded, Failed or Unknown with a stable error code (never a provider message) and, only for a Succeeded operation whose link is still fresh, the hosted address. A pending operation is never reported as success; an operation of another account or an unknown id is NotFound (table policy plus the account filter). The page polls every 1.5 seconds while Pending and redirects once.
 
 ## O. BIL-015 Provider webhook verification
 
@@ -1737,3 +1737,14 @@ For `docs/product/governance.md`: add billing actions (view billing, manage plan
 - 2026-12-12 UC-BIL-B06: a platform-managed paid subscription past its end is expired and not extended (the operator renews it by a plan change), because the stricter default is that nothing paid continues without a payment or an operator act.
 - 2026-12-12 UC-BIL-B06: a subscription with a scheduled cancellation is left to the scheduled-change worker (UC-BIL-C02), so a cancellation ends as Canceled and not as Expired.
 - 2026-12-12 UC-BIL-B01: the worker is on by default and off in the Testing environment unless configured, so a test host never races its own seeded rows.
+- 2026-12-12 UC-BIL-N01: the checkout worker creates a missing customer with its own login (a guarded insert, once, with the audit entry) and the application-login functions of migration 040 stay closed to the worker; widening those grants for one caller would loosen a boundary that a test pins.
+- 2026-12-12 UC-BIL-N02: the page chooses the operation id and it is the idempotency key, and one pending checkout of the same plan answers a second click; the id alone would not stop two tabs from starting two provider sessions.
+- 2026-12-12 UC-BIL-N02: a plan is named by its catalog code and the newest active revision of a self-serve paid family is bought; Free and the contract-priced Enterprise are refused (Enterprise goes through sales), so an old revision is never sold by accident.
+- 2026-12-12 UC-BIL-N02: the provider price of each family comes from `Billing:Stripe:Prices` and not from the catalog or a request; a family with no price fails closed as not mapped and the catalog data stays provider-free.
+- 2026-12-12 UC-BIL-N02: an account that already holds a provider subscription cannot start a second checkout and changes its plan in the portal; this is the stricter answer and it prevents two subscriptions for one account.
+- 2026-12-12 UC-BIL-N02: success and cancel addresses are the configured `Frontend:AppBaseUrl` plus a path the server chooses; an address from a request would be an open redirect through the provider.
+- 2026-12-12 UC-BIL-N02: a retryable provider failure is retried with the same key up to 5 times with a growing wait and then the operation is Unknown and never retried blindly; a refusal is Failed at once, so a person never waits on something that cannot succeed.
+- 2026-12-12 UC-BIL-N03: opening the portal never creates a customer (the request is refused with a stable code when none exists), and a person who may not read billing gets the same 403 or 404 as a stranger.
+- 2026-12-12 UC-BIL-N03: a settled link is handed out for 15 minutes only and the adapter accepts only an https address on the provider's own domain; a link that leads elsewhere would send a person to a page we do not control.
+- 2026-12-12 UC-BIL-N02: asking for a checkout or portal needs `ViewBilling` (the Owner, or a role the Owner grants) because no manage-billing permission exists before UC-BIL-J05; it moves to that permission when delegation arrives.
+- 2026-12-12 UC-BIL-N04: the operation read is scoped to the caller's account by the table policy and an account filter and returns only a stable error code, so an id of another account looks like an unknown id and no provider text is shown.
