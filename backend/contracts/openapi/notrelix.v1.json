@@ -48044,6 +48044,9 @@
           },
           "figures": {
             "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetFiguresDto"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetMetricDto"
           }
         },
         "additionalProperties": false
@@ -48108,6 +48111,24 @@
               "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetOverdueItemDto"
             },
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetMetricDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "latestVersion": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

@@ -8938,6 +8938,10 @@ pub mod types {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub id: ::std::option::Option<::uuid::Uuid>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub metric: ::std::option::Option<
+            NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub title: ::std::option::Option<::std::string::String>,
         #[serde(rename = "type", skip_serializing_if = "::std::option::Option::is_none")]
         pub type_: ::std::option::Option<::std::string::String>,
@@ -9014,6 +9018,25 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetFiguresDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetFiguresDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "latestVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub latest_version: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto {
             Default::default()
         }
     }
@@ -57059,6 +57082,12 @@ pub mod types {
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
             >,
+            metric: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto,
+                >,
+                ::std::string::String,
+            >,
             title: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -57079,6 +57108,7 @@ pub mod types {
                     figures: Ok(Default::default()),
                     h: Ok(Default::default()),
                     id: Ok(Default::default()),
+                    metric: Ok(Default::default()),
                     title: Ok(Default::default()),
                     type_: Ok(Default::default()),
                     w: Ok(Default::default()),
@@ -57134,6 +57164,22 @@ pub mod types {
                 self.id = value
                     .try_into()
                     .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn metric<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.metric = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for metric: {e}")
+                    });
                 self
             }
             pub fn title<T>(mut self, value: T) -> Self
@@ -57204,6 +57250,7 @@ pub mod types {
                     figures: value.figures?,
                     h: value.h?,
                     id: value.id?,
+                    metric: value.metric?,
                     title: value.title?,
                     type_: value.type_?,
                     w: value.w?,
@@ -57223,6 +57270,7 @@ pub mod types {
                     figures: Ok(value.figures),
                     h: Ok(value.h),
                     id: Ok(value.id),
+                    metric: Ok(value.metric),
                     title: Ok(value.title),
                     type_: Ok(value.type_),
                     w: Ok(value.w),
@@ -57514,6 +57562,96 @@ pub mod types {
                     state: Ok(value.state),
                     total: Ok(value.total),
                     weeks: Ok(value.weeks),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto {
+            id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            latest_version: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto {
+            fn default() -> Self {
+                Self {
+                    id: Ok(Default::default()),
+                    latest_version: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto {
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn latest_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.latest_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for latest_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto,
+        > for super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    id: value.id?,
+                    latest_version: value.latest_version?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto,
+        > for NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetMetricDto,
+            ) -> Self {
+                Self {
+                    id: Ok(value.id),
+                    latest_version: Ok(value.latest_version),
+                    version: Ok(value.version),
                 }
             }
         }

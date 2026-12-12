@@ -217,6 +217,41 @@ describe("dashboard states", () => {
     );
   });
 
+  it("shows the Metric version beside a figure and says an older one is not comparable with a newer release", () => {
+    const widget = (
+      id: string,
+      definition: ReportWidgetDto["definition"],
+    ): ReportWidgetDto => ({
+      ...widgetBase,
+      id,
+      kind: "unavailable",
+      definition,
+    });
+    renderPureUi(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          report: dash({
+            widgets: [
+              widget("a", { version: 2, latestVersion: 2 }),
+              widget("b", { version: 1, latestVersion: 2 }),
+            ],
+          }),
+          capabilities: real,
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(copy.widget.metricVersion.replace("{{version}}", "2")),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        copy.widget.metricOlder
+          .replace("{{version}}", "1")
+          .replace("{{latest}}", "2"),
+      ),
+    ).toBeTruthy();
+  });
+
   it("draws an archived dashboard read only, with restore for its owner", async () => {
     const onRestore = vi.fn(() => Promise.resolve(true));
     renderPureUi(

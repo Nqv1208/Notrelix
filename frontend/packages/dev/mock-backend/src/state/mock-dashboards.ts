@@ -18,6 +18,8 @@ export type MockWidgetType = (typeof WIDGET_TYPES)[number];
 export interface MockWidgetConfig {
   scope: { boardIds?: string[]; spaceIds?: string[] };
   weeks: number;
+  /** The released Metric version the widget shows; schema 1 rows have none and read as 1. */
+  metricVersion?: number;
 }
 
 export interface MockDashboardWidget {

@@ -45,6 +45,13 @@ const openableBy = (row: MockDashboard, userId: string) =>
   ownedBy(row, userId) ||
   (row.visibility === "Workspace" && row.status === "Active");
 
+const METRIC_OF_TYPE: Readonly<Record<string, string>> = {
+  ItemsByStatus: "items-by-status",
+  CompletedVsCreated: "completed-vs-created",
+  OpenItemsPerAssignee: "open-items-per-assignee",
+  OverdueItems: "overdue-items",
+};
+
 function validName(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const name = value.trim();
@@ -55,7 +62,27 @@ function validName(value: unknown): string | null {
 function parseConfig(raw: unknown): MockWidgetConfig | null {
   if (typeof raw !== "object" || raw === null) return null;
   const input = raw as Record<string, unknown>;
-  if (Object.keys(input).some((key) => key !== "scope" && key !== "weeks"))
+  if (
+    Object.keys(input).some(
+      (key) =>
+        key !== "scope" &&
+        key !== "weeks" &&
+        key !== "schemaVersion" &&
+        key !== "metricVersion",
+    )
+  )
+    return null;
+  if (
+    input.schemaVersion !== undefined &&
+    input.schemaVersion !== 1 &&
+    input.schemaVersion !== 2
+  )
+    return null;
+  // Only version 1 of each Metric is released, and a Metric version needs schema 2.
+  if (
+    input.metricVersion !== undefined &&
+    (input.schemaVersion !== 2 || input.metricVersion !== 1)
+  )
     return null;
   if (typeof input.weeks !== "number" || !WEEKS.includes(input.weeks))
     return null;
@@ -76,6 +103,7 @@ function parseConfig(raw: unknown): MockWidgetConfig | null {
   if (boardIds === null || spaceIds === null) return null;
   return {
     weeks: input.weeks,
+    ...(input.metricVersion === 1 ? { metricVersion: 1 } : {}),
     scope: {
       ...(boardIds ? { boardIds } : {}),
       ...(spaceIds ? { spaceIds } : {}),
@@ -201,7 +229,10 @@ function viewerConfig(
   const boardIds = (config.scope.boardIds ?? []).filter((id) =>
     readable.has(id),
   );
+  // Every stored schema reads as the current one.
   return {
+    schemaVersion: 2,
+    metricVersion: config.metricVersion ?? 1,
     scope: {
       ...(boardIds.length ? { boardIds } : {}),
       ...(config.scope.spaceIds?.length
@@ -246,6 +277,11 @@ function detailOf(store: MockStore, row: MockDashboard) {
         w: widget.w,
         h: widget.h,
         figures: figuresOf(store, row.workspaceId, widget),
+        metric: {
+          id: METRIC_OF_TYPE[widget.type] ?? widget.type,
+          version: widget.config.metricVersion ?? 1,
+          latestVersion: 1,
+        },
       })),
   };
 }

@@ -11294,6 +11294,7 @@ export interface components {
             /** Format: int32 */
             h?: number;
             figures?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetFiguresDto"];
+            metric?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetMetricDto"];
         };
         "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetFiguresDto": {
             state?: string | null;
@@ -11312,6 +11313,13 @@ export interface components {
             /** Format: int32 */
             overdueTotal?: number | null;
             overdue?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetOverdueItemDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetMetricDto": {
+            id?: string | null;
+            /** Format: int32 */
+            version?: number;
+            /** Format: int32 */
+            latestVersion?: number;
         };
         "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetOverdueItemDto": {
             /** Format: uuid */

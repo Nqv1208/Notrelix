@@ -41,7 +41,14 @@ public sealed record DashboardWidgetDto(
     int Y,
     int W,
     int H,
-    WidgetFiguresDto Figures);
+    WidgetFiguresDto Figures,
+    WidgetMetricDto Metric);
+
+/// <summary>
+/// The Metric a widget shows. A widget keeps <c>Version</c> until its owner moves it; when <c>LatestVersion</c> is higher the
+/// figures are not comparable with the newer meaning, and the client says so beside the figure.
+/// </summary>
+public sealed record WidgetMetricDto(string Id, int Version, int LatestVersion);
 
 public sealed record WidgetWeekDto(DateTimeOffset WeekStart, int Completed, int Created);
 
