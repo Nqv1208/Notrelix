@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notrelix.API;
+using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Events;
 using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan;
@@ -104,7 +105,9 @@ public sealed class BillingEventProcessorRealRoleTests : IAsyncLifetime
         var handler = new GetWorkspaceBillingPlanQueryHandler(
             scope.ServiceProvider.GetRequiredService<BillingPlanResolver>(),
             scope.ServiceProvider.GetRequiredService<BillingPlanCatalogReader>(),
-            scope.ServiceProvider.GetRequiredService<ICurrentRequestContext>());
+            scope.ServiceProvider.GetRequiredService<ICurrentRequestContext>(),
+            scope.ServiceProvider.GetRequiredService<IBillingDbContext>(),
+            scope.ServiceProvider.GetRequiredService<IDateTimeProvider>());
         var result = await handler.Handle(new GetWorkspaceBillingPlanQuery(tenant.WorkspaceId), CancellationToken.None);
         await transaction.CommitAsync();
         result.Succeeded.Should().BeTrue();

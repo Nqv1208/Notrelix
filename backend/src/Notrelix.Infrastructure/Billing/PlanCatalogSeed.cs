@@ -9,7 +9,9 @@ namespace Notrelix.Infrastructure.Billing;
 /// The baseline plan catalog every environment starts with: revision 1 of the free, pro and enterprise families.
 /// It is data, written once and only when a family has no revision at all; the platform operator edits the
 /// catalog by revision afterwards, and a later run never touches what the operator published. The fixed ids are
-/// the identities subscriptions referenced before the catalog moved into the database.
+/// the identities subscriptions referenced before the catalog moved into the database. A price is per member per month in
+/// VND (a currency without a minor unit): Free costs nothing, Pro lists at 89,000, and Enterprise is priced by contract, so
+/// its price is 0 and means "ask sales".
 /// </summary>
 public static class PlanCatalogSeed
 {
@@ -19,21 +21,21 @@ public static class PlanCatalogSeed
 
     private static readonly DateTimeOffset Epoch = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    private sealed record Baseline(Guid Id, string Family, string Name, SubscriptionTier Tier, (string Code, int? Limit)[] Limits);
+    private sealed record Baseline(Guid Id, string Family, string Name, SubscriptionTier Tier, decimal Price, (string Code, int? Limit)[] Limits);
 
     private static readonly Baseline[] Baselines =
     [
-        new(FreeId, "free", "Free", SubscriptionTier.Free,
+        new(FreeId, "free", "Free", SubscriptionTier.Free, 0,
         [
             (BillingCapabilityCode.AutomationRule, 5), (BillingCapabilityCode.MemberSeat, 10),
             (BillingCapabilityCode.StorageGb, 2), (BillingCapabilityCode.GuestSeat, 5),
         ]),
-        new(ProId, "pro", "Pro", SubscriptionTier.Pro,
+        new(ProId, "pro", "Pro", SubscriptionTier.Pro, 89_000,
         [
             (BillingCapabilityCode.AutomationRule, 100), (BillingCapabilityCode.MemberSeat, 500),
             (BillingCapabilityCode.StorageGb, 100), (BillingCapabilityCode.GuestSeat, 200),
         ]),
-        new(EnterpriseId, "enterprise", "Enterprise", SubscriptionTier.Enterprise,
+        new(EnterpriseId, "enterprise", "Enterprise", SubscriptionTier.Enterprise, 0,
         [
             (BillingCapabilityCode.AutomationRule, null), (BillingCapabilityCode.MemberSeat, null),
             (BillingCapabilityCode.StorageGb, 1000), (BillingCapabilityCode.GuestSeat, null),
@@ -53,7 +55,7 @@ public static class PlanCatalogSeed
         foreach (var baseline in Baselines.Where(b => !present.Contains(b.Family)))
         {
             var plan = Plan.Create(
-                baseline.Family, 1, baseline.Name, baseline.Tier, Money.Create(0, "VND"), BillingPeriod.Monthly, Epoch, baseline.Id);
+                baseline.Family, 1, baseline.Name, baseline.Tier, Money.Create(baseline.Price, "VND"), BillingPeriod.Monthly, Epoch, baseline.Id);
             foreach (var (code, limit) in baseline.Limits)
                 plan.AddLimit(FeatureCode.Create(code), limit ?? 0, Epoch, isUnlimited: limit is null);
             context.Plans.Add(plan);

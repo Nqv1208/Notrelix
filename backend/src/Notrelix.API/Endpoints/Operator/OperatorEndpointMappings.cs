@@ -93,6 +93,11 @@ public static class OperatorEndpointMappings
             .WithName("Operator.Billing.Plans.List").WithSummary("Every revision of every plan family")
             .Produces<IReadOnlyList<OperatorPlanDto>>();
 
+        group.MapOperatorGet("/billing/sales-requests", async (OperatorSalesRequestService requests, CancellationToken ct) =>
+                Results.Ok(await requests.ListAsync(ct)))
+            .WithName("Operator.Billing.SalesRequests.List").WithSummary("The contact-sales requests tenants stored, newest first")
+            .Produces<IReadOnlyList<OperatorSalesRequestDto>>();
+
         group.MapOperatorPost("/billing/plans", async (OperatorPlanRevisionRequest request, OperatorPlanCatalogService plans, CancellationToken ct) =>
                 Results.Ok(await plans.CreateRevisionAsync(new OperatorPlanRevisionInput(
                     request.FamilyKey, request.Revision, request.Name, request.Tier, request.PriceAmount, request.Currency, request.Period,

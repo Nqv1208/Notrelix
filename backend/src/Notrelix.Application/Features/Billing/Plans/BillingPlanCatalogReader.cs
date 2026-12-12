@@ -12,6 +12,9 @@ public sealed class BillingPlanCatalogReader
 {
     public const string DefaultFamily = "free";
 
+    /// <summary>The family that is priced by contract: its price is not a list price, and a sales request replaces a purchase.</summary>
+    public const string ContractFamily = "enterprise";
+
     private readonly IBillingDbContext _context;
 
     public BillingPlanCatalogReader(IBillingDbContext context) => _context = context;
@@ -52,5 +55,8 @@ public sealed class BillingPlanCatalogReader
         plan.Name,
         plan.Tier,
         plan.Id,
-        plan.Limits.ToDictionary(l => l.Feature.Code, l => l.IsUnlimited ? (int?)null : l.Limit));
+        plan.Limits.ToDictionary(l => l.Feature.Code, l => l.IsUnlimited ? (int?)null : l.Limit),
+        plan.Price.Amount,
+        plan.Price.Currency,
+        plan.Period);
 }

@@ -1,9 +1,13 @@
 using Notrelix.Application.Features.Billing.Abstractions;
+using Notrelix.Application.Features.Billing.Operator;
 using Notrelix.Application.Features.Billing.Entitlements.Services;
 using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan;
 using Notrelix.Application.Features.Billing.Public.Facts;
+using Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact;
 using Notrelix.Domain.Billing.Plans;
+using Notrelix.Domain.Governance.Permissions;
+using Notrelix.Domain.Billing.Sales;
 using Notrelix.Domain.Billing.Subscriptions;
 
 namespace Notrelix.Application.Tests.Features.Billing;
@@ -29,13 +33,17 @@ public class BillingPlanTests
         _requestContext.Setup(c => c.UserId).Returns(UserId);
         _context.Setup(c => c.Subscriptions).Returns(TestBillingDbSet.Create(_subscriptions).Object);
         _context.Setup(c => c.Plans).Returns(TestBillingDbSet.Create(_plans).Object);
+        _context.Setup(c => c.SalesRequests).Returns(TestBillingDbSet.Create(_salesRequests).Object);
     }
 
     private BillingPlanCatalogReader Catalog() => new(_context.Object);
 
     private BillingPlanResolver Resolver() => new(_context.Object, _clock.Object, Catalog(), Microsoft.Extensions.Options.Options.Create(new BillingPlanGraceOptions()));
 
-    private GetWorkspaceBillingPlanQueryHandler QueryHandler() => new(Resolver(), Catalog(), _requestContext.Object);
+    private readonly List<SalesRequest> _salesRequests = [];
+
+    private GetWorkspaceBillingPlanQueryHandler QueryHandler() =>
+        new(Resolver(), Catalog(), _requestContext.Object, _context.Object, _clock.Object);
 
     private Subscription SubscribeFrom(Plan plan, DateTimeOffset created) =>
         Subscription.Create(AccountId, plan.Id, plan.Tier, created, created.AddYears(1), null, created);
@@ -229,5 +237,95 @@ public class BillingPlanTests
         var gate = new BillingSeatGate(facts.Object, _reader.Object);
 
         Assert.False(await gate.CanAdmitAsync(AccountId, WorkspaceId, UserId, asGuest: true, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task The_catalog_carries_tier_revision_price_and_which_plan_is_priced_by_contract()
+    {
+        _plans.Clear();
+        _plans.AddRange([
+            TestBaselinePlans.Priced("free", "Free", SubscriptionTier.Free, 1, 0, null, (BillingCapabilityCode.MemberSeat, 10)),
+            TestBaselinePlans.Priced("pro", "Pro", SubscriptionTier.Pro, 1, 89_000, null, (BillingCapabilityCode.MemberSeat, 500)),
+            TestBaselinePlans.Priced("enterprise", "Enterprise", SubscriptionTier.Enterprise, 1, 0, null, (BillingCapabilityCode.MemberSeat, null))]);
+
+        var result = await QueryHandler().Handle(new GetWorkspaceBillingPlanQuery(WorkspaceId), CancellationToken.None);
+
+        var pro = result.Data!.AvailablePlans.Single(p => p.Code == "pro");
+        Assert.Equal("Pro", pro.Tier);
+        Assert.Equal(1, pro.Revision);
+        Assert.Equal(new BillingPlanPriceDto(89_000, "VND", "Monthly"), pro.Price);
+        Assert.False(pro.ContractPriced);
+        Assert.True(result.Data.AvailablePlans.Single(p => p.Code == "enterprise").ContractPriced);
+    }
+
+    [Fact]
+    public async Task An_account_keeps_the_price_of_its_revision_after_a_price_change_while_the_catalog_lists_the_new_price()
+    {
+        var pro1 = TestBaselinePlans.Priced("pro", "Pro", SubscriptionTier.Pro, 1, 89_000, TestBaselinePlans.ProId, (BillingCapabilityCode.MemberSeat, 500));
+        var pro2 = TestBaselinePlans.Priced("pro", "Pro", SubscriptionTier.Pro, 2, 99_000, null, (BillingCapabilityCode.MemberSeat, 500));
+        _plans.RemoveAll(p => p.FamilyKey == "pro");
+        _plans.AddRange([pro1, pro2]);
+        _subscriptions.Add(Subscribe(pro1));
+
+        var result = await QueryHandler().Handle(new GetWorkspaceBillingPlanQuery(WorkspaceId), CancellationToken.None);
+
+        Assert.Equal(1, result.Data!.CurrentPlan.Revision);
+        Assert.Equal(89_000, result.Data.CurrentPlan.Price.Amount);
+        Assert.Equal(99_000, result.Data.AvailablePlans.Single(p => p.Code == "pro").Price.Amount);
+        Assert.Equal(2, result.Data.AvailablePlans.Single(p => p.Code == "pro").Revision);
+    }
+
+    [Fact]
+    public async Task The_plan_read_shows_the_open_sales_request_of_the_account_and_none_of_another_or_an_old_one()
+    {
+        _salesRequests.Add(SalesRequest.Create(AccountId, WorkspaceId, UserId, "enterprise", Now.AddDays(-2)));
+        _salesRequests.Add(SalesRequest.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), UserId, "enterprise", Now.AddHours(-1)));
+
+        var open = await QueryHandler().Handle(new GetWorkspaceBillingPlanQuery(WorkspaceId), CancellationToken.None);
+        Assert.Equal(Now.AddDays(-2), open.Data!.SalesRequest!.RequestedAt);
+
+        _salesRequests.Clear();
+        _salesRequests.Add(SalesRequest.Create(AccountId, WorkspaceId, UserId, "enterprise", Now.AddDays(-31)));
+        var old = await QueryHandler().Handle(new GetWorkspaceBillingPlanQuery(WorkspaceId), CancellationToken.None);
+        Assert.Null(old.Data!.SalesRequest);
+    }
+
+    [Fact]
+    public async Task Asking_sales_stores_one_request_for_the_account_and_a_repeat_returns_it()
+    {
+        var store = new Mock<ISalesRequestStore>();
+        store.SetupSequence(s => s.RecordOnceAsync(AccountId, WorkspaceId, UserId, "enterprise", Now, 30, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new StoredSalesRequest(Guid.CreateVersion7(), Now, true))
+            .ReturnsAsync(new StoredSalesRequest(Guid.CreateVersion7(), Now.AddMinutes(-3), false));
+        var handler = new RequestEnterpriseContactCommandHandler(store.Object, _requestContext.Object, _clock.Object);
+
+        var first = await handler.Handle(new RequestEnterpriseContactCommand(WorkspaceId), CancellationToken.None);
+        var repeat = await handler.Handle(new RequestEnterpriseContactCommand(WorkspaceId), CancellationToken.None);
+
+        Assert.False(first.Data!.AlreadyRequested);
+        Assert.True(repeat.Data!.AlreadyRequested);
+        Assert.Equal(Now.AddMinutes(-3), repeat.Data.RequestedAt);
+    }
+
+    [Fact]
+    public void Only_who_may_read_billing_may_ask_sales()
+    {
+        var command = new RequestEnterpriseContactCommand(WorkspaceId);
+
+        Assert.Equal(PermissionAction.ViewBilling, command.Action);
+        Assert.Equal(WorkspaceId, command.Resource.WorkspaceId);
+    }
+
+    [Fact]
+    public async Task The_operator_lists_the_sales_requests_newest_first_and_capped()
+    {
+        _salesRequests.AddRange(Enumerable.Range(0, OperatorSalesRequestService.PageSize + 5)
+            .Select(i => SalesRequest.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), UserId, "enterprise", Now.AddMinutes(-i))));
+
+        var list = await new OperatorSalesRequestService(_context.Object).ListAsync(CancellationToken.None);
+
+        Assert.Equal(OperatorSalesRequestService.PageSize, list.Count);
+        Assert.Equal(Now, list[0].RequestedAt);
+        Assert.True(list.Zip(list.Skip(1)).All(pair => pair.First.RequestedAt >= pair.Second.RequestedAt));
     }
 }

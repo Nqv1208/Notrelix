@@ -458,6 +458,16 @@ export {
   type BillingCompareProps,
 } from "./billing/billing-compare-surface";
 export {
+  BillingCatalogSurface,
+  catalogCapabilityCodes,
+  catalogColumns,
+  type BillingCatalogDto,
+  type BillingCatalogLimitDto,
+  type BillingCatalogPlanDto,
+  type BillingCatalogSurfaceProps,
+  type BillingContactState,
+} from "./billing/billing-catalog-surface";
+export {
   BillingInvoicesSurface,
   type BillingInvoicesProps,
 } from "./billing/billing-invoices-surface";

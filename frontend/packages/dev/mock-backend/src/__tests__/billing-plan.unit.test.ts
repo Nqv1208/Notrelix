@@ -62,4 +62,43 @@ describe("billing plan and limits in the mock world", () => {
       kind: "forbidden",
     });
   });
+  it("serves the catalog with tier, revision and price, and keeps the plan read to the Owner like the producer", async () => {
+    const { api } = setup();
+    const plan = await api.plan(workspaceId);
+    expect(plan.currentPriceAmount).toBe(89_000);
+    expect(plan.catalog.plans.map((p) => p.code)).toEqual([
+      "free",
+      "pro",
+      "enterprise",
+    ]);
+    expect(plan.catalog.plans[2]).toMatchObject({
+      tier: "Enterprise",
+      contractPriced: true,
+    });
+    expect(plan.catalog.salesRequestedAt).toBeNull();
+
+    const { api: adminApi } = setup("admin");
+    await expect(adminApi.plan(workspaceId)).rejects.toMatchObject({
+      kind: "forbidden",
+    });
+  });
+
+  it("stores one contact-sales request: a repeat returns it, an Admin is refused", async () => {
+    const { api } = setup();
+    const first = await api.contactSales(workspaceId);
+    const again = await api.contactSales(workspaceId);
+    expect(first.alreadyRequested).toBe(false);
+    expect(again).toEqual({
+      requestedAt: first.requestedAt,
+      alreadyRequested: true,
+    });
+    expect((await api.plan(workspaceId)).catalog.salesRequestedAt).toBe(
+      first.requestedAt,
+    );
+
+    const { api: adminApi } = setup("admin");
+    await expect(adminApi.contactSales(workspaceId)).rejects.toMatchObject({
+      kind: "forbidden",
+    });
+  });
 });

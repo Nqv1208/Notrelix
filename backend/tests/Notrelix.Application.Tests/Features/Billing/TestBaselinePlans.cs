@@ -33,9 +33,13 @@ internal static class TestBaselinePlans
     public static Plan Build(string family, string name, SubscriptionTier tier, int revision, params (string Code, int? Limit)[] limits) =>
         Build(family, name, tier, revision, null, limits);
 
-    public static Plan Build(string family, string name, SubscriptionTier tier, int revision, Guid? id, params (string Code, int? Limit)[] limits)
+    public static Plan Build(string family, string name, SubscriptionTier tier, int revision, Guid? id, params (string Code, int? Limit)[] limits) =>
+        Priced(family, name, tier, revision, 0, id, limits);
+
+    /// <summary>A revision with a price per member per month in VND.</summary>
+    public static Plan Priced(string family, string name, SubscriptionTier tier, int revision, decimal price, Guid? id, params (string Code, int? Limit)[] limits)
     {
-        var plan = Plan.Create(family, revision, name, tier, Money.Create(0, "VND"), BillingPeriod.Monthly, Epoch, id);
+        var plan = Plan.Create(family, revision, name, tier, Money.Create(price, "VND"), BillingPeriod.Monthly, Epoch, id);
         foreach (var (code, limit) in limits)
             plan.AddLimit(FeatureCode.Create(code), limit ?? 0, Epoch, isUnlimited: limit is null);
         ((IHasDomainEvents)plan).ClearDomainEvents();

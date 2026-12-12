@@ -4,7 +4,7 @@ using Notrelix.Integration.Tests.Containers;
 namespace Notrelix.Integration.Tests.Rls;
 
 /// <summary>
-/// The three owner-defined billing functions (migration 040) on the real application login. The login executes exactly these
+/// The owner-defined billing functions (migrations 040 and 042) on the real application login. The login executes exactly these
 /// functions for billing writes and reads, cannot write the billing tables or read another account's customer row directly,
 /// and a second delivery of the same provider event id changes nothing. Catalog checks run as the owner.
 /// </summary>
@@ -15,6 +15,7 @@ public sealed class BillingBoundedFunctionRealRoleTests : IAsyncLifetime
     private const string ReceiptFunction = "ops.record_billing_webhook_receipt(uuid,text,text,text,text,text,jsonb,timestamptz,timestamptz)";
     private const string FindFunction = "ops.find_billing_customer(uuid)";
     private const string StoreFunction = "ops.store_billing_customer(uuid,text,timestamptz)";
+    private const string SalesFunction = "ops.record_sales_request(uuid,uuid,uuid,text,timestamptz,integer)";
 
     private readonly AppRoleTestContainer _fixture;
 
@@ -78,7 +79,7 @@ public sealed class BillingBoundedFunctionRealRoleTests : IAsyncLifetime
     [Fact]
     public async Task TheApplicationLogin_ExecutesTheThreeBillingFunctions_AndTheWorkerLoginNone()
     {
-        foreach (var function in new[] { ReceiptFunction, FindFunction, StoreFunction })
+        foreach (var function in new[] { ReceiptFunction, FindFunction, StoreFunction, SalesFunction })
         {
             (await ScalarAsync<bool>(_fixture.AppConnectionString, "SELECT has_function_privilege(current_user, @f, 'EXECUTE')", ("f", function)))
                 .Should().BeTrue($"the application login executes {function}");
@@ -266,6 +267,117 @@ public sealed class BillingBoundedFunctionRealRoleTests : IAsyncLifetime
         store.SqlState.Should().Be("42501");
 
         (await CustomerCountAsync(tenant.AccountId)).Should().Be(0);
+    }
+
+    private Task<(Guid Id, bool Created)> RecordSalesAsync(
+        Guid? scopeAccount, AppRoleTenant? scopeTenant, Guid account, Guid workspace, Guid user, int windowDays = 30) =>
+        InScopeAsync(scopeAccount, async (connection, transaction) =>
+        {
+            await using var command = new NpgsqlCommand(
+                "SELECT id, created FROM ops.record_sales_request(@a, @w, @u, 'enterprise', now(), @d)", connection, transaction);
+            command.Parameters.AddWithValue("a", account);
+            command.Parameters.AddWithValue("w", workspace);
+            command.Parameters.AddWithValue("u", user);
+            command.Parameters.AddWithValue("d", windowDays);
+            await using var reader = await command.ExecuteReaderAsync();
+            (await reader.ReadAsync()).Should().BeTrue();
+            return (reader.GetGuid(0), reader.GetBoolean(1));
+        }, scopeTenant);
+
+    private async Task<long> SalesCountAsync(Guid accountId) => await ScalarAsync<long>(
+        _fixture.OwnerConnectionString, "SELECT count(*) FROM billing.sales_requests WHERE account_id = @a", ("a", accountId));
+
+    [Fact]
+    public async Task RecordSalesRequest_StoresOnce_AndAnOpenRequestAnswersARepeat()
+    {
+        var tenant = await AppRoleTenants.SeedAsync(_fixture, "bounded-sales@example.com", "BoundedSales", "hash");
+
+        var first = await RecordSalesAsync(tenant.AccountId, tenant, tenant.AccountId, tenant.WorkspaceId, tenant.User.Id);
+        var repeat = await RecordSalesAsync(tenant.AccountId, tenant, tenant.AccountId, tenant.WorkspaceId, tenant.User.Id);
+
+        first.Created.Should().BeTrue();
+        repeat.Should().Be((first.Id, false), "the open request is answered; nothing new is stored");
+        (await SalesCountAsync(tenant.AccountId)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task RecordSalesRequest_StoresANewRequest_OnceTheOpenWindowHasPassed()
+    {
+        var tenant = await AppRoleTenants.SeedAsync(_fixture, "bounded-sales-old@example.com", "BoundedSalesOld", "hash");
+        await using (var connection = new NpgsqlConnection(_fixture.OwnerConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var insert = new NpgsqlCommand(
+                "INSERT INTO billing.sales_requests (id, account_id, origin_workspace_id, requested_by, plan_family, requested_at) " +
+                "VALUES (gen_random_uuid(), @a, @w, @u, 'enterprise', now() - interval '31 days')", connection);
+            insert.Parameters.AddWithValue("a", tenant.AccountId);
+            insert.Parameters.AddWithValue("w", tenant.WorkspaceId);
+            insert.Parameters.AddWithValue("u", tenant.User.Id);
+            await insert.ExecuteNonQueryAsync();
+        }
+
+        var fresh = await RecordSalesAsync(tenant.AccountId, tenant, tenant.AccountId, tenant.WorkspaceId, tenant.User.Id);
+
+        fresh.Created.Should().BeTrue("the earlier request is older than the open window");
+        (await SalesCountAsync(tenant.AccountId)).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task RecordSalesRequest_ForAnotherAccountOrPerson_OrWithoutScope_RaisesInsufficientPrivilege_AndWritesNothing()
+    {
+        var mine = await AppRoleTenants.SeedAsync(_fixture, "bounded-sales-mine@example.com", "BoundedSalesMine", "hash");
+        var other = await AppRoleTenants.SeedAsync(_fixture, "bounded-sales-other@example.com", "BoundedSalesOther", "hash");
+
+        var otherAccount = await Record(() => RecordSalesAsync(mine.AccountId, mine, other.AccountId, other.WorkspaceId, mine.User.Id));
+        var otherPerson = await Record(() => RecordSalesAsync(mine.AccountId, mine, mine.AccountId, mine.WorkspaceId, other.User.Id));
+        var otherWorkspace = await Record(() => RecordSalesAsync(mine.AccountId, mine, mine.AccountId, other.WorkspaceId, mine.User.Id));
+        var noScope = await Record(() => RecordSalesAsync(null, null, mine.AccountId, mine.WorkspaceId, mine.User.Id));
+
+        foreach (var error in new[] { otherAccount, otherPerson, otherWorkspace, noScope })
+        {
+            error.SqlState.Should().Be("42501");
+            error.Message.Should().NotContain(other.AccountId.ToString());
+        }
+        (await SalesCountAsync(mine.AccountId)).Should().Be(0);
+        (await SalesCountAsync(other.AccountId)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task TheApplicationLogin_CannotWriteSalesRequestsDirectly_AndReadsOnlyItsOwnAccountsRequests()
+    {
+        var mine = await AppRoleTenants.SeedAsync(_fixture, "bounded-sales-read@example.com", "BoundedSalesRead", "hash");
+        var other = await AppRoleTenants.SeedAsync(_fixture, "bounded-sales-read-o@example.com", "BoundedSalesReadO", "hash");
+        await RecordSalesAsync(mine.AccountId, mine, mine.AccountId, mine.WorkspaceId, mine.User.Id);
+        await RecordSalesAsync(other.AccountId, other, other.AccountId, other.WorkspaceId, other.User.Id);
+
+        foreach (var privilege in new[] { "INSERT", "UPDATE", "DELETE" })
+            (await ScalarAsync<bool>(_fixture.OwnerConnectionString,
+                $"SELECT has_table_privilege('notrelix_app', 'billing.sales_requests', '{privilege}')")).Should().BeFalse(privilege);
+        (await ScalarAsync<bool>(_fixture.OwnerConnectionString, "SELECT has_table_privilege('notrelix_operator', 'billing.sales_requests', 'SELECT')"))
+            .Should().BeTrue("the platform operator reads the requests");
+        foreach (var privilege in new[] { "INSERT", "UPDATE", "DELETE" })
+            (await ScalarAsync<bool>(_fixture.OwnerConnectionString,
+                $"SELECT has_table_privilege('notrelix_operator', 'billing.sales_requests', '{privilege}')")).Should().BeFalse($"operator {privilege}");
+        var insert = () => ExecuteAsAppAsync(
+            "INSERT INTO billing.sales_requests (id, account_id, origin_workspace_id, requested_by, plan_family, requested_at) " +
+            "VALUES (gen_random_uuid(), @a, @w, @u, 'enterprise', now())",
+            ("a", mine.AccountId), ("w", mine.WorkspaceId), ("u", mine.User.Id));
+        (await insert.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("42501");
+
+        (await ScalarAsync<long>(_fixture.AppConnectionString, "SELECT count(*) FROM billing.sales_requests")).Should().Be(0, "no scope, no rows");
+        var counts = await InScopeAsync(mine.AccountId, async (connection, transaction) =>
+        {
+            await using var command = new NpgsqlCommand(
+                "SELECT count(*) FILTER (WHERE account_id = @m), count(*) FILTER (WHERE account_id = @o) FROM billing.sales_requests",
+                connection, transaction);
+            command.Parameters.AddWithValue("m", mine.AccountId);
+            command.Parameters.AddWithValue("o", other.AccountId);
+            await using var reader = await command.ExecuteReaderAsync();
+            await reader.ReadAsync();
+            return (Own: reader.GetInt64(0), Foreign: reader.GetInt64(1));
+        }, mine);
+        counts.Own.Should().Be(1);
+        counts.Foreign.Should().Be(0, "another account's request is never visible");
     }
 
     private static async Task<PostgresException> Record<T>(Func<Task<T>> act)
