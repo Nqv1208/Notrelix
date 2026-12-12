@@ -1323,6 +1323,48 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/work-placements/rebuild": {
+      "post": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Rebuild the work placement projection of this workspace from the producer's snapshot",
+        "description": "Needs ManageWorkspaceSettings. Idempotent; a newer live fact is never overwritten and other workspaces are untouched. An unavailable producer fails without changing anything, and a retry completes. Audited.",
+        "operationId": "Analytics.Placements.RebuildWorkspacePlacements",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.API.Endpoints.Analytics.Placements.Commands.PlacementRebuildResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/dashboards": {
       "post": {
         "tags": [
@@ -46721,6 +46763,16 @@
           "expectedVersion": {
             "type": "integer",
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.API.Endpoints.Analytics.Placements.Commands.PlacementRebuildResponse": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
