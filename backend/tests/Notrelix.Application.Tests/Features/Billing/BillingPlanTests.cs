@@ -109,6 +109,20 @@ public class BillingPlanTests
     }
 
     [Fact]
+    public async Task A_past_due_subscription_keeps_its_plan_until_the_period_ends()
+    {
+        var subscription = Subscribe(TestBaselinePlans.Enterprise);
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now);
+        _subscriptions.Add(subscription);
+
+        var plan = await Resolver().ResolveAsync(AccountId, CancellationToken.None);
+        var state = await Resolver().ResolveSubscriptionAsync(AccountId, CancellationToken.None);
+
+        Assert.Equal("enterprise", plan.Code);
+        Assert.Equal(SubscriptionStatus.PastDue, state!.Status);
+    }
+
+    [Fact]
     public async Task A_canceled_subscription_puts_the_account_back_on_the_free_plan()
     {
         var subscription = Subscribe(TestBaselinePlans.Enterprise);
