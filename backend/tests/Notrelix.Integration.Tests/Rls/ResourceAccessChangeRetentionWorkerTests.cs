@@ -90,9 +90,36 @@ public sealed class ResourceAccessChangeRetentionWorkerTests : IAsyncLifetime
 
         (await RunPassAsync(("BatchSize", "2"), ("MaxBatchesPerRun", "2"))).Should().Be(0, "a pass with nothing to delete does nothing");
         (await OwnerScalarAsync($"SELECT count(*) FROM audit.audit_logs WHERE action = '{AuditAction}'"))
-            .Should().Be("2", "one summary entry per pass that deleted rows, none for the empty pass");
+            .Should().Be("2", "one entry per workspace per pass that deleted rows, none for the empty pass");
+        (await OwnerScalarAsync($"SELECT count(*) FROM audit.audit_logs WHERE action = '{AuditAction}' AND workspace_id = '{_a.WorkspaceId}'"))
+            .Should().Be("2", "the entry sits in the workspace's own audit log, where its Owner and Admin read it");
         (await OwnerScalarAsync($"SELECT COALESCE(SUM((metadata_json->>'rowsDeleted')::int), 0) FROM audit.audit_logs WHERE action = '{AuditAction}'"))
             .Should().Be("5");
+    }
+
+    [Fact]
+    public async Task EachWorkspaceThatLostRowsGetsItsOwnEntry_InItsOwnAuditLog()
+    {
+        var other = await AppRoleTenants.SeedAsync(_fixture, "access-log-retention-b@example.com", "Logr B", "hash");
+        await SeedAsync(old: 3, recent: 0);
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using (var owner = _fixture.CreateOwnerContext(system))
+        {
+            owner.ResourceAccessChanges.Add(ResourceAccessChange.Record(
+                other.AccountId, other.WorkspaceId, ResourceKind.Create("work-management.board"), other.BoardId,
+                ResourceAccessChangeKind.Added, other.User.Id, "User", other.User.Id, null, "viewer", DateTimeOffset.UtcNow.AddDays(-100)));
+            await owner.SaveChangesAsync();
+        }
+
+        (await RunPassAsync()).Should().Be(4);
+
+        (await OwnerScalarAsync($"SELECT count(*) FROM audit.audit_logs WHERE action = '{AuditAction}' AND workspace_id IS NULL"))
+            .Should().Be("0", "an entry with no workspace could not be read by any workspace admin");
+        (await OwnerScalarAsync($"SELECT (metadata_json->>'rowsDeleted')::int FROM audit.audit_logs WHERE action = '{AuditAction}' AND workspace_id = '{_a.WorkspaceId}'"))
+            .Should().Be("3");
+        (await OwnerScalarAsync($"SELECT (metadata_json->>'rowsDeleted')::int FROM audit.audit_logs WHERE action = '{AuditAction}' AND workspace_id = '{other.WorkspaceId}'"))
+            .Should().Be("1", "each workspace is told only about its own rows");
     }
 
     [Fact]
