@@ -103,6 +103,27 @@ public class Subscription : AggregateRoot, IAccountScoped
         RaiseDomainEvent(new SubscriptionChangedDomainEvent(AccountId, WorkspaceId, Id, oldPlanId, newPlanId, updatedAt));
     }
 
+    /// <summary>
+    /// Moves the subscription to the plan the provider now bills, together with that plan's tier. The provider is the actor, so
+    /// no person is recorded. An ended subscription does not change plan; the same plan is a no-op. Returns true when it changed.
+    /// </summary>
+    public bool ApplyProviderPlan(Guid newPlanId, SubscriptionTier newTier, DateTimeOffset at)
+    {
+        Guard.NotEmpty(newPlanId);
+        if (Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired)
+            throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_CannotChangePlanOfInactive, "Cannot change plan of an inactive subscription.");
+        if (PlanId == newPlanId && Tier == newTier) return false;
+
+        var oldPlanId = PlanId;
+        var pending = PrepareAuditUpdate(null, at);
+        PlanId = newPlanId;
+        Tier = newTier;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        RaiseDomainEvent(new SubscriptionChangedDomainEvent(AccountId, WorkspaceId, Id, oldPlanId, newPlanId, at));
+        return true;
+    }
+
     public void ScheduleCancellation(Guid updatedBy, DateTimeOffset occurredAt)
     {
         Guard.NotEmpty(updatedBy);

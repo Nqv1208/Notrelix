@@ -12,7 +12,8 @@ public sealed record ProviderEventFacts(
     string? SubscriptionId,
     string? ProviderStatus,
     (DateTimeOffset Start, DateTimeOffset End)? Period,
-    bool? CancelAtPeriodEnd)
+    bool? CancelAtPeriodEnd,
+    string? PriceId = null)
 {
     /// <summary>
     /// Reads the facts of a delivery. The provider's current layout puts the period on the subscription item and the
@@ -45,7 +46,8 @@ public sealed record ProviderEventFacts(
             ? cancelElement.GetBoolean()
             : (bool?)null;
 
-        return new ProviderEventFacts(customer, subscriptionId, status, ReadPeriod(obj), cancel);
+        return new ProviderEventFacts(customer, subscriptionId, status, ReadPeriod(obj), cancel,
+            objectType == "subscription" ? ReadPriceId(obj) : null);
     }
 
     /// <summary>Maps the provider's subscription status to the canonical one. Unknown values map to null.</summary>
@@ -60,6 +62,15 @@ public sealed record ProviderEventFacts(
         "incomplete_expired" => SubscriptionStatus.Expired,
         _ => null,
     };
+
+    /// <summary>The provider price of the subscription's first item. Only a subscription object carries its items.</summary>
+    private static string? ReadPriceId(JsonElement obj) =>
+        obj.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Object
+        && items.TryGetProperty("data", out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0
+        && list[0].ValueKind == JsonValueKind.Object && list[0].TryGetProperty("price", out var price)
+        && price.ValueKind == JsonValueKind.Object
+            ? StringAt(price, "id")
+            : null;
 
     private static (DateTimeOffset, DateTimeOffset)? ReadPeriod(JsonElement obj)
     {
