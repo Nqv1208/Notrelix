@@ -208,6 +208,10 @@ export type BillingPlanCode = (typeof BILLING_PLAN_CATALOG)[number]["code"];
 export class MockBilling {
   /** The plan the development account is on: Pro, like the seeded stack. */
   planCode: BillingPlanCode = "pro";
+  /** When the running trial ends, or `null`: a trial puts the account on Pro until then. */
+  trialEndsAt: string | null = null;
+  /** The account had its one Pro trial: it cannot start another. */
+  proTrialUsed = false;
   /** When the account asked sales about the contract-priced plan; one open request answers a repeat. */
   salesRequestedAt: string | null = null;
   private invoices: StoredInvoice[] | null = null;
@@ -219,6 +223,8 @@ export class MockBilling {
 
   reset(): void {
     this.planCode = "pro";
+    this.trialEndsAt = null;
+    this.proTrialUsed = false;
     this.salesRequestedAt = null;
     this.invoices = null;
     this.purchases.clear();

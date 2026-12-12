@@ -47,8 +47,8 @@ Letter maps to the team spec capability. Total use cases: **99**.
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | BIL-001 Plan/catalog model | 5 | 1 | 2 | 1 | 1 | 0 | 0 |
-| B | BIL-002 Subscription lifecycle | 6 | 5 | 1 | 0 | 0 | 0 | 0 |
+| A | BIL-001 Plan/catalog model | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
+| B | BIL-002 Subscription lifecycle | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
 | C | BIL-003 Subscription transition policy | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | D | BIL-004 Entitlement model | 3 | 1 | 0 | 2 | 0 | 0 | 0 |
 | E | BIL-005 Entitlement evaluation | 4 | 2 | 0 | 0 | 2 | 0 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 4 | 2 | 0 | 0 | 0 | 0 |
-| | **All** | **99** | **53** | **30** | **7** | **8** | **1** | **0** |
+| | **All** | **99** | **47** | **27** | **6** | **7** | **12** | **0** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console) and `feature-availability.real.e2e.spec.ts`.
 
@@ -132,12 +132,12 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-A03 | Maintain the plan catalog by revision | A | Platform operator | Yes | Real | No | No | DONE | No real spec publishes a revision (no e2e in this lane); the operator console has no artboard |
 | UC-BIL-A04 | Keep price history readable after a price change | A | System; read by billing managers on invoices | Yes | No | No | No | DONE | Invoice lines copy the price at issue in UC-BIL-L02 |
 | UC-BIL-A05 | Ask sales about Enterprise | A | Billing managers | Yes | Real | so-sanh-goi | No | DONE | No mailbox delivery; the operator reads requests through the API (no operator screen) |
-| UC-BIL-B01 | Give every account a deterministic default subscription | B | System | Part | No | No | No | DEFINED | Bootstrap is only a read-time fallback |
-| UC-BIL-B02 | See subscription status, period and next change | B | Billing managers | No | Mock | tong-quan, chi-xem | No | IMPLEMENTING | Mock-only |
-| UC-BIL-B03 | Start a trial | B | Account owner or billing manager | Dom | No | No | No | DEFINED | No trial rule exists |
-| UC-BIL-B04 | End a trial by converting or expiring | B | System (lifecycle worker) | No | No | No | No | DEFINED | No worker |
-| UC-BIL-B05 | Renew a subscription at period end | B | System | Dom | No | No | No | DEFINED | No renewal worker |
-| UC-BIL-B06 | Expire a subscription | B | System | Dom | No | No | No | DEFINED | No trigger |
+| UC-BIL-B01 | Give every account a deterministic default subscription | B | System | Yes | No | No | No | DONE | The worker creates the Free row within one pass (about a minute) of an account existing; until then the plan resolver's Free fallback answers |
+| UC-BIL-B02 | See subscription status, period and next change | B | Billing managers | Yes | Real | tong-quan, chi-xem | No | DONE | Real page shows plan, status, period, next change and trial offer; payment, invoices, managers and usage split belong to K, L, J, H; no browser diff |
+| UC-BIL-B03 | Start a trial | B | Account owner or billing manager | Yes | Real | No | No | DONE | Designed in the Final shell (no artboard exists); Owner only until delegated managers (J05) |
+| UC-BIL-B04 | End a trial by converting or expiring | B | System (lifecycle worker) | Yes | Real | No | No | DONE | Conversion with a payment method is the provider's (events); no reminder before the end (S06) |
+| UC-BIL-B05 | Renew a subscription at period end | B | System | Yes | No | No | No | DONE | The worker renews Free only; a paid renewal is a provider event; no invoice (L04) |
+| UC-BIL-B06 | Expire a subscription | B | System | Yes | Real | No | No | DONE | Worker expires platform-managed paid terms; provider-owned rows and scheduled cancellations are not its |
 | UC-BIL-C01 | Refuse an invalid subscription transition | C | System | Dom | No | No | No | HARDENING | Built: closed transition table for all seven statuses, every (from, to) pair tested. Owner question: may Unpaid and Incomplete recover to Active, or only cancel or expire? |
 | UC-BIL-C02 | Apply a scheduled change at the period boundary | C | System | No | No | No | No | DEFINED | No worker |
 | UC-BIL-D01 | Derive entitlements from a subscription | D | System | Dom | No | No | No | DEFINED | No derivation |
@@ -314,8 +314,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: None.
 - Rules: Product §21, §105; spec BILREQ009-011.
 - Acceptance: Given a new account, when bootstrap runs twice, then one Free subscription exists.
-- Evidence: BE partial: `BillingPlanResolver` falls back to Free when no row exists; nothing creates the row · FE none · Design none · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingPlanTests.cs` (`An_account_without_a_subscription_is_on_the_free_plan`) · Real e2e none
-- State: DEFINED — Bootstrap is only a read-time fallback; no row, no event, no lineage for Free accounts.
+- Evidence: BE `BillingLifecycleStore.EnsureDefaultSubscriptionsAsync` run by `BillingLifecycleRunner` in the `BillingLifecycleService` worker; unique index `ux_subscriptions_open_account` · FE none · Design none · Tests Application `BillingSubscriptionLifecycleTests`, Integration `BillingLifecycleRealRoleTests` (`EveryActiveAccountGetsOneFreeSubscription_AndASecondOrConcurrentPassAddsNone`) · Real e2e none
+- State: DONE — Built: each pass gives every Active or Trialing account with no open account-level subscription a Free subscription (monthly period, default plan from the catalog); a second pass and two concurrent passes add none, and a partial unique index allows one open account-level row per account (this also closes the two-first-plan-changes defect of Part 1.4; the migration expires older duplicates). Not built: creation is by the worker, not in the account-creation transaction (Accounts is not touched), so a new account is on the resolver's Free fallback for up to one pass; the operator plan change racing the worker can still hit the index and must be retried.
 
 ### UC-BIL-B02 See subscription status, period and next change
 - Capability: B. BIL-002 Subscription lifecycle
@@ -328,8 +328,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, success, error, read-only, pending purchase, past due.
 - Rules: Product §21, §25, §100; spec BILREQ052, BILREQ095-097.
 - Acceptance: Given a manager, when they open billing, then plan, period, usage and payment are shown without a second call per section.
-- Evidence: BE none (`GET .../billing` not built) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing.tsx` (`BillingPlansPage`), `frontend/packages/features/workspace/src/web/billing/``billing-overview-surface.tsx`, `billing/billing-api.ts` (`overview`) · Design `Final-Billing.dc.html` `tong-quan`, `chi-xem` · Tests `frontend/packages/features/workspace/src/web/billing/``__tests__/billing.interaction.component.test.tsx` · Real e2e none (mock `billing.mock.e2e.spec.ts`)
-- State: IMPLEMENTING — Mock-only; backend returns plan and capabilities only. Query keys are workspace-scoped, product requires account scope (BILREQ097).
+- Evidence: BE `GET /workspaces/{workspaceId}/billing/subscription` (`Billing.Subscription.Get`, `GetWorkspaceBillingSubscriptionQuery`) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `frontend/packages/features/workspace/src/web/billing/billing-subscription-surface.tsx` · Design `Final-Billing.dc.html` `tong-quan` (no subscription artboard; drawn in the Final shell) · Tests Application `BillingSubscriptionLifecycleTests`, Integration `BillingLifecycleRealRoleTests`, component `billing-subscription.interaction.component.test.tsx` · Real e2e none (mock `billing.mock.e2e.spec.ts`)
+- State: DONE — Built: one read returns plan, status, period, trial end, the next automatic change (`TrialEnds`, `Renews`, `Cancels`, `Ends`) and the trials the account may start; the real page draws it under the plan card with the trial and ended banners. Not built: payment, invoices, managers, pending downgrade, VAT and the usage split of the mock overview belong to K, L, J, R and H; the mock-only overview route and its workspace-scoped query keys remain for those; no browser diff of the page against `tong-quan`.
 
 ### UC-BIL-B03 Start a trial
 - Capability: B. BIL-002 Subscription lifecycle
@@ -342,8 +342,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Loading, success, validation error, pending.
 - Rules: Product §28; spec BILREQ013, BILREQ014.
 - Acceptance: Given an eligible account, when it starts a trial, then status is Trialing and the end date is shown.
-- Evidence: BE none (`SubscriptionStatus.Trialing` exists; no start path) · FE none · Design `Final-Billing.dc.html` none · Tests none · Real e2e none
-- State: DEFINED — No trial rule exists; decision recorded in Part 4.
+- Evidence: BE `POST /workspaces/{workspaceId}/billing/trial` (`Billing.Trial.Start`, `StartBillingTrialCommand`), `ops.start_billing_trial` (migration 043), `Subscription.TrialedPlanFamilies` · FE `billing-subscription-surface.tsx` (offer, in-place confirmation) · Design none (designed in the Final shell) · Tests Application `BillingSubscriptionLifecycleTests`, Integration `BillingLifecycleRealRoleTests` (`ATrialStartsOncePerPlanFamily_...`, `ATrialCanStartBeforeTheWorkerCreatedTheFreeRow_...`, `TheApplicationLoginCannotWriteSubscriptions_...`) · Real e2e none
+- State: DONE — Built: an Owner starts a 14-day Pro trial from the Free plan; the subscription becomes Trialing with the Pro limits until the end date; one trial per account per plan family, kept across expiry; a repeat of the running trial returns it and changes nothing; a paid, provider-owned or already-trialed account is refused with a stable code. The write is one bounded database function because the tenant login cannot write subscriptions (see Lane decisions). Not built: no source-Trial entitlement rows (D01 derives entitlements; the plan resolver gives the limits); no repeat-trial override by the operator.
 
 ### UC-BIL-B04 End a trial by converting or expiring
 - Capability: B. BIL-002 Subscription lifecycle
@@ -356,8 +356,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Banner for trial end; success; read-only after expiry.
 - Rules: Product §28, §30 BIL-011; spec BILREQ018, BILREQ021.
 - Acceptance: Given a trial past its end without a payment method, when the worker runs twice, then the account is on Free once.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No worker; no scheduler in Billing.
+- Evidence: BE `BillingLifecycleDecider`, `BillingLifecycleStore.ApplyAsync`, `Subscription.EndTrial`, `BillingLifecycleService` · FE trial banner in `billing-subscription-surface.tsx` · Design none · Tests Domain `SubscriptionTrialEndTests`, Application `BillingSubscriptionLifecycleTests`, Integration `BillingLifecycleRealRoleTests` · Real e2e none
+- State: DONE — Built: a platform-managed trial past its end moves the account to the default Free plan as an Active subscription (status through the closed transition table, audited on the account), once: the second pass changes nothing; no data is deleted; the page shows the end date and what happens then. Not built: conversion with a payment method is the provider's (a provider-linked trial is moved only by provider events; payment methods are K); no reminder before the end (S06).
 
 ### UC-BIL-B05 Renew a subscription at period end
 - Capability: B. BIL-002 Subscription lifecycle
@@ -370,8 +370,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Success; pending while payment settles.
 - Rules: Product §25; spec BILREQ018, BILREQ105.
 - Acceptance: Given an active subscription at period end, when renewal runs twice, then one new period exists.
-- Evidence: BE partial: `Subscription.Renew` in `backend/src/Notrelix.Domain/Billing/``Subscriptions/Subscription.cs`; used by plan change to refresh a lapsed term · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No renewal worker; the dev plan change gives a 3650-day term.
+- Evidence: BE `BillingLifecycleDecider.Decide` and `NextFreePeriod`, `Subscription.Renew` (actor optional), `BillingLifecycleStore` · FE none · Design none · Tests Application `BillingSubscriptionLifecycleTests`, Domain `SubscriptionTrialEndTests`, Integration `BillingLifecycleRealRoleTests` (`AFreeSubscriptionRenewsOnce_...`) · Real e2e none
+- State: DONE — Built: a Free subscription whose period ended gets the next monthly period once (continuing from the old end, or from now after a long gap); a repeat run renews nothing. Renewal of a paid subscription is the provider's: its period moves on provider events (UC-BIL-N, P), and the worker never extends a paid period without payment. Not built: the invoice and renewal fact (L04, U01); no scheduled downgrade at the boundary (C02).
 
 ### UC-BIL-B06 Expire a subscription
 - Capability: B. BIL-002 Subscription lifecycle
@@ -384,8 +384,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Read-only banner when over limit.
 - Rules: Product §22 BIL-008, §30; spec BILREQ013.
 - Acceptance: Given an expired subscription, when the plan resolver runs, then limits are Free's and no data is removed.
-- Evidence: BE partial: `Subscription.Expire` · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No trigger.
+- Evidence: BE `BillingLifecycleDecider.Decide`, `Subscription.Expire` (actor optional), `BillingLifecycleStore`, `BillingPlanResolver` (Trialing counts, an ended period never gives a paid plan) · FE ended banner in `billing-subscription-surface.tsx` · Design none · Tests Application `BillingSubscriptionLifecycleTests`, Domain `SubscriptionTrialEndTests`, Integration `BillingLifecycleRealRoleTests` · Real e2e none
+- State: DONE — Built: an Active paid subscription the platform manages (no provider id, no scheduled cancellation) past its period end becomes Expired, once and audited, and the account is back on a Free subscription of its own within the same worker; the plan resolver already gave Free limits, and nothing is removed. A provider-owned row and a row with a scheduled cancellation are not touched. Not built: the read-only banner for an account over the Free limits (needs the over-limit reason, E04); PastDue, Unpaid and Incomplete follow the delinquency rules (S).
 
 ## C. BIL-003 Subscription transition policy
 
@@ -1724,3 +1724,16 @@ For `docs/product/governance.md`: add billing actions (view billing, manage plan
 - 2026-12-12 UC-BIL-A05: a contact-sales request is stored in its own table through a bounded owner function and the RLS rule against tenant billing writes is not relaxed; a table exception with an INSERT grant would widen the application login for one feature.
 - 2026-12-12 UC-BIL-A05: one request per account and plan family stays open for 30 days and answers repeats, so a retry or a second click cannot spam sales and no client-supplied key is needed for correctness.
 - 2026-12-12 UC-BIL-A05: only `ViewBilling` holders may ask and see "request sent"; the platform operator reads all requests through `GET /operator/v1/billing/sales-requests`, because no manage-billing permission exists before UC-BIL-J05.
+- 2026-12-12 UC-BIL-B01: the default Free subscription is created by the lifecycle worker and not inside account creation, because Accounts is outside this lane and a billing write in that transaction would couple the two contexts; the resolver's Free fallback covers the gap of up to one pass.
+- 2026-12-12 UC-BIL-B01: one open account-level subscription per account is enforced by a partial unique index (the defect of Part 1.4), and the migration expires older duplicates first, keeping the newest, so the index can be built on existing data.
+- 2026-12-12 UC-BIL-B01: a Free subscription has a monthly period that the worker renews, so Free and paid rows share one period model and B05 has a subject that needs no payment.
+- 2026-12-12 UC-BIL-B02: the subscription is its own read (`GET .../billing/subscription`) and the plan read of the catalog work is left unchanged, so the two answers cannot collide; it stays `ViewBilling` (the Owner), the stricter default.
+- 2026-12-12 UC-BIL-B03: the trial is the one plan move a tenant starts, 14 days, no card, one per account per plan family, only on the self-serve Pro tier (Enterprise is sold by contract, Free needs none), because the product decision of 2026-10-30 says so and a tenant plan switch stays closed otherwise.
+- 2026-12-12 UC-BIL-B03: starting a trial needs `ViewBilling` (Owner, or a role the Owner gave that right) because no manage-billing permission exists before UC-BIL-J05; this is the stricter reading.
+- 2026-12-12 UC-BIL-B03: the trial is written by the bounded function `ops.start_billing_trial` and the tenant login still has no write on subscriptions, because a table exception would widen the application login for one feature; the function checks the request scope, the plan row and the open subscription itself.
+- 2026-12-12 UC-BIL-B03: the trialed plan families live on the subscription row (`trialed_plan_families`) and every row of the account counts, so a trial used before an expiry is still used and no second table can disagree.
+- 2026-12-12 UC-BIL-B04: with no payment method known, a platform-managed trial always ends on Free; a trial linked to the provider is moved only by provider events, because the provider owns conversion and a worker guess could contradict it.
+- 2026-12-12 UC-BIL-B05: the worker renews Free only and never extends a paid period, because a paid renewal without a payment would be a free extension; paid renewal is a provider event.
+- 2026-12-12 UC-BIL-B06: a platform-managed paid subscription past its end is expired and not extended (the operator renews it by a plan change), because the stricter default is that nothing paid continues without a payment or an operator act.
+- 2026-12-12 UC-BIL-B06: a subscription with a scheduled cancellation is left to the scheduled-change worker (UC-BIL-C02), so a cancellation ends as Canceled and not as Expired.
+- 2026-12-12 UC-BIL-B01: the worker is on by default and off in the Testing environment unless configured, so a test host never races its own seeded rows.

@@ -4219,6 +4219,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: true,
   },
   {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Subscription.Get",
+    operationId: "Billing.Subscription.Get",
+    mutation: false,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Trial.Start",
+    operationId: "Billing.Trial.Start",
+    mutation: true,
+  },
+  {
     context: "Analytics",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "createWorkReportApi",

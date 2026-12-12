@@ -932,6 +932,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/billing/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the subscription of the workspace's account: plan, status, period, next change and the trials it may start */
+        get: operations["Billing.Subscription.Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the 14-day trial of a paid plan for the account; a repeat returns the running trial */
+        post: operations["Billing.Trial.Start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/attachments": {
         parameters: {
             query?: never;
@@ -11641,6 +11675,43 @@ export interface components {
             requestedAt?: string;
             alreadyRequested?: boolean;
         };
+        "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto": {
+            kind?: string | null;
+            /** Format: date-time */
+            at?: string;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionOverviewDto": {
+            planCode?: string | null;
+            planName?: string | null;
+            tier?: string | null;
+            status?: string | null;
+            /** Format: date-time */
+            periodStart?: string | null;
+            /** Format: date-time */
+            periodEnd?: string | null;
+            /** Format: date-time */
+            trialEndsAt?: string | null;
+            cancelAtPeriodEnd?: boolean;
+            paymentFailing?: boolean;
+            nextChange?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionNextChangeDto"];
+            trialOffers?: components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingTrialOfferDto"][] | null;
+        };
+        "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingTrialOfferDto": {
+            planCode?: string | null;
+            planName?: string | null;
+            /** Format: int32 */
+            days?: number;
+        };
+        "Notrelix.Application.Features.Billing.Trials.Commands.StartBillingTrial.BillingTrialDto": {
+            planCode?: string | null;
+            planName?: string | null;
+            /** Format: date-time */
+            trialEndsAt?: string;
+            alreadyStarted?: boolean;
+        };
+        "Notrelix.Application.Features.Billing.Trials.Commands.StartBillingTrial.StartBillingTrialBody": {
+            planCode?: string | null;
+        };
         "Notrelix.Application.Features.Chat.Attachments.DTOs.MessageAttachmentDto": {
             /** Format: uuid */
             id?: string;
@@ -16560,6 +16631,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact.SalesRequestDto"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Billing.Subscription.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.BillingSubscriptionOverviewDto"];
+                };
+            };
+        };
+    };
+    "Billing.Trial.Start": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Trials.Commands.StartBillingTrial.StartBillingTrialBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Trials.Commands.StartBillingTrial.BillingTrialDto"];
                 };
             };
             /** @description Idempotency key reused with a different payload */
