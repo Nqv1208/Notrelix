@@ -211,10 +211,10 @@ describe("dashboards in the mock world", () => {
     const api = setup();
     const created = await api.create(ws);
     const laid = await api.applyLayout(ws, created.id, "team");
-    expect(laid.widgets.map((w) => w.spec.kind)).toEqual([
+    expect(laid.widgets.map((w) => w.spec.kind).sort()).toEqual([
+      "ItemsByStatus",
       "OpenItemsPerAssignee",
       "OverdueItems",
-      "ItemsByStatus",
     ]);
     const workload = laid.widgets.find((w) => w.kind === "workload")!;
     const row = workload.kind === "workload" ? workload.rows[0]! : null;

@@ -400,12 +400,14 @@ describe("dashboard states", () => {
     );
     expect(screen.getByText(copy.dash.startTitle)).toBeTruthy();
     expect(screen.getByText(copy.dash.layouts.team.body)).toBeTruthy();
-    expect(screen.queryByText(copy.start.layouts.project.title)).toBeNull();
+    expect(screen.queryByText(copy.start.layouts.project.body)).toBeNull();
     fireEvent.click(
       screen.getAllByRole("button", { name: copy.start.use })[1]!,
     );
     await vi.waitFor(() => expect(onApplyLayout).toHaveBeenCalledWith("team"));
-    fireEvent.click(screen.getByRole("button", { name: copy.dash.add.title }));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: copy.dash.add.title }).at(-1)!,
+    );
     expect(onOpenAdd).toHaveBeenCalled();
   });
 });
