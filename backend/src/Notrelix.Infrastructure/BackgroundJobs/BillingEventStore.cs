@@ -75,6 +75,8 @@ internal sealed class BillingEventStore(
             : new SubscriptionSnapshot(target.Status, target.LastAppliedProviderCreatedAt, target.LastAppliedProviderEventId);
         var decision = BillingEventDecider.Decide(receipt.Type, facts, snapshot, receipt.ProviderCreatedAt, receipt.ProviderEventId);
 
+        // The outcome reported to the runner is the one the receipt ends in: a park that reaches the cap is a failure.
+        var outcome = decision.Kind;
         switch (decision.Kind)
         {
             case BillingEventOutcomeKind.Applied:
@@ -109,7 +111,10 @@ internal sealed class BillingEventStore(
 
             case BillingEventOutcomeKind.Parked:
                 if (receipt.ParkAttempts + 1 >= BillingEventRunner.MaxParkAttempts)
+                {
                     receipt.MarkFailed("Parked too long: the subscription was never found.", null, now);
+                    outcome = BillingEventOutcomeKind.Failed;
+                }
                 else
                     receipt.MarkParked(decision.Reason ?? "Parked.", null, now);
                 break;
@@ -121,7 +126,7 @@ internal sealed class BillingEventStore(
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return decision.Kind;
+        return outcome;
     }
 
     public async Task FailAsync(Guid eventId, string reason, CancellationToken cancellationToken)
