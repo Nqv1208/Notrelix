@@ -74,8 +74,8 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
               params: { workspaceId },
             } as never),
         },
-        // Automations, roles and API tokens are for the workspace Owner and Admin only (an Admin sees the token
-        // limit read-only).
+        // Automations, roles, API tokens and the audit log are for the workspace Owner and Admin only (an Admin sees
+        // the token limit read-only).
         ...(admin
           ? {
               roles: {
@@ -99,6 +99,14 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
                 onNavigate: () =>
                   void navigate({
                     to: "/workspaces/$workspaceId/automations",
+                    params: { workspaceId },
+                  } as never),
+              },
+              audit: {
+                href: `/workspaces/${encodeURIComponent(workspaceId)}/audit`,
+                onNavigate: () =>
+                  void navigate({
+                    to: "/workspaces/$workspaceId/audit",
                     params: { workspaceId },
                   } as never),
               },

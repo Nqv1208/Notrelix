@@ -27,6 +27,7 @@ export type SetupSection =
   | "tokens"
   | "integrations"
   | "automations"
+  | "audit"
   | "billing";
 
 export interface SetupFrameLink {
@@ -46,16 +47,17 @@ export interface SetupFrameProps {
    */
   readonly mobileSubset?: boolean;
   /**
-   * Where each section lives; `null` = no page yet, drawn inert. `automations`, `roles` and `tokens` are for owners
+   * Where each section lives; `null` = no page yet, drawn inert. `automations`, `roles`, `tokens` and `audit` are for owners
    * and admins only, so a frame without them leaves the section out of the menu.
    */
   readonly links: Record<
-    Exclude<SetupSection, "automations" | "roles" | "tokens">,
+    Exclude<SetupSection, "automations" | "roles" | "tokens" | "audit">,
     SetupFrameLink | null
   > & {
     readonly automations?: SetupFrameLink | null;
     readonly roles?: SetupFrameLink | null;
     readonly tokens?: SetupFrameLink | null;
+    readonly audit?: SetupFrameLink | null;
   };
 }
 
@@ -70,12 +72,21 @@ const ICONS: Record<SetupSection, GlyphName> = {
   tokens: "lock",
   integrations: "plug",
   automations: "bolt",
+  audit: "docLines",
   billing: "card",
 };
 
 const GROUPS: readonly (readonly SetupSection[])[] = [
   ["general", "members", "teams", "departments", "access"],
-  ["sharing", "roles", "tokens", "integrations", "automations", "billing"],
+  [
+    "sharing",
+    "roles",
+    "tokens",
+    "integrations",
+    "automations",
+    "audit",
+    "billing",
+  ],
 ];
 
 /** What a phone keeps of the console (members and the audit log, read-only). */

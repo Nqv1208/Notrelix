@@ -68,6 +68,10 @@ export const endpoints = {
     // Governance.Access.Explain: why one person can or cannot do one action (each read is audited).
     accessExplanations: (workspaceId: string) =>
       `/workspaces/${workspaceId}/access-explanations`,
+    // Governance.AuditLog.List (Owner and Admin) and Governance.AuditLog.Export (Owner only, CSV).
+    auditLogs: (workspaceId: string) => `/workspaces/${workspaceId}/audit-logs`,
+    auditLogExport: (workspaceId: string) =>
+      `/workspaces/${workspaceId}/audit-logs/export`,
     // Workspaces.Workspaces.GetWorkspaceDashboard: the figures for Owner and Admin.
     dashboard: (workspaceId: string) => `/workspaces/${workspaceId}/dashboard`,
     invitationByToken: (token: string) =>

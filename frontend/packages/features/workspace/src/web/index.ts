@@ -198,6 +198,32 @@ export {
   type WorkspaceTokenPolicySurfaceProps,
 } from "./token-policy/workspace-token-policy-surface";
 
+// ── Audit log of the workspace (UC-GOV-H02, H03) ──────────────────
+export { workspaceAuditCatalog } from "./audit/workspace-audit.catalog";
+export {
+  workspaceAuditCopy,
+  type WorkspaceAuditCopy,
+} from "./audit/workspace-audit.copy";
+export { useWorkspaceAuditCopy } from "./audit/use-workspace-audit-copy";
+export {
+  WorkspaceAuditSurface,
+  type WorkspaceAuditSurfaceProps,
+} from "./audit/workspace-audit-surface";
+export {
+  humanizeAuditAction,
+  isAuditFiltered,
+  NO_AUDIT_FILTER,
+  periodDays,
+  type AuditActorOption,
+  type AuditData,
+  type AuditExportState,
+  type AuditFilterState,
+  type AuditOutcomeFilter,
+  type AuditPeriod,
+  type AuditState,
+  type AuditViewRow,
+} from "./audit/workspace-audit-models";
+
 // ── Members and invitations (WX-MEM-001) ──────────────────────────
 export { workspaceMembersCatalog } from "./members/workspace-members.catalog";
 export {
