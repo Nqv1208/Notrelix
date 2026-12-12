@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Notrelix.Application.Common.Auditing;
+using Notrelix.Application.Common.Context;
 using Notrelix.Application.Events.WorkManagement;
 using Notrelix.Application.Features.Analytics.Abstractions;
 using Notrelix.Application.Features.Analytics.Placements.Commands.RebuildWorkspacePlacements;
@@ -75,6 +77,15 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
             OccurredAt: occurredAt);
 
     // ── live consumer projection semantics ───────────────────────────────
+
+    /// <summary>The handler over a stub producer and a fake audit service: the audit pair is required, never optional.</summary>
+    private static RebuildWorkspacePlacementsCommandHandler RebuildHandler(
+        IWorkItemProjectionSourceAdapter source, WorkspaceWorkItemPlacementService service)
+    {
+        var requestContext = new Mock<ICurrentRequestContext>();
+        requestContext.Setup(c => c.UserId).Returns(Guid.NewGuid());
+        return new RebuildWorkspacePlacementsCommandHandler(source, service, Mock.Of<IAuditService>(), requestContext.Object);
+    }
 
     [Fact]
     public async Task MovedFact_UpdatesProjection_LastWriteWins()
@@ -486,7 +497,7 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         // Producer snapshot fetch fails BEFORE any mutation is staged.
         var unavailable = new StubProjectionSource(snapshot, throwOnFetch: true);
         var (failContext, failService) = CreateService(unavailable);
-        var handler = new RebuildWorkspacePlacementsCommandHandler(unavailable, failService);
+        var handler = RebuildHandler(unavailable, failService);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(
             new RebuildWorkspacePlacementsCommand(workspaceId), CancellationToken.None));
@@ -497,7 +508,7 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
         // Recovery: the same use case retried with an available producer converges.
         var available = new StubProjectionSource(snapshot);
         var (retryContext, retryService) = CreateService(available);
-        var retryHandler = new RebuildWorkspacePlacementsCommandHandler(available, retryService);
+        var retryHandler = RebuildHandler(available, retryService);
 
         var result = await retryHandler.Handle(new RebuildWorkspacePlacementsCommand(workspaceId), CancellationToken.None);
 
@@ -539,7 +550,7 @@ public sealed class WorkspacePlacementProjectionIntegrationTests : IAsyncLifetim
             new Infrastructure.CrossContext.Analytics.WorkManagement.WorkItemProjectionSourceAdapter(fakeProducer);
 
         var (context, service) = CreateService(analyticsPort);
-        var handler = new RebuildWorkspacePlacementsCommandHandler(analyticsPort, service);
+        var handler = RebuildHandler(analyticsPort, service);
 
         var result = await handler.Handle(new RebuildWorkspacePlacementsCommand(workspace.Id), CancellationToken.None);
 
