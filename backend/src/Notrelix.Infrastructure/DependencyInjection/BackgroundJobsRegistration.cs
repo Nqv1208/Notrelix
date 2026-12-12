@@ -32,6 +32,13 @@ public static class BackgroundJobsRegistration
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<OutboxDispatchOptions>, OutboxDispatchOptionsValidator>();
         AddWorker<OutboxDispatcher>();
+
+        // Billing: stored provider events are applied to subscription state, one event at a time, off the webhook request.
+        services.AddOptions<BillingEventProcessingOptions>()
+            .Bind(configuration.GetSection(BillingEventProcessingOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingEventProcessingOptions>, BillingEventProcessingOptionsValidator>();
+        AddWorker<BillingEventProcessingService>();
         AddWorker<EmailDispatcher>();
 
         // Attachment object lifecycle: purge after retention + orphan reconciliation.

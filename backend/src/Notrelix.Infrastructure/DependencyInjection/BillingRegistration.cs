@@ -1,9 +1,11 @@
+using Notrelix.Application.Features.Billing.Events;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Public.Subscription;
 using Notrelix.Application.Features.Billing.Subscriptions.Services;
 using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Application.Features.Billing.Webhooks;
 using Notrelix.Infrastructure.Billing;
+using Notrelix.Infrastructure.BackgroundJobs;
 using Notrelix.Infrastructure.Billing.Provisioning;
 using Notrelix.Infrastructure.Billing.Stripe;
 using Notrelix.Infrastructure.Billing.Webhooks;
@@ -56,6 +58,8 @@ public static class BillingRegistration
         services.AddScoped<IBillingWebhookVerifier, StripeWebhookVerifier>();
         services.AddScoped<IBillingWebhookReceiptStore, BoundedBillingWebhookReceiptStore>();
         services.AddScoped<IBillingCustomerProvisioning, BillingCustomerProvisioner>();
+        services.AddScoped<IBillingEventStore, BillingEventStore>();
+        services.AddScoped<BillingEventRunner>();
 
         return services;
     }
