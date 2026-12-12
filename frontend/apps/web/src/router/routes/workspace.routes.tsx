@@ -16,6 +16,7 @@ import { reportsSearchSchema } from "../schemas/reports-search-schema";
 import { ReportsPage } from "../../routes/workspaces/$workspaceId/reports";
 import { SpacePage } from "../../routes/workspaces/$workspaceId/spaces/$spaceId";
 import { SecurityPage } from "../../routes/workspaces/$workspaceId/security";
+import { TokenPolicyPage } from "../../routes/workspaces/$workspaceId/token-policy";
 import { AuditLogPage } from "../../routes/workspaces/$workspaceId/audit";
 import { AccessCheckPage } from "../../routes/workspaces/$workspaceId/access";
 
@@ -145,6 +146,13 @@ export const accessRoute = createRoute({
   path: "/access",
   validateSearch: (search) => accessSearchSchema.parse(search),
   component: AccessCheckPage,
+});
+
+/** The API token limit of the workspace (Owner changes, Admin reads). */
+export const tokenPolicyRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: "/token-policy",
+  component: TokenPolicyPage,
 });
 
 /** The audit log of the workspace (Owner and Admin read, Owner exports). */
