@@ -158,4 +158,51 @@ describe("dashboards in the mock world", () => {
       status: 403,
     });
   });
+
+  it("names the Metric each widget shows, reads a schema 1 config as version 1 and refuses a Metric version that is not released", async () => {
+    const api = setup();
+    const opened = await api.get(ws, DASHBOARD_IDS.team, null);
+    expect(opened.widgets.length).toBeGreaterThan(0);
+    expect(opened.widgets.every((w) => w.definition?.version === 1)).toBe(true);
+
+    const store = new MockStore({ ...defaultConfig, persona: "owner" });
+    const fetchImpl = createMockFetch(store);
+    const base = `http://localhost:8000/api/v1/workspaces/${ws}/dashboards/${DASHBOARD_IDS.mine}`;
+    const add = async (config: unknown) => {
+      const detail = (await (await fetchImpl(base)).json()) as {
+        version: number;
+      };
+      return fetchImpl(`${base}/widgets`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          expectedVersion: detail.version,
+          title: "Late",
+          type: 3,
+          config,
+          x: 0,
+          y: 40,
+          w: 6,
+          h: 4,
+        }),
+      });
+    };
+    const v1 = await add({ scope: {}, weeks: 8 });
+    const v2 = await add({
+      schemaVersion: 2,
+      metricVersion: 1,
+      scope: {},
+      weeks: 8,
+    });
+    const unreleased = await add({
+      schemaVersion: 2,
+      metricVersion: 2,
+      scope: {},
+      weeks: 8,
+    });
+    const noSchema = await add({ metricVersion: 1, scope: {}, weeks: 8 });
+    expect([v1.status, v2.status]).toEqual([201, 201]);
+    expect(unreleased.status).toBe(422);
+    expect(noSchema.status).toBe(422);
+  });
 });

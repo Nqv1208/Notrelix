@@ -1342,6 +1342,22 @@ export function ReportWidgetBody({
           {env.copy.widget.hidden}
         </p>
       ) : null}
+      {widget.definition ? (
+        <p
+          data-f="mv"
+          className="mt-2 mb-0 text-caption tracking-normal leading-[1.45] text-meta-foreground"
+        >
+          {formatCopy(
+            widget.definition.version < widget.definition.latestVersion
+              ? env.copy.widget.metricOlder
+              : env.copy.widget.metricVersion,
+            {
+              version: widget.definition.version,
+              latest: widget.definition.latestVersion,
+            },
+          )}
+        </p>
+      ) : null}
     </>
   );
 }

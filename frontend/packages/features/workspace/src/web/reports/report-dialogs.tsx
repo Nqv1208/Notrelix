@@ -985,6 +985,10 @@ export function ReportAddDashboardWidgetDialog({
       size: KIND_SIZE[kind],
       title: name.trim(),
       config: {
+        // A new widget shows the newest released version of its Metric.
+        ...(metricOf(kind)
+          ? { schemaVersion: 2, metricVersion: metricOf(kind)?.version }
+          : {}),
         scope: {
           ...(boardIds.length > 0 ? { boardIds } : {}),
           ...(spaceIds.length > 0 ? { spaceIds } : {}),
