@@ -33,9 +33,12 @@ public class BillingPlanTests
 
     private BillingPlanCatalogReader Catalog() => new(_context.Object);
 
-    private BillingPlanResolver Resolver() => new(_context.Object, _clock.Object, Catalog());
+    private BillingPlanResolver Resolver() => new(_context.Object, _clock.Object, Catalog(), Microsoft.Extensions.Options.Options.Create(new BillingPlanGraceOptions()));
 
     private GetWorkspaceBillingPlanQueryHandler QueryHandler() => new(Resolver(), Catalog(), _requestContext.Object);
+
+    private Subscription SubscribeFrom(Plan plan, DateTimeOffset created) =>
+        Subscription.Create(AccountId, plan.Id, plan.Tier, created, created.AddYears(1), null, created);
 
     private Subscription Subscribe(Plan plan) =>
         Subscription.Create(AccountId, plan.Id, plan.Tier, Now.AddDays(-1), Now.AddYears(1), null, Now.AddDays(-1));
@@ -106,6 +109,68 @@ public class BillingPlanTests
         var plan = await Resolver().ResolveAsync(AccountId, CancellationToken.None);
 
         Assert.Equal(42, plan.Limits[BillingCapabilityCode.MemberSeat]);
+    }
+
+    [Fact]
+    public async Task A_past_due_subscription_keeps_its_plan_within_the_grace()
+    {
+        var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-30));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now);
+        _subscriptions.Add(subscription);
+
+        var plan = await Resolver().ResolveAsync(AccountId, CancellationToken.None);
+        var state = await Resolver().ResolveSubscriptionAsync(AccountId, CancellationToken.None);
+
+        Assert.Equal("enterprise", plan.Code);
+        Assert.Equal(SubscriptionStatus.PastDue, state!.Status);
+    }
+
+    [Fact]
+    public async Task A_past_due_subscription_loses_the_paid_plan_after_the_grace()
+    {
+        var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-30));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now.AddDays(-8));
+        _subscriptions.Add(subscription);
+
+        Assert.Equal("free", (await Resolver().ResolveAsync(AccountId, CancellationToken.None)).Code);
+        Assert.Null(await Resolver().ResolveSubscriptionAsync(AccountId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Repeated_past_due_events_do_not_extend_the_grace_or_the_period()
+    {
+        var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-30));
+        var end = subscription.CurrentPeriodEnd;
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now.AddDays(-8));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, (Now, Now.AddYears(1)), false, null, Now);
+        _subscriptions.Add(subscription);
+
+        Assert.Equal(Now.AddDays(-8), subscription.PastDueSince);
+        Assert.Equal(end, subscription.CurrentPeriodEnd);
+        Assert.Equal("free", (await Resolver().ResolveAsync(AccountId, CancellationToken.None)).Code);
+    }
+
+    [Fact]
+    public async Task Returning_to_active_clears_the_past_due_start_and_keeps_the_plan()
+    {
+        var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-30));
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now.AddDays(-30));
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, false, null, Now);
+        _subscriptions.Add(subscription);
+
+        Assert.Null(subscription.PastDueSince);
+        Assert.Equal("enterprise", (await Resolver().ResolveAsync(AccountId, CancellationToken.None)).Code);
+    }
+
+    [Fact]
+    public async Task An_unpaid_subscription_removes_the_paid_plan_at_once_and_is_kept()
+    {
+        var subscription = SubscribeFrom(TestBaselinePlans.Enterprise, Now.AddDays(-30));
+        subscription.ApplyProviderState(SubscriptionStatus.Unpaid, null, false, null, Now);
+        _subscriptions.Add(subscription);
+
+        Assert.Equal("free", (await Resolver().ResolveAsync(AccountId, CancellationToken.None)).Code);
+        Assert.Equal(SubscriptionStatus.Unpaid, subscription.Status);
     }
 
     [Fact]

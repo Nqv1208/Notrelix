@@ -13,6 +13,24 @@ public class Subscription : AggregateRoot, IAccountScoped
     public DateTimeOffset CurrentPeriodEnd { get; private set; }
     public bool CancelAtPeriodEnd { get; private set; }
 
+    /// <summary>
+    /// When the subscription first entered PastDue in its current run of PastDue. Set once on entry, kept by later PastDue
+    /// events, cleared when the subscription returns to Active. The paid plan of a PastDue subscription ends a fixed grace
+    /// after this instant, so it cannot be extended by events.
+    /// </summary>
+    public DateTimeOffset? PastDueSince { get; private set; }
+
+    /// <summary>The provider's id of this subscription object. Null until a provider event links it to this row.</summary>
+    public string? ProviderSubscriptionId { get; private set; }
+
+    /// <summary>
+    /// The provider event that was last applied to this subscription, by its provider creation time and its event id.
+    /// An event that is not newer than this pair is out of order and does not change the subscription.
+    /// </summary>
+    public DateTimeOffset? LastAppliedProviderCreatedAt { get; private set; }
+    public string? LastAppliedProviderEventId { get; private set; }
+
+
     private Subscription() : base() { }
 
     public static Subscription Create(Guid accountId, Guid planId, SubscriptionTier tier, DateTimeOffset start, DateTimeOffset end, Guid? createdBy, DateTimeOffset createdAt, Guid? workspaceId = null)
@@ -106,6 +124,7 @@ public class Subscription : AggregateRoot, IAccountScoped
         var pending = PrepareAuditUpdate(updatedBy, cancelledAt);
         Status = SubscriptionStatus.Canceled;
         CancelAtPeriodEnd = false;
+        PastDueSince = null;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionCanceledDomainEvent(AccountId, WorkspaceId, Id, cancelledAt));
@@ -125,6 +144,7 @@ public class Subscription : AggregateRoot, IAccountScoped
         CurrentPeriodEnd = newEnd;
         CancelAtPeriodEnd = false;
         Status = SubscriptionStatus.Active;
+        PastDueSince = null;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionRenewedDomainEvent(AccountId, WorkspaceId, Id, newStart, newEnd, renewedAt));
@@ -140,6 +160,7 @@ public class Subscription : AggregateRoot, IAccountScoped
 
         var pending = PrepareAuditUpdate(updatedBy, expiredAt);
         Status = SubscriptionStatus.Expired;
+        PastDueSince = null;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionExpiredDomainEvent(AccountId, WorkspaceId, Id, expiredAt));
@@ -155,8 +176,85 @@ public class Subscription : AggregateRoot, IAccountScoped
 
         var pending = PrepareAuditUpdate(updatedBy, occurredAt);
         Status = SubscriptionStatus.PastDue;
+        PastDueSince ??= occurredAt;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionPastDueDomainEvent(AccountId, WorkspaceId, Id, occurredAt));
+    }
+
+    /// <summary>Links this row to the provider's subscription object. A row already linked to another id is refused.</summary>
+    public void LinkProviderSubscription(string providerSubscriptionId, Guid? updatedBy, DateTimeOffset at)
+    {
+        Guard.NotNullOrWhiteSpace(providerSubscriptionId);
+        if (ProviderSubscriptionId == providerSubscriptionId) return;
+        if (ProviderSubscriptionId is not null)
+            throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_InvalidStatusTransition, "Subscription is already linked to another provider subscription.");
+
+        var pending = PrepareAuditUpdate(updatedBy, at);
+        ProviderSubscriptionId = providerSubscriptionId;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
+    /// <summary>
+    /// True when an event with this provider time and id is not newer than the last applied event of this subscription.
+    /// Order is by provider creation time, then by event id (ordinal), so the same event always decides the same way.
+    /// </summary>
+    public bool IsSupersededBy(DateTimeOffset providerCreatedAt, string providerEventId)
+    {
+        if (LastAppliedProviderCreatedAt is not { } last || LastAppliedProviderEventId is null) return false;
+        if (providerCreatedAt != last) return providerCreatedAt < last;
+        return string.CompareOrdinal(providerEventId, LastAppliedProviderEventId) <= 0;
+    }
+
+    /// <summary>
+    /// Applies the provider's state of this subscription: the status, the period (when the provider sent one) and the cancel
+    /// flag. Only a transition in the closed table is applied; anything else throws and nothing changes. Returns true when a
+    /// field changed.
+    /// </summary>
+    public bool ApplyProviderState(
+        SubscriptionStatus status,
+        (DateTimeOffset Start, DateTimeOffset End)? period,
+        bool cancelAtPeriodEnd,
+        Guid? updatedBy,
+        DateTimeOffset at)
+    {
+        if (!SubscriptionStatusTransitions.CanTransition(Status, status))
+            throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_InvalidStatusTransition, $"Cannot move from status '{Status}' to '{status}'.");
+        if (period is { } p && p.Start >= p.End)
+            throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_PeriodStartMustBeBeforeEnd, "Provider period start must be before end.");
+
+        // A PastDue subscription keeps its period: events cannot move it forward while the payment is failing.
+        var effective = status == SubscriptionStatus.PastDue ? null : period;
+        var newStart = effective?.Start ?? CurrentPeriodStart;
+        var newEnd = effective?.End ?? CurrentPeriodEnd;
+        DateTimeOffset? newPastDueSince = status == SubscriptionStatus.PastDue ? PastDueSince ?? at : null;
+        var changed = Status != status || CurrentPeriodStart != newStart || CurrentPeriodEnd != newEnd
+            || CancelAtPeriodEnd != cancelAtPeriodEnd || PastDueSince != newPastDueSince;
+        if (!changed) return false;
+
+        var pending = PrepareAuditUpdate(updatedBy, at);
+        Status = status;
+        CurrentPeriodStart = newStart;
+        CurrentPeriodEnd = newEnd;
+        CancelAtPeriodEnd = cancelAtPeriodEnd;
+        PastDueSince = newPastDueSince;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        return true;
+    }
+
+    /// <summary>Records the provider event that was applied, so later out-of-order events can be recognised.</summary>
+    public void RecordAppliedProviderEvent(DateTimeOffset providerCreatedAt, string providerEventId, Guid? updatedBy, DateTimeOffset at)
+    {
+        Guard.NotNullOrWhiteSpace(providerEventId);
+        if (IsSupersededBy(providerCreatedAt, providerEventId))
+            throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_InvalidStatusTransition, "An older provider event cannot be recorded as the last applied one.");
+
+        var pending = PrepareAuditUpdate(updatedBy, at);
+        LastAppliedProviderCreatedAt = providerCreatedAt;
+        LastAppliedProviderEventId = providerEventId;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
     }
 }

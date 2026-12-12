@@ -1,4 +1,5 @@
 using Notrelix.Application.Common.Models;
+using Notrelix.Domain.Billing.Subscriptions;
 
 namespace Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan;
 
@@ -9,12 +10,23 @@ public sealed record BillingPlanLimitDto(string Code, bool IsUnlimited, int? Lim
 public sealed record BillingPlanDto(string Code, string Name, IReadOnlyList<BillingPlanLimitDto> Limits);
 
 /// <summary>
-/// The plan the workspace's account is on and the catalog's sellable plans. A plan change is made by the
+/// The provider-owned state of the account's subscription. Null when the account has no subscription in its period.
+/// <see cref="PaymentFailing"/> is true while the provider reports the subscription as past due.
+/// </summary>
+public sealed record BillingSubscriptionStateDto(
+    string Status,
+    DateTimeOffset CurrentPeriodEnd,
+    bool CancelAtPeriodEnd,
+    bool PaymentFailing);
+
+/// <summary>
+/// The plan the workspace's account is on, the catalog's sellable plans and the subscription state. A plan change is made by the
 /// platform operator, never from a tenant session, so the answer carries no change right.
 /// </summary>
 public sealed record WorkspaceBillingPlanDto(
     BillingPlanDto CurrentPlan,
-    IReadOnlyList<BillingPlanDto> AvailablePlans);
+    IReadOnlyList<BillingPlanDto> AvailablePlans,
+    BillingSubscriptionStateDto? Subscription);
 
 /// <summary>
 /// Reads the account's plan for a workspace. Workspace Owners and Admins may view billing
@@ -58,9 +70,19 @@ public class GetWorkspaceBillingPlanQueryHandler
         var accountId = _requestContext.RequireAccountId();
         var plan = await _resolver.ResolveAsync(accountId, cancellationToken);
         var available = await _catalog.ListSellableAsync(cancellationToken);
+        var subscription = await _resolver.ResolveSubscriptionAsync(accountId, cancellationToken);
+
+        var state = subscription is null
+            ? null
+            : new BillingSubscriptionStateDto(
+                subscription.Status.ToString(),
+                subscription.CurrentPeriodEnd,
+                subscription.CancelAtPeriodEnd,
+                subscription.Status == SubscriptionStatus.PastDue);
 
         return Result<WorkspaceBillingPlanDto>.Success(new WorkspaceBillingPlanDto(
             BillingPlanMapper.ToDto(plan),
-            available.Select(BillingPlanMapper.ToDto).ToList()));
+            available.Select(BillingPlanMapper.ToDto).ToList(),
+            state));
     }
 }

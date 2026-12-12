@@ -26,6 +26,8 @@ Notrelix.Domain.Billing.BillingEvents.BillingEventStatus|System.Int32|Received|0
 Notrelix.Domain.Billing.BillingEvents.BillingEventStatus|System.Int32|Processed|1
 Notrelix.Domain.Billing.BillingEvents.BillingEventStatus|System.Int32|Failed|2
 Notrelix.Domain.Billing.BillingEvents.BillingEventStatus|System.Int32|Ignored|3
+Notrelix.Domain.Billing.BillingEvents.BillingEventStatus|System.Int32|Superseded|4
+Notrelix.Domain.Billing.BillingEvents.BillingEventStatus|System.Int32|Parked|5
 Notrelix.Domain.Billing.BillingEvents.BillingEventType|System.Int32|SubscriptionCreated|0
 Notrelix.Domain.Billing.BillingEvents.BillingEventType|System.Int32|SubscriptionUpdated|1
 Notrelix.Domain.Billing.BillingEvents.BillingEventType|System.Int32|SubscriptionDeleted|2

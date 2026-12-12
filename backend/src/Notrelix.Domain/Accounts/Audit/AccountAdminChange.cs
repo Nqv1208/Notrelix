@@ -58,12 +58,13 @@ public static class AccountAdminChangeKinds
     public const string DomainAutoJoinChanged = "DomainAutoJoinChanged";
     public const string MemberAutoJoined = "MemberAutoJoined";
     public const string BillingCustomerCreated = "BillingCustomerCreated";
+    public const string BillingSubscriptionChanged = "BillingSubscriptionChanged";
 
     public static readonly IReadOnlyList<string> All =
     [
         AccountRenamed, MfaRequirementChanged, SsoRequirementChanged, SsoProviderSaved, SsoProviderRemoved,
         SsoDomainAdded, SsoDomainVerified, SsoDomainRemoved,
-        MemberRoleChanged, MemberSuspended, MemberReactivated, MemberRemoved, InvitationCreated, InvitationRevoked, InvitationAccepted, InvitationsExpired, AccountClosed, AccountReopened, DefaultRegionChanged, RouteChanged, DomainAutoJoinChanged, MemberAutoJoined, BillingCustomerCreated,
+        MemberRoleChanged, MemberSuspended, MemberReactivated, MemberRemoved, InvitationCreated, InvitationRevoked, InvitationAccepted, InvitationsExpired, AccountClosed, AccountReopened, DefaultRegionChanged, RouteChanged, DomainAutoJoinChanged, MemberAutoJoined, BillingCustomerCreated, BillingSubscriptionChanged,
     ];
 
     public static bool IsKnown(string kind) => All.Contains(kind, StringComparer.Ordinal);

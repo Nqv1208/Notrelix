@@ -17,6 +17,9 @@ public class BillingEvent : AggregateRoot
     public DateTimeOffset ReceivedAt { get; private set; }
     public string? Error { get; private set; }
 
+    /// <summary>How many times the event was parked for a missing object. Reaching the cap fails it.</summary>
+    public int ParkAttempts { get; private set; }
+
     private BillingEvent() : base() { }
 
     public static BillingEvent Record(
@@ -47,9 +50,9 @@ public class BillingEvent : AggregateRoot
         return receipt;
     }
 
-    public void MarkProcessed(Guid updatedBy, DateTimeOffset processedAt)
+    public void MarkProcessed(Guid? updatedBy, DateTimeOffset processedAt)
     {
-        if (Status != BillingEventStatus.Received) return;
+        if (Status is not (BillingEventStatus.Received or BillingEventStatus.Parked)) return;
 
         var pending = PrepareAuditUpdate(updatedBy, processedAt);
         Status = BillingEventStatus.Processed;
@@ -57,13 +60,37 @@ public class BillingEvent : AggregateRoot
         IncrementVersion();
     }
 
-    public void MarkFailed(string error, Guid updatedBy, DateTimeOffset failedAt)
+    public void MarkFailed(string error, Guid? updatedBy, DateTimeOffset failedAt)
     {
-        if (Status == BillingEventStatus.Failed) return;
+        if (Status is BillingEventStatus.Failed or BillingEventStatus.Processed or BillingEventStatus.Superseded) return;
 
         var pending = PrepareAuditUpdate(updatedBy, failedAt);
         Status = BillingEventStatus.Failed;
         Error = error;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
+    /// <summary>The event is older than the last applied event of its subscription: it stays on record and changes nothing.</summary>
+    public void MarkSuperseded(Guid? updatedBy, DateTimeOffset at)
+    {
+        if (Status is not (BillingEventStatus.Received or BillingEventStatus.Parked)) return;
+
+        var pending = PrepareAuditUpdate(updatedBy, at);
+        Status = BillingEventStatus.Superseded;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
+    /// <summary>Waits for the object the event refers to. Each park counts toward the retry cap.</summary>
+    public void MarkParked(string reason, Guid? updatedBy, DateTimeOffset at)
+    {
+        if (Status is not (BillingEventStatus.Received or BillingEventStatus.Parked)) return;
+
+        var pending = PrepareAuditUpdate(updatedBy, at);
+        Status = BillingEventStatus.Parked;
+        ParkAttempts++;
+        Error = reason;
         ApplyAuditUpdate(pending);
         IncrementVersion();
     }

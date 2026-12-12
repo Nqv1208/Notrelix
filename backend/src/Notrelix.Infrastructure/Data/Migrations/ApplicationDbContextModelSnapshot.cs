@@ -1763,6 +1763,12 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("object_id");
 
+                    b.Property<int>("ParkAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("park_attempts");
+
                     b.Property<DateTimeOffset>("ProviderCreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("provider_created_at");
@@ -2368,9 +2374,27 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("current_period_start");
 
+                    b.Property<DateTimeOffset?>("LastAppliedProviderCreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_applied_provider_created_at");
+
+                    b.Property<string>("LastAppliedProviderEventId")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("last_applied_provider_event_id");
+
+                    b.Property<DateTimeOffset?>("PastDueSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("past_due_since");
+
                     b.Property<Guid>("PlanId")
                         .HasColumnType("uuid")
                         .HasColumnName("plan_id");
+
+                    b.Property<string>("ProviderSubscriptionId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("provider_subscription_id");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -2408,6 +2432,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasIndex("PlanId")
                         .HasDatabaseName("idx_subscriptions_plan_id");
+
+                    b.HasIndex("ProviderSubscriptionId")
+                        .IsUnique()
+                        .HasDatabaseName("idx_subscriptions_provider_subscription_id")
+                        .HasFilter("provider_subscription_id IS NOT NULL");
 
                     b.HasIndex("WorkspaceId")
                         .HasDatabaseName("idx_subscriptions_workspace_id");

@@ -1,0 +1,165 @@
+using Notrelix.Application.Features.Billing.Events;
+using Notrelix.Domain.Billing.BillingEvents;
+using Notrelix.Domain.Billing.Subscriptions;
+
+namespace Notrelix.Application.Tests.Features.Billing.Events;
+
+public class BillingEventDeciderTests
+{
+    private static readonly DateTimeOffset Created = new(2026, 12, 12, 9, 0, 0, TimeSpan.Zero);
+    private static readonly (DateTimeOffset, DateTimeOffset) Period = (Created, Created.AddDays(30));
+
+    private static ProviderEventFacts Subscription(string status, bool cancel = false) =>
+        new("cus_1", "sub_1", status, Period, cancel);
+
+    private static ProviderEventFacts Invoice() => new("cus_1", "sub_1", null, null, null);
+
+    private static SubscriptionSnapshot Current(SubscriptionStatus status, DateTimeOffset? lastAt = null, string? lastId = null) =>
+        new(status, lastAt, lastId);
+
+    [Fact]
+    public void UnknownSubscription_IsParked_NotDropped()
+    {
+        var decision = BillingEventDecider.Decide(BillingEventType.SubscriptionCreated, Subscription("active"), null, Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Parked);
+    }
+
+    [Fact]
+    public void EventWithoutSubscriptionObject_Fails()
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.InvoicePaid, new ProviderEventFacts("cus_1", null, null, null, null), Current(SubscriptionStatus.Active), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Failed);
+    }
+
+    [Fact]
+    public void SubscriptionCreated_Active_AppliesStatusPeriodAndFlag()
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.SubscriptionCreated, Subscription("active", cancel: true), Current(SubscriptionStatus.Trialing), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        decision.TargetStatus.Should().Be(SubscriptionStatus.Active);
+        decision.Period.Should().Be(Period);
+        decision.CancelAtPeriodEnd.Should().BeTrue();
+    }
+
+    [Fact]
+    public void SubscriptionUpdated_UnknownProviderStatus_Fails()
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.SubscriptionUpdated, Subscription("paused"), Current(SubscriptionStatus.Active), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Failed);
+    }
+
+    [Fact]
+    public void SubscriptionUpdated_ReactivatingACanceledSubscription_Fails_AndStaysCanceled()
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.SubscriptionUpdated, Subscription("active"), Current(SubscriptionStatus.Canceled), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Failed);
+        decision.TargetStatus.Should().BeNull();
+    }
+
+    [Fact]
+    public void SubscriptionDeleted_Cancels()
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.SubscriptionDeleted, Subscription("canceled"), Current(SubscriptionStatus.Active), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        decision.TargetStatus.Should().Be(SubscriptionStatus.Canceled);
+    }
+
+    [Fact]
+    public void InvoicePaid_FromPastDue_ReturnsToActive()
+    {
+        var decision = BillingEventDecider.Decide(BillingEventType.InvoicePaid, Invoice(), Current(SubscriptionStatus.PastDue), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        decision.TargetStatus.Should().Be(SubscriptionStatus.Active);
+    }
+
+    [Fact]
+    public void InvoicePaid_OnActive_ConfirmsWithoutStatusChange()
+    {
+        var decision = BillingEventDecider.Decide(BillingEventType.InvoicePaid, Invoice(), Current(SubscriptionStatus.Active), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        decision.TargetStatus.Should().BeNull();
+    }
+
+    [Fact]
+    public void InvoicePaymentFailed_OnActive_MarksPastDue()
+    {
+        var decision = BillingEventDecider.Decide(BillingEventType.InvoicePaymentFailed, Invoice(), Current(SubscriptionStatus.Active), Created, "evt_1");
+
+        decision.TargetStatus.Should().Be(SubscriptionStatus.PastDue);
+    }
+
+    [Fact]
+    public void InvoicePaymentFailed_OnCanceled_ChangesNothing()
+    {
+        var decision = BillingEventDecider.Decide(BillingEventType.InvoicePaymentFailed, Invoice(), Current(SubscriptionStatus.Canceled), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        decision.TargetStatus.Should().BeNull();
+    }
+
+    [Fact]
+    public void OlderThanLastApplied_IsSuperseded_AndChangesNothing()
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.InvoicePaymentFailed, Invoice(),
+            Current(SubscriptionStatus.Active, Created, "evt_20"), Created.AddSeconds(-1), "evt_99");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Superseded);
+        decision.TargetStatus.Should().BeNull();
+    }
+
+    [Fact]
+    public void SameTime_TieBreaksByEventIdOrdinal()
+    {
+        var lower = BillingEventDecider.Decide(
+            BillingEventType.InvoicePaymentFailed, Invoice(), Current(SubscriptionStatus.Active, Created, "evt_20"), Created, "evt_10");
+        var higher = BillingEventDecider.Decide(
+            BillingEventType.InvoicePaymentFailed, Invoice(), Current(SubscriptionStatus.Active, Created, "evt_20"), Created, "evt_30");
+
+        lower.Kind.Should().Be(BillingEventOutcomeKind.Superseded);
+        higher.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        higher.TargetStatus.Should().Be(SubscriptionStatus.PastDue);
+    }
+
+    [Fact]
+    public void UnmappedType_Fails_AndNeverChangesState()
+    {
+        var decision = BillingEventDecider.Decide(BillingEventType.Unmapped, Invoice(), Current(SubscriptionStatus.Active), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Failed);
+    }
+
+    [Fact]
+    public void SubscriptionUpdated_Unpaid_FromActive_IsApplied()
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.SubscriptionUpdated, Subscription("unpaid"), Current(SubscriptionStatus.Active), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        decision.TargetStatus.Should().Be(SubscriptionStatus.Unpaid);
+    }
+
+    [Fact]
+    public void AnOlderActiveEvent_CannotResurrectAnUnpaidSubscription()
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.SubscriptionUpdated, Subscription("active"),
+            Current(SubscriptionStatus.Unpaid, Created, "evt_50"), Created.AddSeconds(-30), "evt_10");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Superseded);
+        decision.TargetStatus.Should().BeNull();
+    }
+}

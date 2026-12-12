@@ -21,6 +21,7 @@ public class BillingEventConfiguration : IEntityTypeConfiguration<BillingEvent>
         builder.Property(x => x.ProviderCreatedAt).HasColumnName("provider_created_at").IsRequired();
         builder.Property(x => x.ReceivedAt).HasColumnName("received_at").IsRequired();
         builder.Property(x => x.Error).HasColumnName("error");
+        builder.Property(x => x.ParkAttempts).HasColumnName("park_attempts").IsRequired().HasDefaultValue(0);
 
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.CreatedBy).HasColumnName("created_by");
