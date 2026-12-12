@@ -1,5 +1,4 @@
 using Notrelix.Application.Common.Auditing;
-using Notrelix.Application.Common.Tenancy;
 using Notrelix.Domain.Common.Auditing;
 using Notrelix.Application.Features.WorkManagement.Transfer;
 
