@@ -7445,6 +7445,18 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub rows: ::std::option::Option<i32>,
+    }
+    impl NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse {
+        pub fn builder() -> builder::NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse {
+            Default::default()
+        }
+    }
     ///`NotrelixApiEndpointsIdentityApiTokensCommandsCreateApiTokenRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -50808,6 +50820,55 @@ pub mod types {
                     expected_version: Ok(value.expected_version),
                     name: Ok(value.name),
                 }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse {
+            rows: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse {
+            fn default() -> Self {
+                Self {
+                    rows: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse {
+            pub fn rows<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rows = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for rows: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse,
+        >
+        for super::NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { rows: value.rows? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse,
+        > for NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse {
+            fn from(
+                value: super::NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse,
+            ) -> Self {
+                Self { rows: Ok(value.rows) }
             }
         }
         #[derive(Clone, Debug)]
@@ -118357,6 +118418,23 @@ let response = client.analytics_placements_list_workspace_placements()
     ) -> builder::AnalyticsPlacementsListWorkspacePlacements<'_> {
         builder::AnalyticsPlacementsListWorkspacePlacements::new(self)
     }
+    /**Rebuild the work placement projection of this workspace from the producer's snapshot
+
+Needs ManageWorkspaceSettings. Idempotent; a newer live fact is never overwritten and other workspaces are untouched. An unavailable producer fails without changing anything, and a retry completes. Audited.
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/work-placements/rebuild`
+
+```ignore
+let response = client.analytics_placements_rebuild_workspace_placements()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn analytics_placements_rebuild_workspace_placements(
+        &self,
+    ) -> builder::AnalyticsPlacementsRebuildWorkspacePlacements<'_> {
+        builder::AnalyticsPlacementsRebuildWorkspacePlacements::new(self)
+    }
     /**Get the work report across the boards the caller can read, optionally narrowed to a department space
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/work-report`
@@ -179531,6 +179609,78 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "analytics_placements_list_workspace_placements",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_placements_rebuild_workspace_placements`]
+
+[`Client::analytics_placements_rebuild_workspace_placements`]: super::Client::analytics_placements_rebuild_workspace_placements*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsPlacementsRebuildWorkspacePlacements<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> AnalyticsPlacementsRebuildWorkspacePlacements<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/work-placements/rebuild`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApiEndpointsAnalyticsPlacementsCommandsPlacementRebuildResponse,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/work-placements/rebuild", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_placements_rebuild_workspace_placements",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
