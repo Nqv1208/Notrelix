@@ -113,6 +113,17 @@ describe("widgetOf: the four kinds, drawn from the viewer's figures", () => {
     ]);
   });
 
+  it("draws a source that could not be read as unavailable for a reason, never as a zero, and keeps the denied case apart", () => {
+    const failed = widgetOf(
+      widget({
+        figures: { state: "Unavailable", generatedAt: "2026-12-06T00:00:00Z" },
+      }),
+    );
+    const denied = widgetOf(widget({ figures: { state: "NoReadableBoards" } }));
+    expect(failed).toMatchObject({ kind: "unavailable", reason: "failed" });
+    expect(denied).toMatchObject({ kind: "unavailable", reason: "denied" });
+  });
+
   it("draws overdue items with their board and the total the server counted", () => {
     const drawn = widgetOf(
       widget({

@@ -217,6 +217,24 @@ describe("dashboard states", () => {
     );
   });
 
+  it("says a source that could not be read is unavailable, in words that are not a zero and not the denied text", () => {
+    const failed: ReportWidgetDto = {
+      ...widgetBase,
+      kind: "unavailable",
+      reason: "failed",
+    };
+    renderPureUi(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          report: dash({ widgets: [failed] }),
+          capabilities: real,
+        })}
+      />,
+    );
+    expect(screen.getAllByText(copy.widget.unavailableFailed).length).toBe(1);
+    expect(screen.queryByText(copy.widget.unavailable)).toBeNull();
+  });
+
   it("shows the Metric version beside a figure and says an older one is not comparable with a newer release", () => {
     const widget = (
       id: string,
