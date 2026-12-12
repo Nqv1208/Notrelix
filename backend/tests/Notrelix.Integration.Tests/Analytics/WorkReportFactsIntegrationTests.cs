@@ -26,6 +26,7 @@ public sealed class WorkReportFactsIntegrationTests : IAsyncLifetime
     private readonly Guid _accountId = Guid.NewGuid();
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Guid _assignee = Guid.NewGuid();
+    private readonly Guid _hiddenAssignee = Guid.NewGuid();
     private Workspace _workspace = null!;
     private Board _board = null!;
     private Board _other = null!;
@@ -81,6 +82,9 @@ public sealed class WorkReportFactsIntegrationTests : IAsyncLifetime
             _accountId, _workspace.Id, _board.Id, open.Id, _assignee, _userId, Now.AddDays(-9)));
         seed.BoardItemMembers.Add(BoardItemMember.Create(
             _accountId, _workspace.Id, _board.Id, finished.Id, _assignee, _userId, Now.AddDays(-9)));
+        // Ann holds an item only on the other board.
+        seed.BoardItemMembers.Add(BoardItemMember.Create(
+            _accountId, _workspace.Id, _other.Id, foreign.Id, _hiddenAssignee, _userId, Now.AddDays(-4)));
         await seed.SaveChangesAsync();
     }
 
@@ -133,6 +137,16 @@ public sealed class WorkReportFactsIntegrationTests : IAsyncLifetime
 
         var notPassed = await service.ReportAsync(_workspace.Id, [_other.Id], Now, 8, _assignee, CancellationToken.None);
         notPassed.Total.Should().Be(0, "the person has no item on the board passed, and the board with their items was not passed");
+    }
+
+    [Fact]
+    public async Task A_person_whose_items_are_only_on_a_board_not_passed_is_absent_from_the_assignee_rows()
+    {
+        var visible = await ReportAsync(_board.Id);
+        visible.ByAssignee.Select(a => a.UserId).Should().NotContain(_hiddenAssignee, "the viewer may not read Ann's only board");
+
+        var both = await ReportAsync(_board.Id, _other.Id);
+        both.ByAssignee.Select(a => a.UserId).Should().Contain(_hiddenAssignee, "once the board is readable Ann appears");
     }
 
     [Fact]
