@@ -202,6 +202,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
   {
     context: "Governance",
     classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAuditLogService",
+    consumerFile:
+      "frontend/packages/features/governance/src/core/api/audit-log.service.ts",
+    capability: "Governance.AuditLog.List",
+    operationId: "Governance.AuditLog.List",
+    mutation: false,
+  },
+  {
+    context: "Governance",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAuditLogService",
+    consumerFile:
+      "frontend/packages/features/governance/src/core/api/audit-log.service.ts",
+    capability: "Governance.AuditLog.Export",
+    operationId: "Governance.AuditLog.Export",
+    mutation: false,
+  },
+  {
+    context: "Governance",
+    classification: "CANONICAL_MOCKED",
     consumerSymbol: "createWorkspaceRolesService",
     consumerFile:
       "frontend/packages/features/governance/src/core/api/workspace-roles.service.ts",

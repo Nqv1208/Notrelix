@@ -43,17 +43,3 @@ export function createUseCreateRole(
     });
   };
 }
-
-export function createUseAuditLogs(
-  api: GovernanceApiClient,
-  endpoints: GovernanceEndpoints,
-) {
-  const service = createGovernanceService(api, endpoints);
-  return function useAuditLogs(workspaceId: string) {
-    return useQuery({
-      queryKey: governanceQueryKeys.auditLogs(workspaceId),
-      queryFn: () => service.listAuditLogs(workspaceId),
-      enabled: !!workspaceId,
-    });
-  };
-}
