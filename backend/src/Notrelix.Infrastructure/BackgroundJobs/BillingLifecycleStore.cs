@@ -4,7 +4,6 @@ using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Infrastructure.Data;
-using Npgsql;
 
 namespace Notrelix.Infrastructure.BackgroundJobs;
 

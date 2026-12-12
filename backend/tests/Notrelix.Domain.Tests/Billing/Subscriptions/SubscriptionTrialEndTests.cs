@@ -1,7 +1,6 @@
 using System.Reflection;
 using FluentAssertions;
 using Notrelix.Domain.Billing;
-using Notrelix.Domain.Billing.Rules;
 using Notrelix.Domain.Billing.Subscriptions;
 
 namespace Notrelix.Domain.Tests.Billing.Subscriptions;

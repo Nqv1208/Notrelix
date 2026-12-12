@@ -44,11 +44,7 @@ export interface BillingSubscriptionDto {
 
 /** How the last trial start went. `used` and `notEligible` are the two refusals the backend names. */
 export type BillingTrialState =
-  | "idle"
-  | "starting"
-  | "failed"
-  | "used"
-  | "notEligible";
+  "idle" | "starting" | "failed" | "used" | "notEligible";
 
 export interface BillingSubscriptionSurfaceProps {
   readonly copy: BillingCopy["subscription"];
@@ -81,6 +77,11 @@ function TrialOffer({
 }) {
   // The confirmation grows in place under the offer: nothing is swapped or moved away.
   const [confirming, setConfirming] = React.useState(false);
+  const confirmRef = React.useRef<HTMLButtonElement>(null);
+  // Focus moves to the first control of the form that just opened.
+  React.useEffect(() => {
+    if (confirming) confirmRef.current?.focus();
+  }, [confirming]);
   const starting = trial === "starting";
   const values = { plan: offer.planName, days: offer.days };
   const refusal =
@@ -107,13 +108,11 @@ function TrialOffer({
           <p className={BOX_TEXT}>{formatCopy(copy.confirmBody, values)}</p>
           <div className="flex gap-2">
             <button
+              ref={confirmRef}
               type="button"
               disabled={starting}
               onClick={() => onStart(offer.planCode)}
               className={BILLING_BTN_PRIMARY}
-              // The start button is the first control of the opened form.
-              // eslint-disable-next-line jsx-a11y/no-autofocus
-              autoFocus
             >
               {starting ? copy.starting : copy.confirm}
             </button>
@@ -137,7 +136,10 @@ function TrialOffer({
         </button>
       )}
       {refusal ? (
-        <p role="alert" className="m-0 text-crumb font-semibold text-foreground">
+        <p
+          role="alert"
+          className="m-0 text-crumb font-semibold text-foreground"
+        >
           {refusal}
         </p>
       ) : null}

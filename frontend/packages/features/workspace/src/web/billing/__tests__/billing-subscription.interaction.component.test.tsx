@@ -28,7 +28,10 @@ const FREE: BillingSubscriptionDto = {
 
 function draw(
   data: BillingSubscriptionDto,
-  options: { trial?: BillingTrialState; onStartTrial?: (p: string) => void } = {},
+  options: {
+    trial?: BillingTrialState;
+    onStartTrial?: (p: string) => void;
+  } = {},
 ) {
   return renderPureUi(
     <BillingSubscriptionSurface
@@ -48,9 +51,7 @@ describe("Billing subscription", () => {
     expect(screen.getByText("Free")).toBeTruthy();
     expect(screen.getByText(copy.subscription.status["Active"]!)).toBeTruthy();
     expect(screen.getByText(copy.subscription.periodLabel)).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: /Pro/ }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Pro/ })).toBeTruthy();
   });
 
   it("FUI[workspace.billing-subscription:trial-start] grows the confirmation in place and starts the trial once confirmed", () => {
@@ -93,7 +94,9 @@ describe("Billing subscription", () => {
       nextChange: { kind: "TrialEnds", at: "2026-12-26T00:00:00Z" },
       trialOffers: [],
     });
-    expect(screen.getByText(copy.subscription.status["Trialing"]!)).toBeTruthy();
+    expect(
+      screen.getByText(copy.subscription.status["Trialing"]!),
+    ).toBeTruthy();
     expect(screen.getAllByText(/26/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button")).toBeNull();
   });

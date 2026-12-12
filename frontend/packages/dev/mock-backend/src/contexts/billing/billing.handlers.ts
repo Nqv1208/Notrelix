@@ -15,7 +15,6 @@
  *   billing.seatQuote         — GET    /workspaces/:workspaceId/billing/seat-quote
  *   billing.seatPurchase      — POST   /workspaces/:workspaceId/billing/seat-purchases
  *   billing.seatPurchaseCheck — POST   /workspaces/:workspaceId/billing/seat-purchases/:purchaseId/check
- *   billing.contactSales      — POST   /workspaces/:workspaceId/billing/contact-sales
  *   billing.seatSummary       — GET    /workspaces/:workspaceId/seat-summary
  *
  * and the one read the producer serves (a real contract, not a gap):
@@ -23,6 +22,8 @@
  *   Billing.Capabilities.List — GET    /workspaces/:workspaceId/billing/capabilities
  *   Billing.Subscription.Get  — GET    /workspaces/:workspaceId/billing/subscription
  *   Billing.Trial.Start       — POST   /workspaces/:workspaceId/billing/trial
+ *   Billing.Plan.Get          — GET    /workspaces/:workspaceId/billing/plan
+ *   Billing.ContactSales.Request — POST /workspaces/:workspaceId/billing/contact-sales
  */
 import { defineMockOperation } from "../../operations/types";
 import {
@@ -299,6 +300,10 @@ const planOf = (code: BillingPlanCode) =>
 const planDto = (plan: (typeof BILLING_PLAN_CATALOG)[number]) => ({
   code: plan.code,
   name: plan.name,
+  tier: plan.tier,
+  revision: plan.revision,
+  price: { amount: plan.priceAmount, currency: "VND", period: "Monthly" },
+  contractPriced: plan.contractPriced,
   limits: Object.entries(plan.limits).map(([code, limit]) => ({
     code,
     isUnlimited: limit === null,
@@ -327,6 +332,9 @@ function usageOf(store: MockStore, workspaceId: string) {
 const planOverview = (store: MockStore) => ({
   currentPlan: planDto(planOf(store.billing.planCode)),
   availablePlans: BILLING_PLAN_CATALOG.map(planDto),
+  salesRequest: store.billing.salesRequestedAt
+    ? { requestedAt: store.billing.salesRequestedAt }
+    : null,
 });
 
 const TRIAL_DAYS = 14;
@@ -439,8 +447,8 @@ export const billingOperations = [
     async handle({ params, store }) {
       if (!store.getWorkspace(params.workspaceId))
         return notFound("Workspace not found");
-      const role = store.getCurrentMemberRole(params.workspaceId);
-      if (role !== "owner" && role !== "admin") return forbidden();
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
       const usage = usageOf(store, params.workspaceId);
       const limits = planOf(store.billing.planCode).limits as Record<
         string,
@@ -473,8 +481,9 @@ export const billingOperations = [
     async handle({ params, store }) {
       if (!store.getWorkspace(params.workspaceId))
         return notFound("Workspace not found");
-      const role = store.getCurrentMemberRole(params.workspaceId);
-      if (role !== "owner" && role !== "admin") return forbidden();
+      // The real producer reads the plan for ViewBilling, which only the Owner holds.
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
       return ok(planOverview(store));
     },
   }),
@@ -696,12 +705,21 @@ export const billingOperations = [
 
   defineMockOperation<Ws, unknown, unknown>({
     id: "billing.contactSales",
-    contract: gap,
+    contract: { kind: "openapi", operationId: "Billing.ContactSales.Request" },
     method: "POST",
     route: "/workspaces/:workspaceId/billing/contact-sales",
-    async handle({ store }) {
-      if (!isManager(store)) return forbidden();
-      return created({ requestedAt: store.getClock().isoNow() });
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      // An open request answers a repeat: the first time is stored, later calls return it.
+      const alreadyRequested = store.billing.salesRequestedAt !== null;
+      store.billing.salesRequestedAt ??= store.getClock().isoNow();
+      return ok({
+        requestedAt: store.billing.salesRequestedAt,
+        alreadyRequested,
+      });
     },
   }),
 

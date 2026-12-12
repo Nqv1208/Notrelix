@@ -132,4 +132,28 @@ public sealed class AnalyticsReportNonMemberDisclosureTests : IAsyncLifetime
 
         own.Status.Should().Be(HttpStatusCode.OK, "the disclosure test is about outsiders, not about the route");
     }
+
+    [Fact]
+    public async Task MetricCatalog_OfAnotherAccountOrAnOutsider_AnswersLikeAMadeUpWorkspace()
+    {
+        await AssertRefusedIdenticallyAsync(
+            _b.User,
+            $"/api/v1/workspaces/{_a.WorkspaceId}/metrics",
+            $"/api/v1/workspaces/{Guid.NewGuid()}/metrics",
+            "a person of another account");
+        await AssertRefusedIdenticallyAsync(
+            _sameAccountOutsider,
+            $"/api/v1/workspaces/{_a.WorkspaceId}/metrics",
+            $"/api/v1/workspaces/{Guid.NewGuid()}/metrics",
+            "a person of the same account outside the Workspace");
+    }
+
+    [Fact]
+    public async Task OwnMetricCatalog_ListsTheReleasedMetrics_ForItsOwner()
+    {
+        var own = await GetAsync(_a.User, $"/api/v1/workspaces/{_a.WorkspaceId}/metrics");
+
+        own.Status.Should().Be(HttpStatusCode.OK);
+        own.Body.Should().Contain("items-by-status").And.Contain("overdue-items");
+    }
 }

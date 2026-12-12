@@ -378,7 +378,8 @@ export const en = {
       "Pro limits apply until {{date}}. Without a payment method the account then moves to the Free plan. Nothing is deleted.",
     endedBanner:
       "The paid term ended. The account is on the Free plan's limits. Nothing was removed.",
-    pastDueBanner: "The last payment failed. Update the payment method to keep the plan.",
+    pastDueBanner:
+      "The last payment failed. Update the payment method to keep the plan.",
     offerTitle: "Try {{plan}} for {{days}} days",
     offerBody:
       "No card is needed. Each account can try a plan once. {{plan}} limits apply during the trial.",
@@ -773,7 +774,8 @@ export const vi: BillingCopy = {
       "Hạn mức gói Pro áp dụng đến {{date}}. Nếu chưa có phương thức thanh toán, tài khoản sẽ chuyển về gói Free. Không có dữ liệu nào bị xoá.",
     endedBanner:
       "Kỳ trả phí đã kết thúc. Tài khoản đang ở hạn mức của gói Free. Không có gì bị gỡ bỏ.",
-    pastDueBanner: "Lần thanh toán gần nhất lỗi. Hãy cập nhật phương thức thanh toán để giữ gói.",
+    pastDueBanner:
+      "Lần thanh toán gần nhất lỗi. Hãy cập nhật phương thức thanh toán để giữ gói.",
     offerTitle: "Dùng thử {{plan}} {{days}} ngày",
     offerBody:
       "Không cần thẻ. Mỗi tài khoản dùng thử một gói một lần. Hạn mức {{plan}} áp dụng trong thời gian dùng thử.",

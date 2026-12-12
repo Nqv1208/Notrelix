@@ -4214,6 +4214,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createBillingApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.ContactSales.Request",
+    operationId: "Billing.ContactSales.Request",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
     capability: "Billing.Subscription.Get",
     operationId: "Billing.Subscription.Get",
     mutation: false,
@@ -4246,6 +4256,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/work-report-api.ts",
     capability: "Analytics.Reports.GetWorkspaceReport",
     operationId: "Analytics.Reports.GetWorkspaceReport",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Metrics.ListMetrics",
+    operationId: "Analytics.Metrics.ListMetrics",
     mutation: false,
   },
   {

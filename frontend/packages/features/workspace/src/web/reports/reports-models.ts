@@ -366,7 +366,27 @@ export interface ReportExportJobDto {
   readonly expiresAt: string | null;
 }
 
+/** One released Metric of the catalog: what a widget of that kind counts, as the server states it. */
+export interface ReportCatalogMetric {
+  readonly id: string;
+  readonly version: number;
+  readonly name: string;
+  readonly meaning: string;
+  readonly unit: string;
+  readonly freshness: "Live" | "Projected";
+}
+
+/** The Metric a dashboard widget kind shows (`MetricCatalog.IdOf` on the server). */
+export const METRIC_OF_KIND: Readonly<Record<DashboardWidgetKind, string>> = {
+  ItemsByStatus: "items-by-status",
+  CompletedVsCreated: "completed-vs-created",
+  OpenItemsPerAssignee: "open-items-per-assignee",
+  OverdueItems: "overdue-items",
+};
+
 export interface ReportWidgetOptionsDto {
+  /** The released Metrics the caller may build on; absent when the backend has no catalog. */
+  readonly catalog?: readonly ReportCatalogMetric[];
   /** The spaces a dashboard widget may cover (dashboards). */
   readonly spaces?: readonly { readonly id: string; readonly name: string }[];
   readonly boards: readonly {

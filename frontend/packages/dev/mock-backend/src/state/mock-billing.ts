@@ -162,6 +162,10 @@ export const BILLING_PLAN_CATALOG = [
   {
     code: "free",
     name: "Free",
+    tier: "Free",
+    revision: 1,
+    priceAmount: 0,
+    contractPriced: false,
     limits: {
       AUTOMATION_RULE: 5,
       MEMBER_SEAT: 10,
@@ -172,6 +176,10 @@ export const BILLING_PLAN_CATALOG = [
   {
     code: "pro",
     name: "Pro",
+    tier: "Pro",
+    revision: 1,
+    priceAmount: 89_000,
+    contractPriced: false,
     limits: {
       AUTOMATION_RULE: 100,
       MEMBER_SEAT: 500,
@@ -182,6 +190,10 @@ export const BILLING_PLAN_CATALOG = [
   {
     code: "enterprise",
     name: "Enterprise",
+    tier: "Enterprise",
+    revision: 1,
+    priceAmount: 0,
+    contractPriced: true,
     limits: {
       AUTOMATION_RULE: null,
       MEMBER_SEAT: null,
@@ -200,6 +212,8 @@ export class MockBilling {
   trialEndsAt: string | null = null;
   /** The account had its one Pro trial: it cannot start another. */
   proTrialUsed = false;
+  /** When the account asked sales about the contract-priced plan; one open request answers a repeat. */
+  salesRequestedAt: string | null = null;
   private invoices: StoredInvoice[] | null = null;
   private purchases = new Map<string, StoredPurchase>();
   private extraSeats = 0;
@@ -211,6 +225,7 @@ export class MockBilling {
     this.planCode = "pro";
     this.trialEndsAt = null;
     this.proTrialUsed = false;
+    this.salesRequestedAt = null;
     this.invoices = null;
     this.purchases.clear();
     this.extraSeats = 0;

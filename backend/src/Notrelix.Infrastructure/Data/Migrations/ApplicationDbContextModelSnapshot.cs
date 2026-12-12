@@ -2344,6 +2344,43 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.ToTable("plan_prices", "billing");
                 });
 
+            modelBuilder.Entity("Notrelix.Domain.Billing.Sales.SalesRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("OriginWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_workspace_id");
+
+                    b.Property<string>("PlanFamily")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("plan_family");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sales_requests");
+
+                    b.HasIndex("AccountId", "PlanFamily", "RequestedAt")
+                        .HasDatabaseName("idx_sales_requests_account_family_requested");
+
+                    b.ToTable("sales_requests", "billing");
+                });
+
             modelBuilder.Entity("Notrelix.Domain.Billing.Subscriptions.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2408,6 +2445,13 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("tier");
 
+                    b.PrimitiveCollection<string[]>("TrialedPlanFamilies")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("trialed_plan_families")
+                        .HasDefaultValueSql("'{}'::text[]");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -2429,6 +2473,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_subscriptions");
+
+                    b.HasIndex("AccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_subscriptions_open_account")
+                        .HasFilter("workspace_id IS NULL AND status IN ('Trialing', 'Active', 'PastDue', 'Unpaid', 'Incomplete')");
 
                     b.HasIndex("PlanId")
                         .HasDatabaseName("idx_subscriptions_plan_id");

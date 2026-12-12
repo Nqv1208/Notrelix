@@ -132,6 +132,7 @@ public class InternalPrincipalArchitectureTests
         ("ops.record_billing_webhook_receipt", "uuid, text, text, text, text, text, jsonb, timestamptz, timestamptz", "notrelix_app"),
         ("ops.find_billing_customer", "uuid", "notrelix_app"),
         ("ops.store_billing_customer", "uuid, text, timestamptz", "notrelix_app"),
+        ("ops.record_sales_request", "uuid, uuid, uuid, text, timestamptz, integer", "notrelix_app"),
     ];
 
     [Fact]
