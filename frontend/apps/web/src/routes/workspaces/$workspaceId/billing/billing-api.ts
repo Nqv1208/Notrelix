@@ -1,6 +1,7 @@
 import type { OperationResponse } from "@notrelix/contracts";
 import type {
   BillingCapabilityDto,
+  BillingSubscriptionDto,
   BillingCatalogDto,
   BillingCatalogPlanDto,
   BillingDowngradeDto,
@@ -104,6 +105,31 @@ function toPlanSummary(row: PlanRow): BillingPlanSummary {
   };
 }
 
+type SubscriptionRow = NonNullable<
+  OperationResponse<"Billing.Subscription.Get">
+>;
+
+function toSubscription(row: SubscriptionRow): BillingSubscriptionDto {
+  return {
+    planCode: row.planCode ?? "free",
+    planName: row.planName ?? row.planCode ?? "free",
+    status: row.status ?? "Active",
+    periodStart: row.periodStart ?? null,
+    periodEnd: row.periodEnd ?? null,
+    trialEndsAt: row.trialEndsAt ?? null,
+    cancelAtPeriodEnd: row.cancelAtPeriodEnd === true,
+    paymentFailing: row.paymentFailing === true,
+    nextChange: row.nextChange
+      ? { kind: row.nextChange.kind ?? "", at: row.nextChange.at ?? "" }
+      : null,
+    trialOffers: (row.trialOffers ?? []).map((offer) => ({
+      planCode: offer.planCode ?? "",
+      planName: offer.planName ?? offer.planCode ?? "",
+      days: offer.days ?? 0,
+    })),
+  };
+}
+
 export function createBillingApi(api: BillingApiClient) {
   return {
     /** What the workspace's billing grants: the one Billing read the producer serves. */
@@ -118,6 +144,26 @@ export function createBillingApi(api: BillingApiClient) {
     async plan(workspaceId: string): Promise<BillingPlanSummary> {
       const row = await api.get<PlanRow>(`${billing(workspaceId)}/plan`, QUIET);
       return toPlanSummary(row);
+    },
+    /** The subscription of the account: plan, status, period, next change and the trials it may start. */
+    async subscription(workspaceId: string): Promise<BillingSubscriptionDto> {
+      const row = await api.get<SubscriptionRow>(
+        `${billing(workspaceId)}/subscription`,
+        QUIET,
+      );
+      return toSubscription(row);
+    },
+    /** Starts the trial of a paid plan. One key per attempt: a retry of the same attempt returns the running trial. */
+    startTrial(workspaceId: string, planCode: string, idempotencyKey: string) {
+      return api.post<{
+        planCode: string;
+        planName: string;
+        trialEndsAt: string;
+      }>(
+        `${billing(workspaceId)}/trial`,
+        { planCode },
+        { ...QUIET, idempotencyKey },
+      );
     },
     overview(workspaceId: string) {
       return api.get<BillingOverviewDto>(billing(workspaceId), QUIET);
