@@ -1,0 +1,130 @@
+using FluentAssertions;
+using Notrelix.Domain.Billing.Operations;
+
+namespace Notrelix.Domain.Tests.Billing;
+
+public class BillingOperationTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 12, 12, 9, 0, 0, TimeSpan.Zero);
+
+    private static BillingOperation Checkout() => BillingOperation.Create(
+        Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), BillingOperationKind.Checkout, Guid.NewGuid(), "Pro", T0);
+
+    [Fact]
+    public void ANewOperation_IsPending_WithoutALink()
+    {
+        var operation = Checkout();
+
+        operation.Status.Should().Be(BillingOperationStatus.Pending);
+        operation.PlanFamily.Should().Be("pro");
+        operation.LinkAt(T0).Should().BeNull();
+    }
+
+    [Fact]
+    public void ACheckout_NeedsAPlan_AndAPortalNeedsNone()
+    {
+        var checkout = () => BillingOperation.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), BillingOperationKind.Checkout, null, null, T0);
+        checkout.Should().Throw<Exception>();
+
+        BillingOperation.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), BillingOperationKind.Portal, null, null, T0)
+            .Status.Should().Be(BillingOperationStatus.Pending);
+    }
+
+    [Fact]
+    public void AClaim_LeasesTheOperation_SoASecondPassCannotTakeIt()
+    {
+        var operation = Checkout();
+
+        operation.TryClaim(T0).Should().BeTrue();
+        operation.Attempts.Should().Be(1);
+        operation.TryClaim(T0.AddSeconds(30)).Should().BeFalse("the lease still holds");
+        operation.TryClaim(T0 + BillingOperation.ClaimLease).Should().BeTrue("the lease ran out, so a crashed attempt is taken again");
+        operation.Attempts.Should().Be(2);
+    }
+
+    [Fact]
+    public void ASuccess_HandsTheLinkOnlyWhileItIsFresh()
+    {
+        var operation = Checkout();
+        operation.TryClaim(T0);
+
+        operation.MarkSucceeded("https://checkout.stripe.com/c/pay/cs_test_1", T0);
+
+        operation.Status.Should().Be(BillingOperationStatus.Succeeded);
+        operation.LinkAt(T0.AddMinutes(1)).Should().Be("https://checkout.stripe.com/c/pay/cs_test_1");
+        operation.LinkAt(T0 + BillingOperation.LinkLifetime).Should().BeNull("an expired link is not handed out");
+    }
+
+    [Fact]
+    public void ARetryableFailure_WaitsWithAGrowingDelay_AndKeepsTheOperationPending()
+    {
+        var operation = Checkout();
+        operation.TryClaim(T0);
+        operation.RetryLater("billing.provider.unavailable", T0);
+        var first = operation.LeaseUntil!.Value;
+
+        operation.Status.Should().Be(BillingOperationStatus.Pending);
+        operation.TryClaim(T0).Should().BeFalse("it waits before the next attempt");
+        operation.TryClaim(first).Should().BeTrue();
+        operation.RetryLater("billing.provider.unavailable", first);
+        (operation.LeaseUntil!.Value - first).Should().BeGreaterThan(first - T0);
+    }
+
+    [Fact]
+    public void AfterTheLastAttempt_ANeverSettledOperation_IsUnknown_NotRetriedBlindly()
+    {
+        var operation = Checkout();
+        var now = T0;
+        for (var i = 0; i < BillingOperation.MaxAttempts; i++)
+        {
+            operation.TryClaim(now).Should().BeTrue();
+            if (i < BillingOperation.MaxAttempts - 1)
+            {
+                operation.RetryLater("billing.provider.unavailable", now);
+                now = operation.LeaseUntil!.Value;
+            }
+        }
+
+        operation.RetryLater("billing.provider.unavailable", now);
+
+        operation.Status.Should().Be(BillingOperationStatus.Unknown);
+        operation.TryClaim(now.AddDays(1)).Should().BeFalse();
+        operation.ErrorCode.Should().Be("billing.provider.unavailable");
+    }
+
+    [Fact]
+    public void ACrashedLastAttempt_BecomesUnknownAtTheNextClaim()
+    {
+        var operation = Checkout();
+        var now = T0;
+        for (var i = 0; i < BillingOperation.MaxAttempts; i++)
+        {
+            operation.TryClaim(now).Should().BeTrue();
+            now += BillingOperation.ClaimLease;
+        }
+
+        operation.TryClaim(now).Should().BeFalse();
+
+        operation.Status.Should().Be(BillingOperationStatus.Unknown);
+    }
+
+    [Fact]
+    public void ASettledOperation_NeverChangesAgain()
+    {
+        var failed = Checkout();
+        failed.TryClaim(T0);
+        failed.MarkFailed("billing.provider.rejected", T0);
+        failed.MarkSucceeded("https://checkout.stripe.com/x", T0);
+        failed.RetryLater("billing.provider.unavailable", T0);
+        failed.Status.Should().Be(BillingOperationStatus.Failed);
+        failed.LinkAt(T0).Should().BeNull();
+
+        var done = Checkout();
+        done.TryClaim(T0);
+        done.MarkSucceeded("https://checkout.stripe.com/x", T0);
+        done.MarkFailed("billing.provider.rejected", T0);
+        done.MarkUnknown(T0);
+        done.Status.Should().Be(BillingOperationStatus.Succeeded);
+    }
+}

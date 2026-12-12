@@ -130,6 +130,32 @@ function toSubscription(row: SubscriptionRow): BillingSubscriptionDto {
   };
 }
 
+type OperationRow = NonNullable<OperationResponse<"Billing.Operation.Get">>;
+
+/**
+ * A checkout or portal operation. The provider call runs outside the request, so the answer to a click is the operation to
+ * read until it settles; `url` is the provider's hosted page, present only on a succeeded operation whose link is fresh.
+ */
+export interface BillingOperationResult {
+  readonly id: string;
+  readonly status: "Pending" | "Succeeded" | "Failed" | "Unknown";
+  readonly url: string | null;
+  readonly errorCode: string | null;
+}
+
+function toOperation(row: OperationRow): BillingOperationResult {
+  const status = row.status;
+  return {
+    id: row.id ?? "",
+    status:
+      status === "Succeeded" || status === "Failed" || status === "Unknown"
+        ? status
+        : "Pending",
+    url: row.url ?? null,
+    errorCode: row.errorCode ?? null,
+  };
+}
+
 export function createBillingApi(api: BillingApiClient) {
   return {
     /** What the workspace's billing grants: the one Billing read the producer serves. */
@@ -238,6 +264,42 @@ export function createBillingApi(api: BillingApiClient) {
         {},
         { ...QUIET, idempotencyKey: crypto.randomUUID() },
       );
+    },
+    /** Accepts the checkout of a paid plan; the operation id is the idempotency key, so a repeat is the same operation. */
+    async startCheckout(
+      workspaceId: string,
+      operationId: string,
+      planCode: string,
+    ): Promise<BillingOperationResult> {
+      const row = await api.post<OperationRow>(
+        `${billing(workspaceId)}/checkout`,
+        { operationId, planCode },
+        QUIET,
+      );
+      return toOperation(row);
+    },
+    /** Accepts the opening of the provider's billing portal. */
+    async openPortal(
+      workspaceId: string,
+      operationId: string,
+    ): Promise<BillingOperationResult> {
+      const row = await api.post<OperationRow>(
+        `${billing(workspaceId)}/portal`,
+        { operationId },
+        QUIET,
+      );
+      return toOperation(row);
+    },
+    /** The state of an operation of this account. */
+    async operation(
+      workspaceId: string,
+      operationId: string,
+    ): Promise<BillingOperationResult> {
+      const row = await api.get<OperationRow>(
+        `${billing(workspaceId)}/operations/${encodeURIComponent(operationId)}`,
+        QUIET,
+      );
+      return toOperation(row);
     },
     seatSummary(workspaceId: string) {
       return api.get<BillingSeatSummaryDto>(
