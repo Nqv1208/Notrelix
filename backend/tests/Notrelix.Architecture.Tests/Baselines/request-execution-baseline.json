@@ -1500,6 +1500,56 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.GetWorkspaceBillingSubscriptionQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription.GetWorkspaceBillingSubscriptionQueryHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Billing.Trials.Commands.StartBillingTrial.StartBillingTrialCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": true,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Trials.Commands.StartBillingTrial.StartBillingTrialCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Billing.Webhooks.HandleBillingWebhookCommand",
     "kind": "Command",
     "principalMarkers": [

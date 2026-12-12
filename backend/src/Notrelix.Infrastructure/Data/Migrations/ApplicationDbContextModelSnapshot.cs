@@ -2445,6 +2445,13 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("tier");
 
+                    b.PrimitiveCollection<string[]>("TrialedPlanFamilies")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("trialed_plan_families")
+                        .HasDefaultValueSql("'{}'::text[]");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -2466,6 +2473,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_subscriptions");
+
+                    b.HasIndex("AccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_subscriptions_open_account")
+                        .HasFilter("workspace_id IS NULL AND status IN ('Trialing', 'Active', 'PastDue', 'Unpaid', 'Incomplete')");
 
                     b.HasIndex("PlanId")
                         .HasDatabaseName("idx_subscriptions_plan_id");

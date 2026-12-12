@@ -260,6 +260,8 @@ public sealed class PipelineTelemetryIntegrationTests : IAsyncLifetime
 
         services.AddSingleton<ICurrentTenantContext>(tenant);
         services.AddSingleton(clockMock.Object);
+        // The hosted workers read the environment; Testing keeps the billing lifecycle worker off in this host.
+        services.AddSingleton(Mock.Of<IHostEnvironment>(e => e.EnvironmentName == "Testing"));
         services.AddScoped<ApplicationDbContext>(sp =>
             _db.CreateOwnerContext(sp.GetRequiredService<ICurrentTenantContext>()));
         // The consume pipeline and the dispatcher choose the worker principal per scope; this host supplies

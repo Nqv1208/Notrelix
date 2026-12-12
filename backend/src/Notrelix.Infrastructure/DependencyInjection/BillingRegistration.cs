@@ -1,4 +1,7 @@
 using Notrelix.Application.Features.Billing.Events;
+using Notrelix.Application.Features.Billing.Lifecycle;
+using Notrelix.Application.Features.Billing.Trials;
+using Notrelix.Infrastructure.Billing.Trials;
 using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Public.Subscription;
@@ -67,6 +70,9 @@ public static class BillingRegistration
         services.AddScoped<IBillingCustomerProvisioning, BillingCustomerProvisioner>();
         services.AddScoped<IBillingEventStore, BillingEventStore>();
         services.AddScoped<BillingEventRunner>();
+        services.AddScoped<IBillingLifecycleStore, BillingLifecycleStore>();
+        services.AddScoped<BillingLifecycleRunner>();
+        services.AddScoped<IBillingTrialStore, BoundedBillingTrialStore>();
 
         return services;
     }
