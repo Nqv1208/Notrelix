@@ -115534,6 +115534,29 @@ let response = client.governance_audit_log_list()
     pub fn governance_audit_log_list(&self) -> builder::GovernanceAuditLogList<'_> {
         builder::GovernanceAuditLogList::new(self)
     }
+    /**Export the workspace audit log as CSV (Owner only)
+
+A CSV of the rows the filters match, newest first, from the last 365 days only. The filters are those of the list. More than 10,000 matching rows is refused with 400 (code governance.audit-log.export-too-large): narrow the filters. Only the workspace Owner may export; an Admin is refused (403). Every export writes an AuditLogExport audit row naming the filters and the row count, and fails when that row cannot be written.
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/audit-logs/export`
+
+```ignore
+let response = client.governance_audit_log_export()
+    .workspace_id(workspace_id)
+    .action(action)
+    .actor_user_id(actor_user_id)
+    .occurred_from(occurred_from)
+    .occurred_to(occurred_to)
+    .outcome(outcome)
+    .resource_id(resource_id)
+    .resource_type(resource_type)
+    .severity(severity)
+    .send()
+    .await;
+```*/
+    pub fn governance_audit_log_export(&self) -> builder::GovernanceAuditLogExport<'_> {
+        builder::GovernanceAuditLogExport::new(self)
+    }
     /**Get workspace automation rules (deleted=true lists the rules deleted within the restore window)
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations`
@@ -157537,6 +157560,213 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::governance_audit_log_export`]
+
+[`Client::governance_audit_log_export`]: super::Client::governance_audit_log_export*/
+    #[derive(Debug, Clone)]
+    pub struct GovernanceAuditLogExport<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        action: Result<Option<::std::string::String>, String>,
+        actor_user_id: Result<Option<::uuid::Uuid>, String>,
+        occurred_from: Result<Option<::chrono::DateTime<::chrono::offset::Utc>>, String>,
+        occurred_to: Result<Option<::chrono::DateTime<::chrono::offset::Utc>>, String>,
+        outcome: Result<Option<::std::string::String>, String>,
+        resource_id: Result<Option<::uuid::Uuid>, String>,
+        resource_type: Result<Option<::std::string::String>, String>,
+        severity: Result<Option<::std::string::String>, String>,
+    }
+    impl<'a> GovernanceAuditLogExport<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                action: Ok(None),
+                actor_user_id: Ok(None),
+                occurred_from: Ok(None),
+                occurred_to: Ok(None),
+                outcome: Ok(None),
+                resource_id: Ok(None),
+                resource_type: Ok(None),
+                severity: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn action<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.action = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for action failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn actor_user_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.actor_user_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for actor_user_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn occurred_from<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::chrono::DateTime<::chrono::offset::Utc>>,
+        {
+            self.occurred_from = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: chrono :: DateTime < :: chrono :: offset :: Utc >` for occurred_from failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn occurred_to<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::chrono::DateTime<::chrono::offset::Utc>>,
+        {
+            self.occurred_to = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: chrono :: DateTime < :: chrono :: offset :: Utc >` for occurred_to failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn outcome<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.outcome = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for outcome failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn resource_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.resource_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for resource_id failed".to_string()
+                });
+            self
+        }
+        pub fn resource_type<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.resource_type = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for resource_type failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn severity<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.severity = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for severity failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/audit-logs/export`
+        pub async fn send(self) -> Result<ResponseValue<ByteStream>, Error<()>> {
+            let Self {
+                client,
+                workspace_id,
+                action,
+                actor_user_id,
+                occurred_from,
+                occurred_to,
+                outcome,
+                resource_id,
+                resource_type,
+                severity,
+            } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let action = action.map_err(Error::InvalidRequest)?;
+            let actor_user_id = actor_user_id.map_err(Error::InvalidRequest)?;
+            let occurred_from = occurred_from.map_err(Error::InvalidRequest)?;
+            let occurred_to = occurred_to.map_err(Error::InvalidRequest)?;
+            let outcome = outcome.map_err(Error::InvalidRequest)?;
+            let resource_id = resource_id.map_err(Error::InvalidRequest)?;
+            let resource_type = resource_type.map_err(Error::InvalidRequest)?;
+            let severity = severity.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/audit-logs/export", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .query(&QueryParam::new("action", &action))
+                .query(&QueryParam::new("actorUserId", &actor_user_id))
+                .query(&QueryParam::new("occurredFrom", &occurred_from))
+                .query(&QueryParam::new("occurredTo", &occurred_to))
+                .query(&QueryParam::new("outcome", &outcome))
+                .query(&QueryParam::new("resourceId", &resource_id))
+                .query(&QueryParam::new("resourceType", &resource_type))
+                .query(&QueryParam::new("severity", &severity))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "governance_audit_log_export",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::stream(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

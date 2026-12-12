@@ -50,11 +50,11 @@ Capability letters follow the Governance list of the team spec, in order.
 | E | Effective permission evaluation | 13 | 1 | 0 | 0 | 0 | 12 | 0 |
 | F | Protected operation integration | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | G | Share-link lifecycle and policy | 10 | 1 | 0 | 0 | 1 | 7 | 1 |
-| H | Governance administration UI | 14 | 4 | 2 | 0 | 1 | 7 | 0 |
+| H | Governance administration UI | 14 | 3 | 1 | 0 | 0 | 10 | 0 |
 | I | Architecture coverage for resource kinds and actions | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
-|  | Total | 74 | 10 | 2 | 0 | 2 | 59 | 1 |
+|  | Total | 74 | 9 | 1 | 0 | 1 | 62 | 1 |
 
-Ten use cases are DONE in the index (B01, D01, D03, D04, E01, E04, E05, E06, F01, I01); each Evidence line names its proof. The execution pack certifies Governance parts as VERIFIED or PARTIALLY_VERIFIED on a base commit (certification (removed; see git history), records P2B-CERT-004 to P2B-CERT-016); that is backend proof only.
+62 of the 74 use cases are DONE in the index (counts in the table above); each Evidence line names its proof. The execution pack certifies Governance parts as VERIFIED or PARTIALLY_VERIFIED on a base commit (certification (removed; see git history), records P2B-CERT-004 to P2B-CERT-016); that is backend proof only.
 
 ## 1.2 The most important gaps
 
@@ -63,7 +63,7 @@ State of 2026-12-06, after the Governance lanes.
 1. Share links: Pages create, list and turn links off from the Share dialog, and a public Page link opens for a visitor (owner decision 2026-12-06). Board links stay server-only and no anonymous Board visitor exists (UC-GOV-G03, decided 2026-12-11, register 8: anonymous read-only visitor, Pages only). Link password and rotation are not decided (UC-GOV-G05).
 2. The workspace sharing policy is enforced when a link is created and is a switch on the Sharing and security page (UC-GOV-G06, DONE). A guest-invite switch for the whole workspace is enforced on the server (UC-GOV-G10, HARDENING); its share-dialog state is not checked yet.
 3. Custom roles are built end to end: create, change, archive, assign and list (UC-GOV-C01 to C06, DONE).
-4. The audit log has a read API with filters and an audit row per read, but no screen and no export (UC-GOV-H02 screen, H03). Audit rows are written for grants, revokes, share-link create and disable, API-token issue and revoke, and Board access changes; role change, member lifecycle and sharing-policy change are not all covered, and denied attempts are not audited (UC-GOV-F04, F05).
+4. The audit log is built end to end: a read API with filters, an audit row per read, the Audit log screen for Owner and Admin and the Owner's CSV export, itself audited (UC-GOV-H02, H03, H04). Audit rows are written for grants, revokes, share-link create and disable, API-token issue and revoke, and Board access changes; role change, member lifecycle and sharing-policy change are not all covered, and denied attempts are not audited (UC-GOV-F04, F05).
 5. API tokens have a screen, scopes chosen at issue, a paged list and audit rows (UC-GOV-H05 to H07, DONE). A workspace cap shorter than 365 days is built on the backend, not yet on a screen (UC-GOV-H08, IMPLEMENTING).
 6. Grant and revoke carry an expected version and a repeated revoke is a safe no-op (UC-GOV-D03, D04, DONE).
 7. Expiry of a resource entry (GOV-031) is removed from scope by the owner decision of 2026-12-11 (register 11; UC-GOV-D12); `guestDefaultExpiryDays` stays unused. The 90-day retention of Board access changes is decided the same day (UC-GOV-D11, IMPLEMENTING); its sweep is built and on by default, with the gaps listed in its block.
@@ -95,13 +95,13 @@ Leaders compared: Atlassian (organization audit log), Asana (roles and admin con
 
 | Capability of the leaders | Notrelix today | Use case |
 |---|---|---|
-| Admin-read audit log with filters and CSV export, limited window (Atlassian: 180 days, 10,000 rows), read-only, Enterprise tier (Notion, Slack) | Rows written and readable by Owner and Admin through the API (no screen, no export) | UC-GOV-H02, H03, H04 (enterprise baseline) |
+| Admin-read audit log with filters and CSV export, limited window (Atlassian: 180 days, 10,000 rows), read-only, Enterprise tier (Notion, Slack) | Rows written and readable by Owner and Admin on a screen with filters; Owner-only CSV export of at most 10,000 rows from 365 days | UC-GOV-H02, H03, H04 (enterprise baseline) |
 | Custom roles built on standard roles, set in the admin console (Asana Enterprise) | Domain only | UC-GOV-C01 to C06 |
 | Guest controls: admins may block guest invites, restrict by domain, auto-remove idle guests (Notion, Asana) | Guest invite switch enforced on the server (UC-GOV-G10, hardening); company domain and guest count shown; no auto-removal | UC-GOV-G10 (enterprise baseline) |
 | Org-level control of public links (Asana, Notion) | Policy flag stored, not enforced | UC-GOV-G06 |
 | List of active public links per resource with revoke | Pages: list with expiry, create and turn off in the Share dialog; Boards: server only | UC-GOV-G04 (enterprise baseline) |
 | Token policy: maximum lifetime, per workspace (GitHub) | Backend cap built (Owner only); no screen | UC-GOV-H08 (enterprise baseline) |
-| Audit of the audit: reads and exports are logged | Reads are logged (one row per actor per five minutes); exports not built | UC-GOV-H04 |
+| Audit of the audit: reads and exports are logged | Reads are logged (one row per actor per five minutes); every export writes its own row and fails closed | UC-GOV-H04 |
 | Security events and denied attempts recorded for sensitive actions | None | UC-GOV-F05 (enterprise baseline) |
 
 # 2. Index
@@ -168,9 +168,9 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-G09 | Sharing is never transitive | G | Server | Part | No | No | No | DONE | DONE (gov-denied-audit PR): `DocumentsBoardEmbedAppRoleTests` (3 pass on current behaviour) pins that a page share never opens an embedded Board, for an Editor Member and a Viewer Guest; no transitive path found |
 | UC-GOV-G10 | Allow or stop guest invitations for the workspace (enterprise baseline) | G | Workspace Owner, Admin | Yes | Part | Part | No | HARDENING | Server proven: switch with 412, refusal on invite, resend and accept (`GuestInvitesPolicyIntegrationTests`, `InvitationTokenFlowHttpTests`), audited on the application role (`WorkspaceGovernanceAuditAppRoleTests`); no artboard; share-dialog invite state not checked. |
 | UC-GOV-H01 | View Sharing and security of the workspace | H | Workspace Owner, Admin | Yes | Yes | Yes | No | DONE | DONE (gov-hardening PR): page-level test of the figures and the Member refusal |
-| UC-GOV-H02 | View the audit log of a workspace | H | Workspace Owner, Admin | Yes | Part | No | No | IMPLEMENTING | Backend list with filters and cursor paging, proven on the application role (`AuditLogReadAppRoleTests`). No screen or artboard, so not DONE; the frontend service has no caller. |
-| UC-GOV-H03 | Export the audit log | H | Workspace Owner | No | No | No | No | DEFINED | Not built. |
-| UC-GOV-H04 | Audit reads of the audit log | H | System | Yes | No | No | No | HARDENING | Backend: one `AuditLogRead` row per actor and workspace per five minutes, carrying the filters (`AuditLogReadAppRoleTests`). Server-only; export (H03) not built. |
+| UC-GOV-H02 | View the audit log of a workspace | H | Workspace Owner, Admin | Yes | Yes | Part | No | DONE | DONE (gov-audit PR): the Audit log section of the workspace setup frame, with person, result and period filters, paging and the loading, empty, no-match, error and forbidden states |
+| UC-GOV-H03 | Export the audit log | H | Workspace Owner | Yes | Yes | Part | No | DONE | DONE (gov-audit PR): Owner-only CSV of at most 10,000 rows from the last 365 days; a larger match is refused so the Owner narrows it; the export is audited |
+| UC-GOV-H04 | Audit reads of the audit log | H | System | Yes | No | No | No | DONE | DONE (gov-audit PR): reads write one row per actor and workspace per five minutes; every export writes an `AuditLogExport` row and is not served when that row cannot be written |
 | UC-GOV-H05 | Issue an API token for a workspace | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): screen, scopes and the narrowing rule (L23) |
 | UC-GOV-H06 | List API tokens | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): list screen with all states |
 | UC-GOV-H07 | Revoke an API token | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): revoke confirmation and 401 after revoke |
@@ -1041,8 +1041,8 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - UI states: loading, empty, error, permission denied
 - Rules: [Governance §65-§68, §96](../../product/governance.md) GOV-020; WGREQ105-WGREQ110, WGREQ157; Lead decision L3. Enterprise baseline: Atlassian, Slack, Notion.
 - Acceptance: Given an Admin, When they filter by actor and a date range, Then only matching rows return, never rows of another workspace.
-- Evidence: BE `backend/src/Notrelix.Application/Features/Governance/AuditLog/Queries/ListAuditLog/ListAuditLogQuery.cs` (cursor page, default 50, max 200, newest first; `ReadAudit` through the pipeline), `backend/src/Notrelix.Infrastructure/Auditing/EfAuditLogReader.cs`, endpoint `backend/src/Notrelix.API/Endpoints/Governance/AuditLog/MapAuditLogEndpoints.cs` (`GET /api/v1/workspaces/{workspaceId}/audit-logs`) · Tests Integration `backend/tests/Notrelix.Integration.Tests/Rls/AuditLogReadAppRoleTests.cs` (application role: every row once in order across pages, each filter, Member 403 with one Denied row, non-member 404, another workspace's rows never returned, invalid filters 400), Application `backend/tests/Notrelix.Application.Tests/Features/Governance/AuditLog/ListAuditLogQueryTests.cs` · FE `frontend/packages/features/governance/src/core/api/governance.service.ts` `listAuditLogs` has no caller · Real e2e none · Design none
-- State: IMPLEMENTING - The read runs on the real backend, but no screen or artboard exists, so it cannot run end to end. Permission is `ReadAudit` (Owner and Admin in the baseline); the earlier `ManageWorkspaceSettings` reference is not used. Not built: the Audit screen and its loading, empty, error and permission-denied states; the actor's display name (no cheap read model); client address and user agent (not returned to admins).
+- Evidence: BE `backend/src/Notrelix.Application/Features/Governance/AuditLog/Queries/ListAuditLog/ListAuditLogQuery.cs` (cursor page, default 50, max 200, newest first; `ReadAudit` through the pipeline), `backend/src/Notrelix.Infrastructure/Auditing/EfAuditLogReader.cs`, endpoint `backend/src/Notrelix.API/Endpoints/Governance/AuditLog/MapAuditLogEndpoints.cs` (`GET /api/v1/workspaces/{workspaceId}/audit-logs`) · Tests Integration `backend/tests/Notrelix.Integration.Tests/Rls/AuditLogReadAppRoleTests.cs` (application role: every row once in order across pages, each filter, Member 403 with one Denied row, non-member 404, another workspace's rows never returned, invalid filters 400), Application `backend/tests/Notrelix.Application.Tests/Features/Governance/AuditLog/ListAuditLogQueryTests.cs` · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/audit.tsx` (route `/workspaces/:id/audit`), surface `frontend/packages/features/workspace/src/web/audit/workspace-audit-surface.tsx`, service and hooks `frontend/packages/features/governance/src/core/api/audit-log.service.ts`, `.../web/query/hooks/use-audit-log.ts`; component test `.../web/audit/__tests__/workspace-audit.interaction.component.test.tsx` (FUI[workspace.audit:*]), mock `frontend/packages/dev/mock-backend/src/contexts/account/audit-log.handlers.ts` · Real e2e none · Design the workspace setup frame (no artboard)
+- State: DONE - Permission is `ReadAudit` (Owner and Admin in the baseline, never delegated to a Member by the baseline); the earlier `ManageWorkspaceSettings` reference is not used. The screen is the "Audit log" section of the workspace setup frame, shown to Owner and Admin only. Actors are named from the workspace member list (a person who left shows "Former member", a platform change shows "Notrelix (automatic)"); client address and user agent are not returned to admins (see Lane decisions). Open (by decision, not a gap): action names are shown spelled out in English, not translated.
 
 ### UC-GOV-H03 Export the audit log
 - Capability: H Governance administration UI (team spec, Governance list)
@@ -1055,8 +1055,8 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - UI states: pending, error, permission denied
 - Rules: [Governance §64, §72](../../product/governance.md); Lead decision L3. Enterprise baseline: Atlassian export cap.
 - Acceptance: Given a filter that matches 12,000 rows, When exporting, Then the UI asks to narrow.
-- Evidence: BE none · FE none · Tests none · Real e2e none · Design none
-- State: DEFINED - Not built.
+- Evidence: BE `backend/src/Notrelix.Application/Features/Governance/AuditLog/Queries/ExportAuditLog/ExportAuditLogQuery.cs` (`ManageWorkspace`, Owner only; one query for at most 10,000 rows from the last 365 days; writes the `AuditLogExport` row), endpoint `GET /api/v1/workspaces/{workspaceId}/audit-logs/export` in `MapAuditLogEndpoints.cs` · Tests Application `ExportAuditLogQueryTests` (CSV, the 365-day floor, the cap, the audit row, fail-closed, formula guard), Integration `AuditLogReadAppRoleTests` (Owner export with one export row, Admin 403, more than 10,000 rows refused with no row written) · FE the Export button of the Audit log section (Owner enabled; Admin sees it inert with "Only the workspace Owner can export") · Real e2e none · Design the workspace setup frame (no artboard)
+- State: DONE - The refusal for too many rows answers 400 with the code `governance.audit-log.export-too-large` (the shared business-rule status), not the 422 of the acceptance line; the screen turns that code into "narrow the filters". The CSV carries the filtered rows with metadata, before and after as JSON text and never the client address.
 
 ### UC-GOV-H04 Audit reads of the audit log
 - Capability: H Governance administration UI (team spec, Governance list)
@@ -1070,7 +1070,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: [Governance §69](../../product/governance.md); Lead decision L3.
 - Acceptance: Given an export, When completed, Then an audit row names the actor and the filters.
 - Evidence: BE `ListAuditLogQuery.cs` (the `AuditLogRead` row through `IAuditService`, written when the actor has no such row in the workspace in the last five minutes; the row's after JSON carries the filters, never the rows) · Tests Integration `AuditLogReadAppRoleTests.AdminRead_WritesOneReadRow_InsideFiveMinutes_AndNamesTheFiltersOnly` and `AdminRead_WritesAgain_AfterTheWindowHasPassed`; Application `ListAuditLogQueryTests` (two handler tests on the write gate) · Real e2e none · Design none
-- State: HARDENING - Server-only, proven on the application role. The window check is an existence read on the audit table, not the denied-attempt limiter, so two concurrent first reads of one actor may both write a row. Export (UC-GOV-H03) is not built, so the fails-closed rule for an export has nothing to attach to yet.
+- State: DONE - Server-only, proven on the application role. Reads write one row per actor per five minutes; an export always writes its own row (`AuditLogExport`: filters and row count) in the same transaction, so when the row cannot be written the export is not served (`Handler_ServesNothing_WhenTheExportRowCannotBeWritten`). Two concurrent first reads of one actor may both write a read row: an extra read row is harmless, so no lock is added (see Lane decisions).
 
 ### UC-GOV-H05 Issue an API token for a workspace
 - Capability: H Governance administration UI (team spec, Governance list)
@@ -1349,7 +1349,16 @@ None. Every endpoint of this context appears in the Evidence line of a use case:
 | `GET/POST/DELETE /api/v1/workspaces/{workspaceId}/api-tokens` (Identity folder) | UC-GOV-H05, H06, H07 |
 | `GET /api/v1/workspaces/{workspaceId}/members/me`, `GET/PUT .../settings`, `GET .../security-ext` (Workspaces folder) | UC-GOV-B04, G06, H01 |
 | `GET /api/v1/boards/{boardId}/sharing`, `GET .../access`, `POST .../sharing/private` (Work Management folder) | UC-GOV-D09, D10 |
+| `GET /api/v1/workspaces/{workspaceId}/audit-logs` | UC-GOV-H02, H04 |
+| `GET /api/v1/workspaces/{workspaceId}/audit-logs/export` | UC-GOV-H03, H04 |
 
 ## Lane decisions
 
+- 2026-12-12 UC-GOV-H03: export is authorized by `ManageWorkspace`, the Owner-only action a custom role can never hold; a new `ExportAudit` action would have to be offered in every role editor and pinned in the action inventory for a right that has exactly one holder.
+- 2026-12-12 UC-GOV-H03: a filter that matches more than 10,000 rows is refused with 400 and the rule code `governance.audit-log.export-too-large` (the shared business-rule status) and the screen asks the Owner to narrow it; the export never truncates silently.
+- 2026-12-12 UC-GOV-H03: the CSV carries the rows the screen shows plus metadata, before and after as JSON text, and no client address or user agent, so an export never gives more than the read already does; cells that start with a formula character get a leading apostrophe.
+- 2026-12-12 UC-GOV-H02: the actor's name is looked up in the workspace member list on the screen, because a name join on the audit table would copy personal data into a log that is kept 365 days; a person who has left shows as "Former member".
+- 2026-12-12 UC-GOV-H02: action names are shown as the spelled-out audit vocabulary (for example "Member role changed") in both languages; they are a technical record read by administrators, as in the leaders' logs, and a per-action translation table would have to change with every new audit action.
+- 2026-12-12 UC-GOV-H02: client address and user agent stay out of the admin read model, so an administrator cannot profile a member's devices.
+- 2026-12-12 UC-GOV-H04: no lock is added around the five-minute read-row check; a second read row from two simultaneous first reads is harmless, and a lock on the audit table would slow every audited request.
 - 2026-12-12 UC-GOV-D11: the pruned entry is written per workspace and carries only the count and the cutoff date, so a workspace is told about its own rows and never about another workspace's; the earlier single entry with no workspace could not be read by any administrator.

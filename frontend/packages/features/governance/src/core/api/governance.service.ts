@@ -1,8 +1,4 @@
-import type {
-  GovernanceRole,
-  GovernancePermission,
-  AuditLogEntry,
-} from "../types/governance";
+import type { GovernanceRole, GovernancePermission } from "../types/governance";
 
 export interface GovernanceApiClient {
   get<TResponse>(url: string, options?: unknown): Promise<TResponse>;
@@ -27,9 +23,6 @@ export interface GovernanceEndpoints {
     delete: (roleId: string) => string;
   };
   permissions: {
-    list: (workspaceId: string) => string;
-  };
-  auditLogs: {
     list: (workspaceId: string) => string;
   };
 }
@@ -75,10 +68,6 @@ export function createGovernanceService(
       return api.get<GovernancePermission[]>(
         endpoints.permissions.list(workspaceId),
       );
-    },
-
-    async listAuditLogs(workspaceId: string): Promise<AuditLogEntry[]> {
-      return api.get<AuditLogEntry[]>(endpoints.auditLogs.list(workspaceId));
     },
   };
 }
