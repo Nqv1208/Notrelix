@@ -975,6 +975,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.ListMetricsQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.ListMetricsQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Analytics.Placements.Commands.RebuildWorkspacePlacements.RebuildWorkspacePlacementsCommand",
     "kind": "Command",
     "principalMarkers": [
@@ -1447,6 +1472,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Billing.Provider.Commands.EnsureBillingCustomer.EnsureBillingCustomerCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact.RequestEnterpriseContactCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": true,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact.RequestEnterpriseContactCommandHandler"
     ]
   },
   {

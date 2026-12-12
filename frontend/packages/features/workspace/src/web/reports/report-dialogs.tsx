@@ -38,6 +38,7 @@ import {
   DASHBOARD_WEEKS,
   DASHBOARD_WIDGET_KINDS,
   GROUPED_TYPES,
+  METRIC_OF_KIND,
   WIDGET_TYPES,
   type DashboardWeeks,
   type DashboardWidgetKind,
@@ -948,20 +949,33 @@ export function ReportAddDashboardWidgetDialog({
   onRetryOptions,
 }: ReportAddDashboardWidgetDialogProps) {
   const c = copy.dash.add;
-  const [kind, setKind] = React.useState<DashboardWidgetKind>("ItemsByStatus");
+  const [picked, setKind] =
+    React.useState<DashboardWidgetKind>("ItemsByStatus");
   const [weeks, setWeeks] = React.useState<DashboardWeeks>(8);
   const [boardIds, setBoardIds] = React.useState<readonly string[]>([]);
   const [spaceIds, setSpaceIds] = React.useState<readonly string[]>([]);
   const [typed, setTyped] = React.useState<string | null>(null);
   const [touched, setTouched] = React.useState(false);
+  const data = options.status === "ready" ? options.data : null;
+  // The released Metrics the caller may build on decide which kinds are offered; before they load, all four.
+  const catalog = data?.catalog;
+  const offered = catalog
+    ? DASHBOARD_WIDGET_KINDS.filter((item) =>
+        catalog.some((metric) => metric.id === METRIC_OF_KIND[item]),
+      )
+    : DASHBOARD_WIDGET_KINDS;
+  const noMetrics = offered.length === 0;
+  const kind = offered.includes(picked) ? picked : (offered[0] ?? picked);
+  const metricOf = (item: DashboardWidgetKind) =>
+    catalog?.find((metric) => metric.id === METRIC_OF_KIND[item]);
   const name = typed ?? copy.dash.kinds[kind];
-  const invalid = name.trim() === "" || name.trim().length > NAME_LIMIT;
+  const invalid =
+    noMetrics || name.trim() === "" || name.trim().length > NAME_LIMIT;
   const toggle = (
     list: readonly string[],
     id: string,
     set: (next: readonly string[]) => void,
   ) => set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-  const data = options.status === "ready" ? options.data : null;
   const submit = () => {
     setTouched(true);
     if (invalid || adding) return;
@@ -1014,7 +1028,7 @@ export function ReportAddDashboardWidgetDialog({
                 aria-labelledby="dash-add-kind"
                 className="grid grid-cols-2 gap-2"
               >
-                {DASHBOARD_WIDGET_KINDS.map((item) => (
+                {offered.map((item) => (
                   <button
                     key={item}
                     type="button"
@@ -1029,10 +1043,24 @@ export function ReportAddDashboardWidgetDialog({
                     )}
                   >
                     <b className="font-semibold">{copy.dash.kinds[item]}</b>
-                    <small className={HINT}>{copy.dash.kindBodies[item]}</small>
+                    <small className={HINT}>
+                      {metricOf(item)?.meaning ?? copy.dash.kindBodies[item]}
+                    </small>
+                    {metricOf(item) ? (
+                      <small className={HINT}>
+                        {metricOf(item)?.freshness === "Projected"
+                          ? c.freshnessProjected
+                          : c.freshnessLive}
+                      </small>
+                    ) : null}
                   </button>
                 ))}
               </div>
+              {noMetrics ? (
+                <p role="status" className={HINT}>
+                  {c.catalogEmpty}
+                </p>
+              ) : null}
             </div>
             <div className="flex flex-col gap-1.5">
               <span className={LABEL}>{c.scope}</span>

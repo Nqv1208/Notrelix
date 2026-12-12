@@ -3,6 +3,7 @@ using Notrelix.Domain.Billing.Entitlements;
 using Notrelix.Domain.Billing.BillingEvents;
 using Notrelix.Domain.Billing.Payments;
 using Notrelix.Domain.Billing.Plans;
+using Notrelix.Domain.Billing.Sales;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Domain.Billing.Usage;
 // ReSharper disable InconsistentNaming — intentionally mirrors DbContext member naming
@@ -20,6 +21,7 @@ public interface IBillingDbContext
     DbSet<InvoiceLineItem> InvoiceLineItems { get; }
     DbSet<BillingEvent> BillingEvents { get; }
     DbSet<BillingCustomer> BillingCustomers { get; }
+    DbSet<SalesRequest> SalesRequests { get; }
     DbSet<Entitlement> Entitlements { get; }
     DbSet<UsageMetric> UsageMetrics { get; }
     DbSet<UsageMetricHistory> UsageMetricHistories { get; }

@@ -1,8 +1,11 @@
 import { cn } from "@notrelix/ui-web";
 import type { FeatureAvailabilityCopy } from "../unavailable/feature-availability.copy";
 import { formatCopy } from "../shell/shell-models";
+import type { BillingFormatters, BillingLink } from "./billing-models";
 import {
   BILLING_BTN,
+  LNKB,
+  NavAnchor,
   BOX,
   BOX_TEXT,
   BOX_TITLE,
@@ -37,6 +40,10 @@ export type BillingCapabilitiesState =
 export interface BillingPlanCardState {
   readonly currentCode: string;
   readonly currentName: string;
+  /** The price the account was sold, per member per month; `null` while it is not known. */
+  readonly priceAmount?: number | null;
+  /** Priced by contract: the card says so instead of a price. */
+  readonly contractPriced?: boolean;
 }
 
 export interface BillingCapabilitiesSurfaceProps {
@@ -45,6 +52,9 @@ export interface BillingCapabilitiesSurfaceProps {
   readonly onRetry: () => void;
   /** The plan card; omitted while the plan is not known. */
   readonly plan?: BillingPlanCardState;
+  /** Where "Compare plans" goes; the link is left out when there is none. */
+  readonly compare?: BillingLink;
+  readonly formatters?: BillingFormatters;
 }
 
 const STORAGE_CODE = "STORAGE_GB";
@@ -115,11 +125,28 @@ function Row({
 function PlanCard({
   copy,
   plan,
+  compare,
+  formatters,
 }: {
   copy: FeatureAvailabilityCopy["billing"];
   plan: BillingPlanCardState;
+  compare?: BillingLink;
+  formatters?: BillingFormatters;
 }) {
   const text = copy.plan;
+  const priceText = plan.contractPriced
+    ? text.contract
+    : plan.priceAmount == null
+      ? null
+      : plan.priceAmount === 0
+        ? text.free
+        : formatCopy(text.price, {
+            price: formatCopy(copy.compare.money, {
+              amount: formatters
+                ? formatters.number(plan.priceAmount)
+                : String(plan.priceAmount),
+            }),
+          });
   return (
     <div
       role="group"
@@ -130,7 +157,13 @@ function PlanCard({
       <p className="m-0 text-compact leading-[1.45] font-semibold text-foreground">
         {plan.currentName || plan.currentCode}
       </p>
+      {priceText ? <p className={BOX_TEXT}>{priceText}</p> : null}
       <p className={BOX_TEXT}>{text.lede}</p>
+      {compare ? (
+        <NavAnchor link={compare} className={cn(LNKB, "self-start")}>
+          {text.compare}
+        </NavAnchor>
+      ) : null}
     </div>
   );
 }
@@ -145,6 +178,8 @@ export function BillingCapabilitiesSurface({
   state,
   onRetry,
   plan,
+  compare,
+  formatters,
 }: BillingCapabilitiesSurfaceProps) {
   const text = copy.billing;
   let body: React.ReactNode;
@@ -193,7 +228,12 @@ export function BillingCapabilitiesSurface({
     >
       <PageHead id="billing-capabilities" title={text.title} lede={text.lede} />
       {state.status === "ready" && plan ? (
-        <PlanCard copy={text} plan={plan} />
+        <PlanCard
+          copy={text}
+          plan={plan}
+          compare={compare}
+          formatters={formatters}
+        />
       ) : null}
       {body}
       {state.status === "ready" ? (

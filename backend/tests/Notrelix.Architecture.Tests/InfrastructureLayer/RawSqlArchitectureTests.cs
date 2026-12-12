@@ -31,6 +31,10 @@ public class RawSqlArchitectureTests
         // ops.find_billing_customer / ops.store_billing_customer functions (migration 040; the application role has no write)
         "src/Notrelix.Infrastructure/Billing/Provisioning/BoundedBillingCustomerStore.cs",
 
+        // Reason: a contact-sales request is stored through the owner-defined ops.record_sales_request function
+        // (migration 042; the application role has no write on billing.sales_requests)
+        "src/Notrelix.Infrastructure/Billing/Sales/BoundedSalesRequestStore.cs",
+
         // Reason: the provider webhook receipt is stored through the owner-defined ops.record_billing_webhook_receipt
         // function (migration 040; the application role has no write on billing_events)
         "src/Notrelix.Infrastructure/Billing/Webhooks/BoundedBillingWebhookReceiptStore.cs",

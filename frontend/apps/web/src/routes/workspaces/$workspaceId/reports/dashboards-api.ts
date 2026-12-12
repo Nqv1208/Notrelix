@@ -329,6 +329,15 @@ export function reportOf(
 const unsupported = (..._args: unknown[]): Promise<never> =>
   Promise.reject(new Error("Not part of dashboards"));
 
+type ReportCatalogMetricRow = {
+  id?: string;
+  version?: number;
+  name?: string;
+  meaning?: string;
+  unit?: string;
+  freshness?: string;
+};
+
 export function createDashboardsApi(
   api: ReportsApiClient,
   labels: DashboardLabels,
@@ -538,11 +547,15 @@ export function createDashboardsApi(
     },
     /** The boards and spaces a widget may cover: the ones the owner can read. */
     async widgetOptions(workspaceId: string): Promise<ReportWidgetOptionsDto> {
-      const [boards, spaces] = await Promise.all([
+      const [boards, spaces, catalog] = await Promise.all([
         api.get<
           { id?: string; title?: string | null; isArchived?: boolean }[] | null
         >(`${root(workspaceId)}/boards`, QUIET),
         readSpaceRows(api, workspaceId),
+        api.get<{ metrics?: ReportCatalogMetricRow[] } | null>(
+          `${root(workspaceId)}/metrics`,
+          QUIET,
+        ),
       ]);
       return {
         boards: (boards ?? [])
@@ -557,6 +570,14 @@ export function createDashboardsApi(
           .map((space) => ({ id: space.id ?? "", name: space.name ?? "" })),
         metrics: [],
         filters: [],
+        catalog: (catalog?.metrics ?? []).map((metric) => ({
+          id: metric.id ?? "",
+          version: metric.version ?? 1,
+          name: metric.name ?? "",
+          meaning: metric.meaning ?? "",
+          unit: metric.unit ?? "count",
+          freshness: metric.freshness === "Projected" ? "Projected" : "Live",
+        })),
       };
     },
     // What the mock builder has and dashboards do not: the screens hide these controls.

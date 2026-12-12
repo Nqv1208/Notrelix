@@ -2,6 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, renderPureUi, screen } from "@notrelix/testing";
 
 import { BillingCapabilitiesSurface } from "../../billing/billing-capabilities-surface";
+import {
+  BillingCatalogSurface,
+  catalogCapabilityCodes,
+  catalogColumns,
+  type BillingCatalogDto,
+  type BillingCatalogPlanDto,
+} from "../../billing/billing-catalog-surface";
 import { WorkReportSurface } from "../../reports/work-report-surface";
 import { en, vi as copy } from "../feature-availability.copy";
 import { FeatureUnavailableSurface } from "../feature-unavailable-surface";
@@ -10,6 +17,62 @@ import { FeatureUnavailableSurface } from "../feature-unavailable-surface";
 function choose(trigger: HTMLElement, option: string | RegExp) {
   fireEvent.keyDown(trigger, { key: "Enter" });
   fireEvent.click(screen.getByRole("option", { name: option }));
+}
+
+const formatters = {
+  number: (value: number) => new Intl.NumberFormat("en-US").format(value),
+  date: (value: number | string | Date, options?: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options }).format(
+      new Date(value),
+    ),
+  relativeTime: () => "",
+  list: (items: readonly string[]) => items.join(", "),
+};
+
+function plan(
+  code: string,
+  name: string,
+  revision: number,
+  price: number,
+  limits: BillingCatalogPlanDto["limits"] = [
+    { code: "MEMBER_SEAT", isUnlimited: false, limit: 10 },
+    { code: "STORAGE_GB", isUnlimited: false, limit: 2 },
+  ],
+  contractPriced = false,
+): BillingCatalogPlanDto {
+  return {
+    code,
+    name,
+    tier: name,
+    revision,
+    price: { amount: price, currency: "VND", period: "Monthly" },
+    contractPriced,
+    limits,
+  };
+}
+
+/** Free, Pro (the account is on revision 1; revision 2 is listed at 99,000) and Enterprise. */
+function catalog(): BillingCatalogDto {
+  const pro1 = plan("pro", "Pro", 1, 89000);
+  return {
+    current: pro1,
+    plans: [
+      plan("free", "Free", 1, 0),
+      plan("pro", "Pro", 2, 99000),
+      plan(
+        "enterprise",
+        "Enterprise",
+        1,
+        0,
+        [
+          { code: "MEMBER_SEAT", isUnlimited: true, limit: null },
+          { code: "CUSTOM_ROLES", isUnlimited: true, limit: null },
+        ],
+        true,
+      ),
+    ],
+    salesRequestedAt: null,
+  };
 }
 
 describe("Feature availability", () => {
@@ -74,7 +137,7 @@ describe("Feature availability", () => {
       />,
     );
     expect(
-      screen.getByText("Chỉ quản trị workspace xem được thanh toán"),
+      screen.getByText("Chỉ chủ tài khoản xem được thanh toán"),
     ).toBeTruthy();
   });
 
@@ -102,6 +165,127 @@ describe("Feature availability", () => {
     expect(screen.getByText("12.4 of 100 GB used")).toBeTruthy();
     expect(screen.getByText("Pro")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
+  });
+
+  it("FUI[workspace.billing-capabilities:plan-price] shows what the plan costs per member and a link to compare plans", () => {
+    const onNavigate = vi.fn();
+    renderPureUi(
+      <BillingCapabilitiesSurface
+        copy={en}
+        formatters={formatters}
+        onRetry={vi.fn()}
+        state={{ status: "ready" as const, data: [] }}
+        plan={{ currentCode: "pro", currentName: "Pro", priceAmount: 89000 }}
+        compare={{ href: "/w/billing?view=compare", onNavigate }}
+      />,
+    );
+    expect(screen.getByText("89,000 VND per member per month")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Compare plans" }));
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("FUI[workspace.billing-compare:table] lists the catalog side by side, keeps the account's own price and marks the current plan", () => {
+    renderPureUi(
+      <BillingCatalogSurface
+        copy={en}
+        formatters={formatters}
+        back={{ href: "/w/billing", onNavigate: vi.fn() }}
+        state={{ status: "ready", data: catalog() }}
+        contact="idle"
+        onContactSales={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "Compare plans" });
+    expect(table.textContent).toContain("Free");
+    expect(table.textContent).toContain("Enterprise");
+    // The account is on revision 1 of Pro at 89,000; the catalog now lists 99,000.
+    expect(table.textContent).toContain("89,000 VND");
+    expect(table.textContent).toContain(
+      "Now listed at 99,000 VND; your price stays",
+    );
+    expect(table.textContent).toContain("Contact sales");
+    expect(table.textContent).toContain("Custom roles");
+    expect(table.textContent).toContain("Not included");
+    expect(screen.getAllByText("Current plan").length).toBeGreaterThan(0);
+  });
+
+  it("FUI[workspace.billing-compare:contact] sends the request once, then says when it was sent", () => {
+    const onContactSales = vi.fn();
+    const view = renderPureUi(
+      <BillingCatalogSurface
+        copy={en}
+        formatters={formatters}
+        back={{ href: "/w/billing", onNavigate: vi.fn() }}
+        state={{ status: "ready", data: catalog() }}
+        contact="idle"
+        onContactSales={onContactSales}
+        onRetry={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Contact sales" }));
+    expect(onContactSales).toHaveBeenCalledTimes(1);
+    view.rerender(
+      <BillingCatalogSurface
+        copy={en}
+        formatters={formatters}
+        back={{ href: "/w/billing", onNavigate: vi.fn() }}
+        state={{
+          status: "ready",
+          data: { ...catalog(), salesRequestedAt: "2026-12-10T03:00:00Z" },
+        }}
+        contact="idle"
+        onContactSales={onContactSales}
+        onRetry={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Contact sales" })).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("Request sent on");
+  });
+
+  it("FUI[workspace.billing-compare:states] says loading and error, and retries", () => {
+    const onRetry = vi.fn();
+    const view = renderPureUi(
+      <BillingCatalogSurface
+        copy={en}
+        formatters={formatters}
+        back={{ href: "/w/billing", onNavigate: vi.fn() }}
+        state={{ status: "error" }}
+        contact="idle"
+        onContactSales={vi.fn()}
+        onRetry={onRetry}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    view.rerender(
+      <BillingCatalogSurface
+        copy={en}
+        formatters={formatters}
+        back={{ href: "/w/billing", onNavigate: vi.fn() }}
+        state={{ status: "loading" }}
+        contact="idle"
+        onContactSales={vi.fn()}
+        onRetry={onRetry}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Loading the plans");
+  });
+
+  it("builds the columns from the catalog: the account's own revision replaces its family's newest, and a retired plan is added", () => {
+    const data = catalog();
+    expect(catalogColumns(data).map((p) => `${p.code}@${p.revision}`)).toEqual([
+      "free@1",
+      "pro@1",
+      "enterprise@1",
+    ]);
+    const retired = { ...data, current: plan("legacy", "Legacy", 1, 10) };
+    expect(catalogColumns(retired)[0]?.code).toBe("legacy");
+    expect(catalogCapabilityCodes(catalogColumns(data))).toEqual([
+      "MEMBER_SEAT",
+      "STORAGE_GB",
+      "CUSTOM_ROLES",
+    ]);
   });
 
   it("FUI[workspace.work-report:report] draws the figures, the status split, the assignees and the weekly bars", () => {

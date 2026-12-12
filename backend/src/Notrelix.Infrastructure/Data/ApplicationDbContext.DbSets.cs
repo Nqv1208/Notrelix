@@ -88,6 +88,7 @@ using Notrelix.Domain.Billing.Entitlements;
 using Notrelix.Domain.Billing.BillingEvents;
 using Notrelix.Domain.Billing.Payments;
 using Notrelix.Domain.Billing.Plans;
+using Notrelix.Domain.Billing.Sales;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Domain.Billing.Usage;
 
@@ -273,6 +274,7 @@ public partial class ApplicationDbContext
     public DbSet<InvoiceLineItem> InvoiceLineItems => Set<InvoiceLineItem>();
     public DbSet<BillingEvent> BillingEvents => Set<BillingEvent>();
     public DbSet<BillingCustomer> BillingCustomers => Set<BillingCustomer>();
+    public DbSet<SalesRequest> SalesRequests => Set<SalesRequest>();
     public DbSet<Entitlement> Entitlements => Set<Entitlement>();
     public DbSet<UsageMetric> UsageMetrics => Set<UsageMetric>();
     public DbSet<UsageMetricHistory> UsageMetricHistories => Set<UsageMetricHistory>();

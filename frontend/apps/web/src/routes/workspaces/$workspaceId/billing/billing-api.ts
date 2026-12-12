@@ -1,6 +1,8 @@
 import type { OperationResponse } from "@notrelix/contracts";
 import type {
   BillingCapabilityDto,
+  BillingCatalogDto,
+  BillingCatalogPlanDto,
   BillingDowngradeDto,
   BillingInvoiceDetailDto,
   BillingInvoicesDto,
@@ -53,16 +55,52 @@ function toCapability(row: CapabilityRow): BillingCapabilityDto {
 
 type PlanRow = NonNullable<OperationResponse<"Billing.Plan.Get">>;
 
-/** The plan card's data: the plan the account is on. The platform operator changes it. */
+type PlanDtoRow = NonNullable<PlanRow["currentPlan"]>;
+
+/**
+ * The plan the account is on and the catalog it is listed in. The platform operator changes the plan; the plan card and the
+ * comparison read this one answer.
+ */
 export interface BillingPlanSummary {
   readonly currentCode: string;
   readonly currentName: string;
+  readonly currentPriceAmount: number | null;
+  readonly currentContractPriced: boolean;
+  readonly catalog: BillingCatalogDto;
+}
+
+function toCatalogPlan(row: PlanDtoRow): BillingCatalogPlanDto {
+  return {
+    code: row.code ?? "",
+    name: row.name ?? row.code ?? "",
+    tier: row.tier ?? "",
+    revision: row.revision ?? 1,
+    price: {
+      amount: row.price?.amount ?? 0,
+      currency: row.price?.currency ?? "VND",
+      period: row.price?.period ?? "Monthly",
+    },
+    contractPriced: row.contractPriced === true,
+    limits: (row.limits ?? []).map((limit) => ({
+      code: limit.code ?? "",
+      isUnlimited: limit.isUnlimited === true,
+      limit: limit.limit ?? null,
+    })),
+  };
 }
 
 function toPlanSummary(row: PlanRow): BillingPlanSummary {
+  const current = toCatalogPlan(row.currentPlan ?? {});
   return {
-    currentCode: row.currentPlan?.code ?? "free",
-    currentName: row.currentPlan?.name ?? row.currentPlan?.code ?? "free",
+    currentCode: current.code || "free",
+    currentName: current.name || current.code || "free",
+    currentPriceAmount: current.price.amount,
+    currentContractPriced: current.contractPriced,
+    catalog: {
+      current,
+      plans: (row.availablePlans ?? []).map(toCatalogPlan),
+      salesRequestedAt: row.salesRequest?.requestedAt ?? null,
+    },
   };
 }
 
@@ -149,7 +187,7 @@ export function createBillingApi(api: BillingApiClient) {
       );
     },
     contactSales(workspaceId: string) {
-      return api.post<{ requestedAt: string }>(
+      return api.post<{ requestedAt: string; alreadyRequested?: boolean }>(
         `${billing(workspaceId)}/contact-sales`,
         {},
         { ...QUIET, idempotencyKey: crypto.randomUUID() },
