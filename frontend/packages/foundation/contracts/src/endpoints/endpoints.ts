@@ -97,6 +97,9 @@ export const endpoints = {
     myMembership: (workspaceId: string) =>
       `/workspaces/${workspaceId}/members/me`,
     settings: (workspaceId: string) => `/workspaces/${workspaceId}/settings`,
+    // Workspaces.Settings.UpdateApiTokenPolicy (Owner only): the longest lifetime of a new API token.
+    apiTokenPolicy: (workspaceId: string) =>
+      `/workspaces/${workspaceId}/settings/api-token-policy`,
     archive: (workspaceId: string) => `/workspaces/${workspaceId}/archive`,
     unarchive: (workspaceId: string) =>
       `/workspaces/${workspaceId}/archive/unarchive`,

@@ -43,18 +43,18 @@ Capability letters follow the Governance list of the team spec, in order.
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | WG-GOV resource/action model | 4 | 1 | 2 | 0 | 1 | 0 | 0 |
-| B | Built-in roles | 5 | 0 | 1 | 0 | 3 | 1 | 0 |
-| C | Custom roles | 6 | 0 | 0 | 0 | 6 | 0 | 0 |
-| D | Permission assignment | 14 | 3 | 2 | 3 | 3 | 3 | 0 |
-| E | Effective permission evaluation | 13 | 1 | 5 | 1 | 2 | 4 | 0 |
-| F | Protected operation integration | 5 | 2 | 1 | 1 | 0 | 1 | 0 |
-| G | Share-link lifecycle and policy | 10 | 5 | 1 | 2 | 2 | 0 | 0 |
-| H | Governance administration UI | 14 | 7 | 5 | 1 | 1 | 0 | 0 |
-| I | Architecture coverage for resource kinds and actions | 3 | 1 | 0 | 0 | 1 | 1 | 0 |
-|  | Total | 74 | 20 | 17 | 8 | 19 | 10 | 0 |
+| A | WG-GOV resource/action model | 4 | 1 | 0 | 0 | 0 | 3 | 0 |
+| B | Built-in roles | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
+| C | Custom roles | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
+| D | Permission assignment | 14 | 2 | 1 | 0 | 0 | 11 | 0 |
+| E | Effective permission evaluation | 13 | 1 | 0 | 0 | 0 | 12 | 0 |
+| F | Protected operation integration | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
+| G | Share-link lifecycle and policy | 10 | 1 | 0 | 0 | 1 | 7 | 1 |
+| H | Governance administration UI | 14 | 1 | 1 | 0 | 1 | 11 | 0 |
+| I | Architecture coverage for resource kinds and actions | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
+|  | Total | 74 | 7 | 2 | 0 | 2 | 62 | 1 |
 
-Ten use cases are DONE in the index (B01, D01, D03, D04, E01, E04, E05, E06, F01, I01); each Evidence line names its proof. The execution pack certifies Governance parts as VERIFIED or PARTIALLY_VERIFIED on a base commit (certification (removed; see git history), records P2B-CERT-004 to P2B-CERT-016); that is backend proof only.
+The DONE count is in the table above; each Evidence line names its proof. The execution pack certifies Governance parts as VERIFIED or PARTIALLY_VERIFIED on a base commit (certification (removed; see git history), records P2B-CERT-004 to P2B-CERT-016); that is backend proof only.
 
 ## 1.2 The most important gaps
 
@@ -64,10 +64,10 @@ State of 2026-12-06, after the Governance lanes.
 2. The workspace sharing policy is enforced when a link is created and is a switch on the Sharing and security page (UC-GOV-G06, DONE). A guest-invite switch for the whole workspace is enforced on the server (UC-GOV-G10, HARDENING); its share-dialog state is not checked yet.
 3. Custom roles are built end to end: create, change, archive, assign and list (UC-GOV-C01 to C06, DONE).
 4. The audit log has a read API with filters and an audit row per read, but no screen and no export (UC-GOV-H02 screen, H03). Audit rows are written for grants, revokes, share-link create and disable, API-token issue and revoke, and Board access changes; role change, member lifecycle and sharing-policy change are not all covered, and denied attempts are not audited (UC-GOV-F04, F05).
-5. API tokens have a screen, scopes chosen at issue, a paged list and audit rows (UC-GOV-H05 to H07, DONE). A workspace cap shorter than 365 days is built on the backend, not yet on a screen (UC-GOV-H08, IMPLEMENTING).
+5. API tokens have a screen, scopes chosen at issue, a paged list and audit rows (UC-GOV-H05 to H07, DONE). A workspace cap shorter than 365 days is set by the Owner on the API tokens section and flags older, longer tokens in the list (UC-GOV-H08, DONE).
 6. Grant and revoke carry an expected version and a repeated revoke is a safe no-op (UC-GOV-D03, D04, DONE).
 7. Expiry of a resource entry (GOV-031) is removed from scope by the owner decision of 2026-12-11 (register 11; UC-GOV-D12); `guestDefaultExpiryDays` stays unused. The 90-day retention of Board access changes is decided the same day (UC-GOV-D11, IMPLEMENTING); its sweep is built and on by default, with the gaps listed in its block.
-8. Admin-plane use cases follow the nine AD-1 decisions of 2026-12-11 (register 10; UC-GOV-H13, H14, DEFINED).
+8. The admin plane is built from the nine AD-1 decisions of 2026-12-11 (register 10): the workspace setup frame is the console shell (UC-GOV-H13, H14, H09, DONE).
 9. Real end-to-end proof: the Board grant, change and revoke journey, one Guest read check, Page sharing (`documents-permissions.real.e2e.spec.ts`) and the API-token journey run against the real backend. Team grants, invitations and the Sharing and security page have none, and the Guest spec still accepts 403 or 404 for a hidden Board where README section 7 demands the identical NotFound.
 
 ## 1.3 Defects in shipped code
@@ -100,7 +100,7 @@ Leaders compared: Atlassian (organization audit log), Asana (roles and admin con
 | Guest controls: admins may block guest invites, restrict by domain, auto-remove idle guests (Notion, Asana) | Guest invite switch enforced on the server (UC-GOV-G10, hardening); company domain and guest count shown; no auto-removal | UC-GOV-G10 (enterprise baseline) |
 | Org-level control of public links (Asana, Notion) | Policy flag stored, not enforced | UC-GOV-G06 |
 | List of active public links per resource with revoke | Pages: list with expiry, create and turn off in the Share dialog; Boards: server only | UC-GOV-G04 (enterprise baseline) |
-| Token policy: maximum lifetime, per workspace (GitHub) | Backend cap built (Owner only); no screen | UC-GOV-H08 (enterprise baseline) |
+| Token policy: maximum lifetime, per workspace (GitHub) | Owner sets the cap on a screen; tokens above it are flagged | UC-GOV-H08 (enterprise baseline) |
 | Audit of the audit: reads and exports are logged | Reads are logged (one row per actor per five minutes); exports not built | UC-GOV-H04 |
 | Security events and denied attempts recorded for sensitive actions | None | UC-GOV-F05 (enterprise baseline) |
 
@@ -174,13 +174,13 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-H05 | Issue an API token for a workspace | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): screen, scopes and the narrowing rule (L23) |
 | UC-GOV-H06 | List API tokens | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): list screen with all states |
 | UC-GOV-H07 | Revoke an API token | H | Workspace Owner | Yes | Yes | Idn-Tokens | Yes | DONE | DONE (gov-implementing PR): revoke confirmation and 401 after revoke |
-| UC-GOV-H08 | Cap API token lifetime by workspace policy (enterprise baseline) | H | Workspace Owner | Yes | No | No | No | IMPLEMENTING | Backend built: Owner-only cap, refused beyond the cap at issue, audited; screen, expiry flag and real e2e missing. |
-| UC-GOV-H09 | Manage roles on a governance screen | H | Workspace Owner | No | Part | No | No | DEFINED | Depends on C01-C06 and on a design. |
+| UC-GOV-H08 | Cap API token lifetime by workspace policy (enterprise baseline) | H | Workspace Owner | Yes | Yes | Part | No | DONE | DONE (gov-console PR): the API tokens section of the setup frame sets the cap (Owner) or shows it read-only (Admin); the token list flags active tokens issued for longer than the cap |
+| UC-GOV-H09 | Manage roles on a governance screen | H | Workspace Owner | Yes | Yes | Gov-Roles-List | No | DONE | DONE (gov-console PR): C01-C06 are DONE; the Roles section of the setup frame opens that screen (built-in and custom roles with counts) |
 | UC-GOV-H10 | Read outbox statistics (platform operator) | H | Platform operator (`SystemAdmin` role) | Yes | No | No | No | DONE | DONE (gov-implementing PR): role granted to no production principal (pinned); tenant user is refused |
 | UC-GOV-H11 | List pending and failed outbox messages | H | Platform operator | Yes | No | No | No | DONE | DONE (gov-implementing PR): clamp tested; operator reads need no audit row (L21) |
 | UC-GOV-H12 | Read one outbox message | H | Platform operator | Yes | No | No | No | DONE | DONE (gov-hardening PR): secrets in the stored Error text are masked and the text is bounded |
-| UC-GOV-H13 | Workspace administration console | H | Workspace Owner, Admin | Part | Part | Part | No | DEFINED | Decision 2026-12-11 (register 10): the nine AD-1 decisions of the admin console (contents, access per role, Owner-only areas read-only, one settings shell, audit filters, token area, board settings linked, mobile subset). |
-| UC-GOV-H14 | Account administration console | H | Account Owner, Admin | Part | Part | Part | No | DEFINED | Decision 2026-12-11 (register 10): the same nine AD-1 decisions; Accounts owns the content, Governance only the access rule. |
+| UC-GOV-H13 | Workspace administration console | H | Workspace Owner, Admin | Yes | Yes | Part | No | DONE | Decision 2026-12-11 (register 10): the nine AD-1 decisions of the admin console (contents, access per role, Owner-only areas read-only, one settings shell, audit filters, token area, board settings linked, mobile subset). |
+| UC-GOV-H14 | Account administration console | H | Account Owner, Admin | Yes | Yes | Part | No | DONE | Decision 2026-12-11 (register 10): the same nine AD-1 decisions; Accounts owns the content, Governance only the access rule. |
 | UC-GOV-I01 | Every endpoint declares its authorization | I | Developer, CI | Yes | No | No | n/a | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-GOV-I02 | Tenant isolation holds for governance data | I | Developer, CI | Yes | No | No | Part | DONE | DONE (gov-hardening PR): named cross-tenant negatives for share links, permissions and access changes on the application role |
 | UC-GOV-I03 | Migrate the action and resource vocabulary safely | I | Developer | Part | No | No | No | DEFINED | No rehearsal test of a vocabulary migration. |
@@ -1127,7 +1127,8 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Acceptance: Given a cap of 90 days, When a token with a 120-day expiry is requested, Then 422.
 - Evidence: BE `Workspaces/Settings/Commands/UpdateApiTokenPolicy/` (command and validator; `ManageApiTokens`, Owner only in the role baseline) · `Workspaces/Public/ApiTokens/IWorkspaceApiTokenPolicyFacts.cs`, read by `Identity/ApiTokens/Commands/CreateApiToken/CreateApiTokenCommand.cs` · API `PUT /api/v1/workspaces/{id}/settings/api-token-policy` · Tests: Domain `WorkspaceSettingsTests`; Application `UpdateApiTokenPolicyCommandHandlerTests`, `UpdateApiTokenPolicyCommandValidatorTests`, `ApiTokenHandlerTests` (cap cases); Integration on the application role `Rls/WorkspaceApiTokenPolicyAppRoleTests`.
 - Rules: the cap lives on the workspace settings and changes only through its own command, so the shared settings command (Owner and Admin) never changes it. A refusal at issue uses the existing lifetime-exceeded code (`identity.api-tokens.lifetime-exceeded`), which answers 400 like the platform maximum already does, not 422 as the acceptance line says. Tokens issued before a cap is lowered keep working until their own expiry.
-- State: IMPLEMENTING. Backend only, no screen or artboard. Missing: the Owner screen; the list flag for a token above the cap (the output line's "flagged, not silently revoked" is not built); a real end-to-end run. Not DONE until the screen and that flag exist.
+- FE: `frontend/packages/features/workspace/src/web/token-policy/workspace-token-policy-surface.tsx` and route `/workspaces/:id/token-policy` (Owner changes the cap, Admin reads it with "Only the workspace Owner can change this"; a 412 and a 403 are drawn), the cap flag `isOverCap` in `frontend/packages/features/account/src/web/tokens/account-tokens-surface.tsx`; tests `workspace-token-policy.interaction.component.test.tsx` (FUI[workspace.token-policy:*]), `account-tokens-cap.unit.test.ts`, mock `api-token-policy.unit.test.ts`.
+- State: DONE - The cap is the Owner's alone (`ManageApiTokens`); an Admin sees the page read-only. A token issued before the cap was lowered keeps working and carries an "Over the limit" tag in the token list (no revoke). The 365-day platform ceiling still applies with no cap.
 
 ### UC-GOV-H09 Manage roles on a governance screen
 - Capability: H Governance administration UI (team spec, Governance list)
@@ -1141,7 +1142,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: [Governance §41-§47](../../product/governance.md).
 - Acceptance: Given an Owner, When they edit a role on the screen, Then C02 acceptance holds.
 - Evidence: FE `frontend/packages/features/governance/src/web/index.ts` (hooks only, no screen) · Tests `governance.unit.test.ts` · Real e2e none · Design none
-- State: DEFINED - Depends on C01-C06 and on a design.
+- State: DONE - Roles are one screen in the Account administration console (list with counts, editor, usage, archive: UC-GOV-C01 to C06); the workspace setup frame has a "Roles" section that opens it for Owner and Admin.
 
 ### UC-GOV-H10 Read outbox statistics (platform operator)
 - Capability: H Governance administration UI (team spec, Governance list)
@@ -1197,7 +1198,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: Product decision pending (owner decisions 1-9 of the admin plane are not yet taken).
 - Acceptance: Cannot be written until the decisions exist.
 - Evidence: BE settings and members endpoints exist per context · FE routes `settings.tsx`, `members.tsx`, `security.tsx` · Tests none for the console · Real e2e `frontend/e2e/real/admin-persistence.real.e2e.spec.ts` (an item rename, not the console) · Design `Final-Settings`
-- State: DEFINED — owner decision 2026-12-11 (register 10, AD-1, nine decisions): contents are Overview, Members and Teams, Roles, Sharing and security, API tokens, Audit log, Integrations, Billing link. Owner opens all; Admin opens all except ownership transfer, workspace deletion, token lifetime cap and billing management; Admin sees Owner-only areas read-only with an "Owner only" label, not hidden. One settings shell with a left section list. The audit log section reads the audit-log endpoint and filters denied attempts. The token area lists workspace tokens for Owner and Admin; members keep their own in the profile. Board settings internals stay on the board and are linked, not copied. Mobile web gets a read-only subset (members, audit log); the full console from tablet width up.
+- State: DONE - Built from the nine AD-1 decisions (owner decision 2026-12-11, register 10): one settings shell (the workspace setup frame) with the section list General (overview), Members, Teams, Spaces, Access check, Sharing and security, Roles, API tokens, Integrations, Automations, Audit log, Plans and billing (link). Admin opens all but sees the API token limit read-only with the "Owner only" label (ownership transfer, workspace deletion and billing management stay Owner-only on their own pages); the audit log section reads the audit-log endpoint and filters denied results; board settings stay on the board; a phone shows the read-only subset (members, audit log) and the open section, the full console from tablet width up. Decisions as written: contents are Overview, Members and Teams, Roles, Sharing and security, API tokens, Audit log, Integrations, Billing link. Owner opens all; Admin opens all except ownership transfer, workspace deletion, token lifetime cap and billing management; Admin sees Owner-only areas read-only with an "Owner only" label, not hidden. One settings shell with a left section list. The audit log section reads the audit-log endpoint and filters denied attempts. The token area lists workspace tokens for Owner and Admin; members keep their own in the profile. Board settings internals stay on the board and are linked, not copied. Mobile web gets a read-only subset (members, audit log); the full console from tablet width up.
 
 ### UC-GOV-H14 Account administration console
 - Capability: H Governance administration UI (team spec, Governance list)
@@ -1211,7 +1212,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: Product decision pending (same admin-plane decisions); semantics owned by Accounts, see [Accounts use cases](accounts.md).
 - Acceptance: Cannot be written until the decisions exist.
 - Evidence: FE `frontend/apps/web/src/routes/workspaces/$workspaceId/account/security.tsx` (personal security) · Tests none · Real e2e none · Design `Final-Account`
-- State: DEFINED — owner decision 2026-12-11 (register 10, AD-1): the same nine decisions as UC-GOV-H13; Accounts owns the content, Governance only the access rule.
+- State: DONE - The access rule is built: the Account console (`/admin`: overview, general, members, roles, regions, routes, audit, danger) opens for the Account Owner and Admin only and answers anyone else with the forbidden state; the content of each page belongs to the Accounts use cases, which carry their own gaps (owner decision 2026-12-11, register 10, AD-1: the same nine decisions as UC-GOV-H13).
 
 ## Capability I: Architecture coverage for resource kinds and actions
 
@@ -1349,3 +1350,11 @@ None. Every endpoint of this context appears in the Evidence line of a use case:
 | `GET/POST/DELETE /api/v1/workspaces/{workspaceId}/api-tokens` (Identity folder) | UC-GOV-H05, H06, H07 |
 | `GET /api/v1/workspaces/{workspaceId}/members/me`, `GET/PUT .../settings`, `GET .../security-ext` (Workspaces folder) | UC-GOV-B04, G06, H01 |
 | `GET /api/v1/boards/{boardId}/sharing`, `GET .../access`, `POST .../sharing/private` (Work Management folder) | UC-GOV-D09, D10 |
+
+## Lane decisions
+
+- 2026-12-12 UC-GOV-H08: the token list flags a token as over the cap when its whole life is more than the cap plus one day; the producer counts the cap from the moment of issue, so a one-day slack keeps a token issued exactly at the cap from being flagged.
+- 2026-12-12 UC-GOV-H13: the token area is Owner-only, because the producer lists, issues and revokes tokens for the Owner alone (`ManageApiTokens`); this narrows the AD-1 line that says Owner and Admin list tokens, to the stricter answer, and an Admin sees the cap read-only with the "Owner only" label.
+- 2026-12-12 UC-GOV-H13: the phone subset is enforced in the frame by hiding every other section's chip below tablet width (the open one stays); the pages themselves still answer by address.
+- 2026-12-12 UC-GOV-H09: no second roles screen is built; the Roles section of the console links to the Account roles screens, which already hold the list, editor, usage and archive.
+- 2026-12-12 UC-GOV-H14: marked DONE for the access rule only; page content gaps stay with the Accounts use cases that own them.

@@ -239,6 +239,11 @@ export interface WorkspaceSettings {
   readonly timeZone: string;
   /** First day of the week the workspace's boards inherit. */
   readonly weekStart: "monday" | "sunday";
+  /**
+   * Longest lifetime of a new API token, in days; `null` = only the platform maximum. Read-only here: the Owner
+   * changes it through its own write (`updateApiTokenPolicy`), never through the shared settings save.
+   */
+  readonly apiTokenMaxLifetimeDays?: number | null;
 }
 
 /** The time zones the settings list names in words; any IANA id is accepted. */

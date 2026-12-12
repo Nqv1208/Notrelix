@@ -1011,6 +1011,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createWorkspaceSettingsService",
     consumerFile:
       "frontend/packages/features/workspace/src/core/api/workspace.service.ts",
+    capability: "Workspaces.Settings.UpdateApiTokenPolicy",
+    operationId: "Workspaces.Settings.UpdateApiTokenPolicy",
+    mutation: true,
+  },
+  {
+    context: "Workspace",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceSettingsService",
+    consumerFile:
+      "frontend/packages/features/workspace/src/core/api/workspace.service.ts",
     capability: "Workspaces.Workspaces.ArchiveWorkspace",
     operationId: "Workspaces.Workspaces.ArchiveWorkspace",
     mutation: true,

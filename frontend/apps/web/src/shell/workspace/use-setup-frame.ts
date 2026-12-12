@@ -42,6 +42,7 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
       workspaceId,
       workspaceName: workspace?.name ?? "",
       active,
+      mobileSubset: admin,
       counts: {
         members: workspace?.memberCount ?? null,
         teams: teams.data
@@ -73,9 +74,26 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
               params: { workspaceId },
             } as never),
         },
-        // Automations are managed by the workspace Owner and Admin only.
+        // Automations, roles and API tokens are for the workspace Owner and Admin only (an Admin sees the token
+        // limit read-only).
         ...(admin
           ? {
+              roles: {
+                href: `/workspaces/${encodeURIComponent(workspaceId)}/admin/roles`,
+                onNavigate: () =>
+                  void navigate({
+                    to: "/workspaces/$workspaceId/admin/roles",
+                    params: { workspaceId },
+                  } as never),
+              },
+              tokens: {
+                href: `/workspaces/${encodeURIComponent(workspaceId)}/token-policy`,
+                onNavigate: () =>
+                  void navigate({
+                    to: "/workspaces/$workspaceId/token-policy",
+                    params: { workspaceId },
+                  } as never),
+              },
               automations: {
                 href: `/workspaces/${encodeURIComponent(workspaceId)}/automations`,
                 onNavigate: () =>

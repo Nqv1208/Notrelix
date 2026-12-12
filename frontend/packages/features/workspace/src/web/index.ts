@@ -184,6 +184,20 @@ export {
   type WorkspaceLibrarySurfaceProps,
 } from "./library/workspace-library-surface";
 
+// ── API token policy of the workspace (UC-GOV-H08) ─────────────────
+export { workspaceTokenPolicyCatalog } from "./token-policy/workspace-token-policy.catalog";
+export {
+  workspaceTokenPolicyCopy,
+  type WorkspaceTokenPolicyCopy,
+} from "./token-policy/workspace-token-policy.copy";
+export { useWorkspaceTokenPolicyCopy } from "./token-policy/use-workspace-token-policy-copy";
+export {
+  WorkspaceTokenPolicySurface,
+  type TokenPolicyFailure,
+  type TokenPolicyView,
+  type WorkspaceTokenPolicySurfaceProps,
+} from "./token-policy/workspace-token-policy-surface";
+
 // ── Members and invitations (WX-MEM-001) ──────────────────────────
 export { workspaceMembersCatalog } from "./members/workspace-members.catalog";
 export {
