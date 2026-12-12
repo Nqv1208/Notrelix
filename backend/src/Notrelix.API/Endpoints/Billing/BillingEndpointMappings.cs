@@ -16,6 +16,8 @@ public static class BillingEndpointMappings
         group.MapGetWorkspaceBillingPlan();
         group.MapRequestEnterpriseContact();
         group.MapBillingOperations();
+        group.MapGetWorkspaceBillingSubscription();
+        group.MapStartBillingTrial();
 
         return app;
     }

@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { cn } from "@notrelix/ui-web";
 import type { FeatureAvailabilityCopy } from "../unavailable/feature-availability.copy";
 import { formatCopy } from "../shell/shell-models";
@@ -54,6 +55,8 @@ export interface BillingCapabilitiesSurfaceProps {
   readonly onRetry: () => void;
   /** The plan card; omitted while the plan is not known. */
   readonly plan?: BillingPlanCardState;
+  /** The subscription section, drawn under the plan card when the capabilities are shown. */
+  readonly subscription?: React.ReactNode;
   /** Where "Compare plans" goes; the link is left out when there is none. */
   readonly compare?: BillingLink;
   readonly formatters?: BillingFormatters;
@@ -214,6 +217,7 @@ export function BillingCapabilitiesSurface({
   state,
   onRetry,
   plan,
+  subscription,
   compare,
   formatters,
   portal,
@@ -273,6 +277,7 @@ export function BillingCapabilitiesSurface({
           portal={portal}
         />
       ) : null}
+      {state.status === "ready" ? subscription : null}
       {body}
       {state.status === "ready" ? (
         <InfoNote className="max-w-[560px]">
