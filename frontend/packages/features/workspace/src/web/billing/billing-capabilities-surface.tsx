@@ -12,7 +12,9 @@ import {
   CARD,
   InfoNote,
   Meter,
+  OperationNote,
   PageHead,
+  type BillingOperationUi,
 } from "./billing-parts";
 
 /** One capability the workspace's billing grants, as the backend reports it. */
@@ -55,6 +57,11 @@ export interface BillingCapabilitiesSurfaceProps {
   /** Where "Compare plans" goes; the link is left out when there is none. */
   readonly compare?: BillingLink;
   readonly formatters?: BillingFormatters;
+  /** Opens the provider's billing portal; the button shows only on a paid or contract plan. */
+  readonly portal?: {
+    readonly state: BillingOperationUi;
+    readonly onOpen: () => void;
+  };
 }
 
 const STORAGE_CODE = "STORAGE_GB";
@@ -127,11 +134,13 @@ function PlanCard({
   plan,
   compare,
   formatters,
+  portal,
 }: {
   copy: FeatureAvailabilityCopy["billing"];
   plan: BillingPlanCardState;
   compare?: BillingLink;
   formatters?: BillingFormatters;
+  portal?: BillingCapabilitiesSurfaceProps["portal"];
 }) {
   const text = copy.plan;
   const priceText = plan.contractPriced
@@ -164,6 +173,33 @@ function PlanCard({
           {text.compare}
         </NavAnchor>
       ) : null}
+      {portal && (plan.contractPriced || (plan.priceAmount ?? 0) > 0) ? (
+        <div className="flex flex-col items-start">
+          <button
+            type="button"
+            disabled={
+              portal.state === "pending" || portal.state === "redirecting"
+            }
+            onClick={portal.onOpen}
+            className={BILLING_BTN}
+          >
+            {portal.state === "pending"
+              ? text.managing
+              : portal.state === "redirecting"
+                ? text.redirecting
+                : text.manage}
+          </button>
+          <OperationNote
+            state={portal.state}
+            words={{
+              failed: text.manageFailed,
+              unknown: text.manageUnknown,
+              noCustomer: text.manageNone,
+              alreadySubscribed: text.manageFailed,
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -180,6 +216,7 @@ export function BillingCapabilitiesSurface({
   plan,
   compare,
   formatters,
+  portal,
 }: BillingCapabilitiesSurfaceProps) {
   const text = copy.billing;
   let body: React.ReactNode;
@@ -233,6 +270,7 @@ export function BillingCapabilitiesSurface({
           plan={plan}
           compare={compare}
           formatters={formatters}
+          portal={portal}
         />
       ) : null}
       {body}

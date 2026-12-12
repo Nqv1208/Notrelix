@@ -9586,6 +9586,69 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesBillingOperationsBillingOperationDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingOperationsBillingOperationDto {
+        #[serde(
+            rename = "errorCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub error_code: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "expiresAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expires_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub kind: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub url: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesBillingOperationsBillingOperationDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingOperationsBillingOperationDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody {
+        #[serde(
+            rename = "operationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub operation_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody {
+        #[serde(
+            rename = "operationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub operation_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "planCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub plan_code: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesBillingOperatorOperatorAccountBillingDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -9987,26 +10050,6 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanWorkspaceBillingPlanDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanWorkspaceBillingPlanDto {
-            Default::default()
-        }
-    }
-    ///`NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
-    #[serde(deny_unknown_fields)]
-    pub struct NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto {
-        #[serde(
-            rename = "accountId",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub account_id: ::std::option::Option<::uuid::Uuid>,
-        #[serde(
-            rename = "hasProviderCustomer",
-            skip_serializing_if = "::std::option::Option::is_none"
-        )]
-        pub has_provider_customer: ::std::option::Option<bool>,
-    }
-    impl NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto {
-        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto {
             Default::default()
         }
     }
@@ -60227,6 +60270,280 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingOperationsBillingOperationDto {
+            error_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            expires_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            kind: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            url: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingOperationsBillingOperationDto {
+            fn default() -> Self {
+                Self {
+                    error_code: Ok(Default::default()),
+                    expires_at: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    kind: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                    url: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingOperationsBillingOperationDto {
+            pub fn error_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.error_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for error_code: {e}")
+                    });
+                self
+            }
+            pub fn expires_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expires_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for expires_at: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn kind<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.kind = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for kind: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+            pub fn url<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.url = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for url: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingOperationsBillingOperationDto,
+        > for super::NotrelixApplicationFeaturesBillingOperationsBillingOperationDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingOperationsBillingOperationDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    error_code: value.error_code?,
+                    expires_at: value.expires_at?,
+                    id: value.id?,
+                    kind: value.kind?,
+                    status: value.status?,
+                    url: value.url?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingOperationsBillingOperationDto,
+        > for NotrelixApplicationFeaturesBillingOperationsBillingOperationDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingOperationsBillingOperationDto,
+            ) -> Self {
+                Self {
+                    error_code: Ok(value.error_code),
+                    expires_at: Ok(value.expires_at),
+                    id: Ok(value.id),
+                    kind: Ok(value.kind),
+                    status: Ok(value.status),
+                    url: Ok(value.url),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody {
+            operation_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody {
+            fn default() -> Self {
+                Self {
+                    operation_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody {
+            pub fn operation_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.operation_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for operation_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody,
+        >
+        for super::NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    operation_id: value.operation_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody,
+        >
+        for NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody,
+            ) -> Self {
+                Self {
+                    operation_id: Ok(value.operation_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody {
+            operation_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            plan_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody {
+            fn default() -> Self {
+                Self {
+                    operation_id: Ok(Default::default()),
+                    plan_code: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody {
+            pub fn operation_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.operation_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for operation_id: {e}")
+                    });
+                self
+            }
+            pub fn plan_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.plan_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for plan_code: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody,
+        >
+        for super::NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    operation_id: value.operation_id?,
+                    plan_code: value.plan_code?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody,
+        >
+        for NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody,
+            ) -> Self {
+                Self {
+                    operation_id: Ok(value.operation_id),
+                    plan_code: Ok(value.plan_code),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingOperatorOperatorAccountBillingDto {
             current_plan: ::std::result::Result<
                 ::std::option::Option<
@@ -62103,81 +62420,6 @@ pub mod types {
                     current_plan: Ok(value.current_plan),
                     sales_request: Ok(value.sales_request),
                     subscription: Ok(value.subscription),
-                }
-            }
-        }
-        #[derive(Clone, Debug)]
-        pub struct NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto {
-            account_id: ::std::result::Result<
-                ::std::option::Option<::uuid::Uuid>,
-                ::std::string::String,
-            >,
-            has_provider_customer: ::std::result::Result<
-                ::std::option::Option<bool>,
-                ::std::string::String,
-            >,
-        }
-        impl ::std::default::Default
-        for NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto {
-            fn default() -> Self {
-                Self {
-                    account_id: Ok(Default::default()),
-                    has_provider_customer: Ok(Default::default()),
-                }
-            }
-        }
-        impl NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto {
-            pub fn account_id<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.account_id = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for account_id: {e}")
-                    });
-                self
-            }
-            pub fn has_provider_customer<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<bool>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.has_provider_customer = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!(
-                            "error converting supplied value for has_provider_customer: {e}"
-                        )
-                    });
-                self
-            }
-        }
-        impl ::std::convert::TryFrom<
-            NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto,
-        >
-        for super::NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto {
-            type Error = super::error::ConversionError;
-            fn try_from(
-                value: NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto,
-            ) -> ::std::result::Result<Self, super::error::ConversionError> {
-                Ok(Self {
-                    account_id: value.account_id?,
-                    has_provider_customer: value.has_provider_customer?,
-                })
-            }
-        }
-        impl ::std::convert::From<
-            super::NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto,
-        >
-        for NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto {
-            fn from(
-                value: super::NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto,
-            ) -> Self {
-                Self {
-                    account_id: Ok(value.account_id),
-                    has_provider_customer: Ok(value.has_provider_customer),
                 }
             }
         }
@@ -107876,20 +108118,6 @@ let response = client.accounts_audit_list()
     pub fn accounts_audit_list(&self) -> builder::AccountsAuditList<'_> {
         builder::AccountsAuditList::new(self)
     }
-    /**Create the account's payment customer if it does not exist, and return whether it exists (Owner only)
-
-Sends a `POST` request to `/api/v1/accounts/billing/customer`
-
-```ignore
-let response = client.accounts_ensure_billing_customer()
-    .send()
-    .await;
-```*/
-    pub fn accounts_ensure_billing_customer(
-        &self,
-    ) -> builder::AccountsEnsureBillingCustomer<'_> {
-        builder::AccountsEnsureBillingCustomer::new(self)
-    }
     /**Read the current account, the caller's account role and its workspace and people counts
 
 Sends a `GET` request to `/api/v1/accounts/current`
@@ -114742,6 +114970,20 @@ let response = client.billing_capabilities_list()
     pub fn billing_capabilities_list(&self) -> builder::BillingCapabilitiesList<'_> {
         builder::BillingCapabilitiesList::new(self)
     }
+    /**Accept a checkout of a paid plan and return the operation to poll; the provider call runs later, outside the request
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/checkout`
+
+```ignore
+let response = client.billing_checkout_start()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn billing_checkout_start(&self) -> builder::BillingCheckoutStart<'_> {
+        builder::BillingCheckoutStart::new(self)
+    }
     /**Ask sales to contact the account about the contract-priced plan; an open request answers a repeat
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/contact-sales`
@@ -114761,6 +115003,20 @@ let response = client.billing_contact_sales_request()
     ) -> builder::BillingContactSalesRequest<'_> {
         builder::BillingContactSalesRequest::new(self)
     }
+    /**Read the state of a billing operation: pending, succeeded, failed or unknown
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/operations/{operationId}`
+
+```ignore
+let response = client.billing_operation_get()
+    .workspace_id(workspace_id)
+    .operation_id(operation_id)
+    .send()
+    .await;
+```*/
+    pub fn billing_operation_get(&self) -> builder::BillingOperationGet<'_> {
+        builder::BillingOperationGet::new(self)
+    }
     /**Get the plan the workspace's account is on, the plan catalog and whether the caller may change the plan
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/plan`
@@ -114773,6 +115029,20 @@ let response = client.billing_plan_get()
 ```*/
     pub fn billing_plan_get(&self) -> builder::BillingPlanGet<'_> {
         builder::BillingPlanGet::new(self)
+    }
+    /**Accept the opening of the provider's billing portal and return the operation to poll
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/portal`
+
+```ignore
+let response = client.billing_portal_open()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn billing_portal_open(&self) -> builder::BillingPortalOpen<'_> {
+        builder::BillingPortalOpen::new(self)
     }
     /**Get all boards in a workspace by workspace ID
 
@@ -119257,59 +119527,6 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "accounts_audit_list",
-            };
-            client.pre(&mut request, &info).await?;
-            let result = client.exec(request, &info).await;
-            client.post(&result, &info).await?;
-            let response = result?;
-            match response.status().as_u16() {
-                200u16 => ResponseValue::from_response(response).await,
-                _ => Err(Error::UnexpectedResponse(response)),
-            }
-        }
-    }
-    /**Builder for [`Client::accounts_ensure_billing_customer`]
-
-[`Client::accounts_ensure_billing_customer`]: super::Client::accounts_ensure_billing_customer*/
-    #[derive(Debug, Clone)]
-    pub struct AccountsEnsureBillingCustomer<'a> {
-        client: &'a super::Client,
-    }
-    impl<'a> AccountsEnsureBillingCustomer<'a> {
-        pub fn new(client: &'a super::Client) -> Self {
-            Self { client: client }
-        }
-        ///Sends a `POST` request to `/api/v1/accounts/billing/customer`
-        pub async fn send(
-            self,
-        ) -> Result<
-            ResponseValue<
-                types::NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto,
-            >,
-            Error<()>,
-        > {
-            let Self { client } = self;
-            let url = format!("{}/api/v1/accounts/billing/customer", client.baseurl,);
-            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
-            header_map
-                .append(
-                    ::reqwest::header::HeaderName::from_static("api-version"),
-                    ::reqwest::header::HeaderValue::from_static(
-                        super::Client::api_version(),
-                    ),
-                );
-            #[allow(unused_mut)]
-            let mut request = client
-                .client
-                .post(url)
-                .header(
-                    ::reqwest::header::ACCEPT,
-                    ::reqwest::header::HeaderValue::from_static("application/json"),
-                )
-                .headers(header_map)
-                .build()?;
-            let info = OperationInfo {
-                operation_id: "accounts_ensure_billing_customer",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
@@ -157824,6 +158041,121 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::billing_checkout_start`]
+
+[`Client::billing_checkout_start`]: super::Client::billing_checkout_start*/
+    #[derive(Debug, Clone)]
+    pub struct BillingCheckoutStart<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody,
+            String,
+        >,
+    }
+    impl<'a> BillingCheckoutStart<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody,
+            ) -> types::builder::NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/checkout`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingOperationsBillingOperationDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApplicationFeaturesBillingOperationsCommandsStartBillingCheckoutStartBillingCheckoutBody::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/checkout", client.baseurl, encode_path(&
+                workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_checkout_start",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::billing_contact_sales_request`]
 
 [`Client::billing_contact_sales_request`]: super::Client::billing_contact_sales_request*/
@@ -157913,6 +158245,93 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::billing_operation_get`]
+
+[`Client::billing_operation_get`]: super::Client::billing_operation_get*/
+    #[derive(Debug, Clone)]
+    pub struct BillingOperationGet<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        operation_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> BillingOperationGet<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                operation_id: Err("operation_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn operation_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.operation_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for operation_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/operations/{operationId}`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingOperationsBillingOperationDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, operation_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let operation_id = operation_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/operations/{}", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& operation_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_operation_get",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::billing_plan_get`]
 
 [`Client::billing_plan_get`]: super::Client::billing_plan_get*/
@@ -157974,6 +158393,121 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "billing_plan_get",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_portal_open`]
+
+[`Client::billing_portal_open`]: super::Client::billing_portal_open*/
+    #[derive(Debug, Clone)]
+    pub struct BillingPortalOpen<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody,
+            String,
+        >,
+    }
+    impl<'a> BillingPortalOpen<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody,
+            ) -> types::builder::NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/portal`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingOperationsBillingOperationDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApplicationFeaturesBillingOperationsCommandsOpenBillingPortalOpenBillingPortalBody::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/portal", client.baseurl, encode_path(&
+                workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_portal_open",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

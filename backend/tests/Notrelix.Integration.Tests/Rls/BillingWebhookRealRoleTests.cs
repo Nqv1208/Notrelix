@@ -49,6 +49,12 @@ public sealed class BillingWebhookRealRoleTests : IAsyncLifetime
                 ? BillingProviderResult<ProviderCustomer>.Failure(BillingProviderErrors.Unavailable, retryable: true)
                 : BillingProviderResult<ProviderCustomer>.Success(new ProviderCustomer(ProviderCustomerId)));
         }
+
+        public Task<BillingProviderResult<ProviderHostedSession>> CreateCheckoutSessionAsync(CreateProviderCheckout request, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The webhook suite makes no checkout.");
+
+        public Task<BillingProviderResult<ProviderHostedSession>> CreatePortalSessionAsync(CreateProviderPortal request, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The webhook suite opens no portal.");
     }
 
     private WebApplicationFactory<Program> Host(CountingProvider? provider = null)

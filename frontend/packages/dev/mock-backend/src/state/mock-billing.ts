@@ -205,11 +205,21 @@ export const BILLING_PLAN_CATALOG = [
 
 export type BillingPlanCode = (typeof BILLING_PLAN_CATALOG)[number]["code"];
 
+/** A checkout or portal operation of the mock account. `reads` counts the reads, so the pending state is seen before the link. */
+export interface StoredBillingOperation {
+  readonly id: string;
+  readonly kind: "Checkout" | "Portal";
+  readonly planCode: string | null;
+  reads: number;
+}
+
 export class MockBilling {
   /** The plan the development account is on: Pro, like the seeded stack. */
   planCode: BillingPlanCode = "pro";
   /** When the account asked sales about the contract-priced plan; one open request answers a repeat. */
   salesRequestedAt: string | null = null;
+  /** The checkout and portal operations, by id. A read settles one: the first read is pending, the next has the hosted link. */
+  readonly operations = new Map<string, StoredBillingOperation>();
   private invoices: StoredInvoice[] | null = null;
   private purchases = new Map<string, StoredPurchase>();
   private extraSeats = 0;
@@ -220,6 +230,7 @@ export class MockBilling {
   reset(): void {
     this.planCode = "pro";
     this.salesRequestedAt = null;
+    this.operations.clear();
     this.invoices = null;
     this.purchases.clear();
     this.extraSeats = 0;

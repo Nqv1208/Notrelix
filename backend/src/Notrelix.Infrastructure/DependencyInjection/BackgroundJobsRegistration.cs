@@ -39,6 +39,13 @@ public static class BackgroundJobsRegistration
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<BillingEventProcessingOptions>, BillingEventProcessingOptionsValidator>();
         AddWorker<BillingEventProcessingService>();
+
+        // Billing: the provider call of each checkout or portal operation is made here, off the request.
+        services.AddOptions<BillingOperationProcessingOptions>()
+            .Bind(configuration.GetSection(BillingOperationProcessingOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingOperationProcessingOptions>, BillingOperationProcessingOptionsValidator>();
+        AddWorker<BillingOperationProcessingService>();
         AddWorker<EmailDispatcher>();
 
         // Attachment object lifecycle: purge after retention + orphan reconciliation.
