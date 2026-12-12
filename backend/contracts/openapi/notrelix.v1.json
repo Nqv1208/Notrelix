@@ -918,6 +918,35 @@
         ]
       }
     },
+    "/api/v1/accounts/billing/customer": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Create the account's payment customer if it does not exist, and return whether it exists (Owner only)",
+        "operationId": "Accounts.EnsureBillingCustomer",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Provider.Commands.EnsureBillingCustomer.BillingCustomerStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/admin/outbox/stats": {
       "get": {
         "tags": [
@@ -48659,6 +48688,26 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingSubscriptionStateDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "currentPeriodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean"
+          },
+          "paymentFailing": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.WorkspaceBillingPlanDto": {
         "type": "object",
         "properties": {
@@ -48671,6 +48720,22 @@
               "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingPlanDto"
             },
             "nullable": true
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingSubscriptionStateDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Provider.Commands.EnsureBillingCustomer.BillingCustomerStateDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hasProviderCustomer": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

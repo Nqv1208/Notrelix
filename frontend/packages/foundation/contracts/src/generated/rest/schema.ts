@@ -419,6 +419,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/billing/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create the account's payment customer if it does not exist, and return whether it exists (Owner only) */
+        post: operations["Accounts.EnsureBillingCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/outbox/stats": {
         parameters: {
             query?: never;
@@ -11504,9 +11521,22 @@ export interface components {
             /** Format: int32 */
             limit?: number | null;
         };
+        "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingSubscriptionStateDto": {
+            status?: string | null;
+            /** Format: date-time */
+            currentPeriodEnd?: string;
+            cancelAtPeriodEnd?: boolean;
+            paymentFailing?: boolean;
+        };
         "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.WorkspaceBillingPlanDto": {
             currentPlan?: components["schemas"]["Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingPlanDto"];
             availablePlans?: components["schemas"]["Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingPlanDto"][] | null;
+            subscription?: components["schemas"]["Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingSubscriptionStateDto"];
+        };
+        "Notrelix.Application.Features.Billing.Provider.Commands.EnsureBillingCustomer.BillingCustomerStateDto": {
+            /** Format: uuid */
+            accountId?: string;
+            hasProviderCustomer?: boolean;
         };
         "Notrelix.Application.Features.Chat.Attachments.DTOs.MessageAttachmentDto": {
             /** Format: uuid */
@@ -15269,6 +15299,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "Accounts.EnsureBillingCustomer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Provider.Commands.EnsureBillingCustomer.BillingCustomerStateDto"];
+                };
             };
         };
     };
