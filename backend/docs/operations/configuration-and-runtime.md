@@ -325,17 +325,20 @@ removed for good with every `docs` row naming it and one `PurgePage` audit fact.
 | `BatchSize` | 50 | Pages purged per pass, each in its own transaction. Range 1 to 1000. |
 
 `Governance:AccessChanges:Retention` (Infrastructure, `ResourceAccessChangeRetentionOptions`, validated on
-start by `ResourceAccessChangeRetentionOptionsValidator`) configures the sweep of the Board access-change log
-(`ResourceAccessChangeRetentionService`, a hosted service). Each row carries its own `retention_until` (90 days
-after the change), so the sweep only removes rows that reads already hide. It deletes history for good, so it is
-**off** by default and no environment sets it on: it stays off until the owner sets the retention rule (owner
-decision 3, deletion and retention):
+start by `ResourceAccessChangeRetentionOptionsValidator`) configures the retention sweep of the Board access-change
+log (`ResourceAccessChangeRetentionService`, a hosted service). A change is kept 90 days counted from when it occurred
+(the owner's rule). Older rows are deleted oldest first in batches, each in its own short transaction under the worker
+scope, at most `MaxBatchesPerRun` batches per pass. A pass that deleted rows writes one system audit entry
+(`AccessChangeLogPruned`, count and cutoff date only). The application login has no DELETE policy on the table
+(migration script `041_access_change_log_worker_delete.sql`).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `Enabled` | `false` | When false nothing is deleted. |
-| `Interval` | `01:00:00` (1 hour) | Time between sweeps. Range 10 seconds to 1 day. |
+| `Enabled` | `true` | When false nothing is deleted. |
+| `Retention` | `90.00:00:00` (90 days) | How long a change is kept. Minimum 30 days; zero or negative is refused on start. |
+| `Interval` | `01:00:00` (1 hour) | Time between passes. Range 10 seconds to 1 day. |
 | `BatchSize` | 1000 | Rows deleted per transaction. Range 1 to 10000. |
+| `MaxBatchesPerRun` | 100 | Batches per pass (at most 100000 rows at the default batch size). Range 1 to 10000. |
 
 `Workspaces:Onboarding:DraftSweep` (Infrastructure, `OnboardingDraftSweepOptions`, validated on start by
 `OnboardingDraftSweepOptionsValidator`) configures the sweep of expired onboarding drafts
