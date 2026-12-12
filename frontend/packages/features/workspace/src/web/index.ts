@@ -493,6 +493,7 @@ export {
   type BillingCatalogSurfaceProps,
   type BillingContactState,
 } from "./billing/billing-catalog-surface";
+export type { BillingOperationUi } from "./billing/billing-parts";
 export {
   BillingInvoicesSurface,
   type BillingInvoicesProps,

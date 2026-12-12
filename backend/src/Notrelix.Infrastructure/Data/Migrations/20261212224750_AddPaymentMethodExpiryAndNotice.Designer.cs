@@ -13,7 +13,7 @@ using NpgsqlTypes;
 namespace Notrelix.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261212190032_AddPaymentMethodExpiryAndNotice")]
+    [Migration("20261212224750_AddPaymentMethodExpiryAndNotice")]
     partial class AddPaymentMethodExpiryAndNotice
     {
         /// <inheritdoc />
@@ -1994,6 +1994,90 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasDatabaseName("idx_entitlements_target");
 
                     b.ToTable("entitlements", "billing");
+                });
+
+            modelBuilder.Entity("Notrelix.Domain.Billing.Operations.BillingOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("error_code");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_until");
+
+                    b.Property<Guid>("OriginWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_workspace_id");
+
+                    b.Property<string>("PlanFamily")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("plan_family");
+
+                    b.Property<Guid?>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<string>("ResultUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("result_url");
+
+                    b.Property<DateTimeOffset?>("SettledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("settled_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_billing_operations");
+
+                    b.HasIndex("AccountId", "RequestedAt")
+                        .HasDatabaseName("idx_billing_operations_account_requested");
+
+                    b.HasIndex("LeaseUntil", "RequestedAt")
+                        .HasDatabaseName("idx_billing_operations_pending")
+                        .HasFilter("status = 'Pending'");
+
+                    b.ToTable("billing_operations", "billing");
                 });
 
             modelBuilder.Entity("Notrelix.Domain.Billing.Payments.Invoice", b =>

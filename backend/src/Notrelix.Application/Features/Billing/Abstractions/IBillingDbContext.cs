@@ -1,6 +1,7 @@
 using Notrelix.Domain.Billing.Customers;
 using Notrelix.Domain.Billing.Entitlements;
 using Notrelix.Domain.Billing.BillingEvents;
+using Notrelix.Domain.Billing.Operations;
 using Notrelix.Domain.Billing.Payments;
 using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Billing.Sales;
@@ -22,6 +23,7 @@ public interface IBillingDbContext
     DbSet<BillingEvent> BillingEvents { get; }
     DbSet<BillingCustomer> BillingCustomers { get; }
     DbSet<SalesRequest> SalesRequests { get; }
+    DbSet<BillingOperation> BillingOperations { get; }
     DbSet<Entitlement> Entitlements { get; }
     DbSet<UsageMetric> UsageMetrics { get; }
     DbSet<UsageMetricHistory> UsageMetricHistories { get; }

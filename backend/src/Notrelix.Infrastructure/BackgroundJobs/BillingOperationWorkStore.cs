@@ -1,0 +1,143 @@
+using Notrelix.Application.Common.SystemOperations;
+using Notrelix.Application.Features.Billing.Operations;
+using Notrelix.Domain.Accounts.Audit;
+using Notrelix.Domain.Billing.Operations;
+using Notrelix.Infrastructure.Data;
+
+namespace Notrelix.Infrastructure.BackgroundJobs;
+
+/// <summary>
+/// Claims and settles billing operations under the background login. Every call is its own short transaction, so the provider
+/// call the runner makes between a claim and a settle never holds one. A claim locks the row with FOR UPDATE SKIP LOCKED and
+/// leases it, so two workers never take the same attempt. The customer reference is stored once: a concurrent pass that stored
+/// first wins (the unique index on the account), and the audit entry is written only by the pass that inserted.
+/// </summary>
+internal sealed class BillingOperationWorkStore(
+    ApplicationDbContext context,
+    ICurrentTenantContext tenant,
+    IRlsSessionContext rls,
+    IDateTimeProvider clock,
+    ILogger<BillingOperationWorkStore> logger) : IBillingOperationWorkStore
+{
+    private static readonly SystemOperationReason Reason =
+        new("Billing", "Make the provider call of pending checkout and portal operations");
+
+    public async Task<IReadOnlyList<Guid>> ListDueAsync(DateTimeOffset now, int take, CancellationToken cancellationToken)
+    {
+        using var system = new SystemContextScope(tenant, logger, "billing-operation.list", Reason);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await rls.ApplyAsync(cancellationToken);
+        var ids = await context.Database
+            .SqlQuery<Guid>($"""
+                SELECT id AS "Value" FROM billing.billing_operations
+                 WHERE status = 'Pending' AND (lease_until IS NULL OR lease_until <= {now})
+                 ORDER BY requested_at, id
+                 LIMIT {take}
+                """)
+            .ToListAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return ids;
+    }
+
+    public async Task<ClaimedBillingOperation?> ClaimAsync(Guid operationId, CancellationToken cancellationToken)
+    {
+        context.ChangeTracker.Clear();
+        using var system = new SystemContextScope(tenant, logger, "billing-operation.claim", Reason);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await rls.ApplyAsync(cancellationToken);
+
+        var locked = await context.Database
+            .SqlQuery<Guid>($"""
+                SELECT id AS "Value" FROM billing.billing_operations
+                 WHERE id = {operationId} AND status = 'Pending'
+                 FOR UPDATE SKIP LOCKED
+                """)
+            .ToListAsync(cancellationToken);
+        if (locked.Count == 0)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return null;
+        }
+
+        var operation = await context.BillingOperations.SingleAsync(o => o.Id == operationId, cancellationToken);
+        var claimed = operation.TryClaim(clock.UtcNow);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return claimed
+            ? new ClaimedBillingOperation(
+                operation.Id, operation.AccountId, operation.OriginWorkspaceId, operation.Kind, operation.PlanFamily, operation.Attempts)
+            : null;
+    }
+
+    public async Task<string?> FindCustomerAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        using var system = new SystemContextScope(tenant, logger, "billing-operation.find-customer", Reason);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await rls.ApplyAsync(cancellationToken);
+        var id = await context.Database
+            .SqlQuery<string>($"""
+                SELECT provider_customer_id AS "Value" FROM billing.billing_customers WHERE account_id = {accountId}
+                """)
+            .FirstOrDefaultAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return id;
+    }
+
+    public async Task<string> StoreCustomerOnceAsync(
+        Guid accountId, string providerCustomerId, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        context.ChangeTracker.Clear();
+        using var system = new SystemContextScope(tenant, logger, "billing-operation.store-customer", Reason);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await rls.ApplyAsync(cancellationToken);
+
+        var inserted = await context.Database.ExecuteSqlAsync($"""
+            INSERT INTO billing.billing_customers (id, account_id, provider_customer_id, status, created_at, version)
+            VALUES (gen_random_uuid(), {accountId}, {providerCustomerId}, 'Active', {at}, 1)
+            ON CONFLICT (account_id) DO NOTHING
+            """, cancellationToken);
+        if (inserted > 0)
+        {
+            context.AccountAdminChanges.Add(AccountAdminChange.Record(
+                accountId, AccountAdminChangeKinds.BillingCustomerCreated, null, "A payment customer was created for this account.", at));
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        var stored = await context.Database
+            .SqlQuery<string>($"""
+                SELECT provider_customer_id AS "Value" FROM billing.billing_customers WHERE account_id = {accountId}
+                """)
+            .SingleAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return stored;
+    }
+
+    public Task SucceedAsync(Guid operationId, string url, CancellationToken cancellationToken) =>
+        SettleAsync(operationId, "billing-operation.succeed", (operation, now) => operation.MarkSucceeded(url, now), cancellationToken);
+
+    public Task FailAsync(Guid operationId, string errorCode, CancellationToken cancellationToken) =>
+        SettleAsync(operationId, "billing-operation.fail", (operation, now) => operation.MarkFailed(errorCode, now), cancellationToken);
+
+    public Task RetryLaterAsync(Guid operationId, string errorCode, CancellationToken cancellationToken) =>
+        SettleAsync(operationId, "billing-operation.retry", (operation, now) => operation.RetryLater(errorCode, now), cancellationToken);
+
+    private async Task SettleAsync(
+        Guid operationId, string operationName, Action<BillingOperation, DateTimeOffset> apply, CancellationToken cancellationToken)
+    {
+        context.ChangeTracker.Clear();
+        using var system = new SystemContextScope(tenant, logger, operationName, Reason);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await rls.ApplyAsync(cancellationToken);
+
+        // A settled operation is never changed again: the domain methods do nothing unless it is still pending.
+        var operation = await context.BillingOperations.SingleOrDefaultAsync(o => o.Id == operationId, cancellationToken);
+        if (operation is not null)
+        {
+            apply(operation, clock.UtcNow);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+}

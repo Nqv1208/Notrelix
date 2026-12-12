@@ -1,0 +1,33 @@
+using Notrelix.Domain.Billing.Operations;
+
+namespace Notrelix.Application.Features.Billing.Operations;
+
+/// <summary>An operation taken for one provider attempt.</summary>
+public sealed record ClaimedBillingOperation(
+    Guid Id, Guid AccountId, Guid WorkspaceId, BillingOperationKind Kind, string? PlanFamily, int Attempt);
+
+/// <summary>
+/// The worker side of billing operations. Each call is its own short unit of work: no call holds a database transaction across the
+/// provider call that the runner makes between <see cref="ClaimAsync"/> and a settle call.
+/// </summary>
+public interface IBillingOperationWorkStore
+{
+    /// <summary>Ids of pending operations that no pass holds now, oldest first.</summary>
+    Task<IReadOnlyList<Guid>> ListDueAsync(DateTimeOffset now, int take, CancellationToken cancellationToken);
+
+    /// <summary>Takes one operation for an attempt, or null when it is settled, leased elsewhere, or just given up as Unknown.</summary>
+    Task<ClaimedBillingOperation?> ClaimAsync(Guid operationId, CancellationToken cancellationToken);
+
+    /// <summary>The stored provider customer reference of the account, or null.</summary>
+    Task<string?> FindCustomerAsync(Guid accountId, CancellationToken cancellationToken);
+
+    /// <summary>Stores the reference once. A reference stored first by a concurrent pass is returned instead.</summary>
+    Task<string> StoreCustomerOnceAsync(Guid accountId, string providerCustomerId, DateTimeOffset at, CancellationToken cancellationToken);
+
+    Task SucceedAsync(Guid operationId, string url, CancellationToken cancellationToken);
+
+    Task FailAsync(Guid operationId, string errorCode, CancellationToken cancellationToken);
+
+    /// <summary>The provider did not settle the attempt. The operation waits, then is tried again with the same key, or becomes Unknown after the last attempt.</summary>
+    Task RetryLaterAsync(Guid operationId, string errorCode, CancellationToken cancellationToken);
+}

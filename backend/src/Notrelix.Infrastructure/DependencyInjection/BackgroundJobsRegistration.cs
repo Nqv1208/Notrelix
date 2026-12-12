@@ -40,6 +40,12 @@ public static class BackgroundJobsRegistration
         services.AddSingleton<IValidateOptions<BillingEventProcessingOptions>, BillingEventProcessingOptionsValidator>();
         AddWorker<BillingEventProcessingService>();
 
+        // Billing: the provider call of each checkout or portal operation is made here, off the request.
+        services.AddOptions<BillingOperationProcessingOptions>()
+            .Bind(configuration.GetSection(BillingOperationProcessingOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingOperationProcessingOptions>, BillingOperationProcessingOptionsValidator>();
+        AddWorker<BillingOperationProcessingService>();
         // Billing: default Free subscriptions, trial end, Free renewal and expiry of platform-managed subscriptions.
         services.AddOptions<BillingLifecycleOptions>()
             .Bind(configuration.GetSection(BillingLifecycleOptions.SectionName))

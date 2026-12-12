@@ -9,8 +9,10 @@ import {
   BackLink,
   BOX,
   BOX_TEXT,
+  OperationNote,
   PageHead,
   Tag,
+  type BillingOperationUi,
 } from "./billing-parts";
 import type { BillingFormatters, BillingLink } from "./billing-models";
 
@@ -54,6 +56,10 @@ export interface BillingCatalogSurfaceProps {
   readonly state: SectionState<BillingCatalogDto>;
   readonly contact: BillingContactState;
   readonly onContactSales: () => void;
+  /** Where the checkout of a paid plan stands; omitted when the page offers no checkout. */
+  readonly checkout?: BillingOperationUi;
+  /** Starts the checkout of the plan with this catalog code. */
+  readonly onSubscribe?: (planCode: string) => void;
   readonly onRetry: () => void;
 }
 
@@ -264,6 +270,36 @@ export function BillingCatalogSurface(props: BillingCatalogSurfaceProps) {
               >
                 {isCur(plan) ? (
                   <Tag tone="acc">{c.current}</Tag>
+                ) : props.onSubscribe &&
+                  !plan.contractPriced &&
+                  plan.price.amount > 0 &&
+                  data.current.price.amount === 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={
+                        props.checkout === "pending" ||
+                        props.checkout === "redirecting"
+                      }
+                      onClick={() => props.onSubscribe?.(plan.code)}
+                      className={BILLING_BTN_SM_PRIMARY}
+                    >
+                      {props.checkout === "pending"
+                        ? c.subscribing
+                        : props.checkout === "redirecting"
+                          ? c.redirecting
+                          : c.subscribe}
+                    </button>
+                    <OperationNote
+                      state={props.checkout ?? "idle"}
+                      words={{
+                        failed: c.subscribeFailed,
+                        unknown: c.subscribeUnknown,
+                        alreadySubscribed: c.subscribed,
+                        noCustomer: c.subscribeFailed,
+                      }}
+                    />
+                  </>
                 ) : plan.contractPriced && requestedDay ? (
                   <small role="status" className={SMALL}>
                     {formatCopy(c.contactRequested, { day: requestedDay })}

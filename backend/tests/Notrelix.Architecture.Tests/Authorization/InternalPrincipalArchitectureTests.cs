@@ -133,6 +133,7 @@ public class InternalPrincipalArchitectureTests
         ("ops.find_billing_customer", "uuid", "notrelix_app"),
         ("ops.store_billing_customer", "uuid, text, timestamptz", "notrelix_app"),
         ("ops.record_sales_request", "uuid, uuid, uuid, text, timestamptz, integer", "notrelix_app"),
+        ("ops.request_billing_operation", "uuid, uuid, uuid, uuid, text, text, timestamptz", "notrelix_app"),
         ("ops.list_payment_methods", "uuid, uuid", "notrelix_app"),
         ("ops.record_payment_method", "uuid, uuid, uuid, text, text, text, text, integer, integer, timestamptz", "notrelix_app"),
         ("ops.set_default_payment_method", "uuid, uuid, uuid, uuid, bigint, timestamptz", "notrelix_app"),
