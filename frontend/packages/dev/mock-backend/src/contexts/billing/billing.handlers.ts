@@ -22,6 +22,11 @@
  *   Billing.Capabilities.List — GET    /workspaces/:workspaceId/billing/capabilities
  *   Billing.Plan.Get          — GET    /workspaces/:workspaceId/billing/plan
  *   Billing.ContactSales.Request — POST /workspaces/:workspaceId/billing/contact-sales
+ *   Billing.PaymentMethods.List — GET /workspaces/:workspaceId/billing/payment-methods
+ *   Billing.PaymentMethods.StartSetup — POST .../billing/payment-methods/setups
+ *   Billing.PaymentMethods.ConfirmSetup — POST .../billing/payment-methods/setups/confirm
+ *   Billing.PaymentMethods.SetDefault — PUT .../billing/payment-methods/:methodId/default
+ *   Billing.PaymentMethods.Remove — DELETE .../billing/payment-methods/:methodId
  */
 import { defineMockOperation } from "../../operations/types";
 import {
@@ -41,6 +46,7 @@ import {
   BILLING_UNIT_PRICE,
   BILLING_VAT_PERCENT,
   type StoredInvoice,
+  type StoredPaymentMethod,
 } from "../../state/mock-billing";
 import { mockIds } from "../../state/mock-ids";
 import { personOf } from "../../state/mock-reports";
@@ -290,7 +296,55 @@ const pdfOf = (invoice: StoredInvoice): string =>
   `%PDF-1.1\n% ${invoice.number} ${invoice.total}\n`;
 
 type Ws = { workspaceId: string };
+type WithMethod = { workspaceId: string; methodId: string };
 type WithInvoice = { workspaceId: string; invoiceId: string };
+
+/** The warning rule of the producer: the month before the expiry month up to its end, expired after it, declined first. */
+function paymentMethodWarning(
+  method: StoredPaymentMethod,
+  declined: boolean,
+  nowMs: number,
+): "None" | "ExpiringSoon" | "Expired" | "Declined" {
+  if (declined) return "Declined";
+  const monthAfter = Date.UTC(method.expiryYear, method.expiryMonth, 1);
+  const monthBefore = Date.UTC(method.expiryYear, method.expiryMonth - 2, 1);
+  if (nowMs >= monthAfter) return "Expired";
+  return nowMs >= monthBefore ? "ExpiringSoon" : "None";
+}
+
+const paymentMethodList = (store: MockStore) => {
+  const pastDue = store.getConfig().state === "billing-past-due";
+  const nowMs = store.getClock().now().getTime();
+  return {
+    items: store.billing.paymentMethods
+      .filter((m) => !m.removed)
+      .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+      .map((m) => ({
+        id: m.id,
+        brand: m.brand,
+        last4: m.last4,
+        expiryMonth: m.expiryMonth,
+        expiryYear: m.expiryYear,
+        isDefault: m.isDefault,
+        warning: paymentMethodWarning(
+          m,
+          m.declined || (pastDue && m.isDefault),
+          nowMs,
+        ),
+        version: m.version,
+      })),
+  };
+};
+
+/** A named refusal: the category in `errorCode` and the specific rule in `ruleCode`, as the producer's problem body carries them. */
+const refusal = (status: number, ruleCode: string, message: string) => ({
+  status,
+  body: {
+    message,
+    errorCode: status === 409 ? "conflict" : "business_rule_violation",
+    ruleCode,
+  },
+});
 
 const planOf = (code: BillingPlanCode) =>
   BILLING_PLAN_CATALOG.find((p) => p.code === code) ?? BILLING_PLAN_CATALOG[0];
@@ -617,6 +671,156 @@ export const billingOperations = [
         requestedAt: store.billing.salesRequestedAt,
         alreadyRequested,
       });
+    },
+  }),
+
+  defineMockOperation<Ws, unknown, unknown>({
+    id: "billing.paymentMethods.list",
+    contract: { kind: "openapi", operationId: "Billing.PaymentMethods.List" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/billing/payment-methods",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      return ok(paymentMethodList(store));
+    },
+  }),
+
+  defineMockOperation<Ws, unknown, unknown>({
+    id: "billing.paymentMethods.startSetup",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.PaymentMethods.StartSetup",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/billing/payment-methods/setups",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      // The provider's hosted page is not in the mock world: the person returns to the billing page at once, as if the card was entered.
+      const sequence = store.billing.paymentMethodSequence + 1;
+      return ok({
+        url: `/workspaces/${params.workspaceId}/billing?payment-method=success&setup=cs_test_mock${sequence}`,
+      });
+    },
+  }),
+
+  defineMockOperation<Ws, { setupId?: string }, unknown>({
+    id: "billing.paymentMethods.confirmSetup",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.PaymentMethods.ConfirmSetup",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/billing/payment-methods/setups/confirm",
+    async handle({ params, body, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const setupId = body?.setupId ?? "";
+      if (!/^cs_(test|live)_[A-Za-z0-9]{1,200}$/.test(setupId))
+        return validationError({ setupId: ["The setup id is not valid."] });
+      const billing = store.billing;
+      // Confirming the same setup again stores one card and answers with the same list.
+      if (!billing.confirmedSetups.has(setupId)) {
+        billing.confirmedSetups.add(setupId);
+        billing.paymentMethodSequence += 1;
+        const first = !billing.paymentMethods.some(
+          (m) => !m.removed && m.isDefault,
+        );
+        billing.paymentMethods.push({
+          id: `mock-payment-method-${billing.paymentMethodSequence}`,
+          brand: "mastercard",
+          last4: "4444",
+          expiryMonth: 12,
+          expiryYear: 2029,
+          isDefault: first,
+          declined: false,
+          version: 1,
+          removed: false,
+        });
+      }
+      return ok(paymentMethodList(store));
+    },
+  }),
+
+  defineMockOperation<WithMethod, { expectedVersion?: number }, unknown>({
+    id: "billing.paymentMethods.setDefault",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.PaymentMethods.SetDefault",
+    },
+    method: "PUT",
+    route: "/workspaces/:workspaceId/billing/payment-methods/:methodId/default",
+    async handle({ params, body, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const cards = store.billing.paymentMethods.filter((m) => !m.removed);
+      const method = cards.find((m) => m.id === params.methodId);
+      if (!method) return notFound("This payment method was not found.");
+      // The same default again is a no-op; a stale version is a conflict.
+      if (method.isDefault) return noContent();
+      if (
+        body?.expectedVersion != null &&
+        body.expectedVersion !== method.version
+      )
+        return refusal(
+          409,
+          "billing.payment-methods.conflict",
+          "The payment methods changed. Reload and try again.",
+        );
+      for (const card of cards) {
+        if (card.isDefault) {
+          card.isDefault = false;
+          card.version += 1;
+        }
+      }
+      method.isDefault = true;
+      method.version += 1;
+      return noContent();
+    },
+  }),
+
+  defineMockOperation<WithMethod, never, unknown>({
+    id: "billing.paymentMethods.remove",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.PaymentMethods.Remove",
+    },
+    method: "DELETE",
+    route: "/workspaces/:workspaceId/billing/payment-methods/:methodId",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const cards = store.billing.paymentMethods.filter((m) => !m.removed);
+      const method = cards.find((m) => m.id === params.methodId);
+      if (!method) return notFound("This payment method was not found.");
+      if (cards.length === 1 && store.billing.planCode !== "free")
+        return refusal(
+          400,
+          "billing.payment-methods.last-paid",
+          "The only payment method of a paid plan cannot be removed. Add another one first.",
+        );
+      method.removed = true;
+      method.version += 1;
+      if (method.isDefault) {
+        method.isDefault = false;
+        const next = [...cards].reverse().find((m) => m.id !== method.id);
+        if (next) {
+          next.isDefault = true;
+          next.version += 1;
+        }
+      }
+      return noContent();
     },
   }),
 

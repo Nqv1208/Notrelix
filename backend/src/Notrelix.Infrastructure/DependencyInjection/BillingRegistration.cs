@@ -3,10 +3,12 @@ using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Public.Subscription;
 using Notrelix.Application.Features.Billing.Subscriptions.Services;
+using Notrelix.Application.Features.Billing.PaymentMethods;
 using Notrelix.Application.Features.Billing.Provider;
 using Notrelix.Application.Features.Billing.Webhooks;
 using Notrelix.Infrastructure.Billing;
 using Notrelix.Infrastructure.BackgroundJobs;
+using Notrelix.Infrastructure.Billing.PaymentMethods;
 using Notrelix.Infrastructure.Billing.Provisioning;
 using Notrelix.Infrastructure.Billing.Sales;
 using Notrelix.Infrastructure.Billing.Stripe;
@@ -62,10 +64,14 @@ public static class BillingRegistration
         services.AddScoped<IBillingProvider, StripeBillingProvider>();
         services.AddScoped<IBillingCustomerStore, BoundedBillingCustomerStore>();
         services.AddScoped<ISalesRequestStore, BoundedSalesRequestStore>();
+        services.AddScoped<IPaymentMethodProvider, StripePaymentMethodProvider>();
+        services.AddScoped<IPaymentMethodStore, BoundedPaymentMethodStore>();
         services.AddScoped<IBillingWebhookVerifier, StripeWebhookVerifier>();
         services.AddScoped<IBillingWebhookReceiptStore, BoundedBillingWebhookReceiptStore>();
         services.AddScoped<IBillingCustomerProvisioning, BillingCustomerProvisioner>();
         services.AddScoped<IBillingEventStore, BillingEventStore>();
+        services.AddScoped<IPaymentMethodNoticeStore, PaymentMethodNoticeStore>();
+        services.AddScoped<PaymentMethodNoticeRunner>();
         services.AddScoped<BillingEventRunner>();
 
         return services;

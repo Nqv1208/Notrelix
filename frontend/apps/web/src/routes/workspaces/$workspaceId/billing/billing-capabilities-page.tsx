@@ -1,14 +1,20 @@
-import { useSearch } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BillingCapabilitiesSurface,
   BillingCatalogSurface,
+  BillingPaymentMethodsSurface,
   WorkspaceSetupFrame,
+  useBillingCopy,
   useFeatureAvailabilityCopy,
   useWorkspaceTeamsCopy,
   type BillingCapabilitiesState,
   type SectionState,
   type BillingCatalogDto,
+  type BillingPaymentMethodBusy,
+  type BillingPaymentMethodDto,
+  type BillingPaymentMethodNotice,
 } from "@notrelix/features-workspace/web";
 import { useFormatters } from "@notrelix/i18n";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
@@ -27,6 +33,23 @@ function isForbidden(error: unknown): boolean {
   );
 }
 
+/** What a refused payment method call is called to the person; anything unnamed is "failed". */
+function noticeOf(failure: unknown): BillingPaymentMethodNotice {
+  const code = (failure as { ruleCode?: unknown } | null)?.ruleCode;
+  switch (code) {
+    case "billing.payments.not-configured":
+      return "notConfigured";
+    case "billing.payment-methods.last-paid":
+      return "lastPaid";
+    case "billing.payment-methods.conflict":
+      return "conflict";
+    case "billing.payment-methods.setup-incomplete":
+      return "incomplete";
+    default:
+      return "failed";
+  }
+}
+
 /**
  * Plans and billing on a backend that serves what the workspace's billing grants (the capabilities with their limit and
  * use), the plan the account is on and the plan catalog. `?view=compare` shows the plans side by side. Everything else on the
@@ -35,6 +58,7 @@ function isForbidden(error: unknown): boolean {
 export function BillingCapabilitiesPage() {
   const { workspaceId } = useWorkspaceContext();
   const copy = useFeatureAvailabilityCopy();
+  const billingCopy = useBillingCopy();
   const teamsCopy = useWorkspaceTeamsCopy();
   const formatters = useFormatters();
   const frame = useSetupFrame("billing");
@@ -53,6 +77,93 @@ export function BillingCapabilitiesPage() {
     queryFn: () => api.plan(workspaceId),
     retry: false,
   });
+  const navigate = useNavigate();
+  const methods = useQuery({
+    queryKey: billingKeys.paymentMethods(workspaceId),
+    queryFn: () => api.paymentMethods(workspaceId),
+    retry: false,
+  });
+  const [busy, setBusy] = useState<BillingPaymentMethodBusy | null>(null);
+  const [notice, setNotice] = useState<BillingPaymentMethodNotice | null>(null);
+  const reloadMethods = () =>
+    queryClient.invalidateQueries({
+      queryKey: billingKeys.paymentMethods(workspaceId),
+    });
+  const startSetup = useMutation({
+    mutationFn: () => api.startPaymentMethodSetup(workspaceId),
+    onMutate: () => {
+      setNotice(null);
+      setBusy({ kind: "adding" });
+    },
+    // The person leaves for the provider's page; the busy state stays until the browser has gone.
+    onSuccess: ({ url }) => window.location.assign(url),
+    onError: (failure) => {
+      setBusy(null);
+      setNotice(noticeOf(failure));
+    },
+  });
+  const confirmSetup = useMutation({
+    mutationFn: (setupId: string) =>
+      api.confirmPaymentMethodSetup(workspaceId, setupId),
+    onMutate: () => setBusy({ kind: "confirming" }),
+    onSuccess: (items) => {
+      setBusy(null);
+      setNotice("added");
+      queryClient.setQueryData(billingKeys.paymentMethods(workspaceId), items);
+    },
+    onError: (failure) => {
+      setBusy(null);
+      setNotice(noticeOf(failure));
+    },
+  });
+  const makeDefault = useMutation({
+    mutationFn: (method: BillingPaymentMethodDto) =>
+      api.setDefaultPaymentMethod(workspaceId, method.id, method.version),
+    onMutate: (method) => {
+      setNotice(null);
+      setBusy({ kind: "default", id: method.id });
+    },
+    onError: (failure) => setNotice(noticeOf(failure)),
+    onSettled: async () => {
+      await reloadMethods();
+      setBusy(null);
+    },
+  });
+  const removeMethod = useMutation({
+    mutationFn: (method: BillingPaymentMethodDto) =>
+      api.removePaymentMethod(workspaceId, method.id),
+    onMutate: (method) => {
+      setNotice(null);
+      setBusy({ kind: "remove", id: method.id });
+    },
+    onError: (failure) => setNotice(noticeOf(failure)),
+    onSettled: async () => {
+      await reloadMethods();
+      setBusy(null);
+    },
+  });
+  // The provider's hosted page returns here with how it ended: confirm a finished setup once, then clean the address.
+  const returned = useRef(false);
+  const outcome = search["payment-method"];
+  const setupId = search.setup;
+  useEffect(() => {
+    if (!outcome || returned.current) return;
+    returned.current = true;
+    if (outcome === "success" && setupId) confirmSetup.mutate(setupId);
+    else setNotice("canceled");
+    void navigate({
+      to: ROUTE,
+      params: { workspaceId },
+      search: {},
+      replace: true,
+    } as never);
+  }, [outcome, setupId]);
+  const methodsState: SectionState<readonly BillingPaymentMethodDto[]> =
+    methods.data
+      ? { status: "ready", data: methods.data }
+      : methods.isError
+        ? { status: "error" }
+        : { status: "loading" };
   const contact = useMutation({
     mutationFn: () => api.contactSales(workspaceId),
     onSuccess: () =>
@@ -90,23 +201,37 @@ export function BillingCapabilitiesPage() {
           onRetry={() => void plan.refetch()}
         />
       ) : (
-        <BillingCapabilitiesSurface
-          copy={copy}
-          state={state}
-          onRetry={() => void capabilities.refetch()}
-          formatters={formatters}
-          compare={links.compare}
-          plan={
-            plan.data
-              ? {
-                  currentCode: plan.data.currentCode,
-                  currentName: plan.data.currentName,
-                  priceAmount: plan.data.currentPriceAmount,
-                  contractPriced: plan.data.currentContractPriced,
-                }
-              : undefined
-          }
-        />
+        <>
+          <BillingCapabilitiesSurface
+            copy={copy}
+            state={state}
+            onRetry={() => void capabilities.refetch()}
+            formatters={formatters}
+            compare={links.compare}
+            plan={
+              plan.data
+                ? {
+                    currentCode: plan.data.currentCode,
+                    currentName: plan.data.currentName,
+                    priceAmount: plan.data.currentPriceAmount,
+                    contractPriced: plan.data.currentContractPriced,
+                  }
+                : undefined
+            }
+          />
+          {state.status === "ready" ? (
+            <BillingPaymentMethodsSurface
+              copy={billingCopy.paymentMethods}
+              state={methodsState}
+              busy={busy}
+              notice={notice}
+              onAdd={() => startSetup.mutate()}
+              onSetDefault={(method) => makeDefault.mutate(method)}
+              onRemove={(method) => removeMethod.mutate(method)}
+              onRetry={() => void methods.refetch()}
+            />
+          ) : null}
+        </>
       )}
     </WorkspaceSetupFrame>
   );

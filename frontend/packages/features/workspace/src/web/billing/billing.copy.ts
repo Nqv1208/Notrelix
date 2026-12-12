@@ -350,6 +350,63 @@ export const en = {
     inPlan: "In the plan",
     runsFeature: "{{limit}} automation runs / month",
   },
+  paymentMethods: {
+    title: "Payment method",
+    loading: "Loading the cards on file",
+    error: "The cards on file could not be loaded.",
+    retry: "Try again",
+    empty: "No card on file.",
+    brands: {
+      visa: "Visa",
+      mastercard: "Mastercard",
+      amex: "American Express",
+      discover: "Discover",
+      diners: "Diners Club",
+      jcb: "JCB",
+      unionpay: "UnionPay",
+      unknown: "Card",
+    },
+    card: "{{brand}} •••• {{last4}}",
+    expires: "Expires {{month}}/{{year}}",
+    isDefault: "Default",
+    tagExpiring: "Expires soon",
+    tagExpired: "Expired",
+    tagDeclined: "Declined",
+    setDefault: "Set as default",
+    settingDefault: "Setting as default",
+    remove: "Remove",
+    removeTitle: "Remove {{card}}?",
+    removeBody:
+      "The card is detached from the payment provider and is no longer used for charges.",
+    removeConfirm: "Remove card",
+    removing: "Removing",
+    cancel: "Cancel",
+    add: "Add a payment method",
+    addAnother: "Add another card",
+    adding: "Opening the payment provider",
+    confirming: "Saving the card",
+    addNote:
+      "You enter the card on the payment provider's page. Notrelix keeps only the brand, the last four digits and the expiry.",
+    warnExpiringTitle: "{{card}} expires {{month}}/{{year}}",
+    warnExpiringBody:
+      "Add a new card before then so billing can continue. Owners of this workspace can do it here.",
+    warnExpiredTitle: "{{card}} has expired",
+    warnExpiredBody:
+      "Add a new card so billing can continue. Owners of this workspace can do it here.",
+    warnDeclinedTitle: "A payment on {{card}} was declined",
+    warnDeclinedBody:
+      "Add or choose another card so billing can continue. Owners of this workspace can do it here.",
+    notices: {
+      added: "The card was added.",
+      canceled: "No card was added.",
+      failed: "That did not work. Nothing changed.",
+      notConfigured: "Payments are not set up for this environment.",
+      lastPaid:
+        "The only card of a paid plan cannot be removed. Add another card first.",
+      conflict: "The cards changed. Reload and try again.",
+      incomplete: "The card was not added. Nothing was stored.",
+    },
+  },
 } as const;
 
 type Widen<T> = T extends string
@@ -700,6 +757,63 @@ export const vi: BillingCopy = {
     },
     inPlan: "Có trong gói",
     runsFeature: "{{limit}} lượt chạy tự động / tháng",
+  },
+  paymentMethods: {
+    title: "Phương thức thanh toán",
+    loading: "Đang tải thẻ đã lưu",
+    error: "Không tải được thẻ đã lưu.",
+    retry: "Thử lại",
+    empty: "Chưa có thẻ nào.",
+    brands: {
+      visa: "Visa",
+      mastercard: "Mastercard",
+      amex: "American Express",
+      discover: "Discover",
+      diners: "Diners Club",
+      jcb: "JCB",
+      unionpay: "UnionPay",
+      unknown: "Thẻ",
+    },
+    card: "{{brand}} •••• {{last4}}",
+    expires: "Hết hạn {{month}}/{{year}}",
+    isDefault: "Mặc định",
+    tagExpiring: "Sắp hết hạn",
+    tagExpired: "Đã hết hạn",
+    tagDeclined: "Bị từ chối",
+    setDefault: "Đặt làm mặc định",
+    settingDefault: "Đang đặt làm mặc định",
+    remove: "Xoá",
+    removeTitle: "Xoá {{card}}?",
+    removeBody:
+      "Thẻ được gỡ khỏi cổng thanh toán và không còn được dùng để trả tiền.",
+    removeConfirm: "Xoá thẻ",
+    removing: "Đang xoá",
+    cancel: "Huỷ",
+    add: "Thêm phương thức thanh toán",
+    addAnother: "Thêm thẻ khác",
+    adding: "Đang mở cổng thanh toán",
+    confirming: "Đang lưu thẻ",
+    addNote:
+      "Bạn nhập thẻ trên trang của cổng thanh toán. Notrelix chỉ lưu loại thẻ, 4 số cuối và ngày hết hạn.",
+    warnExpiringTitle: "{{card}} hết hạn {{month}}/{{year}}",
+    warnExpiringBody:
+      "Hãy thêm thẻ mới trước thời điểm đó để việc thanh toán không bị gián đoạn. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+    warnExpiredTitle: "{{card}} đã hết hạn",
+    warnExpiredBody:
+      "Hãy thêm thẻ mới để việc thanh toán tiếp tục. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+    warnDeclinedTitle: "Một khoản thanh toán bằng {{card}} bị từ chối",
+    warnDeclinedBody:
+      "Hãy thêm hoặc chọn thẻ khác để việc thanh toán tiếp tục. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
+    notices: {
+      added: "Đã thêm thẻ.",
+      canceled: "Không có thẻ nào được thêm.",
+      failed: "Chưa thực hiện được. Không có gì thay đổi.",
+      notConfigured: "Môi trường này chưa thiết lập thanh toán.",
+      lastPaid:
+        "Không thể xoá thẻ duy nhất của gói trả phí. Hãy thêm thẻ khác trước.",
+      conflict: "Danh sách thẻ đã thay đổi. Hãy tải lại và thử lại.",
+      incomplete: "Thẻ chưa được thêm. Không có gì được lưu.",
+    },
   },
 };
 

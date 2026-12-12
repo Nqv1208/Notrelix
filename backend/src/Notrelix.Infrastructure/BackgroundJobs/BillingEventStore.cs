@@ -90,6 +90,7 @@ internal sealed class BillingEventStore(
                     var changed = row.ApplyProviderState(decision.TargetStatus ?? row.Status, decision.Period, cancel, null, now);
                     row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now);
                     receipt.MarkProcessed(null, now);
+                    await TrackDeclineAsync(receipt.Type, row.AccountId, now, cancellationToken);
 
                     if (changed)
                     {
@@ -127,6 +128,30 @@ internal sealed class BillingEventStore(
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return outcome;
+    }
+
+    /// <summary>
+    /// A failed payment marks the account's default card as declined (once per streak, so retries do not repeat the notice); the
+    /// next paid invoice clears it. Only an applied event gets here: a superseded or parked one changes nothing.
+    /// </summary>
+    private async Task TrackDeclineAsync(BillingEventType type, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (type == BillingEventType.InvoicePaymentFailed)
+        {
+            await context.Database.ExecuteSqlAsync($"""
+                UPDATE billing.payment_methods
+                   SET declined_at = {now}, updated_at = {now}, version = version + 1
+                 WHERE account_id = {accountId} AND is_default AND status = 'Active' AND declined_at IS NULL
+                """, cancellationToken);
+        }
+        else if (type == BillingEventType.InvoicePaid)
+        {
+            await context.Database.ExecuteSqlAsync($"""
+                UPDATE billing.payment_methods
+                   SET declined_at = NULL, updated_at = {now}, version = version + 1
+                 WHERE account_id = {accountId} AND declined_at IS NOT NULL
+                """, cancellationToken);
+        }
     }
 
     public async Task FailAsync(Guid eventId, string reason, CancellationToken cancellationToken)

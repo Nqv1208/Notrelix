@@ -542,3 +542,10 @@ export {
   type BillingCapabilityDto,
   type BillingPlanCardState,
 } from "./billing/billing-capabilities-surface";
+export {
+  BillingPaymentMethodsSurface,
+  type BillingPaymentMethodBusy,
+  type BillingPaymentMethodDto,
+  type BillingPaymentMethodNotice,
+  type BillingPaymentMethodsSurfaceProps,
+} from "./billing/billing-payment-methods-surface";

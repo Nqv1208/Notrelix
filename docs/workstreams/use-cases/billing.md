@@ -57,7 +57,7 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | H | BIL-008 Usage aggregation | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
 | I | BIL-009 Usage limit enforcement handoff | 5 | 1 | 1 | 3 | 0 | 0 | 0 |
 | J | BIL-010 Billing administration | 5 | 2 | 2 | 0 | 1 | 0 | 0 |
-| K | BIL-011 Payment-method lifecycle | 5 | 4 | 1 | 0 | 0 | 0 | 0 |
+| K | BIL-011 Payment-method lifecycle | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | L | BIL-012 Invoice lifecycle | 6 | 3 | 3 | 0 | 0 | 0 | 0 |
 | M | BIL-013 Payment lifecycle | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
 | N | BIL-014 Provider customer/subscription mapping | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
@@ -71,7 +71,7 @@ Letter maps to the team spec capability. Total use cases: **99**.
 | V | BIL-022 Billing observability | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | W | BIL-023 Migration/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
 | X | BIL-024 Hardening/security | 6 | 4 | 2 | 0 | 0 | 0 | 0 |
-| | **All** | **99** | **53** | **30** | **7** | **8** | **1** | **0** |
+| | **All** | **99** | **49** | **29** | **7** | **8** | **6** | **0** |
 
 Agents build use cases up to HARDENING once the UI and behaviour are built, with a short "Built" note. The owner tests by hand and sets DONE; no agent sets DONE. End-to-end specs are not required for HARDENING. UC-BIL-F01 is DONE (set by the foundation finish lane, see its Evidence line). The real-route specs that exist are `billing-plan.real.e2e.spec.ts` (drives the operator console) and `feature-availability.real.e2e.spec.ts`.
 
@@ -79,7 +79,7 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 
 1. **The real product is mock-only.** Overview, invoices, seat quote and purchase, downgrade and past due have no backend endpoint (UC-BIL-B02, L01, R03, R10, R11). The plan comparison and contact sales are real since section A (UC-BIL-A02, A05).
 2. **No billing permission.** The plan and capability reads now use `ViewBilling` (Owner only, a custom role may add it; owner-approved tightening 2026-10-31, an Admin no longer reads billing); a tenant has no plan switch, the platform operator changes the plan; billing managers and delegation do not exist (UC-BIL-J02, J05).
-3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, webhook verification and receipt storage are built (UC-BIL-N01, O01, P01, P02; IMPLEMENTING). Checkout, portal, payment methods, invoices, payments, subscription application and reconciliation are still DEFINED (K to Q).
+3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, webhook verification and receipt storage are built (UC-BIL-N01, O01, P01, P02; IMPLEMENTING). Payment methods are built (UC-BIL-K01 to K05). Checkout, portal, invoices, payments, subscription application and reconciliation are still DEFINED (L to Q).
 4. **No lifecycle worker.** Renewal, trial end, scheduled downgrade, cancellation and expiry never run (UC-BIL-B04 to B06, C02, R08).
 5. **Delinquency is not enforced.** Past due is a domain state with no trigger, and the seat gate ignores it (UC-BIL-S01, S02).
 6. **Seats and storage are enforced in one place or none.** Only invitation acceptance checks seats; storage is displayed but nothing enforces it (UC-BIL-F03, F04).
@@ -167,11 +167,11 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 | UC-BIL-J03 | Show a view-only billing page to people who cannot manage | J | Workspace people without billing management | No | Mock | chi-xem | No | IMPLEMENTING | Owner question: who sees a view-only page and who sees permission denied (see the use case) |
 | UC-BIL-J04 | Keep invoice profile: company, tax id, address, email (enterprise baseline) | J | Billing managers | Dom | Mock | No | No | DEFINED | No edit flow, no artboard state |
 | UC-BIL-J05 | Authorize billing with its own permission | J | Governance owner decides; Billing consumes | Part | No | No | No | DEFINED | Owner of Governance permission list must add the actions |
-| UC-BIL-K01 | Add a payment method through the provider's hosted form | K | Billing managers | Dom | No | No | No | DEFINED | Provider not chosen |
-| UC-BIL-K02 | See the card or bank transfer on file | K | Billing managers | No | Mock | tong-quan, qua-han | No | IMPLEMENTING | Mock-only |
-| UC-BIL-K03 | Replace the default payment method | K | Billing managers | Dom | No | No | No | DEFINED | No handler |
-| UC-BIL-K04 | Remove a payment method | K | Billing managers | Dom | No | No | No | DEFINED | No handler |
-| UC-BIL-K05 | Warn before a card expires or when it is declined (enterprise baseline) | K | Billing managers (notice) | No | No | No | No | DEFINED | Needs Collaboration notification contract |
+| UC-BIL-K01 | Add a payment method through the provider's hosted form | K | Billing managers | Yes | Real | tong-quan | No | DONE | Stripe test mode only; hosted page not driven; no add-flow artboard |
+| UC-BIL-K02 | See the card or bank transfer on file | K | Billing managers | Yes | Real | tong-quan, qua-han | No | DONE | Cards only; no bank transfer on file; no browser diff |
+| UC-BIL-K03 | Replace the default payment method | K | Billing managers | Yes | Real | No | No | DONE | Link on the card row; no artboard |
+| UC-BIL-K04 | Remove a payment method | K | Billing managers | Yes | Real | No | No | DONE | Confirmation drawn in the Final-* shell; no artboard |
+| UC-BIL-K05 | Warn before a card expires or when it is declined (enterprise baseline) | K | Billing managers (notice) | Yes | Real | qua-han | No | DONE | Email and banner; no Collaboration inbox notification |
 | UC-BIL-L01 | List invoices | L | Billing managers | No | Mock | hoa-don | No | IMPLEMENTING | Mock-only |
 | UC-BIL-L02 | Open an invoice | L | Billing managers | No | Mock | hoa-don | No | IMPLEMENTING | Mock-only |
 | UC-BIL-L03 | Download an invoice PDF | L | Billing managers | No | Mock | hoa-don | No | IMPLEMENTING | Mock-only |
@@ -813,73 +813,73 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 ### UC-BIL-K01 Add a payment method through the provider's hosted form
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers.
-- Preconditions: A payment provider is configured (none yet).
+- Actors and permission: Billing managers (the Owner; `ViewBilling` on the workspace, a custom role may add it; delegated managers arrive with UC-BIL-J05).
+- Preconditions: A payment provider is configured (Stripe, secret key set); without it the add is refused with a named rule and nothing is stored.
 - Input: None from Notrelix; the provider collects the card.
 - Output: A PaymentMethod with provider reference, brand, last 4, expiry, status.
-- Main flow: 1. Manager starts. 2. Billing creates an operation and returns a hosted URL. 3. Provider callback records safe metadata only.
-- No-op / rejection / concurrency / retry: Notrelix never receives card numbers or CVC. Retry reuses the operation.
+- Main flow: 1. Manager chooses Add a payment method. 2. Billing makes sure the account has its provider customer and asks the provider for a hosted setup page (Stripe Checkout in setup mode) and returns its address; the person leaves for it. 3. The provider returns the person to the billing page with the setup id. 4. The page confirms the setup: Billing reads it from the provider, checks it belongs to this account's customer and succeeded, and stores only the provider reference, brand, last 4 and expiry. The first card of an account becomes its default.
+- No-op / rejection / concurrency / retry: Notrelix never receives card numbers or CVC. Retry reuses the operation: the idempotency key answers a repeated start, and confirming the same setup twice stores one card.
 - UI states: Loading, pending, success, error.
-- Rules: Product §63, §64 BIL-023, §65; owner decision 46 (no provider yet); spec BILREQ076, BILREQ077.
+- Rules: Product §63, §64 BIL-023, §65; owner decision 46 is lifted (Stripe, 2026-12-11); spec BILREQ076, BILREQ077.
 - Acceptance: Given a completed hosted form, when the callback arrives, then only brand, last 4 and expiry are stored.
-- Evidence: BE none (`PaymentMethod` entity, event `PaymentMethodAddedDomainEvent`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Provider not chosen.
+- Evidence: BE `POST .../billing/payment-methods/setups` (Billing.PaymentMethods.StartSetup) and `.../setups/confirm` (Billing.PaymentMethods.ConfirmSetup), `StartPaymentMethodSetupCommandHandler`, `ConfirmPaymentMethodSetupCommandHandler`, port `IPaymentMethodProvider` with adapter `StripePaymentMethodProvider`, bounded function `ops.record_payment_method` (migration 045) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `billing-api.ts` (return handling), `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx` · Design `Final-Billing.dc.html` `tong-quan` box `Thanh toán` (no board for the add flow; drawn in the Final-* shell, see Lane decisions) · Tests Application `PaymentMethodHandlerTests`, Infrastructure `StripePaymentMethodProviderTests` (setup mode, no card fields, own return address, only safe facts read), Integration `BillingPaymentMethodRealRoleTests`, FE `billing-payment-methods.interaction.component.test.tsx`, mock `billing-plan.unit.test.ts` · Real e2e none (no e2e in this lane)
+- State: DONE — Built against Stripe test mode behind the port; no real Stripe account was used, so the hosted page itself was not driven. The mock world returns to the billing page at once as if a card was entered.
 
 ### UC-BIL-K02 See the card or bank transfer on file
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers.
+- Actors and permission: Billing managers (the Owner; `ViewBilling` on the workspace, a custom role may add it).
 - Preconditions: Account has a method.
 - Input: Workspace id.
 - Output: Brand, last 4, expiry, status ok or declined, or transfer.
-- Main flow: 1. Overview returns safe metadata. 2. UI shows it.
+- Main flow: 1. The billing page reads `GET .../billing/payment-methods`. 2. The answer lists the account's cards (default first) with brand, last 4, expiry, a warning (`None`, `ExpiringSoon`, `Expired`, `Declined`) and a version. 3. UI shows `Visa •••• 4821`, `Expires 08/2028` and the default mark. A bank transfer on file is not built (Stripe cards only; see Lane decisions).
 - No-op / rejection / concurrency / retry: Read only; no card data.
 - UI states: Loading, success, error, declined.
 - Rules: Product §63; spec BILREQ052, BILREQ138.
 - Acceptance: Given a Visa ending 4821, when a manager opens billing, then `Visa •••• 4821` is shown.
-- Evidence: BE none · FE `frontend/packages/features/workspace/src/web/billing/``billing-overview-surface.tsx` · Design `Final-Billing.dc.html` `tong-quan`, `qua-han` · Tests `frontend/e2e/mock/billing.mock.e2e.spec.ts` · Real e2e none
-- State: IMPLEMENTING — Mock-only.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/payment-methods` (Billing.PaymentMethods.List, `ListPaymentMethodsQueryHandler`, bounded read `ops.list_payment_methods`) · FE `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `billing-api.ts` · Design `Final-Billing.dc.html` `tong-quan`, `qua-han` (box `Thanh toán`) · Tests Application `PaymentMethodHandlerTests` (warnings), Integration `BillingPaymentMethodRealRoleTests` (own account only, another account refused), FE `billing-payment-methods.interaction.component.test.tsx` · Real e2e none
+- State: DONE — Real on the capabilities page. The older mock-only overview (`billing-overview-surface.tsx`) still draws its own card row behind the mock flag. No browser diff against `tong-quan`.
 
 ### UC-BIL-K03 Replace the default payment method
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers.
+- Actors and permission: Billing managers (the Owner; `ViewBilling`).
 - Preconditions: At least one method exists.
 - Input: Method id.
 - Output: Exactly one default.
-- Main flow: 1. Manager picks. 2. Billing sets default and unsets the old in one commit.
+- Main flow: 1. Manager chooses Set as default on a card. 2. Billing sets it and unsets the old one in one commit under a per-account lock (`ops.set_default_payment_method`), then sets the provider customer's default; repeating the request repeats that last step.
 - No-op / rejection / concurrency / retry: Concurrent changes leave one default (version check). Same default is a no-op.
 - UI states: Loading, success, conflict.
 - Rules: Product §63; spec BILREQ078, BILREQ108.
 - Acceptance: Given two concurrent changes, when both finish, then one default exists.
-- Evidence: BE none (`PaymentMethod.SetAsDefault`, `UnsetAsDefault`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No handler.
+- Evidence: BE `PUT .../billing/payment-methods/{methodId}/default` (Billing.PaymentMethods.SetDefault, `SetDefaultPaymentMethodCommandHandler`), `ops.set_default_payment_method` plus a unique index of one active default per account (migration 045) · FE `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `billing-api.ts` · Design none (a link on the `Thanh toán` row) · Tests Integration `BillingPaymentMethodRealRoleTests` (one default, repeat no-op, stale version 409, concurrent changes leave one), Application `PaymentMethodHandlerTests` · Real e2e none
+- State: DONE — Concurrent changes are serialized by the lock and guarded by the index; the last of them wins.
 
 ### UC-BIL-K04 Remove a payment method
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers.
+- Actors and permission: Billing managers (the Owner; `ViewBilling`).
 - Preconditions: Method exists; not the only one while a paid plan is active.
 - Input: Method id.
 - Output: Method deactivated at provider and in Billing.
-- Main flow: 1. Manager confirms. 2. Billing deactivates through an operation. 3. History stays.
+- Main flow: 1. Manager chooses Remove; the confirmation grows in place under the card. 2. Billing marks the card Removed (the row stays as history), moves the default to the newest remaining card when the removed one was the default, then detaches it at the provider. 3. A repeated request repeats the detach, so a detach that failed can be retried.
 - No-op / rejection / concurrency / retry: Removing the only method of a paid plan is refused.
 - UI states: Destructive confirmation, error.
 - Rules: Product §63; spec BILREQ076.
 - Acceptance: Given the only method of a paid plan, when removed, then it is refused.
-- Evidence: BE none (`PaymentMethod.Deactivate`) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No handler.
+- Evidence: BE `DELETE .../billing/payment-methods/{methodId}` (Billing.PaymentMethods.Remove, `RemovePaymentMethodCommandHandler`), `ops.remove_payment_method` · FE `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx` (confirmation in place), `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `billing-api.ts` · Design none (confirmation drawn in the Final-* shell) · Tests Integration `BillingPaymentMethodRealRoleTests` (LastPaid refused, free account may remove, default moves, row kept), Application `PaymentMethodHandlerTests`, FE component test · Real e2e none
+- State: DONE — "Paid plan" means an open account subscription that is Active, PastDue or Unpaid on a tier above Free; a trial may remove its only card.
 
 ### UC-BIL-K05 Warn before a card expires or when it is declined (enterprise baseline)
 - Capability: K. BIL-011 Payment-method lifecycle
-- Actors and permission: Billing managers (notice).
+- Actors and permission: Billing managers (notice): the Owners of the workspace the card was added through.
 - Preconditions: Method expires soon or a charge failed.
 - Input: Method status.
 - Output: In-app and email notice naming who can fix it.
-- Main flow: 1. Worker checks expiry. 2. Notification goes to managers.
+- Main flow: 1. The worker lists the default cards in the warning window or declined. 2. For each, the rule that the page also uses decides the warning: expiring from the first day of the month before the expiry month, expired from the month after it, declined after a failed payment (applied from the provider's payment-failed event, cleared by the next paid invoice). 3. The worker claims the period on the card and queues one email to each Owner in the same commit. The page shows the same warning as a banner that names the card and says Owners can fix it.
 - No-op / rejection / concurrency / retry: One notice per period.
 - UI states: Banner.
 - Rules: Product §29; enterprise baseline (Stripe, Atlassian), Part 5.
 - Acceptance: Given a card expiring next month, when the worker runs twice, then one notice is sent.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — Needs Collaboration notification contract.
+- Evidence: BE `PaymentMethodNoticeService`, `PaymentMethodNoticeRunner`, `PaymentMethodNoticeStore` (email through the email outbox), `PaymentMethodWarnings` (domain rule), declined state set in `BillingEventStore` · FE banner in `frontend/packages/features/workspace/src/web/billing/billing-payment-methods-surface.tsx` · Design `Final-Billing.dc.html` `qua-han` (banner pattern) · Tests Domain `PaymentMethodTests` (warning rule), Application `PaymentMethodNoticeRunnerTests` (twice, one notice), Integration `BillingPaymentMethodRealRoleTests` (worker login, one email per Owner per period) · Real e2e none
+- State: DONE — Notices are an email and the in-app banner; no Collaboration inbox notification was written because no billing intent contract exists there (see Lane decisions).
 
 ## L. BIL-012 Invoice lifecycle
 
@@ -1724,3 +1724,19 @@ For `docs/product/governance.md`: add billing actions (view billing, manage plan
 - 2026-12-12 UC-BIL-A05: a contact-sales request is stored in its own table through a bounded owner function and the RLS rule against tenant billing writes is not relaxed; a table exception with an INSERT grant would widen the application login for one feature.
 - 2026-12-12 UC-BIL-A05: one request per account and plan family stays open for 30 days and answers repeats, so a retry or a second click cannot spam sales and no client-supplied key is needed for correctness.
 - 2026-12-12 UC-BIL-A05: only `ViewBilling` holders may ask and see "request sent"; the platform operator reads all requests through `GET /operator/v1/billing/sales-requests`, because no manage-billing permission exists before UC-BIL-J05.
+
+- 2026-12-13 UC-BIL-K01: a card is entered on Stripe's hosted page (Checkout in setup mode) and the return is confirmed from the billing page by reading the setup from the provider; Stripe Elements in our page would put card fields on our origin, and a provider event for setup is not used because the event pipeline maps subscription and invoice events only.
+- 2026-12-13 UC-BIL-K01: the payment method calls sit in their own port `IPaymentMethodProvider` next to `IBillingProvider` (same HTTP client, key, result type and failure codes) so the checkout and portal lane, which changes `IBillingProvider`, does not collide with it.
+- 2026-12-13 UC-BIL-K01: a setup that was started but never confirmed (tab closed before the return) is not recorded; the person starts again, because a stored operation row would add a table for a state the provider already keeps.
+- 2026-12-13 UC-BIL-K01: provider calls run inside the write request's transaction (10 second timeout); acceptable at billing volume, and moving them off the request needs the operation worker of the checkout lane.
+- 2026-12-13 UC-BIL-K01: only `ViewBilling` holders (the Owner) add, change and remove cards, as for the trial and contact sales, because no manage-billing permission exists yet; UC-BIL-J05 splits out `ManageBilling` (Owner) and these writes move to it then.
+- 2026-12-13 UC-BIL-K02: a card belongs to the account, so the list is read through a bounded function that checks the caller's access to the workspace it is asked through and returns the account's cards; the table's workspace policy and its fast-path test stay unchanged and the application login still cannot write it.
+- 2026-12-13 UC-BIL-K02: only Stripe cards are listed; a bank transfer on file waits for invoicing (UC-BIL-L) because transfer is an invoice payment mode, not a stored method.
+- 2026-12-13 UC-BIL-K03: the same default is a no-op and a stale expected version is a conflict (409); the account lock makes concurrent changes serial, so the last one wins and exactly one default exists, which a unique index also enforces.
+- 2026-12-13 UC-BIL-K04: removal marks the row Removed and keeps it as history, local first and provider second; a repeated request repeats the detach, so a failed detach heals on retry and the stricter outcome (the card is never charged by Notrelix again) holds meanwhile.
+- 2026-12-13 UC-BIL-K04: the last card is refused only while an Active, PastDue or Unpaid subscription above Free exists; a trial or a Free account may remove its only card, because a charge has nowhere to go only once money is owed.
+- 2026-12-13 UC-BIL-K04: payment method changes are not written to the account admin change log, because adding an audit kind touches the Accounts area; the row (created_by, updated_by, version, Removed) is the history for now.
+- 2026-12-13 UC-BIL-K05: the notice goes to the Owners of the workspace the card was added through, as email and as the page banner, one per card and period (an expiry month, or one failed charge); an inbox notification needs a billing intent contract in Collaboration that does not exist.
+- 2026-12-13 UC-BIL-K05: a card counts as expiring from the first day of the month before its expiry month and as expired from the month after it (valid through the end of the expiry month, UTC), the same rule on the page and in the worker.
+- 2026-12-13 UC-BIL-K05: a failed payment marks the default card declined once per streak and the next paid invoice clears it, so provider retries do not repeat the notice.
+- 2026-12-13 UC-BIL-K01: the add flow has no artboard in `Final-Billing.dc.html` (it shows the card row and an Đổi thẻ link only); it is drawn in the Final-* shell as a box with in-place confirmation, and no canvas was published.

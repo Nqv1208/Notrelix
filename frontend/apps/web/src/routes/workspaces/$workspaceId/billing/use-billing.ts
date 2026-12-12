@@ -22,6 +22,8 @@ export const billingKeys = {
     workspaceQueryKey(workspaceId, "billing", "capabilities"),
   plan: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "plan"),
+  paymentMethods: (workspaceId: string) =>
+    workspaceQueryKey(workspaceId, "billing", "payment-methods"),
   overview: (workspaceId: string) =>
     workspaceQueryKey(workspaceId, "billing", "overview"),
   plans: (workspaceId: string) =>

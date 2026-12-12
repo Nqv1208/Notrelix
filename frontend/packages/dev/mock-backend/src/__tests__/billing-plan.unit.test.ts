@@ -102,3 +102,70 @@ describe("billing plan and limits in the mock world", () => {
     });
   });
 });
+
+describe("payment methods in the mock world", () => {
+  it("lists the seeded Visa as the default and adds a confirmed card once", async () => {
+    const { api } = setup();
+    const first = await api.paymentMethods(workspaceId);
+    expect(first).toHaveLength(1);
+    expect(first[0]).toMatchObject({
+      brand: "visa",
+      last4: "4821",
+      isDefault: true,
+      warning: "None",
+    });
+
+    const { url } = await api.startPaymentMethodSetup(workspaceId);
+    const setupId = new URL(url, "http://localhost").searchParams.get("setup")!;
+    const added = await api.confirmPaymentMethodSetup(workspaceId, setupId);
+    const again = await api.confirmPaymentMethodSetup(workspaceId, setupId);
+    expect(added).toHaveLength(2);
+    expect(again).toEqual(added);
+    expect(added.filter((m) => m.isDefault)).toHaveLength(1);
+  });
+
+  it("keeps one default, refuses the last card of a paid plan and lets a Free account remove it", async () => {
+    const { api, store } = setup();
+    const { url } = await api.startPaymentMethodSetup(workspaceId);
+    const setupId = new URL(url, "http://localhost").searchParams.get("setup")!;
+    const [visa, card] = await api.confirmPaymentMethodSetup(
+      workspaceId,
+      setupId,
+    );
+
+    await api.setDefaultPaymentMethod(workspaceId, card!.id, card!.version);
+    const after = await api.paymentMethods(workspaceId);
+    expect(after.filter((m) => m.isDefault).map((m) => m.id)).toEqual([
+      card!.id,
+    ]);
+    await expect(
+      api.setDefaultPaymentMethod(workspaceId, visa!.id, 99),
+    ).rejects.toMatchObject({ ruleCode: "billing.payment-methods.conflict" });
+
+    await api.removePaymentMethod(workspaceId, visa!.id);
+    await expect(
+      api.removePaymentMethod(workspaceId, card!.id),
+    ).rejects.toMatchObject({ ruleCode: "billing.payment-methods.last-paid" });
+
+    store.billing.planCode = "free";
+    await api.removePaymentMethod(workspaceId, card!.id);
+    expect(await api.paymentMethods(workspaceId)).toEqual([]);
+  });
+
+  it("warns when the default card expires next month, and closes the list to a non-Owner", async () => {
+    const { api, store } = setup();
+    store.billing.paymentMethods[0] = {
+      ...store.billing.paymentMethods[0]!,
+      expiryMonth: 11,
+      expiryYear: 2026,
+    };
+    // The mock clock stands at 2026-10-12; the card expires next month.
+    const [method] = await api.paymentMethods(workspaceId);
+    expect(method!.warning).toBe("ExpiringSoon");
+
+    const { api: adminApi } = setup("admin");
+    await expect(adminApi.paymentMethods(workspaceId)).rejects.toMatchObject({
+      kind: "forbidden",
+    });
+  });
+});
