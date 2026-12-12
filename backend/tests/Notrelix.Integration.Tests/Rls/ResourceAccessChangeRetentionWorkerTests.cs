@@ -100,7 +100,7 @@ public sealed class ResourceAccessChangeRetentionWorkerTests : IAsyncLifetime
     [Fact]
     public async Task EachWorkspaceThatLostRowsGetsItsOwnEntry_InItsOwnAuditLog()
     {
-        var other = await AppRoleTenants.SeedAsync(_fixture, "access-log-retention-b@example.com", "Logr B", "hash");
+        var other = await AppRoleTenants.SeedAsync(_fixture, "access-log-retention-b@example.com", "logr-b", "hash");
         await SeedAsync(old: 3, recent: 0);
         var system = new FakeCurrentTenantContext();
         system.SetSystem();

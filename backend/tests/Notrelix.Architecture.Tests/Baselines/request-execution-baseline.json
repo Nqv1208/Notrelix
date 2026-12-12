@@ -1425,6 +1425,81 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Billing.Operations.Commands.OpenBillingPortal.OpenBillingPortalCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Operations.Commands.OpenBillingPortal.OpenBillingPortalCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Billing.Operations.Commands.StartBillingCheckout.StartBillingCheckoutCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Operations.Commands.StartBillingCheckout.StartBillingCheckoutCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Billing.Operations.Queries.GetBillingOperation.GetBillingOperationQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Operations.Queries.GetBillingOperation.GetBillingOperationQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.GetWorkspaceBillingPlanQuery",
     "kind": "Query",
     "principalMarkers": [
@@ -1447,31 +1522,6 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.GetWorkspaceBillingPlanQueryHandler"
-    ]
-  },
-  {
-    "requestType": "Notrelix.Application.Features.Billing.Provider.Commands.EnsureBillingCustomer.EnsureBillingCustomerCommand",
-    "kind": "Command",
-    "principalMarkers": [
-      "IAuthenticatedRequest"
-    ],
-    "scopeMarkers": [
-      "IAccountRequest"
-    ],
-    "dataMarkers": [
-      "INoDataRequest"
-    ],
-    "requiresPermission": true,
-    "requiresVerifiedEmail": false,
-    "requiresSubscription": false,
-    "requiresFeature": false,
-    "expectedVersion": false,
-    "idempotent": false,
-    "realtime": false,
-    "authorizedCache": false,
-    "publicCache": false,
-    "handlerTypes": [
-      "Notrelix.Application.Features.Billing.Provider.Commands.EnsureBillingCustomer.EnsureBillingCustomerCommandHandler"
     ]
   },
   {

@@ -1031,6 +1031,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createWorkspaceSettingsService",
     consumerFile:
       "frontend/packages/features/workspace/src/core/api/workspace.service.ts",
+    capability: "Workspaces.Settings.UpdateApiTokenPolicy",
+    operationId: "Workspaces.Settings.UpdateApiTokenPolicy",
+    mutation: true,
+  },
+  {
+    context: "Workspace",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceSettingsService",
+    consumerFile:
+      "frontend/packages/features/workspace/src/core/api/workspace.service.ts",
     capability: "Workspaces.Workspaces.ArchiveWorkspace",
     operationId: "Workspaces.Workspaces.ArchiveWorkspace",
     mutation: true,
@@ -4257,6 +4267,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     capability: "Billing.Trial.Start",
     operationId: "Billing.Trial.Start",
     mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Checkout.Start",
+    operationId: "Billing.Checkout.Start",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Portal.Open",
+    operationId: "Billing.Portal.Open",
+    mutation: true,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createBillingApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts",
+    capability: "Billing.Operation.Get",
+    operationId: "Billing.Operation.Get",
+    mutation: false,
   },
   {
     context: "Analytics",

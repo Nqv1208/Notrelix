@@ -14,5 +14,11 @@ public sealed class StripeBillingOptions
     /// <summary>The endpoint's signing secret, used to verify webhook deliveries.</summary>
     public string? WebhookSecret { get; set; }
 
+    /// <summary>
+    /// The provider price of each purchasable plan family, by family key (for example <c>pro</c>). Not secret. A family without a
+    /// price cannot be bought: the checkout fails closed as not mapped.
+    /// </summary>
+    public Dictionary<string, string> Prices { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     public override string ToString() => "Billing:Stripe (credentials redacted)";
 }

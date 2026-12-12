@@ -96,6 +96,14 @@ export const en = {
       free: "Free",
       contract: "Priced by contract",
       compare: "Compare plans",
+      manage: "Manage billing",
+      managing: "Opening the billing portal",
+      redirecting: "Opening the secure billing page",
+      manageFailed: "The billing portal could not be opened. Try again.",
+      manageNone:
+        "The billing portal opens once the account has a subscription with the payment provider.",
+      manageUnknown:
+        "The payment provider did not confirm the request. Check your billing before trying again.",
     },
     compare: {
       title: "Compare plans",
@@ -122,6 +130,14 @@ export const en = {
       contactRequested:
         "Request sent on {{day}}. Sales will contact the account owner.",
       contactFailed: "The request could not be sent. Try again.",
+      subscribe: "Subscribe",
+      subscribing: "Preparing checkout",
+      redirecting: "Opening the secure payment page",
+      subscribeFailed: "Checkout could not be started. Try again.",
+      subscribeUnknown:
+        "The payment provider did not confirm the checkout. Check your plan before trying again.",
+      subscribed:
+        "This account already has a subscription. Change it in the billing portal.",
       note: "A plan change takes effect when Notrelix sets it for your account; nothing is deleted when a limit is lower.",
     },
     unavailableTitle: "Not available yet",
@@ -229,6 +245,14 @@ export const vi: FeatureAvailabilityCopy = {
       free: "Miễn phí",
       contract: "Giá theo hợp đồng",
       compare: "So sánh các gói",
+      manage: "Quản lý thanh toán",
+      managing: "Đang mở cổng thanh toán",
+      redirecting: "Đang mở trang thanh toán an toàn",
+      manageFailed: "Không mở được cổng thanh toán. Hãy thử lại.",
+      manageNone:
+        "Cổng thanh toán chỉ mở khi tài khoản đã có gói đăng ký tại nhà cung cấp thanh toán.",
+      manageUnknown:
+        "Nhà cung cấp thanh toán chưa xác nhận yêu cầu. Hãy kiểm tra thanh toán trước khi thử lại.",
     },
     compare: {
       title: "So sánh các gói",
@@ -255,6 +279,14 @@ export const vi: FeatureAvailabilityCopy = {
       contactRequested:
         "Đã gửi yêu cầu ngày {{day}}. Bộ phận kinh doanh sẽ liên hệ chủ tài khoản.",
       contactFailed: "Không gửi được yêu cầu. Hãy thử lại.",
+      subscribe: "Đăng ký",
+      subscribing: "Đang chuẩn bị thanh toán",
+      redirecting: "Đang mở trang thanh toán an toàn",
+      subscribeFailed: "Không bắt đầu được thanh toán. Hãy thử lại.",
+      subscribeUnknown:
+        "Nhà cung cấp thanh toán chưa xác nhận lượt thanh toán. Hãy kiểm tra gói của bạn trước khi thử lại.",
+      subscribed:
+        "Tài khoản đã có gói đăng ký. Hãy đổi gói trong cổng thanh toán.",
       note: "Gói đổi có hiệu lực khi Notrelix thiết lập cho tài khoản của bạn; không có gì bị xoá khi hạn mức thấp hơn.",
     },
     unavailableTitle: "Chưa khả dụng",
