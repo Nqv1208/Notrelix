@@ -19,6 +19,7 @@ import { accountApiTokenOperations } from "./account-api-tokens.handlers";
 import { accountSecurityOperations } from "./account-security.handlers";
 import { accountSsoOperations } from "./account-sso.handlers";
 import { accountAdminOperations } from "./account-admin.handlers";
+import { auditLogOperations } from "./audit-log.handlers";
 import { accountAdministrationOperations } from "./account-administration.handlers";
 
 const LOCALES = ["vi", "en"] as const;
@@ -74,6 +75,7 @@ export const accountOperations = [
   ...accountPagesOperations,
   ...accountSecurityOperations,
   ...accountApiTokenOperations,
+  ...auditLogOperations,
   defineMockOperation({
     id: "account.preferences.get",
     contract: {

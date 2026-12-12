@@ -5218,6 +5218,130 @@
           "testFile": "src/web/unavailable/__tests__/feature-availability.interaction.component.test.tsx"
         }
       ]
+    },
+    {
+      "surfaceId": "workspace.audit",
+      "owner": "@notrelix/features-workspace",
+      "surfaceKind": "data",
+      "pureEntry": "src/web/audit/workspace-audit-surface.tsx",
+      "coveredSources": [],
+      "stories": [
+        {
+          "id": "workspace-audit--default",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--loading",
+          "state": "Loading",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--empty",
+          "state": "Empty",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--no-match",
+          "state": "Empty",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--error-state",
+          "state": "Error",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--forbidden",
+          "state": "PermissionLimited",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--admin-read-only",
+          "state": "ReadOnly",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--export-too-large",
+          "state": "Error",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-audit--more-failed",
+          "state": "Error",
+          "visualTargets": []
+        }
+      ],
+      "stateCoverage": {
+        "required": [
+          "Default",
+          "Loading",
+          "Empty",
+          "Error",
+          "ReadOnly",
+          "PermissionLimited"
+        ],
+        "delegated": [],
+        "notApplicable": [
+          {
+            "state": "Success",
+            "reason": "A finished export is a file download; the page does not change.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "EdgeData",
+            "reason": "Rows are one line each and the table scrolls sideways; nothing grows with the data.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "HighDensity",
+            "reason": "The log pages 50 rows at a time with Show more.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "Unavailable",
+            "reason": "The log needs no plan feature; it is open to Owner and Admin.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          }
+        ]
+      },
+      "responsive": true,
+      "themeAware": true,
+      "checks": ["interaction", "a11y", "purity"],
+      "interactionCases": [
+        {
+          "id": "render",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "filters",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "paging",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "export",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "forbidden",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "empty",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "error",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        },
+        {
+          "id": "read-only",
+          "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        }
+      ]
     }
   ]
 }

@@ -73,7 +73,7 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
               params: { workspaceId },
             } as never),
         },
-        // Automations are managed by the workspace Owner and Admin only.
+        // Automations and the audit log are for the workspace Owner and Admin only.
         ...(admin
           ? {
               automations: {
@@ -81,6 +81,14 @@ export function useSetupFrame(active: SetupSection): SetupFrameProps {
                 onNavigate: () =>
                   void navigate({
                     to: "/workspaces/$workspaceId/automations",
+                    params: { workspaceId },
+                  } as never),
+              },
+              audit: {
+                href: `/workspaces/${encodeURIComponent(workspaceId)}/audit`,
+                onNavigate: () =>
+                  void navigate({
+                    to: "/workspaces/$workspaceId/audit",
                     params: { workspaceId },
                   } as never),
               },

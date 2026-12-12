@@ -12,15 +12,3 @@ export interface GovernancePermission {
   action: string;
   description: string;
 }
-
-export interface AuditLogEntry {
-  id: string;
-  workspaceId: string;
-  actorId: string;
-  actorName: string;
-  action: string;
-  resourceType: string;
-  resourceId: string;
-  resourceName: string;
-  createdAt: string;
-}
