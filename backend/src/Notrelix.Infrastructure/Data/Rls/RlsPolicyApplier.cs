@@ -49,6 +49,7 @@ public sealed class RlsPolicyApplier
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.040_billing_bounded_writes.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.041_access_change_log_worker_delete.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.042_billing_sales_requests.sql",
+        "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.043_billing_trial_start.sql",
     ];
 
     public RlsPolicyApplier(ApplicationDbContext context, ILogger<RlsPolicyApplier> logger)

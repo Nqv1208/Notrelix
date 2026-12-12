@@ -542,3 +542,11 @@ export {
   type BillingCapabilityDto,
   type BillingPlanCardState,
 } from "./billing/billing-capabilities-surface";
+export {
+  BillingSubscriptionSurface,
+  type BillingNextChangeDto,
+  type BillingSubscriptionDto,
+  type BillingSubscriptionSurfaceProps,
+  type BillingTrialOfferDto,
+  type BillingTrialState,
+} from "./billing/billing-subscription-surface";
