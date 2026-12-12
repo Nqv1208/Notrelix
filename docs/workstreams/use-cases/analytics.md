@@ -156,9 +156,9 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-Q02 | Generate a large export in the background | Q | Workspace member | no | mock | Final-Reports | no | DEFINED | no job runtime |
 | UC-ANA-Q03 | Schedule a recurring report (enterprise baseline) | Q | Dashboard owner | no | no | none | no | DEFINED | no owner for delivery |
 | UC-ANA-R01 | See only figures from boards I may read | R | Workspace member, guest | yes | yes | Final-Reports | yes | DONE | DONE (this PR): restricted member and Guest proven on the application role |
-| UC-ANA-R02 | Grouping by person respects confidentiality | R | Workspace member | no | no | none | no | DEFINED | no rule built |
+| UC-ANA-R02 | Grouping by person respects confidentiality | R | Workspace member | yes | n/a | none | no | DONE | DONE (this PR): a person with items only on a board the viewer cannot read is absent from the assignee rows, proved red then green on a real database |
 | UC-ANA-R03 | Derived data stays inside its tenant | R | System | partial | n/a | n/a | no | DONE | DONE (this PR): report and placement isolation ran green on the application role |
-| UC-ANA-R04 | Cache keys carry tenant, metric version and audience | R | System | no | n/a | n/a | no | DEFINED | no cache yet |
+| UC-ANA-R04 | Cache keys carry tenant, metric version and audience | R | System | yes | n/a | n/a | no | DONE | DONE (this PR): the only key builder refuses a missing tenant, Metric, period or audience; no report cache exists yet and any later one must use it |
 | UC-ANA-S01 | Capture a reporting snapshot | S | System | domain | no | n/a | no | IMPLEMENTING | no lineage, legacy gap |
 | UC-ANA-S02 | Read a historical snapshot by schema version | S | Workspace member | no | no | none | no | DEFINED | no read path |
 | UC-ANA-S03 | Purge snapshots by retention and privacy | S | System, operator | no | no | n/a | no | DEFINED | no policy |
@@ -871,8 +871,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: success.
 - Rules: ANA023; product section 67.
 - Acceptance: Given Ann has items only on a hidden board, When Bob opens by assignee, Then Ann is absent.
-- Evidence: BE aggregation in Work Management `IWorkReportFacts` · FE none · Design none · Tests none specific · Real e2e none
-- State: DEFINED — no test proves the hidden-assignee case.
+- Evidence: BE aggregation in Work Management `IWorkReportFacts` (`WorkReportFactsService.ReportItems` keeps only the boards the handler passes) · FE n/a · Design none · Tests `WorkReportFactsIntegrationTests.A_person_whose_items_are_only_on_a_board_not_passed_is_absent_from_the_assignee_rows` (failed with the board guard removed, passes with it) · Real e2e none
+- State: DONE (2026-12-12). The hidden-assignee case is proved on a real database; the handlers pass only boards the caller may read (R01).
 
 ### UC-ANA-R03 Derived data stays inside its tenant
 - Capability: R, ANA-018
@@ -899,8 +899,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: none.
 - Rules: ANA025; product section 72.
 - Acceptance: Given two members with different visible boards, When both open the report, Then neither receives the other's cached figures.
-- Evidence: BE none (no report cache exists) · FE query keys follow `workspaceQueryKey` · Design n/a · Tests none · Real e2e none
-- State: DEFINED.
+- Evidence: BE `backend/src/Notrelix.Domain/Analytics/Reports/ReportCacheKey.cs` (no report cache exists yet) · FE query keys follow `workspaceQueryKey` · Design n/a · Tests `ReportCacheKeyTests.cs` · Real e2e none
+- State: DONE (2026-12-12). `ReportCacheKey.Create` is the one way to name a cached figure: account, workspace, Metric id and version, filters, period and audience are all required and escaped, so two audiences or tenants never share a key. A future cache must store under `ToStoreKey()`.
 
 ## Capability S: Retention/data lifecycle
 
@@ -1149,3 +1149,8 @@ For `docs/product/governance.md`: register `ViewReports` and `ExportReports` in 
 | Sections 96 to 98 (search versus Analytics, operational telemetry) | Boundary statements; telemetry is in [platform-foundation](platform-foundation.md). |
 | Sections 104 to 109 (data residency, PII, retention) | S01 to S04, R03; data residency has no use case because no region rule exists yet. |
 | Sections 110 to 124 (alignment, change impact, checklists, testing, stop conditions) | Review aids, not behaviour. |
+
+## Lane decisions
+
+Decisions the Analytics lane made under the lead's delegation. One line each: date, use case, decision, reason.
+- 2026-12-12 · UC-ANA-R04 · No report cache is added now; the cache key type is built and tested so any later cache must use it. · Nothing caches reports today, so a key type closes the rule without new infrastructure.
