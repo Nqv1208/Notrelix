@@ -44,6 +44,8 @@ public enum PermissionAction
     ManageAutomation,
     ReadAudit,
     ViewBilling,
+    // Billing writes that spend money or change the subscription: checkout, portal, trial, sales contact, plan changes. Appended; the name is the persisted identity.
+    ManageBilling,
 
     // Chat (docs/workstreams/teams/chat.md section 9). Appended: the names are the persisted action identity.
     ChatChannelCreate,

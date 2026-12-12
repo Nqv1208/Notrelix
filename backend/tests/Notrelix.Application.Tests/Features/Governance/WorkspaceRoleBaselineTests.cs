@@ -36,6 +36,17 @@ public sealed class WorkspaceRoleBaselineTests
         return data;
     }
 
+    [Theory]
+    [InlineData("Owner", true)]
+    [InlineData("Admin", false)]
+    [InlineData("Member", false)]
+    [InlineData("Guest", false)]
+    public void ManageBilling_IsOwnerOnly_AndStaysDeniedWhereViewBillingIsGranted(string role, bool allowed)
+    {
+        Assert.Equal(allowed, WorkspaceRoleBaseline.Decide(role, PermissionAction.ManageBilling) == BaselineDecision.Allow);
+        Assert.Equal(allowed, WorkspaceRoleBaseline.Decide(role, PermissionAction.ViewBilling) == BaselineDecision.Allow);
+    }
+
     [Fact]
     public void BaselineRoleNames_AreExactlyTheWorkspaceRoles()
     {

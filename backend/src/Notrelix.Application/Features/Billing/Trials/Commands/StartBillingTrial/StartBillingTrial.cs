@@ -18,7 +18,7 @@ public sealed record StartBillingTrialBody(string? PlanCode);
 public record StartBillingTrialCommand(Guid WorkspaceId, string? PlanCode)
     : ICommand<Result<BillingTrialDto>>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission, IIdempotentRequest
 {
-    public PermissionAction Action => PermissionAction.ViewBilling;
+    public PermissionAction Action => PermissionAction.ManageBilling;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("billing.plan"), WorkspaceId, WorkspaceId);
 }
 
