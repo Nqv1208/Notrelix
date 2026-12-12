@@ -538,6 +538,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the released Metrics the caller may build a widget on */
+        get: operations["Analytics.Metrics.ListMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/work-placements": {
         parameters: {
             query?: never;
@@ -11281,6 +11298,24 @@ export interface components {
             /** Format: int32 */
             created?: number;
         };
+        "Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.MetricCatalogDto": {
+            metrics?: components["schemas"]["Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.MetricDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.MetricDto": {
+            id?: string | null;
+            /** Format: int32 */
+            version?: number;
+            name?: string | null;
+            meaning?: string | null;
+            unit?: string | null;
+            source?: string | null;
+            aggregation?: string | null;
+            filters?: string[] | null;
+            timeBasis?: string | null;
+            timeZone?: string | null;
+            freshness?: string | null;
+            zeroRule?: string | null;
+        };
         "Notrelix.Application.Features.Analytics.Placements.Queries.GetWorkspacePlacements.WorkItemPlacementDto": {
             /** Format: uuid */
             workspaceId?: string;
@@ -15455,6 +15490,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Reports.WorkspaceReportDto"];
+                };
+            };
+        };
+    };
+    "Analytics.Metrics.ListMetrics": {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.MetricCatalogDto"];
                 };
             };
         };

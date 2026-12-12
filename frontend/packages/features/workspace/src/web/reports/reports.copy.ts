@@ -518,6 +518,10 @@ export const en = {
       failed: "The widget was not added. Check what it covers and try again.",
       optionsLoading: "Loading boards and spaces",
       optionsError: "Boards and spaces did not load.",
+      catalogEmpty:
+        "No figures are available to you yet: they count boards you can read, and you can read none.",
+      freshnessLive: "Counted when you open it",
+      freshnessProjected: "Updated from a stored copy, may lag",
       retry: "Try again",
     },
     share: {
@@ -1049,6 +1053,10 @@ export const vi: ReportsCopy = {
       failed: "Chưa thêm được widget. Kiểm tra phạm vi rồi thử lại.",
       optionsLoading: "Đang tải board và không gian",
       optionsError: "Chưa tải được board và không gian.",
+      catalogEmpty:
+        "Chưa có số liệu nào cho bạn: số liệu đếm các board bạn được đọc, mà bạn chưa đọc được board nào.",
+      freshnessLive: "Đếm lúc bạn mở",
+      freshnessProjected: "Cập nhật từ bản lưu, có thể trễ",
       retry: "Thử lại",
     },
     share: {

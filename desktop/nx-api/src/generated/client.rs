@@ -9013,6 +9013,65 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub metrics: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto,
+            >,
+        >,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub aggregation: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub filters: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub freshness: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub meaning: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub source: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "timeBasis",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub time_basis: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "timeZone",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub time_zone: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub unit: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i32>,
+        #[serde(
+            rename = "zeroRule",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub zero_rule: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAnalyticsPlacementsQueriesGetWorkspacePlacementsWorkItemPlacementDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -57523,6 +57582,328 @@ pub mod types {
                     completed: Ok(value.completed),
                     created: Ok(value.created),
                     week_start: Ok(value.week_start),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto {
+            metrics: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto {
+            fn default() -> Self {
+                Self {
+                    metrics: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto {
+            pub fn metrics<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.metrics = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for metrics: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { metrics: value.metrics? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto,
+            ) -> Self {
+                Self { metrics: Ok(value.metrics) }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto {
+            aggregation: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            filters: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                ::std::string::String,
+            >,
+            freshness: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            meaning: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            source: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            time_basis: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            time_zone: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            unit: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            zero_rule: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto {
+            fn default() -> Self {
+                Self {
+                    aggregation: Ok(Default::default()),
+                    filters: Ok(Default::default()),
+                    freshness: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    meaning: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    source: Ok(Default::default()),
+                    time_basis: Ok(Default::default()),
+                    time_zone: Ok(Default::default()),
+                    unit: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                    zero_rule: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto {
+            pub fn aggregation<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.aggregation = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for aggregation: {e}")
+                    });
+                self
+            }
+            pub fn filters<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.filters = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for filters: {e}")
+                    });
+                self
+            }
+            pub fn freshness<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.freshness = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for freshness: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn meaning<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.meaning = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for meaning: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn source<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.source = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for source: {e}")
+                    });
+                self
+            }
+            pub fn time_basis<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.time_basis = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for time_basis: {e}")
+                    });
+                self
+            }
+            pub fn time_zone<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.time_zone = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for time_zone: {e}")
+                    });
+                self
+            }
+            pub fn unit<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.unit = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for unit: {e}")
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+            pub fn zero_rule<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.zero_rule = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for zero_rule: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    aggregation: value.aggregation?,
+                    filters: value.filters?,
+                    freshness: value.freshness?,
+                    id: value.id?,
+                    meaning: value.meaning?,
+                    name: value.name?,
+                    source: value.source?,
+                    time_basis: value.time_basis?,
+                    time_zone: value.time_zone?,
+                    unit: value.unit?,
+                    version: value.version?,
+                    zero_rule: value.zero_rule?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto,
+        > for NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricDto,
+            ) -> Self {
+                Self {
+                    aggregation: Ok(value.aggregation),
+                    filters: Ok(value.filters),
+                    freshness: Ok(value.freshness),
+                    id: Ok(value.id),
+                    meaning: Ok(value.meaning),
+                    name: Ok(value.name),
+                    source: Ok(value.source),
+                    time_basis: Ok(value.time_basis),
+                    time_zone: Ok(value.time_zone),
+                    unit: Ok(value.unit),
+                    version: Ok(value.version),
+                    zero_rule: Ok(value.zero_rule),
                 }
             }
         }
@@ -116136,6 +116517,22 @@ let response = client.workspaces_members_suspend_member()
     ) -> builder::WorkspacesMembersSuspendMember<'_> {
         builder::WorkspacesMembersSuspendMember::new(self)
     }
+    /**List the released Metrics the caller may build a widget on
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/metrics`
+
+```ignore
+let response = client.analytics_metrics_list_metrics()
+    .workspace_id(workspace_id)
+    .search(search)
+    .send()
+    .await;
+```*/
+    pub fn analytics_metrics_list_metrics(
+        &self,
+    ) -> builder::AnalyticsMetricsListMetrics<'_> {
+        builder::AnalyticsMetricsListMetrics::new(self)
+    }
     /**Get the current user's My work in a workspace
 
 Open Items assigned to the caller (soonest due first, at most 200) and the 50 most recently completed, each with key, Status (label and category), Priority option and person in charge. Followed Items and the open Items the caller is asked to approve are listed too. Waiting-on lists the open Items the caller created or follows that only others are assigned to, soonest due first, with the person in charge and when the caller last reminded them.
@@ -171418,6 +171815,95 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "workspaces_members_suspend_member",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_metrics_list_metrics`]
+
+[`Client::analytics_metrics_list_metrics`]: super::Client::analytics_metrics_list_metrics*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsMetricsListMetrics<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        search: Result<Option<::std::string::String>, String>,
+    }
+    impl<'a> AnalyticsMetricsListMetrics<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                search: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn search<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.search = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for search failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/metrics`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, search } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let search = search.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/metrics", client.baseurl, encode_path(&
+                workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("search", &search))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_metrics_list_metrics",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

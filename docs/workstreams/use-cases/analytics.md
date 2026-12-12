@@ -112,8 +112,8 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 |---|---|---|---|---|---|---|---|---|---|
 | UC-ANA-A01 | Register an analytical source contract | A | Source context team, Analytics team | no | no | n/a | no | DEFINED | no source handoff record |
 | UC-ANA-A02 | Receive Work Management placement facts | A | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | only Work source |
-| UC-ANA-B01 | Publish a Metric definition version | B | Analytics team | no | no | n/a | no | DEFINED | no registry |
-| UC-ANA-B02 | Browse the Metric catalog | B | Workspace member | no | no | Final-Reports | no | DEFINED | no registry |
+| UC-ANA-B01 | Publish a Metric definition version | B | Analytics team | yes | n/a | n/a | no | DONE | DONE (this PR): code registry validates the frozen shape; a definition without a zero rule is refused, a repeat is a no-op, a changed meaning needs a new version |
+| UC-ANA-B02 | Browse the Metric catalog | B | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): catalog endpoint, hidden when the source is unreadable, the widget picker offers the released Metrics with the server meaning |
 | UC-ANA-C01 | Keep a projection current from source events | C | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | one projection |
 | UC-ANA-C02 | Read a projection locally | C | Workspace member | yes | n/a | n/a | no | DONE | DONE (this PR): no screen by lead decision; Integration class passed locally |
 | UC-ANA-D01 | A duplicate or replayed fact has no second effect | D | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | one projection |
@@ -221,8 +221,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: none.
 - Rules: product ANA003, ANA004; ARREQ017 to ARREQ024.
 - Acceptance: Given a definition without a zero rule, When registered, Then it is rejected. Given id `work-item-count` at v1, When registered twice, Then the second is a no-op.
-- Evidence: BE none · FE none · Design n/a · Tests none · Real e2e none
-- State: DEFINED — `AR-GAP-01`: no registry in source.
+- Evidence: BE `Domain/Analytics/Metrics/MetricDefinition.cs`, `MetricRegistry.cs`, `MetricCatalog.cs` (four released Metrics, one per widget kind, all v1) · FE n/a · Design n/a · Tests `MetricRegistryTests.cs` (missing zero rule refused, twice is a no-op, changed meaning refused, two owners refused, new version beside the old, every widget kind has a Metric) · Real e2e none
+- State: DONE (2026-12-12). The registry is code (reviewed like any change, spec 6.1 shape). `AR-GAP-01` is closed.
 
 ### UC-ANA-B02 Browse the Metric catalog
 - Capability: B, ANA-002
@@ -235,8 +235,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: loading, empty, success, permission denied, offline.
 - Rules: ANA003, ANA027; ARREQ019.
 - Acceptance: Given two released Metrics, When a member lists the catalog, Then both appear with their definitions. Given a Metric over a board the caller cannot read, When listed, Then it is absent.
-- Evidence: BE none · FE none (mock widget picker `report-dialogs.tsx`) · Design Final-Reports · Tests none · Real e2e none
-- State: DEFINED — no catalog endpoint.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/metrics` (`ListMetrics.cs`, `ViewWorkspace`, Metrics whose source the caller cannot read are left out) · FE `ReportAddDashboardWidgetDialog` in `report-dialogs.tsx` reads the catalog through `dashboards-api.ts` `widgetOptions` (loading, error with retry, empty, success; forbidden is the existing options error) · Design Final-Reports · Tests `ListMetricsQueryTests.cs` (hidden Metric proved red then green by removing the readable-source filter), `AnalyticsReportNonMemberDisclosureTests` (outsider answered like a made-up workspace, owner reads the list), `dashboards.catalog.component.test.tsx`, mock `metrics.unit.test.ts` · Real e2e none
+- State: DONE (2026-12-12). The picker offers only kinds whose Metric is released and shows the server's meaning and freshness mode.
 
 ## Capability C: Analytical projection foundation
 
@@ -1154,3 +1154,5 @@ For `docs/product/governance.md`: register `ViewReports` and `ExportReports` in 
 
 Decisions the Analytics lane made under the lead's delegation. One line each: date, use case, decision, reason.
 - 2026-12-12 · UC-ANA-R04 · No report cache is added now; the cache key type is built and tested so any later cache must use it. · Nothing caches reports today, so a key type closes the rule without new infrastructure.
+- 2026-12-12 · UC-ANA-B01 · The registry is code, not a database table, and the catalog holds four v1 Metrics, one per widget kind. · Metrics change with a reviewed code change and every figure today is one of the four widget kinds, so a table would add a write path nobody needs.
+- 2026-12-12 · UC-ANA-B02 · A Work Management Metric is listed only when the caller can read at least one board. · The catalog must hide, not show empty, a Metric over data the caller cannot read, and board visibility is the one source rule that exists today.
