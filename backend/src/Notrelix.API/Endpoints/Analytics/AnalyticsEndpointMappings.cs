@@ -2,6 +2,7 @@ using Notrelix.API.Endpoints.Analytics.Dashboards.Commands;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Queries;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Widgets;
 using Notrelix.API.Endpoints.Analytics.Metrics;
+using Notrelix.API.Endpoints.Analytics.Placements.Commands;
 using Notrelix.API.Endpoints.Analytics.Placements.Queries;
 using Notrelix.API.Endpoints.Analytics.Queries;
 
@@ -29,7 +30,8 @@ public static class AnalyticsEndpointMappings
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/work-placements")
             .WithTags("Analytics")
             .WithOpenApi()
-            .MapListWorkspacePlacements();
+            .MapListWorkspacePlacements()
+            .MapRebuildWorkspacePlacements();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards")
             .WithTags("Analytics")

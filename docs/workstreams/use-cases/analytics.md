@@ -39,11 +39,11 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Source-event/reporting-contract inventory | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
-| B | Metric definition registry | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| B | Metric definition registry | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | C | Analytical projection foundation | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
 | D | Projection identity/idempotency | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | E | Projection ordering/late-event policy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
-| F | Projection rebuild/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
+| F | Projection rebuild/backfill | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Account/workspace metrics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | H | WorkManagement analytics | 5 | 1 | 0 | 0 | 4 | 0 | 0 |
 | I | Documents/Collaboration analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -55,14 +55,14 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | O | Filters/date/timezone semantics | 2 | 1 | 0 | 1 | 0 | 0 | 0 |
 | P | Freshness/staleness contract | 3 | 1 | 1 | 1 | 0 | 0 | 0 |
 | Q | Export | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
-| R | Authorization/visibility | 4 | 2 | 0 | 0 | 2 | 0 | 0 |
+| R | Authorization/visibility | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | S | Retention/data lifecycle | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
 | T | Performance/storage strategy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | U | Observability | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| | Total | 61 | 30 | 13 | 3 | 15 | 0 | 0 |
+| | Total | 61 | 25 | 12 | 3 | 13 | 8 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -118,8 +118,8 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-C02 | Read a projection locally | C | Workspace member | yes | n/a | n/a | no | DONE | DONE (this PR): no screen by lead decision; Integration class passed locally |
 | UC-ANA-D01 | A duplicate or replayed fact has no second effect | D | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | one projection |
 | UC-ANA-E01 | A late or out-of-order fact is ignored | E | Platform consumer | yes | n/a | n/a | no | IMPLEMENTING | one projection |
-| UC-ANA-F01 | Rebuild a workspace placement projection | F | Operator | yes | no | n/a | no | IMPLEMENTING | no trigger, no audit |
-| UC-ANA-F02 | Backfill a projection beside live traffic | F | Operator | no | no | n/a | no | DEFINED | no cutover rule built |
+| UC-ANA-F01 | Rebuild a workspace placement projection | F | Operator | yes | n/a | n/a | no | DONE | DONE (this PR): route, audit record with who ran it, refusal for a member and a Guest proved on the application role |
+| UC-ANA-F02 | Backfill a projection beside live traffic | F | Operator | yes | n/a | n/a | no | DONE | DONE (this PR): the revision rule is the cutover rule; the same route backfills one workspace at a time, resumable by re-running |
 | UC-ANA-G01 | Workspace activity and membership metrics | G | Workspace admin | no | no | Final-Reports | no | DEFINED | no source handoff |
 | UC-ANA-G02 | Feature and workspace usage rollups | G | Workspace admin | no | no | none | no | DEFINED | Decision 2026-12-11 (register 13): Analytics owns daily product-usage rollups derived from outbox events (one new rollup table; the no-growth freeze is lifted for it); Billing owns billable meters. |
 | UC-ANA-H01 | Read a board work report | H | Board reader | yes | yes | Final-Reports | yes | DONE | DONE (this PR): states, freshness line, layout and axe at three widths, restricted-member and cross-tenant proofs |
@@ -313,8 +313,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: none (operator tooling).
 - Rules: ANA019; ARREQ028, ARREQ033 to ARREQ040.
 - Acceptance: Given drifted rows, When rebuilt, Then rows equal the snapshot. Given the producer is down, When rebuilt, Then nothing changes.
-- Evidence: BE `Placements/Commands/RebuildWorkspacePlacements/RebuildWorkspacePlacements.cs` (no route) · FE n/a · Design n/a · Tests `Rebuild_*` in `WorkspacePlacementProjectionIntegrationTests.cs` · Real e2e none
-- State: IMPLEMENTING — no operator trigger and no audit record; the command carries a workspace permission, not a system principal.
+- Evidence: BE `POST /api/v1/workspaces/{workspaceId}/work-placements/rebuild` (`RebuildWorkspacePlacementsEndpoint.cs`, `ManageWorkspaceSettings`, answers `{ rows }`), audit action `analytics.placements.rebuilt` recorded by the handler · FE n/a · Design n/a · Tests `Rebuild_*` in `WorkspacePlacementProjectionIntegrationTests.cs`, `AnalyticsPlacementRebuildAppRoleTests` (owner runs it twice with the same count and two audit rows naming the owner; a member and a Guest are refused with no audit row; an outsider of another account is answered like a made-up workspace; red with the permission and the audit removed), `WorkspaceRoleBaselineIntegrationTests.WorkspaceSettings_AdminAllowed_MemberAndGuestDenied` · Real e2e none
+- State: DONE (2026-12-12). The operator is the workspace Owner or Admin (see Lane decisions); no platform principal exists yet.
 
 ### UC-ANA-F02 Backfill a projection beside live traffic
 - Capability: F, ANA-006
@@ -327,8 +327,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: none.
 - Rules: ANA020; ARREQ028.
 - Acceptance: Given live events during backfill, When both finish, Then each item appears once with the newest revision.
-- Evidence: BE none · FE n/a · Design n/a · Tests none · Real e2e none
-- State: DEFINED — rebuild covers one projection only.
+- Evidence: BE the same rebuild route and `WorkspaceWorkItemPlacementService.RebuildWorkspaceAsync` (writes by revision, never overwrites a newer live fact, deletes a missing row only when the producer no longer reports it) · FE n/a · Design n/a · Tests `Rebuild_OlderSnapshot_PreservesNewerLiveState`, `Rebuild_ConcurrentNewerLiveFact_ConflictsAtDatabase_AndConvergesOnReload`, `Rebuild_RowMissingFromSnapshot_SurvivesWhenProducerStillReportsIt`, `Rebuild_Duplicate_IsIdempotent`, `Rebuild_ProducerUnavailable_FailsWithoutMutation_ThenRetryConverges` · Real e2e none
+- State: DONE (2026-12-12). The revision compare is the cutover rule: live facts keep writing during a backfill and each item ends once at its newest revision; a crash leaves finished workspaces done and a re-run is idempotent.
 
 ## Capability G: Account/workspace metrics
 
@@ -1156,3 +1156,5 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-12 · UC-ANA-R04 · No report cache is added now; the cache key type is built and tested so any later cache must use it. · Nothing caches reports today, so a key type closes the rule without new infrastructure.
 - 2026-12-12 · UC-ANA-B01 · The registry is code, not a database table, and the catalog holds four v1 Metrics, one per widget kind. · Metrics change with a reviewed code change and every figure today is one of the four widget kinds, so a table would add a write path nobody needs.
 - 2026-12-12 · UC-ANA-B02 · A Work Management Metric is listed only when the caller can read at least one board. · The catalog must hide, not show empty, a Metric over data the caller cannot read, and board visibility is the one source rule that exists today.
+- 2026-12-12 · UC-ANA-F01 · The "operator" who may rebuild is the workspace Owner or Admin (`ManageWorkspaceSettings`) and every run is audited; no platform-wide principal is added. · No platform principal exists, the rebuild touches one workspace of derived rows only, and an audited owner-level trigger gives the needed accountability without new identity infrastructure.
+- 2026-12-12 · UC-ANA-F02 · Backfill is the same rebuild, one workspace per call, with the producer revision as the cutover rule and no separate cutoff or Metric-version input. · The projection is keyed by producer revision, so a source cutoff adds nothing the revision compare does not already guarantee, and an operator walks a set of workspaces by calling it for each.
