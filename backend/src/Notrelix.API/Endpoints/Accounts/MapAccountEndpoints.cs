@@ -15,7 +15,6 @@ public static class MapAccountEndpoints
         group.MapRenameAccount();
         group.MapAccountSecurityPolicy();
         group.MapAccountAdmin();
-        group.MapAccountBilling();
 
         return app;
     }

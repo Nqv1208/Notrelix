@@ -24,6 +24,9 @@
  *   Billing.Trial.Start       — POST   /workspaces/:workspaceId/billing/trial
  *   Billing.Plan.Get          — GET    /workspaces/:workspaceId/billing/plan
  *   Billing.ContactSales.Request — POST /workspaces/:workspaceId/billing/contact-sales
+ *   Billing.Checkout.Start    — POST   /workspaces/:workspaceId/billing/checkout
+ *   Billing.Portal.Open       — POST   /workspaces/:workspaceId/billing/portal
+ *   Billing.Operation.Get     — GET    /workspaces/:workspaceId/billing/operations/:operationId
  */
 import { defineMockOperation } from "../../operations/types";
 import {
@@ -42,11 +45,32 @@ import {
   BILLING_PERIOD_START,
   BILLING_UNIT_PRICE,
   BILLING_VAT_PERCENT,
+  type StoredBillingOperation,
   type StoredInvoice,
 } from "../../state/mock-billing";
 import { mockIds } from "../../state/mock-ids";
 import { personOf } from "../../state/mock-reports";
 import type { MockStore } from "../../state/mock-store";
+
+/** The operation as the API shows it: pending until it is read once more, then succeeded with the provider's hosted page. */
+function operationOf(
+  operation: StoredBillingOperation,
+  store: MockStore,
+  settled: boolean,
+) {
+  return {
+    id: operation.id,
+    kind: operation.kind,
+    status: settled ? "Succeeded" : "Pending",
+    url: settled
+      ? operation.kind === "Checkout"
+        ? "https://checkout.stripe.com/c/pay/cs_test_mock"
+        : "https://billing.stripe.com/p/session/test_mock"
+      : null,
+    expiresAt: settled ? store.getClock().offsetDays(1) : null,
+    errorCode: null,
+  };
+}
 
 const gap = { kind: "gap", gapId: "CTR-GAP-BILLING" } as const;
 
@@ -720,6 +744,105 @@ export const billingOperations = [
         requestedAt: store.billing.salesRequestedAt,
         alreadyRequested,
       });
+    },
+  }),
+
+  defineMockOperation<Ws, { operationId?: string; planCode?: string }, unknown>(
+    {
+      id: "billing.checkoutStart",
+      contract: { kind: "openapi", operationId: "Billing.Checkout.Start" },
+      method: "POST",
+      route: "/workspaces/:workspaceId/billing/checkout",
+      async handle({ params, body, store }) {
+        if (!store.getWorkspace(params.workspaceId))
+          return notFound("Workspace not found");
+        if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+          return forbidden();
+        const id = body?.operationId;
+        if (!id || body?.planCode !== "pro")
+          return validationError({
+            planCode: ["This plan cannot be bought online."],
+          });
+        // The same operation id answers a repeat; one pending checkout answers a second click.
+        const known = store.billing.operations.get(id);
+        if (known) return ok(operationOf(known, store, false));
+        if (store.billing.planCode !== "free")
+          return {
+            status: 409,
+            body: {
+              message: "The account already has a subscription.",
+              errorCode: "CONFLICT",
+              ruleCode: "billing.operation.already-subscribed",
+            },
+          };
+        const pending = [...store.billing.operations.values()].find(
+          (o) => o.kind === "Checkout" && o.reads === 0,
+        );
+        if (pending) return ok(operationOf(pending, store, false));
+        const stored: StoredBillingOperation = {
+          id,
+          kind: "Checkout",
+          planCode: "pro",
+          reads: 0,
+        };
+        store.billing.operations.set(id, stored);
+        return ok(operationOf(stored, store, false));
+      },
+    },
+  ),
+
+  defineMockOperation<Ws, { operationId?: string }, unknown>({
+    id: "billing.portalOpen",
+    contract: { kind: "openapi", operationId: "Billing.Portal.Open" },
+    method: "POST",
+    route: "/workspaces/:workspaceId/billing/portal",
+    async handle({ params, body, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const id = body?.operationId;
+      if (!id)
+        return validationError({
+          operationId: ["An operation id is required."],
+        });
+      const known = store.billing.operations.get(id);
+      if (known) return ok(operationOf(known, store, false));
+      // A free account has no provider customer, so there is no portal to open.
+      if (store.billing.planCode === "free")
+        return {
+          status: 409,
+          body: {
+            message: "The account has no payment customer yet.",
+            errorCode: "CONFLICT",
+            ruleCode: "billing.operation.no-customer",
+          },
+        };
+      const stored: StoredBillingOperation = {
+        id,
+        kind: "Portal",
+        planCode: null,
+        reads: 0,
+      };
+      store.billing.operations.set(id, stored);
+      return ok(operationOf(stored, store, false));
+    },
+  }),
+
+  defineMockOperation<Ws & { operationId: string }, never, unknown>({
+    id: "billing.operationGet",
+    contract: { kind: "openapi", operationId: "Billing.Operation.Get" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/billing/operations/:operationId",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const known = store.billing.operations.get(params.operationId);
+      if (!known) return notFound("The operation was not found.");
+      known.reads += 1;
+      return ok(operationOf(known, store, known.reads > 1));
     },
   }),
 

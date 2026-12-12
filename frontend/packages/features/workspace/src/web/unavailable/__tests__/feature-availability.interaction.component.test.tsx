@@ -243,6 +243,133 @@ describe("Feature availability", () => {
     expect(screen.getByRole("status").textContent).toContain("Request sent on");
   });
 
+  it("FUI[workspace.billing-compare:subscribe] offers the checkout of a paid plan to an account on Free, once, and says where it stands", () => {
+    const onSubscribe = vi.fn();
+    const free = plan("free", "Free", 1, 0);
+    const data = { ...catalog(), current: free };
+    const view = renderPureUi(
+      <BillingCatalogSurface
+        copy={en}
+        formatters={formatters}
+        back={{ href: "/w/billing", onNavigate: vi.fn() }}
+        state={{ status: "ready", data }}
+        contact="idle"
+        onContactSales={vi.fn()}
+        checkout="idle"
+        onSubscribe={onSubscribe}
+        onRetry={vi.fn()}
+      />,
+    );
+    // One button: the paid plan. Free is the current plan and Enterprise is contact sales.
+    fireEvent.click(screen.getByRole("button", { name: "Subscribe" }));
+    expect(onSubscribe).toHaveBeenCalledWith("pro");
+    view.rerender(
+      <BillingCatalogSurface
+        copy={en}
+        formatters={formatters}
+        back={{ href: "/w/billing", onNavigate: vi.fn() }}
+        state={{ status: "ready", data }}
+        contact="idle"
+        onContactSales={vi.fn()}
+        checkout="pending"
+        onSubscribe={onSubscribe}
+        onRetry={vi.fn()}
+      />,
+    );
+    const busy = screen.getByRole("button", { name: "Preparing checkout" });
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+    view.rerender(
+      <BillingCatalogSurface
+        copy={en}
+        formatters={formatters}
+        back={{ href: "/w/billing", onNavigate: vi.fn() }}
+        state={{ status: "ready", data }}
+        contact="idle"
+        onContactSales={vi.fn()}
+        checkout="unknown"
+        onSubscribe={onSubscribe}
+        onRetry={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain(
+      "did not confirm the checkout",
+    );
+  });
+
+  it("FUI[workspace.billing-compare:no-subscribe] offers no checkout to an account already on a paid plan or without the page's checkout", () => {
+    const view = renderPureUi(
+      <BillingCatalogSurface
+        copy={en}
+        formatters={formatters}
+        back={{ href: "/w/billing", onNavigate: vi.fn() }}
+        state={{ status: "ready", data: catalog() }}
+        contact="idle"
+        onContactSales={vi.fn()}
+        checkout="idle"
+        onSubscribe={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Subscribe" })).toBeNull();
+    view.rerender(
+      <BillingCatalogSurface
+        copy={en}
+        formatters={formatters}
+        back={{ href: "/w/billing", onNavigate: vi.fn() }}
+        state={{
+          status: "ready",
+          data: { ...catalog(), current: plan("free", "Free", 1, 0) },
+        }}
+        contact="idle"
+        onContactSales={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Subscribe" })).toBeNull();
+  });
+
+  it("FUI[workspace.billing-capabilities:portal] opens the billing portal from the plan card of a paid plan only, and says why it cannot", () => {
+    const onOpen = vi.fn();
+    const ready = {
+      status: "ready" as const,
+      data: [],
+    };
+    const view = renderPureUi(
+      <BillingCapabilitiesSurface
+        copy={en}
+        state={ready}
+        onRetry={vi.fn()}
+        plan={{ currentCode: "pro", currentName: "Pro", priceAmount: 89000 }}
+        portal={{ state: "idle", onOpen }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Manage billing" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    view.rerender(
+      <BillingCapabilitiesSurface
+        copy={en}
+        state={ready}
+        onRetry={vi.fn()}
+        plan={{ currentCode: "pro", currentName: "Pro", priceAmount: 89000 }}
+        portal={{ state: "noCustomer", onOpen }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain(
+      "opens once the account has a subscription",
+    );
+    view.rerender(
+      <BillingCapabilitiesSurface
+        copy={en}
+        state={ready}
+        onRetry={vi.fn()}
+        plan={{ currentCode: "free", currentName: "Free", priceAmount: 0 }}
+        portal={{ state: "idle", onOpen }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Manage billing" })).toBeNull();
+  });
+
   it("FUI[workspace.billing-compare:states] says loading and error, and retries", () => {
     const onRetry = vi.fn();
     const view = renderPureUi(

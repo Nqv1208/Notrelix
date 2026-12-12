@@ -20,6 +20,7 @@ import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import type { BillingSearch } from "../../../../router/schemas/billing-search-schema";
 import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
+import { useBillingOperation } from "./use-billing-operation";
 
 const ROUTE = "/workspaces/$workspaceId/billing";
 
@@ -34,8 +35,9 @@ function isForbidden(error: unknown): boolean {
 
 /**
  * Plans and billing on a backend that serves what the workspace's billing grants (the capabilities with their limit and
- * use), the plan the account is on and the plan catalog. `?view=compare` shows the plans side by side. Everything else on the
- * page is said to be not available yet.
+ * use), the plan the account is on and the plan catalog. `?view=compare` shows the plans side by side, with a checkout of a
+ * paid plan for an account on Free; the plan card opens the provider's billing portal. Both run as operations the page waits
+ * for, then sends the browser to the provider's page. Everything else on the page is said to be not available yet.
  */
 export function BillingCapabilitiesPage() {
   const { workspaceId } = useWorkspaceContext();
@@ -104,6 +106,8 @@ export function BillingCapabilitiesPage() {
       });
     },
   });
+  const checkout = useBillingOperation(api, workspaceId, "checkout");
+  const portal = useBillingOperation(api, workspaceId, "portal");
   const contact = useMutation({
     mutationFn: () => api.contactSales(workspaceId),
     onSuccess: () =>
@@ -138,6 +142,8 @@ export function BillingCapabilitiesPage() {
             contact.isPending ? "sending" : contact.isError ? "failed" : "idle"
           }
           onContactSales={() => contact.mutate()}
+          checkout={checkout.state}
+          onSubscribe={(planCode) => checkout.start(planCode)}
           onRetry={() => void plan.refetch()}
         />
       ) : (
@@ -147,6 +153,7 @@ export function BillingCapabilitiesPage() {
           onRetry={() => void capabilities.refetch()}
           formatters={formatters}
           compare={links.compare}
+          portal={{ state: portal.state, onOpen: () => portal.start() }}
           subscription={
             <BillingSubscriptionSurface
               copy={billingCopy.subscription}
