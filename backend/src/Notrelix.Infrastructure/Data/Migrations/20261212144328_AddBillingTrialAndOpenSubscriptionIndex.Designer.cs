@@ -13,8 +13,8 @@ using NpgsqlTypes;
 namespace Notrelix.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261212163954_AddPaymentMethodExpiryAndNotice")]
-    partial class AddPaymentMethodExpiryAndNotice
+    [Migration("20261212144328_AddBillingTrialAndOpenSubscriptionIndex")]
+    partial class AddBillingTrialAndOpenSubscriptionIndex
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2132,18 +2132,6 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<DateTimeOffset?>("DeclinedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("declined_at");
-
-                    b.Property<int>("ExpiryMonth")
-                        .HasColumnType("integer")
-                        .HasColumnName("expiry_month");
-
-                    b.Property<int>("ExpiryYear")
-                        .HasColumnType("integer")
-                        .HasColumnName("expiry_year");
-
                     b.Property<bool>("IsDefault")
                         .HasColumnType("boolean")
                         .HasColumnName("is_default");
@@ -2153,11 +2141,6 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasMaxLength(4)
                         .HasColumnType("character varying(4)")
                         .HasColumnName("last4");
-
-                    b.Property<string>("NoticeKey")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("notice_key");
 
                     b.Property<string>("Provider")
                         .IsRequired()
@@ -2199,17 +2182,8 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_payment_methods");
 
-                    b.HasIndex("AccountId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_payment_methods_account_default")
-                        .HasFilter("is_default AND status = 'Active'");
-
                     b.HasIndex("WorkspaceId")
                         .HasDatabaseName("idx_payment_methods_workspace_id");
-
-                    b.HasIndex("Provider", "ProviderMethodId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_payment_methods_provider_method");
 
                     b.ToTable("payment_methods", "billing");
                 });
@@ -2474,6 +2448,13 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("tier");
 
+                    b.PrimitiveCollection<string[]>("TrialedPlanFamilies")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("trialed_plan_families")
+                        .HasDefaultValueSql("'{}'::text[]");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -2495,6 +2476,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_subscriptions");
+
+                    b.HasIndex("AccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_subscriptions_open_account")
+                        .HasFilter("workspace_id IS NULL AND status IN ('Trialing', 'Active', 'PastDue', 'Unpaid', 'Incomplete')");
 
                     b.HasIndex("PlanId")
                         .HasDatabaseName("idx_subscriptions_plan_id");

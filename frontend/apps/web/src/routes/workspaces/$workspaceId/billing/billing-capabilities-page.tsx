@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   BillingCapabilitiesSurface,
   BillingCatalogSurface,
   BillingPaymentMethodsSurface,
+  BillingSubscriptionSurface,
   WorkspaceSetupFrame,
   useBillingCopy,
   useFeatureAvailabilityCopy,
@@ -12,6 +14,7 @@ import {
   type BillingCapabilitiesState,
   type SectionState,
   type BillingCatalogDto,
+  type BillingTrialState,
   type BillingPaymentMethodBusy,
   type BillingPaymentMethodDto,
   type BillingPaymentMethodNotice,
@@ -76,6 +79,51 @@ export function BillingCapabilitiesPage() {
     queryKey: billingKeys.plan(workspaceId),
     queryFn: () => api.plan(workspaceId),
     retry: false,
+  });
+  const subscription = useQuery({
+    queryKey: billingKeys.subscription(workspaceId),
+    queryFn: () => api.subscription(workspaceId),
+    retry: false,
+  });
+  // One key per attempt: a retry after a lost answer returns the trial that already started.
+  const attempt = useRef<string | null>(null);
+  const [trial, setTrial] = useState<BillingTrialState>("idle");
+  const startTrial = useMutation({
+    mutationFn: (planCode: string) => {
+      attempt.current ??= crypto.randomUUID();
+      return api.startTrial(workspaceId, planCode, attempt.current);
+    },
+    onMutate: () => setTrial("starting"),
+    onSuccess: async (started) => {
+      attempt.current = null;
+      setTrial("idle");
+      // The new plan changes the limits the page shows, so every billing read is fetched again.
+      await queryClient.invalidateQueries({
+        queryKey: billingKeys.all(workspaceId),
+      });
+      toast.success(
+        billingCopy.subscription.started
+          .replace("{{plan}}", started.planName)
+          .replace(
+            "{{date}}",
+            formatters.date(started.trialEndsAt, { timeZone: "UTC" }),
+          ),
+      );
+    },
+    onError: (failure) => {
+      attempt.current = null;
+      const code = (failure as { code?: unknown } | null)?.code;
+      setTrial(
+        code === "billing.trial.already-used"
+          ? "used"
+          : code === "billing.trial.not-eligible"
+            ? "notEligible"
+            : "failed",
+      );
+      void queryClient.invalidateQueries({
+        queryKey: billingKeys.subscription(workspaceId),
+      });
+    },
   });
   const navigate = useNavigate();
   const methods = useQuery({
@@ -208,6 +256,22 @@ export function BillingCapabilitiesPage() {
             onRetry={() => void capabilities.refetch()}
             formatters={formatters}
             compare={links.compare}
+            subscription={
+              <BillingSubscriptionSurface
+                copy={billingCopy.subscription}
+                formatters={formatters}
+                state={
+                  subscription.data
+                    ? { status: "ready", data: subscription.data }
+                    : subscription.isError
+                      ? { status: "error" }
+                      : { status: "loading" }
+                }
+                trial={trial}
+                onStartTrial={(planCode) => startTrial.mutate(planCode)}
+                onRetry={() => void subscription.refetch()}
+              />
+            }
             plan={
               plan.data
                 ? {

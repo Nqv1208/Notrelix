@@ -76,7 +76,8 @@ public sealed class GetDashboardQueryHandler : IRequestHandler<GetDashboardQuery
                 w.Position.Y,
                 w.Position.W,
                 w.Position.H,
-                figures));
+                figures,
+                DashboardWidgetFigures.MetricOf(w.Type, scope)));
         }
 
         var owner = DashboardOwnership.OwnerOf(dashboard);

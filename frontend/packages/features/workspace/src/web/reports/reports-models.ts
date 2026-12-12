@@ -66,6 +66,9 @@ export interface DashboardWidgetConfig {
     readonly spaceIds?: readonly string[];
   };
   readonly weeks: DashboardWeeks;
+  /** Schema 2 names the Metric version shown; a schema 1 row has none and reads as version 1. */
+  readonly schemaVersion?: 2;
+  readonly metricVersion?: number;
 }
 
 export type DashboardWeeks = 4 | 8 | 12 | 26;
@@ -180,6 +183,11 @@ interface WidgetBase {
   readonly staleAsOf: string | null;
   /** The widget names boards the viewer may not read; they are left out and never counted. */
   readonly someBoardsHidden?: boolean;
+  /** The Metric version the widget shows and the newest released one (dashboards). */
+  readonly definition?: {
+    readonly version: number;
+    readonly latestVersion: number;
+  };
 }
 
 export type ReportWidgetDto = WidgetBase &

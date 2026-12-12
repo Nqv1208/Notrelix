@@ -40,6 +40,12 @@ public static class BackgroundJobsRegistration
         services.AddSingleton<IValidateOptions<BillingEventProcessingOptions>, BillingEventProcessingOptionsValidator>();
         AddWorker<BillingEventProcessingService>();
 
+        // Billing: default Free subscriptions, trial end, Free renewal and expiry of platform-managed subscriptions.
+        services.AddOptions<BillingLifecycleOptions>()
+            .Bind(configuration.GetSection(BillingLifecycleOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingLifecycleOptions>, BillingLifecycleOptionsValidator>();
+        AddWorker<BillingLifecycleService>();
         // Billing: the Owners are told once per period when the default card is about to expire, has expired or was declined.
         services.AddOptions<PaymentMethodNoticeOptions>()
             .Bind(configuration.GetSection(PaymentMethodNoticeOptions.SectionName))
