@@ -558,6 +558,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/work-placements/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rebuild the work placement projection of this workspace from the producer's snapshot
+         * @description Needs ManageWorkspaceSettings. Idempotent; a newer live fact is never overwritten and other workspaces are untouched. An unavailable producer fails without changing anything, and a retry completes. Audited.
+         */
+        post: operations["Analytics.Placements.RebuildWorkspacePlacements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/dashboards": {
         parameters: {
             query?: never;
@@ -10854,6 +10874,10 @@ export interface components {
             /** Format: int64 */
             expectedVersion?: number;
         };
+        "Notrelix.API.Endpoints.Analytics.Placements.Commands.PlacementRebuildResponse": {
+            /** Format: int32 */
+            rows?: number;
+        };
         "Notrelix.API.Endpoints.Identity.ApiTokens.Commands.CreateApiTokenRequest": {
             name?: string | null;
             /** Format: date-time */
@@ -15480,6 +15504,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Common.Models.CursorPageOfWorkItemPlacementDto"];
+                };
+            };
+        };
+    };
+    "Analytics.Placements.RebuildWorkspacePlacements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.API.Endpoints.Analytics.Placements.Commands.PlacementRebuildResponse"];
                 };
             };
         };
