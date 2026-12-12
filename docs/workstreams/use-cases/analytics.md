@@ -60,9 +60,9 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | T | Performance/storage strategy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | U | Observability | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| W | Migration/versioning | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
+| W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| | Total | 61 | 25 | 12 | 3 | 13 | 8 | 0 |
+| | Total | 61 | 22 | 12 | 3 | 13 | 11 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -166,8 +166,8 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-T01 | A report stays bounded on a large workspace | T | Workspace member | yes | no | n/a | no | IMPLEMENTING | no scale proof |
 | UC-ANA-U01 | Operator sees projection lag and failures | U | Operator | no | n/a | n/a | no | DEFINED | no signals |
 | UC-ANA-V01 | Reconcile a projection with its source | V | Operator | partial | n/a | n/a | no | DEFINED | no divergence report |
-| UC-ANA-W01 | Publish a breaking Metric version | W | Analytics team | no | no | n/a | no | DEFINED | no registry |
-| UC-ANA-W02 | Migrate widget config and snapshot payload versions | W | System | no | no | n/a | no | DEFINED | no migration path |
+| UC-ANA-W01 | Publish a breaking Metric version | W | Analytics team | yes | yes | n/a | no | DONE | DONE (this PR): v2 sits beside v1 in the registry, a widget keeps its Metric version until moved, the widget shows its version and says when a newer one is not comparable |
+| UC-ANA-W02 | Migrate widget config and snapshot payload versions | W | System | yes | n/a | n/a | no | DONE | DONE (this PR): widget config schema 2 beside schema 1, one reader gives both the current shape, an unknown schema fails clearly; snapshot payloads read by their schema |
 | UC-ANA-W03 | Retire the duplicate widget vocabulary | W | Analytics team | domain | yes | n/a | no | DONE | DONE (this PR): enum merged, frontend kinds mapped to the four, mock builder retired |
 | UC-ANA-X01 | A live number updates and recovers from a gap | X | Workspace member | no | no | none | no | DEFINED | no producer |
 | UC-ANA-X02 | Cross-tenant administrative analytics | X | Platform operator | no | no | none | no | DEFINED | Decision 2026-12-11 (register 13): platform operator only; aggregates only, no tenant content or per-user identifiers; at least 5 tenants per bucket; every query audited. |
@@ -1021,8 +1021,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: notice.
 - Rules: ANA003, ANA028; ARREQ024, ARREQ113 to ARREQ120.
 - Acceptance: Given v2, When a widget still uses v1, Then it keeps its numbers and shows the version.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED.
+- Evidence: BE `MetricRegistry` (v2 registers beside v1, a changed meaning at v1 is refused, `Latest()` names the newest), `WidgetConfigSchema`/`WidgetConfigValidator` (a widget config may name `metricVersion`, which must be a released version of its kind's Metric), `DashboardWidgetDto.Metric` (`Id`, `Version`, `LatestVersion`) · FE `ReportWidgetBody` shows the version under the figure and the not-comparable notice when `Version < LatestVersion`; the add dialog pins the catalog version · Design none · Tests `MetricRegistryTests`, `WidgetConfigSchemaTests` (widget stays on v1 while v2 is released; unreleased version refused, red then green with the check removed), `dashboards.states.component.test.tsx`, `dashboards-api.unit.test.ts`, mock `dashboards.unit.test.ts` · Real e2e none
+- State: DONE (2026-12-12). Only v1 of each Metric is released today; the machinery and the notice are proved against a registry holding v1 and v2.
 
 ### UC-ANA-W02 Migrate widget config and snapshot payload versions
 - Capability: W, ANA-023
@@ -1035,8 +1035,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: none.
 - Rules: ANA016; ARREQ113.
 - Acceptance: Given mixed v1 and v2 rows, When read, Then both load.
-- Evidence: BE `ReportSnapshotPayload.cs` schema version · FE none · Design n/a · Tests `ReportingSnapshotPayloadTests.cs` · Real e2e none
-- State: DEFINED.
+- Evidence: BE `WidgetConfigSchema.Read` (schema 1 has no `schemaVersion` and reads as Metric version 1; schema 2 names it; reading is idempotent and never rewrites a stored row), `ReportSnapshotPayloadReader.Read` (a snapshot payload is read by the schema it was written under; an unknown schema fails with a clear error) · FE n/a · Design n/a · Tests `WidgetConfigSchemaTests` (mixed schema 1 and 2 rows both load, unknown schema fails), `ReportingSnapshotPayloadTests.cs` · Real e2e none
+- State: DONE (2026-12-12). No stored value is rewritten, so there is no destructive step; the dashboard read answers every widget in the current schema.
 
 ### UC-ANA-W03 Retire the duplicate widget vocabulary
 - Capability: W, ANA-023
@@ -1158,3 +1158,5 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-12 · UC-ANA-B02 · A Work Management Metric is listed only when the caller can read at least one board. · The catalog must hide, not show empty, a Metric over data the caller cannot read, and board visibility is the one source rule that exists today.
 - 2026-12-12 · UC-ANA-F01 · The "operator" who may rebuild is the workspace Owner or Admin (`ManageWorkspaceSettings`) and every run is audited; no platform-wide principal is added. · No platform principal exists, the rebuild touches one workspace of derived rows only, and an audited owner-level trigger gives the needed accountability without new identity infrastructure.
 - 2026-12-12 · UC-ANA-F02 · Backfill is the same rebuild, one workspace per call, with the producer revision as the cutover rule and no separate cutoff or Metric-version input. · The projection is keyed by producer revision, so a source cutoff adds nothing the revision compare does not already guarantee, and an operator walks a set of workspaces by calling it for each.
+- 2026-12-12 · UC-ANA-W01 · A widget config gains `schemaVersion` 2 and `metricVersion`; a widget without it stays on version 1, and a new widget pins the newest version the catalog offers. · A widget must keep its numbers when a breaking version ships, so the version has to live in the config the owner saved, not be looked up at read time.
+- 2026-12-12 · UC-ANA-W02 · The dashboard read returns every config in the current schema and no stored row is rewritten. · Readers converge on one shape without a destructive migration, and old rows stay readable until every consumer has moved.
