@@ -4234,6 +4234,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createDashboardsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Metrics.ListMetrics",
+    operationId: "Analytics.Metrics.ListMetrics",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
     capability: "Analytics.Dashboards.ListDashboards",
     operationId: "Analytics.Dashboards.ListDashboards",
     mutation: false,

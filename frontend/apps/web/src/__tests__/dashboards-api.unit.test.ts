@@ -298,6 +298,18 @@ describe("createDashboardsApi", () => {
         { id: "b1", title: "Board one", isArchived: false },
         { id: "b2", title: "Old", isArchived: true },
       ],
+      [`GET /workspaces/${WS}/metrics`]: () => ({
+        metrics: [
+          {
+            id: "overdue-items",
+            version: 1,
+            name: "Overdue items",
+            meaning: "Open Items past their due time.",
+            unit: "count",
+            freshness: "Live",
+          },
+        ],
+      }),
       [`GET /workspaces/${WS}/spaces/tree`]: () =>
         calls.at(-1)!.url.includes("cursor=c1")
           ? { items: [{ id: "s2", name: "Two" }], nextCursor: null }
@@ -317,6 +329,16 @@ describe("createDashboardsApi", () => {
     expect(options.spaces).toEqual([
       { id: "s1", name: "One" },
       { id: "s2", name: "Two" },
+    ]);
+    expect(options.catalog).toEqual([
+      {
+        id: "overdue-items",
+        version: 1,
+        name: "Overdue items",
+        meaning: "Open Items past their due time.",
+        unit: "count",
+        freshness: "Live",
+      },
     ]);
   });
 
