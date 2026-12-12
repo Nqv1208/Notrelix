@@ -25,6 +25,7 @@ export type SetupSection =
   | "sharing"
   | "integrations"
   | "automations"
+  | "audit"
   | "billing";
 
 export interface SetupFrameLink {
@@ -39,13 +40,16 @@ export interface SetupFrameProps {
   /** Counts beside the sections; `null` leaves a count out. */
   readonly counts: Partial<Record<SetupSection, number | null>>;
   /**
-   * Where each section lives; `null` = no page yet, drawn inert. `automations` is for owners and admins only, so a
-   * frame without it leaves the section out of the menu.
+   * Where each section lives; `null` = no page yet, drawn inert. `automations` and `audit` are for owners and admins
+   * only, so a frame without them leaves the section out of the menu.
    */
   readonly links: Record<
-    Exclude<SetupSection, "automations">,
+    Exclude<SetupSection, "automations" | "audit">,
     SetupFrameLink | null
-  > & { readonly automations?: SetupFrameLink | null };
+  > & {
+    readonly automations?: SetupFrameLink | null;
+    readonly audit?: SetupFrameLink | null;
+  };
 }
 
 const ICONS: Record<SetupSection, GlyphName> = {
@@ -57,12 +61,13 @@ const ICONS: Record<SetupSection, GlyphName> = {
   sharing: "shield",
   integrations: "plug",
   automations: "bolt",
+  audit: "docLines",
   billing: "card",
 };
 
 const GROUPS: readonly (readonly SetupSection[])[] = [
   ["general", "members", "teams", "departments", "access"],
-  ["sharing", "integrations", "automations", "billing"],
+  ["sharing", "integrations", "automations", "audit", "billing"],
 ];
 
 export function WorkspaceSetupFrame({

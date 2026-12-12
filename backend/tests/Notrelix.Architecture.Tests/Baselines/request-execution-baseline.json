@@ -5725,6 +5725,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Governance.AuditLog.Queries.ExportAuditLog.ExportAuditLogQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Governance.AuditLog.Queries.ExportAuditLog.ExportAuditLogQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Governance.AuditLog.Queries.ListAuditLog.ListAuditLogQuery",
     "kind": "Query",
     "principalMarkers": [
