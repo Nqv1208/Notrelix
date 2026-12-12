@@ -39,6 +39,13 @@ public static class BackgroundJobsRegistration
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<BillingEventProcessingOptions>, BillingEventProcessingOptionsValidator>();
         AddWorker<BillingEventProcessingService>();
+
+        // Billing: default Free subscriptions, trial end, Free renewal and expiry of platform-managed subscriptions.
+        services.AddOptions<BillingLifecycleOptions>()
+            .Bind(configuration.GetSection(BillingLifecycleOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingLifecycleOptions>, BillingLifecycleOptionsValidator>();
+        AddWorker<BillingLifecycleService>();
         AddWorker<EmailDispatcher>();
 
         // Attachment object lifecycle: purge after retention + orphan reconciliation.

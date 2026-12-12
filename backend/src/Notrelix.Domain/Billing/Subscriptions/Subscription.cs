@@ -30,6 +30,11 @@ public class Subscription : AggregateRoot, IAccountScoped
     public DateTimeOffset? LastAppliedProviderCreatedAt { get; private set; }
     public string? LastAppliedProviderEventId { get; private set; }
 
+    /// <summary>
+    /// The plan families this account has already had a trial of (one trial per account per family). Written only by the
+    /// bounded trial start; kept after the trial ends, so a family is never trialed twice.
+    /// </summary>
+    public string[] TrialedPlanFamilies { get; private set; } = [];
 
     private Subscription() : base() { }
 
@@ -130,9 +135,10 @@ public class Subscription : AggregateRoot, IAccountScoped
         RaiseDomainEvent(new SubscriptionCanceledDomainEvent(AccountId, WorkspaceId, Id, cancelledAt));
     }
 
-    public void Renew(DateTimeOffset newStart, DateTimeOffset newEnd, Guid updatedBy, DateTimeOffset renewedAt)
+    /// <summary>Renews the term. <paramref name="updatedBy"/> is null when the lifecycle worker renews.</summary>
+    public void Renew(DateTimeOffset newStart, DateTimeOffset newEnd, Guid? updatedBy, DateTimeOffset renewedAt)
     {
-        Guard.NotEmpty(updatedBy);
+        if (updatedBy is { } actor) Guard.NotEmpty(actor);
         if (newStart >= newEnd)
             throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_PeriodStartMustBeBeforeEnd, "Renewal period start must be before end.");
 
@@ -150,9 +156,10 @@ public class Subscription : AggregateRoot, IAccountScoped
         RaiseDomainEvent(new SubscriptionRenewedDomainEvent(AccountId, WorkspaceId, Id, newStart, newEnd, renewedAt));
     }
 
-    public void Expire(Guid updatedBy, DateTimeOffset expiredAt)
+    /// <summary>Expires the subscription. <paramref name="updatedBy"/> is null when the lifecycle worker expires it.</summary>
+    public void Expire(Guid? updatedBy, DateTimeOffset expiredAt)
     {
-        Guard.NotEmpty(updatedBy);
+        if (updatedBy is { } actor) Guard.NotEmpty(actor);
         if (Status == SubscriptionStatus.Expired) return;
 
         if (!SubscriptionStatusTransitions.CanTransition(Status, SubscriptionStatus.Expired))
@@ -164,6 +171,34 @@ public class Subscription : AggregateRoot, IAccountScoped
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionExpiredDomainEvent(AccountId, WorkspaceId, Id, expiredAt));
+    }
+
+    /// <summary>
+    /// Ends a trial that was not converted by the provider: the subscription moves to the given plan (the default Free plan)
+    /// as an Active subscription with a new term. Only a Trialing subscription can end its trial; the status change goes
+    /// through the closed transition table (Trialing to Active). The trial family stays in <see cref="TrialedPlanFamilies"/>.
+    /// </summary>
+    public void EndTrial(Guid fallbackPlanId, SubscriptionTier fallbackTier, DateTimeOffset newStart, DateTimeOffset newEnd, Guid? updatedBy, DateTimeOffset at)
+    {
+        Guard.NotEmpty(fallbackPlanId);
+        if (updatedBy is { } actor) Guard.NotEmpty(actor);
+        if (Status != SubscriptionStatus.Trialing || !SubscriptionStatusTransitions.CanTransition(Status, SubscriptionStatus.Active))
+            throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_InvalidStatusTransition, $"Cannot end a trial from status '{Status}'.");
+        if (newStart >= newEnd)
+            throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_PeriodStartMustBeBeforeEnd, "Period start must be before end.");
+
+        var oldPlanId = PlanId;
+        var pending = PrepareAuditUpdate(updatedBy, at);
+        Status = SubscriptionStatus.Active;
+        PlanId = fallbackPlanId;
+        Tier = fallbackTier;
+        CurrentPeriodStart = newStart;
+        CurrentPeriodEnd = newEnd;
+        CancelAtPeriodEnd = false;
+        PastDueSince = null;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        RaiseDomainEvent(new SubscriptionChangedDomainEvent(AccountId, WorkspaceId, Id, oldPlanId, fallbackPlanId, at));
     }
 
     public void MarkPastDue(Guid updatedBy, DateTimeOffset occurredAt)

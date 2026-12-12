@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { cn } from "@notrelix/ui-web";
 import type { FeatureAvailabilityCopy } from "../unavailable/feature-availability.copy";
 import { formatCopy } from "../shell/shell-models";
@@ -45,6 +46,8 @@ export interface BillingCapabilitiesSurfaceProps {
   readonly onRetry: () => void;
   /** The plan card; omitted while the plan is not known. */
   readonly plan?: BillingPlanCardState;
+  /** The subscription section, drawn under the plan card when the capabilities are shown. */
+  readonly subscription?: React.ReactNode;
 }
 
 const STORAGE_CODE = "STORAGE_GB";
@@ -145,6 +148,7 @@ export function BillingCapabilitiesSurface({
   state,
   onRetry,
   plan,
+  subscription,
 }: BillingCapabilitiesSurfaceProps) {
   const text = copy.billing;
   let body: React.ReactNode;
@@ -195,6 +199,7 @@ export function BillingCapabilitiesSurface({
       {state.status === "ready" && plan ? (
         <PlanCard copy={text} plan={plan} />
       ) : null}
+      {state.status === "ready" ? subscription : null}
       {body}
       {state.status === "ready" ? (
         <InfoNote className="max-w-[560px]">

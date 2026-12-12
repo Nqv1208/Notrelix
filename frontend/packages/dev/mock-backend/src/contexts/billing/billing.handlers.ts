@@ -21,6 +21,8 @@
  * and the one read the producer serves (a real contract, not a gap):
  *
  *   Billing.Capabilities.List — GET    /workspaces/:workspaceId/billing/capabilities
+ *   Billing.Subscription.Get  — GET    /workspaces/:workspaceId/billing/subscription
+ *   Billing.Trial.Start       — POST   /workspaces/:workspaceId/billing/trial
  */
 import { defineMockOperation } from "../../operations/types";
 import {
@@ -327,7 +329,108 @@ const planOverview = (store: MockStore) => ({
   availablePlans: BILLING_PLAN_CATALOG.map(planDto),
 });
 
+const TRIAL_DAYS = 14;
+
+/** The subscription read: a Free account may try Pro once; a trial shows its end and the Free plan it returns to. */
+function subscriptionOverview(store: MockStore) {
+  const trialing = store.billing.trialEndsAt !== null;
+  const plan = planOf(store.billing.planCode);
+  const free = plan.code === "free";
+  return {
+    planCode: plan.code,
+    planName: plan.name,
+    tier: plan.name,
+    status: "Active" as string,
+    periodStart: `${BILLING_PERIOD_START}T00:00:00.000Z`,
+    periodEnd: `${BILLING_PERIOD_END}T00:00:00.000Z`,
+    trialEndsAt: null as string | null,
+    cancelAtPeriodEnd: false,
+    paymentFailing: false,
+    nextChange: {
+      kind: "Renews",
+      at: `${BILLING_PERIOD_END}T00:00:00.000Z`,
+    } as { kind: string; at: string } | null,
+    trialOffers:
+      free && !store.billing.proTrialUsed
+        ? [{ planCode: "pro", planName: "Pro", days: TRIAL_DAYS }]
+        : [],
+    ...(trialing
+      ? {
+          status: "Trialing",
+          trialEndsAt: store.billing.trialEndsAt,
+          periodStart: store.getClock().isoNow(),
+          periodEnd: store.billing.trialEndsAt,
+          nextChange: { kind: "TrialEnds", at: store.billing.trialEndsAt },
+        }
+      : {}),
+  };
+}
+
 export const billingOperations = [
+  defineMockOperation<Ws, never, unknown>({
+    id: "billing.subscription",
+    contract: { kind: "openapi", operationId: "Billing.Subscription.Get" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/billing/subscription",
+    async handle({ params, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      // The real producer reads the subscription for ViewBilling, which only the Owner holds.
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      return ok(subscriptionOverview(store));
+    },
+  }),
+
+  defineMockOperation<Ws, { planCode?: string }, unknown>({
+    id: "billing.trial.start",
+    contract: { kind: "openapi", operationId: "Billing.Trial.Start" },
+    method: "POST",
+    route: "/workspaces/:workspaceId/billing/trial",
+    async handle({ params, body, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      if (body?.planCode !== "pro")
+        return validationError({ planCode: ["This plan has no trial."] });
+      if (store.billing.trialEndsAt !== null) {
+        // The same request again returns the running trial.
+        return ok({
+          planCode: "pro",
+          planName: "Pro",
+          trialEndsAt: store.billing.trialEndsAt,
+          alreadyStarted: true,
+        });
+      }
+      if (store.billing.proTrialUsed)
+        return {
+          status: 409,
+          body: {
+            message: "This account has already had its trial of this plan.",
+            code: "billing.trial.already-used",
+          },
+        };
+      if (store.billing.planCode !== "free")
+        return {
+          status: 409,
+          body: {
+            message: "A trial can start only from the Free plan.",
+            code: "billing.trial.not-eligible",
+          },
+        };
+      store.billing.proTrialUsed = true;
+      store.billing.planCode = "pro";
+      store.billing.trialEndsAt = store.getClock().offsetDays(TRIAL_DAYS);
+      return ok({
+        planCode: "pro",
+        planName: "Pro",
+        trialEndsAt: store.billing.trialEndsAt,
+        alreadyStarted: false,
+      });
+    },
+  }),
+
   defineMockOperation<Ws, never, unknown>({
     id: "billing.capabilities",
     contract: { kind: "openapi", operationId: "Billing.Capabilities.List" },

@@ -1,0 +1,80 @@
+using Notrelix.Application.Features.Billing.Lifecycle;
+using Notrelix.Infrastructure.Data;
+
+namespace Notrelix.Infrastructure.BackgroundJobs;
+
+/// <summary>Advances platform-managed subscriptions through their lifecycle. Bound from <c>Billing:Lifecycle</c>.</summary>
+public sealed class BillingLifecycleOptions
+{
+    public const string SectionName = "Billing:Lifecycle";
+
+    /// <summary>Unset means on, except in the Testing environment, where it is off so a test host never races its own seed data.</summary>
+    public bool? Enabled { get; init; }
+
+    /// <summary>Time between passes. Default 1 minute.</summary>
+    public TimeSpan Interval { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>Accounts and subscriptions handled per pass. Default 100.</summary>
+    public int BatchSize { get; init; } = 100;
+}
+
+public sealed class BillingLifecycleOptionsValidator : IValidateOptions<BillingLifecycleOptions>
+{
+    public ValidateOptionsResult Validate(string? name, BillingLifecycleOptions options)
+    {
+        if (options.Interval < TimeSpan.FromSeconds(5) || options.Interval > TimeSpan.FromHours(1))
+            return ValidateOptionsResult.Fail($"{BillingLifecycleOptions.SectionName}:Interval must be between 00:00:05 and 01:00:00.");
+        if (options.BatchSize is < 1 or > 1000)
+            return ValidateOptionsResult.Fail($"{BillingLifecycleOptions.SectionName}:BatchSize must be between 1 and 1000.");
+        return ValidateOptionsResult.Success;
+    }
+}
+
+/// <summary>
+/// The worker behind the subscription lifecycle. Each pass runs in a worker scope; a failing subscription never stops the
+/// pass and a failing pass never stops the worker. Time comes from the clock inside the runner.
+/// </summary>
+internal sealed class BillingLifecycleService(
+    IServiceScopeFactory scopeFactory,
+    IOptions<BillingLifecycleOptions> options,
+    IHostEnvironment environment,
+    ILogger<BillingLifecycleService> logger) : BackgroundService
+{
+    private readonly BillingLifecycleOptions _options = options.Value;
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (!(_options.Enabled ?? !environment.IsEnvironment("Testing")))
+        {
+            logger.LogInformation("BillingLifecycle is disabled");
+            return;
+        }
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await using var scope = scopeFactory.CreateWorkerAsyncScope();
+                var summary = await scope.ServiceProvider
+                    .GetRequiredService<BillingLifecycleRunner>()
+                    .RunOnceAsync(_options.BatchSize, stoppingToken);
+                if (summary.Total > 0)
+                {
+                    logger.LogInformation(
+                        "Billing lifecycle: {Created} default subscriptions created, {TrialsEnded} trials ended, {Renewed} renewed, {Expired} expired, {Failed} failed",
+                        summary.Created, summary.TrialsEnded, summary.Renewed, summary.Expired, summary.Failed);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "BillingLifecycle pass failed");
+            }
+
+            await Task.Delay(_options.Interval, stoppingToken);
+        }
+    }
+}

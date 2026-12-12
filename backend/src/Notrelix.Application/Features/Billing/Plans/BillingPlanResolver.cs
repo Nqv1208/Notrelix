@@ -5,7 +5,7 @@ using Notrelix.Domain.Billing.Subscriptions;
 namespace Notrelix.Application.Features.Billing.Plans;
 
 /// <summary>
-/// Resolves the plan an account is on: the revision the newest Active or PastDue account-level subscription
+/// Resolves the plan an account is on: the revision the newest Active, Trialing or PastDue account-level subscription
 /// references while it is inside its period, otherwise the platform default plan.
 /// </summary>
 public sealed class BillingPlanResolver
@@ -40,7 +40,7 @@ public sealed class BillingPlanResolver
     }
 
     /// <summary>
-    /// The account-level subscription the plan comes from. Active inside its period, or PastDue while its grace lasts: a PastDue
+    /// The account-level subscription the plan comes from. Active or Trialing inside its period, or PastDue while its grace lasts: a PastDue
     /// subscription keeps the paid plan only until <c>PastDueSince</c> plus the grace, and never beyond its period end (events
     /// cannot extend a PastDue period). Unpaid, Incomplete, Canceled and Expired subscriptions carry no paid plan.
     /// </summary>
@@ -50,7 +50,7 @@ public sealed class BillingPlanResolver
         var candidates = await _context.Subscriptions
             .Where(s => s.AccountId == accountId
                 && s.WorkspaceId == null
-                && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.PastDue)
+                && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trialing || s.Status == SubscriptionStatus.PastDue)
                 && s.CurrentPeriodEnd > now)
             .OrderByDescending(s => s.CreatedAt)
             .Take(1)
@@ -58,7 +58,7 @@ public sealed class BillingPlanResolver
 
         if (candidates.Count != 1) return null;
         var subscription = candidates[0];
-        if (subscription.Status == SubscriptionStatus.Active) return subscription;
+        if (subscription.Status is SubscriptionStatus.Active or SubscriptionStatus.Trialing) return subscription;
 
         // PastDue: only while the grace after the first failure has not run out. No recorded start means no paid plan.
         return subscription.PastDueSince is { } since && now < since + _pastDueGrace ? subscription : null;

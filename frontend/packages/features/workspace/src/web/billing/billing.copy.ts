@@ -350,6 +350,50 @@ export const en = {
     inPlan: "In the plan",
     runsFeature: "{{limit}} automation runs / month",
   },
+  subscription: {
+    title: "Subscription",
+    loading: "Loading the subscription",
+    error: "The subscription could not be loaded.",
+    retry: "Try again",
+    planLabel: "Plan",
+    periodLabel: "Current period",
+    period: "{{start}} to {{end}}",
+    nextLabel: "Next change",
+    status: {
+      Active: "Active",
+      Trialing: "Trial",
+      PastDue: "Payment failing",
+      Unpaid: "Unpaid",
+      Incomplete: "Incomplete",
+      Canceled: "Canceled",
+      Expired: "Ended",
+    } as Readonly<Record<string, string>>,
+    next: {
+      TrialEnds: "The trial ends on {{date}}.",
+      Renews: "Renews on {{date}}.",
+      Cancels: "Cancels on {{date}}.",
+      Ends: "The paid term ends on {{date}}. Nothing renews it automatically; Notrelix renews it for your account.",
+    } as Readonly<Record<string, string>>,
+    trialBanner:
+      "Pro limits apply until {{date}}. Without a payment method the account then moves to the Free plan. Nothing is deleted.",
+    endedBanner:
+      "The paid term ended. The account is on the Free plan's limits. Nothing was removed.",
+    pastDueBanner: "The last payment failed. Update the payment method to keep the plan.",
+    offerTitle: "Try {{plan}} for {{days}} days",
+    offerBody:
+      "No card is needed. Each account can try a plan once. {{plan}} limits apply during the trial.",
+    startTrial: "Start the {{days}}-day {{plan}} trial",
+    confirmTitle: "Start the {{plan}} trial?",
+    confirmBody:
+      "{{plan}} limits apply for {{days}} days. After that the account returns to Free unless payment is set up. Nothing is deleted.",
+    confirm: "Start trial",
+    starting: "Starting the trial",
+    cancel: "Cancel",
+    failed: "The trial could not be started. Try again.",
+    used: "This account has already had its trial of this plan.",
+    notEligible: "A trial can start only from the Free plan.",
+    started: "The {{plan}} trial started. It ends on {{date}}.",
+  },
 } as const;
 
 type Widen<T> = T extends string
@@ -700,6 +744,50 @@ export const vi: BillingCopy = {
     },
     inPlan: "Có trong gói",
     runsFeature: "{{limit}} lượt chạy tự động / tháng",
+  },
+  subscription: {
+    title: "Đăng ký",
+    loading: "Đang tải đăng ký",
+    error: "Không tải được đăng ký.",
+    retry: "Thử lại",
+    planLabel: "Gói",
+    periodLabel: "Kỳ hiện tại",
+    period: "{{start}} đến {{end}}",
+    nextLabel: "Thay đổi tiếp theo",
+    status: {
+      Active: "Đang hoạt động",
+      Trialing: "Dùng thử",
+      PastDue: "Thanh toán lỗi",
+      Unpaid: "Chưa thanh toán",
+      Incomplete: "Chưa hoàn tất",
+      Canceled: "Đã huỷ",
+      Expired: "Đã hết hạn",
+    },
+    next: {
+      TrialEnds: "Dùng thử kết thúc ngày {{date}}.",
+      Renews: "Gia hạn ngày {{date}}.",
+      Cancels: "Huỷ ngày {{date}}.",
+      Ends: "Kỳ trả phí kết thúc ngày {{date}}. Không có gì tự gia hạn; Notrelix gia hạn cho tài khoản của bạn.",
+    },
+    trialBanner:
+      "Hạn mức gói Pro áp dụng đến {{date}}. Nếu chưa có phương thức thanh toán, tài khoản sẽ chuyển về gói Free. Không có dữ liệu nào bị xoá.",
+    endedBanner:
+      "Kỳ trả phí đã kết thúc. Tài khoản đang ở hạn mức của gói Free. Không có gì bị gỡ bỏ.",
+    pastDueBanner: "Lần thanh toán gần nhất lỗi. Hãy cập nhật phương thức thanh toán để giữ gói.",
+    offerTitle: "Dùng thử {{plan}} {{days}} ngày",
+    offerBody:
+      "Không cần thẻ. Mỗi tài khoản dùng thử một gói một lần. Hạn mức {{plan}} áp dụng trong thời gian dùng thử.",
+    startTrial: "Bắt đầu dùng thử {{plan}} {{days}} ngày",
+    confirmTitle: "Bắt đầu dùng thử {{plan}}?",
+    confirmBody:
+      "Hạn mức {{plan}} áp dụng trong {{days}} ngày. Sau đó tài khoản quay về Free nếu chưa có thanh toán. Không có dữ liệu nào bị xoá.",
+    confirm: "Bắt đầu dùng thử",
+    starting: "Đang bắt đầu dùng thử",
+    cancel: "Huỷ",
+    failed: "Không bắt đầu được dùng thử. Hãy thử lại.",
+    used: "Tài khoản này đã dùng thử gói này rồi.",
+    notEligible: "Chỉ bắt đầu dùng thử được từ gói Free.",
+    started: "Đã bắt đầu dùng thử {{plan}}. Kết thúc ngày {{date}}.",
   },
 };
 
