@@ -3190,6 +3190,86 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/billing/contact-sales": {
+      "post": {
+        "tags": [
+          "Billing",
+          "Billing"
+        ],
+        "summary": "Ask sales to contact the account about the contract-priced plan; an open request answers a repeat",
+        "operationId": "Billing.ContactSales.Request",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Idempotency-Replayed": {
+                "description": "true when this response is a replay of a stored result",
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact.SalesRequestDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency key reused with a different payload",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Operation still being processed; retry after the indicated delay",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/attachments": {
       "get": {
         "tags": [
@@ -22096,6 +22176,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Operator.OperatorPlanDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/operator/v1/billing/sales-requests": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "The contact-sales requests tenants stored, newest first",
+        "operationId": "Operator.Billing.SalesRequests.List",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Operator.OperatorSalesRequestDto"
+                  }
                 }
               }
             }
@@ -48737,6 +48849,36 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.Application.Features.Billing.Operator.OperatorSalesRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planFamily": {
+            "type": "string",
+            "nullable": true
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.Application.Features.Billing.Operator.OperatorSubscriptionDto": {
         "type": "object",
         "properties": {
@@ -48778,6 +48920,20 @@
             "type": "string",
             "nullable": true
           },
+          "tier": {
+            "type": "string",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingPlanPriceDto"
+          },
+          "contractPriced": {
+            "type": "boolean"
+          },
           "limits": {
             "type": "array",
             "items": {
@@ -48802,6 +48958,34 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingPlanPriceDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "period": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingSalesRequestDto": {
+        "type": "object",
+        "properties": {
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -48841,6 +49025,9 @@
           },
           "subscription": {
             "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingSubscriptionStateDto"
+          },
+          "salesRequest": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingSalesRequestDto"
           }
         },
         "additionalProperties": false
@@ -48853,6 +49040,19 @@
             "format": "uuid"
           },
           "hasProviderCustomer": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact.SalesRequestDto": {
+        "type": "object",
+        "properties": {
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alreadyRequested": {
             "type": "boolean"
           }
         },

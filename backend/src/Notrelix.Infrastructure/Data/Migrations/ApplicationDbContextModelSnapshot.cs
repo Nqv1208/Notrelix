@@ -2344,6 +2344,43 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.ToTable("plan_prices", "billing");
                 });
 
+            modelBuilder.Entity("Notrelix.Domain.Billing.Sales.SalesRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("OriginWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_workspace_id");
+
+                    b.Property<string>("PlanFamily")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("plan_family");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sales_requests");
+
+                    b.HasIndex("AccountId", "PlanFamily", "RequestedAt")
+                        .HasDatabaseName("idx_sales_requests_account_family_requested");
+
+                    b.ToTable("sales_requests", "billing");
+                });
+
             modelBuilder.Entity("Notrelix.Domain.Billing.Subscriptions.Subscription", b =>
                 {
                     b.Property<Guid>("Id")

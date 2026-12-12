@@ -264,8 +264,8 @@ public sealed class OperatorConsoleIntegrationTests : IAsyncLifetime
         readable.Split(',', StringSplitOptions.RemoveEmptyEntries).Should().BeEquivalentTo(
         [
             "account.accounts", "billing.entitlements", "billing.plan_limits", "billing.plan_prices", "billing.plans",
-            "billing.subscriptions", "operators.operator_accounts", "operators.operator_audit",
-        ], "the operator reads account identity and commercial billing state, nothing else");
+            "billing.sales_requests", "billing.subscriptions", "operators.operator_accounts", "operators.operator_audit",
+        ], "the operator reads account identity and commercial billing state (the contact-sales requests are such state: ids and a time, no tenant content), nothing else");
     }
 
     [Fact]

@@ -66,6 +66,27 @@ public class OperatorBillingServiceTests
         Assert.Equal(1, _commit.Commits);
     }
 
+    // ── UC-BIL-A04: the price of a revision never changes ──────────────────
+
+    [Fact]
+    public async Task A_price_change_is_a_new_revision_and_the_older_revision_keeps_the_price_it_was_sold_at()
+    {
+        var pro1 = TestBaselinePlans.Priced("pro", "Pro", SubscriptionTier.Pro, 1, 89_000m, null, (BillingCapabilityCode.MemberSeat, 500));
+        _plans.RemoveAll(p => p.FamilyKey == "pro");
+        _plans.Add(pro1);
+        Subscribe(pro1);
+
+        var changed = await Catalog().CreateRevisionAsync(Revision(2), CancellationToken.None);
+        await Assert.ThrowsAsync<ConflictException>(() => Catalog().CreateRevisionAsync(
+            Revision(1, limits: new OperatorPlanLimitDto(BillingCapabilityCode.MemberSeat, false, 500)), CancellationToken.None));
+
+        Assert.Equal((2, 99_000m), (changed.Revision, changed.PriceAmount));
+        Assert.Equal(89_000m, pro1.Price.Amount);
+        var resolved = await new BillingPlanResolver(_context.Object, _clock.Object, new BillingPlanCatalogReader(_context.Object))
+            .ResolveAsync(AccountId, CancellationToken.None);
+        Assert.Equal((1, 89_000m), (resolved.Revision, resolved.PriceAmount));
+    }
+
     [Fact]
     public async Task Re_submitting_the_same_revision_with_the_same_content_is_a_no_op()
     {

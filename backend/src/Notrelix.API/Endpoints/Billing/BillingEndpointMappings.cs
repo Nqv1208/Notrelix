@@ -13,6 +13,7 @@ public static class BillingEndpointMappings
 
         group.MapListWorkspaceBillingCapabilities();
         group.MapGetWorkspaceBillingPlan();
+        group.MapRequestEnterpriseContact();
 
         return app;
     }

@@ -8,6 +8,7 @@ using Notrelix.Application.Features.Billing.Webhooks;
 using Notrelix.Infrastructure.Billing;
 using Notrelix.Infrastructure.BackgroundJobs;
 using Notrelix.Infrastructure.Billing.Provisioning;
+using Notrelix.Infrastructure.Billing.Sales;
 using Notrelix.Infrastructure.Billing.Stripe;
 using Notrelix.Infrastructure.Billing.Webhooks;
 
@@ -60,6 +61,7 @@ public static class BillingRegistration
         });
         services.AddScoped<IBillingProvider, StripeBillingProvider>();
         services.AddScoped<IBillingCustomerStore, BoundedBillingCustomerStore>();
+        services.AddScoped<ISalesRequestStore, BoundedSalesRequestStore>();
         services.AddScoped<IBillingWebhookVerifier, StripeWebhookVerifier>();
         services.AddScoped<IBillingWebhookReceiptStore, BoundedBillingWebhookReceiptStore>();
         services.AddScoped<IBillingCustomerProvisioning, BillingCustomerProvisioner>();

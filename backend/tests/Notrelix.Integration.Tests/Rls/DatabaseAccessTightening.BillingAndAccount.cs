@@ -9,7 +9,7 @@ public sealed partial class DatabaseAccessTighteningTests
                  {
                      "billing.billing_customers", "billing.payment_methods", "billing.invoices", "billing.invoice_line_items",
                      "billing.subscription_items", "billing.entitlements", "billing.billing_events", "billing.usage_metrics",
-                     "billing.usage_metric_history", "billing.plans", "billing.plan_prices", "billing.plan_limits",
+                     "billing.usage_metric_history", "billing.plans", "billing.plan_prices", "billing.plan_limits", "billing.sales_requests",
                  })
         {
             foreach (var privilege in new[] { "INSERT", "UPDATE", "DELETE" })

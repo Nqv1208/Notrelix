@@ -681,6 +681,66 @@ pub mod types {
                 })
         }
     }
+    ///`BillingContactSalesRequestIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct BillingContactSalesRequestIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for BillingContactSalesRequestIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<BillingContactSalesRequestIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: BillingContactSalesRequestIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for BillingContactSalesRequestIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for BillingContactSalesRequestIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for BillingContactSalesRequestIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for BillingContactSalesRequestIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`ChatCallsStartIdempotencyKey`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -9710,6 +9770,45 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto {
+        #[serde(
+            rename = "accountId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub account_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "planFamily",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub plan_family: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "requestedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub requested_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "requestedBy",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub requested_by: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "workspaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesBillingOperatorOperatorSubscriptionDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -9746,6 +9845,11 @@ pub mod types {
     pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanDto {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub code: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "contractPriced",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub contract_priced: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub limits: ::std::option::Option<
             ::std::vec::Vec<
@@ -9754,6 +9858,14 @@ pub mod types {
         >,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub price: ::std::option::Option<
+            NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub revision: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub tier: ::std::option::Option<::std::string::String>,
     }
     impl NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanDto {
@@ -9776,6 +9888,39 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanLimitDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanLimitDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub amount: ::std::option::Option<f64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub currency: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub period: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto {
+        #[serde(
+            rename = "requestedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub requested_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+    }
+    impl NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto {
             Default::default()
         }
     }
@@ -9828,6 +9973,13 @@ pub mod types {
         pub current_plan: ::std::option::Option<
             NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanDto,
         >,
+        #[serde(
+            rename = "salesRequest",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub sales_request: ::std::option::Option<
+            NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto,
+        >,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub subscription: ::std::option::Option<
             NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSubscriptionStateDto,
@@ -9855,6 +10007,28 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesBillingProviderCommandsEnsureBillingCustomerBillingCustomerStateDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto {
+        #[serde(
+            rename = "alreadyRequested",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub already_requested: ::std::option::Option<bool>,
+        #[serde(
+            rename = "requestedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub requested_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+    }
+    impl NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto {
             Default::default()
         }
     }
@@ -60951,6 +61125,153 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto {
+            account_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            plan_family: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            requested_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            requested_by: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            workspace_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto {
+            fn default() -> Self {
+                Self {
+                    account_id: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    plan_family: Ok(Default::default()),
+                    requested_at: Ok(Default::default()),
+                    requested_by: Ok(Default::default()),
+                    workspace_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto {
+            pub fn account_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.account_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for account_id: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn plan_family<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.plan_family = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for plan_family: {e}")
+                    });
+                self
+            }
+            pub fn requested_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.requested_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for requested_at: {e}")
+                    });
+                self
+            }
+            pub fn requested_by<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.requested_by = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for requested_by: {e}")
+                    });
+                self
+            }
+            pub fn workspace_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspace_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto,
+        > for super::NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    account_id: value.account_id?,
+                    id: value.id?,
+                    plan_family: value.plan_family?,
+                    requested_at: value.requested_at?,
+                    requested_by: value.requested_by?,
+                    workspace_id: value.workspace_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto,
+        > for NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto,
+            ) -> Self {
+                Self {
+                    account_id: Ok(value.account_id),
+                    id: Ok(value.id),
+                    plan_family: Ok(value.plan_family),
+                    requested_at: Ok(value.requested_at),
+                    requested_by: Ok(value.requested_by),
+                    workspace_id: Ok(value.workspace_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingOperatorOperatorSubscriptionDto {
             current_period_end: ::std::result::Result<
                 ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
@@ -61105,6 +61426,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            contract_priced: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             limits: ::std::result::Result<
                 ::std::option::Option<
                     ::std::vec::Vec<
@@ -61117,14 +61442,32 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            price: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto,
+                >,
+                ::std::string::String,
+            >,
+            revision: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            tier: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
         }
         impl ::std::default::Default
         for NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanDto {
             fn default() -> Self {
                 Self {
                     code: Ok(Default::default()),
+                    contract_priced: Ok(Default::default()),
                     limits: Ok(Default::default()),
                     name: Ok(Default::default()),
+                    price: Ok(Default::default()),
+                    revision: Ok(Default::default()),
+                    tier: Ok(Default::default()),
                 }
             }
         }
@@ -61138,6 +61481,20 @@ pub mod types {
                     .try_into()
                     .map_err(|e| {
                         format!("error converting supplied value for code: {e}")
+                    });
+                self
+            }
+            pub fn contract_priced<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.contract_priced = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for contract_priced: {e}"
+                        )
                     });
                 self
             }
@@ -61171,6 +61528,46 @@ pub mod types {
                     });
                 self
             }
+            pub fn price<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.price = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for price: {e}")
+                    });
+                self
+            }
+            pub fn revision<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.revision = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for revision: {e}")
+                    });
+                self
+            }
+            pub fn tier<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.tier = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for tier: {e}")
+                    });
+                self
+            }
         }
         impl ::std::convert::TryFrom<
             NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanDto,
@@ -61182,8 +61579,12 @@ pub mod types {
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     code: value.code?,
+                    contract_priced: value.contract_priced?,
                     limits: value.limits?,
                     name: value.name?,
+                    price: value.price?,
+                    revision: value.revision?,
+                    tier: value.tier?,
                 })
             }
         }
@@ -61196,8 +61597,12 @@ pub mod types {
             ) -> Self {
                 Self {
                     code: Ok(value.code),
+                    contract_priced: Ok(value.contract_priced),
                     limits: Ok(value.limits),
                     name: Ok(value.name),
+                    price: Ok(value.price),
+                    revision: Ok(value.revision),
+                    tier: Ok(value.tier),
                 }
             }
         }
@@ -61290,6 +61695,154 @@ pub mod types {
                     code: Ok(value.code),
                     is_unlimited: Ok(value.is_unlimited),
                     limit: Ok(value.limit),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto {
+            amount: ::std::result::Result<
+                ::std::option::Option<f64>,
+                ::std::string::String,
+            >,
+            currency: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            period: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto {
+            fn default() -> Self {
+                Self {
+                    amount: Ok(Default::default()),
+                    currency: Ok(Default::default()),
+                    period: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto {
+            pub fn amount<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.amount = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for amount: {e}")
+                    });
+                self
+            }
+            pub fn currency<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.currency = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for currency: {e}")
+                    });
+                self
+            }
+            pub fn period<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.period = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for period: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    amount: value.amount?,
+                    currency: value.currency?,
+                    period: value.period?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto,
+        >
+        for NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanPriceDto,
+            ) -> Self {
+                Self {
+                    amount: Ok(value.amount),
+                    currency: Ok(value.currency),
+                    period: Ok(value.period),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto {
+            requested_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto {
+            fn default() -> Self {
+                Self {
+                    requested_at: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto {
+            pub fn requested_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.requested_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for requested_at: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    requested_at: value.requested_at?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto,
+        >
+        for NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto,
+            ) -> Self {
+                Self {
+                    requested_at: Ok(value.requested_at),
                 }
             }
         }
@@ -61428,6 +61981,12 @@ pub mod types {
                 >,
                 ::std::string::String,
             >,
+            sales_request: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto,
+                >,
+                ::std::string::String,
+            >,
             subscription: ::std::result::Result<
                 ::std::option::Option<
                     super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSubscriptionStateDto,
@@ -61441,6 +62000,7 @@ pub mod types {
                 Self {
                     available_plans: Ok(Default::default()),
                     current_plan: Ok(Default::default()),
+                    sales_request: Ok(Default::default()),
                     subscription: Ok(Default::default()),
                 }
             }
@@ -61482,6 +62042,22 @@ pub mod types {
                     });
                 self
             }
+            pub fn sales_request<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingSalesRequestDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sales_request = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for sales_request: {e}")
+                    });
+                self
+            }
             pub fn subscription<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<
@@ -61510,6 +62086,7 @@ pub mod types {
                 Ok(Self {
                     available_plans: value.available_plans?,
                     current_plan: value.current_plan?,
+                    sales_request: value.sales_request?,
                     subscription: value.subscription?,
                 })
             }
@@ -61524,6 +62101,7 @@ pub mod types {
                 Self {
                     available_plans: Ok(value.available_plans),
                     current_plan: Ok(value.current_plan),
+                    sales_request: Ok(value.sales_request),
                     subscription: Ok(value.subscription),
                 }
             }
@@ -61600,6 +62178,83 @@ pub mod types {
                 Self {
                     account_id: Ok(value.account_id),
                     has_provider_customer: Ok(value.has_provider_customer),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto {
+            already_requested: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            requested_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto {
+            fn default() -> Self {
+                Self {
+                    already_requested: Ok(Default::default()),
+                    requested_at: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto {
+            pub fn already_requested<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.already_requested = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for already_requested: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn requested_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.requested_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for requested_at: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    already_requested: value.already_requested?,
+                    requested_at: value.requested_at?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto,
+        >
+        for NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto,
+            ) -> Self {
+                Self {
+                    already_requested: Ok(value.already_requested),
+                    requested_at: Ok(value.requested_at),
                 }
             }
         }
@@ -114087,6 +114742,25 @@ let response = client.billing_capabilities_list()
     pub fn billing_capabilities_list(&self) -> builder::BillingCapabilitiesList<'_> {
         builder::BillingCapabilitiesList::new(self)
     }
+    /**Ask sales to contact the account about the contract-priced plan; an open request answers a repeat
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/contact-sales`
+
+Arguments:
+- `workspace_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+```ignore
+let response = client.billing_contact_sales_request()
+    .workspace_id(workspace_id)
+    .idempotency_key(idempotency_key)
+    .send()
+    .await;
+```*/
+    pub fn billing_contact_sales_request(
+        &self,
+    ) -> builder::BillingContactSalesRequest<'_> {
+        builder::BillingContactSalesRequest::new(self)
+    }
     /**Get the plan the workspace's account is on, the plan catalog and whether the caller may change the plan
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/plan`
@@ -117982,6 +118656,20 @@ let response = client.operator_billing_plans_deprecate()
         &self,
     ) -> builder::OperatorBillingPlansDeprecate<'_> {
         builder::OperatorBillingPlansDeprecate::new(self)
+    }
+    /**The contact-sales requests tenants stored, newest first
+
+Sends a `GET` request to `/operator/v1/billing/sales-requests`
+
+```ignore
+let response = client.operator_billing_sales_requests_list()
+    .send()
+    .await;
+```*/
+    pub fn operator_billing_sales_requests_list(
+        &self,
+    ) -> builder::OperatorBillingSalesRequestsList<'_> {
+        builder::OperatorBillingSalesRequestsList::new(self)
     }
 }
 /// Types for composing operation parameters.
@@ -157136,6 +157824,95 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::billing_contact_sales_request`]
+
+[`Client::billing_contact_sales_request`]: super::Client::billing_contact_sales_request*/
+    #[derive(Debug, Clone)]
+    pub struct BillingContactSalesRequest<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<types::BillingContactSalesRequestIdempotencyKey, String>,
+    }
+    impl<'a> BillingContactSalesRequest<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::BillingContactSalesRequestIdempotencyKey>,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `BillingContactSalesRequestIdempotencyKey` for idempotency_key failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/contact-sales`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingSalesCommandsRequestEnterpriseContactSalesRequestDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, idempotency_key } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/contact-sales", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_contact_sales_request",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::billing_plan_get`]
 
 [`Client::billing_plan_get`]: super::Client::billing_plan_get*/
@@ -180644,6 +181421,61 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "operator_billing_plans_deprecate",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_billing_sales_requests_list`]
+
+[`Client::operator_billing_sales_requests_list`]: super::Client::operator_billing_sales_requests_list*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorBillingSalesRequestsList<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> OperatorBillingSalesRequestsList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/operator/v1/billing/sales-requests`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesBillingOperatorOperatorSalesRequestDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client } = self;
+            let url = format!("{}/operator/v1/billing/sales-requests", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_billing_sales_requests_list",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

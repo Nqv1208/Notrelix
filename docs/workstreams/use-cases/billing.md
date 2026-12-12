@@ -77,7 +77,7 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 
 ## 1.3 The ten most important gaps
 
-1. **The real product is mock-only.** Overview, comparison, invoices, seat quote and purchase, downgrade, contact sales and past due have no backend endpoint (UC-BIL-A02, B02, L01, R03, R10, R11).
+1. **The real product is mock-only.** Overview, invoices, seat quote and purchase, downgrade and past due have no backend endpoint (UC-BIL-B02, L01, R03, R10, R11). The plan comparison and contact sales are real since section A (UC-BIL-A02, A05).
 2. **No billing permission.** The plan and capability reads now use `ViewBilling` (Owner only, a custom role may add it; owner-approved tightening 2026-10-31, an Admin no longer reads billing); a tenant has no plan switch, the platform operator changes the plan; billing managers and delegation do not exist (UC-BIL-J02, J05).
 3. **No money path yet.** The owner decided on 2026-12-11 to build on Stripe behind a provider port (decision 46 is lifted). Provider customer creation, webhook verification and receipt storage are built (UC-BIL-N01, O01, P01, P02; IMPLEMENTING). Checkout, portal, payment methods, invoices, payments, subscription application and reconciliation are still DEFINED (K to Q).
 4. **No lifecycle worker.** Renewal, trial end, scheduled downgrade, cancellation and expiry never run (UC-BIL-B04 to B06, C02, R08).
@@ -96,12 +96,12 @@ Agents build use cases up to HARDENING once the UI and behaviour are built, with
 | Seat gate is an optional constructor argument; if it is not registered, invitation acceptance skips the check (fail open). | `backend/src/Notrelix.Application/Features/Workspaces/Invitations/Services/InvitationAcceptanceService.cs`, `.../Commands/AcceptInvitation/AcceptInvitation.cs` |
 | Storage limit is read and shown but no producer enforces it. | `backend/src/Notrelix.Application/Features/Billing/Entitlements/Services/BillingCapabilityFactsProvider.cs` (no caller outside Billing) |
 | Capability list reads four capabilities one by one, each re-reading account usage (bounded at four, but three reads for seats and storage). | `backend/src/Notrelix.Application/Features/Billing/Entitlements/Queries/GetWorkspaceBillingCapabilities/GetWorkspaceBillingCapabilities.cs` |
-| Catalog is a code constant while the Plan, PlanPrice, PlanLimit aggregates and tables exist unused (dual authority risk, BILSTOP001). Frontend catalog stub also exists. | `backend/src/Notrelix.Application/Features/Billing/Plans/BillingPlanCatalog.cs`; `frontend/packages/features/billing/src/web/billing-page.tsx` |
+| The catalog is read from the plan revisions (section A). `PlanPrice` and `billing.plan_prices` are unused legacy: the price lives on the revision. | `backend/src/Notrelix.Application/Features/Billing/Plans/BillingPlanCatalogReader.cs`; `backend/src/Notrelix.Domain/Billing/Plans/PlanPrice.cs` |
 | Dead frontend code: `@notrelix/features-billing` exports a hard-coded three-tier page and unused `Subscription`, `Invoice`, `Entitlement` types; the web route does not use it. | `frontend/packages/features/billing/src/` |
-| Mock-only paths: 14 mock routes (`/billing`, `/plans`, `/invoices`, `/invoices/:id`, `/invoices/:id/pdf`, `/invoices/:id/pay`, `/downgrade-preview`, `/downgrade` (POST, DELETE), `/seat-quote`, `/seat-purchases`, `/seat-purchases/:id/check`, `/contact-sales`, `/seat-summary`) have no producer. | `frontend/packages/dev/mock-backend/src/contexts/billing/billing.handlers.ts`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts` |
+| Mock-only paths: 13 mock routes (`/billing`, `/plans`, `/invoices`, `/invoices/:id`, `/invoices/:id/pdf`, `/invoices/:id/pay`, `/downgrade-preview`, `/downgrade` (POST, DELETE), `/seat-quote`, `/seat-purchases`, `/seat-purchases/:id/check`, `/seat-summary`) have no producer. | `frontend/packages/dev/mock-backend/src/contexts/billing/billing.handlers.ts`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-api.ts` |
 | Billing query keys are workspace-scoped; product says account-scoped. | `frontend/packages/features/billing/src/core/query/keys.ts`, `billing/use-billing.ts` |
 | `Billing:Mode=DevNull` makes every subscription requirement pass; guarded to Development and Testing at registration (verified), no test of the guard found in this review. | `backend/src/Notrelix.Infrastructure/DependencyInjection/BillingRegistration.cs` |
-| Frontend tier list (free, pro, business, enterprise) differs from the backend catalog (free, pro, enterprise). | `frontend/packages/features/workspace/src/web/billing/billing-models.ts` |
+| The mock overview model (`billing-models.ts`) still lists four tiers (free, pro, business, enterprise); the real page draws the catalog (free, pro, enterprise). | `frontend/packages/features/workspace/src/web/billing/billing-models.ts` |
 
 ## 1.5 Enterprise baseline
 
@@ -127,11 +127,11 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 
 | ID | Use case | Capability | Actors | BE | FE | Design | Real e2e | State | Gap |
 |---|---|---|---|---|---|---|---|---|---|
-| UC-BIL-A01 | See the current plan and the plan catalog | A | Workspace Owner (`ViewBilling` on the workspace; a custom role may add it; owner-approved tightening 2026-10-31, was Owner and Admin; see UC-BIL-J05) | Yes | Real | tong-quan | billing-plan | HARDENING | Catalog is a code constant (`BillingPlanCatalog`), not the Plan aggregate |
-| UC-BIL-A02 | Compare plans side by side | A | Billing managers (Owner, delegated manager) | No | Mock | so-sanh-goi | No | IMPLEMENTING | Mock-only (`backendCapabilities.billingPlans` equals the mock flag). Backend must serve plans with price rows |
-| UC-BIL-A03 | Maintain the plan catalog by revision | A | Platform operator | Yes | Real | No | No | INTEGRATING | No real spec publishes a revision; no design artboard; prices are 0 VND placeholders |
-| UC-BIL-A04 | Keep price history readable after a price change | A | System; read by billing managers on invoices | Dom | No | No | No | DEFINED | No price source exists |
-| UC-BIL-A05 | Ask sales about Enterprise | A | Billing managers | No | Mock | so-sanh-goi | No | IMPLEMENTING | Owner question: a stored request is a tenant write, which migration 021 forbids for billing tables (see the use case) |
+| UC-BIL-A01 | See the current plan and the plan catalog | A | Workspace Owner (`ViewBilling` on the workspace; a custom role may add it; owner-approved tightening 2026-10-31, was Owner and Admin; see UC-BIL-J05) | Yes | Real | tong-quan | billing-plan | DONE | Design not diffed in a browser (no browser run in this lane) |
+| UC-BIL-A02 | Compare plans side by side | A | Billing managers (Owner, delegated manager) | Yes | Real | so-sanh-goi | No | DONE | Buy-seats and downgrade actions per tier belong to R; no browser diff |
+| UC-BIL-A03 | Maintain the plan catalog by revision | A | Platform operator | Yes | Real | No | No | DONE | No real spec publishes a revision (no e2e in this lane); the operator console has no artboard |
+| UC-BIL-A04 | Keep price history readable after a price change | A | System; read by billing managers on invoices | Yes | No | No | No | DONE | Invoice lines copy the price at issue in UC-BIL-L02 |
+| UC-BIL-A05 | Ask sales about Enterprise | A | Billing managers | Yes | Real | so-sanh-goi | No | DONE | No mailbox delivery; the operator reads requests through the API (no operator screen) |
 | UC-BIL-B01 | Give every account a deterministic default subscription | B | System | Part | No | No | No | DEFINED | Bootstrap is only a read-time fallback |
 | UC-BIL-B02 | See subscription status, period and next change | B | Billing managers | No | Mock | tong-quan, chi-xem | No | IMPLEMENTING | Mock-only |
 | UC-BIL-B03 | Start a trial | B | Account owner or billing manager | Dom | No | No | No | DEFINED | No trial rule exists |
@@ -236,28 +236,28 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Actors and permission: Workspace Owner (`ViewBilling` on the workspace; a custom role may add it; owner-approved tightening 2026-10-31, was Owner and Admin; see UC-BIL-J05).
 - Preconditions: Caller is signed in and holds the workspace. The workspace belongs to an account.
 - Input: Workspace id from the route.
-- Output: Current plan code and name, its limits, the catalog (free, pro, enterprise) and `canChangePlan`.
-- Main flow: 1. Pipeline authorizes the caller on the workspace. 2. Handler resolves the account's newest active, in-period subscription; with none, plan is Free. 3. Handler returns the plan, the catalog and whether the caller may change the plan (account owner and environment allows).
+- Output: Current plan code, name, tier, revision, price per member per month and limits; the catalog (the newest active revision of every family, each with the same fields and `contractPriced`); the subscription state; the account's open contact-sales request (UC-BIL-A05).
+- Main flow: 1. Pipeline authorizes the caller on the workspace (`ViewBilling`). 2. Handler resolves the account's newest active, in-period subscription and reads the plan revision it references from the catalog; with none, plan is the newest active `free` revision. 3. Handler returns the plan, the catalog, the subscription state and the open sales request. A plan change is the platform operator's, so the answer carries no change right.
 - No-op / rejection / concurrency / retry: Caller without the permission or without the workspace gets the identical NotFound from the pipeline. Read only: no version, no event, no retry concern.
 - UI states: Loading, success, permission denied (page is hidden), error.
 - Rules: Product §5 BIL-001, §6, §7, §8 BIL-002; spec BILREQ001, BILREQ008.
 - Acceptance: Given an account with no subscription, when an Admin opens billing, then the plan is Free and the catalog lists three plans. Given a caller outside the workspace, when they call the endpoint, then they get NotFound.
-- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/plan` (Billing.Plan.Get, `GetWorkspaceBillingPlanQueryHandler`) · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing.tsx`, `billing/billing-capabilities-page.tsx`, `billing/billing-api.ts` (`plan`) · Design `Final-Billing.dc.html` `tong-quan` · Tests `backend/tests/Notrelix.Application.Tests/Features/Billing/``BillingPlanTests.cs` · Real e2e `frontend/e2e/real/billing-plan.real.e2e.spec.ts`
-- State: HARDENING — Catalog is a code constant (`BillingPlanCatalog`), not the Plan aggregate; three plans, the artboard shows four tiers; no cross-tenant API negative test; no owner check; design not diffed.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/billing/plan` (Billing.Plan.Get, `GetWorkspaceBillingPlanQueryHandler`), catalog read by `BillingPlanCatalogReader` from the `billing.plans` revisions · FE `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx`, `billing-api.ts` (`plan`), `frontend/packages/features/workspace/src/web/billing/billing-capabilities-surface.tsx` (plan card with price and a Compare plans link) · Design `Final-Billing.dc.html` `tong-quan` · Tests Application `BillingPlanTests` (catalog with tier, revision, price; the account keeps the price of its revision), Integration `BillingPlanCatalogAppRoleTests` (Owner reads the catalog, a workspace Admin is refused) and `BillingNonMemberDisclosureTests` (another account and a same-account outsider get the identical refusal), FE `feature-availability.interaction.component.test.tsx`, mock `billing-plan.unit.test.ts` · Real e2e `frontend/e2e/real/billing-plan.real.e2e.spec.ts`
+- State: DONE — The catalog is read from the plan revisions (Part 1 text about a code constant is out of date; see Lane decisions). The tier list is Free, Pro, Enterprise; the artboard's fourth tier (Business) is not built. Not done: no browser diff of the page against `tong-quan`, and the real e2e spec was edited but not run in this lane.
 
 ### UC-BIL-A02 Compare plans side by side
 - Capability: A. BIL-001 Plan/catalog model
-- Actors and permission: Billing managers (Owner, delegated manager).
+- Actors and permission: Billing managers (the Owner; `ViewBilling` on the workspace, a custom role may add it; delegated managers arrive with UC-BIL-J05).
 - Preconditions: Account has a current plan.
 - Input: None.
-- Output: A table of tiers with price, people, storage, runs, reports, webhooks, audit days, SSO, Power BI, plus the current tier and pending downgrade.
-- Main flow: 1. Manager opens `so-sanh-goi`. 2. UI loads the plans read model. 3. UI marks the current plan and offers the next action per tier (buy seats, downgrade preview, contact sales).
+- Output: A table with one column per catalog plan and one row for the price and one per capability limit (members, guests, storage, automation rules, custom roles), the current plan marked, the account's own price shown when the catalog now lists a newer one, and Contact sales on the contract-priced plan.
+- Main flow: 1. Manager opens Plans and billing and chooses Compare plans (`?view=compare`). 2. UI reads the plan answer of UC-BIL-A01. 3. UI draws the catalog columns, replacing the column of the account's family by the revision the account is on, and offers Contact sales (UC-BIL-A05) on the contract-priced plan. Buy seats and downgrade per tier belong to UC-BIL-R03 and R11.
 - No-op / rejection / concurrency / retry: Non-manager sees the view-only state (UC-BIL-J03). Read only.
-- UI states: Loading, success, error, read-only.
+- UI states: Loading, success, error with retry, request sent, request failed. A person without `ViewBilling` sees the forbidden state of the page.
 - Rules: Product §100; spec BILREQ008, BILREQ095, BILREQ111.
-- Acceptance: Given a manager, when they open the comparison, then each tier shows price and limits from the catalog read model and the current tier is marked.
-- Evidence: BE none (route `GET .../billing/plans` is not built) · FE `frontend/packages/features/workspace/src/web/billing/``billing-compare-surface.tsx`, `billing/billing-api.ts` (`plans`) · Design `Final-Billing.dc.html` `so-sanh-goi` · Tests `frontend/packages/features/workspace/src/web/billing/``__tests__/billing.interaction.component.test.tsx` · Real e2e none (mock `frontend/e2e/mock/billing.mock.e2e.spec.ts`)
-- State: IMPLEMENTING — Mock-only (`backendCapabilities.billingPlans` equals the mock flag). Backend must serve plans with price rows; amounts in the mock are whole VND.
+- Acceptance: Given a manager, when they open the comparison, then each tier shows price and limits from the catalog read model and the current tier is marked. Given the catalog lists a newer revision of the account's plan at another price, then the account's column keeps its own price and says what the catalog lists now.
+- Evidence: BE the same `GET .../billing/plan` read as UC-BIL-A01 (no second route) · FE `frontend/packages/features/workspace/src/web/billing/billing-catalog-surface.tsx`, `frontend/apps/web/src/routes/workspaces/$workspaceId/billing/billing-capabilities-page.tsx` (`view=compare`), copy `unavailable/feature-availability.copy.ts` (`billing.compare`, vi and en) · Design `Final-Billing.dc.html` `so-sanh-goi` · Tests FE `feature-availability.interaction.component.test.tsx` (table, own price, contact, states, column building), Application `BillingPlanTests` · Real e2e none (no e2e in this lane); mock `frontend/e2e/mock/billing.mock.e2e.spec.ts` still draws the older four-tier mock page behind `backendCapabilities.billingPlans`
+- State: DONE — The real page compares the catalog. The mock-only four-tier comparison (`BillingCompareSurface`, `billing.plans` mock route with seats, VAT and downgrade) is not removed: it stays behind the mock flag until UC-BIL-R03 and R11 give it a producer. No browser diff against `so-sanh-goi`.
 
 ### UC-BIL-A03 Maintain the plan catalog by revision
 - Capability: A. BIL-001 Plan/catalog model
@@ -270,8 +270,8 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - UI states: Operator console, plan catalog screen (table of revisions, publish dialog, deprecate and archive with a reason). Not a customer screen.
 - Rules: Product §9 plan lifecycle, §10 BIL-003, §13, §14 BIL-005, §15, §16 BIL-006, §17; spec BILREQ001-003, BILREQ006-007, BILREQ132.
 - Acceptance: Given an archived revision, when a subscription still references it, then entitlements still resolve. Given two limits for one FeatureCode, when saved, then it is rejected.
-- Evidence: BE `POST /operator/v1/billing/plans` (`Operator.Billing.Plans.CreateRevision`), `.../{planId}/deprecate`, `.../archive`, `GET /operator/v1/billing/plans`; `Plan.Create(familyKey, revision, ...)`, `billing.plans.family_key/revision/tier` unique per family, baseline `free`, `pro`, `enterprise` inserted only when absent (`PlanCatalogSeed`) · FE `frontend/apps/operator` plan catalog screen · Design none · Tests Domain `PlanRevisionTests`, Application `OperatorBillingServiceTests` (21: same content is idempotent, explicit next revision, unknown FeatureCode, last active `free` protected, stale version) and `BillingPlanTests` (12), Integration `OperatorConsoleIntegrationTests` (29) · Real e2e none
-- State: INTEGRATING — Backend and operator screen connect and are tested against a real Postgres; no real spec publishes a revision; no design artboard; the baseline prices are 0 VND placeholders; units and scope of limits beyond the five FeatureCodes are not modelled.
+- Evidence: BE `POST /operator/v1/billing/plans` (`Operator.Billing.Plans.CreateRevision`), `.../{planId}/deprecate`, `.../archive`, `GET /operator/v1/billing/plans`; `Plan.Create(familyKey, revision, ...)`, `billing.plans.family_key/revision/tier` unique per family, baseline `free`, `pro` (89,000 VND per member per month), `enterprise` (contract-priced, 0) inserted only when a family has no revision (`PlanCatalogSeed`) · FE `frontend/apps/operator` plan catalog screen · Design none (the operator console is not a customer screen) · Tests Domain `PlanRevisionTests`, Application `OperatorBillingServiceTests` (same content is idempotent, explicit next revision, unknown FeatureCode, duplicate FeatureCode, last active `free` protected, stale version, archived revision still resolves) and `BillingPlanTests`, Integration `OperatorConsoleIntegrationTests` · Real e2e none
+- State: DONE — The backend and the operator screen are connected and tested against a real Postgres. Existing environments keep the 0 VND placeholder prices until the operator publishes a revision (the seed writes only missing families). Limit units and scope beyond the five FeatureCodes are not modelled. No real e2e spec publishes a revision (no e2e in this lane).
 
 ### UC-BIL-A04 Keep price history readable after a price change
 - Capability: A. BIL-001 Plan/catalog model
@@ -279,27 +279,27 @@ Columns: BE = backend (Yes, Part = partial, Dom = domain only, No); FE = fronten
 - Preconditions: A plan has price rows.
 - Input: Plan price version, currency, period, effective date.
 - Output: Prices are versioned; invoices and past periods show the price that applied then.
-- Main flow: 1. A price change creates a new price version. 2. New subscriptions use it; existing ones are grandfathered until a change. 3. Invoice lines copy product, price, quantity and period.
+- Main flow: 1. A price change is a new plan revision: the operator publishes it (UC-BIL-A03); an existing revision is never edited. 2. New subscriptions and the catalog use the newest active revision; an existing subscription references its revision by identity, so it keeps its price. 3. An invoice line copies product, price, quantity and period when it is issued (UC-BIL-L02).
 - No-op / rejection / concurrency / retry: No silent edit of a used price. Replay of the same change is a no-op.
-- UI states: Shown only through invoices (UC-BIL-L02).
+- UI states: The operator console lists every revision of a family with its price; a billing manager sees the price of the account's own revision beside the catalog (UC-BIL-A02); invoices show it through UC-BIL-L02.
 - Rules: Product §11, §12 BIL-004; spec BILREQ004, BILREQ005, BILREQ112.
 - Acceptance: Given a price change, when an old invoice is opened, then it still shows the old unit price.
-- Evidence: BE none (`PlanPrice` entity only) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — No price source exists; the artboard price (whole VND, yearly) has no backend.
+- Evidence: BE price lives on the `Plan` revision (`Plan.Price`, no price mutator), `OperatorPlanCatalogService.ListAsync` (revisions newest first with `PriceAmount`), `BillingPlanDefinition.PriceAmount` and the plan read `currentPlan.price` · FE `billing-catalog-surface.tsx` (own price and the newer listed price) · Design none · Tests Application `OperatorBillingServiceTests` (a price change is a new revision and the older one keeps its price), `BillingPlanTests` (the account keeps the price of its revision) · Real e2e none
+- State: DONE — Price history is the immutable revisions. The `PlanPrice` entity and `billing.plan_prices` table are unused legacy that nothing reads (the price is on the revision, one authority); dropping them is left to a later cleanup. The invoice line copy is UC-BIL-L02, not built here.
 
 ### UC-BIL-A05 Ask sales about Enterprise
 - Capability: A. BIL-001 Plan/catalog model
 - Actors and permission: Billing managers.
-- Preconditions: Enterprise is contract-priced.
-- Input: None; the request carries the caller and account.
-- Output: A stored contact-sales request with time.
-- Main flow: 1. Manager chooses Contact sales on the Enterprise tier. 2. Client sends an idempotent request. 3. Billing stores the request; the UI confirms.
-- No-op / rejection / concurrency / retry: A retry with the same idempotency key stores one request.
+- Preconditions: The caller holds `ViewBilling` on the workspace. Enterprise is contract-priced.
+- Input: None; the request carries the caller, the workspace and the account.
+- Output: The stored contact-sales request with its time, and whether an open request already answered the call.
+- Main flow: 1. Manager chooses Contact sales on the Enterprise column of the comparison. 2. Client sends `POST .../billing/contact-sales` with an Idempotency-Key. 3. Billing calls the owner-defined function `ops.record_sales_request` in the request scope: it stores the request, or returns the account's open one. 4. The UI shows when the request was sent. The platform operator reads the stored requests at `GET /operator/v1/billing/sales-requests`.
+- No-op / rejection / concurrency / retry: One request per account and plan family is open for 30 days: a retry, a second click or a second manager stores nothing and gets the open request back. Concurrent first requests take one advisory lock. A caller without `ViewBilling`, or of another account, is refused and nothing is stored.
 - UI states: Loading, success, error, pending.
 - Rules: Product decision (owner, 2026-10-26) 46; product §100.
-- Acceptance: Given a manager, when they contact sales twice with one key, then one request is stored.
-- Evidence: BE none · FE `billing/billing-api.ts` (`contactSales`), `frontend/packages/features/workspace/src/web/billing/``billing-compare-surface.tsx` · Design `Final-Billing.dc.html` `so-sanh-goi` · Tests mock handler `frontend/packages/dev/mock-backend/src/contexts/billing/billing.handlers.ts` · Real e2e none
-- State: IMPLEMENTING — Owner question: product decision 46 says contact sales is stored as a request, but the RLS pack forbids it. `backend/src/Notrelix.Infrastructure/Data/Rls/RlsSqlScripts/021_billing_and_account_writes.sql` revokes INSERT, UPDATE and DELETE on the billing tables from `notrelix_app` ("no tenant-side commercial billing writes"). A new request table is either a documented exception with its own INSERT grant and policy, or the write goes through a platform-side path. Which? Also, who may read the stored requests (operator console only, or the account's billing managers)? Not built: no endpoint, entity, table or migration; the mailbox delivery stays out of scope.
+- Acceptance: Given a manager, when they contact sales twice, then one request is stored and the second answer says it was already requested. Given a workspace Admin or a person of another account, when they contact sales, then they are refused and nothing is stored.
+- Evidence: BE `POST /api/v1/workspaces/{workspaceId}/billing/contact-sales` (Billing.ContactSales.Request, `RequestEnterpriseContactCommandHandler`), `billing.sales_requests` (migration `AddBillingSalesRequests`), `042_billing_sales_requests.sql` (`ops.record_sales_request`, no INSERT/UPDATE/DELETE for the application login, SELECT policy by account, operator SELECT), `BoundedSalesRequestStore`, `GET /operator/v1/billing/sales-requests` (`OperatorSalesRequestService`) · FE `billing-api.ts` (`contactSales`), `billing-catalog-surface.tsx` · Design `Final-Billing.dc.html` `so-sanh-goi` · Tests Application `BillingPlanTests`, Integration `BillingBoundedFunctionRealRoleTests` (function stores once, window, other account or person or no scope raise 42501, no direct write, own rows only) and `BillingPlanCatalogAppRoleTests` (Owner twice stores one, Admin and another account refused), Architecture function and raw-SQL lists, mock `billing-plan.unit.test.ts` · Real e2e none
+- State: DONE — Decision: the request is written through a bounded function, so the RLS rule against tenant billing writes stays as it is (see Lane decisions). Delivery to a mailbox is out of scope; there is no operator screen for the requests, only the API read.
 
 ## B. BIL-002 Subscription lifecycle
 
@@ -1712,3 +1712,15 @@ For `docs/product/governance.md`: add billing actions (view billing, manage plan
 | Pause subscription (listed "where supported" in section 22) | Not supported in the product; no use case until the owner asks. |
 | Add-on and promo entitlements (`EntitlementSource.AddOn`, `Promo`) | Spec BILREQ134 says these are not exposed as completed use cases. |
 | Multi-currency, tax engines, coupons | Not in product docs; not enterprise baseline for v1. |
+
+## Lane decisions
+
+- 2026-12-12 UC-BIL-A01: the tier list stays Free, Pro, Enterprise and the artboard's fourth tier (Business) is not built; the catalog is data the operator publishes, and a new tier needs a product decision, so the real page draws whatever the catalog lists.
+- 2026-12-12 UC-BIL-A01: reading the plan stays `ViewBilling` (the Owner, or a custom role the Owner grants); the stricter answer is the enterprise default and matches the 2026-10-31 tightening, and the mock now answers the same.
+- 2026-12-12 UC-BIL-A02: the comparison is one read (`GET .../billing/plan`) and not a second route; the plan answer already carries the catalog, so a second read could only disagree with it.
+- 2026-12-12 UC-BIL-A02: a price is the amount per member per month in whole VND (a currency without a minor unit), taken from the revision; Free is 0 and shows as Free, and the `enterprise` family is contract-priced and shows Contact sales instead of a price.
+- 2026-12-12 UC-BIL-A03: the baseline seed gives Pro a list price of 89,000 VND (the artboard value) for new environments only; existing environments keep 0 until the operator publishes a revision, because the seed never touches what exists.
+- 2026-12-12 UC-BIL-A04: a price lives on the immutable plan revision and a price change is a new revision, so no second price table can disagree; the unused `PlanPrice` entity stays in place until a cleanup removes it.
+- 2026-12-12 UC-BIL-A05: a contact-sales request is stored in its own table through a bounded owner function and the RLS rule against tenant billing writes is not relaxed; a table exception with an INSERT grant would widen the application login for one feature.
+- 2026-12-12 UC-BIL-A05: one request per account and plan family stays open for 30 days and answers repeats, so a retry or a second click cannot spam sales and no client-supplied key is needed for correctness.
+- 2026-12-12 UC-BIL-A05: only `ViewBilling` holders may ask and see "request sent"; the platform operator reads all requests through `GET /operator/v1/billing/sales-requests`, because no manage-billing permission exists before UC-BIL-J05.

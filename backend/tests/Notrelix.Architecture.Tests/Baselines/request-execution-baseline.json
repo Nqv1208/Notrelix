@@ -1475,6 +1475,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact.RequestEnterpriseContactCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": true,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Sales.Commands.RequestEnterpriseContact.RequestEnterpriseContactCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Billing.Webhooks.HandleBillingWebhookCommand",
     "kind": "Command",
     "principalMarkers": [
