@@ -39,11 +39,11 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Source-event/reporting-contract inventory | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
-| B | Metric definition registry | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| B | Metric definition registry | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | C | Analytical projection foundation | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
 | D | Projection identity/idempotency | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | E | Projection ordering/late-event policy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
-| F | Projection rebuild/backfill | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
+| F | Projection rebuild/backfill | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Account/workspace metrics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | H | WorkManagement analytics | 5 | 1 | 0 | 0 | 4 | 0 | 0 |
 | I | Documents/Collaboration analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -55,14 +55,14 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | O | Filters/date/timezone semantics | 2 | 1 | 0 | 1 | 0 | 0 | 0 |
 | P | Freshness/staleness contract | 3 | 1 | 1 | 1 | 0 | 0 | 0 |
 | Q | Export | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
-| R | Authorization/visibility | 4 | 2 | 0 | 0 | 2 | 0 | 0 |
+| R | Authorization/visibility | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | S | Retention/data lifecycle | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
 | T | Performance/storage strategy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | U | Observability | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| | Total | 61 | 30 | 13 | 3 | 15 | 0 | 0 |
+| | Total | 61 | 25 | 12 | 3 | 13 | 8 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
