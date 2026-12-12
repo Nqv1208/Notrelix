@@ -216,6 +216,53 @@ public sealed class AuditLogReadAppRoleTests : IAsyncLifetime
         (await WorkspaceRowsAsync()).Count(r => r.Action == "AuditLogRead" && r.ActorUserId == _ana.Id).Should().Be(2);
     }
 
+    [Fact]
+    public async Task Owner_ExportsTheMatchingRowsAsCsv_AndOneExportRowNamesTheFiltersAndTheCount()
+    {
+        using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        using var owner = await ClientFor(_a.User, factory);
+
+        var response = await owner.GetAsync($"/api/v1/workspaces/{_a.WorkspaceId}/audit-logs/export?action=MemberRoleChanged&occurredFrom={Uri.EscapeDataString(Base.AddDays(-10).ToString("O"))}");
+
+        var text = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, text);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("text/csv");
+        text.TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(3, "a header and the two seeded role changes of this workspace, never the other workspace's row");
+        var exports = (await WorkspaceRowsAsync()).Where(r => r.Action == "AuditLogExport").ToList();
+        exports.Should().ContainSingle();
+        exports[0].ActorUserId.Should().Be(_a.User.Id);
+        exports[0].AfterJson!.RootElement.GetProperty("rowCount").GetInt32().Should().Be(2);
+        exports[0].AfterJson!.RootElement.GetProperty("action").GetString().Should().Be("MemberRoleChanged");
+    }
+
+    [Fact]
+    public async Task Admin_CannotExport_AndNoRowIsServed()
+    {
+        using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        using var ana = await ClientFor(_ana, factory);
+
+        var (status, _) = await GetAsync(ana, $"/api/v1/workspaces/{_a.WorkspaceId}/audit-logs/export", expectOk: false);
+
+        status.Should().Be(HttpStatusCode.Forbidden, "only the workspace Owner exports");
+        (await WorkspaceRowsAsync()).Should().NotContain(r => r.Action == "AuditLogExport");
+    }
+
+    [Fact]
+    public async Task Export_OfMoreThanTenThousandRows_IsRefusedAndWritesNoExportRow()
+    {
+        await SaveRowsAsync(Enumerable.Range(0, 10_001).Select(i =>
+            Row(_a.WorkspaceId, "BulkNoise", "Succeeded", "Info", DateTimeOffset.UtcNow.AddMinutes(-1).AddMilliseconds(-i), null)));
+        using var factory = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        using var owner = await ClientFor(_a.User, factory);
+
+        var response = await owner.GetAsync($"/api/v1/workspaces/{_a.WorkspaceId}/audit-logs/export?action=BulkNoise");
+        var body = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest, body);
+        body.Should().Contain("governance.audit-log.export-too-large");
+        (await WorkspaceRowsAsync()).Should().NotContain(r => r.Action == "AuditLogExport");
+    }
+
     [Theory]
     [InlineData("limit=0")]
     [InlineData("limit=201")]
