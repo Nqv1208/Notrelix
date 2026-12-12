@@ -3,6 +3,8 @@ using Notrelix.Application.Features.Analytics.Dashboards.DTOs;
 using Notrelix.Application.Features.Analytics.Dashboards.Queries.ExportDashboard;
 using Notrelix.Application.Features.Analytics.Dashboards.Services;
 using Notrelix.Application.Features.Analytics.Reports;
+using Notrelix.Domain.Analytics.Metrics;
+using Notrelix.Domain.Analytics.Widgets;
 using Notrelix.Domain.Governance.Permissions;
 
 namespace Notrelix.Application.Tests.Features.Analytics;
@@ -17,7 +19,7 @@ public class ExportDashboardTests
         new(DashboardId, "Q4", "Private", "Active", null, null, true, 1, At, null, [.. widgets]);
 
     private static DashboardWidgetDto Widget(string title, string type, WidgetFiguresDto figures) =>
-        new(Guid.NewGuid(), title, type, default, 0, 0, 4, 3, figures);
+        new(Guid.NewGuid(), title, type, default, 0, 0, 4, 3, figures, new(MetricCatalog.IdOf(Enum.Parse<WidgetType>(type)), 1, 1));
 
     private static WidgetFiguresDto Figures(string state = "Ready", bool hidden = false) =>
         new(state, hidden, 1, At, null, null, null, null, null, null, null);

@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using Notrelix.Application.Features.Analytics.Dashboards.DTOs;
-using Notrelix.Domain.Analytics.Metrics;
 using Notrelix.Domain.Analytics.Widgets;
 
 namespace Notrelix.Application.Features.Analytics.Dashboards.Services;
@@ -25,7 +24,7 @@ public static class DashboardCsv
         var rows = new List<string?[]>();
         foreach (var widget in dashboard.Widgets)
         {
-            var metric = MetricOf(widget.Type);
+            var metric = widget.Metric;
             var figures = widget.Figures;
             var at = Iso(figures.GeneratedAt);
             void Add(string dimension, string label, string? value, string? detail = null) =>
@@ -77,12 +76,6 @@ public static class DashboardCsv
                     add("overdue_item", string.IsNullOrEmpty(i.ItemKey) ? i.Name : $"{i.ItemKey} {i.Name}", Iso(i.DueAt), i.BoardTitle);
                 break;
         }
-    }
-
-    private static MetricDefinition MetricOf(string type)
-    {
-        var id = MetricCatalog.IdOf(Enum.Parse<WidgetType>(type));
-        return MetricCatalog.Registry.Latest().First(m => m.Id == id);
     }
 
     private static string Num(int value) => value.ToString(CultureInfo.InvariantCulture);
