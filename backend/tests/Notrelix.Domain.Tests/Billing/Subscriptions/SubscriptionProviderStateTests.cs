@@ -113,4 +113,40 @@ public class SubscriptionProviderStateTests
         act.Should().Throw<BusinessRuleException>();
         subscription.LastAppliedProviderEventId.Should().Be("evt_20");
     }
+
+    [Fact]
+    public void PastDue_SetsTheStartOnce_AndActiveClearsIt()
+    {
+        var subscription = Active();
+
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, _now);
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, _now.AddDays(2));
+        Assert.Equal(_now, subscription.PastDueSince);
+
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, false, null, _now.AddDays(3));
+        Assert.Null(subscription.PastDueSince);
+    }
+
+    [Fact]
+    public void PastDue_IgnoresAnIncomingPeriod()
+    {
+        var subscription = Active();
+        var end = subscription.CurrentPeriodEnd;
+
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, (_now, _now.AddYears(1)), false, null, _now);
+
+        Assert.Equal(end, subscription.CurrentPeriodEnd);
+    }
+
+    [Fact]
+    public void Active_MayMoveToUnpaid_AndUnpaidKeepsTheRecord()
+    {
+        var subscription = Active();
+
+        subscription.ApplyProviderState(SubscriptionStatus.Unpaid, null, false, null, _now);
+
+        Assert.Equal(SubscriptionStatus.Unpaid, subscription.Status);
+        Assert.Null(subscription.PastDueSince);
+        Assert.Equal(_account, subscription.AccountId);
+    }
 }

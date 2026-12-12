@@ -22,6 +22,7 @@ public class SubscriptionConfiguration : IEntityTypeConfiguration<Subscription>
         builder.Property(x => x.ProviderSubscriptionId).HasColumnName("provider_subscription_id").HasMaxLength(255);
         builder.Property(x => x.LastAppliedProviderCreatedAt).HasColumnName("last_applied_provider_created_at");
         builder.Property(x => x.LastAppliedProviderEventId).HasColumnName("last_applied_provider_event_id").HasMaxLength(256);
+        builder.Property(x => x.PastDueSince).HasColumnName("past_due_since");
 
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.CreatedBy).HasColumnName("created_by");

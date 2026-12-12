@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Billing.Events;
+using Notrelix.Application.Features.Billing.Plans;
 using Notrelix.Application.Features.Billing.Abstractions;
 using Notrelix.Application.Features.Billing.Public.Subscription;
 using Notrelix.Application.Features.Billing.Subscriptions.Services;
@@ -48,6 +49,10 @@ public static class BillingRegistration
 
         // The payment provider behind its port. Stripe is always registered; without a secret key it fails closed.
         services.AddOptions<StripeBillingOptions>().BindConfiguration(StripeBillingOptions.SectionName);
+        services.AddOptions<BillingPlanGraceOptions>()
+            .BindConfiguration(BillingPlanGraceOptions.SectionName)
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<BillingPlanGraceOptions>, BillingPlanGraceOptionsValidator>();
         services.AddHttpClient(StripeBillingProvider.HttpClientName, client =>
         {
             client.BaseAddress = StripeBillingProvider.BaseAddress;

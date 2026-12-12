@@ -13,6 +13,13 @@ public class Subscription : AggregateRoot, IAccountScoped
     public DateTimeOffset CurrentPeriodEnd { get; private set; }
     public bool CancelAtPeriodEnd { get; private set; }
 
+    /// <summary>
+    /// When the subscription first entered PastDue in its current run of PastDue. Set once on entry, kept by later PastDue
+    /// events, cleared when the subscription returns to Active. The paid plan of a PastDue subscription ends a fixed grace
+    /// after this instant, so it cannot be extended by events.
+    /// </summary>
+    public DateTimeOffset? PastDueSince { get; private set; }
+
     /// <summary>The provider's id of this subscription object. Null until a provider event links it to this row.</summary>
     public string? ProviderSubscriptionId { get; private set; }
 
@@ -117,6 +124,7 @@ public class Subscription : AggregateRoot, IAccountScoped
         var pending = PrepareAuditUpdate(updatedBy, cancelledAt);
         Status = SubscriptionStatus.Canceled;
         CancelAtPeriodEnd = false;
+        PastDueSince = null;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionCanceledDomainEvent(AccountId, WorkspaceId, Id, cancelledAt));
@@ -136,6 +144,7 @@ public class Subscription : AggregateRoot, IAccountScoped
         CurrentPeriodEnd = newEnd;
         CancelAtPeriodEnd = false;
         Status = SubscriptionStatus.Active;
+        PastDueSince = null;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionRenewedDomainEvent(AccountId, WorkspaceId, Id, newStart, newEnd, renewedAt));
@@ -151,6 +160,7 @@ public class Subscription : AggregateRoot, IAccountScoped
 
         var pending = PrepareAuditUpdate(updatedBy, expiredAt);
         Status = SubscriptionStatus.Expired;
+        PastDueSince = null;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionExpiredDomainEvent(AccountId, WorkspaceId, Id, expiredAt));
@@ -166,6 +176,7 @@ public class Subscription : AggregateRoot, IAccountScoped
 
         var pending = PrepareAuditUpdate(updatedBy, occurredAt);
         Status = SubscriptionStatus.PastDue;
+        PastDueSince ??= occurredAt;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         RaiseDomainEvent(new SubscriptionPastDueDomainEvent(AccountId, WorkspaceId, Id, occurredAt));
@@ -213,9 +224,13 @@ public class Subscription : AggregateRoot, IAccountScoped
         if (period is { } p && p.Start >= p.End)
             throw new BusinessRuleException(BillingRuleCodes.Billing_Subscription_PeriodStartMustBeBeforeEnd, "Provider period start must be before end.");
 
-        var newStart = period?.Start ?? CurrentPeriodStart;
-        var newEnd = period?.End ?? CurrentPeriodEnd;
-        var changed = Status != status || CurrentPeriodStart != newStart || CurrentPeriodEnd != newEnd || CancelAtPeriodEnd != cancelAtPeriodEnd;
+        // A PastDue subscription keeps its period: events cannot move it forward while the payment is failing.
+        var effective = status == SubscriptionStatus.PastDue ? null : period;
+        var newStart = effective?.Start ?? CurrentPeriodStart;
+        var newEnd = effective?.End ?? CurrentPeriodEnd;
+        DateTimeOffset? newPastDueSince = status == SubscriptionStatus.PastDue ? PastDueSince ?? at : null;
+        var changed = Status != status || CurrentPeriodStart != newStart || CurrentPeriodEnd != newEnd
+            || CancelAtPeriodEnd != cancelAtPeriodEnd || PastDueSince != newPastDueSince;
         if (!changed) return false;
 
         var pending = PrepareAuditUpdate(updatedBy, at);
@@ -223,6 +238,7 @@ public class Subscription : AggregateRoot, IAccountScoped
         CurrentPeriodStart = newStart;
         CurrentPeriodEnd = newEnd;
         CancelAtPeriodEnd = cancelAtPeriodEnd;
+        PastDueSince = newPastDueSince;
         ApplyAuditUpdate(pending);
         IncrementVersion();
         return true;

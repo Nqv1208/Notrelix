@@ -141,4 +141,25 @@ public class BillingEventDeciderTests
 
         decision.Kind.Should().Be(BillingEventOutcomeKind.Failed);
     }
+
+    [Fact]
+    public void SubscriptionUpdated_Unpaid_FromActive_IsApplied()
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.SubscriptionUpdated, Subscription("unpaid"), Current(SubscriptionStatus.Active), Created, "evt_1");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Applied);
+        decision.TargetStatus.Should().Be(SubscriptionStatus.Unpaid);
+    }
+
+    [Fact]
+    public void AnOlderActiveEvent_CannotResurrectAnUnpaidSubscription()
+    {
+        var decision = BillingEventDecider.Decide(
+            BillingEventType.SubscriptionUpdated, Subscription("active"),
+            Current(SubscriptionStatus.Unpaid, Created, "evt_50"), Created.AddSeconds(-30), "evt_10");
+
+        decision.Kind.Should().Be(BillingEventOutcomeKind.Superseded);
+        decision.TargetStatus.Should().BeNull();
+    }
 }
