@@ -23,9 +23,9 @@ public class GetDashboardWidgetItemsQueryTests
     {
         var validator = new GetDashboardWidgetItemsQueryValidator();
 
-        validator.Validate(new(WorkspaceId, DashboardId, WidgetId, Guid.CreateVersion7(), false)).IsValid.Should().BeTrue();
-        validator.Validate(new(WorkspaceId, DashboardId, WidgetId, null, true)).IsValid.Should().BeTrue();
-        validator.Validate(new(WorkspaceId, DashboardId, WidgetId, null, false)).IsValid.Should().BeFalse();
-        validator.Validate(new(WorkspaceId, DashboardId, WidgetId, Guid.CreateVersion7(), true)).IsValid.Should().BeFalse();
+        validator.Validate(new GetDashboardWidgetItemsQuery(WorkspaceId, DashboardId, WidgetId, Guid.CreateVersion7(), false)).IsValid.Should().BeTrue();
+        validator.Validate(new GetDashboardWidgetItemsQuery(WorkspaceId, DashboardId, WidgetId, null, true)).IsValid.Should().BeTrue();
+        validator.Validate(new GetDashboardWidgetItemsQuery(WorkspaceId, DashboardId, WidgetId, null, false)).IsValid.Should().BeFalse();
+        validator.Validate(new GetDashboardWidgetItemsQuery(WorkspaceId, DashboardId, WidgetId, Guid.CreateVersion7(), true)).IsValid.Should().BeFalse();
     }
 }
