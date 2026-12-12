@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Common.Auditing;
-using Notrelix.Application.Common.Context;
 using Notrelix.Application.Events.WorkManagement;
 using Notrelix.Application.Features.Analytics.Abstractions;
 using Notrelix.Application.Features.Analytics.Placements.Commands.RebuildWorkspacePlacements;
