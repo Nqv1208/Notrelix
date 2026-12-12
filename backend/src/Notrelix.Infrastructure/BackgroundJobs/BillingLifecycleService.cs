@@ -37,14 +37,14 @@ public sealed class BillingLifecycleOptionsValidator : IValidateOptions<BillingL
 internal sealed class BillingLifecycleService(
     IServiceScopeFactory scopeFactory,
     IOptions<BillingLifecycleOptions> options,
-    IHostEnvironment environment,
-    ILogger<BillingLifecycleService> logger) : BackgroundService
+    ILogger<BillingLifecycleService> logger,
+    IHostEnvironment? environment = null) : BackgroundService
 {
     private readonly BillingLifecycleOptions _options = options.Value;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!(_options.Enabled ?? !environment.IsEnvironment("Testing")))
+        if (!(_options.Enabled ?? environment?.IsEnvironment("Testing") != true))
         {
             logger.LogInformation("BillingLifecycle is disabled");
             return;
