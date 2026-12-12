@@ -202,6 +202,8 @@ export interface MockWorkspaceSettingsRecord {
   invitationExpiryDays: number;
   timeZone: string;
   weekStart: "monday" | "sunday";
+  /** Longest lifetime of a new API token in days; `null` = only the platform maximum (365). */
+  apiTokenMaxLifetimeDays: number | null;
 }
 
 /** Mirrors the producer's member-rule outcomes (WSP-008). */
@@ -4444,6 +4446,7 @@ export class MockStore {
         invitationExpiryDays: 7,
         timeZone: "Asia/Ho_Chi_Minh",
         weekStart: "monday",
+        apiTokenMaxLifetimeDays: null,
       };
       this.settingsByWorkspaceId.set(workspaceId, settings);
     }

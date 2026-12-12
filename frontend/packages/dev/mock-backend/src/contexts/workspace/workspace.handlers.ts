@@ -581,6 +581,43 @@ export const workspaceOperations = [
             invitationExpiryDays: days,
             timeZone,
             weekStart,
+            // Only its own command changes the cap, so a settings write keeps it.
+            apiTokenMaxLifetimeDays: kept.apiTokenMaxLifetimeDays,
+          },
+        ),
+      );
+    },
+  }),
+
+  defineMockOperation<
+    { workspaceId: string },
+    { maxLifetimeDays?: number | null; expectedVersion?: number },
+    void
+  >({
+    id: "workspace.settings.updateApiTokenPolicy",
+    contract: {
+      kind: "openapi",
+      operationId: "Workspaces.Settings.UpdateApiTokenPolicy",
+    },
+    method: "PUT",
+    route: "/workspaces/:workspaceId/settings/api-token-policy",
+    async handle({ params, body, store }) {
+      if (!store.isCurrentMemberOf(params.workspaceId)) return notFound();
+      // API tokens are credentials: the cap is the Owner's alone (an Admin is refused).
+      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
+        return forbidden();
+      const days = body?.maxLifetimeDays ?? null;
+      if (days !== null && (!Number.isInteger(days) || days < 1 || days > 365))
+        return validationError({
+          MaxLifetimeDays: ["Must be between 1 and 365 days, or none."],
+        });
+      return versionedWriteResult(
+        store.updateWorkspaceSettings(
+          params.workspaceId,
+          body?.expectedVersion,
+          {
+            ...store.getWorkspaceSettings(params.workspaceId),
+            apiTokenMaxLifetimeDays: days,
           },
         ),
       );
