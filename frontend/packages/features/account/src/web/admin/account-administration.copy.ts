@@ -69,7 +69,7 @@ export const enAdministration = {
     transferKeep: "Keep me as an Owner too",
     transferKeepNote: "You and {{name}} will both be Owners.",
     transferStepDownNote: "You become an Admin once the transfer is done.",
-    transferConfirm: "Make owner",
+    transferConfirm: "Transfer ownership",
     transferDone: "{{name}} is now the Owner. You are an Admin.",
     transferDoneKept: "{{name}} is now an Owner too.",
     transferInvalid:
