@@ -36,6 +36,7 @@ public sealed class AccountAdminChange : Entity, IAccountScoped
 public static class AccountAdminChangeKinds
 {
     public const string AccountRenamed = "AccountRenamed";
+    public const string AccountLegalNameChanged = "AccountLegalNameChanged";
     public const string MfaRequirementChanged = "MfaRequirementChanged";
     public const string SsoRequirementChanged = "SsoRequirementChanged";
     public const string SsoProviderSaved = "SsoProviderSaved";
@@ -62,7 +63,7 @@ public static class AccountAdminChangeKinds
 
     public static readonly IReadOnlyList<string> All =
     [
-        AccountRenamed, MfaRequirementChanged, SsoRequirementChanged, SsoProviderSaved, SsoProviderRemoved,
+        AccountRenamed, AccountLegalNameChanged, MfaRequirementChanged, SsoRequirementChanged, SsoProviderSaved, SsoProviderRemoved,
         SsoDomainAdded, SsoDomainVerified, SsoDomainRemoved,
         MemberRoleChanged, MemberSuspended, MemberReactivated, MemberRemoved, InvitationCreated, InvitationRevoked, InvitationAccepted, InvitationsExpired, AccountClosed, AccountReopened, DefaultRegionChanged, RouteChanged, DomainAutoJoinChanged, MemberAutoJoined, BillingCustomerCreated, BillingSubscriptionChanged,
     ];

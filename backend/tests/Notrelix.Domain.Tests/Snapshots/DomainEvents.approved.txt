@@ -25,6 +25,9 @@ accounts.account-invitation-created|1|Notrelix.Domain.Accounts.Invitations.Event
 accounts.account-invitation-expired|1|Notrelix.Domain.Accounts.Invitations.Events.AccountInvitationExpiredDomainEvent|Account|InvitationId|System.Guid|False
 accounts.account-invitation-revoked|1|Notrelix.Domain.Accounts.Invitations.Events.AccountInvitationRevokedDomainEvent|Account|InvitationId|System.Guid|False
 accounts.account-invitation-revoked|1|Notrelix.Domain.Accounts.Invitations.Events.AccountInvitationRevokedDomainEvent|Account|RevokedBy|System.Guid|False
+accounts.account-legal-name-changed|1|Notrelix.Domain.Accounts.Accounts.Events.AccountLegalNameChangedDomainEvent|Account|NewLegalName|System.String|True
+accounts.account-legal-name-changed|1|Notrelix.Domain.Accounts.Accounts.Events.AccountLegalNameChangedDomainEvent|Account|OldLegalName|System.String|True
+accounts.account-legal-name-changed|1|Notrelix.Domain.Accounts.Accounts.Events.AccountLegalNameChangedDomainEvent|Account|UpdatedBy|System.Guid|False
 accounts.account-member-activated|1|Notrelix.Domain.Accounts.Members.Events.AccountMemberActivatedDomainEvent|Account|ActorId|System.Guid|False
 accounts.account-member-activated|1|Notrelix.Domain.Accounts.Members.Events.AccountMemberActivatedDomainEvent|Account|MemberId|System.Guid|False
 accounts.account-member-activated|1|Notrelix.Domain.Accounts.Members.Events.AccountMemberActivatedDomainEvent|Account|UserId|System.Guid|False

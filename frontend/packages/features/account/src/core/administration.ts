@@ -12,6 +12,8 @@ export type MemberAction = "Suspend" | "Reactivate" | "Remove";
 export interface AccountInfo {
   readonly id: string;
   readonly name: string;
+  readonly slug: string;
+  readonly legalName: string;
   readonly status: AccountStatus;
   readonly version: number;
   readonly myRole: AccountRoleName | null;
@@ -195,6 +197,8 @@ export function parseAccountInfo(wire: unknown): AccountInfo {
   return {
     id: str(a.id),
     name: str(a.name),
+    slug: str(a.slug),
+    legalName: str(a.legalName),
     status: status(a.status),
     version: num(a.version),
     myRole: ASSIGNABLE_ROLES.find((r) => r === a.myRole) ?? null,

@@ -43,15 +43,15 @@ Letters follow the Accounts list in the team spec (section 4).
 |---|---|---|---|---|---|---|---|---|
 | A | Account create | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
 | B | Account read | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
-| C | Account update | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
+| C | Account update | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | D | Account lifecycle transition | 6 | 1 | 0 | 0 | 0 | 5 | 0 |
 | E | Account-context resolution | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | F | Account switch / transition behavior | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
 | H | Account-level administration integration | 20 | 2 | 0 | 0 | 0 | 16 | 2 |
-| | Total | 42 | 10 | 0 | 0 | 0 | 30 | 2 |
+| | Total | 42 | 9 | 0 | 0 | 0 | 31 | 2 |
 
-30 of the 42 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the Accounts list and plan label (B02, B03), the legal name (C02), deletion (D05), the switcher (F01, G03), ownership transfer (H09) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
+31 of the 42 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the Accounts list and plan label (B02, B03), deletion (D05), the switcher (F01, G03), ownership transfer (H09) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
 
 How "IMPLEMENTING" is used here: for lifecycle, member, invitation, SCIM, region and route use cases the Domain aggregate and its tests exist, but no Application command, query or endpoint exists. They cannot run at all.
 
@@ -121,7 +121,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | partial | no | none | none | DEFINED | Query returns one id only |
 | UC-ACC-B03 | See the derived plan label | B | Account member | domain only | no | none | none | DEFINED | Billing fact, no PlanCode writer |
 | UC-ACC-C01 | Rename the Account | C | Account Owner, Admin | yes | yes | none | none | DONE | General screen with version, read-only, conflict and closed states; server already proven |
-| UC-ACC-C02 | Set the legal name (enterprise baseline) | C | Account Owner, Admin | partial | no | none | none | DEFINED | Update operation, command |
+| UC-ACC-C02 | Set the legal name (enterprise baseline) | C | Account Owner, Admin | yes | yes | Acc-Info | none | DONE | Legal name on the General screen with version, clear, read-only, conflict and closed states; proven on the application login |
 | UC-ACC-D01 | Suspend an Account | D | Platform operator | yes | yes | none | yes | DONE | none |
 | UC-ACC-D02 | Lift a suspension | D | Platform operator | yes | yes | none | yes | DONE | none |
 | UC-ACC-D03 | Close an Account | D | Account Owner | yes | yes | none | none | DONE | Close: Owner-only action, name, version and step-up; closed read-only state; proven on the application login |
@@ -280,8 +280,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: validation error, permission denied, read-only, conflict, pending, success.
 - Rules: accounts section 7; ACC-017, ACC-020.
 - Acceptance: Given an Admin, When they set "Acme Inc.", Then B01 returns it. Given the same value, When sent, Then no version bump.
-- Evidence: BE `Account.Create(legalName)` only; no update operation · FE none · Design none · Tests `AccountTests` (legal name on create) · Real e2e none
-- State: DEFINED — domain operation, command, endpoint, UI.
+- Evidence: BE `PUT /api/v1/accounts/legal-name` (`SetAccountLegalNameCommand`: `ManageAccount`, `expectedVersion` on `accounts.account`, no-op on the same value, a blank value clears it, 200-character limit; `Account.SetLegalName` raises `AccountLegalNameChanged`; audit kind `AccountLegalNameChanged`) · FE General section: the Legal name field with its hint, the read-only identifier (slug) and Cancel, as drawn on Acc-Info; Save sends the name first and the legal name with the next version when both changed · Design Acc-Info (field and hint as drawn; pixel fidelity not measured) · Tests Domain `AccountTests` (3), Application `SetAccountLegalNameCommandHandlerTests` (5), Integration `AccountLegalNameAppRoleTests` (2, application login: Owner and Admin write, Member and another Account's Owner refused, stale 412, over 200 characters 400, closed refused, same value no version, one audit line per change), web `account-general.interaction.component.test.tsx`, service unit test · Real e2e none
+- State: DONE — an Owner or Admin sets or clears the legal name from the General screen with the version they read; the identifier shows read-only. Not built: the legal name is not yet read by Billing for invoices (Billing owns that read).
 
 ## D. Account lifecycle transition
 
@@ -855,3 +855,4 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 ## Lane decisions
 
 - 2026-12-13 UC-ACC-H02: the list is filtered and paged on the server over the Account directory, with an offset cursor; a keyset cursor is not worth it for a list that changes by a few people a day. Removed people are never listed, so the status filter offers Active and Suspended only.
+- 2026-12-13 UC-ACC-C02: the legal name is its own write (`PUT /accounts/legal-name`) with its own version check, as the use case names, and the General screen sends the name first and the legal name with the version after it, so a second person saving in between gets the stale-version answer instead of being overwritten; a closed Account refuses it with the same rule as the rename, because a legal name carries no meaning that a closed Account could still need to change.

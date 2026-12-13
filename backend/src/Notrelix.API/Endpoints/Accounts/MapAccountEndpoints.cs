@@ -13,6 +13,7 @@ public static class MapAccountEndpoints
         group.MapGetCurrentAccount();
         group.MapListAccountAudit();
         group.MapRenameAccount();
+        group.MapSetAccountLegalName();
         group.MapAccountSecurityPolicy();
         group.MapAccountAdmin();
 

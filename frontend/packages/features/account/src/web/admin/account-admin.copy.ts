@@ -126,6 +126,7 @@ export const en = {
     // {{state}}, {{role}} are shown in bold.
     changes: {
       AccountRenamed: "Renamed the account",
+      AccountLegalNameChanged: "Changed the legal name",
       MfaRequirementChanged: "{{state}} required two-step verification",
       SsoRequirementChanged: "{{state}} required single sign-on",
       SsoProviderSaved: "Saved the sign-in provider",
@@ -623,6 +624,7 @@ export const vi: AccountAdminCopy = {
     off: "Tắt",
     changes: {
       AccountRenamed: "Đổi tên tài khoản",
+      AccountLegalNameChanged: "Đổi tên pháp lý",
       MfaRequirementChanged: "{{state}} bắt buộc xác thực hai lớp",
       SsoRequirementChanged: "{{state}} bắt buộc đăng nhập một lần",
       SsoProviderSaved: "Lưu nhà cung cấp đăng nhập",
