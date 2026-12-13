@@ -1112,6 +1112,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/{accountId}/billing/plan-label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the name of the plan an Account is on, for an Account Owner or Admin
+         * @description The plan the Billing resolution gives the Account; no price, limit or subscription state. Any other member is refused.
+         */
+        get: operations["Billing.AccountPlanLabel.Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/chat/messages/{messageId}/attachments": {
         parameters: {
             query?: never;
@@ -12016,6 +12036,11 @@ export interface components {
             /** Format: date-time */
             currentPeriodEnd?: string;
         };
+        "Notrelix.Application.Features.Billing.Plans.Queries.GetAccountPlanLabel.AccountPlanLabelDto": {
+            code?: string | null;
+            name?: string | null;
+            tier?: string | null;
+        };
         "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingPlanDto": {
             code?: string | null;
             name?: string | null;
@@ -17511,6 +17536,37 @@ export interface operations {
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Billing.AccountPlanLabel.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Plans.Queries.GetAccountPlanLabel.AccountPlanLabelDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

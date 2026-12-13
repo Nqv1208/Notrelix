@@ -10439,6 +10439,22 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub code: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub tier: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -63665,6 +63681,98 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            tier: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            fn default() -> Self {
+                Self {
+                    code: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    tier: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            pub fn code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for code: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn tier<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.tier = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for tier: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    code: value.code?,
+                    name: value.name?,
+                    tier: value.tier?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto,
+        >
+        for NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto,
+            ) -> Self {
+                Self {
+                    code: Ok(value.code),
+                    name: Ok(value.name),
+                    tier: Ok(value.tier),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetWorkspaceBillingPlanBillingPlanDto {
             code: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -112121,6 +112229,23 @@ let response = client.accounts_set_sso_required()
     pub fn accounts_set_sso_required(&self) -> builder::AccountsSetSsoRequired<'_> {
         builder::AccountsSetSsoRequired::new(self)
     }
+    /**Get the name of the plan an Account is on, for an Account Owner or Admin
+
+The plan the Billing resolution gives the Account; no price, limit or subscription state. Any other member is refused.
+
+Sends a `GET` request to `/api/v1/accounts/{accountId}/billing/plan-label`
+
+```ignore
+let response = client.billing_account_plan_label_get()
+    .account_id(account_id)
+    .send()
+    .await;
+```*/
+    pub fn billing_account_plan_label_get(
+        &self,
+    ) -> builder::BillingAccountPlanLabelGet<'_> {
+        builder::BillingAccountPlanLabelGet::new(self)
+    }
     /**Resolve a workspace by account ID and slug
 
 Sends a `GET` request to `/api/v1/accounts/{accountId}/resolve`
@@ -126382,6 +126507,78 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_account_plan_label_get`]
+
+[`Client::billing_account_plan_label_get`]: super::Client::billing_account_plan_label_get*/
+    #[derive(Debug, Clone)]
+    pub struct BillingAccountPlanLabelGet<'a> {
+        client: &'a super::Client,
+        account_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> BillingAccountPlanLabelGet<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                account_id: Err("account_id was not initialized".to_string()),
+            }
+        }
+        pub fn account_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.account_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for account_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/accounts/{accountId}/billing/plan-label`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, account_id } = self;
+            let account_id = account_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/{}/billing/plan-label", client.baseurl, encode_path(&
+                account_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_account_plan_label_get",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
