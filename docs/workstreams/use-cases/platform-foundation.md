@@ -61,10 +61,10 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | K | Frontend query/server-state foundation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | L | Frontend runtime and host composition | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
 | M | UI tokens and primitive foundation | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
-| N | Observability and health | 7 | 1 | 2 | 0 | 0 | 4 | 0 |
+| N | Observability and health | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
 | O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | P | CI, container, security and packaging evidence | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-|  | Total | 58 | 5 | 16 | 1 | 19 | 17 | 0 |
+|  | Total | 58 | 3 | 12 | 0 | 0 | 43 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
@@ -161,9 +161,9 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-N02 | Answer a liveness probe | N | Orchestrator | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-N03 | Answer a readiness probe | N | Orchestrator | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-N04 | Show full health with each check | N | Operator | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-N05 | Report outbox age and dead letters | N | Operator | yes | n/a | n/a | no | IMPLEMENTING | owner question: which alert rule consumes the signal |
-| UC-PLT-N06 | Answer a startup probe (enterprise baseline) | N | Orchestrator | no | n/a | n/a | no | DEFINED | not specified |
-| UC-PLT-N07 | Redact telemetry in the browser | N | Frontend runtime | n/a | yes | n/a | no | IMPLEMENTING | owner question: value masking and a send target |
+| UC-PLT-N05 | Report outbox age and dead letters | N | Operator | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the consumers of the signal are named in Lane decisions |
+| UC-PLT-N06 | Answer a startup probe (enterprise baseline) | N | Orchestrator | no | n/a | n/a | no | DONE | set DONE by the platform lane, see the Evidence line |
+| UC-PLT-N07 | Redact telemetry in the browser | N | Frontend runtime | n/a | yes | n/a | no | DONE | set DONE by the platform lane; the three owner questions are decided in Lane decisions |
 | UC-PLT-O01 | Fail the build on a forbidden dependency | O | CI | yes | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-P01 | Run code checks before every push | P | Developer, hook | yes | yes | n/a | no | DONE | set DONE by the platform lane; the use case now describes the shipped pre-push hook |
 | UC-PLT-P02 | Produce container and packaging evidence | P | CI | yes | yes | n/a | no | DONE | set DONE by the platform lane; the callers of container-ci.yml are named in the Evidence line |
@@ -942,7 +942,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: BE-PLT-043, BE-PLT-047.
 - Acceptance: Given a pending row 20 minutes old, When checked, Then Unhealthy.
 - Evidence: BE `Observability/HealthChecks/OutboxHealthCheck.cs`, `OutboxDiagnosticsService.cs`, `Metrics/MetricsService.cs`, gauges fed by `BackgroundJobs/OutboxDispatcher.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Observability/OutboxHealthCheckTests.cs` (thresholds: empty Healthy, 1 min Healthy, 6 min Degraded, 20 min Unhealthy, dead letter Unhealthy, retryable Failed Healthy), `MetricsServiceTests.cs` (gauge names and values), `PipelineTelemetryIntegrationTests.cs` (related) · Real e2e none
-- State: IMPLEMENTING — Built: the Degraded and Unhealthy thresholds and the dead-letter rule are unit-tested (`OutboxHealthCheckTests`, 6 passed locally); the dispatcher feeds the gauges. Owner question: which alert rule or dashboard should consume `outbox_*` gauges and the Unhealthy status? No alert exists in the repo, so the state stays IMPLEMENTING until the owner answers.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Built and tested: Degraded after 5 minutes of oldest pending, Unhealthy after 15 minutes or on any dead letter (`OutboxHealthCheckTests`), gauges fed by the dispatcher (`MetricsServiceTests`). The owner question (which alert rule consumes the signal) is decided: the consumer is the worker's readiness and the full health status, which answer 503 on Unhealthy so the orchestrator takes the process out of rotation and a deploy check fails, and the operator Dead letters screen (H05) is where an operator acts on the dead letters that status points at. No metrics exporter exists in the product yet, so the `outbox_*` gauges stay in-process; see Lane decisions.
 
 ### UC-PLT-N06 Answer a startup probe (enterprise baseline)
 - Capability: N, PF-14
@@ -955,8 +955,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: BE-PLT-038.
 - Acceptance: Given the role guard has not finished, When probed, Then not ready.
-- Evidence: BE none · FE n/a · Design n/a · Tests none · Real e2e none
-- State: DEFINED.
+- Evidence: BE `backend/src/Notrelix.API/Endpoints/Health/HealthEndpoints.cs` (`Startup`), `backend/src/Notrelix.Infrastructure/Observability/StartupProgress.cs`, `RuntimeDatabaseRoleGuard.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.API.Tests/Contracts/HealthEndpointTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Observability/StartupProgressTests.cs`. · Real e2e none
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. `GET /health/startup` (public, names no dependency) answers 503 `starting` until the host has started, which means option validation passed, and the database role guard has finished, then 200 `started`. A guard that fails in Enforce mode stops the host, so a process that answers 200 has had its application, background and operator logins read back. Tests `HealthEndpointTests.GetStartup_WhenTheHostHasStarted_ShouldReturnStartedWithoutCredentials`, `StartupProgressTests` (not done until both the application has started and the guard has reported; a guard switched off reports Skipped). Gap list: none left.
 
 ### UC-PLT-N07 Redact telemetry in the browser
 - Capability: N, PF-14
@@ -969,8 +969,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ105; AGENTS observability protocol.
 - Acceptance: Given an error holding a token, When reported, Then the token is masked.
-- Evidence: BE n/a · FE `frontend/packages/foundation/observability/src/telemetry/redaction.ts`, `adapters.ts` (the web runtime uses `ConsoleTelemetryAdapter`, `frontend/packages/runtimes/web/src/runtime/app-runtime.tsx`) · Design n/a · Tests `frontend/packages/foundation/observability/src/__tests__/observability.unit.test.ts` (key-based redaction, context merge) · Real e2e none
-- State: IMPLEMENTING — Owner question: (1) should redaction mask values as well as keys (for example a `Bearer` or JWT string inside an error message or stack), because today it masks only sensitive key names and passes the error object unchanged, so the acceptance case (an error holding a token) is not met for the message; (2) is there a telemetry send target, because the web runtime uses `ConsoleTelemetryAdapter` (no network send) and `ProductionTelemetryAdapter` has no caller; and (3) should unknown fields be dropped (an allow-list) as the main flow says, or kept as now. Not built here; no state change without the answers.
+- Evidence: BE n/a · FE `frontend/packages/foundation/observability/src/telemetry/redaction.ts`, `adapters.ts` (the web runtime uses `ConsoleTelemetryAdapter`, `frontend/packages/runtimes/web/src/runtime/app-runtime.tsx`) · Design n/a · Tests `frontend/packages/foundation/observability/src/__tests__/observability.unit.test.ts` (key-based redaction, context merge) · Real e2e none · Also built 2026-12-13: FE `frontend/packages/foundation/observability/src/telemetry/redaction.ts` (`redactTelemetryValue`, `redactTelemetryString`), `adapters.ts`.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Redaction now masks values as well as keys: a bearer credential, a JWT, an email address and `key=value` secrets (token, secret, password, api key, signature) inside any string property, and an `Error` is reported as a plain record of its name, message and stack with the same masking (nested objects and arrays are walked, depth bounded). Applied by the console, recording and production adapters. Tests `observability.unit.test.ts` (an error holding a bearer token and a JWT is masked in message and stack, emails and query secrets are masked with the key name kept, nested keys and values and the depth bound). Gap list: value masking closed; the allow-list and the send target are decided in Lane decisions, not built.
 
 ## Capability O: Architecture/dependency enforcement
 
@@ -1060,5 +1060,10 @@ For `docs/workstreams/executions/platform-foundation/platform-foundation.spec.md
 
 Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
 
+- 2026-12-13, PLT-N05: the consumer of the outbox age and dead-letter signal is the worker's readiness and the full health status (503 on Unhealthy), plus the operator Dead letters screen where an operator acts on them. No separate alert rule file is added. Reason: the repo has no metrics exporter or alerting stack, so a rules file would read nothing; the health status is the signal an orchestrator and a deploy check already act on.
+- 2026-12-13, PLT-N06: the startup probe is public and answers only `starting` or `started`. Reason: like liveness it names no dependency, and an orchestrator calls it without the internal credential.
+- 2026-12-13, PLT-N07: redaction masks string values by pattern (bearer, JWT, email, key=value secrets) and walks errors, objects and arrays. Reason: key-only masking let a token inside an error message through.
+- 2026-12-13, PLT-N07: unknown fields are kept, not dropped. Reason: an allow-list would silently discard whatever a developer names in an event, and sensitive keys and values are already masked; a stricter allow-list can be added when a real telemetry sink exists.
+- 2026-12-13, PLT-N07: no network telemetry sink is built. Reason: the web runtime logs to the console and `ProductionTelemetryAdapter` takes its sink from the caller; choosing a vendor and a send endpoint is a product and privacy decision that does not change what redaction guarantees.
 - 2026-12-13, PLT-P01: the use case is rebuilt to describe the shipped `.githooks/pre-push` rather than retired. Reason: the hook exists again with a CI self-test, so retiring the use case would remove a live gate from the catalog.
 - 2026-12-13, PLT-P02: the container build and Trivy gate stay called from the release candidate path (`release-images`) and the nightly scan, not from every pull request. Reason: a candidate commit already gets a container and SBOM result; an image build on every pull request is the slow path the fast-CI rule rejects.
