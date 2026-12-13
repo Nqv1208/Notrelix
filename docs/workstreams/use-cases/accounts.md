@@ -41,7 +41,7 @@ Letters follow the Accounts list in the team spec (section 4).
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | Account create | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
+| A | Account create | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | B | Account read | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
 | C | Account update | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | D | Account lifecycle transition | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
@@ -49,9 +49,9 @@ Letters follow the Accounts list in the team spec (section 4).
 | F | Account switch / transition behavior | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | H | Account-level administration integration | 20 | 1 | 0 | 0 | 0 | 17 | 2 |
-|  | Total | 41 | 5 | 0 | 0 | 0 | 34 | 2 |
+|  | Total | 41 | 3 | 0 | 0 | 0 | 36 | 2 |
 
-34 of the 41 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the plan label (B03), the legal name (C02) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11. Account deletion (D05) is out of scope for this release.
+36 of the 41 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the plan label (B03), the legal name (C02) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11. Account deletion (D05) is out of scope for this release.
 
 How "IMPLEMENTING" is used here: for lifecycle, member, invitation, SCIM, region and route use cases the Domain aggregate and its tests exist, but no Application command, query or endpoint exists. They cannot run at all.
 
@@ -115,8 +115,8 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | ID | Use case | Capability | Actors | BE | FE | Design | Real e2e | State | Gap |
 |---|---|---|---|---|---|---|---|---|---|
 | UC-ACC-A01 | Provision the personal Account at registration | A | New user (system action) | yes | n/a | none | partial | DONE | none |
-| UC-ACC-A02 | Create an additional Team Account (enterprise baseline) | A | Verified user | no | no | none | none | DEFINED | Command, endpoint, screen |
-| UC-ACC-A03 | Reject a duplicate Account identifier | A | Any creator | partial | no | none | none | DEFINED | Unique index, distinct error |
+| UC-ACC-A02 | Create an additional Team Account (enterprise baseline) | A | Verified user | yes | yes | Acc-Create | none | DONE | none; the new Account opens through the switcher (F01) |
+| UC-ACC-A03 | Reject a duplicate Account identifier | A | Any creator | yes | yes | Acc-Create | none | DONE | none |
 | UC-ACC-B01 | Read the current Account | B | Account member | yes | yes | none | none | DONE | none; the Account comes from the trusted context, so there is no id to guess |
 | UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | yes | yes | Acc-List | none | DONE | Bounded read of the caller's own active memberships; the plan column, the open action and the create action land with B03, F01 and A02 |
 | UC-ACC-B03 | See the derived plan label | B | Account member | domain only | no | none | none | DEFINED | Billing fact, no PlanCode writer |
@@ -191,8 +191,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, validation error, slug conflict, permission denied (unconfirmed email), pending, offline.
 - Rules: accounts section 67, ACC-001, ACC-002; IAREQ025, IAREQ027.
 - Acceptance: Given a verified user, When they create "Acme", Then the Account and an Owner member exist and the user can read it (B01). Given the same idempotency key twice, When sent, Then one Account exists.
-- Evidence: BE `Account.Create` (no command) · FE none · Design none · Tests `AccountTests` (Create cases) · Real e2e none
-- State: DEFINED — command, endpoint (`POST /api/v1/accounts`), UI, artboard.
+- Evidence: BE `POST /api/v1/accounts` `CreateAccountEndpoint`, `CreateAccountCommand` (global, idempotent, verified email), `ops.create_account` (`049_account_create.sql`: one bounded function writing the Account, its Owner member and the Account grant; limit 10 owned Accounts, confirmed email, unique slug) · FE `createUseCreateAccount`, `AccountCreateDialog` on the "Your accounts" page (name, address that follows the name, owner banner; address, name, limit, unconfirmed-email and failure shown in place) · Design `Acc-Create` · Tests `AccountCreateTests` (handler), `AccountCreateAppRoleTests` (application role over HTTP), `account-accounts-surface.component.test.tsx`, `my-accounts.unit.test.ts`, mock `create an account` cases · Real e2e none
+- State: DONE — a person with a confirmed email creates "Acme" and is its only Owner, can read it and list it; a retry under one Idempotency-Key returns the first Account: `AccountCreateAppRoleTests.AVerifiedPerson_CreatesATeamAccount_AndIsItsOnlyOwner_WhoCanReadAndListIt`, `ARetryUnderOneIdempotencyKey_ReturnsTheFirstAccount_AndAddsNoSecondOne`, `ThePersonOwningTenAccounts_CannotCreateAnEleventh` (409 `accounts.account.limit-reached`, per person), `AnUnconfirmedEmail_IsRefused_AndLeavesNoAccount` (403), `InvalidInput_IsRefusedWithoutARow_AndNoSignInIsRefused`. The new Account is not made current: opening it is the switcher (F01).
 
 ### UC-ACC-A03 Reject a duplicate Account identifier
 - Capability: A Account create
@@ -205,8 +205,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: validation error (slug field), pending.
 - Rules: accounts section 74; R-ACC-SLUG (Part 5).
 - Acceptance: Given slug "acme" exists, When another Account asks for "acme", Then it fails with a slug conflict and no row is added. Given a concurrent pair, When both commit, Then exactly one row exists.
-- Evidence: BE `AccountConfiguration` (non-unique `idx_account_slug`), `Slug.Create` · FE none · Design none · Tests `AccountTests` (slug format only) · Real e2e none
-- State: DEFINED — unique index and migration, conflict error code, concurrent-create test.
+- Evidence: BE `AccountConfiguration` (unique `idx_account_slug`), `ops.create_account` (`ON CONFLICT (slug) DO NOTHING`), `CreateAccountCommandHandler` (409 `accounts.account.slug-taken`; a generated slug is retried with a short tail) · FE `AccountCreateDialog` (taken address shown under the address field alone) · Design `Acc-Create` (slug-taken variant) · Tests `AccountCreateAppRoleTests`, `AccountCreateTests`, `account-accounts-surface.component.test.tsx` · Real e2e none
+- State: DONE — a slug that exists is refused with a conflict that names the slug field only and adds no row, and two creates of one slug at once leave exactly one: `AccountCreateAppRoleTests.ASlugAlreadyTaken_IsAConflictOnTheSlugAlone_AndAddsNoRow`, `TwoCreatesOfOneSlugAtOnce_LeaveExactlyOneAccount`, `ASlugLeftOut_IsMadeFromTheName_AndATakenOneGetsATail`; the display name and legal name may repeat.
 
 ## B. Account read
 
@@ -853,6 +853,9 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 
 
 ## Lane decisions
+
+- 2026-12-13 UC-ACC-A02, A03: the three rows of a new Account (Account, Owner member, Account grant) are written by one owner-defined database function instead of a widened policy, because a new Account has no grant for any policy to test, and the function takes the person from the request, checks the confirmed email, serializes the person's creates on their user row so the limit of 10 owned Accounts cannot be passed by a race, and leaves the slug to the unique index.
+- 2026-12-13 UC-ACC-A02: the limit counts Accounts the person owns while they exist (closed included, deleted not) as R-ACC-CREATE says, not Accounts the person only belongs to; a creation writes no audit row because the Account has no history yet and no domain event has a consumer.
 
 - 2026-12-13 UC-ACC-B02: a membership that is Suspended is not listed (the Account row and the member row are hidden from a suspended grant by the database, and no widening was made), while an Account that is itself suspended or closed is listed with its status; the page shows the slug and the role but not the workspace and people counts of the board, because the bounded read is of the caller's own memberships only and a count per row would be an unbounded second read.
 - 2026-12-13 UC-ACC-H02: the list is filtered and paged on the server over the Account directory, with an offset cursor; a keyset cursor is not worth it for a list that changes by a few people a day. Removed people are never listed, so the status filter offers Active and Suspended only.

@@ -1,17 +1,34 @@
 import * as React from "react";
+import { Plus } from "lucide-react";
 import { Skeleton, cn } from "@notrelix/ui-web";
-import type { MyAccount } from "../../core/my-accounts";
+import type {
+  CreateAccountFailure,
+  CreateAccountInput,
+  MyAccount,
+} from "../../core/my-accounts";
 import {
+  BTN,
   BTN_SM,
   FOCUS,
   LoadError,
   Note,
   PageHead,
   Tag,
+  Toast,
   initialsOf,
 } from "../shared/account-parts";
 import type { AccountSection } from "../shared/account-surface-model";
+import { AccountCreateDialog } from "./account-create-dialog";
 import type { AccountAccountsCopy } from "./account-accounts.copy";
+
+/** The "Create team account" dialog: open or not, and how the last attempt ended. */
+export interface AccountCreateState {
+  readonly open: boolean;
+  readonly pending: boolean;
+  readonly failure: CreateAccountFailure | null;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onSubmit: (input: CreateAccountInput) => void;
+}
 
 export interface AccountAccountsSurfaceProps {
   readonly copy: AccountAccountsCopy;
@@ -21,6 +38,9 @@ export interface AccountAccountsSurfaceProps {
   readonly loadingMore: boolean;
   readonly onLoadMore: () => void;
   readonly onRetry: () => void;
+  readonly create: AccountCreateState;
+  /** The text of the toast at the foot of the page; `null` = none. */
+  readonly notice: string | null;
   /** Opens (switches to) an Account. Omitted where the host offers no switch: the rows then have no action. */
   readonly onOpen?: ((account: MyAccount) => void) | null;
   /** The Account in use: its row cannot be opened again. */
@@ -63,6 +83,8 @@ export function AccountAccountsSurface({
   loadingMore,
   onLoadMore,
   onRetry,
+  create,
+  notice,
   onOpen = null,
   activeAccountId,
   openingId = null,
@@ -75,6 +97,16 @@ export function AccountAccountsSurface({
         id={titleId}
         title={copy.title}
         description={copy.description}
+        action={
+          <button
+            type="button"
+            onClick={() => create.onOpenChange(true)}
+            className={cn(BTN, FOCUS)}
+          >
+            <Plus aria-hidden="true" className="size-4" strokeWidth={1.8} />
+            {copy.create.open}
+          </button>
+        }
       />
       {refusal ? (
         <div role="alert">
@@ -188,6 +220,8 @@ export function AccountAccountsSurface({
           ) : null}
         </>
       )}
+      <AccountCreateDialog copy={copy.create} {...create} />
+      {notice ? <Toast>{notice}</Toast> : null}
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, renderPureUi, screen } from "@notrelix/testing";
+import type { CreateAccountFailure } from "../../../core/my-accounts";
 import type { MyAccount } from "../../../core/my-accounts";
 import { en, vi as viCopy } from "../account-accounts.copy";
 import {
@@ -42,6 +43,14 @@ function render(props: Partial<AccountAccountsSurfaceProps> = {}) {
     loadingMore: false,
     onLoadMore: vi.fn(),
     onRetry: vi.fn(),
+    notice: null,
+    create: {
+      open: false,
+      pending: false,
+      failure: null,
+      onOpenChange: vi.fn(),
+      onSubmit: vi.fn(),
+    },
     ...props,
   };
   return {
@@ -155,5 +164,136 @@ describe("AccountAccountsSurface", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       viCopy.openUnavailable.replace("{{name}}", "Studio Hải Phòng"),
     );
+  });
+});
+
+function renderCreate(
+  overrides: Partial<AccountAccountsSurfaceProps["create"]> = {},
+) {
+  const create = {
+    open: true,
+    pending: false,
+    failure: null as CreateAccountFailure | null,
+    onOpenChange: vi.fn(),
+    onSubmit: vi.fn(),
+    ...overrides,
+  };
+  render({ create });
+  return create;
+}
+
+describe("AccountAccountsSurface create dialog", () => {
+  it("opens from the button of the page head", () => {
+    const create = {
+      open: false,
+      pending: false,
+      failure: null,
+      onOpenChange: vi.fn(),
+      onSubmit: vi.fn(),
+    };
+    render({ create });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: en.create.open }));
+    expect(create.onOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it("makes the address follow the name until it is edited, then sends both", () => {
+    const create = renderCreate();
+    const name = screen.getByLabelText(en.create.nameLabel);
+    const slug = screen.getByLabelText(en.create.slugLabel) as HTMLInputElement;
+    fireEvent.change(name, { target: { value: "Tập đoàn An Phát" } });
+    expect(slug.value).toBe("tap-doan-an-phat");
+    fireEvent.change(slug, { target: { value: "an-phat" } });
+    fireEvent.change(name, { target: { value: "Công ty An Phát" } });
+    expect(slug.value).toBe("an-phat");
+    fireEvent.click(screen.getByRole("button", { name: en.create.submit }));
+    expect(create.onSubmit).toHaveBeenCalledWith({
+      name: "Công ty An Phát",
+      slug: "an-phat",
+    });
+  });
+
+  it("leaves the address to the producer when it is empty", () => {
+    const create = renderCreate();
+    fireEvent.change(screen.getByLabelText(en.create.nameLabel), {
+      target: { value: "日本" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: en.create.submit }));
+    expect(create.onSubmit).toHaveBeenCalledWith({ name: "日本", slug: null });
+  });
+
+  it("shows an empty name and a malformed address in place, and sends nothing", () => {
+    const create = renderCreate();
+    fireEvent.change(screen.getByLabelText(en.create.slugLabel), {
+      target: { value: "Not A Slug" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: en.create.submit }));
+    expect(screen.getByText(en.create.nameRequired)).toBeTruthy();
+    expect(screen.getByText(en.create.slugInvalid)).toBeTruthy();
+    expect(create.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("names the address alone when it is taken, and keeps what was typed", () => {
+    renderCreate({ failure: "slug-taken" });
+    const slug = screen.getByLabelText(en.create.slugLabel);
+    expect(screen.getByText(en.create.slugTaken)).toBeTruthy();
+    expect(slug.getAttribute("aria-invalid")).toBe("true");
+    expect(
+      screen.getByLabelText(en.create.nameLabel).getAttribute("aria-invalid"),
+    ).toBeNull();
+    // The one alert is the field error itself: no banner above the fields.
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("tells an unconfirmed email, the limit and a failure in one alert", () => {
+    for (const [failure, text] of [
+      ["denied", en.create.denied],
+      ["limit", en.create.limit],
+      ["failed", en.create.failed],
+    ] as const) {
+      const view = renderPureUi(
+        <AccountAccountsSurface
+          {...{
+            copy: en,
+            accounts: { status: "ready", data: ACCOUNTS },
+            hasMore: false,
+            loadingMore: false,
+            onLoadMore: vi.fn(),
+            onRetry: vi.fn(),
+            notice: null,
+            create: {
+              open: true,
+              pending: false,
+              failure,
+              onOpenChange: vi.fn(),
+              onSubmit: vi.fn(),
+            },
+          }}
+        />,
+      );
+      expect(screen.getByRole("alert").textContent).toBe(text);
+      view.unmount();
+    }
+  });
+
+  it("waits while the account is being created and shows the notice", () => {
+    render({
+      notice: "Account Acme created.",
+      create: {
+        open: true,
+        pending: true,
+        failure: null,
+        onOpenChange: vi.fn(),
+        onSubmit: vi.fn(),
+      },
+    });
+    expect(
+      (
+        screen.getByRole("button", {
+          name: en.create.submitting,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    expect(screen.getByText("Account Acme created.")).toBeTruthy();
   });
 });
