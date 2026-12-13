@@ -109,6 +109,11 @@ export interface PageApiEndpoints {
       resourceId: string,
       linkId: string,
     ) => string;
+    rotate: (
+      resourceKind: string,
+      resourceId: string,
+      linkId: string,
+    ) => string;
   };
   publicPages: {
     detail: (linkToken: string) => string;
