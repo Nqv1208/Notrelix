@@ -6,6 +6,7 @@ import {
   KeyRound,
   Mail,
   Link2,
+  Building2,
   LayoutGrid,
   Palette,
   Shield,
@@ -30,7 +31,8 @@ export type AccountTab =
   | "providers"
   | "notifications"
   | "tokens"
-  | "workspaces";
+  | "workspaces"
+  | "accounts";
 
 export interface AccountFrameLink {
   readonly href: string;
@@ -72,6 +74,7 @@ const ICONS: Record<AccountTab, LucideIcon> = {
   providers: Link2,
   tokens: KeyRound,
   workspaces: LayoutGrid,
+  accounts: Building2,
 };
 
 const GROUPS: readonly (readonly AccountTab[])[] = [
@@ -84,7 +87,7 @@ const GROUPS: readonly (readonly AccountTab[])[] = [
     "notifications",
     "tokens",
   ],
-  ["workspaces"],
+  ["workspaces", "accounts"],
 ];
 
 function isPlainClick(event: React.MouseEvent): boolean {
@@ -100,7 +103,7 @@ function isPlainClick(event: React.MouseEvent): boolean {
 /** The pages of the phone list, in the order of the Account board (Settings, then workspaces). */
 const PHONE_GROUPS: readonly (readonly AccountTab[])[] = [
   ["appearance", "notifications", "security", "email", "providers", "tokens"],
-  ["workspaces"],
+  ["workspaces", "accounts"],
 ];
 
 const ROW =

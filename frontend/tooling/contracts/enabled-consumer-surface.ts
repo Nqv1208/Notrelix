@@ -95,6 +95,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createAccountService",
     consumerFile:
       "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Accounts.ListMyAccounts",
+    operationId: "Accounts.ListMyAccounts",
+    mutation: false,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Accounts.CreateAccount",
+    operationId: "Accounts.CreateAccount",
+    mutation: true,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
     capability: "Workspaces.Workspaces.GetAccountWorkspaces",
     operationId: "Workspaces.Workspaces.GetAccountWorkspaces",
     mutation: false,
@@ -1437,6 +1457,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/packages/product/docs/state/src/query/hooks/use-public-links.ts",
     capability: "Turn a public link of a page off",
     operationId: "Governance.ShareLinks.Disable",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createUsePublicLinkMutations",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/query/hooks/use-public-links.ts",
+    capability: "Rotate the token of a public link of a page",
+    operationId: "Governance.ShareLinks.Rotate",
     mutation: true,
   },
   {

@@ -1,4 +1,5 @@
 import { endpoints } from "@notrelix/contracts";
+import { getActiveAccountId } from "@notrelix/kernel";
 import type {
   OperationRequestBody,
   OperationResponse,
@@ -203,9 +204,11 @@ export function createOnboardingApi(api: OnboardingApiClient) {
       throw failure;
     }
   };
-  // The member's Account, read once from the bootstrap (a failure is not kept).
+  // The Account the person acts in: the active one, else the member's own, read once from the bootstrap (a failure is not kept).
   let account: Promise<string> | null = null;
   const accountId = (): Promise<string> => {
+    const active = getActiveAccountId();
+    if (active) return Promise.resolve(active);
     account ??= api.get<BootstrapOutput>(endpoints.auth.bootstrap, QUIET).then(
       (bootstrap) => {
         if (!bootstrap?.accountId) throw new Error("The member has no Account");
