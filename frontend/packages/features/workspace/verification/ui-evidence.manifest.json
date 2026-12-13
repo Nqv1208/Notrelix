@@ -4443,6 +4443,10 @@
           "testFile": "src/web/reports/__tests__/reports.interaction.component.test.tsx"
         },
         {
+          "id": "drill-widget",
+          "testFile": "src/web/reports/__tests__/reports.interaction.component.test.tsx"
+        },
+        {
           "id": "drill-state",
           "testFile": "src/web/reports/__tests__/reports.interaction.component.test.tsx"
         },
