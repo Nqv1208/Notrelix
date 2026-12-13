@@ -366,6 +366,7 @@ export const endpoints = {
       `/accounts/security-policy/sso/domains/${domainId}/auto-join`,
     // Accounts.Rename / Members / Invitations / Lifecycle / Region / Routes: the Account administration writes.
     rename: "/accounts/rename",
+    legalName: "/accounts/legal-name",
     members: "/accounts/members",
     memberRole: (memberId: string) => `/accounts/members/${memberId}/role`,
     memberStatus: (memberId: string) => `/accounts/members/${memberId}/status`,

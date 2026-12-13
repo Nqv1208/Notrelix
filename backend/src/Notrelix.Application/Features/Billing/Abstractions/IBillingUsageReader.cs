@@ -28,6 +28,9 @@ public interface IBillingUsageReader
     /// </summary>
     Task LockSeatAdmissionAsync(Guid accountId, CancellationToken cancellationToken);
 
+    /// <summary>How many non-deleted workspaces the account holds, archived ones included.</summary>
+    Task<int> CountWorkspacesAsync(Guid accountId, CancellationToken cancellationToken);
+
     /// <summary>True when the user is an active Owner of the account.</summary>
     Task<bool> IsAccountOwnerAsync(Guid accountId, Guid userId, CancellationToken cancellationToken);
 }

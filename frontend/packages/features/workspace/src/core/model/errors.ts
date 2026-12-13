@@ -18,6 +18,12 @@ export type WorkspaceFailureKind =
 /** The producer's stable code for a denial because the member's email is not confirmed. */
 export const EMAIL_NOT_CONFIRMED_CODE = "auth.email_not_confirmed";
 
+/** The producer's stable code for a workspace create refused because the plan's workspace cap is reached. */
+export const WORKSPACE_PLAN_LIMIT_CODE = "workspaces.workspace.plan-limit";
+
+/** The producer's stable code for a create refused because Billing could not say what the plan allows (503). */
+export const BILLING_UNAVAILABLE_CODE = "billing.unavailable";
+
 /** The producer's stable code for a write refused because the Account is Suspended or Closed. */
 export const ACCOUNT_SUSPENDED_CODE = "account.suspended";
 

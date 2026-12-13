@@ -3025,6 +3025,26 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "legalName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub legal_name: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsAccountsRequestsSetAccountMemberStatusRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -31259,6 +31279,79 @@ pub mod types {
                 Self {
                     enabled: Ok(value.enabled),
                     expected_version: Ok(value.expected_version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            legal_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    legal_name: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn legal_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.legal_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for legal_name: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+        > for super::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    legal_name: value.legal_name?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+        > for NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    legal_name: Ok(value.legal_name),
                 }
             }
         }
@@ -111713,6 +111806,19 @@ let response = client.accounts_revoke_invitation()
     pub fn accounts_revoke_invitation(&self) -> builder::AccountsRevokeInvitation<'_> {
         builder::AccountsRevokeInvitation::new(self)
     }
+    /**Set or clear the legal name of the current account
+
+Sends a `PUT` request to `/api/v1/accounts/legal-name`
+
+```ignore
+let response = client.accounts_set_legal_name()
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_set_legal_name(&self) -> builder::AccountsSetLegalName<'_> {
+        builder::AccountsSetLegalName::new(self)
+    }
     /**Read what closing the account touches (Owner only)
 
 Sends a `GET` request to `/api/v1/accounts/lifecycle`
@@ -123904,6 +124010,93 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "accounts_revoke_invitation",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_set_legal_name`]
+
+[`Client::accounts_set_legal_name`]: super::Client::accounts_set_legal_name*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsSetLegalName<'a> {
+        client: &'a super::Client,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsSetLegalName<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/accounts/legal-name`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/accounts/legal-name", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_set_legal_name",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

@@ -305,6 +305,38 @@
         ]
       }
     },
+    "/api/v1/accounts/legal-name": {
+      "put": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Set or clear the legal name of the current account",
+        "operationId": "Accounts.SetLegalName",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Accounts.Requests.SetAccountLegalNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/accounts/security-policy": {
       "get": {
         "tags": [
@@ -43968,6 +44000,20 @@
         "properties": {
           "enabled": {
             "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.API.Contracts.Accounts.Requests.SetAccountLegalNameRequest": {
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string",
+            "nullable": true
           },
           "expectedVersion": {
             "type": "integer",
