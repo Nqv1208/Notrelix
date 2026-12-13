@@ -119768,6 +119768,18 @@ let response = client.readiness_probe()
     pub fn readiness_probe(&self) -> builder::ReadinessProbe<'_> {
         builder::ReadinessProbe::new(self)
     }
+    /**Startup probe, 503 until option validation and the database role guard have passed, then 200
+
+Sends a `GET` request to `/health/startup`
+
+```ignore
+let response = client.startup_probe()
+    .send()
+    .await;
+```*/
+    pub fn startup_probe(&self) -> builder::StartupProbe<'_> {
+        builder::StartupProbe::new(self)
+    }
     /**List accounts (identity and status only)
 
 Sends a `GET` request to `/operator/v1/accounts`
@@ -181890,6 +181902,44 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::startup_probe`]
+
+[`Client::startup_probe`]: super::Client::startup_probe*/
+    #[derive(Debug, Clone)]
+    pub struct StartupProbe<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> StartupProbe<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/health/startup`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!("{}/health/startup", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "startup_probe",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

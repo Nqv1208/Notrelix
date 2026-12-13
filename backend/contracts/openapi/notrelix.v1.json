@@ -17671,6 +17671,20 @@
         }
       }
     },
+    "/health/startup": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Startup probe, 503 until option validation and the database role guard have passed, then 200",
+        "operationId": "StartupProbe",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/health/ready": {
       "get": {
         "tags": [
