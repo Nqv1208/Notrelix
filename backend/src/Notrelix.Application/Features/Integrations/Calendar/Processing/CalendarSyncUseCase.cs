@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Notrelix.Application.Common.Messaging;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Public.Secrets;

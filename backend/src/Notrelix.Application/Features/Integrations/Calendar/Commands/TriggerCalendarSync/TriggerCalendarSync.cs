@@ -2,7 +2,6 @@ using global::Notrelix.Application.Common.Models;
 using DomainRule = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
 using Notrelix.Domain.Integrations;
 using Notrelix.Application.Events.Integrations;
-using Notrelix.Application.Common.Messaging;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Calendar.DTOs;
 

@@ -1,5 +1,4 @@
 using global::Notrelix.Application.Common.Models;
-using Notrelix.Domain.Integrations;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Calendar.DTOs;
 
