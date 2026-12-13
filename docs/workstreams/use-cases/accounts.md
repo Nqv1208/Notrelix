@@ -42,16 +42,16 @@ Letters follow the Accounts list in the team spec (section 4).
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Account create | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| B | Account read | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
+| B | Account read | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | C | Account update | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | D | Account lifecycle transition | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | E | Account-context resolution | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | F | Account switch / transition behavior | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | H | Account-level administration integration | 20 | 1 | 0 | 0 | 0 | 17 | 2 |
-|  | Total | 41 | 2 | 0 | 0 | 0 | 37 | 2 |
+|  | Total | 41 | 1 | 0 | 0 | 0 | 38 | 2 |
 
-37 of the 41 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the plan label (B03) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11. Account deletion (D05) is out of scope for this release.
+38 of the 41 use cases are DONE (the index below is the source; the table above is recounted from it). The one still DEFINED is the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11. Account deletion (D05) is out of scope for this release.
 
 How "IMPLEMENTING" is used here: for lifecycle, member, invitation, SCIM, region and route use cases the Domain aggregate and its tests exist, but no Application command, query or endpoint exists. They cannot run at all.
 
@@ -119,7 +119,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-A03 | Reject a duplicate Account identifier | A | Any creator | yes | yes | Acc-Create | none | DONE | none |
 | UC-ACC-B01 | Read the current Account | B | Account member | yes | yes | none | none | DONE | none; the Account comes from the trusted context, so there is no id to guess |
 | UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | yes | yes | Acc-List | none | DONE | Bounded read of the caller's own active memberships; the plan column, the open action and the create action land with B03, F01 and A02 |
-| UC-ACC-B03 | See the derived plan label | B | Account member | domain only | no | none | none | DEFINED | Billing fact, no PlanCode writer |
+| UC-ACC-B03 | See the derived plan label | B | Account Owner, Admin | yes | yes | Acc-List | none | DONE | The plan Billing already resolves, read per Account by its Owner and Admin only; no Billing permission added, no PlanCode writer |
 | UC-ACC-C01 | Rename the Account | C | Account Owner, Admin | yes | yes | none | none | DONE | General screen with version, read-only, conflict and closed states; server already proven |
 | UC-ACC-C02 | Set the legal name (enterprise baseline) | C | Account Owner, Admin | yes | yes | Acc-Info | none | DONE | Legal name on the General screen with version, clear, read-only, conflict and closed states; proven on the application login |
 | UC-ACC-D01 | Suspend an Account | D | Platform operator | yes | yes | none | yes | DONE | none |
@@ -240,17 +240,17 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 
 ### UC-ACC-B03 See the derived plan label
 - Capability: B Account read
-- Actors and permission: Account member.
+- Actors and permission: Account Owner and Admin (owner decision row 16 of the README; `ManageAccount`, no new Billing permission). Other members see nothing.
 - Preconditions: Billing context exposes a plan fact for the Account.
 - Input: none.
 - Output: plan name shown read-only, read from Billing; never from `Account.PlanCode`.
-- Main flow: 1. Admin screen asks Billing for the Account's plan label. 2. Shows it next to the Account name.
+- Main flow: 1. The Accounts list asks Billing for the plan label of each Account the person owns or administers. 2. Shows it in the Plan column of that Account's row.
 - No-op / rejection / concurrency / retry: if Billing has no fact, show nothing. Accounts exposes no command that writes `PlanCode`.
 - UI states: loading, success, empty.
 - Rules: ACC-004, ACC-016; accounts sections 51, 52, 94, 99; Part 5 R-ACC-PLAN.
 - Acceptance: Given Billing changes the plan, When the screen reloads, Then it shows the new label and the Account row is unchanged.
-- Evidence: BE `Account.UpdatePlanCode` (no caller) · FE none · Design none · Tests `AccountTests` (plan code) · Real e2e none
-- State: DEFINED — Billing read contract (see [billing.md](billing.md)); decide removal of `PlanCode` (Part 4).
+- Evidence: BE `GET /api/v1/accounts/{accountId}/billing/plan-label` (`GetAccountPlanLabelEndpoint`, `GetAccountPlanLabelQuery`: account request, `ManageAccount`, answers `BillingPlanResolver.ResolveAsync`, the same resolution as the workspace plan page; only code, name and tier are carried; `Account.UpdatePlanCode` still has no caller) · FE `createUseAccountPlanLabels` (asks only for Accounts where the person is Owner or Admin), the plan column of `AccountAccountsSurface` (Acc-List, "Gói") · Design `Acc-List` · Tests `AccountPlanLabelAppRoleTests` (application role over HTTP), `account-service-active-account.unit.test.ts` (`getPlanLabel`), `use-account-plan-labels.component.test.tsx`, `account-accounts-surface.component.test.tsx`, mock `the plan label of an Account` · Real e2e none
+- State: DONE — the label is the Billing plan and nothing else: `AccountPlanLabelAppRoleTests.AnOwnerAndAnAdmin_ReadTheDefaultPlanName_OfAnAccountWithoutASubscription` (an Account Admin, who holds no ViewBilling, reads it), `TheLabelFollowsABillingPlanChange_AndTheAccountRowIsUnchanged` (a Pro subscription written by Billing changes the label from Free to Pro and the Account name and version read the same), `AMemberAPersonOfAnotherTenantAndAnUnknownAccount_AreRefused_WithNothingToShow` (a plain Member, a person of another tenant and an unknown id are refused, an existing and an unknown Account with the same status), `TheLabelCarriesNoPriceLimitOrSubscriptionState`. The client never asks for an Account where the person is not Owner or Admin, a refusal or failure leaves the cell empty, and a person who is only a Member everywhere gets no plan column (`use-account-plan-labels.component.test.tsx`, `account-accounts-surface.component.test.tsx`).
 
 ## C. Account update
 
@@ -861,6 +861,7 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 - 2026-12-13 UC-ACC-H02: the list is filtered and paged on the server over the Account directory, with an offset cursor; a keyset cursor is not worth it for a list that changes by a few people a day. Removed people are never listed, so the status filter offers Active and Suspended only.
 - 2026-12-13 UC-ACC-C02: the legal name is its own write (`PUT /accounts/legal-name`) with its own version check, as the use case names, and the General screen sends the name first and the legal name with the version after it, so a second person saving in between gets the stale-version answer instead of being overwritten; a closed Account refuses it with the same rule as the rename, because a legal name carries no meaning that a closed Account could still need to change.
 - 2026-12-13 UC-ACC-H09: the emails to the new and the previous Owner are not sent in this change: the Accounts context has no email port yet (the invitation email of H03 waits for the same one), and the transfer itself is audited with both people named. Keeping Owner is an explicit choice in the confirmation and is off by default, so the default outcome is the one the use case names (one new Owner, the caller becomes Admin).
+- 2026-12-13 UC-ACC-B03: owner decision row 16 (point 8) shows the label to the Account Owner and Admin only, "through the existing Billing read". The existing workspace plan read needs `ViewBilling` on a workspace, which the Owner holds and an Account Admin does not, and an Account in the list has no workspace to name. So Billing gets a thin Account-level read that reuses the same plan resolution (`BillingPlanResolver`, so no new rule and no `Account.PlanCode`) behind `ManageAccount`, the permission the Account Owner and Admin already hold; it returns the code, name and tier only (no price, limit or subscription state). It adds no Billing permission and does not change the Billing plan page or its `ViewBilling` check. The label sits in the Plan column of Acc-List (hidden on tablet and phone, as on the board); the column appears only for a person who is Owner or Admin of some listed Account, an Account without an answer has an empty cell, and the Enterprise tier takes the accent tag of the board. The board's Account name line ("3 workspace · 142 người") and the label beside the name in the administration header are not part of this change.
 - 2026-12-13 UC-ACC-F01, G03: owner decision row 16 of the use-case README replaces decision 3 of 2026-12-06 ("no route carries an Account id"): the person's Account is still named by the client in `X-Account-Id` and no route carries it, but it is no longer only the bootstrap Account. The choice lives on the client: a person's last chosen Account in `localStorage` per person, checked against the server (`GET /api/v1/accounts/current` naming it) before it is used and again after a reload; a choice that no longer holds is forgotten and the default applies. The default is unchanged: sign-in bootstrap still picks the default Workspace's Account, then an owned Account by name, then any, and ignores the header, so every sign-in lands in the same Account. The server keeps no "current Account" and gained no endpoint. A switch is a whole-tree remount (the loading screen shows for one commit) that sends the person to `/home`, because a workspace route of the old Account must not outlive it. The switcher is a group of the system rail settings menu, beside Administration, which depends on the Account in use, and is hidden for a person in one Account; the board draws a popover with "See all accounts" and "Create team account", of which only "See all accounts" is built here (the create entry belongs to the create dialog of the list page). The board also shows the number of workspaces and people per Account and a Guest role, which the bounded list read does not carry (lane decision of B02), so the second line shows the role and the status only. The Open button of Acc-List is disabled on the Account in use and reads "In use" there.
 - 2026-12-13 UC-ACC-A02, A03, B02, F01, G03: not built because they turn the signed-in person's one bootstrap Account (decision 3 of 2026-12-06) into several Accounts per person, which changes sign-in bootstrap, billing per Account and onboarding and needs the owner's yes; the boards exist (Acc-Create with its slug-taken, invalid and denied variants, Acc-List with loading, empty and error, Acc-Switcher), so the build order once the owner agrees is B02 (the list, one bounded database read of the caller's own memberships), A02 with A03 (the create command, the cap of 10, the verified-email check, a bounded entry function for the new Account, the slug conflict on the slug field only), then F01 (the switcher and the `X-Account-Id` choice) and G03 (the teardown list per store and channel) together.
 - 2026-12-13 UC-ACC-B03: not built because the only plan read in Billing needs `ViewBilling` on a workspace while this use case shows the label to every Account member, so it needs a Billing read of the plan name for an Account member (the stricter answer: nothing is shown without one) and a place for the label on the drawn Account screens.
