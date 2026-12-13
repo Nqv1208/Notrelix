@@ -59,7 +59,8 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapMoveDashboardWidget()
-            .MapRemoveDashboardWidget();
+            .MapRemoveDashboardWidget()
+            .MapGetDashboardWidgetItems();
 
         return app;
     }
