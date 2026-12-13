@@ -5,6 +5,7 @@ import {
   createUseCreateAccount,
   createUseMyAccounts,
   useAccountAccountsCopy,
+  useOpenAccount,
   type AccountSection,
   type CreateAccountFailure,
   type CreateAccountInput,
@@ -23,6 +24,7 @@ export function AccountAccountsPage() {
   const useMyAccounts = useMemo(() => createUseMyAccounts(deps), [deps]);
   const useCreateAccount = useMemo(() => createUseCreateAccount(deps), [deps]);
   const list = useMyAccounts();
+  const opener = useOpenAccount();
   const createAccount = useCreateAccount();
   const [open, setOpen] = useState(false);
   const [failure, setFailure] = useState<CreateAccountFailure | null>(null);
@@ -83,6 +85,10 @@ export function AccountAccountsPage() {
         onOpenChange,
         onSubmit: (input) => void onSubmit(input),
       }}
+      onOpen={opener.open}
+      activeAccountId={opener.activeAccountId}
+      openingId={opener.opening}
+      refusal={opener.refusal}
     />
   );
 }

@@ -25,6 +25,10 @@ export {
   createUseCreateAccount,
   createUseMyAccounts,
 } from "./query/hooks/use-my-accounts";
+export {
+  useOpenAccount,
+  type OpenAccountRefusal,
+} from "./query/hooks/use-open-account";
 
 export { accountAccountsCatalog } from "./accounts/account-accounts.catalog";
 export {

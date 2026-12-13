@@ -112,6 +112,59 @@ describe("AccountAccountsSurface", () => {
     fireEvent.click(screen.getByRole("button", { name: en.loadMore }));
     expect(more.props.onLoadMore).toHaveBeenCalledTimes(1);
   });
+
+  it("has no Open action where the host offers no switch", () => {
+    render();
+    expect(screen.queryByRole("button", { name: /^Open/ })).toBeNull();
+  });
+
+  it("opens an account from its row; the account in use cannot be opened again", () => {
+    const onOpen = vi.fn();
+    render({ onOpen, activeAccountId: "a1" });
+    expect(
+      (
+        screen.getByRole("button", {
+          name: `${en.openActive}: Tập đoàn Minh An`,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    fireEvent.click(
+      screen.getByRole("button", { name: `${en.open}: Tân Lộc Logistics` }),
+    );
+    expect(onOpen).toHaveBeenCalledWith(ACCOUNTS[2]);
+  });
+
+  it("holds every Open while one account is being checked", () => {
+    render({ onOpen: vi.fn(), activeAccountId: "a1", openingId: "a3" });
+    for (const name of ["Studio Hải Phòng", "Tân Lộc Logistics"]) {
+      expect(
+        (
+          screen.getByRole("button", {
+            name: `${en.open}: ${name}`,
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(true);
+    }
+  });
+
+  it("says why an account could not be opened, in both languages", () => {
+    const lost = render({
+      onOpen: vi.fn(),
+      refusal: { name: "Studio Hải Phòng", reason: "lost" },
+    });
+    expect(screen.getByRole("alert").textContent).toContain(
+      en.openLost.replace("{{name}}", "Studio Hải Phòng"),
+    );
+    lost.view.unmount();
+    render({
+      copy: viCopy,
+      onOpen: vi.fn(),
+      refusal: { name: "Studio Hải Phòng", reason: "unavailable" },
+    });
+    expect(screen.getByRole("alert").textContent).toContain(
+      viCopy.openUnavailable.replace("{{name}}", "Studio Hải Phòng"),
+    );
+  });
 });
 
 function renderCreate(

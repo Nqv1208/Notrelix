@@ -73,9 +73,12 @@ function SignedInColourBlind({ children }: { children: ReactNode }) {
 export function AppProviders({
   services,
   children,
+  navigateAfterSwitch,
 }: {
   services: WebApplicationServices;
   children: ReactNode;
+  /** Where the person lands after switching Account (the host owns the router). */
+  navigateAfterSwitch?: () => void;
 }) {
   const { runtime, queryClient, workManagement } = services;
 
@@ -119,7 +122,7 @@ export function AppProviders({
               >
                 <ThemeProvider storage={runtime.storage}>
                   {/* Inside the language and theme providers: its loading and failure screens use both. */}
-                  <AccountScopeBridge>
+                  <AccountScopeBridge navigateAfterSwitch={navigateAfterSwitch}>
                     <WorkManagementServicesProvider services={workManagement}>
                       <WorkManagementUiPortsHost
                         useMentionSuggestions={useItemMentionSuggestions}

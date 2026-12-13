@@ -178,6 +178,23 @@ describe("my accounts", () => {
   });
 });
 
+describe("the Account a request names", () => {
+  it("answers the Account read for the person's own Account and refuses any other id alike", async () => {
+    const { api } = world();
+    const own = await current(api);
+    const named = (id: string) =>
+      api.get("/accounts/current", { headers: { "X-Account-Id": id } });
+    expect(await named((own as { id?: string }).id ?? "")).toMatchObject({
+      name: own.name,
+    });
+    await expect(
+      named("00000000-0000-0000-0000-000000000099"),
+    ).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+});
+
 describe("members", () => {
   it("lists people with me marked, refuses the last Owner and applies a role with its version", async () => {
     const { api } = world();
