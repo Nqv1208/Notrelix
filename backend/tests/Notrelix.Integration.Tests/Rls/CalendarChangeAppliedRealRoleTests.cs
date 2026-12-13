@@ -62,7 +62,9 @@ public sealed class CalendarChangeAppliedRealRoleTests : IAsyncLifetime
 
     private async Task<BoardItem> ReadAsync()
     {
-        await using var owner = _fixture.CreateOwnerContext();
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var owner = _fixture.CreateOwnerContext(system);
         return await owner.BoardItems.AsNoTracking().SingleAsync(i => i.Id == _itemId);
     }
 
