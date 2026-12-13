@@ -50,11 +50,11 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | J | Automation/Integrations analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | K | Billing/usage analytics | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | L | Cross-context report composition | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| M | Report/query API (dashboard lifecycle) | 10 | 1 | 0 | 0 | 0 | 9 | 0 |
+| M | Report/query API (dashboard lifecycle) | 10 | 0 | 0 | 0 | 0 | 10 | 0 |
 | N | Dashboard/report frontend | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
-| O | Filters/date/timezone semantics | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
+| O | Filters/date/timezone semantics | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | P | Freshness/staleness contract | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| Q | Export | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
+| Q | Export | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
 | R | Authorization/visibility | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | S | Retention/data lifecycle | 4 | 2 | 0 | 0 | 0 | 2 | 0 |
 | T | Performance/storage strategy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -62,7 +62,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-|  | Total | 61 | 19 | 5 | 0 | 0 | 37 | 0 |
+|  | Total | 61 | 16 | 5 | 0 | 0 | 40 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -142,18 +142,18 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-M07 | Arrange widgets by move and resize | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
 | UC-ANA-M08 | Remove a widget | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
 | UC-ANA-M09 | Share a dashboard privately or with the workspace | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
-| UC-ANA-M10 | Duplicate a dashboard (enterprise baseline) | M | Workspace member | no | no | none | no | DEFINED | not specified |
+| UC-ANA-M10 | Duplicate a dashboard (enterprise baseline) | M | Workspace member | yes | yes | Final-Reports | no | DONE | copies configuration only |
 | UC-ANA-N01 | Work report page on the real backend | N | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): axe and three-width layout proof in mock e2e |
 | UC-ANA-N02 | Report list and builder pages | N | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): list, dialogs, starting layouts and reload run on the real backend; the mock builder's filter bar is retired by decision; export is Q01 |
 | UC-ANA-N03 | Drill from a figure to the items behind it | N | Board reader | yes | yes | Final-Reports | no | DONE | DONE (this PR): list endpoint of a workload row, readable boards only, proved on the application role |
 | UC-ANA-N04 | The page says reports are not available | N | Workspace member | n/a | yes | Final-States | partial | DONE | DONE (this PR): the real backend shows the dashboard list; fallback to the work report kept and tested |
 | UC-ANA-O01 | Filter a report by board, person or space | O | Workspace member | yes | yes | Final-Reports | partial | DONE | DONE (this PR): person select on the work report page, people the caller may list |
-| UC-ANA-O02 | Time zone and week boundaries | O | Workspace member | partial | no | none | no | DEFINED | UTC only, undisclosed |
+| UC-ANA-O02 | Time zone and week boundaries | O | Workspace member | yes | yes | Final-Reports | no | DONE | weeks start Monday 00:00 UTC, stated beside the weekly chart |
 | UC-ANA-P01 | Show when figures were generated | P | Workspace member | partial | partial | Final-Reports | partial | DONE | DONE (this PR): freshness line on the page; v1 freshness defined as live count |
 | UC-ANA-P02 | Degraded or unavailable is never shown as zero | P | Workspace member | yes | yes | Final-States | no | DONE | DONE (this PR): a widget whose source cannot be read answers Unavailable with no figure and says so, apart from the denied case; a healthy empty source stays a ready zero |
 | UC-ANA-P03 | Recompute a stale widget | P | Dashboard owner | yes | yes | Final-Reports | no | DONE | reload re-reads the dashboard |
 | UC-ANA-Q01 | Export a report to a file | Q | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): CSV download of a dashboard, same access and figures as the screen |
-| UC-ANA-Q02 | Generate a large export in the background | Q | Workspace member | no | mock | Final-Reports | no | DEFINED | no job runtime |
+| UC-ANA-Q02 | Generate a large export in the background | Q | Workspace member | yes | yes | Final-Reports | no | DONE | job on `ops.export_jobs`, file kept 24 hours |
 | UC-ANA-Q03 | Schedule a recurring report (enterprise baseline) | Q | Dashboard owner | no | no | none | no | DEFINED | no owner for delivery |
 | UC-ANA-R01 | See only figures from boards I may read | R | Workspace member, guest | yes | yes | Final-Reports | yes | DONE | DONE (this PR): restricted member and Guest proven on the application role |
 | UC-ANA-R02 | Grouping by person respects confidentiality | R | Workspace member | yes | n/a | none | no | DONE | DONE (this PR): a person with items only on a board the viewer cannot read is absent from the assignee rows, proved red then green on a real database |
@@ -665,8 +665,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: pending, success, permission denied.
 - Rules: ANA006, ANA008.
 - Acceptance: Given a shared dashboard, When Bob duplicates it, Then Bob owns a private copy and the original is unchanged.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED.
+- Evidence: BE `DuplicateDashboardEndpoint.cs` (`POST .../dashboards/{dashboardId}/duplicate`, Idempotency-Key), `DuplicateDashboard.cs`, `Dashboard.Duplicate` · FE `dashboards-api.ts` (`duplicate`), the Duplicate item of the report page's more menu, mock `analytics.dashboards.duplicate` · Design Final-Reports (existing more menu) · Tests `DashboardTests.cs`, `DuplicateDashboardCommandTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/DashboardSharingAppRoleTests.cs` (runs in CI, needs Docker), `dashboards-api.unit.test.ts`, `dashboards.unit.test.ts` (mock backend) · Real e2e none
+- State: DONE (2026-12-13). Any member who may open the dashboard (own, or Workspace-visible and Active) copies its widgets, with config and position, into a new private Active dashboard the caller owns; no figure, snapshot or sharing state is copied and the original keeps its version. A dashboard the caller may not open, and a Workspace the caller is not in, answer like a made-up id. A widget over a board the caller cannot read is copied and shows the hidden-boards note without a count. A retry under the same key returns the first copy. The page names the copy "{name} (copy)" (cut to fit 80 characters), opens it and says it is private.
 
 ## Capability N: Dashboard/report frontend
 
@@ -753,8 +753,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: success.
 - Rules: ANA013; ARREQ021; Lead decision in Part 4.
 - Acceptance: Given the weekly chart, When shown, Then its label names UTC week starts.
-- Evidence: BE `WorkReportDto.cs` (`WeekStart` Monday UTC) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — the label does not exist.
+- Evidence: BE `WorkReportDto.cs` (`WeekStart` Monday UTC), `backend/tests/Notrelix.Integration.Tests/Analytics/WorkReportFactsIntegrationTests.cs` (the week is the Monday 00:00 UTC) · FE `reports.copy.ts` (`widget.flow.unit`, `definitions.flow`), `work-report-surface.tsx` (`weekStarts`) · Design Final-Reports · Tests `dashboards.states.component.test.tsx` "names the UTC week start beside the weekly chart", `feature-availability.interaction.component.test.tsx` (the work report line) · Real e2e none
+- State: DONE (2026-12-13). Both weekly charts name the zone: the work report prints "Weeks start on Monday at 00:00 UTC" under the figures, and the dashboard's finished-against-created chart carries "weeks start Monday 00:00 UTC" in its subtitle and its definition. The "GMT+7 Monday to Sunday" wording is gone from the real-backend widget. The Workspace week-start setting does not change report weeks in v1.
 
 ## Capability P: Freshness/staleness contract
 
@@ -813,7 +813,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: pending, success, error, permission denied.
 - Rules: ANA026; ARREQ097 to ARREQ104.
 - Acceptance: Given a screen of 12 visible items, When exported, Then the file has the same 12 and no more.
-- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export?format=csv` (`ExportDashboardEndpoint.cs`, `ExportDashboardQuery`; it opens the dashboard through the same handler as the screen, so it has the same `ViewWorkspace` access and the same NotFound), `DashboardCsv` (pure composer: one line per figure with widget, metric id and version, `generated_at`; formula guard; unavailable never 0; hidden boards flagged, not counted; 10 000 row cap) · FE `dashboards-api.ts` `startExport` (fetches the blob, returns a done job), export dialog offers csv only on dashboards (`exportFormats`) and promises no stored link · Design Final-Reports · Tests `ExportDashboardTests`, `dashboards-api.unit.test.ts`, `dashboards.states.component.test.tsx`, Integration `Analytics/DashboardExportIntegrationTests.cs` (creator downloads; a colleague on a private dashboard and an outsider are answered like a made-up id; another format is refused) · Real e2e none
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export?format=csv` (`ExportDashboardEndpoint.cs`, `ExportDashboardQuery`; it opens the dashboard through the same handler as the screen, so it has the same `ViewWorkspace` access and the same NotFound), `DashboardCsv` (pure composer: one line per figure with widget, metric id and version, `generated_at`; formula guard; unavailable never 0; hidden boards flagged, not counted; 10 000 row cap) · FE `dashboards-api.ts` `startExport` (from Q02 on the page asks for the file as a background job and follows it; the synchronous route above stays for API clients), export dialog offers csv only on dashboards (`exportFormats`) · Design Final-Reports · Tests `ExportDashboardTests`, `dashboards-api.unit.test.ts`, `dashboards.states.component.test.tsx`, Integration `Analytics/DashboardExportIntegrationTests.cs` (creator downloads; a colleague on a private dashboard and an outsider are answered like a made-up id; another format is refused) · Real e2e none
 - State: DONE (2026-12-12). v1 export needs the same access as opening the dashboard; `ExportReports` stays a follow-up (see Lane decisions). Gap list closed: no endpoint, no file composer, FE capability off, dialog copy promised a 7-day link.
 
 ### UC-ANA-Q02 Generate a large export in the background
@@ -827,8 +827,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: queued, running, completed, failed, expired.
 - Rules: ANA026; product sections 102, 103; ARREQ100 to ARREQ104.
 - Acceptance: Given a large report, When started, Then it completes into a link only the requester can use.
-- Evidence: BE none · FE mock `reports.export.get` · Design Final-Reports · Tests none · Real e2e none
-- State: DEFINED — no job runtime or artifact store; a dashboard export is bounded, so the synchronous path never exceeds the limit today (see Lane decisions).
+- Evidence: BE `DashboardExportJobEndpoints.cs` (`POST .../dashboards/{dashboardId}/exports` with Idempotency-Key, `GET .../exports/{exportId}`, `GET .../exports/{exportId}/content`), `StartDashboardExport.cs`, `GetDashboardExport.cs`, `GetDashboardExportContent.cs`, `DashboardOpener` (opens a dashboard for a named viewer, shared with the screen), `DashboardExportJobs.cs` (job rows on `ops.export_jobs`, job type `dashboard-csv`), `DashboardExportWorker.cs` (claim, build, expiry sweep) · FE `dashboards-api.ts` (`startExport`, `getExport`), the export dialog states queued, running, done, failed, expired · Design Final-Reports · Tests `DashboardExportJobTests.cs`, `backend/tests/Notrelix.Integration.Tests/Analytics/DashboardExportRunnerIntegrationTests.cs` and `Rls/DashboardExportJobAppRoleTests.cs` (run in CI, need Docker), `dashboards-api.unit.test.ts`, `dashboards.unit.test.ts` (mock backend) · Real e2e none
+- State: DONE (2026-12-13). Any member who may open a dashboard starts a csv job; a retry under the same key returns the same job. A worker builds the file as the person who asked would see the dashboard (same opening as the screen, so never a board they may not read), stores it for 24 hours and the job moves queued, running, completed, or failed with a code (`no-access` when the person left or lost the dashboard). Only the requester reads the job or downloads the file, the download checks again that the person may still open the dashboard, and an expired file reads as expired and is deleted by the sweep. Proof on the application role: a member who is not the requester, a private dashboard, a person outside the Workspace and an expired file all answer like a made-up id.
 
 ### UC-ANA-Q03 Schedule a recurring report (enterprise baseline)
 - Capability: Q, ANA-017
@@ -1160,7 +1160,7 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-12 · UC-ANA-Q01 · Export is a synchronous CSV download of one dashboard, built from the same opening of the dashboard as the screen, so it has the same `ViewWorkspace` access, the same NotFound and never a row the screen hides; `ExportReports` is not added and stays a follow-up. · The Governance catalog belongs to another lane, and reusing the dashboard read guarantees the file and the screen cannot disagree.
 - 2026-12-12 · UC-ANA-Q01 · The file is one table with a line per figure and a `metric_version` column, the CSV is capped at 10 000 rows with a final `truncated` line, and `generated_at` is the time of the read, so only that column differs between two downloads of unchanged data. · A single flat table opens in any spreadsheet and the cap is the agreed synchronous limit.
 - 2026-12-12 · UC-ANA-Q01 · The dialog offers csv only on dashboards, shows no 7-day or Inbox promise for a file that is not stored, and the file is made again at each click. · PDF has no renderer, and a copy line that promises a stored link would be false.
-- 2026-12-12 · UC-ANA-Q02 · No background export job is built yet: a dashboard holds at most a few widgets whose lists the server already caps, so the synchronous path cannot pass the 10 000 row limit and a job runtime and artifact store would carry no traffic. Q02 stays DEFINED until a widget kind can return an unbounded list. · Building and securing a new job table and its row-level policy for a path nothing can reach is cost without a user.
+- 2026-12-12 · UC-ANA-Q02 · No background export job is built yet: a dashboard holds at most a few widgets whose lists the server already caps, so the synchronous path cannot pass the 10 000 row limit and a job runtime and artifact store would carry no traffic. Q02 stays DEFINED until a widget kind can return an unbounded list. (Superseded 2026-12-13: built and DONE; see the next entries.) · Building and securing a new job table and its row-level policy for a path nothing can reach is cost without a user.
 - 2026-12-12 · UC-ANA-Q03 · Analytics owns the schedule and cuts the snapshot, Collaboration delivers an Inbox notice that carries a link and each recipient sees only what they may read at open time; no email is sent until a mail provider exists. Build after the snapshot lineage (S01). · Matches the 2026-10-30 lead decision on delivery and needs no credentials, but a schedule is only worth sending when a snapshot records which Metric version and cutoff it holds.
 - 2026-12-12 · UC-ANA-F02 · Backfill is the same rebuild, one workspace per call, with the producer revision as the cutover rule and no separate cutoff or Metric-version input. · The projection is keyed by producer revision, so a source cutoff adds nothing the revision compare does not already guarantee, and an operator walks a set of workspaces by calling it for each.
 - 2026-12-12 · UC-ANA-W01 · A widget config gains `schemaVersion` 2 and `metricVersion`; a widget without it stays on version 1, and a new widget pins the newest version the catalog offers. · A widget must keep its numbers when a breaking version ships, so the version has to live in the config the owner saved, not be looked up at read time.
@@ -1180,6 +1180,9 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-13 · UC-ANA-I01 and UC-ANA-I02 and UC-ANA-J01 and UC-ANA-J02 · Each report counts only what the viewer may read (I) or needs the admin permission (J) and carries no page text, comment text, payload or secret; each waits for its producing context to publish a counts-only fact. · Reports must never become a side door to content (rules R01, R03).
 - 2026-12-13 · UC-ANA-X01 and UC-ANA-X02 · Both stay DEFINED until platform-foundation ships a gap-aware realtime channel (UC-PLT-I04) and an operator principal. · Analytics cannot define either platform primitive itself.
 - 2026-12-13 · UC-ANA-P03 · Recompute is a reload of the dashboard read; there is no per-widget recompute route and no result cache, so a repeat inside a short window recomputes. · Every figure is counted live on each read (R04 key is ready for a cache), so a second route would return the same thing as the read.
+- 2026-12-13 · UC-ANA-Q02 · The export dialog always asks for the file as a background job and the synchronous download route stays for API clients; the job reuses the generic `ops.export_jobs` table (job type `dashboard-csv`, 24 hour file) and a new worker, with no new table. The board export worker now claims only its own job type. · The acceptance asks for a job that ends in a link only the requester can use, one path in the page keeps the queued, running, done, failed and expired states honest, and the existing table already holds who asked, the source, the state, the file key and the expiry, so no migration or row-level policy is added.
+- 2026-12-13 · UC-ANA-O02 · Report weeks stay Monday 00:00 UTC for every Workspace and the label says so; the Workspace week-start and time-zone settings do not move report weeks in v1. · The server counts one UTC week for everyone, so a per-Workspace week would need the zone in every cache key and rollup; saying the truth now is smaller than a setting that silently differs from the numbers.
+- 2026-12-13 · UC-ANA-M10 · The copy is made without a name dialog: the page sends "{name} (copy)" and opens the copy, which the owner renames from the same menu; archived dashboards offer no duplicate. · A copy is a shortcut over create plus add-widget, so one click matches the one-step acceptance and the rename route already exists.
 - 2026-12-13 · UC-ANA-G02 · Six named facts (board created, item created, page created, comment created, member added, attachment added) are rolled up; the distinct-actor columns and the counters with no named fact yet stay 0 and are not shown. · Each count needs only one fact per signal, while a distinct count needs a per-day actor set that no table holds, so it waits for a consumer that needs it.
 - 2026-12-14 · UC-ANA-S03 · Snapshots are kept 400 days from capture, then purged by a hosted sweep every 6 hours in batches of 1000; the value is configuration with a 30 day floor, and the operator override is `Enabled` false (a hold for every workspace) or another value for an environment. No endpoint and no per-workspace hold are added. · 400 days is the figure Automation already uses for run history and covers a year-over-year comparison; deleting early is irreversible, so the default errs long and the floor stops a typo; the operator is already a deployment role (F01), and a hold concept that no use case defines would be invented here.
 - 2026-12-14 · UC-ANA-S03 · A privacy request reaches snapshots through workspace deletion, not through a per-snapshot trigger. · The deleted-workspace purge already deletes every table keyed by `workspace_id`, so a second path would only duplicate it.

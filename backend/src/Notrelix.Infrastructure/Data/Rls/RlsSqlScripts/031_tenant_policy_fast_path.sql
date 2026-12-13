@@ -43,7 +43,7 @@ BEGIN
     FOREACH t IN ARRAY ARRAY[
         'account.workspace_routes',
         'automation.ai_agent_runs', 'automation.ai_agents', 'automation.automation_executions',
-        'automation.automation_rules', 'automation.scheduled_jobs',
+        'automation.automation_rules', 'automation.scheduled_jobs', 'automation.workspace_automation_switches',
         'billing.entitlements', 'billing.feature_usage_ledger', 'billing.invoices', 'billing.payment_methods',
         'billing.subscriptions', 'billing.usage_metrics', 'billing.workspace_feature_usages',
         'collab.attachment_pending_uploads', 'collab.attachments', 'collab.comments', 'collab.mentions',

@@ -197,6 +197,70 @@ pub mod types {
                 })
         }
     }
+    ///`AnalyticsDashboardsDuplicateDashboardIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct AnalyticsDashboardsDuplicateDashboardIdempotencyKey(
+        ::std::string::String,
+    );
+    impl ::std::ops::Deref for AnalyticsDashboardsDuplicateDashboardIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<AnalyticsDashboardsDuplicateDashboardIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: AnalyticsDashboardsDuplicateDashboardIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for AnalyticsDashboardsDuplicateDashboardIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str>
+    for AnalyticsDashboardsDuplicateDashboardIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for AnalyticsDashboardsDuplicateDashboardIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de>
+    for AnalyticsDashboardsDuplicateDashboardIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`AnalyticsDashboardsRemoveDashboardWidgetIdempotencyKey`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -249,6 +313,67 @@ pub mod types {
     }
     impl<'de> ::serde::Deserialize<'de>
     for AnalyticsDashboardsRemoveDashboardWidgetIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
+    ///`AnalyticsDashboardsStartExportIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct AnalyticsDashboardsStartExportIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for AnalyticsDashboardsStartExportIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<AnalyticsDashboardsStartExportIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: AnalyticsDashboardsStartExportIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for AnalyticsDashboardsStartExportIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for AnalyticsDashboardsStartExportIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for AnalyticsDashboardsStartExportIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de>
+    for AnalyticsDashboardsStartExportIdempotencyKey {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
             D: ::serde::Deserializer<'de>,
@@ -3246,6 +3371,18 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsAnalyticsDashboardsRequestsMoveDashboardWidgetRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -3283,6 +3420,18 @@ pub mod types {
     }
     impl NotrelixApiContractsAnalyticsDashboardsRequestsRenameDashboardRequest {
         pub fn builder() -> builder::NotrelixApiContractsAnalyticsDashboardsRequestsRenameDashboardRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub format: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest {
             Default::default()
         }
     }
@@ -3429,6 +3578,21 @@ pub mod types {
     }
     impl NotrelixApiContractsAutomationRulesRequestsUpdateAutomationRuleRequest {
         pub fn builder() -> builder::NotrelixApiContractsAutomationRulesRequestsUpdateAutomationRuleRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
             Default::default()
         }
     }
@@ -5087,6 +5251,23 @@ pub mod types {
     }
     impl NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest {
         pub fn builder() -> builder::NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub url: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+        pub fn builder() -> builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
             Default::default()
         }
     }
@@ -9670,6 +9851,59 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto {
+        #[serde(
+            rename = "completedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub completed_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "createdAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "downloadPath",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub download_path: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "expiresAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expires_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "failureCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub failure_code: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "fileName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub file_name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub format: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "sizeBytes",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub size_bytes: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -10155,6 +10389,46 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub outcome: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub problems: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAutomationDtOsAutomationRuleCheckItemDto,
+            >,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub steps: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+            >,
+        >,
+    }
+    impl NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub index: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub outcome: ::std::option::Option<::std::string::String>,
+        #[serde(rename = "type", skip_serializing_if = "::std::option::Option::is_none")]
+        pub type_: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -10185,6 +10459,30 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub paused: ::std::option::Option<bool>,
+        #[serde(
+            rename = "pausedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub paused_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "pausedBy",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub paused_by: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
             Default::default()
         }
     }
@@ -15085,6 +15383,11 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
     pub struct NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto {
+        #[serde(
+            rename = "comingSoon",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub coming_soon: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub configured: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -32074,6 +32377,55 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest {
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest {
+            fn default() -> Self {
+                Self {
+                    name: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest {
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest,
+        >
+        for super::NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { name: value.name? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest,
+        > for NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest {
+            fn from(
+                value: super::NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest,
+            ) -> Self {
+                Self { name: Ok(value.name) }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsAnalyticsDashboardsRequestsMoveDashboardWidgetRequest {
             expected_version: ::std::result::Result<
                 ::std::option::Option<i64>,
@@ -32256,6 +32608,56 @@ pub mod types {
                     expected_version: Ok(value.expected_version),
                     name: Ok(value.name),
                 }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest {
+            format: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest {
+            fn default() -> Self {
+                Self {
+                    format: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest {
+            pub fn format<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.format = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for format: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest,
+        >
+        for super::NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { format: value.format? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest,
+        >
+        for NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest {
+            fn from(
+                value: super::NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest,
+            ) -> Self {
+                Self { format: Ok(value.format) }
             }
         }
         #[derive(Clone, Debug)]
@@ -32894,6 +33296,62 @@ pub mod types {
                     name: Ok(value.name),
                     trigger_configuration: Ok(value.trigger_configuration),
                     trigger_event: Ok(value.trigger_event),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+        >
+        for super::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+        >
+        for NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            fn from(
+                value: super::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
                 }
             }
         }
@@ -40039,6 +40497,80 @@ pub mod types {
                     calendar_id: Ok(value.calendar_id),
                     connection_id: Ok(value.connection_id),
                     sync_direction: Ok(value.sync_direction),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            url: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    url: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn url<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.url = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for url: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+        >
+        for super::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    url: value.url?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+        > for NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            fn from(
+                value: super::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    url: Ok(value.url),
                 }
             }
         }
@@ -59839,6 +60371,234 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto {
+            completed_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            created_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            download_path: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            expires_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            failure_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            file_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            format: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            size_bytes: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto {
+            fn default() -> Self {
+                Self {
+                    completed_at: Ok(Default::default()),
+                    created_at: Ok(Default::default()),
+                    download_path: Ok(Default::default()),
+                    expires_at: Ok(Default::default()),
+                    failure_code: Ok(Default::default()),
+                    file_name: Ok(Default::default()),
+                    format: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    size_bytes: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto {
+            pub fn completed_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.completed_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for completed_at: {e}")
+                    });
+                self
+            }
+            pub fn created_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created_at: {e}")
+                    });
+                self
+            }
+            pub fn download_path<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.download_path = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for download_path: {e}")
+                    });
+                self
+            }
+            pub fn expires_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expires_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for expires_at: {e}")
+                    });
+                self
+            }
+            pub fn failure_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failure_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for failure_code: {e}")
+                    });
+                self
+            }
+            pub fn file_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.file_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for file_name: {e}")
+                    });
+                self
+            }
+            pub fn format<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.format = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for format: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn size_bytes<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.size_bytes = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for size_bytes: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    completed_at: value.completed_at?,
+                    created_at: value.created_at?,
+                    download_path: value.download_path?,
+                    expires_at: value.expires_at?,
+                    failure_code: value.failure_code?,
+                    file_name: value.file_name?,
+                    format: value.format?,
+                    id: value.id?,
+                    size_bytes: value.size_bytes?,
+                    status: value.status?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto,
+        > for NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto,
+            ) -> Self {
+                Self {
+                    completed_at: Ok(value.completed_at),
+                    created_at: Ok(value.created_at),
+                    download_path: Ok(value.download_path),
+                    expires_at: Ok(value.expires_at),
+                    failure_code: Ok(value.failure_code),
+                    file_name: Ok(value.file_name),
+                    format: Ok(value.format),
+                    id: Ok(value.id),
+                    size_bytes: Ok(value.size_bytes),
+                    status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto {
             metrics: ::std::result::Result<
                 ::std::option::Option<
@@ -62157,6 +62917,206 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            outcome: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            problems: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleCheckItemDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            steps: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            fn default() -> Self {
+                Self {
+                    outcome: Ok(Default::default()),
+                    problems: Ok(Default::default()),
+                    steps: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            pub fn outcome<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.outcome = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for outcome: {e}")
+                    });
+                self
+            }
+            pub fn problems<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleCheckItemDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.problems = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for problems: {e}")
+                    });
+                self
+            }
+            pub fn steps<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.steps = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for steps: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto,
+        > for super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    outcome: value.outcome?,
+                    problems: value.problems?,
+                    steps: value.steps?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto,
+        > for NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto,
+            ) -> Self {
+                Self {
+                    outcome: Ok(value.outcome),
+                    problems: Ok(value.problems),
+                    steps: Ok(value.steps),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            index: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            outcome: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            type_: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            fn default() -> Self {
+                Self {
+                    index: Ok(Default::default()),
+                    outcome: Ok(Default::default()),
+                    type_: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            pub fn index<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.index = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for index: {e}")
+                    });
+                self
+            }
+            pub fn outcome<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.outcome = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for outcome: {e}")
+                    });
+                self
+            }
+            pub fn type_<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.type_ = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for type_: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+        > for super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    index: value.index?,
+                    outcome: value.outcome?,
+                    type_: value.type_?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+        > for NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+            ) -> Self {
+                Self {
+                    index: Ok(value.index),
+                    outcome: Ok(value.outcome),
+                    type_: Ok(value.type_),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto {
             id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
@@ -62312,6 +63272,118 @@ pub mod types {
                     execution_id: Ok(value.execution_id),
                     reason: Ok(value.reason),
                     status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+            paused: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            paused_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            paused_by: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+            fn default() -> Self {
+                Self {
+                    paused: Ok(Default::default()),
+                    paused_at: Ok(Default::default()),
+                    paused_by: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+            pub fn paused<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.paused = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for paused: {e}")
+                    });
+                self
+            }
+            pub fn paused_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.paused_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for paused_at: {e}")
+                    });
+                self
+            }
+            pub fn paused_by<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.paused_by = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for paused_by: {e}")
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+        >
+        for super::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    paused: value.paused?,
+                    paused_at: value.paused_at?,
+                    paused_by: value.paused_by?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+        > for NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+            ) -> Self {
+                Self {
+                    paused: Ok(value.paused),
+                    paused_at: Ok(value.paused_at),
+                    paused_by: Ok(value.paused_by),
+                    version: Ok(value.version),
                 }
             }
         }
@@ -84067,6 +85139,10 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto {
+            coming_soon: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             configured: ::std::result::Result<
                 ::std::option::Option<bool>,
                 ::std::string::String,
@@ -84080,12 +85156,25 @@ pub mod types {
         for NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto {
             fn default() -> Self {
                 Self {
+                    coming_soon: Ok(Default::default()),
                     configured: Ok(Default::default()),
                     provider: Ok(Default::default()),
                 }
             }
         }
         impl NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto {
+            pub fn coming_soon<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.coming_soon = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for coming_soon: {e}")
+                    });
+                self
+            }
             pub fn configured<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<bool>>,
@@ -84120,6 +85209,7 @@ pub mod types {
                 value: NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
+                    coming_soon: value.coming_soon?,
                     configured: value.configured?,
                     provider: value.provider?,
                 })
@@ -84133,6 +85223,7 @@ pub mod types {
                 value: super::NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto,
             ) -> Self {
                 Self {
+                    coming_soon: Ok(value.coming_soon),
                     configured: Ok(value.configured),
                     provider: Ok(value.provider),
                 }
@@ -118786,6 +119877,47 @@ let response = client.automation_rules_list_manual()
     ) -> builder::AutomationRulesListManual<'_> {
         builder::AutomationRulesListManual::new(self)
     }
+    /**Whether all automation of the workspace is paused, with the version to quote when changing it
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations/switch`
+
+```ignore
+let response = client.automation_switch_get()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn automation_switch_get(&self) -> builder::AutomationSwitchGet<'_> {
+        builder::AutomationSwitchGet::new(self)
+    }
+    /**Pause all automation of the workspace: no rule starts an execution until it is resumed; running ones finish
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/switch/pause`
+
+```ignore
+let response = client.automation_switch_pause()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn automation_switch_pause(&self) -> builder::AutomationSwitchPause<'_> {
+        builder::AutomationSwitchPause::new(self)
+    }
+    /**Resume the automation of the workspace
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/switch/resume`
+
+```ignore
+let response = client.automation_switch_resume()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn automation_switch_resume(&self) -> builder::AutomationSwitchResume<'_> {
+        builder::AutomationSwitchResume::new(self)
+    }
     /**Edit an automation rule (creates a new version)
 
 Pass the version you read as expectedVersion; answers 412 when it is stale. A save that changes nothing creates no version.
@@ -118984,6 +120116,22 @@ let response = client.automation_rules_set_runner()
 ```*/
     pub fn automation_rules_set_runner(&self) -> builder::AutomationRulesSetRunner<'_> {
         builder::AutomationRulesSetRunner::new(self)
+    }
+    /**Test-run an automation rule for a sample item: which steps would run, with nothing run and nothing written
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/test`
+
+```ignore
+let response = client.automation_rules_test()
+    .workspace_id(workspace_id)
+    .automation_id(automation_id)
+    .board_id(board_id)
+    .item_id(item_id)
+    .send()
+    .await;
+```*/
+    pub fn automation_rules_test(&self) -> builder::AutomationRulesTest<'_> {
+        builder::AutomationRulesTest::new(self)
     }
     /**Get the capabilities the workspace's billing grants, with limit and usage
 
@@ -120679,6 +121827,29 @@ let response = client.analytics_dashboards_archive_dashboard()
     ) -> builder::AnalyticsDashboardsArchiveDashboard<'_> {
         builder::AnalyticsDashboardsArchiveDashboard::new(self)
     }
+    /**Copy a dashboard the caller may open into a new private dashboard the caller owns
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/duplicate`
+
+Arguments:
+- `workspace_id`
+- `dashboard_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+- `body`
+```ignore
+let response = client.analytics_dashboards_duplicate_dashboard()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .idempotency_key(idempotency_key)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_duplicate_dashboard(
+        &self,
+    ) -> builder::AnalyticsDashboardsDuplicateDashboard<'_> {
+        builder::AnalyticsDashboardsDuplicateDashboard::new(self)
+    }
     /**Download a dashboard as a CSV file with the figures the caller sees on screen
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export`
@@ -120693,6 +121864,69 @@ let response = client.analytics_dashboards_export()
 ```*/
     pub fn analytics_dashboards_export(&self) -> builder::AnalyticsDashboardsExport<'_> {
         builder::AnalyticsDashboardsExport::new(self)
+    }
+    /**Start building a file of a dashboard in the background
+
+Any member who may open the dashboard may ask. The file is built for the person who asked, with the figures their screen shows. Poll Analytics.Dashboards.GetExport. A retry under the same Idempotency-Key returns the first job.
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/exports`
+
+Arguments:
+- `workspace_id`
+- `dashboard_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+- `body`
+```ignore
+let response = client.analytics_dashboards_start_export()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .idempotency_key(idempotency_key)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_start_export(
+        &self,
+    ) -> builder::AnalyticsDashboardsStartExport<'_> {
+        builder::AnalyticsDashboardsStartExport::new(self)
+    }
+    /**Read the state of a dashboard export
+
+queued, running, completed, failed (failureCode) or expired. Only the person who asked reads it; anyone else's job is 404. downloadPath is present while the file can be downloaded.
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/exports/{exportId}`
+
+```ignore
+let response = client.analytics_dashboards_get_export()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .export_id(export_id)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_get_export(
+        &self,
+    ) -> builder::AnalyticsDashboardsGetExport<'_> {
+        builder::AnalyticsDashboardsGetExport::new(self)
+    }
+    /**Download a completed dashboard export (authorised, streamed)
+
+Permission checked on every request: only the person who asked, while they may still open the dashboard, for 24 hours. There is no public URL. An export that is not completed, not yours or expired is 404. Never cacheable.
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/exports/{exportId}/content`
+
+```ignore
+let response = client.analytics_dashboards_get_export_content()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .export_id(export_id)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_get_export_content(
+        &self,
+    ) -> builder::AnalyticsDashboardsGetExportContent<'_> {
+        builder::AnalyticsDashboardsGetExportContent::new(self)
     }
     /**Restore an archived dashboard the caller owns to Active
 
@@ -121228,6 +122462,23 @@ let response = client.integrations_connections_used_by()
         &self,
     ) -> builder::IntegrationsConnectionsUsedBy<'_> {
         builder::IntegrationsConnectionsUsedBy::new(self)
+    }
+    /**Change the address of an outgoing webhook after the same address check as connecting; the signing secret is unchanged
+
+Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/webhook-address`
+
+```ignore
+let response = client.integrations_webhooks_change_address()
+    .workspace_id(workspace_id)
+    .connection_id(connection_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn integrations_webhooks_change_address(
+        &self,
+    ) -> builder::IntegrationsWebhooksChangeAddress<'_> {
+        builder::IntegrationsWebhooksChangeAddress::new(self)
     }
     /**The provider's authorization page for the workspace (OAuth redirect flow)
 
@@ -162203,6 +163454,308 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::automation_switch_get`]
+
+[`Client::automation_switch_get`]: super::Client::automation_switch_get*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationSwitchGet<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> AutomationSwitchGet<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations/switch`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/switch", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_switch_get",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::automation_switch_pause`]
+
+[`Client::automation_switch_pause`]: super::Client::automation_switch_pause*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationSwitchPause<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            String,
+        >,
+    }
+    impl<'a> AutomationSwitchPause<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            ) -> types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/switch/pause`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/switch/pause", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_switch_pause",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::automation_switch_resume`]
+
+[`Client::automation_switch_resume`]: super::Client::automation_switch_resume*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationSwitchResume<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            String,
+        >,
+    }
+    impl<'a> AutomationSwitchResume<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            ) -> types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/switch/resume`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/switch/resume", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_switch_resume",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::automation_rules_update`]
 
 [`Client::automation_rules_update`]: super::Client::automation_rules_update*/
@@ -163362,6 +164915,126 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::automation_rules_test`]
+
+[`Client::automation_rules_test`]: super::Client::automation_rules_test*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationRulesTest<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        automation_id: Result<::uuid::Uuid, String>,
+        board_id: Result<Option<::uuid::Uuid>, String>,
+        item_id: Result<Option<::uuid::Uuid>, String>,
+    }
+    impl<'a> AutomationRulesTest<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                automation_id: Err("automation_id was not initialized".to_string()),
+                board_id: Ok(None),
+                item_id: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn automation_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.automation_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for automation_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn board_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.board_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for board_id failed".to_string()
+                });
+            self
+        }
+        pub fn item_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.item_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for item_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/test`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, automation_id, board_id, item_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let automation_id = automation_id.map_err(Error::InvalidRequest)?;
+            let board_id = board_id.map_err(Error::InvalidRequest)?;
+            let item_id = item_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/{}/test", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& automation_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("boardId", &board_id))
+                .query(&QueryParam::new("itemId", &item_id))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_rules_test",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -173927,6 +175600,151 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::analytics_dashboards_duplicate_dashboard`]
+
+[`Client::analytics_dashboards_duplicate_dashboard`]: super::Client::analytics_dashboards_duplicate_dashboard*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsDuplicateDashboard<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<
+            types::AnalyticsDashboardsDuplicateDashboardIdempotencyKey,
+            String,
+        >,
+        body: Result<
+            types::builder::NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest,
+            String,
+        >,
+    }
+    impl<'a> AnalyticsDashboardsDuplicateDashboard<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::AnalyticsDashboardsDuplicateDashboardIdempotencyKey,
+            >,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `AnalyticsDashboardsDuplicateDashboardIdempotencyKey` for idempotency_key failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest,
+            ) -> types::builder::NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/duplicate`
+        pub async fn send(self) -> Result<ResponseValue<::uuid::Uuid>, Error<()>> {
+            let Self { client, workspace_id, dashboard_id, idempotency_key, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAnalyticsDashboardsRequestsDuplicateDashboardRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/duplicate", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& dashboard_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_duplicate_dashboard",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                201u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::analytics_dashboards_export`]
 
 [`Client::analytics_dashboards_export`]: super::Client::analytics_dashboards_export*/
@@ -174009,6 +175827,345 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "analytics_dashboards_export",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::stream(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_dashboards_start_export`]
+
+[`Client::analytics_dashboards_start_export`]: super::Client::analytics_dashboards_start_export*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsStartExport<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<
+            types::AnalyticsDashboardsStartExportIdempotencyKey,
+            String,
+        >,
+        body: Result<
+            types::builder::NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest,
+            String,
+        >,
+    }
+    impl<'a> AnalyticsDashboardsStartExport<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::AnalyticsDashboardsStartExportIdempotencyKey,
+            >,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `AnalyticsDashboardsStartExportIdempotencyKey` for idempotency_key failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest,
+            ) -> types::builder::NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/exports`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, dashboard_id, idempotency_key, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAnalyticsDashboardsRequestsStartDashboardExportRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/exports", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& dashboard_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_start_export",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                202u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_dashboards_get_export`]
+
+[`Client::analytics_dashboards_get_export`]: super::Client::analytics_dashboards_get_export*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsGetExport<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        export_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> AnalyticsDashboardsGetExport<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                export_id: Err("export_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn export_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.export_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for export_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/exports/{exportId}`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAnalyticsDashboardsExportsDashboardExportDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, dashboard_id, export_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let export_id = export_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/exports/{}", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& dashboard_id
+                .to_string()), encode_path(& export_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_get_export",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_dashboards_get_export_content`]
+
+[`Client::analytics_dashboards_get_export_content`]: super::Client::analytics_dashboards_get_export_content*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsGetExportContent<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        export_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> AnalyticsDashboardsGetExportContent<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                export_id: Err("export_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn export_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.export_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for export_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/exports/{exportId}/content`
+        pub async fn send(self) -> Result<ResponseValue<ByteStream>, Error<()>> {
+            let Self { client, workspace_id, dashboard_id, export_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let export_id = export_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/exports/{}/content", client
+                .baseurl, encode_path(& workspace_id.to_string()), encode_path(&
+                dashboard_id.to_string()), encode_path(& export_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_get_export_content",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
@@ -176964,6 +179121,137 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "integrations_connections_used_by",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_webhooks_change_address`]
+
+[`Client::integrations_webhooks_change_address`]: super::Client::integrations_webhooks_change_address*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsWebhooksChangeAddress<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        connection_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            String,
+        >,
+    }
+    impl<'a> IntegrationsWebhooksChangeAddress<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                connection_id: Err("connection_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn connection_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.connection_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for connection_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            ) -> types::builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/webhook-address`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationConnectionDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, connection_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let connection_id = connection_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/{}/webhook-address", client
+                .baseurl, encode_path(& workspace_id.to_string()), encode_path(&
+                connection_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_webhooks_change_address",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

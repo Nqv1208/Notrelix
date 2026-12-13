@@ -1,6 +1,4 @@
-using System.Text;
 using Notrelix.Application.Common.Models;
-using Notrelix.Application.Features.Analytics.Dashboards.DTOs;
 using Notrelix.Application.Features.Analytics.Dashboards.Queries.GetDashboard;
 using Notrelix.Application.Features.Analytics.Dashboards.Services;
 
@@ -34,17 +32,8 @@ public sealed class ExportDashboardQueryHandler : IRequestHandler<ExportDashboar
         if (!opened.Succeeded) return Result<DashboardExportFileDto>.Failure(opened.Errors);
         var dashboard = opened.Data!;
         return Result<DashboardExportFileDto>.Success(new DashboardExportFileDto(
-            FileNameOf(dashboard),
+            DashboardCsv.FileNameOf(dashboard),
             "text/csv; charset=utf-8",
             DashboardCsv.Compose(dashboard)));
-    }
-
-    private static string FileNameOf(DashboardDetailDto dashboard)
-    {
-        var name = new StringBuilder();
-        foreach (var c in dashboard.Name.Trim())
-            name.Append(char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' ? c : '-');
-        var stem = name.ToString().Trim();
-        return (stem.Length == 0 ? "dashboard" : stem.Length > 80 ? stem[..80] : stem) + ".csv";
     }
 }

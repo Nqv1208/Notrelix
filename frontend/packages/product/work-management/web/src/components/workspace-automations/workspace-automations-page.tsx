@@ -79,6 +79,18 @@ export interface WorkspaceAutomationsPageProps {
   readonly onOpenRuns: (ruleId: string | null) => void;
   readonly runs: RuleRunsPanel;
   readonly billingHref?: string;
+  /** The pause-all switch (UC-AUT-N06): absent where the host does not offer it. */
+  readonly pause?: PausePanel;
+}
+
+/** The pause-all switch as the page reads it, and the call that changes it. */
+export interface PausePanel {
+  readonly status: "loading" | "error" | "ready";
+  readonly paused: boolean;
+  readonly pausedAt: string | null;
+  readonly onSetPaused: (
+    paused: boolean,
+  ) => Promise<WorkspaceAutomationWriteResult>;
 }
 
 /**
@@ -94,6 +106,30 @@ export function WorkspaceAutomationsPage(props: WorkspaceAutomationsPageProps) {
   const [feedback, setFeedback] =
     useState<WorkspaceAutomationWriteResult | null>(null);
   const [created, setCreated] = useState(false);
+  const [confirmingPause, setConfirmingPause] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [pauseFailure, setPauseFailure] = useState<
+    "conflict" | "failed" | "forbidden" | null
+  >(null);
+
+  const setPaused = async (paused: boolean) => {
+    if (!props.pause) return;
+    setSwitching(true);
+    const result = await props.pause.onSetPaused(paused);
+    setSwitching(false);
+    if (result.ok) {
+      setConfirmingPause(false);
+      setPauseFailure(null);
+      return;
+    }
+    setPauseFailure(
+      result.reason === "conflict"
+        ? "conflict"
+        : result.reason === "forbidden"
+          ? "forbidden"
+          : "failed",
+    );
+  };
 
   const boardNames = useMemo(
     () => new Map(props.boards.map((entry) => [entry.id, entry.name])),
@@ -137,19 +173,93 @@ export function WorkspaceAutomationsPage(props: WorkspaceAutomationsPageProps) {
           <p className="m-0 text-item-small text-meta-foreground">{t.intro}</p>
         </div>
         {state === "ready" ? (
-          <button
-            type="button"
-            aria-expanded={creating}
-            onClick={() => {
-              setCreating((open) => !open);
-              setCreated(false);
-            }}
-            className={BUTTON_CLASS.primary}
-          >
-            {t.create}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {props.pause?.status === "ready" && !props.pause.paused ? (
+              <button
+                type="button"
+                aria-expanded={confirmingPause}
+                onClick={() => setConfirmingPause((open) => !open)}
+                className={BUTTON_CLASS.outline}
+              >
+                {t.pause.open}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              aria-expanded={creating}
+              onClick={() => {
+                setCreating((open) => !open);
+                setCreated(false);
+              }}
+              className={BUTTON_CLASS.primary}
+            >
+              {t.create}
+            </button>
+          </div>
         ) : null}
       </header>
+      {state === "ready" && props.pause?.status === "ready" ? (
+        props.pause.paused ? (
+          <Callout
+            icon={TriangleAlert}
+            tone="warning"
+            role="status"
+            className="items-start"
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <b className="font-semibold">{t.pause.bannerTitle}</b>
+              <span>{t.pause.bannerBody}</span>
+              {props.pause.pausedAt ? (
+                <span>
+                  {fillCopy(t.pause.since, {
+                    since: new Date(props.pause.pausedAt).toLocaleString(),
+                  })}
+                </span>
+              ) : null}
+              <span>
+                <button
+                  type="button"
+                  disabled={switching}
+                  onClick={() => void setPaused(false)}
+                  className={BUTTON_CLASS.primary}
+                >
+                  {switching ? t.pause.resuming : t.pause.resume}
+                </button>
+              </span>
+            </span>
+          </Callout>
+        ) : confirmingPause ? (
+          <Callout icon={TriangleAlert} tone="warning" className="items-start">
+            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <b className="font-semibold">{t.pause.confirmTitle}</b>
+              <span>{t.pause.confirmBody}</span>
+              <span className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={switching}
+                  onClick={() => void setPaused(true)}
+                  className={BUTTON_CLASS.primary}
+                >
+                  {switching ? t.pause.pausing : t.pause.confirm}
+                </button>
+                <button
+                  type="button"
+                  disabled={switching}
+                  onClick={() => setConfirmingPause(false)}
+                  className={BUTTON_CLASS.outline}
+                >
+                  {t.pause.cancel}
+                </button>
+              </span>
+            </span>
+          </Callout>
+        ) : null
+      ) : null}
+      {pauseFailure ? (
+        <p role="alert" className="m-0 text-item-small text-danger-text">
+          {t.pause[pauseFailure]}
+        </p>
+      ) : null}
       {creating ? (
         <NewRuleForm
           copy={copy}

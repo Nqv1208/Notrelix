@@ -21,44 +21,59 @@ public sealed record GetDashboardQuery(Guid WorkspaceId, Guid DashboardId)
 
 public sealed class GetDashboardQueryHandler : IRequestHandler<GetDashboardQuery, Result<DashboardDetailDto>>
 {
-    private readonly IReportingDbContext _context;
+    private readonly DashboardOpener _opener;
     private readonly ICurrentRequestContext _requestContext;
+
+    public GetDashboardQueryHandler(DashboardOpener opener, ICurrentRequestContext requestContext)
+    {
+        _opener = opener;
+        _requestContext = requestContext;
+    }
+
+    public Task<Result<DashboardDetailDto>> Handle(GetDashboardQuery request, CancellationToken cancellationToken) =>
+        _opener.OpenAsync(request.WorkspaceId, request.DashboardId, _requestContext.UserId, cancellationToken);
+}
+
+/// <summary>
+/// Opens a dashboard for a named viewer: what the screen draws and what a file export holds. It reads nothing from the
+/// request, so a worker building an export for the person who asked opens it exactly as that person's screen does.
+/// </summary>
+public sealed class DashboardOpener
+{
+    private readonly IReportingDbContext _context;
     private readonly IResourceVisibility _visibility;
     private readonly DashboardWidgetFigures _figures;
     private readonly IActorLookupService _actors;
     private readonly IDateTimeProvider _clock;
 
-    public GetDashboardQueryHandler(
+    public DashboardOpener(
         IReportingDbContext context,
-        ICurrentRequestContext requestContext,
         IResourceVisibility visibility,
         DashboardWidgetFigures figures,
         IActorLookupService actors,
         IDateTimeProvider clock)
     {
         _context = context;
-        _requestContext = requestContext;
         _visibility = visibility;
         _figures = figures;
         _actors = actors;
         _clock = clock;
     }
 
-    public async Task<Result<DashboardDetailDto>> Handle(GetDashboardQuery request, CancellationToken cancellationToken)
+    public async Task<Result<DashboardDetailDto>> OpenAsync(Guid workspaceId, Guid dashboardId, Guid userId, CancellationToken cancellationToken)
     {
-        var userId = _requestContext.UserId;
-        var dashboard = await DashboardOwnership.OpenableBy(_context, request.WorkspaceId, userId)
+        var dashboard = await DashboardOwnership.OpenableBy(_context, workspaceId, userId)
             .AsNoTracking()
             .Include(d => d.Widgets)
-            .FirstOrDefaultAsync(d => d.Id == request.DashboardId, cancellationToken)
-            ?? throw DashboardOwnership.NotFound(request.DashboardId);
+            .FirstOrDefaultAsync(d => d.Id == dashboardId, cancellationToken)
+            ?? throw DashboardOwnership.NotFound(dashboardId);
 
         IReadOnlyList<Guid> boards = [];
         IReadOnlyList<Guid> spaces = [];
         if (dashboard.Widgets.Count > 0)
         {
-            boards = await _visibility.VisibleBoardIdsAsync(request.WorkspaceId, userId, cancellationToken);
-            spaces = await _visibility.VisibleSpaceIdsAsync(request.WorkspaceId, userId, cancellationToken);
+            boards = await _visibility.VisibleBoardIdsAsync(workspaceId, userId, cancellationToken);
+            spaces = await _visibility.VisibleSpaceIdsAsync(workspaceId, userId, cancellationToken);
         }
 
         var now = _clock.UtcNow;
@@ -66,7 +81,7 @@ public sealed class GetDashboardQueryHandler : IRequestHandler<GetDashboardQuery
         foreach (var w in dashboard.Widgets.OrderBy(w => w.Position.Y).ThenBy(w => w.Position.X))
         {
             var scope = DashboardWidgetScope.Parse(w.Config.Value);
-            var figures = await _figures.ComputeAsync(w.Type, scope, request.WorkspaceId, boards, spaces, now, cancellationToken);
+            var figures = await _figures.ComputeAsync(w.Type, scope, workspaceId, boards, spaces, now, cancellationToken);
             widgets.Add(new DashboardWidgetDto(
                 w.Id,
                 w.Title,
@@ -85,6 +100,18 @@ public sealed class GetDashboardQueryHandler : IRequestHandler<GetDashboardQuery
             ? (await _actors.FindManyAsync([id], cancellationToken)).FirstOrDefault()?.Name
             : null;
 
+        return Result<DashboardDetailDto>.Success(new DashboardDetailDto(
+            dashboard.Id,
+            dashboard.Name,
+            dashboard.Visibility.ToString(),
+            dashboard.Status.ToString(),
+            owner,
+            ownerName,
+            owner == userId,
+            dashboard.Version,
+            dashboard.CreatedAt,
+            dashboard.UpdatedAt,
+            widgets));
         return Result<DashboardDetailDto>.Success(new DashboardDetailDto(
             dashboard.Id,
             dashboard.Name,

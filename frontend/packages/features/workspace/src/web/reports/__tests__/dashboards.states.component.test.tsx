@@ -197,7 +197,26 @@ describe("dashboard states", () => {
     expect(screen.getByRole("button", { name: "Tải lại" })).toBeTruthy();
   });
 
-  it("offers csv alone in the export dialog, chosen from the start, with no promise of a stored link", () => {
+  it("names the UTC week start beside the weekly chart", () => {
+    const flow: ReportWidgetDto = {
+      ...widgetBase,
+      title: "Hoàn thành so với tạo mới",
+      kind: "flow",
+      weeks: [{ from: "2026-10-05", completed: 2, created: 3 }],
+      max: 3,
+    };
+    renderPureUi(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          report: dash({ widgets: [flow] }),
+          capabilities: real,
+        })}
+      />,
+    );
+    expect(screen.getByText(/tuần bắt đầu Thứ Hai 00:00 UTC/)).toBeTruthy();
+  });
+
+  it("offers csv alone in the export dialog, chosen from the start, with no promise of a 7-day or Inbox link", () => {
     const job = {
       id: "j",
       format: "csv" as const,
@@ -233,10 +252,52 @@ describe("dashboard states", () => {
         })}
       />,
     );
-    expect(dialog.textContent).toContain("không lưu trên máy chủ");
+    expect(dialog.textContent).toContain("xoá sau 24 giờ");
     expect(dialog.textContent).not.toContain("7 ngày");
+    expect(dialog.textContent).not.toContain("Hộp thư");
     expect(
       within(dialog).getByRole("link", { name: /Tải xuống tong-quan.csv/ }),
+    ).toBeTruthy();
+  });
+
+  it("shows a queued export as in progress and lets a failed or expired one be asked for again", () => {
+    const job = (status: "queued" | "failed" | "expired") => ({
+      id: "d:e",
+      format: "csv" as const,
+      status,
+      startedAt: "2026-10-12T03:41:00.000Z",
+      filename: "tong-quan.csv",
+      downloadUrl: null,
+      expiresAt: null,
+    });
+    const open = (status: "queued" | "failed" | "expired") =>
+      dashboardScenario({
+        report: dash({ widgets: [] }),
+        capabilities: real,
+        exportOpen: true,
+        exportJob: job(status),
+      });
+    const { rerender } = renderPureUi(
+      <ReportDashboardSurface {...open("queued")} />,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Xuất báo cáo" });
+    expect(dialog.textContent).toContain(copy.export.generating);
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+
+    rerender(<ReportDashboardSurface {...open("failed")} />);
+    expect(within(dialog).getByRole("alert").textContent).toBe(
+      copy.export.failed,
+    );
+    expect(
+      within(dialog).getByRole("button", { name: copy.export.start }),
+    ).toBeTruthy();
+
+    rerender(<ReportDashboardSurface {...open("expired")} />);
+    expect(within(dialog).getByRole("alert").textContent).toBe(
+      copy.export.expired,
+    );
+    expect(
+      within(dialog).getByRole("button", { name: copy.export.start }),
     ).toBeTruthy();
   });
 

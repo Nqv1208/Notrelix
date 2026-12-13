@@ -89,6 +89,7 @@ SELECT ops.apply_scoped_business_policies('chat', 'export_jobs', true);
 SELECT ops.apply_scoped_business_policies('automation', 'automation_rules', true);
 SELECT ops.apply_scoped_business_policies('automation', 'automation_executions', true);
 SELECT ops.apply_scoped_business_policies('automation', 'scheduled_jobs', true);
+SELECT ops.apply_scoped_business_policies('automation', 'workspace_automation_switches', true);
 SELECT ops.apply_scoped_business_policies('automation', 'ai_agents', true);
 SELECT ops.apply_scoped_business_policies('automation', 'ai_agent_runs', true);
 SELECT ops.apply_scoped_business_policies('integration', 'integration_connections', true);

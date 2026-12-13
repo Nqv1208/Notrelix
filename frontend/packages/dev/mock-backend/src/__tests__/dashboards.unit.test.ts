@@ -227,4 +227,42 @@ describe("dashboards in the mock world", () => {
       api.drilldown(ws, created.id, `${laid.widgets[2]!.id}:none`),
     ).rejects.toMatchObject({ status: 404 });
   });
+
+  it("builds a dashboard file in the background: queued, running, then a completed job with its file", async () => {
+    const api = setup();
+    const started = await api.startExport(ws, DASHBOARD_IDS.team, "csv");
+    expect(started.status).toBe("queued");
+    const [, exportId] = started.id.split(":");
+    expect((await api.getExport(ws, started.id)).status).toBe("running");
+    const done = await api.getExport(ws, started.id);
+    expect(done).toMatchObject({ status: "done" });
+    expect(done.filename).toMatch(/\.csv$/);
+    expect(exportId).toBeTruthy();
+    // A dashboard the caller cannot open cannot be exported.
+    await expect(
+      setup("member").startExport(ws, DASHBOARD_IDS.mine, "csv"),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("duplicates a dashboard into a private copy the caller owns and leaves the original alone", async () => {
+    const api = setup("member");
+    const copy = await api.duplicate(ws, DASHBOARD_IDS.team, "Team (copy)");
+    expect(copy.id).not.toBe(DASHBOARD_IDS.team);
+    expect(copy.name).toBe("Team (copy)");
+    expect(copy.access).toBe("edit");
+    expect(copy.widgets.length).toBeGreaterThan(0);
+    const original = await api.get(ws, DASHBOARD_IDS.team, null);
+    expect(original.name).not.toBe("Team (copy)");
+    expect(original.widgets.map((w) => w.id)).not.toContain(
+      copy.widgets[0]!.id,
+    );
+    // Private to the member: the owner persona cannot open it.
+    await expect(setup("owner").get(ws, copy.id, null)).rejects.toMatchObject({
+      status: 404,
+    });
+    // A dashboard the caller cannot open answers like a made-up id.
+    await expect(
+      api.duplicate(ws, DASHBOARD_IDS.mine, "Nope"),
+    ).rejects.toMatchObject({ status: 404 });
+  });
 });

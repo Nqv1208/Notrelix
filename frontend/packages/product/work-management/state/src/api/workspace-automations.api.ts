@@ -7,6 +7,7 @@ import type {
   CreateWorkspaceAutomationInput,
   CreateWorkspaceSlackRuleInput,
   CreateWorkspaceWebhookRuleInput,
+  WorkspaceAutomationSwitchDto,
   WorkspaceSlackConnectionDto,
   WorkspaceWideRuleDto,
   WorkspaceAutomationCheckItem,
@@ -16,6 +17,7 @@ import type {
   WorkspaceAutomationRunStatus,
   ManualAutomationRule,
   ManualAutomationRun,
+  WorkspaceAutomationTestStep,
 } from "@notrelix/work-management-core";
 
 type RuleRow = NonNullable<OperationResponse<"Automation.Rules.List">>[number];
@@ -23,7 +25,9 @@ type ActionRow = NonNullable<RuleRow["actions"]>[number];
 type ConnectionsBody = NonNullable<
   OperationResponse<"Integrations.Connections.List">
 >;
+type SwitchBody = NonNullable<OperationResponse<"Automation.Switch.Get">>;
 type CheckBody = NonNullable<OperationResponse<"Automation.Rules.Check">>;
+type TestBody = NonNullable<OperationResponse<"Automation.Rules.Test">>;
 type RunRow = NonNullable<
   OperationResponse<"Automation.Executions.List">
 >[number];
@@ -335,6 +339,14 @@ function definitionBody(definition: WorkspaceAutomationDefinition) {
 }
 
 /** The rules of a workspace and their runs, over the Automation routes. */
+function toSwitch(body: SwitchBody): WorkspaceAutomationSwitchDto {
+  return {
+    paused: body.paused === true,
+    version: body.version ?? 0,
+    pausedAt: body.pausedAt ?? null,
+  };
+}
+
 export function createWorkspaceAutomationsApi(client: NotrelixClient) {
   const { api } = client;
   const quiet = { skipGlobalErrorToast: true } as const;
@@ -406,6 +418,28 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
           ],
         },
         { idempotencyKey: crypto.randomUUID(), ...quiet },
+      );
+    },
+    /** Whether all automation of the workspace is paused, with the version to quote when changing it. */
+    async getSwitch(
+      workspaceId: string,
+    ): Promise<WorkspaceAutomationSwitchDto> {
+      return toSwitch(
+        await api.get<SwitchBody>(`${base(workspaceId)}/switch`, quiet),
+      );
+    },
+    /** Pauses or resumes all automation; the version is the one the caller read, and a stale one is a 412. */
+    async setSwitch(
+      workspaceId: string,
+      paused: boolean,
+      expectedVersion: number,
+    ): Promise<WorkspaceAutomationSwitchDto> {
+      return toSwitch(
+        await api.post<SwitchBody>(
+          `${base(workspaceId)}/switch/${paused ? "pause" : "resume"}`,
+          { expectedVersion },
+          quiet,
+        ),
       );
     },
     /** The Slack connections of the workspace that can post now (Owner and Admin read them). */
@@ -534,6 +568,55 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         id: item.id ?? null,
         field: item.field ?? null,
       }));
+    },
+    /**
+     * UC-AUT-G06: what the rule would do for a sample item, with nothing run and nothing written. A rule of no board
+     * (`boardId` null) goes the workspace way and takes no item.
+     */
+    async testRun(
+      workspaceId: string,
+      boardId: string | null,
+      ruleId: string,
+      itemId: string | null,
+    ): Promise<{
+      outcome:
+        | "would-run"
+        | "conditions-not-met"
+        | "conditions-unevaluable"
+        | "blocked";
+      problems: WorkspaceAutomationCheckItem[];
+      steps: WorkspaceAutomationTestStep[];
+    }> {
+      const query = [
+        itemId ? `itemId=${encodeURIComponent(itemId)}` : "",
+        boardId ? claim(boardId) : "",
+      ]
+        .filter(Boolean)
+        .join("&");
+      const body = await api.get<TestBody>(
+        `${base(workspaceId)}/${encodeURIComponent(ruleId)}/test${query ? `?${query}` : ""}`,
+        quiet,
+      );
+      return {
+        outcome:
+          body.outcome === "would-run" ||
+          body.outcome === "conditions-not-met" ||
+          body.outcome === "conditions-unevaluable"
+            ? body.outcome
+            : "blocked",
+        problems: (body.problems ?? []).map((item) => ({
+          code: item.code ?? "",
+          severity: item.severity === "warning" ? "warning" : "blocking",
+          kind: item.kind ?? null,
+          id: item.id ?? null,
+          field: item.field ?? null,
+        })),
+        steps: (body.steps ?? []).map((step) => ({
+          index: step.index ?? 0,
+          type: step.type ?? "",
+          outcome: step.outcome === "would-run" ? "would-run" : "not-run",
+        })),
+      };
     },
     /** Cancels a Queued run: it ends Cancelled and no action runs. A run that started or finished is refused (409). */
     cancelRun(

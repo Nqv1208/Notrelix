@@ -240,6 +240,8 @@ export const workspaceRulesEn = {
         "A chain of rules stopped here so that rules cannot trigger each other without end.",
       "automation.rate-limited":
         "This rule started too many runs in a short time, so it paused new runs for a moment.",
+      "automation.workspace-paused":
+        "Automation of this workspace was paused, so this run did not start.",
     },
     rerun: "Rerun the failed step",
     rerunning: "Rerunning",
@@ -310,6 +312,35 @@ export const workspaceRulesEn = {
         "The person it runs as can no longer do what an action needs. Change who it runs as.",
     },
   },
+  testRun: {
+    open: "Test run",
+    name: "Test run the rule {{name}} on a card",
+    intro:
+      "Pick a card to see which steps would run as if the rule's trigger fired for it. Nothing runs and nothing changes.",
+    item: "Sample card",
+    choose: "Choose a card",
+    run: "Test",
+    close: "Close",
+    loading: "Testing the rule",
+    outcomes: {
+      "would-run": "These steps would run:",
+      "conditions-not-met":
+        "No step would run: this card does not meet the rule's conditions.",
+      "conditions-unevaluable":
+        "No step would run: the card cannot be read as the person the rule runs as.",
+      blocked: "No step would run: something stops this rule.",
+    },
+    step: "{{type}}: {{outcome}}",
+    stepOutcomes: { "would-run": "would run", "not-run": "would not run" },
+    nothingChanged:
+      "This was a test: no run was created and nothing was written.",
+    errors: {
+      forbidden: "You cannot test this rule.",
+      "not-found": "This rule or card no longer exists.",
+      "item-required": "Choose a card to test the rule on.",
+      failed: "The test could not be read. Try again.",
+    },
+  },
   broken: {
     title:
       "The rule cannot be turned on: something it points at is archived or deleted.",
@@ -344,6 +375,25 @@ export const workspaceRulesEn = {
     loading: "Loading the rules",
     error: "The rules could not be loaded.",
     retry: "Try again",
+    pause: {
+      open: "Pause all automation",
+      confirmTitle: "Pause all automation of this workspace?",
+      confirmBody:
+        "No rule starts a run until you resume. Runs that already started finish, and every rule keeps its own on or off state.",
+      confirm: "Pause automation",
+      cancel: "Cancel",
+      pausing: "Pausing",
+      bannerTitle: "Automation is paused",
+      bannerBody:
+        "No rule of this workspace starts a run. Runs that already started finish, and every rule keeps its own on or off state. Facts that arrive meanwhile are kept in the run history as skipped.",
+      since: "Paused since {{since}}.",
+      resume: "Resume automation",
+      resuming: "Resuming",
+      conflict:
+        "Someone else paused or resumed automation first. The page was reloaded; check it and try again.",
+      failed: "That did not work. Nothing changed.",
+      forbidden: "Only workspace owners and admins can pause automation.",
+    },
     forbidden: {
       title: "Only workspace owners and admins manage automations",
       body: "Ask an owner or an admin of this workspace to create or change a workspace rule.",
@@ -667,6 +717,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
         "Chuỗi quy tắc dừng ở đây để các quy tắc không kích hoạt nhau mãi.",
       "automation.rate-limited":
         "Quy tắc này bắt đầu quá nhiều lần chạy trong thời gian ngắn nên tạm dừng các lần chạy mới.",
+      "automation.workspace-paused":
+        "Tự động hoá của workspace đang tạm dừng nên lần chạy này không bắt đầu.",
     },
     rerun: "Chạy lại bước lỗi",
     rerunning: "Đang chạy lại",
@@ -737,6 +789,35 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
         "Người chạy quy tắc không còn làm được việc một hành động cần. Hãy đổi người chạy.",
     },
   },
+  testRun: {
+    open: "Chạy thử",
+    name: "Chạy thử quy tắc {{name}} trên một thẻ",
+    intro:
+      "Chọn một thẻ để xem những bước nào sẽ chạy như thể điều kiện kích hoạt xảy ra với thẻ đó. Không có gì chạy và không có gì thay đổi.",
+    item: "Thẻ mẫu",
+    choose: "Chọn một thẻ",
+    run: "Chạy thử",
+    close: "Đóng",
+    loading: "Đang chạy thử quy tắc",
+    outcomes: {
+      "would-run": "Những bước này sẽ chạy:",
+      "conditions-not-met":
+        "Không bước nào chạy: thẻ này chưa đáp ứng điều kiện của quy tắc.",
+      "conditions-unevaluable":
+        "Không bước nào chạy: không đọc được thẻ dưới tư cách người chạy quy tắc.",
+      blocked: "Không bước nào chạy: có thứ đang cản quy tắc này.",
+    },
+    step: "{{type}}: {{outcome}}",
+    stepOutcomes: { "would-run": "sẽ chạy", "not-run": "sẽ không chạy" },
+    nothingChanged:
+      "Đây chỉ là chạy thử: không có lượt chạy nào được tạo và không có gì được ghi.",
+    errors: {
+      forbidden: "Bạn không chạy thử được quy tắc này.",
+      "not-found": "Quy tắc hoặc thẻ này không còn nữa.",
+      "item-required": "Hãy chọn một thẻ để chạy thử quy tắc.",
+      failed: "Chưa đọc được kết quả chạy thử. Hãy thử lại.",
+    },
+  },
   broken: {
     title: "Chưa bật được quy tắc: có thứ nó trỏ tới đã bị lưu trữ hoặc xoá.",
     item: "{{where}} trỏ tới {{kind}} đã bị lưu trữ hoặc xoá.",
@@ -770,6 +851,26 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     loading: "Đang tải các quy tắc",
     error: "Không tải được các quy tắc.",
     retry: "Thử lại",
+    pause: {
+      open: "Tạm dừng toàn bộ tự động hoá",
+      confirmTitle: "Tạm dừng toàn bộ tự động hoá của workspace này?",
+      confirmBody:
+        "Không quy tắc nào bắt đầu lần chạy mới cho đến khi bạn tiếp tục. Các lần chạy đã bắt đầu vẫn chạy xong, và mỗi quy tắc giữ nguyên trạng thái bật hoặc tắt của nó.",
+      confirm: "Tạm dừng tự động hoá",
+      cancel: "Huỷ",
+      pausing: "Đang tạm dừng",
+      bannerTitle: "Tự động hoá đang tạm dừng",
+      bannerBody:
+        "Không quy tắc nào của workspace bắt đầu lần chạy mới. Các lần chạy đã bắt đầu vẫn chạy xong, và mỗi quy tắc giữ nguyên trạng thái bật hoặc tắt. Sự kiện đến trong lúc này được ghi vào lịch sử chạy là đã bỏ qua.",
+      since: "Tạm dừng từ {{since}}.",
+      resume: "Tiếp tục tự động hoá",
+      resuming: "Đang tiếp tục",
+      conflict:
+        "Người khác đã tạm dừng hoặc tiếp tục tự động hoá trước bạn. Trang đã được tải lại; hãy kiểm tra rồi thử lại.",
+      failed: "Chưa làm được. Chưa có gì thay đổi.",
+      forbidden:
+        "Chỉ chủ sở hữu và quản trị workspace mới tạm dừng được tự động hoá.",
+    },
     forbidden: {
       title: "Chỉ chủ và quản trị workspace quản lý tự động hoá",
       body: "Hãy nhờ chủ hoặc quản trị viên của workspace tạo hoặc sửa quy tắc cấp workspace.",

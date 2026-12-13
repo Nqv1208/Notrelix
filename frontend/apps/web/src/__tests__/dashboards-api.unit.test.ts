@@ -275,6 +275,36 @@ function fake(handlers: Record<string, (body?: unknown) => unknown>) {
 const D = `/workspaces/${WS}/dashboards`;
 
 describe("createDashboardsApi", () => {
+  it("duplicates by posting the new title to the dashboard's duplicate route and opens the copy", async () => {
+    const { client, calls } = fake({
+      [`POST ${D}/d1/duplicate`]: () => "d2",
+      [`GET ${D}/d2`]: () => ({
+        id: "d2",
+        name: "Weekly (copy)",
+        status: "Active",
+        visibility: "Private",
+        isOwner: true,
+        version: 1,
+        widgets: [],
+      }),
+    });
+    const copy = await createDashboardsApi(client, labels(true)).duplicate(
+      WS,
+      "d1",
+      "Weekly (copy)",
+    );
+    expect(copy).toMatchObject({
+      id: "d2",
+      name: "Weekly (copy)",
+      access: "edit",
+    });
+    expect(calls[0]).toMatchObject({
+      method: "POST",
+      url: `${D}/d1/duplicate`,
+      body: { name: "Weekly (copy)" },
+    });
+  });
+
   it("lists active and archived dashboards and follows the cursor", async () => {
     const pages: Record<string, unknown> = {
       "": {
@@ -659,27 +689,81 @@ describe("createDashboardsApi", () => {
     expect(none.person).toBeNull();
   });
 
-  it("exports the dashboard as a csv file the server builds, already done, named after the dashboard", async () => {
+  it("asks the server to build the csv in the background and follows the job to a file link of this page", async () => {
     const created = vi.fn(() => "blob:csv");
     vi.stubGlobal("URL", { createObjectURL: created });
+    let status = "queued";
     const { client, calls } = fake({
-      [`GET ${D}/d1/export`]: () => new Blob(["widget\r\n"]),
-      [`GET ${D}/d1`]: () => ({ id: "d1", name: "Q4 / plan", version: 3 }),
+      [`POST ${D}/d1/exports`]: () => ({
+        id: "e1",
+        status: "queued",
+        format: "csv",
+        createdAt: "2026-12-13T01:00:00Z",
+      }),
+      [`GET ${D}/d1/exports/e1`]: () =>
+        status === "completed"
+          ? {
+              id: "e1",
+              status,
+              format: "csv",
+              fileName: "Q4 - plan.csv",
+              createdAt: "2026-12-13T01:00:00Z",
+              downloadPath: `${D}/d1/exports/e1/content`,
+            }
+          : {
+              id: "e1",
+              status,
+              format: "csv",
+              createdAt: "2026-12-13T01:00:00Z",
+            },
+      [`GET ${D}/d1/exports/e1/content`]: () => new Blob(["widget\r\n"]),
     });
     const api = createDashboardsApi(client, labels(true));
 
-    const job = await api.startExport(WS, "d1", "csv");
+    const started = await api.startExport(WS, "d1", "csv");
+    expect(calls[0]).toMatchObject({
+      method: "POST",
+      url: `${D}/d1/exports`,
+      body: { format: "csv" },
+    });
+    expect(started).toMatchObject({
+      id: "d1:e1",
+      status: "queued",
+      downloadUrl: null,
+    });
 
-    expect(calls.map((c) => c.url)).toContain(`${D}/d1/export?format=csv`);
-    expect(job).toMatchObject({
-      format: "csv",
+    status = "running";
+    expect(await api.getExport(WS, started.id)).toMatchObject({
+      status: "running",
+      downloadUrl: null,
+    });
+
+    status = "completed";
+    const done = await api.getExport(WS, started.id);
+    expect(done).toMatchObject({
       status: "done",
       filename: "Q4 - plan.csv",
       downloadUrl: "blob:csv",
-      expiresAt: null,
     });
-    expect(await api.getExport(WS, job.id)).toBe(job);
+    await api.getExport(WS, started.id);
+    expect(created).toHaveBeenCalledTimes(1);
     await expect(api.startExport(WS, "d1", "pdf")).rejects.toThrow();
     vi.unstubAllGlobals();
+  });
+
+  it("says failed and expired jobs as such, with no link", async () => {
+    for (const status of ["failed", "expired"] as const) {
+      const { client } = fake({
+        [`GET ${D}/d1/exports/e1`]: () => ({
+          id: "e1",
+          status,
+          format: "csv",
+          createdAt: "2026-12-13T01:00:00Z",
+        }),
+      });
+      expect(
+        await createDashboardsApi(client, labels(true)).getExport(WS, "d1:e1"),
+      ).toMatchObject({ status, downloadUrl: null });
+    }
   });
 });
