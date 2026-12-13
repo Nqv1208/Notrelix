@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Notrelix.Application.Common.Realtime.Gateway;
+using Notrelix.Application.Features.Automation.Realtime;
 
 namespace Notrelix.Infrastructure.Realtime;
 
@@ -26,9 +27,13 @@ internal static class RealtimeFrameMapping
 
     /// <summary>The event type a client switches on. Chat frames name themselves (chat.message.created, ...).</summary>
     public static string EventTypeOf(RealtimeResourceChangedV1 change) =>
-        CarriesPayload(change.TopicNamespace)
+        CarriesPayload(change.TopicNamespace) || IsAutomationRun(change)
             ? change.ChangeKind
             : $"{change.TopicNamespace}.{change.ResourceKind}".ToLowerInvariant();
+
+    /// <summary>A run of an Automation rule changed: a notify-only frame on the Board stream that names itself, so a client refreshes the run log only.</summary>
+    private static bool IsAutomationRun(RealtimeResourceChangedV1 change) =>
+        change.TopicNamespace == "board" && change.ChangeKind.StartsWith(AutomationExecutionRealtime.EventPrefix, StringComparison.Ordinal);
 
     /// <summary>The payload a frame carries; null for notify-only topics.</summary>
     public static JsonElement? PayloadOf(RealtimeResourceChangedV1 change) =>

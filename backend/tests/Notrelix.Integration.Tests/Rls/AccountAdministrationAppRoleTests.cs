@@ -504,6 +504,60 @@ public sealed class AccountAdministrationAppRoleTests : IAsyncLifetime
         (await OwnerScalarAsync<string>("SELECT summary FROM account.account_admin_changes WHERE account_id = @a AND kind = 'AccountReopened'", ("a", _a.AccountId))).Should().Contain("closed by mistake");
     }
 
+    private string TransferUrl(Guid memberId) => $"/api/v1/accounts/members/{memberId}/transfer-ownership";
+
+    [Fact]
+    public async Task TransferringOwnership_NeedsTheOwnerAProofAndAnActiveTarget_AndLeavesAnOwnerAtEveryStep()
+    {
+        var bearer = await OwnerBearerWithSessionAsync();
+        var target = await RowAsync(_member);
+        var self = await RowAsync(_a.User);
+
+        (await InAsync(_admin, HttpMethod.Post, TransferUrl(target.Id), new { keepOwnerRole = false, expectedVersion = target.Version, stepUpToken = "x" })).StatusCode
+            .Should().Be(HttpStatusCode.Forbidden, "an Admin cannot hand the Account over");
+        (await SendAsync(_a.User, _a.AccountId, HttpMethod.Post, TransferUrl(target.Id), new { keepOwnerRole = false, expectedVersion = target.Version, stepUpToken = "" }, bearer)).StatusCode
+            .Should().NotBe(HttpStatusCode.NoContent, "no proof, no transfer");
+        (await SendAsync(_a.User, _a.AccountId, HttpMethod.Post, TransferUrl(self.Id), new { keepOwnerRole = false, expectedVersion = self.Version, stepUpToken = await ProofAsync(bearer) }, bearer)).StatusCode
+            .Should().Be(HttpStatusCode.BadRequest, "an Owner cannot hand the Account to themselves");
+        (await SendAsync(_a.User, _a.AccountId, HttpMethod.Post, TransferUrl(target.Id), new { keepOwnerRole = false, expectedVersion = target.Version + 7, stepUpToken = await ProofAsync(bearer) }, bearer)).StatusCode
+            .Should().Be(HttpStatusCode.PreconditionFailed, "a stale version changes nothing");
+        (await OwnerScalarAsync<string>("SELECT role FROM account.account_members WHERE id = @m", ("m", target.Id))).Should().Be("Member");
+        (await OwnerScalarAsync<string>("SELECT role FROM account.account_members WHERE id = @m", ("m", self.Id))).Should().Be("Owner");
+
+        var done = await SendAsync(_a.User, _a.AccountId, HttpMethod.Post, TransferUrl(target.Id),
+            new { keepOwnerRole = false, expectedVersion = target.Version, stepUpToken = await ProofAsync(bearer) }, bearer);
+        done.StatusCode.Should().Be(HttpStatusCode.NoContent, await done.Content.ReadAsStringAsync());
+
+        (await OwnerScalarAsync<string>("SELECT role FROM account.account_members WHERE id = @m", ("m", target.Id))).Should().Be("Owner");
+        (await OwnerScalarAsync<string>("SELECT role FROM account.account_members WHERE id = @m", ("m", self.Id))).Should().Be("Admin");
+        (await OwnerScalarAsync<string>("SELECT role_codes[1] FROM authz.access_grants WHERE account_id = @a AND user_id = @u AND workspace_id IS NULL", ("a", _a.AccountId), ("u", _member.Id))).Should().Be("Owner");
+        (await OwnerScalarAsync<string>("SELECT role_codes[1] FROM authz.access_grants WHERE account_id = @a AND user_id = @u AND workspace_id IS NULL", ("a", _a.AccountId), ("u", _a.User.Id))).Should().Be("Admin");
+        (await OwnerScalarAsync<long>("SELECT count(*) FROM account.account_members WHERE account_id = @a AND role = 'Owner' AND status = 'Active' AND deleted_at IS NULL", ("a", _a.AccountId))).Should().Be(1);
+        (await OwnerScalarAsync<string>("SELECT summary FROM account.account_admin_changes WHERE account_id = @a AND kind = 'OwnershipTransferred'", ("a", _a.AccountId))).Should().Contain(_member.Id.ToString());
+
+        var former = await RowAsync(_member);
+        (await SendAsync(_a.User, _a.AccountId, HttpMethod.Post, TransferUrl(former.Id), new { keepOwnerRole = false, expectedVersion = former.Version, stepUpToken = "x" }, bearer)).StatusCode
+            .Should().Be(HttpStatusCode.Forbidden, "the previous Owner is an Admin now and cannot hand the Account over again");
+    }
+
+    [Fact]
+    public async Task TransferringOwnership_KeepingTheRole_MakesTwoOwners_AndASuspendedTargetIsRefused()
+    {
+        var bearer = await OwnerBearerWithSessionAsync();
+        var member = await RowAsync(_member);
+        var suspended = await InAsync(_a.User, HttpMethod.Put, $"/api/v1/accounts/members/{member.Id}/status", new { action = "Suspend", expectedVersion = member.Version });
+        suspended.StatusCode.Should().Be(HttpStatusCode.NoContent, await suspended.Content.ReadAsStringAsync());
+        member = await RowAsync(_member);
+        (await SendAsync(_a.User, _a.AccountId, HttpMethod.Post, TransferUrl(member.Id), new { keepOwnerRole = true, expectedVersion = member.Version, stepUpToken = await ProofAsync(bearer) }, bearer)).StatusCode
+            .Should().Be(HttpStatusCode.BadRequest, "only an active member can become the Owner");
+
+        var admin = await RowAsync(_admin);
+        var kept = await SendAsync(_a.User, _a.AccountId, HttpMethod.Post, TransferUrl(admin.Id), new { keepOwnerRole = true, expectedVersion = admin.Version, stepUpToken = await ProofAsync(bearer) }, bearer);
+        kept.StatusCode.Should().Be(HttpStatusCode.NoContent, await kept.Content.ReadAsStringAsync());
+        (await OwnerScalarAsync<long>("SELECT count(*) FROM account.account_members WHERE account_id = @a AND role = 'Owner' AND status = 'Active' AND deleted_at IS NULL", ("a", _a.AccountId))).Should().Be(2);
+        (await OwnerScalarAsync<string>("SELECT role_codes[1] FROM authz.access_grants WHERE account_id = @a AND user_id = @u AND workspace_id IS NULL", ("a", _a.AccountId), ("u", _a.User.Id))).Should().Be("Owner");
+    }
+
     [Fact]
     public async Task ReopeningAfterTheWindow_IsRefused_AndTheAccountStaysClosed()
     {
