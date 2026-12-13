@@ -10,7 +10,6 @@ using Notrelix.Application.Features.Analytics.Dashboards.Exports;
 using Notrelix.Domain.Analytics.Dashboards;
 using Notrelix.Domain.Identity.Users;
 using Notrelix.Domain.Workspaces.Members;
-using Notrelix.Infrastructure.Data.Ops.Entities;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
 

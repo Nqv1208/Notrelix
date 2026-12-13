@@ -1,5 +1,4 @@
 using Notrelix.Application.Common.Models;
-using Notrelix.Application.Features.Analytics.Dashboards.DTOs;
 using Notrelix.Application.Features.Analytics.Dashboards.Queries.GetDashboard;
 using Notrelix.Application.Features.Analytics.Dashboards.Services;
 

@@ -13,8 +13,14 @@ public class DashboardExportJobTests
 
     private static DashboardExportJob Job(string status, DateTimeOffset? expiresAt = null, string? key = "k") => new()
     {
-        Id = Guid.NewGuid(), WorkspaceId = WorkspaceId, DashboardId = DashboardId, RequestedBy = Guid.NewGuid(),
-        Status = status, StorageKey = key, ExpiresAt = expiresAt, CreatedAt = Now,
+        Id = Guid.NewGuid(),
+        WorkspaceId = WorkspaceId,
+        DashboardId = DashboardId,
+        RequestedBy = Guid.NewGuid(),
+        Status = status,
+        StorageKey = key,
+        ExpiresAt = expiresAt,
+        CreatedAt = Now,
     };
 
     [Theory]
