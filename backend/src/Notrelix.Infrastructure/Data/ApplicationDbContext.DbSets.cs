@@ -302,6 +302,7 @@ public partial class ApplicationDbContext
     public DbSet<DashboardWidget> DashboardWidgets => Set<DashboardWidget>();
     public DbSet<DashboardSource> DashboardSources => Set<DashboardSource>();
     public DbSet<ReportingSnapshot> ReportingSnapshots => Set<ReportingSnapshot>();
+public DbSet<Notrelix.Domain.Analytics.Schedules.ReportSchedule> ReportSchedules => Set<Notrelix.Domain.Analytics.Schedules.ReportSchedule>();
     public DbSet<Application.Features.Analytics.Projections.WorkItemPlacement.WorkspaceWorkItemPlacementProjection> WorkspaceWorkItemPlacements => Set<Application.Features.Analytics.Projections.WorkItemPlacement.WorkspaceWorkItemPlacementProjection>();
 
     // Enterprise event store

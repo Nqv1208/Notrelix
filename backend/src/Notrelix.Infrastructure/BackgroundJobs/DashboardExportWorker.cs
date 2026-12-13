@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Notrelix.Application.Common.Exceptions;
 using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Analytics.Abstractions;
@@ -5,7 +6,11 @@ using Notrelix.Application.Features.Analytics.Dashboards.Exports;
 using Notrelix.Application.Features.Analytics.Dashboards.Queries.GetDashboard;
 using Notrelix.Application.Features.Analytics.Dashboards.Services;
 using Notrelix.Application.Features.Workspaces.Public.Members;
+using Notrelix.Domain.Analytics.Dashboards;
+using Notrelix.Domain.Analytics.Schedules;
+using Notrelix.Domain.Collaboration.Preferences;
 using Notrelix.Infrastructure.Data;
+using Notrelix.Infrastructure.Data.Notifications;
 using Notrelix.Infrastructure.Data.Ops;
 using Notrelix.Infrastructure.Data.Ops.Entities;
 
@@ -134,6 +139,8 @@ internal sealed class DashboardExportRunner(
             row.CompletedAt = now;
             row.ExpiresAt = now + DashboardExports.FileLife;
             row.UpdatedAt = now;
+            if (job.ScheduleId is not null)
+                NotifyScheduledFile(job, accountId, dashboard, now);
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -144,6 +151,85 @@ internal sealed class DashboardExportRunner(
                 await storage.DeleteAsync(key, CancellationToken.None);
             throw;
         }
+    }
+
+    /// <summary>The Inbox notice of a scheduled file: it names the dashboard and opens it; the recipient reads it as their own screen shows it. One notice per job, so a retry sends no second one.</summary>
+    private void NotifyScheduledFile(
+        DashboardExportJob job, Guid accountId, Notrelix.Application.Features.Analytics.Dashboards.DTOs.DashboardDetailDto dashboard, DateTimeOffset now)
+    {
+        var item = NotificationItemRecord.Create(
+            accountId: accountId, workspaceId: job.WorkspaceId, sourceContext: "analytics",
+            notificationType: NotificationTypes.ExportReadyProducedType, severity: NotificationSeverity.Info,
+            title: $"Your scheduled report “{dashboard.Name}” is ready", createdAt: now,
+            body: "A new snapshot of the dashboard was cut for you. It shows what you may read, and the file stays available for 24 hours.",
+            resourceType: DashboardExportJobs.SourceKind, resourceId: job.DashboardId,
+            actionUrl: $"/workspaces/{job.WorkspaceId}/reports?report={job.DashboardId}",
+            dataJson: JsonDocument.Parse(JsonSerializer.Serialize(new { downloadPath = DashboardExports.PathOf(job) })),
+            deduplicationKey: $"{NotificationTypes.ExportReadyProducedType}:{job.Id:N}:{job.RequestedBy}", expiresAt: now + DashboardExports.FileLife);
+        context.NotificationItems.Add(item);
+        context.NotificationRecipients.Add(NotificationRecipientRecord.Create(
+            accountId: accountId, notificationId: item.Id, workspaceId: job.WorkspaceId, recipientUserId: job.RequestedBy, createdAt: now));
+    }
+
+    /// <summary>
+    /// Takes every schedule whose slot has come (<c>FOR UPDATE SKIP LOCKED</c>, so several instances never take one twice) and queues one
+    /// file job per recipient, asked for by that recipient. The job id is made from the schedule, the slot and the recipient, so the same
+    /// slot can never queue a second file for the same person. The schedule then moves to the first slot after now; a long stop replays
+    /// no missed slot. Whether a recipient may still read the dashboard is decided when the file is built, not here.
+    /// </summary>
+    /// <returns>The number of file jobs queued.</returns>
+    public async Task<int> QueueDueSchedulesAsync(CancellationToken cancellationToken)
+    {
+        var now = clock.UtcNow;
+        using var system = new SystemContextScope(tenant, logger, "report-schedule.queue", Reason);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await rls.ApplyAsync(cancellationToken);
+
+        var due = await context.ReportSchedules
+            .FromSql($"""
+                SELECT * FROM reporting.report_schedules
+                WHERE next_run_at <= {now}
+                ORDER BY next_run_at
+                LIMIT 50
+                FOR UPDATE SKIP LOCKED
+                """)
+            .ToListAsync(cancellationToken);
+        if (due.Count == 0)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return 0;
+        }
+
+        var queued = 0;
+        foreach (var schedule in due)
+        {
+            var active = await context.Dashboards.AnyAsync(d => d.Id == schedule.DashboardId && d.Status == DashboardStatus.Active, cancellationToken);
+            if (active)
+            {
+                foreach (var recipient in schedule.RecipientUserIds)
+                {
+                    var id = DashboardExports.ScheduledJobId(schedule.Id, schedule.NextRunAt, recipient);
+                    if (await context.ExportJobs.AnyAsync(j => j.Id == id, cancellationToken)) continue;
+                    DashboardExportJobs.AddTo(context, new DashboardExportJob
+                    {
+                        Id = id,
+                        WorkspaceId = schedule.WorkspaceId,
+                        DashboardId = schedule.DashboardId,
+                        RequestedBy = recipient,
+                        ScheduleId = schedule.Id,
+                        CreatedAt = now,
+                    });
+                    queued++;
+                }
+            }
+
+            schedule.TakeSlot(now);
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        context.ChangeTracker.Clear();
+        return queued;
     }
 
     private async Task FailAsync(Guid jobId, string code, CancellationToken cancellationToken)
@@ -218,10 +304,12 @@ internal sealed class DashboardExportService(IServiceScopeFactory scopeFactory, 
 {
     private static readonly TimeSpan Idle = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan SweepEvery = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan SchedulePassEvery = TimeSpan.FromMinutes(1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var lastSweep = DateTimeOffset.MinValue;
+        var lastSchedulePass = DateTimeOffset.MinValue;
         while (!stoppingToken.IsCancellationRequested)
         {
             var ran = false;
@@ -229,6 +317,12 @@ internal sealed class DashboardExportService(IServiceScopeFactory scopeFactory, 
             {
                 await using var scope = scopeFactory.CreateWorkerAsyncScope();
                 var runner = scope.ServiceProvider.GetRequiredService<DashboardExportRunner>();
+                if (DateTimeOffset.UtcNow - lastSchedulePass > SchedulePassEvery)
+                {
+                    lastSchedulePass = DateTimeOffset.UtcNow;
+                    await runner.QueueDueSchedulesAsync(stoppingToken);
+                }
+
                 ran = await runner.RunNextAsync(stoppingToken);
                 if (!ran && DateTimeOffset.UtcNow - lastSweep > SweepEvery)
                 {

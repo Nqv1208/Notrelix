@@ -4536,6 +4536,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createDashboardsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.CreateSchedule",
+    operationId: "Analytics.Dashboards.CreateSchedule",
+    mutation: true,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.DeleteSchedule",
+    operationId: "Analytics.Dashboards.DeleteSchedule",
+    mutation: true,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.ListSchedules",
+    operationId: "Analytics.Dashboards.ListSchedules",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
     capability: "Analytics.Dashboards.DeleteDashboard",
     operationId: "Analytics.Dashboards.DeleteDashboard",
     mutation: true,

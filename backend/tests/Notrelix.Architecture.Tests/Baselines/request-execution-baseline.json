@@ -1375,6 +1375,81 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Analytics.Schedules.Commands.CreateReportSchedule.CreateReportScheduleCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": true,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": true,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Analytics.Schedules.Commands.CreateReportSchedule.CreateReportScheduleCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Analytics.Schedules.Commands.DeleteReportSchedule.DeleteReportScheduleCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": true,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Analytics.Schedules.Commands.DeleteReportSchedule.DeleteReportScheduleCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Analytics.Schedules.Queries.ListReportSchedules.ListReportSchedulesQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Analytics.Schedules.Queries.ListReportSchedules.ListReportSchedulesQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Analytics.Snapshots.Commands.CaptureDashboardSnapshots.CaptureDashboardSnapshotsCommand",
     "kind": "Command",
     "principalMarkers": [
