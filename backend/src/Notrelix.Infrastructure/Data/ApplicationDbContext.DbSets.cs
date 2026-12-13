@@ -220,6 +220,7 @@ public partial class ApplicationDbContext
     public DbSet<AutomationRule> AutomationRules => Set<AutomationRule>();
     public DbSet<AutomationExecution> AutomationExecutions => Set<AutomationExecution>();
     public DbSet<ScheduledJob> ScheduledJobs => Set<ScheduledJob>();
+    public DbSet<Notrelix.Domain.Automation.Switch.WorkspaceAutomationSwitch> WorkspaceAutomationSwitches => Set<Notrelix.Domain.Automation.Switch.WorkspaceAutomationSwitch>();
     public DbSet<AutomationTemplate> AutomationTemplates => Set<AutomationTemplate>();
     public DbSet<AiAgent> AiAgents => Set<AiAgent>();
     public DbSet<AiAgentRun> AiAgentRuns => Set<AiAgentRun>();

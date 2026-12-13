@@ -47,6 +47,10 @@ type WidgetItems = NonNullable<
   OperationResponse<"Analytics.Dashboards.GetDashboardWidgetItems">
 >;
 
+type DashboardExport = NonNullable<
+  OperationResponse<"Analytics.Dashboards.GetExport">
+>;
+
 const QUIET = { skipGlobalErrorToast: true } as const;
 const GRID = 12;
 const MAIN = 8;
@@ -284,6 +288,33 @@ function scopeOf(
     : { id: "private", label: labels.privateLabel, tone: "gold" };
 }
 
+/**
+ * The page's export job. Its id carries the dashboard because the server reads a job under its dashboard. The link
+ * is the page's own (see `getExport`), and the 24 hour life is said by the dialog, so no expiry is carried.
+ */
+export function exportJobOf(
+  dashboardId: string,
+  job: DashboardExport,
+): ReportExportJobDto {
+  const status =
+    job.status === "completed"
+      ? "done"
+      : job.status === "failed" ||
+          job.status === "expired" ||
+          job.status === "running"
+        ? job.status
+        : "queued";
+  return {
+    id: `${dashboardId}:${job.id}`,
+    format: "csv",
+    status,
+    startedAt: job.createdAt ?? "",
+    filename: job.fileName ?? "dashboard.csv",
+    downloadUrl: null,
+    expiresAt: null,
+  };
+}
+
 /** One dashboard of the list. */
 export function listItemOf(
   workspaceId: string,
@@ -369,7 +400,7 @@ export function createDashboardsApi(
   const open = async (workspaceId: string, id: string) =>
     reportOf(workspaceId, await detail(workspaceId, id), labels);
   /** The files made in this session by id: a CSV is built on the spot, so its job is already done. */
-  const exports = new Map<string, ReportExportJobDto>();
+  const files = new Map<string, string>();
   /** The version the next write quotes: read again before every write, as each write moves it. */
   const versionOf = async (workspaceId: string, id: string) =>
     (await detail(workspaceId, id)).version ?? 0;
@@ -468,6 +499,15 @@ export function createDashboardsApi(
         QUIET,
       );
       return open(workspaceId, id);
+    },
+    /** Copies the configuration into a new private dashboard the caller owns; answers the copy. */
+    async duplicate(workspaceId: string, id: string, name: string) {
+      const copy = await api.post<string>(
+        `${dashboardPath(workspaceId, id)}/duplicate`,
+        { name },
+        QUIET,
+      );
+      return open(workspaceId, copy);
     },
     async rename(workspaceId: string, id: string, name: string) {
       await api.put<void>(
@@ -702,8 +742,8 @@ export function createDashboardsApi(
       };
     },
     /**
-     * The server builds the CSV from the same figures the screen shows, in one call, so the job comes
-     * back already done, with the file as a link in this page. Only csv exists on dashboards.
+     * The server builds the CSV in the background for the person who asked, from the figures their screen shows. This
+     * answers the job at once (queued); the page reads it with `getExport` until it is done. Only csv exists on dashboards.
      */
     async startExport(
       workspaceId: string,
@@ -711,35 +751,31 @@ export function createDashboardsApi(
       format: "pdf" | "csv",
     ): Promise<ReportExportJobDto> {
       if (format !== "csv") throw new Error("Only csv is available");
-      const startedAt = new Date().toISOString();
-      const [blob, current] = await Promise.all([
-        api.getBlob(
-          `${dashboardPath(workspaceId, id)}/export?format=csv`,
-          QUIET,
-        ),
-        detail(workspaceId, id),
-      ]);
-      const stem = (current.name ?? "").replace(/[\\/:*?"<>|]/g, "-").trim();
-      const job: ReportExportJobDto = {
-        id: `${id}:${startedAt}`,
-        format,
-        status: "done",
-        startedAt,
-        filename: `${stem || "dashboard"}.csv`,
-        downloadUrl: URL.createObjectURL(blob),
-        expiresAt: null,
-      };
-      exports.set(job.id, job);
-      return job;
+      const job = await api.post<DashboardExport>(
+        `${dashboardPath(workspaceId, id)}/exports`,
+        { format },
+        QUIET,
+      );
+      return exportJobOf(id, job);
     },
-    getExport(
-      _workspaceId: string,
+    /** Reads the job; a completed one is fetched with the person's own session and handed over as a link in this page. */
+    async getExport(
+      workspaceId: string,
       jobId: string,
     ): Promise<ReportExportJobDto> {
-      const job = exports.get(jobId);
-      return job
-        ? Promise.resolve(job)
-        : Promise.reject(new Error("Export not found"));
+      const [dashboardId, exportId] = jobId.split(":");
+      if (!dashboardId || !exportId) throw new Error("Export not found");
+      const path = `${dashboardPath(workspaceId, dashboardId)}/exports/${exportId}`;
+      const job = await api.get<DashboardExport>(path, QUIET);
+      const drawn = exportJobOf(dashboardId, job);
+      if (drawn.status !== "done" || !job.downloadPath) return drawn;
+      const kept = files.get(jobId);
+      if (kept) return { ...drawn, downloadUrl: kept };
+      const url = URL.createObjectURL(
+        await api.getBlob(`${path}/content`, QUIET),
+      );
+      files.set(jobId, url);
+      return { ...drawn, downloadUrl: url };
     },
     previewWidget: unsupported as (
       workspaceId: string,

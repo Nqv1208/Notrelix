@@ -1,4 +1,5 @@
 using Notrelix.API.Endpoints.Analytics.Dashboards.Commands;
+using Notrelix.API.Endpoints.Analytics.Dashboards.Exports;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Queries;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Widgets;
 using Notrelix.API.Endpoints.Analytics.Metrics;
@@ -45,11 +46,17 @@ public static class AnalyticsEndpointMappings
             .WithOpenApi()
             .MapGetDashboard()
             .MapExportDashboard()
+            .MapDuplicateDashboard()
             .MapRenameDashboard()
             .MapChangeDashboardVisibility()
             .MapArchiveDashboard()
             .MapRestoreDashboard()
             .MapDeleteDashboard();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/exports")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapDashboardExportJobs();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/widgets")
             .WithTags("Analytics")

@@ -11,6 +11,11 @@ export interface IntegrationsApiClient {
     body?: unknown,
     options?: { skipGlobalErrorToast?: boolean; idempotencyKey?: string },
   ): Promise<T>;
+  put<T>(
+    url: string,
+    body?: unknown,
+    options?: { skipGlobalErrorToast?: boolean },
+  ): Promise<T>;
   delete<T>(
     url: string,
     options?: { skipGlobalErrorToast?: boolean },
@@ -140,6 +145,22 @@ export function createIntegrationsApi(api: IntegrationsApiClient) {
       return api.post<RegeneratedSecret>(
         `${one(workspaceId, connectionId)}/secret`,
         { expectedVersion },
+        QUIET,
+      );
+    },
+    /**
+     * Moves an outgoing webhook to another address. The answer is the connection: the signing secret is unchanged and not
+     * in it. The version the caller read makes a stale repeat a 412.
+     */
+    changeWebhookAddress(
+      workspaceId: string,
+      connectionId: string,
+      url: string,
+      expectedVersion: number,
+    ) {
+      return api.put<IntegrationConnection>(
+        `${one(workspaceId, connectionId)}/webhook-address`,
+        { url, expectedVersion },
         QUIET,
       );
     },

@@ -57,6 +57,10 @@ export function AutomationsPage() {
           slackConnections={automations.slackConnections}
           integrationsHref={`/workspaces/${encodeURIComponent(workspaceId)}/integrations`}
           onSetEnabled={automations.setEnabled}
+          pause={{
+            ...automations.automationSwitch,
+            onSetPaused: automations.setPaused,
+          }}
           openRuleId={automations.openRuleId}
           onOpenRuns={automations.openRuns}
           runs={{

@@ -481,6 +481,70 @@ describe("What the run history reads", () => {
       actionTypes: ["SlackMessage"],
     });
   });
+
+  it("reads the pause-all switch and sends the version it read when pausing or resuming", async () => {
+    const get = vi.fn(async () => ({
+      paused: true,
+      version: 3,
+      pausedAt: "2026-12-14T09:00:00Z",
+    }));
+    const post = vi.fn(async () => ({
+      paused: false,
+      version: 4,
+      pausedAt: null,
+    }));
+    const { api } = apiOver({ get, post });
+
+    expect(await api.getSwitch("ws-1")).toEqual({
+      paused: true,
+      version: 3,
+      pausedAt: "2026-12-14T09:00:00Z",
+    });
+    expect(get).toHaveBeenCalledWith(
+      "/workspaces/ws-1/automations/switch",
+      expect.anything(),
+    );
+
+    await api.setSwitch("ws-1", false, 3);
+    expect(post).toHaveBeenCalledWith(
+      "/workspaces/ws-1/automations/switch/resume",
+      { expectedVersion: 3 },
+      expect.anything(),
+    );
+    await api.setSwitch("ws-1", true, 4);
+    expect(post).toHaveBeenLastCalledWith(
+      "/workspaces/ws-1/automations/switch/pause",
+      { expectedVersion: 4 },
+      expect.anything(),
+    );
+  });
+});
+
+describe("What the test run API sends and reads", () => {
+  it("names the sample card and the board in the query and reads the steps and the findings", async () => {
+    const get = vi.fn(async () => ({
+      outcome: "blocked",
+      problems: [{ code: "no-runner", severity: "blocking" }],
+      steps: [{ index: 0, type: "ChangeStatus", outcome: "not-run" }],
+    }));
+    const { api } = apiOver({ get });
+    expect(await api.testRun("ws-1", "b-1", "r-1", "i-1")).toEqual({
+      outcome: "blocked",
+      problems: [
+        {
+          code: "no-runner",
+          severity: "blocking",
+          kind: null,
+          id: null,
+          field: null,
+        },
+      ],
+      steps: [{ index: 0, type: "ChangeStatus", outcome: "not-run" }],
+    });
+    expect((get.mock.calls[0] as unknown[])[0]).toBe(
+      "/workspaces/ws-1/automations/r-1/test?itemId=i-1&boardId=b-1",
+    );
+  });
 });
 
 describe("What the manual run API sends and reads", () => {

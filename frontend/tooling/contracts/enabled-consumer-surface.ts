@@ -4032,6 +4032,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createWorkspaceAutomationsApi",
     consumerFile:
       "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Switch.Get",
+    operationId: "Automation.Switch.Get",
+    mutation: false,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Switch.Pause",
+    operationId: "Automation.Switch.Pause",
+    mutation: true,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Switch.Resume",
+    operationId: "Automation.Switch.Resume",
+    mutation: true,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
     capability: "Automation.Rules.SetEnabled",
     operationId: "Automation.Rules.SetEnabled",
     mutation: true,
@@ -4095,6 +4125,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     capability: "Automation.Rules.Restore",
     operationId: "Automation.Rules.Restore",
     mutation: true,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Rules.Test",
+    operationId: "Automation.Rules.Test",
+    mutation: false,
   },
   {
     context: "Automation",
@@ -4426,6 +4466,46 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createDashboardsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.StartExport",
+    operationId: "Analytics.Dashboards.StartExport",
+    mutation: true,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.DuplicateDashboard",
+    operationId: "Analytics.Dashboards.DuplicateDashboard",
+    mutation: true,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.GetExport",
+    operationId: "Analytics.Dashboards.GetExport",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.GetExportContent",
+    operationId: "Analytics.Dashboards.GetExportContent",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
     capability: "Analytics.Dashboards.GetDashboard",
     operationId: "Analytics.Dashboards.GetDashboard",
     mutation: false,
@@ -4608,6 +4688,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
     capability: "Integrations.Webhooks.RegenerateSecret",
     operationId: "Integrations.Webhooks.RegenerateSecret",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Webhooks.ChangeAddress",
+    operationId: "Integrations.Webhooks.ChangeAddress",
     mutation: true,
   },
   {

@@ -404,6 +404,42 @@ describe("workspace automation rules in the mock world", () => {
   });
 });
 
+describe("test-running a rule in the mock world", () => {
+  const rule = {
+    name: "Hand over",
+    trigger: "ItemCreated" as const,
+    boardId,
+    conditions: [],
+    actions: [
+      { type: "ChangeStatus" as const, optionId: "option-1" },
+      { type: "AssignPerson" as const, userId: "user-1" },
+    ],
+  };
+
+  it("lists the steps for a sample card and creates no run, even for a rule that is off", async () => {
+    const api = setup();
+    const id = await api.create(workspaceId, rule);
+    const result = await api.testRun(workspaceId, boardId, id, "item-1");
+    expect(result.outcome).toBe("would-run");
+    expect(result.steps.map((step) => [step.type, step.outcome])).toEqual([
+      ["ChangeStatus", "would-run"],
+      ["AssignPerson", "would-run"],
+    ]);
+    expect(await api.runs(boardId, id)).toEqual([]);
+  });
+
+  it("needs the sample card for a board rule, and closes to a member who cannot manage the board's rules", async () => {
+    const api = setup();
+    const id = await api.create(workspaceId, rule);
+    await expect(
+      api.testRun(workspaceId, boardId, id, null),
+    ).rejects.toMatchObject({ ruleCode: "Automation_Test_ItemRequired" });
+    await expect(
+      setup("viewer").testRun(workspaceId, boardId, id, "item-1"),
+    ).rejects.toMatchObject({ kind: "forbidden" });
+  });
+});
+
 describe("running a manual rule by hand in the mock world", () => {
   const manual = {
     name: "Hand over",

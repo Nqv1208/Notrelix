@@ -126,6 +126,33 @@ export type WorkspaceAutomationCheckResult =
       readonly reason: "forbidden" | "not-found" | "failed";
     };
 
+/** One step of a test run: whether the action would run for the sample item. */
+export interface WorkspaceAutomationTestStep {
+  readonly index: number;
+  readonly type: string;
+  readonly outcome: "would-run" | "not-run";
+}
+
+/**
+ * UC-AUT-G06: what a rule would do for a sample item, with nothing run and nothing written. `blocked` lists the same
+ * findings as the check before turning a rule on; `conditions-unevaluable` is an item the runner cannot read.
+ */
+export type WorkspaceAutomationTestResult =
+  | {
+      readonly ok: true;
+      readonly outcome:
+        | "would-run"
+        | "conditions-not-met"
+        | "conditions-unevaluable"
+        | "blocked";
+      readonly problems: readonly WorkspaceAutomationCheckItem[];
+      readonly steps: readonly WorkspaceAutomationTestStep[];
+    }
+  | {
+      readonly ok: false;
+      readonly reason: "forbidden" | "not-found" | "item-required" | "failed";
+    };
+
 export type WorkspaceAutomationRunStatus =
   "queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped";
 
@@ -153,7 +180,7 @@ export interface WorkspaceAutomationRunDto {
   readonly ruleVersion: number | null;
   /**
    * Why a Skipped run did not run, when it was not its conditions: "account.suspended",
-   * "automation.conditions-unevaluable", "automation.chain-stopped" or "automation.rate-limited"; null for a
+   * "automation.conditions-unevaluable", "automation.chain-stopped", "automation.rate-limited" or "automation.workspace-paused"; null for a
    * condition not met or any run that was not skipped.
    */
   readonly skipReason?: string | null;
@@ -261,6 +288,13 @@ export interface CreateWorkspaceSlackRuleInput {
   /** A channel ID or name, a leading # allowed. */
   readonly channel: string;
   readonly text: string;
+}
+
+/** The pause-all switch of a workspace: while paused no rule starts a run. `version` is 0 until the first pause. */
+export interface WorkspaceAutomationSwitchDto {
+  readonly paused: boolean;
+  readonly version: number;
+  readonly pausedAt: string | null;
 }
 
 /** A Slack connection the editor may pick: its name only, never a token. */

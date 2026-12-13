@@ -242,6 +242,7 @@ public static class PersistenceRegistration
         services.AddScoped<Notrelix.Application.Features.Collaboration.Abstractions.IWatcherWriteLock,
             Notrelix.Infrastructure.Data.Collaboration.PostgresWatcherWriteLock>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Transfer.IBoardTransferJobs, Notrelix.Infrastructure.Data.Ops.BoardTransferJobs>();
+        services.AddScoped<Notrelix.Application.Features.Analytics.Abstractions.IDashboardExportJobs, Notrelix.Infrastructure.Data.Ops.DashboardExportJobs>();
         services.AddSingleton<Notrelix.Application.Features.WorkManagement.Transfer.ITransferProgress, Notrelix.Infrastructure.Data.Ops.TransferProgress>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.BoardItems.Services.IBoardItemKeyAllocator,
             Notrelix.Infrastructure.Data.WorkManagement.PostgresBoardItemKeyAllocator>();

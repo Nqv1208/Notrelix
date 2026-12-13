@@ -59,6 +59,13 @@ export function useWorkspaceWideAutomations(workspaceId: string) {
     staleTime: 0,
     retry: false,
   });
+  const automationSwitch = useQuery({
+    queryKey: workspaceQueryKey(workspaceId, "automation", "switch"),
+    queryFn: () => workspaceAutomations.getSwitch(workspaceId),
+    enabled: Boolean(workspaceId),
+    staleTime: 0,
+    retry: false,
+  });
   const refresh = useCallback(
     () =>
       queryClient.invalidateQueries({
@@ -84,6 +91,10 @@ export function useWorkspaceWideAutomations(workspaceId: string) {
         input.enabled,
         input.rule.version,
       ),
+  });
+  const switchMutation = useMutation({
+    mutationFn: (input: { paused: boolean; version: number }) =>
+      workspaceAutomations.setSwitch(workspaceId, input.paused, input.version),
   });
   const cancelMutation = useMutation({
     mutationFn: (input: { ruleId: string; runId: string }) =>
@@ -155,6 +166,24 @@ export function useWorkspaceWideAutomations(workspaceId: string) {
     },
     [enabledMutation, refresh],
   );
+  /** Pauses or resumes all automation with the switch version this page read; a stale one reads the switch again. */
+  const setPaused = useCallback(
+    async (paused: boolean): Promise<WorkspaceAutomationWriteResult> => {
+      try {
+        await switchMutation.mutateAsync({
+          paused,
+          version: automationSwitch.data?.version ?? 0,
+        });
+        await refresh();
+        return { ok: true };
+      } catch (error) {
+        const result = automationWriteFailure(error);
+        await refresh();
+        return result;
+      }
+    },
+    [switchMutation, automationSwitch.data, refresh],
+  );
   const cancelRun = useCallback(
     async (
       ruleId: string,
@@ -210,6 +239,16 @@ export function useWorkspaceWideAutomations(workspaceId: string) {
       data: slackConnections.data ?? [],
     },
     setEnabled,
+    automationSwitch: {
+      status: automationSwitch.isError
+        ? ("error" as const)
+        : automationSwitch.isLoading
+          ? ("loading" as const)
+          : ("ready" as const),
+      paused: automationSwitch.data?.paused === true,
+      pausedAt: automationSwitch.data?.pausedAt ?? null,
+    },
+    setPaused,
     cancelRun,
     rerunStep,
     openRuleId,
