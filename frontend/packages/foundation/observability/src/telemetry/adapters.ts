@@ -3,7 +3,7 @@ import type {
   TelemetryPayload,
   TelemetryPort,
 } from "./ports";
-import { redactTelemetryProperties } from "./redaction";
+import { redactTelemetryProperties, redactTelemetryValue } from "./redaction";
 
 export class ConsoleTelemetryAdapter implements TelemetryPort {
   public constructor(private readonly context: Record<string, unknown> = {}) {}
@@ -19,7 +19,7 @@ export class ConsoleTelemetryAdapter implements TelemetryPort {
 
   public reportError(error: unknown, context?: Record<string, unknown>): void {
     console.error("[Telemetry Error]", {
-      error,
+      error: redactTelemetryValue(error),
       context: redactTelemetryProperties({ ...this.context, ...context }) ?? {},
       timestamp: new Date().toISOString(),
     } satisfies TelemetryErrorPayload);
@@ -49,7 +49,7 @@ export class RecordingTelemetryAdapter implements TelemetryPort {
 
   public reportError(error: unknown, context?: Record<string, unknown>): void {
     this.errors.push({
-      error,
+      error: redactTelemetryValue(error),
       context: redactTelemetryProperties({ ...this.context, ...context }) ?? {},
       timestamp: new Date().toISOString(),
     });
@@ -81,7 +81,7 @@ export class ProductionTelemetryAdapter implements TelemetryPort {
 
   public reportError(error: unknown, context?: Record<string, unknown>): void {
     void this.send({
-      error,
+      error: redactTelemetryValue(error),
       context: redactTelemetryProperties({ ...this.context, ...context }) ?? {},
       timestamp: new Date().toISOString(),
     });

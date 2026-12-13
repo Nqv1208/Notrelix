@@ -96,6 +96,7 @@ export type AccountBilling = Out<"Operator.Billing.Get">;
 export type OverrideDto = AccountBilling["overrides"][number];
 export type PlanDto = Out<"Operator.Billing.Plans.List">[number];
 export type AuditEntry = Out<"Operator.Audit.List">[number];
+export type DeadLetter = Out<"Operator.Outbox.DeadLetters.List">[number];
 export type AccountPlan = Out<"Operator.Billing.AccountPlans">[number];
 export type NewRevision = In<"Operator.Billing.Plans.CreateRevision">;
 export type NewOverride = In<"Operator.Billing.GrantOverride">;
@@ -169,6 +170,16 @@ export const operatorApi = {
     call<PlanDto>("POST", `/billing/plans/${enc(id)}/archive`, {
       reason,
       expectedVersion,
+    }),
+  deadLetters: (take: number) =>
+    call<DeadLetter[]>("GET", `/outbox/dead-letters?take=${take}`),
+  requeueDeadLetter: (id: string, reason: string) =>
+    call<DeadLetter>("POST", `/outbox/dead-letters/${enc(id)}/requeue`, {
+      reason,
+    }),
+  discardDeadLetter: (id: string, reason: string) =>
+    call<DeadLetter>("POST", `/outbox/dead-letters/${enc(id)}/discard`, {
+      reason,
     }),
   audit: (accountId: string | null, take: number) =>
     call<AuditEntry[]>(

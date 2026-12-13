@@ -46,6 +46,14 @@ function brokenReferencesOf(
 /** The stable code of the plan limit Billing refuses an enable with. */
 const PLAN_LIMIT_CODE = "Billing_Usage_FeatureLimitExceeded";
 
+/** The four ways a Slack action's connection is refused at save, each told beside the connection. */
+const SLACK_REFUSALS: Readonly<Record<string, WorkspaceRuleInvalidArea>> = {
+  Automation_Action_SlackConnectionNotFound: "slack-not-found",
+  Automation_Action_SlackConnectionNotActive: "slack-not-active",
+  Automation_Action_SlackConnectionExpired: "slack-expired",
+  Automation_Action_SlackConnectionNotGranted: "slack-not-granted",
+};
+
 /** Which part of the rule form a rejected write belongs to, from the server's property names or its rule code. */
 function invalidAreaOf(error: unknown): WorkspaceRuleInvalidArea | undefined {
   const code = String((error as { ruleCode?: unknown } | null)?.ruleCode ?? "");
@@ -53,8 +61,14 @@ function invalidAreaOf(error: unknown): WorkspaceRuleInvalidArea | undefined {
     return "secret";
   if (code === "Automation_Trigger_NotRunnable") return "trigger-unavailable";
   if (code === "Automation_Action_NotRunnable") return "action-unavailable";
+  const slack = SLACK_REFUSALS[code];
+  if (slack) return slack;
+  if (code === "Automation_ActionValidator_InvalidSlackMessageJson")
+    return "slack-message";
   if (code === "Automation_Rule_NameCannotBeEmpty") return "name";
   if (code === "Automation_Rule_MustHaveTrigger") return "trigger";
+  if (code === "Automation_TriggerValidator_InvalidScheduleTriggerJson")
+    return "trigger";
   if (
     code.startsWith("Automation_Action_") ||
     code === "Automation_Rule_MustHaveAction"

@@ -151,10 +151,14 @@ export const en = {
       "Counted by an earlier definition (version {{version}}). Version {{latest}} exists and its numbers are not comparable with these.",
     unavailable:
       "None of the boards this widget covers are open to you, so it shows no figures.",
+    unavailableFailed:
+      "The figures could not be read just now, so none are shown. Reload to try again; this is not a zero.",
     definitions: {
       flow: "Items that moved to Done and items created in each week (Monday to Sunday), on the boards you may read.",
       unavailable:
         "The widget names boards you may not read. Nothing is counted for you.",
+      unavailableFailed:
+        "The source of this widget could not be read when the dashboard was opened. No number is shown, because a zero would claim the source is empty.",
       status:
         "Every unarchived item counts once, under its current status. Archived items are left out.",
       velocity:
@@ -311,7 +315,7 @@ export const en = {
     pdf: "PDF",
     pdfBody: "Laid out as on screen, landscape",
     csv: "CSV",
-    csvBody: "One table per widget, counted as on screen",
+    csvBody: "One table, a line per figure, counted as on screen",
     scope: "Scope",
     scopeBoard: "Filters in use: board {{board}}",
     scopeUntil: " · until {{day}}",
@@ -331,6 +335,8 @@ export const en = {
     working: "Creating…",
     done: "The file is ready",
     doneBody: "Download it now; the link also waits in your Inbox.",
+    doneHere:
+      "Download it now. The file is made each time you ask and is not kept on the server.",
     download: "Download {{filename}}",
     failed: "The file was not created. Try again.",
   },
@@ -708,10 +714,14 @@ export const vi: ReportsCopy = {
       "Đang tính theo định nghĩa cũ (phiên bản {{version}}). Đã có phiên bản {{latest}} và số liệu không so sánh được với các số này.",
     unavailable:
       "Bạn không mở được board nào mà widget này bao gồm, nên widget không hiện số liệu.",
+    unavailableFailed:
+      "Chưa đọc được số liệu lúc này nên không hiện số nào. Hãy tải lại để thử lần nữa; đây không phải số không.",
     definitions: {
       flow: "Số việc chuyển sang Hoàn thành và số việc tạo mới mỗi tuần (Thứ Hai đến Chủ nhật), trên các board bạn đọc được.",
       unavailable:
         "Widget nêu các board bạn không đọc được. Không có gì được đếm cho bạn.",
+      unavailableFailed:
+        "Chưa đọc được nguồn của widget này khi mở bảng điều khiển. Không hiện số nào, vì số không sẽ nói rằng nguồn đang trống.",
       status:
         "Mỗi việc chưa lưu trữ đếm một lần, theo trạng thái hiện tại. Việc đã lưu trữ không tính.",
       velocity:
@@ -873,7 +883,7 @@ export const vi: ReportsCopy = {
     pdf: "PDF",
     pdfBody: "Bố cục như trên màn hình, khổ ngang",
     csv: "CSV",
-    csvBody: "Bảng số liệu của từng widget, cùng cách đếm như trên màn hình",
+    csvBody: "Một bảng, mỗi số liệu một dòng, cùng cách đếm như trên màn hình",
     scope: "Phạm vi",
     scopeBoard: "Bộ lọc đang dùng: board {{board}}",
     scopeUntil: " · đến {{day}}",
@@ -893,6 +903,8 @@ export const vi: ReportsCopy = {
     working: "Đang tạo…",
     done: "Tệp đã sẵn sàng",
     doneBody: "Tải xuống ngay; liên kết cũng nằm trong Hộp thư của bạn.",
+    doneHere:
+      "Tải xuống ngay. Tệp được tạo mỗi lần bạn yêu cầu và không lưu trên máy chủ.",
     download: "Tải xuống {{filename}}",
     failed: "Chưa tạo được tệp. Hãy thử lại.",
   },

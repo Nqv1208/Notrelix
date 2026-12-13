@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Notrelix.Application.Features.Analytics.Dashboards.Services;
 using Notrelix.Application.Features.WorkManagement.Public.Reports;
 using Notrelix.Application.Features.Workspaces.Public.SpaceSubtree;
@@ -35,7 +36,7 @@ public class DashboardWidgetFiguresTests
             .ReturnsAsync(new WorkReportWidgetFact([new WorkReportCreatedWeekFact(Now, 4)], 0, []));
     }
 
-    private DashboardWidgetFigures Service() => new(_facts.Object, _spaces.Object, _actors.Object);
+    private DashboardWidgetFigures Service() => new(_facts.Object, _spaces.Object, _actors.Object, NullLogger<DashboardWidgetFigures>.Instance);
 
     private static DashboardWidgetScope Scope(Guid[]? boards = null, Guid[]? spaces = null, int weeks = 8) =>
         new(boards ?? [], spaces ?? [], weeks);
@@ -171,5 +172,59 @@ public class DashboardWidgetFiguresTests
         Assert.Empty(items.Items);
         _facts.Verify(f => f.OpenItemsAsync(
             It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(WidgetType.ItemsByStatus)]
+    [InlineData(WidgetType.CompletedVsCreated)]
+    [InlineData(WidgetType.OpenItemsPerAssignee)]
+    [InlineData(WidgetType.OverdueItems)]
+    public async Task A_source_that_cannot_be_read_is_unavailable_with_no_figure_and_never_a_zero(WidgetType type)
+    {
+        _facts.Setup(f => f.ReportAsync(
+                It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<DateTimeOffset>(), It.IsAny<int>(),
+                It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("source down"));
+        _facts.Setup(f => f.WidgetFactsAsync(
+                It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<DateTimeOffset>(), It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("source down"));
+
+        var figures = await Service().ComputeAsync(type, Scope(), WorkspaceId, [BoardA], [], Now, CancellationToken.None);
+
+        Assert.Equal(DashboardWidgetFigures.Unavailable, figures.State);
+        Assert.Equal(Now, figures.GeneratedAt);
+        Assert.Null(figures.Total);
+        Assert.Null(figures.ByStatus);
+        Assert.Null(figures.Weeks);
+        Assert.Null(figures.ByAssignee);
+        Assert.Null(figures.OverdueTotal);
+        Assert.Null(figures.Overdue);
+    }
+
+    [Fact]
+    public async Task A_cancelled_read_is_not_turned_into_an_unavailable_figure()
+    {
+        _facts.Setup(f => f.ReportAsync(
+                It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<DateTimeOffset>(), It.IsAny<int>(),
+                It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationCanceledException());
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => Service().ComputeAsync(
+            WidgetType.ItemsByStatus, Scope(), WorkspaceId, [BoardA], [], Now, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_healthy_source_with_nothing_on_it_is_a_ready_zero()
+    {
+        _facts.Setup(f => f.ReportAsync(
+                WorkspaceId, It.IsAny<IReadOnlyCollection<Guid>>(), Now, It.IsAny<int>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WorkReportFact(0, 0, 0, 0, [], [], [], null));
+
+        var figures = await Service().ComputeAsync(
+            WidgetType.ItemsByStatus, Scope(), WorkspaceId, [BoardA], [], Now, CancellationToken.None);
+
+        Assert.Equal(DashboardWidgetFigures.Ready, figures.State);
+        Assert.Equal(0, figures.Total);
     }
 }

@@ -6,7 +6,21 @@
 
 /** The triggers the runtime evaluates and a rule may be created with. */
 export type WorkspaceAutomationTrigger =
-  "ItemCreated" | "ItemAssigned" | "ItemMovedToGroup";
+  "ItemCreated" | "ItemAssigned" | "ItemMovedToGroup" | "ScheduleTrigger";
+
+/**
+ * A schedule the runtime runs: a daily or weekly local time in one IANA zone. `days` are ISO weekdays (1 = Monday ..
+ * 7 = Sunday), empty for a daily schedule. `missed` is what a missed occurrence does: run once to catch up, or skip.
+ * Cron, interval and one-time schedules are refused by the server and never offered.
+ */
+export interface AutomationScheduleInput {
+  readonly repeat: "daily" | "weekly";
+  /** Local time as HH:mm. */
+  readonly time: string;
+  readonly timeZone: string;
+  readonly days: readonly number[];
+  readonly missed: "catch-up" | "skip";
+}
 
 /** The most actions one rule runs. */
 export const MAX_AUTOMATION_ACTIONS = 5;
@@ -67,6 +81,8 @@ export interface WorkspaceAutomationRuleDto {
   readonly boardId: string | null;
   /** The trigger's group filter ("an item is moved to this group"). */
   readonly triggerGroupId: string | null;
+  /** The schedule of a `ScheduleTrigger` rule; null for any other trigger. */
+  readonly schedule?: AutomationScheduleInput | null;
   readonly enabled: boolean;
   /** Why the platform turned the rule off, when it did. */
   readonly disabledReason: string | null;
@@ -149,6 +165,8 @@ export interface WorkspaceAutomationDefinition {
   readonly trigger: WorkspaceAutomationTrigger;
   /** For "an item is moved to a group": the group it moves into. */
   readonly triggerGroupId?: string;
+  /** For `ScheduleTrigger`: when it runs. */
+  readonly schedule?: AutomationScheduleInput;
   readonly conditions: readonly AutomationConditionInput[];
   readonly actions: readonly AutomationActionInput[];
 }
@@ -185,7 +203,7 @@ export type WorkspaceAutomationWriteResult =
       invalidArea?: WorkspaceRuleInvalidArea;
     };
 
-/** The part of the rule form a server rejection belongs to; `secret` is a password, token or key written into the actions; the `-unavailable` areas are a trigger or action the product cannot run yet. */
+/** The part of the rule form a server rejection belongs to; `secret` is a password, token or key written into the actions; the `-unavailable` areas are a trigger or action the product cannot run yet; `slack-message` is a channel or text the server did not accept and the other `slack-` areas are the four ways the chosen connection cannot post. */
 export type WorkspaceRuleInvalidArea =
   | "name"
   | "trigger"
@@ -193,7 +211,12 @@ export type WorkspaceRuleInvalidArea =
   | "conditions"
   | "actions"
   | "action-unavailable"
-  | "secret";
+  | "secret"
+  | "slack-message"
+  | "slack-not-found"
+  | "slack-not-active"
+  | "slack-expired"
+  | "slack-not-granted";
 
 /** The triggers a rule that belongs to no board can use: each fires on a fact from any board of the workspace. */
 export type WorkspaceWideTrigger = "ItemCreated" | "ItemAssigned";
@@ -207,6 +230,8 @@ export interface WorkspaceWideRuleDto {
   readonly actionTypes: readonly string[];
   /** The n8n webhook path of a Webhook action, when the rule has one. */
   readonly webhookPath: string | null;
+  /** The channel a Slack message action posts to, when the rule has one (never a token). */
+  readonly slackChannel: string | null;
   /** The board the rule belongs to; null for a rule of the whole workspace. */
   readonly boardId: string | null;
   readonly enabled: boolean;
@@ -219,4 +244,23 @@ export interface CreateWorkspaceWebhookRuleInput {
   readonly name: string;
   readonly trigger: WorkspaceWideTrigger;
   readonly webhookPath: string;
+}
+
+/** The most characters of a Slack message (the server refuses more). */
+export const SLACK_MESSAGE_MAX_LENGTH = 3000;
+
+/** A rule of the whole workspace that posts one Slack message through a connection of the workspace. */
+export interface CreateWorkspaceSlackRuleInput {
+  readonly name: string;
+  readonly trigger: WorkspaceWideTrigger;
+  readonly connectionId: string;
+  /** A channel ID or name, a leading # allowed. */
+  readonly channel: string;
+  readonly text: string;
+}
+
+/** A Slack connection the editor may pick: its name only, never a token. */
+export interface WorkspaceSlackConnectionDto {
+  readonly id: string;
+  readonly name: string;
 }

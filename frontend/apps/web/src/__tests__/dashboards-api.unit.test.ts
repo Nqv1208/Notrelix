@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createDashboardsApi,
   placesOf,
@@ -112,6 +112,17 @@ describe("widgetOf: the four kinds, drawn from the viewer's figures", () => {
       "w1:u1",
       "w1:none",
     ]);
+  });
+
+  it("draws a source that could not be read as unavailable for a reason, never as a zero, and keeps the denied case apart", () => {
+    const failed = widgetOf(
+      widget({
+        figures: { state: "Unavailable", generatedAt: "2026-12-06T00:00:00Z" },
+      }),
+    );
+    const denied = widgetOf(widget({ figures: { state: "NoReadableBoards" } }));
+    expect(failed).toMatchObject({ kind: "unavailable", reason: "failed" });
+    expect(denied).toMatchObject({ kind: "unavailable", reason: "denied" });
   });
 
   it("draws overdue items with their board and the total the server counted", () => {
@@ -256,6 +267,7 @@ function fake(handlers: Record<string, (body?: unknown) => unknown>) {
     put: run("PUT"),
     patch: run("PATCH"),
     delete: async (url: string) => run("DELETE")(url),
+    getBlob: async (url: string) => run("GET")(url) as Promise<Blob>,
   } as unknown as ReportsApiClient;
   return { client, calls };
 }
@@ -645,5 +657,29 @@ describe("createDashboardsApi", () => {
     const none = await api.drilldown(WS, "d1", "w1:none");
     expect(calls[1]!.url).toContain("items?unassigned=true");
     expect(none.person).toBeNull();
+  });
+
+  it("exports the dashboard as a csv file the server builds, already done, named after the dashboard", async () => {
+    const created = vi.fn(() => "blob:csv");
+    vi.stubGlobal("URL", { createObjectURL: created });
+    const { client, calls } = fake({
+      [`GET ${D}/d1/export`]: () => new Blob(["widget\r\n"]),
+      [`GET ${D}/d1`]: () => ({ id: "d1", name: "Q4 / plan", version: 3 }),
+    });
+    const api = createDashboardsApi(client, labels(true));
+
+    const job = await api.startExport(WS, "d1", "csv");
+
+    expect(calls.map((c) => c.url)).toContain(`${D}/d1/export?format=csv`);
+    expect(job).toMatchObject({
+      format: "csv",
+      status: "done",
+      filename: "Q4 - plan.csv",
+      downloadUrl: "blob:csv",
+      expiresAt: null,
+    });
+    expect(await api.getExport(WS, job.id)).toBe(job);
+    await expect(api.startExport(WS, "d1", "pdf")).rejects.toThrow();
+    vi.unstubAllGlobals();
   });
 });

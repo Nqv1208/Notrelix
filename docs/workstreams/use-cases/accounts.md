@@ -42,16 +42,16 @@ Letters follow the Accounts list in the team spec (section 4).
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Account create | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
-| B | Account read | 3 | 2 | 0 | 0 | 1 | 0 | 0 |
-| C | Account update | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
-| D | Account lifecycle transition | 6 | 1 | 3 | 0 | 0 | 2 | 0 |
-| E | Account-context resolution | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
-| F | Account switch / transition behavior | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
-| G | Account-scoped frontend state isolation | 3 | 1 | 2 | 0 | 0 | 0 | 0 |
-| H | Account-level administration integration | 20 | 3 | 12 | 1 | 2 | 2 | 0 |
-| | Total | 42 | 11 | 21 | 1 | 3 | 6 | 0 |
+| B | Account read | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
+| C | Account update | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
+| D | Account lifecycle transition | 6 | 1 | 0 | 0 | 0 | 5 | 0 |
+| E | Account-context resolution | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
+| F | Account switch / transition behavior | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
+| G | Account-scoped frontend state isolation | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
+| H | Account-level administration integration | 20 | 2 | 0 | 0 | 0 | 16 | 2 |
+| | Total | 42 | 10 | 0 | 0 | 0 | 30 | 2 |
 
-Six use cases are DONE: A01 and E01 (personal Account provisioning and current-Account resolution), D01 and D02 (suspend and lift a suspension), and H10 and H14, built with the company sign-in (UC-IDN-B08): their acceptance lines are proven by tests, by the application-login HTTP stack and by a fake DNS resolver and provider, with no owner check and no Playwright run on the real stack. HARDENING is given only to D01 and D02, which `frontend/e2e/real/operator-suspension.real.e2e.spec.ts` runs on the real stack through the operator console (suspend, a refused tenant write with `account.suspended`, reads still open, lift, a write accepted again). No other `frontend/e2e/real` spec exercises an Account use case (`email-confirmation.real.e2e.spec.ts` covers registration, which creates the personal Account as a side effect).
+30 of the 42 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the Accounts list and plan label (B02, B03), the legal name (C02), deletion (D05), the switcher (F01, G03), ownership transfer (H09) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
 
 How "IMPLEMENTING" is used here: for lifecycle, member, invitation, SCIM, region and route use cases the Domain aggregate and its tests exist, but no Application command, query or endpoint exists. They cannot run at all.
 
@@ -137,7 +137,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-G02 | A late response from the old Account is discarded | G | Frontend | n/a | yes | none | none | DONE | none |
 | UC-ACC-G03 | Realtime and local state reset on Account change | G | Frontend | n/a | no | none | none | DEFINED | Subscription teardown rule |
 | UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | yes | yes | none | none | DONE | none; sections ship one by one and link from the frame as their pages land (Overview, Roles, Audit, Security today) |
-| UC-ACC-H02 | List Account members | H | Owner, Admin | no | no | none | none | DEFINED | Paged query, screen |
+| UC-ACC-H02 | List Account members | H | Owner, Admin | yes | yes | none | none | DONE | Paged at 50 with a cursor and the total, search by name or email, role and status filters; the screen has the three controls and "Load more". |
 | UC-ACC-H03 | Invite a person at Account scope | H | Owner, Admin | yes | yes | none | none | DONE | Invite with role and expiry, one-time link; email delivery is a follow-up |
 | UC-ACC-H04 | Accept an Account invitation | H | Invited person | yes | yes | none | none | DONE | Accept by token through one bounded function; generic refusal, one winner, no policy widened |
 | UC-ACC-H05 | Join the Account through a Workspace invitation | H | Invited person | yes | partial | none | none | DONE | none; the Account member list that shows the result is built with the member use cases (H02 stays DEFINED, decision 5 of Part 4) |
@@ -514,8 +514,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, empty, success, permission denied, error.
 - Rules: accounts sections 20, 22, 85; ACC-007.
 - Acceptance: Given 120 members, When the page loads, Then at most 50 rows return with a cursor. Given a user of another Account, When asking, Then NotFound.
-- Evidence: BE none (`AccountMember` aggregate, `IAccountDbContext.AccountMembers`) · FE none · Design none · Tests `AccountMemberTests` · Real e2e none
-- State: DEFINED — query, endpoint, screen.
+- Evidence: BE `GET /api/v1/accounts/members?search&role&status&cursor&limit` (`ListAccountMembersQuery` and its validator: 50 rows a page, at most 100, `ManageAccount`, Removed people left out; `AccountMemberPageDto`: items, nextCursor, total) · FE People section: search, role and status filters (the server filters, the search waits 250 ms after the last key), "Showing N of M" and Load more (`account-people-surface.tsx`) · Tests Application `AccountMembersAdminTests` (120 people give 50, 50, 20 with unique rows; role, status and search filters; page size bounds), Integration `AccountAdministrationAppRoleTests` (the list on the application login), web `account-people.interaction.component.test.tsx`, `account-administration.unit.test.ts`, mock backend `account-administration.unit.test.ts` · Real e2e none · Design none
+- State: DONE - Given 120 people the first page is 50 rows with a cursor and a total of 120; another Account is NotFound (the Account comes from the request scope, the row filter is the RLS policy). A person who is not Owner or Admin gets 403 on the list and sees only the head count, which the current-Account read already carries (`people`). The cursor is the offset of the next row (a person added between two pages can shift a row; fine for a directory).
 
 ### UC-ACC-H03 Invite a person at Account scope
 - Capability: H Account-level administration integration
@@ -850,3 +850,12 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 | Region migration of existing data (sections 44, 45, 98) | Decided out of scope (Part 4); no use case. |
 | Org-wide 2FA or session policy | Identity and Governance own them. |
 | Account member bulk import and export | Not required by the product doc; revisit with SCIM (H16). |
+
+
+## Lane decisions
+
+- 2026-12-13 UC-ACC-H02: the list is filtered and paged on the server over the Account directory, with an offset cursor; a keyset cursor is not worth it for a list that changes by a few people a day. Removed people are never listed, so the status filter offers Active and Suspended only.
+- 2026-12-13 UC-ACC-A02, A03, B02, F01, G03: not built because they turn the signed-in person's one bootstrap Account (decision 3 of 2026-12-06) into several Accounts per person, which changes sign-in bootstrap, billing per Account and onboarding and needs the owner's yes; the boards exist (Acc-Create with its slug-taken, invalid and denied variants, Acc-List with loading, empty and error, Acc-Switcher), so the build order once the owner agrees is B02 (the list, one bounded database read of the caller's own memberships), A02 with A03 (the create command, the cap of 10, the verified-email check, a bounded entry function for the new Account, the slug conflict on the slug field only), then F01 (the switcher and the `X-Account-Id` choice) and G03 (the teardown list per store and channel) together.
+- 2026-12-13 UC-ACC-B03: not built because the only plan read in Billing needs `ViewBilling` on a workspace while this use case shows the label to every Account member, so it needs a Billing read of the plan name for an Account member (the stricter answer: nothing is shown without one) and a place for the label on the drawn Account screens.
+- 2026-12-13 UC-ACC-D05: not built because the delete rule (workspaces go with the Account, a 30-day window, a purge job, an audit fact) still has no export-before-delete decision, no purge across the other contexts and no drawn board, and R-ACC-DELETE keeps deletion out of this release; the build order once decided is the board, the Owner-only command with a step-up proof as for close, the purge job per context, then the restore.
+- 2026-12-13 UC-ACC-H20: not built because it needs Billing's "not entitled" code, which is still IMPLEMENTING in Billing (UC-BIL-T03, with an owner question on codes and copy), and no board draws the gate; the build order is the Billing contract and its distinct error code, a board for the gate on Single sign-on, Region and Audit, then the Account screens, failing closed to "unknown" when Billing cannot answer.

@@ -40,13 +40,21 @@ function runFailureText(
   return text ?? (run.status === "failed" ? run.error : null);
 }
 
-/** Why a Skipped run did not run: its conditions, or the stable reason the system gave. */
+/**
+ * Why a Skipped run did not run: its conditions, or the stable reason the system gave. A Slack step skipped because its
+ * connection is paused, expired or gone carries the server's own sentence (never a token), which is shown as it is: that is
+ * the held step, and it must not read as "the conditions were not met".
+ */
 function skipReasonText(
   t: WorkspaceRulesCopy["history"],
   run: WorkspaceAutomationRunDto,
 ): string {
   const reasons: Readonly<Record<string, string>> = t.skipReason;
-  return reasons[run.skipReason ?? "conditions"] ?? t.skipReason.conditions;
+  return (
+    reasons[run.skipReason ?? "conditions"] ??
+    run.skipReason ??
+    t.skipReason.conditions
+  );
 }
 
 /** What the run log needs of its page: the runs read for one rule and the two things a person can do to them. */
