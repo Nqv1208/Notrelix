@@ -19,14 +19,14 @@ internal static class CalendarFacts
         => new(
             Derive(integration.Id, externalEventId, ChangedKind + ":" + fingerprint.Value),
             integration.Id, externalEventId, target.Kind.Value, target.ResourceId, ChangedKind, title, dueDate,
-            integration.AccountId, integration.WorkspaceId, at, correlationId);
+            integration.AccountId, integration.WorkspaceId, at, correlationId, ActorUserId: integration.CreatedBy);
 
     public static CalendarEventChangedV1 Deleted(
         CalendarIntegration integration, string externalEventId, ResourceRef target, DateTimeOffset at, Guid correlationId)
         => new(
             Derive(integration.Id, externalEventId, DeletedKind),
             integration.Id, externalEventId, target.Kind.Value, target.ResourceId, DeletedKind, null, null,
-            integration.AccountId, integration.WorkspaceId, at, correlationId);
+            integration.AccountId, integration.WorkspaceId, at, correlationId, ActorUserId: integration.CreatedBy);
 
     private static Guid Derive(Guid integrationId, string externalEventId, string what)
     {
