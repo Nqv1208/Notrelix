@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createDashboardsApi,
   placesOf,
@@ -255,6 +255,7 @@ function fake(handlers: Record<string, (body?: unknown) => unknown>) {
     put: run("PUT"),
     patch: run("PATCH"),
     delete: async (url: string) => run("DELETE")(url),
+    getBlob: async (url: string) => run("GET")(url) as Promise<Blob>,
   } as unknown as ReportsApiClient;
   return { client, calls };
 }
@@ -532,5 +533,29 @@ describe("createDashboardsApi", () => {
     const report = await createDashboardsApi(client, labels(true)).create(WS);
     expect(calls[0]!.body).toEqual({ name: "Untitled" });
     expect(report.id).toBe("new-id");
+  });
+
+  it("exports the dashboard as a csv file the server builds, already done, named after the dashboard", async () => {
+    const created = vi.fn(() => "blob:csv");
+    vi.stubGlobal("URL", { createObjectURL: created });
+    const { client, calls } = fake({
+      [`GET ${D}/d1/export`]: () => new Blob(["widget\r\n"]),
+      [`GET ${D}/d1`]: () => ({ id: "d1", name: "Q4 / plan", version: 3 }),
+    });
+    const api = createDashboardsApi(client, labels(true));
+
+    const job = await api.startExport(WS, "d1", "csv");
+
+    expect(calls.map((c) => c.url)).toContain(`${D}/d1/export?format=csv`);
+    expect(job).toMatchObject({
+      format: "csv",
+      status: "done",
+      filename: "Q4 - plan.csv",
+      downloadUrl: "blob:csv",
+      expiresAt: null,
+    });
+    expect(await api.getExport(WS, job.id)).toBe(job);
+    await expect(api.startExport(WS, "d1", "pdf")).rejects.toThrow();
+    vi.unstubAllGlobals();
   });
 });

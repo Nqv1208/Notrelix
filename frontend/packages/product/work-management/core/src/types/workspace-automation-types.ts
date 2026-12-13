@@ -6,7 +6,21 @@
 
 /** The triggers the runtime evaluates and a rule may be created with. */
 export type WorkspaceAutomationTrigger =
-  "ItemCreated" | "ItemAssigned" | "ItemMovedToGroup";
+  "ItemCreated" | "ItemAssigned" | "ItemMovedToGroup" | "ScheduleTrigger";
+
+/**
+ * A schedule the runtime runs: a daily or weekly local time in one IANA zone. `days` are ISO weekdays (1 = Monday ..
+ * 7 = Sunday), empty for a daily schedule. `missed` is what a missed occurrence does: run once to catch up, or skip.
+ * Cron, interval and one-time schedules are refused by the server and never offered.
+ */
+export interface AutomationScheduleInput {
+  readonly repeat: "daily" | "weekly";
+  /** Local time as HH:mm. */
+  readonly time: string;
+  readonly timeZone: string;
+  readonly days: readonly number[];
+  readonly missed: "catch-up" | "skip";
+}
 
 /** The most actions one rule runs. */
 export const MAX_AUTOMATION_ACTIONS = 5;
@@ -67,6 +81,8 @@ export interface WorkspaceAutomationRuleDto {
   readonly boardId: string | null;
   /** The trigger's group filter ("an item is moved to this group"). */
   readonly triggerGroupId: string | null;
+  /** The schedule of a `ScheduleTrigger` rule; null for any other trigger. */
+  readonly schedule?: AutomationScheduleInput | null;
   readonly enabled: boolean;
   /** Why the platform turned the rule off, when it did. */
   readonly disabledReason: string | null;
@@ -149,6 +165,8 @@ export interface WorkspaceAutomationDefinition {
   readonly trigger: WorkspaceAutomationTrigger;
   /** For "an item is moved to a group": the group it moves into. */
   readonly triggerGroupId?: string;
+  /** For `ScheduleTrigger`: when it runs. */
+  readonly schedule?: AutomationScheduleInput;
   readonly conditions: readonly AutomationConditionInput[];
   readonly actions: readonly AutomationActionInput[];
 }

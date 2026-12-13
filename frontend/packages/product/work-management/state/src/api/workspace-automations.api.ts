@@ -1,6 +1,7 @@
 import type { NotrelixClient, OperationResponse } from "@notrelix/contracts";
 import type {
   AutomationActionInput,
+  AutomationScheduleInput,
   AutomationFieldValueType,
   AutomationConditionInput,
   CreateWorkspaceAutomationInput,
@@ -63,6 +64,33 @@ function triggerGroup(configuration: string | null | undefined): string | null {
     groupId?: unknown;
   } | null;
   return text(trigger?.groupId);
+}
+
+/** The schedule of a ScheduleTrigger rule: the saved trigger's own JSON text, as the editor sent it. */
+function triggerSchedule(
+  triggerType: string | null | undefined,
+  configuration: string | null | undefined,
+): AutomationScheduleInput | null {
+  if (triggerType !== "ScheduleTrigger") return null;
+  const root = parse(configuration) as {
+    Trigger?: { Configuration?: string | null };
+  } | null;
+  const saved = parse(root?.Trigger?.Configuration) as Record<
+    string,
+    unknown
+  > | null;
+  const time = text(saved?.time);
+  const timeZone = text(saved?.timeZone);
+  if (!time || !timeZone) return null;
+  return {
+    repeat: saved?.repeat === "weekly" ? "weekly" : "daily",
+    time,
+    timeZone,
+    days: Array.isArray(saved?.days)
+      ? saved.days.filter((day): day is number => typeof day === "number")
+      : [],
+    missed: saved?.missed === "skip" ? "skip" : "catch-up",
+  };
 }
 
 function toAction(row: ActionRow): AutomationActionInput | null {
@@ -157,6 +185,7 @@ function toRule(row: RuleRow): WorkspaceAutomationRuleDto {
     conditions: toConditions(row.conditions),
     boardId: row.boardId ?? null,
     triggerGroupId: triggerGroup(row.configuration),
+    schedule: triggerSchedule(row.triggerType, row.configuration),
     enabled: row.isEnabled === true,
     disabledReason: row.disabledReason ?? null,
     version: row.version ?? 1,
@@ -277,13 +306,27 @@ function conditionsBody(
   });
 }
 
+/** The trigger's own configuration: a schedule (a weekly one names its days), a group filter, or none. */
+function triggerBody(definition: WorkspaceAutomationDefinition): unknown {
+  const { schedule } = definition;
+  if (definition.trigger === "ScheduleTrigger" && schedule)
+    return {
+      repeat: schedule.repeat,
+      time: schedule.time,
+      timeZone: schedule.timeZone,
+      ...(schedule.repeat === "weekly" ? { days: schedule.days } : {}),
+      missed: schedule.missed,
+    };
+  return definition.triggerGroupId
+    ? { groupId: definition.triggerGroupId }
+    : {};
+}
+
 function definitionBody(definition: WorkspaceAutomationDefinition) {
   return {
     name: definition.name,
     triggerEvent: definition.trigger,
-    triggerConfiguration: json(
-      definition.triggerGroupId ? { groupId: definition.triggerGroupId } : {},
-    ),
+    triggerConfiguration: json(triggerBody(definition)),
     conditions: conditionsBody(definition.conditions),
     actions: definition.actions.map(actionBody),
   };

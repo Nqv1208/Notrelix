@@ -48,6 +48,88 @@ describe("What the rules API sends and reads", () => {
     ).toEqual(["007", 7]);
   });
 
+  it("sends a schedule the way the server's contract reads it, and reads a saved one back", async () => {
+    const { api, post } = apiOver();
+    await api.create("ws-1", {
+      name: "Morning",
+      trigger: "ScheduleTrigger",
+      boardId: "b-1",
+      schedule: {
+        repeat: "weekly",
+        time: "09:00",
+        timeZone: "Asia/Ho_Chi_Minh",
+        days: [1, 3],
+        missed: "skip",
+      },
+      conditions: [],
+      actions: [{ type: "ChangeStatus", optionId: "o-1" }],
+    });
+    await api.create("ws-1", {
+      name: "Daily",
+      trigger: "ScheduleTrigger",
+      boardId: "b-1",
+      schedule: {
+        repeat: "daily",
+        time: "18:30",
+        timeZone: "UTC",
+        days: [4],
+        missed: "catch-up",
+      },
+      conditions: [],
+      actions: [{ type: "ChangeStatus", optionId: "o-1" }],
+    });
+    const bodies = post.mock.calls.map(
+      (call) =>
+        (call as unknown[])[1] as {
+          triggerEvent: string;
+          triggerConfiguration: string;
+        },
+    );
+    expect(bodies[0]!.triggerEvent).toBe("ScheduleTrigger");
+    expect(JSON.parse(bodies[0]!.triggerConfiguration)).toEqual({
+      repeat: "weekly",
+      time: "09:00",
+      timeZone: "Asia/Ho_Chi_Minh",
+      days: [1, 3],
+      missed: "skip",
+    });
+    // A daily schedule carries no days, whatever was ticked before it was switched.
+    expect(JSON.parse(bodies[1]!.triggerConfiguration)).toEqual({
+      repeat: "daily",
+      time: "18:30",
+      timeZone: "UTC",
+      missed: "catch-up",
+    });
+
+    const saved = JSON.stringify({
+      Trigger: {
+        Type: "ScheduleTrigger",
+        Configuration: bodies[0]!.triggerConfiguration,
+      },
+    });
+    const { api: reader } = apiOver({
+      get: vi.fn(async () => [
+        {
+          id: "r-1",
+          name: "Morning",
+          triggerType: "ScheduleTrigger",
+          configuration: saved,
+          actions: [],
+        },
+        { id: "r-2", name: "Other", triggerType: "ItemCreated", actions: [] },
+      ]),
+    });
+    const rules = await reader.list("ws-1", "b-1");
+    expect(rules[0]!.schedule).toEqual({
+      repeat: "weekly",
+      time: "09:00",
+      timeZone: "Asia/Ho_Chi_Minh",
+      days: [1, 3],
+      missed: "skip",
+    });
+    expect(rules[1]!.schedule).toBeNull();
+  });
+
   it("reads a stored value back with the kind its JSON type tells", async () => {
     const row = (value: unknown) => ({
       type: "UpdateField",

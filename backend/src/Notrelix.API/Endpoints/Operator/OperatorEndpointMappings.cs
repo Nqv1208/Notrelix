@@ -5,6 +5,7 @@ using Notrelix.Application.Features.Accounts.Operator;
 using Notrelix.Application.Features.Billing.Operator;
 using Notrelix.Application.Features.Operators.Audit;
 using Notrelix.Application.Features.Operators.Auth;
+using Notrelix.Application.Features.Operators.Public.DeadLetters;
 using Notrelix.Application.Features.Operators.Public.Principal;
 using Notrelix.Infrastructure.Operators;
 
@@ -115,6 +116,22 @@ public static class OperatorEndpointMappings
                 Results.Ok(await plans.ArchiveAsync(planId, request.Reason, request.ExpectedVersion, ct)))
             .WithName("Operator.Billing.Plans.Archive").WithSummary("Archive a plan revision")
             .Produces<OperatorPlanDto>();
+
+        // ── Dead-lettered outbox messages ───────────────────
+        group.MapOperatorGet("/outbox/dead-letters", async (int? take, IOperatorDeadLetters deadLetters, CancellationToken ct) =>
+                Results.Ok(await deadLetters.ListAsync(take ?? 50, ct)))
+            .WithName("Operator.Outbox.DeadLetters.List").WithSummary("Dead-lettered outbox messages, oldest first (metadata only, never a payload)")
+            .Produces<IReadOnlyList<OperatorDeadLetterDto>>();
+
+        group.MapOperatorPost("/outbox/dead-letters/{id:guid}/requeue", async (Guid id, OperatorDeadLetterReasonRequest request, IOperatorDeadLetters deadLetters, CancellationToken ct) =>
+                Results.Ok(await deadLetters.RequeueAsync(id, request.Reason, ct)))
+            .WithName("Operator.Outbox.DeadLetters.Requeue").WithSummary("Give a dead letter a fresh retry budget; it keeps its event id")
+            .Produces<OperatorDeadLetterDto>();
+
+        group.MapOperatorPost("/outbox/dead-letters/{id:guid}/discard", async (Guid id, OperatorDeadLetterReasonRequest request, IOperatorDeadLetters deadLetters, CancellationToken ct) =>
+                Results.Ok(await deadLetters.DiscardAsync(id, request.Reason, ct)))
+            .WithName("Operator.Outbox.DeadLetters.Discard").WithSummary("Settle a dead letter without delivering it; the row stays as evidence")
+            .Produces<OperatorDeadLetterDto>();
 
         // ── Audit ───────────────────────────────────────────
         group.MapOperatorGet("/audit", async (Guid? accountId, int? take, OperatorAuditReader audit, CancellationToken ct) =>

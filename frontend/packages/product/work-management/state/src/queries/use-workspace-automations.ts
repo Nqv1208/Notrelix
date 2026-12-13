@@ -67,6 +67,8 @@ function invalidAreaOf(error: unknown): WorkspaceRuleInvalidArea | undefined {
     return "slack-message";
   if (code === "Automation_Rule_NameCannotBeEmpty") return "name";
   if (code === "Automation_Rule_MustHaveTrigger") return "trigger";
+  if (code === "Automation_TriggerValidator_InvalidScheduleTriggerJson")
+    return "trigger";
   if (
     code.startsWith("Automation_Action_") ||
     code === "Automation_Rule_MustHaveAction"

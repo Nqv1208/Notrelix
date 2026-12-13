@@ -28,8 +28,12 @@ export const workspaceRulesEn = {
     ItemCreated: "an item is created",
     ItemAssigned: "a person is assigned to an item",
     ItemMovedToGroup: "an item is moved to a group",
+    ScheduleTrigger: "a schedule is due",
   },
   triggerMovedTo: "an item is moved to {{group}}",
+  triggerScheduleDaily: "it is {{time}} every day ({{zone}})",
+  triggerScheduleWeekly: "it is {{time}} on {{days}} ({{zone}})",
+  nextRun: "Next run: {{when}}",
   conditionLabels: {
     group: "the item is in {{group}}",
     status: "its status is {{status}}",
@@ -88,6 +92,50 @@ export const workspaceRulesEn = {
     namePlaceholder: "For example: Hand a done task to the reviewer",
     trigger: "When",
     triggerGroup: "Moved to the group",
+    schedule: {
+      group: "Schedule",
+      time: "Time (24-hour)",
+      timeInvalid: "Write the time as hours and minutes, for example 09:00.",
+      zone: "Time zone",
+      zoneNames: {
+        "Asia/Ho_Chi_Minh": "(GMT+7) Hanoi",
+        "Asia/Singapore": "(GMT+8) Singapore",
+      } as Readonly<Record<string, string>>,
+      seasons:
+        "The time follows the zone's own clock, daylight saving included.",
+      repeat: "Repeat",
+      daily: "Every day",
+      weekly: "Every week",
+      days: "Days that run",
+      daysNone: "Choose at least one day.",
+      dayShort: {
+        mon: "Mo",
+        tue: "Tu",
+        wed: "We",
+        thu: "Th",
+        fri: "Fr",
+        sat: "Sa",
+        sun: "Su",
+      },
+      dayLong: {
+        mon: "Monday",
+        tue: "Tuesday",
+        wed: "Wednesday",
+        thu: "Thursday",
+        fri: "Friday",
+        sat: "Saturday",
+        sun: "Sunday",
+      },
+      missed: "If the hour is missed",
+      catchUp: "Run once to catch up",
+      catchUpHint:
+        "Runs once when the system is back, never once per missed run.",
+      skip: "Skip that run",
+      skipHint: "Waits until the next scheduled time.",
+      nextRun: "Next run: {{when}}",
+      nextRunNone:
+        "The next run shows here once the time and days are complete.",
+    },
     conditionsTitle: "Only if (all must hold)",
     conditionsNone: "No condition: the rule runs every time.",
     addCondition: "Add condition",
@@ -105,6 +153,8 @@ export const workspaceRulesEn = {
         "The server did not accept the trigger. Choose the trigger again.",
       triggerUnavailable:
         "This trigger cannot run yet, so the rule was not saved. Choose another trigger.",
+      schedule:
+        "The server did not accept this schedule, so the rule was not saved. Check the time, the zone and the days, then save again.",
       actionUnavailable:
         "One of these actions cannot run yet, so the rule was not saved. Remove it or choose another action.",
       conditions:
@@ -407,8 +457,12 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     ItemCreated: "một việc được tạo",
     ItemAssigned: "một người được giao việc",
     ItemMovedToGroup: "một việc được chuyển sang nhóm khác",
+    ScheduleTrigger: "đến lịch chạy",
   },
   triggerMovedTo: "một việc được chuyển sang {{group}}",
+  triggerScheduleDaily: "đến {{time}} hằng ngày ({{zone}})",
+  triggerScheduleWeekly: "đến {{time}} vào {{days}} ({{zone}})",
+  nextRun: "Lần chạy tới: {{when}}",
   conditionLabels: {
     group: "việc đang ở {{group}}",
     status: "trạng thái là {{status}}",
@@ -467,6 +521,48 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     namePlaceholder: "Ví dụ: Chuyển việc xong cho người duyệt",
     trigger: "Khi",
     triggerGroup: "Được chuyển sang nhóm",
+    schedule: {
+      group: "Lịch chạy",
+      time: "Giờ (24 giờ)",
+      timeInvalid: "Viết giờ và phút, ví dụ 09:00.",
+      zone: "Múi giờ",
+      zoneNames: {
+        "Asia/Ho_Chi_Minh": "(GMT+7) Hà Nội",
+        "Asia/Singapore": "(GMT+8) Singapore",
+      },
+      seasons: "Giờ chạy theo đồng hồ của múi giờ, kể cả khi đổi giờ mùa hè.",
+      repeat: "Lặp lại",
+      daily: "Hằng ngày",
+      weekly: "Hằng tuần",
+      days: "Các ngày chạy",
+      daysNone: "Chọn ít nhất một ngày.",
+      dayShort: {
+        mon: "T2",
+        tue: "T3",
+        wed: "T4",
+        thu: "T5",
+        fri: "T6",
+        sat: "T7",
+        sun: "CN",
+      },
+      dayLong: {
+        mon: "Thứ Hai",
+        tue: "Thứ Ba",
+        wed: "Thứ Tư",
+        thu: "Thứ Năm",
+        fri: "Thứ Sáu",
+        sat: "Thứ Bảy",
+        sun: "Chủ nhật",
+      },
+      missed: "Nếu lỡ giờ chạy",
+      catchUp: "Chạy bù một lần",
+      catchUpHint:
+        "Chạy một lần khi hệ thống hoạt động lại, không chạy bù từng lần đã lỡ.",
+      skip: "Bỏ qua lần đó",
+      skipHint: "Đợi tới lần chạy theo lịch kế tiếp.",
+      nextRun: "Lần chạy tới: {{when}}",
+      nextRunNone: "Lần chạy tới hiện ở đây khi giờ và các ngày đã đủ.",
+    },
     conditionsTitle: "Chỉ khi (tất cả đều đúng)",
     conditionsNone: "Không có điều kiện: quy tắc chạy mọi lần.",
     addCondition: "Thêm điều kiện",
@@ -483,6 +579,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
       trigger: "Máy chủ không nhận điều kiện kích hoạt. Hãy chọn lại.",
       triggerUnavailable:
         "Điều kiện kích hoạt này chưa chạy được nên quy tắc chưa được lưu. Hãy chọn điều kiện khác.",
+      schedule:
+        "Máy chủ không nhận lịch chạy này nên quy tắc chưa được lưu. Hãy kiểm tra giờ, múi giờ và các ngày rồi lưu lại.",
       actionUnavailable:
         "Một trong các hành động này chưa chạy được nên quy tắc chưa được lưu. Hãy bỏ nó hoặc chọn hành động khác.",
       conditions:
