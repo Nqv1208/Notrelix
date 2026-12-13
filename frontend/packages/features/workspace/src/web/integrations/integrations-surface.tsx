@@ -568,6 +568,10 @@ export interface IntegrationDetailProps extends Shared {
   /** The live delivery log: read it again after a failure, or read older rows. */
   readonly onReloadDeliveries?: () => void;
   readonly onMoreDeliveries?: () => void;
+  /** The calendar link of a Google connection, shown under the health strip (board Int-Calendar). */
+  readonly calendar?: React.ReactNode;
+  /** An action of the page header that belongs to the connection's capability, beside Disconnect. */
+  readonly headerExtra?: React.ReactNode;
 }
 
 const LIST_T =
@@ -702,6 +706,7 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               {d.actions.paused ? copy.resume : copy.pause}
             </button>
           ) : null}
+          {props.headerExtra}
           {d.actions.disconnect ? (
             <button
               type="button"
@@ -776,6 +781,7 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               </button>
             </span>
           </div>
+          {props.calendar}
           {C ? (
             <div
               role="status"

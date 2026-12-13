@@ -503,7 +503,10 @@ internal sealed class OutboxDispatcher : BackgroundService
 
             // Publish OUTSIDE database transaction — broker latency does not hold DB locks
             var publishStopwatch = System.Diagnostics.Stopwatch.StartNew();
-            await integrationEventBus.PublishAsync(integrationEvent, cancellationToken);
+            if (message.StreamKey is not null && message.StreamVersion is { } streamVersion)
+                await integrationEventBus.PublishAsync(integrationEvent, message.StreamKey, streamVersion, cancellationToken);
+            else
+                await integrationEventBus.PublishAsync(integrationEvent, cancellationToken);
             publishStopwatch.Stop();
 
             var publishedAt = dateTimeProvider.UtcNow;
