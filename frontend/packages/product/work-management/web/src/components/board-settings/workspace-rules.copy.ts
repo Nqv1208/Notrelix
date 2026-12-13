@@ -328,7 +328,7 @@ export const workspaceRulesEn = {
   page: {
     title: "Automations",
     intro:
-      "Every rule of this workspace: the rules of its boards and the rules that belong to no board. A rule of the whole workspace reacts to items of any board and can call an n8n webhook.",
+      "Every rule of this workspace: the rules of its boards and the rules that belong to no board. A rule of the whole workspace reacts to items of any board and can call an n8n webhook or post a Slack message.",
     create: "New workspace rule",
     boardFilter: "Board",
     statusFilter: "Status",
@@ -361,12 +361,44 @@ export const workspaceRulesEn = {
         "Use one or more parts of letters, digits, - or _ (up to 64 characters each), separated by /.",
       nameRequired: "Give the rule a name.",
       created: "The rule was created and is off. Turn it on when it is ready.",
+      action: "Then",
+      actionWebhook: "Call an n8n webhook",
+      actionSlack: "Send a Slack message",
+      slackConnection: "Slack connection",
+      chooseConnection: "Choose a connection",
+      connectionsLoading: "Loading the Slack connections",
+      connectionsError: "The Slack connections could not be loaded.",
+      noConnection:
+        "No Slack connection can post right now. Connect Slack, or reconnect it, in Integrations.",
+      openIntegrations: "Open Integrations",
+      connectionRequired: "Choose the Slack connection to post with.",
+      slackChannel: "Channel",
+      slackChannelHint:
+        "A channel name such as #general, or its ID. The connection's Slack app must be in the channel.",
+      slackChannelInvalid:
+        "Use a channel ID or a name of lowercase letters, digits, . - or _ (up to 80 characters), with an optional #.",
+      slackText: "Message",
+      slackTextHint:
+        "Sent as written; @channel, @here, mentions and links in it are not active. A rule never holds a password, token or key.",
+      slackTextRequired: "Write the message.",
+      slackTextTooLong: "A message is at most {{max}} characters.",
+      slackMessageRefused:
+        "The server did not accept the channel or the message. Check both and try again.",
+      slackNotFound:
+        "That connection is not in this workspace any more. Choose another.",
+      slackNotActive:
+        "That connection is not active. Reconnect it in Integrations or choose another.",
+      slackExpired:
+        "That connection has expired. Reconnect it in Integrations or choose another.",
+      slackNotGranted:
+        "That connection was not granted permission to post messages. Reconnect it in Integrations to grant it.",
     },
     triggers: {
       ItemCreated: "An item is created on any board",
       ItemAssigned: "A person is assigned to an item on any board",
     },
     actionWebhook: "call the n8n webhook “{{path}}”",
+    actionSlack: "post a Slack message to {{channel}}",
     sentence: "{{trigger}}, {{action}}",
     otherTrigger: "A rule trigger",
   },
@@ -721,7 +753,7 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
   page: {
     title: "Tự động hoá",
     intro:
-      "Mọi quy tắc của workspace: quy tắc của các bảng và quy tắc không thuộc bảng nào. Quy tắc của cả workspace phản ứng với việc ở bất kỳ bảng nào và có thể gọi một webhook n8n.",
+      "Mọi quy tắc của workspace: quy tắc của các bảng và quy tắc không thuộc bảng nào. Quy tắc của cả workspace phản ứng với việc ở bất kỳ bảng nào và có thể gọi một webhook n8n hoặc gửi một tin nhắn Slack.",
     create: "Quy tắc mới cho workspace",
     boardFilter: "Bảng",
     statusFilter: "Trạng thái",
@@ -754,12 +786,44 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
         "Dùng một hoặc nhiều phần gồm chữ, số, - hoặc _ (tối đa 64 ký tự mỗi phần), ngăn cách bằng /.",
       nameRequired: "Hãy đặt tên cho quy tắc.",
       created: "Đã tạo quy tắc và đang tắt. Hãy bật khi đã sẵn sàng.",
+      action: "Thì",
+      actionWebhook: "Gọi một webhook n8n",
+      actionSlack: "Gửi một tin nhắn Slack",
+      slackConnection: "Kết nối Slack",
+      chooseConnection: "Chọn một kết nối",
+      connectionsLoading: "Đang tải các kết nối Slack",
+      connectionsError: "Không tải được các kết nối Slack.",
+      noConnection:
+        "Hiện chưa có kết nối Slack nào gửi được tin. Hãy kết nối Slack, hoặc kết nối lại, trong Tích hợp.",
+      openIntegrations: "Mở Tích hợp",
+      connectionRequired: "Hãy chọn kết nối Slack để gửi tin.",
+      slackChannel: "Kênh",
+      slackChannelHint:
+        "Tên kênh như #general, hoặc ID của kênh. Ứng dụng Slack của kết nối phải có trong kênh.",
+      slackChannelInvalid:
+        "Dùng ID kênh hoặc tên gồm chữ thường, số, . - hoặc _ (tối đa 80 ký tự), có thể có # ở đầu.",
+      slackText: "Tin nhắn",
+      slackTextHint:
+        "Gửi đúng như đã viết; @channel, @here, nhắc tên và liên kết trong đó không có tác dụng. Quy tắc không bao giờ chứa mật khẩu, token hay khoá.",
+      slackTextRequired: "Hãy viết tin nhắn.",
+      slackTextTooLong: "Một tin nhắn dài tối đa {{max}} ký tự.",
+      slackMessageRefused:
+        "Máy chủ không nhận kênh hoặc tin nhắn. Hãy kiểm tra cả hai rồi thử lại.",
+      slackNotFound:
+        "Kết nối này không còn trong workspace. Hãy chọn kết nối khác.",
+      slackNotActive:
+        "Kết nối này không hoạt động. Hãy kết nối lại trong Tích hợp hoặc chọn kết nối khác.",
+      slackExpired:
+        "Kết nối này đã hết hạn. Hãy kết nối lại trong Tích hợp hoặc chọn kết nối khác.",
+      slackNotGranted:
+        "Kết nối này chưa được cấp quyền gửi tin. Hãy kết nối lại trong Tích hợp để cấp quyền.",
     },
     triggers: {
       ItemCreated: "Một việc được tạo ở bất kỳ bảng nào",
       ItemAssigned: "Một người được giao một việc ở bất kỳ bảng nào",
     },
     actionWebhook: "gọi webhook n8n “{{path}}”",
+    actionSlack: "gửi tin nhắn Slack tới {{channel}}",
     sentence: "{{trigger}}, {{action}}",
     otherTrigger: "Một điều kiện kích hoạt",
   },

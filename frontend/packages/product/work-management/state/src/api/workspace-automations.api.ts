@@ -5,7 +5,9 @@ import type {
   AutomationFieldValueType,
   AutomationConditionInput,
   CreateWorkspaceAutomationInput,
+  CreateWorkspaceSlackRuleInput,
   CreateWorkspaceWebhookRuleInput,
+  WorkspaceSlackConnectionDto,
   WorkspaceWideRuleDto,
   WorkspaceAutomationCheckItem,
   WorkspaceAutomationDefinition,
@@ -16,6 +18,9 @@ import type {
 
 type RuleRow = NonNullable<OperationResponse<"Automation.Rules.List">>[number];
 type ActionRow = NonNullable<RuleRow["actions"]>[number];
+type ConnectionsBody = NonNullable<
+  OperationResponse<"Integrations.Connections.List">
+>;
 type CheckBody = NonNullable<OperationResponse<"Automation.Rules.Check">>;
 type RunRow = NonNullable<
   OperationResponse<"Automation.Executions.List">
@@ -198,12 +203,18 @@ function toWideRule(row: RuleRow): WorkspaceWideRuleDto {
     string,
     unknown
   >;
+  const slack = actions.find((action) => action.type === "SlackMessage");
+  const slackConfig = (parse(slack?.configuration) ?? {}) as Record<
+    string,
+    unknown
+  >;
   return {
     id: row.id ?? "",
     name: row.name ?? "",
     trigger: row.triggerType ?? "",
     actionTypes: actions.map((action) => action.type ?? ""),
     webhookPath: text(config.webhookPath),
+    slackChannel: text(slackConfig.channel),
     boardId: row.boardId ?? null,
     enabled: row.isEnabled === true,
     disabledReason: row.disabledReason ?? null,
@@ -367,6 +378,51 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         },
         { idempotencyKey: crypto.randomUUID(), ...quiet },
       );
+    },
+    /**
+     * A rule of the whole workspace that posts one Slack message: the connection's identity (never a token), the
+     * channel and the text. It is made off; the server refuses a connection that is not Slack, not Active or not granted.
+     */
+    createSlackRule(
+      workspaceId: string,
+      input: CreateWorkspaceSlackRuleInput,
+    ): Promise<string> {
+      return api.post<string>(
+        base(workspaceId),
+        {
+          name: input.name,
+          triggerEvent: input.trigger,
+          actions: [
+            {
+              type: "SlackMessage",
+              configuration: json({
+                connectionId: input.connectionId,
+                channel: input.channel,
+                text: input.text,
+              }),
+            },
+          ],
+        },
+        { idempotencyKey: crypto.randomUUID(), ...quiet },
+      );
+    },
+    /** The Slack connections of the workspace that can post now (Owner and Admin read them). */
+    async slackConnections(
+      workspaceId: string,
+    ): Promise<WorkspaceSlackConnectionDto[]> {
+      const body = await api.get<ConnectionsBody>(
+        `/workspaces/${encodeURIComponent(workspaceId)}/integrations`,
+        quiet,
+      );
+      return (body.connections ?? [])
+        .filter(
+          (connection) =>
+            connection.provider === "slack" && connection.status === "active",
+        )
+        .map((connection) => ({
+          id: connection.id ?? "",
+          name: connection.providerAccountName ?? "Slack",
+        }));
     },
     /** The rules of one board deleted within the restore window (90 days), newest first. */
     async listDeleted(

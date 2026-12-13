@@ -151,10 +151,14 @@ export const en = {
       "Counted by an earlier definition (version {{version}}). Version {{latest}} exists and its numbers are not comparable with these.",
     unavailable:
       "None of the boards this widget covers are open to you, so it shows no figures.",
+    unavailableFailed:
+      "The figures could not be read just now, so none are shown. Reload to try again; this is not a zero.",
     definitions: {
       flow: "Items that moved to Done and items created in each week (Monday to Sunday), on the boards you may read.",
       unavailable:
         "The widget names boards you may not read. Nothing is counted for you.",
+      unavailableFailed:
+        "The source of this widget could not be read when the dashboard was opened. No number is shown, because a zero would claim the source is empty.",
       status:
         "Every unarchived item counts once, under its current status. Archived items are left out.",
       velocity:
@@ -298,6 +302,11 @@ export const en = {
     loading: "Loading items",
     error: "The list did not load.",
     retry: "Try again",
+    subWidget: "From the open items per person widget · numbers as of {{asOf}}",
+    board: "Board {{name}}",
+    more: "Showing the first {{shown}} of {{total}}, earliest due first.",
+    hidden:
+      "Some boards of this widget are hidden from you, so the list leaves them out.",
   },
   export: {
     title: "Export report",
@@ -477,6 +486,23 @@ export const en = {
     startTitle: "This dashboard has no widgets yet",
     startIntro:
       "Add a widget to show items by status, finished against created, open items per person, or overdue items. Each viewer sees numbers from the boards they may read.",
+    startLayoutsIntro:
+      "Start from a layout of widgets over every board you can read, then change, drop or add widgets as you like.",
+    layouts: {
+      project: {
+        title: "Project tracking",
+        body: "Items by status · Finished against created · Overdue items.",
+      },
+      team: {
+        title: "Team workload",
+        body: "Open items per person · Overdue items · Items by status.",
+      },
+      deadline: {
+        title: "Deadlines",
+        body: "Overdue items · Finished against created.",
+      },
+    },
+    layoutFailed: "The layout was not applied. Try again.",
     archive: "Archive",
     archiveTitle: "Archive this dashboard?",
     archiveBody:
@@ -688,10 +714,14 @@ export const vi: ReportsCopy = {
       "Đang tính theo định nghĩa cũ (phiên bản {{version}}). Đã có phiên bản {{latest}} và số liệu không so sánh được với các số này.",
     unavailable:
       "Bạn không mở được board nào mà widget này bao gồm, nên widget không hiện số liệu.",
+    unavailableFailed:
+      "Chưa đọc được số liệu lúc này nên không hiện số nào. Hãy tải lại để thử lần nữa; đây không phải số không.",
     definitions: {
       flow: "Số việc chuyển sang Hoàn thành và số việc tạo mới mỗi tuần (Thứ Hai đến Chủ nhật), trên các board bạn đọc được.",
       unavailable:
         "Widget nêu các board bạn không đọc được. Không có gì được đếm cho bạn.",
+      unavailableFailed:
+        "Chưa đọc được nguồn của widget này khi mở bảng điều khiển. Không hiện số nào, vì số không sẽ nói rằng nguồn đang trống.",
       status:
         "Mỗi việc chưa lưu trữ đếm một lần, theo trạng thái hiện tại. Việc đã lưu trữ không tính.",
       velocity:
@@ -840,6 +870,11 @@ export const vi: ReportsCopy = {
     loading: "Đang tải danh sách việc",
     error: "Chưa tải được danh sách việc.",
     retry: "Thử lại",
+    subWidget: "Từ widget Việc đang mở theo người · số liệu đến {{asOf}}",
+    board: "Board {{name}}",
+    more: "Hiển thị {{shown}} trên {{total}} việc đầu tiên, hạn gần nhất trước.",
+    hidden:
+      "Một số board của widget này bị ẩn với bạn, nên danh sách không gồm chúng.",
   },
   export: {
     title: "Xuất báo cáo",
@@ -1019,6 +1054,23 @@ export const vi: ReportsCopy = {
     startTitle: "Bảng điều khiển này chưa có widget nào",
     startIntro:
       "Thêm widget để xem việc theo trạng thái, hoàn thành so với tạo mới, việc đang mở theo người, hoặc việc quá hạn. Mỗi người xem thấy số liệu từ các board họ đọc được.",
+    startLayoutsIntro:
+      "Bắt đầu từ một bố cục widget trên mọi board bạn đọc được, rồi đổi, bỏ hoặc thêm widget tuỳ ý.",
+    layouts: {
+      project: {
+        title: "Theo dõi dự án",
+        body: "Việc theo trạng thái · Hoàn thành so với tạo mới · Việc quá hạn.",
+      },
+      team: {
+        title: "Khối lượng nhóm",
+        body: "Việc đang mở theo người · Việc quá hạn · Việc theo trạng thái.",
+      },
+      deadline: {
+        title: "Hạn chót",
+        body: "Việc quá hạn · Hoàn thành so với tạo mới.",
+      },
+    },
+    layoutFailed: "Chưa áp dụng được bố cục. Hãy thử lại.",
     archive: "Lưu trữ",
     archiveTitle: "Lưu trữ bảng điều khiển này?",
     archiveBody:

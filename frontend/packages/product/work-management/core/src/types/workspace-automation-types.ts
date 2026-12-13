@@ -203,7 +203,7 @@ export type WorkspaceAutomationWriteResult =
       invalidArea?: WorkspaceRuleInvalidArea;
     };
 
-/** The part of the rule form a server rejection belongs to; `secret` is a password, token or key written into the actions; the `-unavailable` areas are a trigger or action the product cannot run yet. */
+/** The part of the rule form a server rejection belongs to; `secret` is a password, token or key written into the actions; the `-unavailable` areas are a trigger or action the product cannot run yet; `slack-message` is a channel or text the server did not accept and the other `slack-` areas are the four ways the chosen connection cannot post. */
 export type WorkspaceRuleInvalidArea =
   | "name"
   | "trigger"
@@ -211,7 +211,12 @@ export type WorkspaceRuleInvalidArea =
   | "conditions"
   | "actions"
   | "action-unavailable"
-  | "secret";
+  | "secret"
+  | "slack-message"
+  | "slack-not-found"
+  | "slack-not-active"
+  | "slack-expired"
+  | "slack-not-granted";
 
 /** The triggers a rule that belongs to no board can use: each fires on a fact from any board of the workspace. */
 export type WorkspaceWideTrigger = "ItemCreated" | "ItemAssigned";
@@ -225,6 +230,8 @@ export interface WorkspaceWideRuleDto {
   readonly actionTypes: readonly string[];
   /** The n8n webhook path of a Webhook action, when the rule has one. */
   readonly webhookPath: string | null;
+  /** The channel a Slack message action posts to, when the rule has one (never a token). */
+  readonly slackChannel: string | null;
   /** The board the rule belongs to; null for a rule of the whole workspace. */
   readonly boardId: string | null;
   readonly enabled: boolean;
@@ -237,4 +244,23 @@ export interface CreateWorkspaceWebhookRuleInput {
   readonly name: string;
   readonly trigger: WorkspaceWideTrigger;
   readonly webhookPath: string;
+}
+
+/** The most characters of a Slack message (the server refuses more). */
+export const SLACK_MESSAGE_MAX_LENGTH = 3000;
+
+/** A rule of the whole workspace that posts one Slack message through a connection of the workspace. */
+export interface CreateWorkspaceSlackRuleInput {
+  readonly name: string;
+  readonly trigger: WorkspaceWideTrigger;
+  readonly connectionId: string;
+  /** A channel ID or name, a leading # allowed. */
+  readonly channel: string;
+  readonly text: string;
+}
+
+/** A Slack connection the editor may pick: its name only, never a token. */
+export interface WorkspaceSlackConnectionDto {
+  readonly id: string;
+  readonly name: string;
 }

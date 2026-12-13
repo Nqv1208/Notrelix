@@ -4,12 +4,12 @@ public class ConnectCalendarCommandValidator : AbstractValidator<ConnectCalendar
 {
     public ConnectCalendarCommandValidator()
     {
-        RuleFor(x => x.Provider)
-            .NotEmpty()
-            .MaximumLength(50);
-
-        RuleFor(x => x.AccessToken)
+        RuleFor(x => x.ConnectionId)
             .NotEmpty();
+
+        RuleFor(x => x.ExternalCalendarId)
+            .NotEmpty()
+            .MaximumLength(512);
 
         RuleFor(x => x.SyncDirection)
             .NotEmpty()
@@ -18,10 +18,5 @@ public class ConnectCalendarCommandValidator : AbstractValidator<ConnectCalendar
 
         RuleFor(x => x.WorkspaceId)
             .NotEmpty();
-
-        RuleFor(x => x.Provider)
-            .Must(p => Enum.TryParse<IntegrationProvider>(p, ignoreCase: true, out _))
-            .WithMessage("Provider is not a supported integration provider.")
-            .When(x => !string.IsNullOrWhiteSpace(x.Provider));
     }
 }
