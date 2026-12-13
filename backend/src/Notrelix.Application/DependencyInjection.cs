@@ -327,6 +327,7 @@ public static class DependencyInjection
         services.AddScoped<
             Notrelix.Application.Features.Integrations.Calendar.Processing.ICalendarWebhookProcessingUseCase,
             Notrelix.Application.Features.Integrations.Calendar.Processing.CalendarWebhookProcessingUseCase>();
+        services.AddScoped<Notrelix.Application.Features.Integrations.Calendar.Processing.CalendarSyncUseCase>();
 
         // AutoMapper
         services.AddAutoMapper(cfg => cfg.AddMaps(assembly), assembly);

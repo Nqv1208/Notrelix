@@ -18,6 +18,8 @@ using Notrelix.Application.Common.Requests.Execution;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Calendar.Commands.ConnectCalendar;
 using Notrelix.Application.Features.Integrations.Calendar.Commands.DisconnectCalendar;
+using Notrelix.Application.Features.Integrations.Calendar.Processing;
+using Notrelix.Domain.Integrations.Sync;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
 using Notrelix.Domain.Integrations;
 using Notrelix.Domain.Integrations.Calendar;
@@ -228,153 +230,130 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
         return services.BuildServiceProvider();
     }
 
-    private static ConnectCalendarCommand NewConnectCommand(Stack stack, string accessToken = "oauth-access-token") =>
-        new("Google", accessToken, stack.WorkspaceId, null, "Both");
+    private static ConnectCalendarCommand NewConnectCommand(
+        Stack stack, Guid connectionId, string calendarId = "primary", string direction = "Both") =>
+        new(stack.WorkspaceId, connectionId, calendarId, direction);
 
-    [Fact]
-    public async Task ConnectCalendar_FirstConnect_PersistsRoundTrip_WithSecretReference()
+    /// <summary>An Active Google connection of the workspace that the OAuth flow would have left: a secret version and its reference.</summary>
+    private async Task<Guid> SeedConnectionAsync(Stack stack, IntegrationProvider provider = IntegrationProvider.Google)
     {
-        var stack = await SeedWorkspaceAsync();
+        var connection = IntegrationConnection.Create(stack.AccountId, stack.WorkspaceId, provider, stack.OwnerId, Now);
+        var reference = SecretRef.Create(Guid.NewGuid().ToString());
+        connection.RotateSecret("1", reference, stack.OwnerId, Now);
+        await using var seed = _db.CreateOwnerContext(SystemTenant());
+        seed.IntegrationConnections.Add(connection);
+        seed.IntegrationSecretVersions.Add(IntegrationSecretVersion.Create(connection.Id, "1", reference, Now));
+        await seed.SaveChangesAsync();
+        return connection.Id;
+    }
+
+    private async Task<Guid> ConnectAsync(Stack stack, Guid connectionId, string calendarId = "primary", string direction = "Both")
+    {
         await using var provider = CreateProvider(stack);
         await using var scope = provider.CreateAsyncScope();
-
         var result = await scope.ServiceProvider.GetRequiredService<ConnectCalendarCommandHandler>()
-            .Handle(NewConnectCommand(stack), CancellationToken.None);
-
+            .Handle(NewConnectCommand(stack, connectionId, calendarId, direction), CancellationToken.None);
         result.Succeeded.Should().BeTrue();
+        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().SaveChangesAsync(CancellationToken.None);
+        return result.Data;
+    }
 
-        // The scoped context staged everything; commit it (the DataSession
-        // owns this in production).
-        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-            .SaveChangesAsync(CancellationToken.None);
+    [Fact]
+    public async Task ConnectCalendar_BindsTheConnection_WithoutStoringOrReadingAToken()
+    {
+        var stack = await SeedWorkspaceAsync();
+        var connectionId = await SeedConnectionAsync(stack);
 
-        // Round-trip: reload from the DB and verify all three authorities.
+        var bindingId = await ConnectAsync(stack, connectionId, "team@example.com", "Pull");
+
         await using var verify = _db.CreateOwnerContext(SystemTenant());
-        var calendar = await verify.CalendarIntegrations.IgnoreQueryFilters()
-            .SingleAsync(ci => ci.Id == result.Data);
+        var calendar = await verify.CalendarIntegrations.IgnoreQueryFilters().SingleAsync(ci => ci.Id == bindingId);
         calendar.WorkspaceId.Should().Be(stack.WorkspaceId);
+        calendar.ConnectionId.Should().Be(connectionId, "the binding points at the OAuth connection, which holds the secret reference");
+        calendar.ExternalCalendarId.Should().Be("team@example.com");
+        calendar.SyncDirection.Should().Be(CalendarSyncDirection.Pull);
         calendar.IsActive.Should().BeTrue();
+        calendar.WebhookPath.Should().NotBeNullOrWhiteSpace();
 
-        var connection = await verify.IntegrationConnections.IgnoreQueryFilters()
-            .SingleAsync(c => c.Id == calendar.ConnectionId);
-        connection.WorkspaceId.Should().Be(stack.WorkspaceId);
-        connection.Status.Should().Be(IntegrationConnectionStatus.Active);
-
-        var secretVersion = await verify.IntegrationSecretVersions.IgnoreQueryFilters()
-            .SingleAsync(sv => sv.ConnectionId == connection.Id);
-        secretVersion.Version.Should().Be("1");
-        secretVersion.SecretReference.Value.Should().NotBeNullOrWhiteSpace();
+        (await verify.IntegrationSecretVersions.IgnoreQueryFilters().CountAsync(sv => sv.ConnectionId == connectionId))
+            .Should().Be(1, "binding a calendar creates no secret version");
+        (await verify.IntegrationSecretBlobs.IgnoreQueryFilters().AnyAsync()).Should().BeFalse("binding stores no secret blob");
     }
 
     [Fact]
-    public async Task ConnectCalendar_Reconnect_RotatesSecretVersion_AndReactivatesBinding()
+    public async Task ConnectCalendar_Reconnect_ReplacesTheStaleBinding_OnTheNewConnection()
     {
         var stack = await SeedWorkspaceAsync();
-        await using (var provider = CreateProvider(stack))
-        await using (var scope = provider.CreateAsyncScope())
-        {
-            (await scope.ServiceProvider.GetRequiredService<ConnectCalendarCommandHandler>()
-                .Handle(NewConnectCommand(stack, "token-1"), CancellationToken.None)).Succeeded.Should().BeTrue();
-            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-                .SaveChangesAsync(CancellationToken.None);
-        }
+        var first = await SeedConnectionAsync(stack);
+        var bindingId = await ConnectAsync(stack, first);
 
-        // Disconnect the binding, then reconnect — the same binding is reused
-        // via Activate and the connection rotates its secret pointer.
+        // Disconnecting the only binding revokes its connection (CAL-CONN-001); a new connection then takes the workspace's binding.
         await using (var provider = CreateProvider(stack))
         await using (var scope = provider.CreateAsyncScope())
         {
-            await using var read = _db.CreateOwnerContext(SystemTenant());
-            var calendarId = (await read.CalendarIntegrations.IgnoreQueryFilters()
-                .SingleAsync(ci => ci.WorkspaceId == stack.WorkspaceId)).Id;
             (await scope.ServiceProvider.GetRequiredService<DisconnectCalendarCommandHandler>()
-                .Handle(new DisconnectCalendarCommand(calendarId), CancellationToken.None)).Succeeded.Should().BeTrue();
-            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-                .SaveChangesAsync(CancellationToken.None);
+                .Handle(new DisconnectCalendarCommand(bindingId), CancellationToken.None)).Succeeded.Should().BeTrue();
+            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().SaveChangesAsync(CancellationToken.None);
         }
 
-        await using (var provider = CreateProvider(stack))
-        await using (var scope = provider.CreateAsyncScope())
-        {
-            (await scope.ServiceProvider.GetRequiredService<ConnectCalendarCommandHandler>()
-                .Handle(NewConnectCommand(stack, "token-2"), CancellationToken.None)).Succeeded.Should().BeTrue();
-            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-                .SaveChangesAsync(CancellationToken.None);
-        }
+        var second = await SeedConnectionAsync(stack);
+        var replacement = await ConnectAsync(stack, second);
 
         await using var verify = _db.CreateOwnerContext(SystemTenant());
-
-        // CAL-CONN-001: disconnecting the ONLY binding revoked the generic
-        // connection, so the reconnect created a fresh connection/binding.
         var connections = await verify.IntegrationConnections.IgnoreQueryFilters()
             .Where(c => c.WorkspaceId == stack.WorkspaceId).ToListAsync();
-        connections.Should().HaveCount(2, "the revoked connection is retained as history; a new one serves the reconnect");
+        connections.Should().HaveCount(2, "the revoked connection is retained as history");
         connections.Count(c => c.Status == IntegrationConnectionStatus.Revoked).Should().Be(1);
-        var active = connections.Single(c => c.Status == IntegrationConnectionStatus.Active);
-
-        var secretVersions = await verify.IntegrationSecretVersions.IgnoreQueryFilters()
-            .Where(sv => sv.ConnectionId == active.Id).ToListAsync();
-        secretVersions.Should().ContainSingle().Which.Version.Should().Be("1");
 
         var calendar = await verify.CalendarIntegrations.IgnoreQueryFilters()
             .SingleAsync(ci => ci.WorkspaceId == stack.WorkspaceId && ci.DeletedAt == null);
-        calendar.IsActive.Should().BeTrue("the reconnect reactivates or replaces the binding");
-        calendar.ConnectionId.Should().Be(active.Id,
-            "the stale binding (pointing at the revoked connection) is replaced by a binding on the active connection");
+        calendar.Id.Should().Be(replacement);
+        calendar.ConnectionId.Should().Be(second);
+        calendar.IsActive.Should().BeTrue();
     }
 
-    /// <summary>
-    /// A second Connect while the connection is already Active is an
-    /// intentional reauthorization, NOT a duplicate no-op: the supplied
-    /// secret rotates to a new version, the supplied provider account and
-    /// sync direction are applied — never silently ignored (frozen M8
-    /// duplicate-Connect semantics).
-    /// </summary>
+    /// <summary>Repeating the bind for the same connection returns the same binding and applies the calendar and direction asked for.</summary>
     [Fact]
-    public async Task ConnectCalendar_DuplicateWhileActive_RotatesSecret_AppliesAccountAndDirection()
+    public async Task ConnectCalendar_RepeatedForTheSameConnection_ReturnsTheSameBinding_AndAppliesTheChange()
     {
         var stack = await SeedWorkspaceAsync();
-        await using (var provider = CreateProvider(stack))
-        await using (var scope = provider.CreateAsyncScope())
+        var connectionId = await SeedConnectionAsync(stack);
+        var first = await ConnectAsync(stack, connectionId, "primary", "Both");
+
+        // A read position the old calendar left must not carry over to the new one.
+        await using (var seed = _db.CreateOwnerContext(SystemTenant()))
         {
-            (await scope.ServiceProvider.GetRequiredService<ConnectCalendarCommandHandler>()
-                .Handle(NewConnectCommand(stack, "token-1"), CancellationToken.None)).Succeeded.Should().BeTrue();
-            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-                .SaveChangesAsync(CancellationToken.None);
+            seed.IntegrationSyncCursors.Add(IntegrationSyncCursor.Create(
+                connectionId, CalendarSyncUseCase.CursorKind(first), SyncCursorValue.Create("{\"s\":\"token\"}"), Now));
+            await seed.SaveChangesAsync();
         }
 
-        var providerAccountId = Guid.NewGuid();
-        await using (var provider = CreateProvider(stack))
-        await using (var scope = provider.CreateAsyncScope())
-        {
-            var reconnect = new ConnectCalendarCommand(
-                "Google", "token-2", stack.WorkspaceId, providerAccountId, "Pull");
-            (await scope.ServiceProvider.GetRequiredService<ConnectCalendarCommandHandler>()
-                .Handle(reconnect, CancellationToken.None)).Succeeded.Should().BeTrue();
-            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-                .SaveChangesAsync(CancellationToken.None);
-        }
+        var again = await ConnectAsync(stack, connectionId, "other@example.com", "Pull");
+        again.Should().Be(first);
 
         await using var verify = _db.CreateOwnerContext(SystemTenant());
+        var calendar = await verify.CalendarIntegrations.IgnoreQueryFilters().SingleAsync(ci => ci.WorkspaceId == stack.WorkspaceId);
+        calendar.ExternalCalendarId.Should().Be("other@example.com");
+        calendar.SyncDirection.Should().Be(CalendarSyncDirection.Pull);
+        (await verify.IntegrationSecretVersions.IgnoreQueryFilters().CountAsync(sv => sv.ConnectionId == connectionId)).Should().Be(1);
+        (await verify.IntegrationSyncCursors.IgnoreQueryFilters().AnyAsync(c => c.ConnectionId == connectionId))
+            .Should().BeFalse("choosing another calendar resets the read position");
+    }
 
-        var connections = await verify.IntegrationConnections.IgnoreQueryFilters()
-            .Where(c => c.WorkspaceId == stack.WorkspaceId).ToListAsync();
-        connections.Should().HaveCount(1, "reconnecting an active connection reuses it — no second connection");
-        var connection = connections.Single();
-        connection.Status.Should().Be(IntegrationConnectionStatus.Active);
-        connection.ProviderAccountId.Should().Be(providerAccountId.ToString(),
-            "the reauthorization applies the supplied provider account");
+    [Fact]
+    public async Task ConnectCalendar_SecondActiveBindingForTheProvider_IsRefused()
+    {
+        var stack = await SeedWorkspaceAsync();
+        await ConnectAsync(stack, await SeedConnectionAsync(stack));
+        var other = await SeedConnectionAsync(stack);
 
-        var secretVersions = await verify.IntegrationSecretVersions.IgnoreQueryFilters()
-            .Where(sv => sv.ConnectionId == connection.Id).ToListAsync();
-        secretVersions.Should().HaveCount(2, "the second connect rotates the secret to a new version");
-        secretVersions.Should().Contain(sv => sv.Version == "2");
+        await using var provider = CreateProvider(stack);
+        await using var scope = provider.CreateAsyncScope();
+        var act = () => scope.ServiceProvider.GetRequiredService<ConnectCalendarCommandHandler>()
+            .Handle(NewConnectCommand(stack, other), CancellationToken.None);
 
-        var calendar = await verify.CalendarIntegrations.IgnoreQueryFilters()
-            .SingleAsync(ci => ci.WorkspaceId == stack.WorkspaceId && ci.DeletedAt == null);
-        calendar.SyncDirection.Should().Be(CalendarSyncDirection.Pull,
-            "the reauthorization applies the requested sync direction");
-        calendar.IsActive.Should().BeTrue();
+        (await act.Should().ThrowAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>())
+            .Which.RuleCode.Should().Be(IntegrationRuleCodes.Integrations_Calendar_AlreadyBound);
     }
 
     [Fact]
@@ -387,14 +366,7 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
         // connection's fate — with no remaining active binding, the
         // connection is revoked (the one-of-many retention case is proven by
         // the LastBinding test with a hand-seeded second binding).
-        await using (var provider = CreateProvider(stack))
-        await using (var scope = provider.CreateAsyncScope())
-        {
-            (await scope.ServiceProvider.GetRequiredService<ConnectCalendarCommandHandler>()
-                .Handle(NewConnectCommand(stack), CancellationToken.None)).Succeeded.Should().BeTrue();
-            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-                .SaveChangesAsync(CancellationToken.None);
-        }
+        await ConnectAsync(stack, await SeedConnectionAsync(stack));
 
         Guid connectionId;
         Guid calendarId;
@@ -433,14 +405,7 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
         // Two calendar integrations sharing one connection: connect Google,
         // then hand-add an Outlook binding on the same connection (simulating
         // a second capability bound to the same provider relationship).
-        await using (var provider = CreateProvider(stack))
-        await using (var scope = provider.CreateAsyncScope())
-        {
-            (await scope.ServiceProvider.GetRequiredService<ConnectCalendarCommandHandler>()
-                .Handle(NewConnectCommand(stack), CancellationToken.None)).Succeeded.Should().BeTrue();
-            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-                .SaveChangesAsync(CancellationToken.None);
-        }
+        await ConnectAsync(stack, await SeedConnectionAsync(stack));
 
         Guid connectionId;
         Guid firstCalendarId;
@@ -575,59 +540,6 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
             new IntegrationEventCollector());
     }
 
-    /// <summary>
-    /// TAC-AI-FLOW-05 — the connect workflow's commit fate: the secret blob,
-    /// the connection, the secret version, and the calendar binding are all
-    /// staged on the SAME scoped context and share one transaction fate. A
-    /// rolled-back workflow leaves no committed row of any kind — atomicity
-    /// instead of compensation (frozen).
-    /// </summary>
-    /// <summary>
-    /// TAC-AI-FLOW-05 — the connect workflow's commit fate. The production
-    /// DataProtection secret store stages the encrypted blob on the same
-    /// scoped context as the aggregates; SaveChanges executes the actual
-    /// INSERTs and the explicit transaction rollback aborts them all: no
-    /// blob, no connection, no secret version, no calendar binding.
-    /// </summary>
-    [Fact]
-    public async Task ConnectWorkflow_RolledBack_CommitsNoRowOfAnyKind()
-    {
-        var stack = await SeedWorkspaceAsync();
-        await using var provider = CreateProvider(stack, productionSecretStore: true);
-        await using var scope = provider.CreateAsyncScope();
-
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await using var transaction = await context.Database.BeginTransactionAsync(CancellationToken.None);
-
-        (await scope.ServiceProvider.GetRequiredService<ConnectCalendarCommandHandler>()
-            .Handle(NewConnectCommand(stack), CancellationToken.None)).Succeeded.Should().BeTrue();
-
-        // The handler stages; the request data session commits. Without an
-        // actual SaveChanges the workflow never reaches the database and the
-        // rollback would prove nothing.
-        await context.SaveChangesAsync(CancellationToken.None);
-
-        // Rows ARE visible inside the transaction (the INSERTs really
-        // happened), before the abort discards them.
-        (await context.CalendarIntegrations.IgnoreQueryFilters()
-            .AnyAsync(ci => ci.WorkspaceId == stack.WorkspaceId)).Should().BeTrue(
-            "the staged binding must be visible before the abort");
-
-        await transaction.RollbackAsync(CancellationToken.None);
-
-        await using var verify = _db.CreateOwnerContext(SystemTenant());
-        (await verify.IntegrationSecretBlobs.IgnoreQueryFilters().AnyAsync()).Should().BeFalse(
-            "no physical secret may survive the aborted workflow");
-        (await verify.IntegrationConnections.IgnoreQueryFilters()
-            .AnyAsync(c => c.WorkspaceId == stack.WorkspaceId)).Should().BeFalse(
-            "no connection may survive the aborted workflow");
-        (await verify.IntegrationSecretVersions.IgnoreQueryFilters().AnyAsync()).Should().BeFalse(
-            "no secret version may survive the aborted workflow");
-        (await verify.CalendarIntegrations.IgnoreQueryFilters()
-            .AnyAsync(ci => ci.WorkspaceId == stack.WorkspaceId)).Should().BeFalse(
-            "no calendar binding may survive the aborted workflow");
-    }
-
     // ── M8 full-pipeline authorization matrix (Fix 1) ────────────────────────
     // Both commands now route through ISender → ExecutionContextBehavior →
     // ResourceLocator (integrations.calendar-integration is locatable) →
@@ -667,19 +579,20 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
 
         await SyncAccessGrantsAsync(stack.AccountId, stack.WorkspaceId, (actor, role));
 
+        var connectionId = await SeedConnectionAsync(stack);
         await using var provider = CreateProvider(stack, actingUserId: actor, actorEmail: "cal-actor@example.com", actorName: "Cal Actor");
         await using var scope = provider.CreateAsyncScope();
 
         if (allowed)
         {
             var response = await scope.ServiceProvider.GetRequiredService<ISender>()
-                .Send(NewConnectCommand(stack), CancellationToken.None);
+                .Send(NewConnectCommand(stack, connectionId), CancellationToken.None);
             response.Succeeded.Should().BeTrue($"a {role} holds ManageIntegrations by default");
         }
         else
         {
             var act = () => scope.ServiceProvider.GetRequiredService<ISender>()
-                .Send(NewConnectCommand(stack), CancellationToken.None);
+                .Send(NewConnectCommand(stack, connectionId), CancellationToken.None);
             await act.Should().ThrowAsync<Notrelix.Application.Common.Exceptions.ForbiddenException>(
                 $"a {role} does not hold ManageIntegrations by default — the canonical pipeline fails closed");
         }
@@ -755,14 +668,7 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
     private async Task<(Stack stack, Guid calendarId)> SeedConnectedCalendarAsync()
     {
         var stack = await SeedWorkspaceAsync();
-        await using (var provider = CreateProvider(stack))
-        await using (var scope = provider.CreateAsyncScope())
-        {
-            (await scope.ServiceProvider.GetRequiredService<ConnectCalendarCommandHandler>()
-                .Handle(NewConnectCommand(stack), CancellationToken.None)).Succeeded.Should().BeTrue();
-            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
-                .SaveChangesAsync(CancellationToken.None);
-        }
+        await ConnectAsync(stack, await SeedConnectionAsync(stack));
 
         Guid calendarId;
         await using (var read = _db.CreateOwnerContext(SystemTenant()))

@@ -6887,6 +6887,19 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("ConflictDetectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conflict_detected_at");
+
+                    b.Property<DateTime?>("ConflictProviderDueDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conflict_provider_due_date");
+
+                    b.Property<string>("ConflictProviderTitle")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("conflict_provider_title");
+
                     b.Property<string>("ETag")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
@@ -6906,11 +6919,23 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("internal_event_id");
 
+                    b.Property<DateTimeOffset?>("ProviderDeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("provider_deleted_at");
+
                     b.HasKey("Id")
                         .HasName("pk_calendar_event_links");
 
                     b.HasIndex("IntegrationId")
                         .HasDatabaseName("idx_calendar_event_links_integration_id");
+
+                    b.HasIndex("IntegrationId", "ExternalEventId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_calendar_event_links_external");
+
+                    b.HasIndex("IntegrationId", "InternalEventId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_calendar_event_links_internal");
 
                     b.ToTable("calendar_event_links", "integration");
                 });
@@ -6949,9 +6974,29 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("deleted_by");
 
+                    b.Property<string>("ExternalCalendarId")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("external_calendar_id");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
+
+                    b.Property<string>("LastSyncErrorCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("last_sync_error_code");
+
+                    b.Property<int>("LastSyncEventCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("last_sync_event_count");
+
+                    b.Property<DateTimeOffset?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_synced_at");
 
                     b.Property<string>("Provider")
                         .IsRequired()
@@ -6964,6 +7009,26 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("sync_direction");
+
+                    b.Property<DateTimeOffset?>("SyncRetryAfter")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sync_retry_after");
+
+                    b.Property<Guid?>("SyncRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sync_run_id");
+
+                    b.Property<DateTimeOffset?>("SyncStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sync_started_at");
+
+                    b.Property<string>("SyncStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("Idle")
+                        .HasColumnName("sync_status");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")

@@ -4988,8 +4988,59 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Connect a calendar provider to the workspace */
+        /** Bind a provider calendar to an Active connection of the workspace (the connection's grant stays behind its secret reference) */
         post: operations["Integrations.Calendar.Connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/calendar/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspace's calendar bindings with their sync health and conflicts */
+        get: operations["Integrations.Calendar.List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/calendar/connections/{connectionId}/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The calendars of the provider account behind a connection, for the calendar picker */
+        get: operations["Integrations.Calendar.ListProviderCalendars"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-integrations/{integrationId}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync now: queue one sync run on the binding; a press while one runs answers that run */
+        post: operations["Integrations.Calendar.TriggerSync"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10197,10 +10248,9 @@ export interface components {
             file: string | null;
         };
         "Notrelix.API.Contracts.Integrations.Calendar.Requests.ConnectCalendarRequest": {
-            provider?: string | null;
-            accessToken?: string | null;
             /** Format: uuid */
-            providerAccountId?: string | null;
+            connectionId?: string;
+            calendarId?: string | null;
             syncDirection?: string | null;
         };
         "Notrelix.API.Contracts.Integrations.Connections.ConnectWebhookRequest": {
@@ -13019,6 +13069,54 @@ export interface components {
             severity?: string | null;
             /** Format: date-time */
             occurredAt?: string;
+        };
+        "Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarConflictDto": {
+            /** Format: uuid */
+            linkId?: string;
+            /** Format: uuid */
+            itemId?: string;
+            itemKind?: string | null;
+            externalEventId?: string | null;
+            providerTitle?: string | null;
+            /** Format: date-time */
+            providerDueDate?: string | null;
+            /** Format: date-time */
+            detectedAt?: string;
+        };
+        "Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarIntegrationDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            connectionId?: string;
+            provider?: string | null;
+            calendarId?: string | null;
+            syncDirection?: string | null;
+            isActive?: boolean;
+            syncStatus?: string | null;
+            /** Format: date-time */
+            lastSyncedAt?: string | null;
+            /** Format: int32 */
+            linkedEventCount?: number;
+            syncErrorCode?: string | null;
+            /** Format: date-time */
+            retryAfter?: string | null;
+            conflicts?: components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarConflictDto"][] | null;
+            /** Format: int64 */
+            version?: number;
+        };
+        "Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarSyncRunDto": {
+            /** Format: uuid */
+            integrationId?: string;
+            /** Format: uuid */
+            runId?: string | null;
+            syncStatus?: string | null;
+            /** Format: date-time */
+            startedAt?: string | null;
+        };
+        "Notrelix.Application.Features.Integrations.Calendar.DTOs.ProviderCalendarDto": {
+            id?: string | null;
+            name?: string | null;
+            primary?: boolean;
         };
         "Notrelix.Application.Features.Integrations.Connections.Commands.RegenerateWebhookSecret.RegeneratedWebhookSecretDto": {
             connection?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"];
@@ -28059,7 +28157,10 @@ export interface operations {
     "Integrations.Calendar.Connect": {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
             path: {
                 workspaceId: string;
             };
@@ -28074,10 +28175,120 @@ export interface operations {
             /** @description Created */
             201: {
                 headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Integrations.Calendar.List": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarIntegrationDto"][];
+                };
+            };
+        };
+    };
+    "Integrations.Calendar.ListProviderCalendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.ProviderCalendarDto"][];
+                };
+            };
+        };
+    };
+    "Integrations.Calendar.TriggerSync": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                integrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarSyncRunDto"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
         };
@@ -28085,7 +28296,10 @@ export interface operations {
     "Integrations.Calendar.Disconnect": {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
             path: {
                 integrationId: string;
             };
@@ -28096,9 +28310,29 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
