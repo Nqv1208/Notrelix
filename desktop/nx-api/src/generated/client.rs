@@ -109634,6 +109634,11 @@ Sends a `GET` request to `/api/v1/accounts/members`
 
 ```ignore
 let response = client.accounts_list_members()
+    .cursor(cursor)
+    .limit(limit)
+    .role(role)
+    .search(search)
+    .status(status)
     .send()
     .await;
 ```*/
@@ -118046,6 +118051,21 @@ let response = client.analytics_dashboards_archive_dashboard()
     ) -> builder::AnalyticsDashboardsArchiveDashboard<'_> {
         builder::AnalyticsDashboardsArchiveDashboard::new(self)
     }
+    /**Download a dashboard as a CSV file with the figures the caller sees on screen
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export`
+
+```ignore
+let response = client.analytics_dashboards_export()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .format(format)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_export(&self) -> builder::AnalyticsDashboardsExport<'_> {
+        builder::AnalyticsDashboardsExport::new(self)
+    }
     /**Restore an archived dashboard the caller owns to Active
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/restore`
@@ -120159,6 +120179,18 @@ let response = client.readiness_probe()
     pub fn readiness_probe(&self) -> builder::ReadinessProbe<'_> {
         builder::ReadinessProbe::new(self)
     }
+    /**Startup probe, 503 until option validation and the database role guard have passed, then 200
+
+Sends a `GET` request to `/health/startup`
+
+```ignore
+let response = client.startup_probe()
+    .send()
+    .await;
+```*/
+    pub fn startup_probe(&self) -> builder::StartupProbe<'_> {
+        builder::StartupProbe::new(self)
+    }
     /**List accounts (identity and status only)
 
 Sends a `GET` request to `/operator/v1/accounts`
@@ -121651,14 +121683,93 @@ pub mod builder {
     #[derive(Debug, Clone)]
     pub struct AccountsListMembers<'a> {
         client: &'a super::Client,
+        cursor: Result<Option<::std::string::String>, String>,
+        limit: Result<Option<i32>, String>,
+        role: Result<Option<::std::string::String>, String>,
+        search: Result<Option<::std::string::String>, String>,
+        status: Result<Option<::std::string::String>, String>,
     }
     impl<'a> AccountsListMembers<'a> {
         pub fn new(client: &'a super::Client) -> Self {
-            Self { client: client }
+            Self {
+                client: client,
+                cursor: Ok(None),
+                limit: Ok(None),
+                role: Ok(None),
+                search: Ok(None),
+                status: Ok(None),
+            }
+        }
+        pub fn cursor<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.cursor = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for cursor failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn limit<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.limit = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for limit failed".to_string());
+            self
+        }
+        pub fn role<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.role = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for role failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn search<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.search = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for search failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn status<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.status = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for status failed"
+                        .to_string()
+                });
+            self
         }
         ///Sends a `GET` request to `/api/v1/accounts/members`
         pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
-            let Self { client } = self;
+            let Self { client, cursor, limit, role, search, status } = self;
+            let cursor = cursor.map_err(Error::InvalidRequest)?;
+            let limit = limit.map_err(Error::InvalidRequest)?;
+            let role = role.map_err(Error::InvalidRequest)?;
+            let search = search.map_err(Error::InvalidRequest)?;
+            let status = status.map_err(Error::InvalidRequest)?;
             let url = format!("{}/api/v1/accounts/members", client.baseurl,);
             let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
             header_map
@@ -121669,7 +121780,16 @@ pub mod builder {
                     ),
                 );
             #[allow(unused_mut)]
-            let mut request = client.client.get(url).headers(header_map).build()?;
+            let mut request = client
+                .client
+                .get(url)
+                .query(&QueryParam::new("cursor", &cursor))
+                .query(&QueryParam::new("limit", &limit))
+                .query(&QueryParam::new("role", &role))
+                .query(&QueryParam::new("search", &search))
+                .query(&QueryParam::new("status", &status))
+                .headers(header_map)
+                .build()?;
             let info = OperationInfo {
                 operation_id: "accounts_list_members",
             };
@@ -170076,6 +170196,99 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::analytics_dashboards_export`]
+
+[`Client::analytics_dashboards_export`]: super::Client::analytics_dashboards_export*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsExport<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        format: Result<Option<::std::string::String>, String>,
+    }
+    impl<'a> AnalyticsDashboardsExport<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                format: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn format<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.format = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for format failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export`
+        pub async fn send(self) -> Result<ResponseValue<ByteStream>, Error<()>> {
+            let Self { client, workspace_id, dashboard_id, format } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let format = format.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/export", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& dashboard_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .query(&QueryParam::new("format", &format))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_export",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::stream(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::analytics_dashboards_restore_dashboard`]
 
 [`Client::analytics_dashboards_restore_dashboard`]: super::Client::analytics_dashboards_restore_dashboard*/
@@ -182328,6 +182541,44 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::startup_probe`]
+
+[`Client::startup_probe`]: super::Client::startup_probe*/
+    #[derive(Debug, Clone)]
+    pub struct StartupProbe<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> StartupProbe<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/health/startup`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!("{}/health/startup", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "startup_probe",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
