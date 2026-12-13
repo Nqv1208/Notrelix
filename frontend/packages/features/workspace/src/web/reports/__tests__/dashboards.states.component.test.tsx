@@ -169,7 +169,7 @@ describe("dashboard list states", () => {
 });
 
 describe("dashboard states", () => {
-  it("shows the kinds the server has, and no filter, export or reload", () => {
+  it("shows the kinds the server has and the export, and no filter or reload", () => {
     const flow: ReportWidgetDto = {
       ...widgetBase,
       title: "Hoàn thành so với tạo mới",
@@ -191,8 +191,52 @@ describe("dashboard states", () => {
     expect(screen.getByRole("img").getAttribute("aria-label")).toContain(
       "hoàn thành 2, tạo mới 3",
     );
-    for (const name of ["Xuất", "Bộ lọc", "Tải lại"])
+    expect(screen.getByRole("button", { name: "Xuất" })).toBeTruthy();
+    for (const name of ["Bộ lọc", "Tải lại"])
       expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("offers csv alone in the export dialog, chosen from the start, with no promise of a stored link", () => {
+    const job = {
+      id: "j",
+      format: "csv" as const,
+      status: "done" as const,
+      startedAt: "2026-10-12T03:41:00.000Z",
+      filename: "tong-quan.csv",
+      downloadUrl: "blob:x",
+      expiresAt: null,
+    };
+    const { rerender } = renderPureUi(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          report: dash({ widgets: [] }),
+          capabilities: real,
+          exportOpen: true,
+        })}
+      />,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Xuất báo cáo" });
+    expect(within(dialog).queryByRole("radio", { name: /PDF/ })).toBeNull();
+    expect(
+      within(dialog)
+        .getByRole("radio", { name: /CSV/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    rerender(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          report: dash({ widgets: [] }),
+          capabilities: real,
+          exportOpen: true,
+          exportJob: job,
+        })}
+      />,
+    );
+    expect(dialog.textContent).toContain("không lưu trên máy chủ");
+    expect(dialog.textContent).not.toContain("7 ngày");
+    expect(
+      within(dialog).getByRole("link", { name: /Tải xuống tong-quan.csv/ }),
+    ).toBeTruthy();
   });
 
   it("draws no figure for a widget whose boards the viewer may not read", () => {
