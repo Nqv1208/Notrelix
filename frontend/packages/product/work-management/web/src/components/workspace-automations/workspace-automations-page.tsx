@@ -8,11 +8,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@notrelix/ui-web";
-import type {
-  CreateWorkspaceWebhookRuleInput,
-  WorkspaceAutomationWriteResult,
-  WorkspaceWideRuleDto,
-  WorkspaceWideTrigger,
+import {
+  SLACK_MESSAGE_MAX_LENGTH,
+  type CreateWorkspaceSlackRuleInput,
+  type CreateWorkspaceWebhookRuleInput,
+  type WorkspaceAutomationWriteResult,
+  type WorkspaceSlackConnectionDto,
+  type WorkspaceWideRuleDto,
+  type WorkspaceWideTrigger,
 } from "@notrelix/work-management-core";
 import { fillCopy } from "../board-settings/board-settings-format";
 import {
@@ -21,6 +24,7 @@ import {
   FormGroup,
   INPUT_CLASS,
   SwitchControl,
+  TEXTAREA_CLASS,
   Tag_,
 } from "../board-settings/board-settings-parts";
 import { disabledReasonText } from "../board-settings/automation-disabled-reason";
@@ -39,6 +43,17 @@ const TRIGGERS: readonly WorkspaceWideTrigger[] = [
 /** The webhook path the backend accepts: segments of letters, digits, `_` or `-`, joined by `/`. */
 const WEBHOOK_PATH = /^[A-Za-z0-9_-]{1,64}(\/[A-Za-z0-9_-]{1,64})*$/;
 
+/** The channel the server accepts: an ID or a lowercase name, an optional leading #. */
+const SLACK_CHANNEL = /^#?([CGD][A-Z0-9]{8,}|[a-z0-9][a-z0-9._-]{0,79})$/;
+
+type RuleAction = "webhook" | "slack";
+
+/** The Slack connections the editor may pick, as the page read them. */
+export interface SlackConnectionsPanel {
+  readonly status: "loading" | "error" | "ready";
+  readonly data: readonly WorkspaceSlackConnectionDto[];
+}
+
 const ALL = "all";
 const WORKSPACE = "workspace";
 
@@ -51,6 +66,11 @@ export interface WorkspaceAutomationsPageProps {
   readonly onCreate: (
     input: CreateWorkspaceWebhookRuleInput,
   ) => Promise<WorkspaceAutomationWriteResult>;
+  readonly onCreateSlack: (
+    input: CreateWorkspaceSlackRuleInput,
+  ) => Promise<WorkspaceAutomationWriteResult>;
+  readonly slackConnections: SlackConnectionsPanel;
+  readonly integrationsHref?: string;
   readonly onSetEnabled: (
     rule: WorkspaceWideRuleDto,
     enabled: boolean,
@@ -135,6 +155,11 @@ export function WorkspaceAutomationsPage(props: WorkspaceAutomationsPageProps) {
           copy={copy}
           onCancel={() => setCreating(false)}
           onCreate={props.onCreate}
+          onCreateSlack={props.onCreateSlack}
+          slackConnections={props.slackConnections}
+          {...(props.integrationsHref
+            ? { integrationsHref: props.integrationsHref }
+            : {})}
           onCreated={() => {
             setCreating(false);
             setFeedback(null);
@@ -279,7 +304,9 @@ function ruleSentence(rule: WorkspaceWideRuleDto, copy: WorkspaceRulesCopy) {
   const types: Readonly<Record<string, string>> = copy.form.actionTypes;
   const action = rule.webhookPath
     ? fillCopy(t.actionWebhook, { path: rule.webhookPath })
-    : rule.actionTypes.map((type) => types[type] ?? type).join(", ");
+    : rule.slackChannel
+      ? fillCopy(t.actionSlack, { channel: rule.slackChannel })
+      : rule.actionTypes.map((type) => types[type] ?? type).join(", ");
   return fillCopy(t.sentence, {
     trigger: triggers[rule.trigger] ?? t.otherTrigger,
     action,
@@ -385,18 +412,28 @@ function NewRuleForm({
   copy,
   onCancel,
   onCreate,
+  onCreateSlack,
+  slackConnections,
+  integrationsHref,
   onCreated,
 }: {
   copy: WorkspaceRulesCopy;
   onCancel: () => void;
   onCreate: WorkspaceAutomationsPageProps["onCreate"];
+  onCreateSlack: WorkspaceAutomationsPageProps["onCreateSlack"];
+  slackConnections: SlackConnectionsPanel;
+  integrationsHref?: string;
   onCreated: () => void;
 }) {
   const t = copy.page;
   const id = useId();
   const [name, setName] = useState("");
   const [trigger, setTrigger] = useState<WorkspaceWideTrigger>("ItemCreated");
+  const [kind, setKind] = useState<RuleAction>("webhook");
   const [path, setPath] = useState("");
+  const [connectionId, setConnectionId] = useState("");
+  const [channel, setChannel] = useState("");
+  const [text, setText] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<WorkspaceAutomationWriteResult | null>(
@@ -404,18 +441,51 @@ function NewRuleForm({
   );
   const nameMissing = name.trim() === "";
   const pathBad = !WEBHOOK_PATH.test(path.trim());
+  const connectionMissing = connectionId === "";
+  const channelBad = !SLACK_CHANNEL.test(channel.trim());
+  const textMissing = text.trim() === "";
+  const textTooLong = text.length > SLACK_MESSAGE_MAX_LENGTH;
   // A server rejection tied to one part of the form is told beside it, keeping what was typed.
   const invalidArea =
     refused && !refused.ok && refused.reason === "invalid"
       ? refused.invalidArea
       : undefined;
+  const connectionRefusal =
+    invalidArea === "slack-not-found"
+      ? t.form.slackNotFound
+      : invalidArea === "slack-not-active"
+        ? t.form.slackNotActive
+        : invalidArea === "slack-expired"
+          ? t.form.slackExpired
+          : invalidArea === "slack-not-granted"
+            ? t.form.slackNotGranted
+            : undefined;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
-    if (nameMissing || pathBad) return;
+    if (nameMissing) return;
+    const write =
+      kind === "webhook"
+        ? pathBad
+          ? null
+          : onCreate({
+              name: name.trim(),
+              trigger,
+              webhookPath: path.trim(),
+            })
+        : connectionMissing || channelBad || textMissing || textTooLong
+          ? null
+          : onCreateSlack({
+              name: name.trim(),
+              trigger,
+              connectionId,
+              channel: channel.trim(),
+              text,
+            });
+    if (!write) return;
     setBusy(true);
     setRefused(null);
-    void onCreate({ name: name.trim(), trigger, webhookPath: path.trim() })
+    void write
       .then((result) => {
         if (result.ok) onCreated();
         else setRefused(result);
@@ -465,29 +535,151 @@ function NewRuleForm({
           </SelectContent>
         </Select>
       </FormGroup>
-      <FormGroup
-        label={t.form.webhookPath}
-        htmlFor={`${id}-path`}
-        hint={t.form.webhookHint}
-        error={
-          (tried && pathBad) ||
-          invalidArea === "actions" ||
-          invalidArea === "secret"
-            ? invalidArea === "secret"
-              ? copy.form.errors.secret
-              : t.form.pathInvalid
-            : undefined
-        }
-      >
-        <input
-          id={`${id}-path`}
-          value={path}
-          autoComplete="off"
-          aria-invalid={(tried && pathBad) || invalidArea === "actions"}
-          onChange={(event) => setPath(event.target.value)}
-          className={INPUT_CLASS}
-        />
+      <FormGroup label={t.form.action} htmlFor={`${id}-action`}>
+        <Select
+          value={kind}
+          onValueChange={(value) => {
+            setKind(value as RuleAction);
+            setRefused(null);
+          }}
+        >
+          <SelectTrigger id={`${id}-action`} className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="webhook">{t.form.actionWebhook}</SelectItem>
+            <SelectItem value="slack">{t.form.actionSlack}</SelectItem>
+          </SelectContent>
+        </Select>
       </FormGroup>
+      {kind === "webhook" ? (
+        <FormGroup
+          label={t.form.webhookPath}
+          htmlFor={`${id}-path`}
+          hint={t.form.webhookHint}
+          error={
+            (tried && pathBad) ||
+            invalidArea === "actions" ||
+            invalidArea === "secret"
+              ? invalidArea === "secret"
+                ? copy.form.errors.secret
+                : t.form.pathInvalid
+              : undefined
+          }
+        >
+          <input
+            id={`${id}-path`}
+            value={path}
+            autoComplete="off"
+            aria-invalid={(tried && pathBad) || invalidArea === "actions"}
+            onChange={(event) => setPath(event.target.value)}
+            className={INPUT_CLASS}
+          />
+        </FormGroup>
+      ) : (
+        <>
+          <FormGroup
+            label={t.form.slackConnection}
+            htmlFor={`${id}-connection`}
+            error={
+              connectionRefusal ??
+              (tried && connectionMissing && slackConnections.data.length > 0
+                ? t.form.connectionRequired
+                : undefined)
+            }
+          >
+            {slackConnections.status === "loading" ? (
+              <p
+                role="status"
+                className="m-0 text-item-small text-meta-foreground"
+              >
+                {t.form.connectionsLoading}
+              </p>
+            ) : slackConnections.status === "error" ? (
+              <p role="alert" className="m-0 text-item-small text-danger-text">
+                {t.form.connectionsError}
+              </p>
+            ) : slackConnections.data.length === 0 ? (
+              <p className="m-0 flex flex-wrap items-center gap-x-2 text-item-small text-meta-foreground">
+                <span>{t.form.noConnection}</span>
+                {integrationsHref ? (
+                  <a
+                    href={integrationsHref}
+                    className="font-semibold underline"
+                  >
+                    {t.form.openIntegrations}
+                  </a>
+                ) : null}
+              </p>
+            ) : (
+              <Select value={connectionId} onValueChange={setConnectionId}>
+                <SelectTrigger
+                  id={`${id}-connection`}
+                  className="w-full"
+                  aria-invalid={Boolean(connectionRefusal)}
+                >
+                  <SelectValue placeholder={t.form.chooseConnection} />
+                </SelectTrigger>
+                <SelectContent>
+                  {slackConnections.data.map((connection) => (
+                    <SelectItem key={connection.id} value={connection.id}>
+                      {connection.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormGroup>
+          <FormGroup
+            label={t.form.slackChannel}
+            htmlFor={`${id}-channel`}
+            hint={t.form.slackChannelHint}
+            error={
+              tried && channelBad
+                ? t.form.slackChannelInvalid
+                : invalidArea === "slack-message"
+                  ? t.form.slackMessageRefused
+                  : undefined
+            }
+          >
+            <input
+              id={`${id}-channel`}
+              value={channel}
+              autoComplete="off"
+              aria-invalid={
+                (tried && channelBad) || invalidArea === "slack-message"
+              }
+              onChange={(event) => setChannel(event.target.value)}
+              className={INPUT_CLASS}
+            />
+          </FormGroup>
+          <FormGroup
+            label={t.form.slackText}
+            htmlFor={`${id}-text`}
+            hint={t.form.slackTextHint}
+            error={
+              tried && textMissing
+                ? t.form.slackTextRequired
+                : textTooLong
+                  ? fillCopy(t.form.slackTextTooLong, {
+                      max: SLACK_MESSAGE_MAX_LENGTH,
+                    })
+                  : invalidArea === "secret"
+                    ? copy.form.errors.secret
+                    : undefined
+            }
+          >
+            <textarea
+              id={`${id}-text`}
+              value={text}
+              rows={3}
+              aria-invalid={(tried && textMissing) || textTooLong}
+              onChange={(event) => setText(event.target.value)}
+              className={TEXTAREA_CLASS}
+            />
+          </FormGroup>
+        </>
+      )}
       {refused && !refused.ok && !invalidArea ? (
         <Feedback result={refused} copy={copy} className="m-0" />
       ) : null}
