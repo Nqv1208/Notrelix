@@ -49,6 +49,7 @@ const dto = (connection: StoredConnection) => ({
   targetUrl: connection.targetUrl,
   syncHealth: connection.status === "error" ? "failed" : "idle",
   version: connection.version,
+  providerAccountName: connection.providerAccountName,
 });
 
 const PAGE = 50;
@@ -85,10 +86,7 @@ export const integrationsOperations = [
       if (!connection) return notFound();
       return ok({
         connection: dto(connection),
-        scopes:
-          connection.provider === "slack"
-            ? ["chat:write", "channels:read"]
-            : [],
+        scopes: connection.scopes,
       });
     },
   }),
