@@ -219,3 +219,45 @@ describe("what an invited person sees", () => {
     expect(preferences.rows.find((row) => row.type === "digest")).toBeDefined();
   });
 });
+
+describe("workspace plan cap", () => {
+  it("refuses a create at the plan's cap with the producer's code, and writes nothing", async () => {
+    const { api, store } = client();
+    store.billing.planCode = "free";
+    const held = store.getWorkspaces().length;
+    expect(held).toBeGreaterThanOrEqual(1);
+
+    await expect(
+      api.post(
+        workspaces,
+        { name: "One too many", slug: "one-too-many" },
+        key(),
+      ),
+    ).rejects.toMatchObject({
+      status: 422,
+      details: { errorCode: "workspaces.workspace.plan-limit" },
+    });
+    expect(store.getWorkspaces()).toHaveLength(held);
+  });
+
+  it("lets an unlimited plan create, and Pro until its five are held", async () => {
+    const { api, store } = client();
+    store.billing.planCode = "enterprise";
+    await api.post(
+      workspaces,
+      { name: "Enterprise one", slug: "ent-one" },
+      key(),
+    );
+
+    store.billing.planCode = "pro";
+    while (store.getWorkspaces().length < 5)
+      await api.post(
+        workspaces,
+        { name: "Fill", slug: `fill-${store.getWorkspaces().length}` },
+        key(),
+      );
+    await expect(
+      api.post(workspaces, { name: "Sixth", slug: "sixth" }, key()),
+    ).rejects.toMatchObject({ status: 422 });
+  });
+});

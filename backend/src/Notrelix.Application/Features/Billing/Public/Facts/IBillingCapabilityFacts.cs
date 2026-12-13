@@ -14,8 +14,11 @@ public static class BillingCapabilityCode
     /// <summary>Custom roles are an Enterprise capability (owner decision 2026-10-31).</summary>
     public const string CustomRoles = "CUSTOM_ROLES";
 
+    /// <summary>How many non-deleted workspaces one account may hold (owner decision 2026-12-13).</summary>
+    public const string WorkspaceCount = "WORKSPACE_COUNT";
+
     /// <summary>Every capability Billing currently defines.</summary>
-    public static readonly IReadOnlyList<string> All = [AutomationRule, MemberSeat, GuestSeat, StorageGb, CustomRoles];
+    public static readonly IReadOnlyList<string> All = [AutomationRule, MemberSeat, GuestSeat, StorageGb, CustomRoles, WorkspaceCount];
 }
 
 /// <summary>

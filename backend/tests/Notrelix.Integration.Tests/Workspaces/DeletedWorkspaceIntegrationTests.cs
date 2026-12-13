@@ -336,7 +336,7 @@ public sealed class DeletedWorkspaceIntegrationTests : IAsyncLifetime
         await using var context = CreateContext(System());
         var handler = new CreateWorkspaceCommandHandler(
             context, RequestOf(creator, accountId).Object, Clock(),
-            new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
+            new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts());
         var created = await handler.Handle(new CreateWorkspaceCommand(name, null, isPersonal), default);
         created.Succeeded.Should().BeTrue(string.Join("; ", created.Errors));
         await context.SaveChangesAsync();

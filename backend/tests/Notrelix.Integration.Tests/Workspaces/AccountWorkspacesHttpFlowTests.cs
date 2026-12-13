@@ -61,7 +61,7 @@ public sealed class AccountWorkspacesHttpFlowTests : IAsyncLifetime
         var clock = new Mock<IDateTimeProvider>();
         clock.Setup(c => c.UtcNow).Returns(now);
         var projection = new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context));
-        var created = await new CreateWorkspaceCommandHandler(context, request.Object, clock.Object, projection, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context))
+        var created = await new CreateWorkspaceCommandHandler(context, request.Object, clock.Object, projection, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts())
             .Handle(new CreateWorkspaceCommand("Acme", null, false), default);
         await context.SaveChangesAsync();
         _workspace = created.Data;

@@ -455,4 +455,21 @@ public class BillingCapabilityFactsProviderTests
         fact.Used.Should().Be(10);
         fact.Remaining.Should().Be(0);
     }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task WorkspaceCount_on_the_free_plan_allows_one_workspace(int existing, bool available)
+    {
+        SetupEntitlements();
+        SetupUsage();
+        _usageReader.Setup(r => r.CountWorkspacesAsync(AccountId, It.IsAny<CancellationToken>())).ReturnsAsync(existing);
+
+        var fact = await _sut.GetCapabilityAsync(AccountId, Guid.Empty, BillingCapabilityCode.WorkspaceCount, 1, CancellationToken.None);
+
+        Assert.NotNull(fact);
+        Assert.Equal(available, fact!.IsAvailable);
+        Assert.Equal(1, fact.Limit);
+        Assert.Equal(existing, fact.Used);
+    }
 }

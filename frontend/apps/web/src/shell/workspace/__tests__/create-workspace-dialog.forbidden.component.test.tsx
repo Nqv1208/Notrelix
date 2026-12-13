@@ -48,7 +48,7 @@ afterEach(() => {
   root = null;
 });
 
-async function mount() {
+async function mount(onOpenBilling?: () => void) {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -60,6 +60,7 @@ async function mount() {
           open
           onOpenChange={vi.fn()}
           onCreated={onCreated}
+          onOpenBilling={onOpenBilling}
         />
       </I18nProvider>,
     );
@@ -86,6 +87,41 @@ describe("CreateWorkspaceDialog when the account refuses the create", () => {
 
     expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
       copy.createWorkspace.errorEmailNotConfirmed,
+    );
+  });
+
+  it("shows the plan-limited state with a way to the plans, and blocks another try", async () => {
+    h.mutation.error = {
+      status: 422,
+      kind: "unknown",
+      details: { errorCode: "workspaces.workspace.plan-limit" },
+    };
+    const onOpenBilling = vi.fn();
+    await mount(onOpenBilling);
+
+    const alert = document.body.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain(copy.createWorkspace.planLimitTitle);
+    const action = [...document.body.querySelectorAll("button")].find(
+      (b) => b.textContent === copy.createWorkspace.planLimitAction,
+    );
+    await act(async () => action?.click());
+    expect(onOpenBilling).toHaveBeenCalledTimes(1);
+    const submit = [...document.body.querySelectorAll("button")].find(
+      (b) => b.textContent === copy.createWorkspace.submit,
+    );
+    expect(submit?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("says nothing was created when Billing cannot answer", async () => {
+    h.mutation.error = {
+      status: 503,
+      kind: "unknown",
+      details: { errorCode: "billing.unavailable" },
+    };
+    await mount();
+
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
+      copy.createWorkspace.errorBillingUnavailable,
     );
   });
 });

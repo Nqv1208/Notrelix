@@ -391,7 +391,7 @@ public sealed class AccountWorkspacesAndAvatarRlsIntegrationTests : IAsyncLifeti
         await using var context = CreateContext(tenant);
         var handler = new CreateWorkspaceCommandHandler(
             context, RequestOf(creator, accountId).Object, Clock().Object,
-            new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
+            new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts());
         var created = await handler.Handle(new CreateWorkspaceCommand(name, null, false), default);
         created.Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();
