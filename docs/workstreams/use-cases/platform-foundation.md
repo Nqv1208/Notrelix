@@ -49,22 +49,22 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Session and CSRF transport | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| B | Actor/account/workspace context propagation | 4 | 0 | 1 | 1 | 2 | 0 | 0 |
+| B | Actor/account/workspace context propagation | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
 | C | Authorization enforcement pipeline | 3 | 0 | 1 | 0 | 0 | 2 | 0 |
 | D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 3 | 0 | 0 | 1 | 0 |
-| E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 1 | 0 | 0 |
-| F | Idempotency | 2 | 0 | 0 | 0 | 1 | 1 | 0 |
-| G | Outbox/inbox, message identity, background jobs | 8 | 0 | 3 | 0 | 2 | 3 | 0 |
-| H | Ordered delivery and poison handling | 5 | 3 | 1 | 0 | 1 | 0 | 0 |
-| I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
-| J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
+| F | Idempotency | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
+| G | Outbox/inbox, message identity, background jobs | 8 | 0 | 3 | 0 | 0 | 5 | 0 |
+| H | Ordered delivery and poison handling | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
+| I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
+| J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | K | Frontend query/server-state foundation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| L | Frontend runtime and host composition | 4 | 1 | 1 | 0 | 2 | 0 | 0 |
-| M | UI tokens and primitive foundation | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| N | Observability and health | 7 | 1 | 2 | 0 | 4 | 0 | 0 |
-| O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| L | Frontend runtime and host composition | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
+| M | UI tokens and primitive foundation | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
+| N | Observability and health | 7 | 1 | 2 | 0 | 0 | 4 | 0 |
+| O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | P | CI, container, security and packaging evidence | 2 | 0 | 2 | 0 | 0 | 0 | 0 |
-|  | Total | 58 | 5 | 16 | 1 | 19 | 17 | 0 |
+|  | Total | 58 | 2 | 15 | 0 | 0 | 41 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
@@ -137,10 +137,10 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-G07 | Sweep due-date and onboarding drafts | G | Background jobs | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-G08 | Realtime fan-out after commit | G | Realtime publisher | yes | n/a | n/a | yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
 | UC-PLT-H01 | Hold a later version behind a failed earlier one in a stream | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-H02 | Retry with backoff, then dead-letter | H | Outbox dispatcher | yes | n/a | n/a | no | IMPLEMENTING | owner question: operator action on dead letters (H05) |
-| UC-PLT-H03 | Declare ordering for every consumer | H | Architecture test | yes | n/a | n/a | no | DEFINED | no consumer needs ordering |
+| UC-PLT-H02 | Retry with backoff, then dead-letter | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the operator action on a dead letter (H05) is built, see the State line |
+| UC-PLT-H03 | Declare ordering for every consumer | H | Architecture test | yes | n/a | n/a | no | DONE | set DONE by the platform lane, see the Evidence line |
 | UC-PLT-H04 | Deliver in order a consumer that needs it | H | Platform | partial | n/a | n/a | no | DEFINED | Decision 2026-12-11 (register 14): the producing context owns the order; the stream is the aggregate id; the sequence is the per-aggregate outbox sequence; consumers park out-of-order events. |
-| UC-PLT-H05 | Inspect, requeue or replay dead letters (enterprise baseline) | H | Operator | no | no | n/a | no | DEFINED | no tool |
+| UC-PLT-H05 | Inspect, requeue or replay dead letters (enterprise baseline) | H | Operator | no | no | n/a | no | DONE | set DONE by the platform lane; bounded replay of Processed messages is a PROPOSAL in Lane decisions |
 | UC-PLT-I01 | Open an authenticated realtime connection | I | Frontend runtime, gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I02 | Subscribe to a scope with authorization | I | Gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I03 | Keep the connection alive and reconnect | I | Gateway, client | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
@@ -594,7 +594,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: BE-PLT-018 to BE-PLT-022.
 - Acceptance: Given a permanent failure, When retries are exhausted, Then the row is dead-lettered and visible to health.
 - Evidence: BE `OutboxDispatcher.cs`, `OutboxHealthCheck.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Data/OutboxDispatchContractTests.cs` (`PublisherFailure_StaysRetryable_WithBackoff_ThenDeadLetters`), `backend/tests/Notrelix.Infrastructure.Tests/Observability/OutboxHealthCheckTests.cs` (a dead letter answers Unhealthy) · Real e2e none
-- State: IMPLEMENTING — Built: retry with backoff, dead-lettering at the limit, and the health signal are tested. Owner question: the operator action to inspect, requeue or discard a dead letter is H05 and is not built here; should H02 wait for H05 before HARDENING?
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Built: retry with backoff, dead-lettering at the limit and the health signal (`OutboxDispatchContractTests`, `OutboxHealthCheckTests`), and the operator action the earlier owner question asked for: a dead letter is listed, requeued or discarded from the operator console (H05, `OperatorDeadLetterIntegrationTests`, CI only). Gap list: only the missing operator action, now closed. See Lane decisions.
 
 ### UC-PLT-H03 Declare ordering for every consumer
 - Capability: H, PF-08
@@ -608,7 +608,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ058; BE-PLT-023.
 - Acceptance: Given a new consumer without the attribute, When CI runs, Then it fails.
 - Evidence: BE `OrderingNotApplicableAttribute.cs` · FE n/a · Design n/a · Tests Architecture tests for consumers (`backend/tests/Notrelix.Architecture.Tests/Events/PublicEventContractArchitectureTests.cs` and neighbours) · Real e2e none
-- State: DEFINED — the rule is stated in the attribute; the exact enforcing test name was not confirmed in this review.
+- State: DONE — accepted by the platform lane. The enforcing test is `backend/tests/Notrelix.Architecture.Tests/PlatformMessaging/ConsumerOrderingDeclarationTests.cs` (`EveryProductionConsumer_DeclaresOrderingExplicitly`: every `IConsumer<T>` in Infrastructure carries `OrderingNotApplicableAttribute` with a reason of at least 40 characters, over more than 40 real consumers, so it cannot pass on an empty set; the rule's own violation finder is also tested). The earlier gap, that the exact test name was not confirmed, is closed by naming it here.
 
 ### UC-PLT-H04 Deliver in order a consumer that needs it
 - Capability: H, PF-08
@@ -635,8 +635,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: operator tooling (no product UI).
 - Rules: BE-PLT-032 to BE-PLT-035, BE-PLT-044, BE-PLT-053.
 - Acceptance: Given a dead letter, When requeued, Then it is delivered once and the action is audited.
-- Evidence: BE `backend/src/Notrelix.Platform/Messaging/Operations/ReplayEngine.cs` (not wired) · FE none · Design n/a · Tests `backend/tests/Notrelix.Platform.Tests/` · Real e2e none
-- State: DEFINED — no operator entry point.
+- Evidence: BE `backend/src/Notrelix.Platform/Messaging/Operations/ReplayEngine.cs` (not wired) · FE none · Design n/a · Tests `backend/tests/Notrelix.Platform.Tests/` · Real e2e none Built 2026-12-13: BE `backend/src/Notrelix.Infrastructure/Operators/OperatorDeadLetters.cs`, `Data/Rls/RlsSqlScripts/047_operator_dead_letters.sql`, `Endpoints/Operator/OperatorEndpointMappings.cs` · FE `frontend/apps/operator/src/screens/dead-letters.tsx` · Tests `backend/tests/Notrelix.Integration.Tests/Operators/OperatorDeadLetterIntegrationTests.cs`.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Built end to end in the operator console: `GET /operator/v1/outbox/dead-letters` (metadata and a masked error, never a payload), `POST .../{id}/requeue` (status Pending, fresh budget, same event id so a consumer's dedup record still applies and the effect happens once) and `POST .../{id}/discard` (row kept as evidence, an ordered stream it blocked moves on). Each needs an operator token and a reason, and writes an operator audit row in the same transaction; the operator login has no table privilege on the outbox, only two owner-defined functions (`047_operator_dead_letters.sql`). The Dead letters screen in `frontend/apps/operator` lists them with Requeue and Discard. Tests (CI only) `OperatorDeadLetterIntegrationTests`. Gap list: list, requeue, discard, audit, no workspace exposure all closed; bounded replay of already Processed messages is not built, see the PROPOSAL in Lane decisions.
 
 ## Capability I: Realtime connection and recovery
 
@@ -1054,3 +1054,13 @@ For `docs/workstreams/executions/platform-foundation/platform-foundation.spec.md
 | UI primitive inventory (PF-13 beyond tokens) | Visual primitives are covered by design fidelity work of each product context, not a system use case. |
 | Backend closure pack (`tac-v26.execution-status.md`, plan, tests) | Historical execution evidence; the closure spec and certification are cited, the status log is not turned into use cases. |
 | Account, workspace and session product meaning | Owned by [identity](identity.md), [accounts](accounts.md) and workspaces catalogs; Platform covers transport only. |
+
+
+## Lane decisions
+
+Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
+
+- 2026-12-13, PLT-H05: the operator settles a dead letter through two owner-defined SQL functions, not through table grants on the outbox, so the operator login still holds no privilege on `messaging.outbox_messages` beyond the earlier insert and the allow-list test stays unchanged. Reason: the functions can return metadata only and change a row only while it is still a dead letter.
+- 2026-12-13, PLT-H05: a discarded dead letter is saved as status Processed with error code `OperatorDiscarded`, not as a new status. Reason: the claim query, the partial indexes and the health gauges already treat Processed as settled and release a blocked ordered stream, so no dispatcher SQL changes; the audit row says it was a discard.
+- 2026-12-13, PLT-H05: PROPOSAL for the owner, not applied. Remove "bounded replay" from H05 (Lead decision 5 of part 4). Reason: a replay re-publishes a Processed message, but every consumer's dedup record `(EventId, ConsumerName)` makes it a no-op, so a replay only works together with a governed dedup-record reset per consumer, which is a separate use case with its own risk. Until the owner decides, H05 covers list, requeue and discard.
+- 2026-12-13, PLT-H03: DONE on the existing Architecture test, named in the State line. Reason: the earlier gap was only that the test name was not confirmed.

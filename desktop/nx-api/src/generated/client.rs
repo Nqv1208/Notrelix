@@ -4789,6 +4789,18 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub reason: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+        pub fn builder() -> builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsOperatorOperatorGrantOverrideRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -14737,6 +14749,70 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesOperatorsAuthOperatorSessionDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesOperatorsAuthOperatorSessionDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+        #[serde(
+            rename = "accountId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub account_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "createdAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub error: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "errorCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub error_code: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "eventId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub event_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "maxRetries",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub max_retries: ::std::option::Option<i32>,
+        #[serde(
+            rename = "messageName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub message_name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "retryCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub retry_count: ::std::option::Option<i32>,
+        #[serde(
+            rename = "sourceContext",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub source_context: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "updatedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub updated_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "workspaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
             Default::default()
         }
     }
@@ -39271,6 +39347,54 @@ pub mod types {
                     plan_id: Ok(value.plan_id),
                     reason: Ok(value.reason),
                 }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            reason: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            fn default() -> Self {
+                Self {
+                    reason: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            pub fn reason<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reason = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reason: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+        > for super::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { reason: value.reason? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+        > for NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            fn from(
+                value: super::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            ) -> Self {
+                Self { reason: Ok(value.reason) }
             }
         }
         #[derive(Clone, Debug)]
@@ -83120,6 +83244,273 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+            account_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            created_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            error: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            error_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            event_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            max_retries: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            message_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            retry_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            source_context: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            updated_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            workspace_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+            fn default() -> Self {
+                Self {
+                    account_id: Ok(Default::default()),
+                    created_at: Ok(Default::default()),
+                    error: Ok(Default::default()),
+                    error_code: Ok(Default::default()),
+                    event_id: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    max_retries: Ok(Default::default()),
+                    message_name: Ok(Default::default()),
+                    retry_count: Ok(Default::default()),
+                    source_context: Ok(Default::default()),
+                    updated_at: Ok(Default::default()),
+                    workspace_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+            pub fn account_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.account_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for account_id: {e}")
+                    });
+                self
+            }
+            pub fn created_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created_at: {e}")
+                    });
+                self
+            }
+            pub fn error<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.error = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for error: {e}")
+                    });
+                self
+            }
+            pub fn error_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.error_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for error_code: {e}")
+                    });
+                self
+            }
+            pub fn event_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.event_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for event_id: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn max_retries<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.max_retries = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for max_retries: {e}")
+                    });
+                self
+            }
+            pub fn message_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.message_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for message_name: {e}")
+                    });
+                self
+            }
+            pub fn retry_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.retry_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for retry_count: {e}")
+                    });
+                self
+            }
+            pub fn source_context<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.source_context = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for source_context: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn updated_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.updated_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for updated_at: {e}")
+                    });
+                self
+            }
+            pub fn workspace_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspace_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+        >
+        for super::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    account_id: value.account_id?,
+                    created_at: value.created_at?,
+                    error: value.error?,
+                    error_code: value.error_code?,
+                    event_id: value.event_id?,
+                    id: value.id?,
+                    max_retries: value.max_retries?,
+                    message_name: value.message_name?,
+                    retry_count: value.retry_count?,
+                    source_context: value.source_context?,
+                    updated_at: value.updated_at?,
+                    workspace_id: value.workspace_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+        >
+        for NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+            ) -> Self {
+                Self {
+                    account_id: Ok(value.account_id),
+                    created_at: Ok(value.created_at),
+                    error: Ok(value.error),
+                    error_code: Ok(value.error_code),
+                    event_id: Ok(value.event_id),
+                    id: Ok(value.id),
+                    max_retries: Ok(value.max_retries),
+                    message_name: Ok(value.message_name),
+                    retry_count: Ok(value.retry_count),
+                    source_context: Ok(value.source_context),
+                    updated_at: Ok(value.updated_at),
+                    workspace_id: Ok(value.workspace_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesWorkManagementApprovalsCommandsRequestItemApprovalApprovalRequestIdDto {
             id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
@@ -120027,6 +120418,53 @@ let response = client.operator_billing_sales_requests_list()
         &self,
     ) -> builder::OperatorBillingSalesRequestsList<'_> {
         builder::OperatorBillingSalesRequestsList::new(self)
+    }
+    /**Dead-lettered outbox messages, oldest first (metadata only, never a payload)
+
+Sends a `GET` request to `/operator/v1/outbox/dead-letters`
+
+```ignore
+let response = client.operator_outbox_dead_letters_list()
+    .take(take)
+    .send()
+    .await;
+```*/
+    pub fn operator_outbox_dead_letters_list(
+        &self,
+    ) -> builder::OperatorOutboxDeadLettersList<'_> {
+        builder::OperatorOutboxDeadLettersList::new(self)
+    }
+    /**Settle a dead letter without delivering it; the row stays as evidence
+
+Sends a `POST` request to `/operator/v1/outbox/dead-letters/{id}/discard`
+
+```ignore
+let response = client.operator_outbox_dead_letters_discard()
+    .id(id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn operator_outbox_dead_letters_discard(
+        &self,
+    ) -> builder::OperatorOutboxDeadLettersDiscard<'_> {
+        builder::OperatorOutboxDeadLettersDiscard::new(self)
+    }
+    /**Give a dead letter a fresh retry budget; it keeps its event id
+
+Sends a `POST` request to `/operator/v1/outbox/dead-letters/{id}/requeue`
+
+```ignore
+let response = client.operator_outbox_dead_letters_requeue()
+    .id(id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn operator_outbox_dead_letters_requeue(
+        &self,
+    ) -> builder::OperatorOutboxDeadLettersRequeue<'_> {
+        builder::OperatorOutboxDeadLettersRequeue::new(self)
     }
 }
 /// Types for composing operation parameters.
@@ -183580,6 +184018,307 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "operator_billing_sales_requests_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_outbox_dead_letters_list`]
+
+[`Client::operator_outbox_dead_letters_list`]: super::Client::operator_outbox_dead_letters_list*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorOutboxDeadLettersList<'a> {
+        client: &'a super::Client,
+        take: Result<Option<i32>, String>,
+    }
+    impl<'a> OperatorOutboxDeadLettersList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                take: Ok(None),
+            }
+        }
+        pub fn take<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.take = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for take failed".to_string());
+            self
+        }
+        ///Sends a `GET` request to `/operator/v1/outbox/dead-letters`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, take } = self;
+            let take = take.map_err(Error::InvalidRequest)?;
+            let url = format!("{}/operator/v1/outbox/dead-letters", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("take", &take))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_outbox_dead_letters_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_outbox_dead_letters_discard`]
+
+[`Client::operator_outbox_dead_letters_discard`]: super::Client::operator_outbox_dead_letters_discard*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorOutboxDeadLettersDiscard<'a> {
+        client: &'a super::Client,
+        id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            String,
+        >,
+    }
+    impl<'a> OperatorOutboxDeadLettersDiscard<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                id: Err("id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            ) -> types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/operator/v1/outbox/dead-letters/{id}/discard`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, id, body } = self;
+            let id = id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/operator/v1/outbox/dead-letters/{}/discard", client.baseurl,
+                encode_path(& id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_outbox_dead_letters_discard",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_outbox_dead_letters_requeue`]
+
+[`Client::operator_outbox_dead_letters_requeue`]: super::Client::operator_outbox_dead_letters_requeue*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorOutboxDeadLettersRequeue<'a> {
+        client: &'a super::Client,
+        id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            String,
+        >,
+    }
+    impl<'a> OperatorOutboxDeadLettersRequeue<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                id: Err("id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            ) -> types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/operator/v1/outbox/dead-letters/{id}/requeue`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, id, body } = self;
+            let id = id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/operator/v1/outbox/dead-letters/{}/requeue", client.baseurl,
+                encode_path(& id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_outbox_dead_letters_requeue",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

@@ -22760,6 +22760,148 @@
         ]
       }
     },
+    "/operator/v1/outbox/dead-letters": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Dead-lettered outbox messages, oldest first (metadata only, never a payload)",
+        "operationId": "Operator.Outbox.DeadLetters.List",
+        "parameters": [
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/operator/v1/outbox/dead-letters/{id}/requeue": {
+      "post": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Give a dead letter a fresh retry budget; it keeps its event id",
+        "operationId": "Operator.Outbox.DeadLetters.Requeue",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
+    "/operator/v1/outbox/dead-letters/{id}/discard": {
+      "post": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Settle a dead letter without delivering it; the row stays as evidence",
+        "operationId": "Operator.Outbox.DeadLetters.Discard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/operator/v1/audit": {
       "get": {
         "tags": [
@@ -44840,6 +44982,16 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.API.Contracts.Operator.OperatorGrantOverrideRequest": {
         "type": "object",
         "properties": {
@@ -53632,6 +53784,63 @@
           },
           "operator": {
             "$ref": "#/components/schemas/Notrelix.Application.Features.Operators.Auth.OperatorProfileDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "messageName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceContext": {
+            "type": "string",
+            "nullable": true
+          },
+          "retryCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxRetries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
