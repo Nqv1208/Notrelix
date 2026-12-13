@@ -42,7 +42,7 @@ Letters follow the Accounts list in the team spec (section 4).
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Account create | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
-| B | Account read | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
+| B | Account read | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
 | C | Account update | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | D | Account lifecycle transition | 6 | 1 | 0 | 0 | 0 | 5 | 0 |
 | E | Account-context resolution | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
@@ -51,7 +51,7 @@ Letters follow the Accounts list in the team spec (section 4).
 | H | Account-level administration integration | 20 | 2 | 0 | 0 | 0 | 16 | 2 |
 | | Total | 42 | 10 | 0 | 0 | 0 | 30 | 2 |
 
-30 of the 42 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the Accounts list and plan label (B02, B03), the legal name (C02), deletion (D05), the switcher (F01, G03), ownership transfer (H09) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
+31 of the 42 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the plan label (B03), the legal name (C02), deletion (D05), the switcher (F01, G03), ownership transfer (H09) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
 
 How "IMPLEMENTING" is used here: for lifecycle, member, invitation, SCIM, region and route use cases the Domain aggregate and its tests exist, but no Application command, query or endpoint exists. They cannot run at all.
 
@@ -118,7 +118,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-A02 | Create an additional Team Account (enterprise baseline) | A | Verified user | no | no | none | none | DEFINED | Command, endpoint, screen |
 | UC-ACC-A03 | Reject a duplicate Account identifier | A | Any creator | partial | no | none | none | DEFINED | Unique index, distinct error |
 | UC-ACC-B01 | Read the current Account | B | Account member | yes | yes | none | none | DONE | none; the Account comes from the trusted context, so there is no id to guess |
-| UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | partial | no | none | none | DEFINED | Query returns one id only |
+| UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | yes | yes | Acc-List | none | DONE | Bounded read of the caller's own active memberships; the plan column, the open action and the create action land with B03, F01 and A02 |
 | UC-ACC-B03 | See the derived plan label | B | Account member | domain only | no | none | none | DEFINED | Billing fact, no PlanCode writer |
 | UC-ACC-C01 | Rename the Account | C | Account Owner, Admin | yes | yes | none | none | DONE | General screen with version, read-only, conflict and closed states; server already proven |
 | UC-ACC-C02 | Set the legal name (enterprise baseline) | C | Account Owner, Admin | partial | no | none | none | DEFINED | Update operation, command |
@@ -236,8 +236,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, empty (cannot happen after A01), success, error.
 - Rules: ACC-007, ACC-008; IAREQ028, IAREQ036.
 - Acceptance: Given a user in two Accounts, When they list, Then both appear with their roles and no other Account appears.
-- Evidence: BE `IdentityBootstrapReadAdapter` (reads memberships, returns one id) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — query and endpoint, switcher design.
+- Evidence: BE `GET /api/v1/accounts` `ListMyAccountsEndpoint`, `ListMyAccountsQuery` (global request: own active memberships, Account name order, 50 a page up to 100, offset cursor; an Account that is suspended or closed carries its status) · FE `createUseMyAccounts` (`frontend/packages/features/account/src/web/query/hooks/use-my-accounts.ts`), `AccountAccountsSurface` on the "Your accounts" tab of the account settings (`/workspaces/$workspaceId/account/accounts`) with loading, empty, error and "Load more" · Design `Acc-List` (table of Account, role; the plan, open and create parts of the board belong to B03, F01 and A02) · Tests `AccountListAppRoleTests` (application role over HTTP), `account-accounts-surface.component.test.tsx`, `my-accounts.unit.test.ts`, mock `my accounts` cases · Real e2e none
+- State: DONE — a person lists exactly the Accounts they hold an active membership in, with their own role, in name order: `AccountListAppRoleTests.APersonListsOnlyTheirOwnActiveMemberships_WithTheirRole_InNameOrder` (two owned Accounts and one joined as Member, no other Account), `AnotherTenantsAccountsAndARemovedMembership_NeverAppear` (another tenant's Accounts and a Removed membership are absent, on the application role), `ASuspendedAccount_IsListedWithItsStatus_SoTheClientShowsItUnavailable`, `TheListIsBoundedAndPagedByACursor` (limit above 100 is refused), `WithoutASignIn_TheListIsRefused`. A suspended membership is not listed: the database shows a person no Account row of a suspended grant (stricter answer, lane decision 2026-12-13).
 
 ### UC-ACC-B03 See the derived plan label
 - Capability: B Account read
@@ -854,6 +854,7 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 
 ## Lane decisions
 
+- 2026-12-13 UC-ACC-B02: a membership that is Suspended is not listed (the Account row and the member row are hidden from a suspended grant by the database, and no widening was made), while an Account that is itself suspended or closed is listed with its status; the page shows the slug and the role but not the workspace and people counts of the board, because the bounded read is of the caller's own memberships only and a count per row would be an unbounded second read.
 - 2026-12-13 UC-ACC-H02: the list is filtered and paged on the server over the Account directory, with an offset cursor; a keyset cursor is not worth it for a list that changes by a few people a day. Removed people are never listed, so the status filter offers Active and Suspended only.
 - 2026-12-13 UC-ACC-A02, A03, B02, F01, G03: not built because they turn the signed-in person's one bootstrap Account (decision 3 of 2026-12-06) into several Accounts per person, which changes sign-in bootstrap, billing per Account and onboarding and needs the owner's yes; the boards exist (Acc-Create with its slug-taken, invalid and denied variants, Acc-List with loading, empty and error, Acc-Switcher), so the build order once the owner agrees is B02 (the list, one bounded database read of the caller's own memberships), A02 with A03 (the create command, the cap of 10, the verified-email check, a bounded entry function for the new Account, the slug conflict on the slug field only), then F01 (the switcher and the `X-Account-Id` choice) and G03 (the teardown list per store and channel) together.
 - 2026-12-13 UC-ACC-B03: not built because the only plan read in Billing needs `ViewBilling` on a workspace while this use case shows the label to every Account member, so it needs a Billing read of the plan name for an Account member (the stricter answer: nothing is shown without one) and a place for the label on the drawn Account screens.

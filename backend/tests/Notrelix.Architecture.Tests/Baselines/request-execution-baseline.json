@@ -50,6 +50,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.ListMyAccountsQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IGlobalRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": false,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.ListMyAccountsQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Accounts.Admin.AcceptAccountInvitationCommand",
     "kind": "Command",
     "principalMarkers": [

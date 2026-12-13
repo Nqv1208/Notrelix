@@ -72,6 +72,34 @@ describe("rename", () => {
   });
 });
 
+describe("my accounts", () => {
+  it("lists the person's own Account with their role, bounded, and refuses a bad limit or cursor", async () => {
+    const { api } = world();
+    const page = (await api.get("/accounts")) as {
+      items: { id: string; myRole: string; status: string; slug: string }[];
+      nextCursor: string | null;
+    };
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]?.myRole).toBe("Owner");
+    expect(page.items[0]?.status).toBe("Active");
+    expect(page.nextCursor).toBeNull();
+    await expect(api.get("/accounts?limit=101")).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(api.get("/accounts?cursor=-1")).rejects.toMatchObject({
+      status: 400,
+    });
+    const past = (await api.get("/accounts?cursor=5")) as { items: unknown[] };
+    expect(past.items).toEqual([]);
+  });
+
+  it("lists nothing for a person who reaches the Account through a workspace alone", async () => {
+    const { api } = world({ owner: false });
+    const page = (await api.get("/accounts")) as { items: unknown[] };
+    expect(page.items).toEqual([]);
+  });
+});
+
 describe("members", () => {
   it("lists people with me marked, refuses the last Owner and applies a role with its version", async () => {
     const { api } = world();

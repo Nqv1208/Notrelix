@@ -333,6 +333,8 @@ export const endpoints = {
     // Workspaces.Workspaces.GetDeletedWorkspaces: the "Recently deleted" list of the Owner.
     deletedWorkspaces: (accountId: string) =>
       `/accounts/${accountId}/workspaces/deleted`,
+    // Accounts.ListMyAccounts: the Accounts the caller is an active member of.
+    list: "/accounts",
     // Accounts.GetCurrentAccount: the current Account, the caller's Account role and its people.
     current: "/accounts/current",
     // Governance.Roles.List and Governance.Roles.Activity: custom roles and their changes.

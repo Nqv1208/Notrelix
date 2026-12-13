@@ -3,6 +3,7 @@
  * it read (412 when stale), Owner-only areas refuse everyone else (403), a Closed Account refuses every write
  * but the reopen (403 `account.suspended`), the last Owner cannot go, an invitation token is returned once.
  *
+ *   GET  /accounts                                  the Accounts the person is an active member of (cursor, limit)
  *   GET  /accounts/current                          name, status, version, myRole
  *   PUT  /accounts/rename
  *   GET  /accounts/members, PUT .../:id/role, PUT .../:id/status
@@ -190,6 +191,56 @@ function setWorkspaceStatus(store: MockStore, status: "Active" | "Closed") {
 }
 
 export const accountAdministrationOperations = [
+  defineMockOperation({
+    id: "account.list",
+    contract: { kind: "openapi", operationId: "Accounts.ListMyAccounts" },
+    method: "GET",
+    route: "/accounts",
+    async handle({ store, query }) {
+      const limit =
+        query.limit === undefined || query.limit === ""
+          ? 50
+          : Number(query.limit);
+      const cursor =
+        query.cursor === undefined || query.cursor === ""
+          ? 0
+          : Number(query.cursor);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100)
+        return problem(400, "common.validation", "The limit is 1 to 100.");
+      if (!Number.isInteger(cursor) || cursor < 0)
+        return problem(400, "common.validation", "The cursor is not valid.");
+      // Only an active Account membership is listed: a person who reaches the Account through a workspace alone is not.
+      const account = currentAccount(store);
+      const rows = account.myRole
+        ? [
+            {
+              id: account.id,
+              name: stateOf(store).name,
+              slug: stateOf(store)
+                .name.toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-|-$/g, ""),
+              type: "Team",
+              status: stateOf(store).status,
+              myRole: account.myRole,
+            },
+          ].sort(
+            (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+          )
+        : [];
+      const items = rows.slice(cursor, cursor + limit);
+      return ok({
+        items,
+        nextCursor:
+          cursor + items.length < rows.length
+            ? String(cursor + items.length)
+            : null,
+      });
+    },
+  }),
+
   defineMockOperation({
     id: "account.current.get",
     contract: { kind: "openapi", operationId: "Accounts.GetCurrentAccount" },

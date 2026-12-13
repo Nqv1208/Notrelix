@@ -30,6 +30,7 @@ import {
   type RouteChange,
   type WorkspaceRoute,
 } from "../administration";
+import { parseMyAccountPage, type MyAccountPage } from "../my-accounts";
 import {
   parseCustomRoles,
   parsePermissionCatalog,
@@ -165,6 +166,7 @@ export interface AccountEndpoints {
   accounts: {
     deletedWorkspaces: (accountId: string) => string;
     workspaces: (accountId: string) => string;
+    list: string;
     current: string;
     roles: string;
     role: (roleId: string) => string;
@@ -1416,6 +1418,18 @@ export function createAccountService(
         endpoints.accounts.ssoRequire,
         { required },
         { ...PAGE_QUIET, headers: await accountHeader() },
+      );
+    },
+
+    /** The Accounts the person is an active member of, one bounded page (the server names no Account for it). */
+    async listMyAccounts(cursor?: string): Promise<MyAccountPage> {
+      return parseMyAccountPage(
+        await api.get<unknown>(
+          cursor
+            ? `${endpoints.accounts.list}?${query({ cursor })}`
+            : endpoints.accounts.list,
+          PAGE_QUIET,
+        ),
       );
     },
 
