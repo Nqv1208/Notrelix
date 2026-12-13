@@ -129,6 +129,12 @@ public class RawSqlArchitectureTests
         // Chat read boundaries (CHT-009): one UPDATE per request on the caller's membership rows, with GREATEST so a
         // boundary never moves backwards under concurrent requests. The row lock of the UPDATE serializes them.
         "src/Notrelix.Infrastructure/Data/Chat/ChatReadStateStore.cs",
+        // Ordered delivery: the per-consumer stream cursor is a conditional upsert (GREATEST on conflict), a parked event an
+        // insert that must not fail on a duplicate, and the gap timeout one UPDATE; all parameterised, worker login only.
+        "src/Notrelix.Infrastructure/Data/Messaging/PostgresOrderedStreamStore.cs",
+        // Ordered streams: one call to the owner-defined ops.next_stream_versions per stream and save (the application role has no
+        // access to messaging.stream_sequences), inside the producing transaction.
+        "src/Notrelix.Infrastructure/Data/Messaging/StreamVersionAllocator.cs",
     };
 
     [Fact]

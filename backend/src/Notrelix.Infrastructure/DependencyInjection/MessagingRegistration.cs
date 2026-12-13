@@ -73,6 +73,10 @@ public static class MessagingRegistration
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<MessageDeduplicationOptions>, MessageDeduplicationOptionsValidator>();
 
+        // Ordered delivery: durable per-consumer stream cursor and parked events (worker login).
+        services.AddScoped<IOrderedStreamStore, Notrelix.Infrastructure.Data.Messaging.PostgresOrderedStreamStore>();
+        services.AddOptions<OrderedDeliveryOptions>().Bind(configuration.GetSection(OrderedDeliveryOptions.SectionName));
+
         var transport = configuration["Messaging:Transport"] ?? "InMemory";
         var endpointPrefix = configuration["Messaging:EndpointPrefix"] ?? "notrelix";
 
@@ -98,6 +102,7 @@ public static class MessagingRegistration
                     {
                         mem.UseConsumeFilter(typeof(WorkerPrincipalConsumeFilter<>), ctx);
                         mem.UseConsumeFilter(typeof(TenantContextConsumeFilter<>), ctx);
+                        mem.UseConsumeFilter(typeof(OrderedDeliveryConsumeFilter<>), ctx);
                         mem.UseConsumeFilter(typeof(DeduplicationConsumeFilter<>), ctx);
                         mem.ConfigureEndpoints(ctx);
                     });
@@ -160,6 +165,7 @@ public static class MessagingRegistration
 
                         rbt.UseConsumeFilter(typeof(WorkerPrincipalConsumeFilter<>), ctx);
                         rbt.UseConsumeFilter(typeof(TenantContextConsumeFilter<>), ctx);
+                        rbt.UseConsumeFilter(typeof(OrderedDeliveryConsumeFilter<>), ctx);
                         rbt.UseConsumeFilter(typeof(DeduplicationConsumeFilter<>), ctx);
 
                         rbt.PrefetchCount = opts.PrefetchCount;

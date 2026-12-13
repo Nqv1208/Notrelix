@@ -1,28 +1,26 @@
 using global::Notrelix.Application.Common.Models;
+using DomainRule = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Connections;
-using Notrelix.Application.Features.Integrations.Public.Secrets;
+using Notrelix.Domain.Integrations;
+using Notrelix.Domain.Integrations.Rules;
 
 namespace Notrelix.Application.Features.Integrations.Calendar.Commands.ConnectCalendar;
 
 /// <summary>
-/// TAC-AI-FLOW-05 — the frozen connect sequence: trusted Account/Workspace →
-/// ManageIntegrations authorization (canonical pipeline) → secret-store port
-/// (physical persistence outside the aggregates) → IntegrationSecretVersion
-/// creation → IntegrationConnection create/reuse → CalendarIntegration
-/// binding → single Integrations DB commit. The physical secret lives behind
-/// an opaque SecretReference owned by IIntegrationSecretStore; the blob and
-/// the aggregates share ONE scoped context and one transaction fate — no
-/// compensation path exists or is needed (frozen: atomicity over
-/// compensation).
+/// UC-INT-H01 — binds a provider calendar to an Active OAuth connection of the workspace. The binding points at the connection, so
+/// the access token stays behind the connection's secret reference: the request carries no token and this handler never reads one.
+/// A second active binding for the same provider on another still-active connection is refused; repeating the request for the same
+/// connection returns the same binding (applying the calendar and direction asked for). A stale binding (its connection was
+/// revoked) is replaced.
 /// </summary>
+[IdempotencyOperation("integrations.calendar.bind.v1")]
 public record ConnectCalendarCommand(
-    string Provider,
-    string AccessToken,
     Guid WorkspaceId,
-    Guid? ProviderAccountId,
+    Guid ConnectionId,
+    string ExternalCalendarId,
     string SyncDirection
-) : ICommand<Result<Guid>>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission
+) : ICommand<Result<Guid>>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission, IIdempotentRequest
 {
     public PermissionAction Action => PermissionAction.ManageIntegrations;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("workspaces.workspace"), WorkspaceId);
@@ -30,21 +28,20 @@ public record ConnectCalendarCommand(
 
 public class ConnectCalendarCommandHandler : IRequestHandler<ConnectCalendarCommand, Result<Guid>>
 {
+    public const string CalendarAlreadyBound = IntegrationRuleCodes.Integrations_Calendar_AlreadyBound;
+
     private readonly IIntegrationDbContext _context;
-    private readonly IIntegrationSecretStore _secretStore;
     private readonly ICurrentRequestContext _requestContext;
     private readonly IDateTimeProvider _clock;
     private readonly IAuditService _audit;
 
     public ConnectCalendarCommandHandler(
         IIntegrationDbContext context,
-        IIntegrationSecretStore secretStore,
         ICurrentRequestContext requestContext,
         IDateTimeProvider clock,
         IAuditService audit)
     {
         _context = context;
-        _secretStore = secretStore;
         _requestContext = requestContext;
         _clock = clock;
         _audit = audit;
@@ -52,114 +49,76 @@ public class ConnectCalendarCommandHandler : IRequestHandler<ConnectCalendarComm
 
     public async Task<Result<Guid>> Handle(ConnectCalendarCommand request, CancellationToken cancellationToken)
     {
-        var provider = Enum.Parse<IntegrationProvider>(request.Provider, ignoreCase: true);
-        var calendarProvider = provider switch
-        {
-            IntegrationProvider.Google => Domain.Integrations.CalendarProvider.Google,
-            IntegrationProvider.Microsoft => Domain.Integrations.CalendarProvider.Outlook,
-            _ => throw new BusinessRuleException(
-                $"Provider '{request.Provider}' is not a calendar provider."),
-        };
         var syncDirection = Enum.Parse<CalendarSyncDirection>(request.SyncDirection, ignoreCase: true);
-
         var now = _clock.UtcNow;
         var workspaceId = request.WorkspaceId;
-        var accountId = _requestContext.RequireAccountId();
         var actorId = _requestContext.UserId;
 
-        // The secret blob is staged on the SAME scoped context as the
-        // workflow aggregates — the DataSession transaction commits blob +
-        // aggregates as one fate. No orphan secret is possible, so no
-        // compensation path is required (frozen: atomicity over compensation).
-        var secretReference = SecretRef.Create(
-            await _secretStore.StoreAsync(request.AccessToken, cancellationToken));
-
+        var connection = await IntegrationConnectionLookup.RequireAsync(_context, workspaceId, request.ConnectionId, cancellationToken);
+        var calendarProvider = connection.Provider switch
         {
-            // Reuse an existing ACTIVE connection for the workspace when one
-            // exists; otherwise create a new generic provider relationship and
-            // advance its secret version pointer to the new reference.
-            var connection = await _context.IntegrationConnections
-                .FirstOrDefaultAsync(c =>
-                    c.WorkspaceId == workspaceId
-                    && c.Provider == provider
+            IntegrationProvider.Google => CalendarProvider.Google,
+            IntegrationProvider.Microsoft => CalendarProvider.Outlook,
+            _ => throw new DomainRule(
+                IntegrationRuleCodes.Integrations_Calendar_ConnectionMustBeActive,
+                $"Provider '{connection.Provider}' is not a calendar provider."),
+        };
+        CalendarSyncRules.EnsureConnectionActive(connection.Status == IntegrationConnectionStatus.Active);
+
+        var calendarId = request.ExternalCalendarId.Trim();
+        var existing = await _context.CalendarIntegrations
+            .FirstOrDefaultAsync(ci =>
+                ci.WorkspaceId == workspaceId
+                && ci.Provider == calendarProvider
+                && ci.DeletedAt == null, cancellationToken);
+
+        CalendarIntegration binding;
+        if (existing is not null && existing.ConnectionId == connection.Id)
+        {
+            binding = existing;
+            binding.Activate(actorId, now);
+            if (binding.SyncDirection != syncDirection) binding.ChangeSyncDirection(syncDirection, actorId, now);
+            if (binding.ExternalCalendarId != calendarId)
+            {
+                binding.ChangeCalendar(calendarId, actorId, now);
+                await ResetReadPositionAsync(connection.Id, binding.Id, cancellationToken);
+            }
+        }
+        else
+        {
+            if (existing is not null)
+            {
+                var holder = await _context.IntegrationConnections.AsNoTracking().AnyAsync(c =>
+                    c.Id == existing.ConnectionId
                     && c.DeletedAt == null
                     && c.Status == IntegrationConnectionStatus.Active, cancellationToken);
+                if (existing.IsActive && holder)
+                    throw new DomainRule(CalendarAlreadyBound, "This workspace already has a calendar bound for this provider.");
 
-            var action = connection is null ? IntegrationConnectionAudit.Connected : IntegrationConnectionAudit.Reauthorized;
-            string version;
-            if (connection is not null)
-            {
-                // Reuse of an ACTIVE connection is an intentional
-                // reauthorization: the supplied secret rotates to a new
-                // version AND the request's provider account is applied —
-                // never silently ignored.
-                version = (int.Parse(connection.CurrentSecretVersion ?? "0") + 1).ToString();
-                connection.Reconnect(request.ProviderAccountId?.ToString(), expiresAt: null, actorId, now);
-                connection.RotateSecret(version, secretReference, actorId, now);
-            }
-            else
-            {
-                connection = IntegrationConnection.Create(
-                    accountId,
-                    workspaceId,
-                    provider,
-                    actorId,
-                    now,
-                    request.ProviderAccountId?.ToString());
-                version = "1";
-                connection.RotateSecret(version, secretReference, actorId, now);
-                _context.IntegrationConnections.Add(connection);
+                // Stale: its connection was revoked. The new binding takes over; the old one stays as history.
+                existing.Delete(actorId, now);
             }
 
-            var secretVersion = IntegrationSecretVersion.Create(
-                connection.Id, version, secretReference, now);
-            _context.IntegrationSecretVersions.Add(secretVersion);
-            await IntegrationConnectionAudit.RecordAsync(_audit, workspaceId, actorId, connection, action, cancellationToken,
-                new { calendar = calendarProvider.ToString() });
-
-            // One-of-many: a workspace binds one Calendar integration per
-            // provider. An existing binding is reused only when it still
-            // points at the active connection — a stale binding (its
-            // connection was revoked by CAL-CONN-001) is deleted and a fresh
-            // binding is created on the current connection.
-            var calendar = await _context.CalendarIntegrations
-                .FirstOrDefaultAsync(ci =>
-                    ci.WorkspaceId == workspaceId
-                    && ci.Provider == calendarProvider
-                    && ci.DeletedAt == null, cancellationToken);
-
-            Guid calendarIntegrationId;
-            if (calendar is not null && calendar.ConnectionId == connection.Id)
-            {
-                calendar.Activate(actorId, now);
-                // A successful reconnect applies the requested sync direction
-                // instead of silently keeping the previous one.
-                if (calendar.SyncDirection != syncDirection)
-                {
-                    calendar.ChangeSyncDirection(syncDirection, actorId, now);
-                }
-                calendarIntegrationId = calendar.Id;
-            }
-            else
-            {
-                calendar?.Delete(actorId, now);
-                calendar = CalendarIntegration.Create(
-                    accountId,
-                    workspaceId,
-                    connection.Id,
-                    GenerateWebhookPath(),
-                    calendarProvider,
-                    syncDirection,
-                    actorId,
-                    now);
-                _context.CalendarIntegrations.Add(calendar);
-                calendarIntegrationId = calendar.Id;
-            }
-
-            // The request data session owns the commit (IWriteRequest);
-            // returning lets the pipeline persist all staged aggregates.
-            return Result<Guid>.Success(calendarIntegrationId);
+            binding = CalendarIntegration.Create(
+                connection.AccountId, workspaceId, connection.Id, GenerateWebhookPath(), calendarProvider, syncDirection, actorId, now, calendarId);
+            _context.CalendarIntegrations.Add(binding);
         }
+
+        await IntegrationConnectionAudit.RecordAsync(
+            _audit, workspaceId, actorId, connection, IntegrationConnectionAudit.CalendarLinked, cancellationToken,
+            new { calendar = calendarProvider.ToString(), direction = syncDirection.ToString() });
+
+        return Result<Guid>.Success(binding.Id);
+    }
+
+    /// <summary>A different calendar starts a new read: the old position belongs to the old calendar.</summary>
+    private async Task ResetReadPositionAsync(Guid connectionId, Guid integrationId, CancellationToken cancellationToken)
+    {
+        var kind = Processing.CalendarSyncUseCase.CursorKind(integrationId);
+        var cursors = await _context.IntegrationSyncCursors
+            .Where(c => c.ConnectionId == connectionId && c.ResourceKind == kind)
+            .ToListAsync(cancellationToken);
+        _context.IntegrationSyncCursors.RemoveRange(cursors);
     }
 
     private static string GenerateWebhookPath()
