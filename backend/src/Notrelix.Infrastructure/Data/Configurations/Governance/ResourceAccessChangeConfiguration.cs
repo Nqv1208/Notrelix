@@ -29,5 +29,7 @@ public class ResourceAccessChangeConfiguration : IEntityTypeConfiguration<Resour
             .IsDescending(false, false, false, true)
             .HasDatabaseName("idx_resource_access_changes_resource");
         builder.HasIndex(x => x.RetentionUntil).HasDatabaseName("idx_resource_access_changes_retention");
+        // The retention sweep deletes by age (occurred_at), oldest first.
+        builder.HasIndex(x => x.OccurredAt).HasDatabaseName("idx_resource_access_changes_occurred_at");
     }
 }

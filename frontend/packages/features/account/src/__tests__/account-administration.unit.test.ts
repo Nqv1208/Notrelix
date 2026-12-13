@@ -96,7 +96,30 @@ describe("account service: administration", () => {
 
   it("maps members and quotes the version on role and status writes", async () => {
     const { service, calls } = harness({
-      "GET /members": [
+      "GET /members": {
+        items: [
+          {
+            id: "m",
+            userId: "u",
+            name: "An",
+            email: "an@x.io",
+            role: "Admin",
+            status: "Suspended",
+            version: 2,
+            isMe: true,
+          },
+        ],
+        nextCursor: "50",
+        total: 120,
+      },
+      "GET /members?search=an&role=Admin&status=Suspended&cursor=50": {
+        items: [],
+        nextCursor: null,
+        total: 0,
+      },
+    });
+    expect(await service.listMembers()).toEqual({
+      items: [
         {
           id: "m",
           userId: "u",
@@ -108,19 +131,18 @@ describe("account service: administration", () => {
           isMe: true,
         },
       ],
+      nextCursor: "50",
+      total: 120,
     });
-    expect(await service.listMembers()).toEqual([
-      {
-        id: "m",
-        userId: "u",
-        name: "An",
-        email: "an@x.io",
-        role: "Admin",
-        status: "Suspended",
-        version: 2,
-        isMe: true,
-      },
-    ]);
+    await service.listMembers({
+      search: " an ",
+      role: "Admin",
+      status: "Suspended",
+      cursor: "50",
+    });
+    expect(calls.at(-1)).toMatchObject({
+      url: "/members?search=an&role=Admin&status=Suspended&cursor=50",
+    });
     await service.changeMemberRole("m", "Member", 2);
     expect(calls.at(-1)).toMatchObject({
       method: "PUT",

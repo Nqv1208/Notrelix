@@ -247,9 +247,31 @@ export const accountAdministrationOperations = [
     contract: { kind: "openapi", operationId: "Accounts.ListMembers" },
     method: "GET",
     route: "/accounts/members",
-    async handle({ store }) {
+    async handle({ store, query }) {
       if (!canAdminister(store)) return forbidden();
-      return ok(stateOf(store).members.map((m) => memberWire(store, m)));
+      const text = String(query.search ?? "")
+        .trim()
+        .toLowerCase();
+      const limit = Math.min(Number(query.limit) || 50, 100);
+      const offset = Number(query.cursor) || 0;
+      const rows = stateOf(store)
+        .members.filter((m) => !query.role || m.role === query.role)
+        .filter((m) => !query.status || m.status === query.status)
+        .filter(
+          (m) =>
+            !text ||
+            m.name.toLowerCase().includes(text) ||
+            m.email.toLowerCase().includes(text),
+        );
+      const items = rows.slice(offset, offset + limit);
+      return ok({
+        items: items.map((m) => memberWire(store, m)),
+        nextCursor:
+          offset + items.length < rows.length
+            ? String(offset + items.length)
+            : null,
+        total: rows.length,
+      });
     },
   }),
 

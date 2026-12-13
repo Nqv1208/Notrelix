@@ -30,6 +30,7 @@ import type {
   WorkspaceRulesPanelProps,
 } from "./board-settings-types";
 import { disabledReasonText } from "./automation-disabled-reason";
+import { nextRunText, scheduleSentence } from "./workspace-rule-schedule";
 import { WorkspaceRuleEditor } from "./workspace-rule-editor";
 import { RuleCheck, RunnerForm } from "./workspace-rule-tools";
 import { RuleRuns } from "./workspace-rule-runs";
@@ -117,7 +118,9 @@ function ruleSentence(
       ? fillCopy(copy.triggerMovedTo, {
           group: named(panel.groups, rule.triggerGroupId, copy),
         })
-      : (triggers[rule.trigger] ?? rule.trigger);
+      : rule.trigger === "ScheduleTrigger" && rule.schedule
+        ? scheduleSentence(rule.schedule, copy)
+        : (triggers[rule.trigger] ?? rule.trigger);
   const conditions =
     rule.conditions.length > 0
       ? fillCopy(copy.ifPart, {
@@ -506,6 +509,11 @@ function RuleCard({
   const runner = panel.people.find(
     (person) => person.id === rule.executorUserId,
   );
+  // A schedule that is on says when it runs next; a rule that is off runs at no time.
+  const nextRun =
+    rule.enabled && rule.schedule
+      ? nextRunText(rule.schedule, copy, panel.now ?? new Date())
+      : null;
   if (editing)
     return (
       <li>
@@ -548,6 +556,14 @@ function RuleCard({
           >
             {ruleSentence(rule, copy, panel)}
           </p>
+          {nextRun ? (
+            <p
+              data-testid="rule-next-run"
+              className="mt-1 mb-0 text-crumb text-meta-foreground"
+            >
+              {fillCopy(copy.nextRun, { when: nextRun })}
+            </p>
+          ) : null}
           <p className="mt-1 mb-0 text-crumb text-meta-foreground">
             {fillCopy(copy.version, { version: rule.version })}
             {runner ? (
