@@ -129,6 +129,37 @@ describe("Integrations", () => {
     ).toBeNull();
   });
 
+  it("shows a planned provider as coming soon, with no way to connect it", () => {
+    const onConnect = vi.fn();
+    renderPureUi(
+      <IntegrationsListSurface
+        copy={copy}
+        links={links}
+        state={{
+          status: "ready",
+          data: {
+            ...listFixture(),
+            catalog: [
+              {
+                ...CATALOG_FIXTURE[0]!,
+                key: "power-bi",
+                name: "Power BI",
+                configured: false,
+                comingSoon: true,
+              },
+            ],
+          },
+        }}
+        onReload={noop}
+        onConnect={onConnect}
+      />,
+    );
+    expect(screen.getByText(copy.comingSoon)).toBeTruthy();
+    expect(screen.queryByText(copy.notConfigured)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Power BI/ })).toBeNull();
+    expect(onConnect).not.toHaveBeenCalled();
+  });
+
   it("FUI[workspace.integrations:webhook-connect] asks for the receiving address and connects only once one is typed", () => {
     const onChange = vi.fn();
     const onNext = vi.fn();

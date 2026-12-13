@@ -57,6 +57,14 @@ export const INTEGRATION_CATALOG = [
   { provider: "google-calendar", configured: false },
   { provider: "slack", configured: true },
   { provider: "webhook", configured: true },
+  // UC-INT-A02: announced, not connectable.
+  {
+    provider: "microsoft-onedrive-sharepoint",
+    configured: false,
+    comingSoon: true,
+  },
+  { provider: "microsoft-teams", configured: false, comingSoon: true },
+  { provider: "power-bi", configured: false, comingSoon: true },
 ] as const;
 
 export class MockIntegrations {

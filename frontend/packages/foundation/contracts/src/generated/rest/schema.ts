@@ -13479,6 +13479,7 @@ export interface components {
         "Notrelix.Application.Features.Integrations.Connections.IntegrationCatalogEntryDto": {
             provider?: string | null;
             configured?: boolean;
+            comingSoon?: boolean;
         };
         "Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDetailDto": {
             connection?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"];

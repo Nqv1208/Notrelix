@@ -15178,6 +15178,11 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
     pub struct NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto {
+        #[serde(
+            rename = "comingSoon",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub coming_soon: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub configured: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -84283,6 +84288,10 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto {
+            coming_soon: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             configured: ::std::result::Result<
                 ::std::option::Option<bool>,
                 ::std::string::String,
@@ -84296,12 +84305,25 @@ pub mod types {
         for NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto {
             fn default() -> Self {
                 Self {
+                    coming_soon: Ok(Default::default()),
                     configured: Ok(Default::default()),
                     provider: Ok(Default::default()),
                 }
             }
         }
         impl NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto {
+            pub fn coming_soon<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.coming_soon = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for coming_soon: {e}")
+                    });
+                self
+            }
             pub fn configured<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<bool>>,
@@ -84336,6 +84358,7 @@ pub mod types {
                 value: NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
+                    coming_soon: value.coming_soon?,
                     configured: value.configured?,
                     provider: value.provider?,
                 })
@@ -84349,6 +84372,7 @@ pub mod types {
                 value: super::NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationCatalogEntryDto,
             ) -> Self {
                 Self {
+                    coming_soon: Ok(value.coming_soon),
                     configured: Ok(value.configured),
                     provider: Ok(value.provider),
                 }

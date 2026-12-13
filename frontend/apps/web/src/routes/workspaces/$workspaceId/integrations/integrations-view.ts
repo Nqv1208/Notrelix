@@ -141,6 +141,18 @@ type ProviderKey = (typeof PROVIDERS)[number];
 const isProvider = (value: string | null | undefined): value is ProviderKey =>
   PROVIDERS.includes(value as ProviderKey);
 
+/** The providers the catalog announces and cannot connect yet (UC-INT-A02). */
+const COMING_SOON = [
+  "microsoft-onedrive-sharepoint",
+  "microsoft-teams",
+  "power-bi",
+] as const;
+type ComingSoonKey = (typeof COMING_SOON)[number];
+
+const isComingSoon = (
+  value: string | null | undefined,
+): value is ComingSoonKey => COMING_SOON.includes(value as ComingSoonKey);
+
 /** Time labels are Hanoi time, the way the rest of the page shows them. */
 function timeLabel(iso: string | null | undefined, locale: string): string {
   if (!iso) return "";
@@ -271,9 +283,29 @@ function rowOf(
 }
 
 function catalogOf(
-  entry: { provider?: string | null; configured?: boolean },
+  entry: {
+    provider?: string | null;
+    configured?: boolean;
+    comingSoon?: boolean;
+  },
   copy: IntegrationsCopy,
 ): IntegrationCatalogDto | null {
+  if (entry.comingSoon === true && isComingSoon(entry.provider)) {
+    const text = copy.real.providers[entry.provider];
+    return {
+      key: entry.provider,
+      mono: text.mono,
+      name: text.name,
+      desc: text.desc,
+      enterprise: false,
+      provider: text.name,
+      will: [],
+      wont: [],
+      gate: null,
+      configured: false,
+      comingSoon: true,
+    };
+  }
   if (!isProvider(entry.provider)) return null;
   const text = copy.real.providers[entry.provider];
   return {
