@@ -60,7 +60,8 @@ public class ReportingSnapshotPersistenceTests : IAsyncLifetime
         var accountId = Guid.NewGuid();
         var workspaceId = Guid.NewGuid();
         var subject = Guid.NewGuid();
-        var cutoff = DateTimeOffset.UtcNow.AddMinutes(-10);
+        // Both cutoffs used below (cutoff and cutoff + 1 h) must lie before the capture time.
+        var cutoff = DateTimeOffset.UtcNow.AddHours(-2);
         var payload = ReportSnapshotPayload.CreateV1("dashboard-widget", JsonValue.Create("""{"total":1}"""));
 
         ReportingSnapshot Make(DateTimeOffset at, int version = 1) =>
