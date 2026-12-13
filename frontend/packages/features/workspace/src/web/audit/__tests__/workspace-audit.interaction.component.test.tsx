@@ -43,6 +43,53 @@ describe("WorkspaceAuditSurface", () => {
     ).toBeNull();
   });
 
+  it("FUI[workspace.audit:rule-rows] names a rule change in the viewer's language with the rule, a rename and the platform's reason", () => {
+    const scenario = auditDefaultScenario();
+    const base = scenario.state.status === "ready" ? scenario.state.data : null;
+    if (!base) throw new Error("the default scenario is ready");
+    render({
+      ...scenario,
+      state: {
+        status: "ready",
+        data: {
+          ...base,
+          rows: [
+            {
+              id: "r1",
+              time: "12/12 · 10:00",
+              actor: "Lê Thu Hà",
+              action: "AutomationRuleEnabled",
+              target: scenario.copy.rule.target,
+              detail: "Weekly digest",
+              outcome: "succeeded",
+              outcomeText: "",
+            },
+            {
+              id: "r2",
+              time: "12/12 · 09:00",
+              actor: "Notrelix (tự động)",
+              action: "AutomationRuleDisabled",
+              target: scenario.copy.rule.target,
+              detail: "Digest → Weekly digest · The rule's board was archived.",
+              outcome: "succeeded",
+              outcomeText: "",
+            },
+          ],
+        },
+      },
+    });
+    const rows = screen.getAllByRole("row");
+    expect(within(rows[1]!).getByText("Đã bật quy tắc")).toBeTruthy();
+    expect(within(rows[1]!).getByText("Weekly digest")).toBeTruthy();
+    expect(within(rows[1]!).getByText("Quy tắc tự động")).toBeTruthy();
+    expect(within(rows[2]!).getByText("Đã tắt quy tắc")).toBeTruthy();
+    expect(
+      within(rows[2]!).getByText(
+        "Digest → Weekly digest · The rule's board was archived.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("FUI[workspace.audit:filters] reports a chosen result, and clears every filter at once", () => {
     const props = render({
       ...auditDefaultScenario(),
