@@ -122,6 +122,33 @@ export type WorkspaceAutomationCheckResult =
       readonly reason: "forbidden" | "not-found" | "failed";
     };
 
+/** One step of a test run: whether the action would run for the sample item. */
+export interface WorkspaceAutomationTestStep {
+  readonly index: number;
+  readonly type: string;
+  readonly outcome: "would-run" | "not-run";
+}
+
+/**
+ * UC-AUT-G06: what a rule would do for a sample item, with nothing run and nothing written. `blocked` lists the same
+ * findings as the check before turning a rule on; `conditions-unevaluable` is an item the runner cannot read.
+ */
+export type WorkspaceAutomationTestResult =
+  | {
+      readonly ok: true;
+      readonly outcome:
+        | "would-run"
+        | "conditions-not-met"
+        | "conditions-unevaluable"
+        | "blocked";
+      readonly problems: readonly WorkspaceAutomationCheckItem[];
+      readonly steps: readonly WorkspaceAutomationTestStep[];
+    }
+  | {
+      readonly ok: false;
+      readonly reason: "forbidden" | "not-found" | "item-required" | "failed";
+    };
+
 export type WorkspaceAutomationRunStatus =
   "queued" | "running" | "succeeded" | "failed" | "cancelled" | "skipped";
 

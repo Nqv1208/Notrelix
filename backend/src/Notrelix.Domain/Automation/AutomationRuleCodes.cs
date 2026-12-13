@@ -31,6 +31,9 @@ public static class AutomationRuleCodes
     public const string Automation_Rerun_LimitReached = "Automation_Rerun_LimitReached";
     public const string Automation_Rerun_InProgress = "Automation_Rerun_InProgress";
 
+    // ── Test run (UC-AUT-G06) ─────────────────────────────────────────────
+    public const string Automation_Test_ItemRequired = "Automation_Test_ItemRequired";
+
     // ── Agent ─────────────────────────────────────────────────────────────
     public const string Automation_Agent_InvalidStatusTransition = "Automation_Agent_InvalidStatusTransition";
     public const string Automation_Agent_InvalidInstructionJson = "Automation_Agent_InvalidInstructionJson";

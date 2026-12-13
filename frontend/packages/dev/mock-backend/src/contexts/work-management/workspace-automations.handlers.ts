@@ -12,6 +12,7 @@
  *   Automation.Rules.SetEnabled   PATCH /workspaces/:workspaceId/automations/:automationId/enabled
  *   Automation.Executions.List    GET   /automations/:automationId/executions
  *   Automation.Executions.Cancel  POST  /workspaces/:workspaceId/automations/:automationId/executions/:executionId/cancel
+ *   Automation.Rules.Test         GET   /workspaces/:workspaceId/automations/:automationId/test?itemId=&boardId=
  *   Automation.Executions.RerunStep POST /workspaces/:workspaceId/automations/:automationId/executions/:executionId/steps/:stepIndex/rerun
  */
 import { defineMockOperation } from "../../operations/types";
@@ -488,6 +489,49 @@ export const workspaceAutomationsOperations = [
         store.workspaceAutomations.rerun(execution, Number(params.stepIndex))
           .id,
       );
+    },
+  }),
+  defineMockOperation<
+    { workspaceId: string; automationId: string },
+    never,
+    unknown
+  >({
+    id: "automation.rules.test",
+    contract: { kind: "openapi", operationId: "Automation.Rules.Test" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/automations/:automationId/test",
+    async handle({ params, query, store }) {
+      const boardId = query.boardId ?? null;
+      if (!mayManageBoard(store, params.workspaceId, boardId))
+        return forbidden();
+      const rule = store.workspaceAutomations.find(params.automationId);
+      if (
+        !rule ||
+        rule.removed ||
+        rule.workspaceId !== params.workspaceId ||
+        (boardId && rule.boardId !== boardId)
+      )
+        return notFound("Automation rule not found");
+      // UC-AUT-G06: a board rule needs the sample card; nothing is created, run or written.
+      if (rule.boardId && !query.itemId) {
+        const refusal = "Automation_Test_ItemRequired";
+        return {
+          status: 422,
+          body: { message: refusal, errorCode: refusal, ruleCode: refusal },
+        } as never;
+      }
+      const hasRunner = Boolean(rule.executorUserId);
+      return ok({
+        outcome: hasRunner ? "would-run" : "blocked",
+        problems: hasRunner
+          ? []
+          : [{ code: "no-runner", severity: "blocking" }],
+        steps: rule.actions.map((action, index) => ({
+          index,
+          type: action.type,
+          outcome: hasRunner ? "would-run" : "not-run",
+        })),
+      });
     },
   }),
 ];

@@ -4087,6 +4087,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: true,
   },
   {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Rules.Test",
+    operationId: "Automation.Rules.Test",
+    mutation: false,
+  },
+  {
     context: "Documents",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "createPageApi",

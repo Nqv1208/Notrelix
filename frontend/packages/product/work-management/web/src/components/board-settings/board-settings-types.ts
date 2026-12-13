@@ -12,6 +12,7 @@ import type {
   AutomationFieldValueType,
   CreateWorkspaceAutomationInput,
   WorkspaceAutomationCheckResult,
+  WorkspaceAutomationTestResult,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationRuleDto,
   WorkspaceAutomationRunDto,
@@ -341,6 +342,13 @@ export interface WorkspaceRulesPanelProps {
   ) => Promise<WorkspaceAutomationWriteResult>;
   /** Reads what would refuse turning a rule on, changing nothing. */
   readonly onCheck: (ruleId: string) => Promise<WorkspaceAutomationCheckResult>;
+  /** The cards of this board a rule can be test-run on (the first few the board holds). */
+  readonly items: readonly WorkspaceRuleChoice[];
+  /** A dry run of a rule for a sample card: which steps would run, with nothing run and nothing written. */
+  readonly onTestRun: (
+    ruleId: string,
+    itemId: string | null,
+  ) => Promise<WorkspaceAutomationTestResult>;
   /** Cancels a Queued run of a rule; the runs list is re-read afterwards. */
   readonly onCancelRun: (
     ruleId: string,
