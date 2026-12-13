@@ -75,12 +75,11 @@ describe("rename", () => {
 describe("members", () => {
   it("lists people with me marked, refuses the last Owner and applies a role with its version", async () => {
     const { api } = world();
-    const members = (await api.get("/accounts/members")) as {
-      id: string;
-      role: string;
-      isMe: boolean;
-      version: number;
-    }[];
+    const members = (
+      (await api.get("/accounts/members")) as {
+        items: { id: string; role: string; isMe: boolean; version: number }[];
+      }
+    ).items;
     const me = members.find((m) => m.isMe)!;
     expect(me.role).toBe("Owner");
     await expect(
@@ -113,9 +112,21 @@ describe("members", () => {
       action: "Remove",
       expectedVersion: other.version + 1,
     });
-    expect(((await api.get("/accounts/members")) as unknown[]).length).toBe(
-      members.length - 1,
-    );
+    expect(
+      ((await api.get("/accounts/members")) as { items: unknown[] }).items
+        .length,
+    ).toBe(members.length - 1);
+    const owners = (await api.get("/accounts/members?role=Owner")) as {
+      items: { role: string }[];
+      total: number;
+    };
+    expect(owners.items.every((m) => m.role === "Owner")).toBe(true);
+    expect(owners.total).toBe(owners.items.length);
+    expect(
+      (await api.get("/accounts/members?search=no-one-has-this-name")) as {
+        items: unknown[];
+      },
+    ).toMatchObject({ items: [], nextCursor: null, total: 0 });
   });
 });
 
@@ -139,8 +150,10 @@ describe("invitations", () => {
     })) as { token: string | null; existing: boolean };
     expect(again).toMatchObject({ token: null, existing: true });
     const me = (
-      (await api.get("/accounts/members")) as { email: string; isMe: boolean }[]
-    ).find((m) => m.isMe)!;
+      (await api.get("/accounts/members")) as {
+        items: { email: string; isMe: boolean }[];
+      }
+    ).items.find((m) => m.isMe)!;
     await expect(
       api.post("/accounts/invitations", { email: me.email, role: "Member" }),
     ).rejects.toMatchObject({

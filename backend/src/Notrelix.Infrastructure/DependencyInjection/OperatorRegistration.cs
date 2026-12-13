@@ -24,6 +24,7 @@ public static class OperatorRegistration
         services.AddScoped<CurrentOperator>();
         services.AddScoped<ICurrentOperator>(sp => sp.GetRequiredService<CurrentOperator>());
         services.AddScoped<IOperatorAccountSummaryReader, OperatorAccountSummaryReader>();
+        services.AddScoped<Notrelix.Application.Features.Operators.Public.DeadLetters.IOperatorDeadLetters, OperatorDeadLetters>();
         services.AddScoped<IOperatorsDbContext>(sp => sp.GetRequiredService<Data.ApplicationDbContext>());
 
         var options = configuration.GetSection(OperatorOptions.SectionName).Get<OperatorOptions>() ?? new OperatorOptions();
