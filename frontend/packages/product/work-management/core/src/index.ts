@@ -26,6 +26,7 @@ export * from "./schemas";
 
 // Utils
 export * from "./utils/status-lanes";
+export * from "./utils/automation-schedule";
 export * from "./utils/board-limit";
 export * from "./utils/bulk";
 export * from "./utils/fractional-index";

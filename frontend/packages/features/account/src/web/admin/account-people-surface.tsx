@@ -1,6 +1,10 @@
 import * as React from "react";
 import { useAccountId } from "@notrelix/query";
-import { useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import { cn } from "@notrelix/ui-web";
 
 import {
@@ -63,9 +67,33 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
   const role = account?.myRole;
   const allowed = role === "Owner" || role === "Admin";
   const writable = allowed && account?.status === "Active";
-  const members = useQuery({
-    queryKey: accountQueryKeys.members(accountId),
-    queryFn: () => service.listMembers(),
+  const [searchText, setSearchText] = React.useState("");
+  const [search, setSearch] = React.useState("");
+  const [roleFilter, setRoleFilter] = React.useState<AccountRoleName | "">("");
+  const [statusFilter, setStatusFilter] = React.useState<
+    "Active" | "Suspended" | ""
+  >("");
+  // The search runs a moment after the last key, so typing does not ask the server once per letter.
+  React.useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchText.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [searchText]);
+  const filtered = search !== "" || roleFilter !== "" || statusFilter !== "";
+  const members = useInfiniteQuery({
+    queryKey: [
+      ...accountQueryKeys.members(accountId),
+      { search, roleFilter, statusFilter },
+    ],
+    queryFn: ({ pageParam }) =>
+      service.listMembers({
+        search,
+        role: roleFilter,
+        status: statusFilter,
+        cursor: pageParam,
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    placeholderData: keepPreviousData,
     enabled: allowed,
     retry: false,
   });
@@ -206,7 +234,8 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
         : write.failure === "already-member"
           ? fillCopy(t.alreadyMember, { email: email.trim() })
           : null;
-  const rows = members.data ?? [];
+  const rows = members.data?.pages.flatMap((page) => page.items) ?? [];
+  const total = members.data?.pages[0]?.total ?? 0;
 
   const body = () => {
     if (info.isError || (allowed && members.isError))
@@ -407,7 +436,71 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
           <Notice title={memberNote} />
         ) : null}
 
-        {rows.length <= 1 && rows.every((m) => m.isMe) ? (
+        <div
+          role="search"
+          aria-label={t.filterLabel}
+          className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 max-md:grid-cols-1"
+        >
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-search`} className={FIELD_LABEL}>
+              {t.searchLabel}
+            </label>
+            <input
+              id={`${ids}-search`}
+              type="search"
+              autoComplete="off"
+              value={searchText}
+              placeholder={t.searchPlaceholder}
+              onChange={(event) => setSearchText(event.target.value)}
+              className={cn(INPUT, FOCUS)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-role-filter`} className={FIELD_LABEL}>
+              {t.roleFilterLabel}
+            </label>
+            <select
+              id={`${ids}-role-filter`}
+              value={roleFilter}
+              onChange={(event) =>
+                setRoleFilter(event.target.value as AccountRoleName | "")
+              }
+              className={cn(INPUT, FOCUS)}
+            >
+              <option value="">{t.anyRole}</option>
+              {ASSIGNABLE_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {t.roles[r]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${ids}-status-filter`} className={FIELD_LABEL}>
+              {t.statusFilterLabel}
+            </label>
+            <select
+              id={`${ids}-status-filter`}
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(
+                  event.target.value as "Active" | "Suspended" | "",
+                )
+              }
+              className={cn(INPUT, FOCUS)}
+            >
+              <option value="">{t.anyStatus}</option>
+              <option value="Active">{t.statusActive}</option>
+              <option value="Suspended">{t.statusSuspended}</option>
+            </select>
+          </div>
+        </div>
+
+        {filtered && rows.length === 0 ? (
+          <Notice title={t.noMatchTitle} body={t.noMatchBody} />
+        ) : null}
+
+        {!filtered && rows.length <= 1 && rows.every((m) => m.isMe) ? (
           <div
             className={cn(
               "flex flex-col items-center gap-1 rounded-[12px] border border-dashed border-line-strong px-6 py-8 text-center",
@@ -531,6 +624,27 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
             );
           })}
         </ul>
+
+        {rows.length > 0 ? (
+          <div className="flex items-center justify-between gap-3">
+            <span role="status" className="text-compact text-meta-foreground">
+              {fillCopy(t.showing, {
+                shown: String(rows.length),
+                total: String(total),
+              })}
+            </span>
+            {members.hasNextPage ? (
+              <button
+                type="button"
+                disabled={members.isFetchingNextPage}
+                onClick={() => void members.fetchNextPage()}
+                className={cn(BTN, FOCUS)}
+              >
+                {members.isFetchingNextPage ? c.loading : t.loadMore}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {confirm?.kind === "member" ? (
           <ConfirmPanel
