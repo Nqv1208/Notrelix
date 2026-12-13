@@ -1,6 +1,5 @@
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Public.Notices;
-using Notrelix.Domain.Integrations.Connections;
 
 namespace Notrelix.Application.Features.Integrations.Connections;
 
