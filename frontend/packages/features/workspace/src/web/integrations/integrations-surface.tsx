@@ -308,12 +308,12 @@ function IntegrationsPhoneList(
                     {item.desc}
                   </div>
                 </div>
-                {item.configured === false ? (
+                {item.comingSoon || item.configured === false ? (
                   <span
-                    data-f="not-configured"
+                    data-f={item.comingSoon ? "coming-soon" : "not-configured"}
                     className="inline-flex h-11 items-center rounded-[12px] bg-state-hover-strong px-3.5 text-(length:--type-scale-15) font-semibold whitespace-nowrap text-meta-foreground"
                   >
-                    {copy.notConfigured}
+                    {item.comingSoon ? copy.comingSoon : copy.notConfigured}
                   </span>
                 ) : (
                   <button
@@ -522,12 +522,12 @@ export function IntegrationsListSurface(props: IntegrationsListProps) {
                     {item.desc}
                   </small>
                 </span>
-                {item.configured === false ? (
+                {item.comingSoon || item.configured === false ? (
                   <span
-                    data-f="not-configured"
+                    data-f={item.comingSoon ? "coming-soon" : "not-configured"}
                     className="inline-flex h-8 items-center rounded-[7px] bg-state-hover-strong px-3 text-compact leading-[1.45] font-semibold whitespace-nowrap text-meta-foreground"
                   >
-                    {copy.notConfigured}
+                    {item.comingSoon ? copy.comingSoon : copy.notConfigured}
                   </span>
                 ) : (
                   <button

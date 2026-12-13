@@ -508,6 +508,32 @@ describe("the live reads of the detail", () => {
   });
 });
 
+describe("the catalog", () => {
+  it("lists a planned provider as coming soon and never as connectable", () => {
+    const overview: IntegrationsOverview = {
+      catalog: [
+        { provider: "slack", configured: true },
+        { provider: "power-bi", configured: false, comingSoon: true },
+        { provider: "unknown-thing", configured: true },
+      ],
+      connections: [],
+    };
+    const catalog = listOf(overview, copy, {
+      workspaceName: "WS",
+      now,
+      locale: "en",
+      members,
+    }).catalog;
+    expect(catalog.map((item) => item.key)).toEqual(["slack", "power-bi"]);
+    expect(catalog[1]).toMatchObject({
+      name: copy.real.providers["power-bi"].name,
+      comingSoon: true,
+      configured: false,
+    });
+    expect(catalog[0]!.comingSoon).toBeUndefined();
+  });
+});
+
 describe("the calendar binding the section shows", () => {
   const binding = (patch: Partial<CalendarBinding> = {}): CalendarBinding => ({
     id: "b1",

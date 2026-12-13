@@ -178,6 +178,15 @@ export const integrationsOperations = [
         (item) => item.provider === params.provider,
       );
       if (!entry || entry.provider === "webhook") return notFound();
+      if ("comingSoon" in entry) {
+        return {
+          status: 422,
+          body: {
+            message: "The provider is not available yet.",
+            code: "integrations.provider.coming-soon",
+          },
+        };
+      }
       if (!entry.configured) {
         return {
           status: 422,

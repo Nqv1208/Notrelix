@@ -54824,6 +54824,9 @@
           },
           "configured": {
             "type": "boolean"
+          },
+          "comingSoon": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
