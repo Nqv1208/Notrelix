@@ -30,7 +30,12 @@ import {
   type RouteChange,
   type WorkspaceRoute,
 } from "../administration";
-import { parseMyAccountPage, type MyAccountPage } from "../my-accounts";
+import {
+  parseMyAccountPage,
+  type CreateAccountInput,
+  type MyAccount,
+  type MyAccountPage,
+} from "../my-accounts";
 import {
   parseCustomRoles,
   parsePermissionCatalog,
@@ -1432,6 +1437,23 @@ export function createAccountService(
           PAGE_QUIET,
         ),
       );
+    },
+
+    /**
+     * Creates a Team Account the person owns. The Idempotency-Key makes a retry return the first Account; a taken address
+     * answers 409 `accounts.account.slug-taken`, the 11th owned Account 409 `accounts.account.limit-reached`, an
+     * unconfirmed email 403.
+     */
+    async createAccount(
+      input: CreateAccountInput,
+      idempotencyKey: string,
+    ): Promise<MyAccount> {
+      const wire = await api.post<unknown>(
+        endpoints.accounts.list,
+        { name: input.name, slug: input.slug },
+        { ...PAGE_QUIET, idempotencyKey },
+      );
+      return parseMyAccountPage({ items: [wire] }).items[0] as MyAccount;
     },
 
     /** The Account with its status and version (the version a rename quotes). */
