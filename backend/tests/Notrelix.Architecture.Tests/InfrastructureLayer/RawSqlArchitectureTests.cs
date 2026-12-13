@@ -15,6 +15,10 @@ public class RawSqlArchitectureTests
         // semantics that EF cannot express)
         "src/Notrelix.Infrastructure/Data/ApplicationDbContext.BillingCapacity.cs",
 
+        // Reason: the daily usage rollup adds to a stored count with INSERT ... ON CONFLICT DO UPDATE, one atomic
+        // statement per table, so two consumers on the same workspace day cannot lose an update
+        "src/Notrelix.Infrastructure/Data/Analytics/UsageRollupWriter.cs",
+
         // Reason: Account administration calls the owner-defined functions of 039_account_membership_entry.sql (member
         // directory, invitation claim, domain auto-join) and takes the Account owner-set row lock (SELECT ... FOR UPDATE)
         "src/Notrelix.Infrastructure/Accounts/Admin/AccountAdminStore.cs",

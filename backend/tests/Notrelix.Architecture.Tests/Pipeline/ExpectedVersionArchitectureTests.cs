@@ -162,6 +162,7 @@ public static class ExpectedVersionInventory
             ["UpdateMemberRoleCommand"] = "workspaces.workspace-member",
             ["ChangeInvitationRoleCommand"] = "workspaces.workspace-invitation",
             ["RenameAccountCommand"] = "accounts.account",
+            ["SetAccountLegalNameCommand"] = "accounts.account",
             ["CloseAccountCommand"] = "accounts.account",
             ["ReopenAccountCommand"] = "accounts.account",
             ["SetAccountDefaultRegionCommand"] = "accounts.account",

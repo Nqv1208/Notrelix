@@ -100,6 +100,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: false,
   },
   {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Billing.AccountPlanLabel.Get",
+    operationId: "Billing.AccountPlanLabel.Get",
+    mutation: false,
+  },
+  {
     context: "Account",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "createAccountService",
@@ -5899,6 +5909,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/packages/features/account/src/core/api/account.service.ts",
     capability: "Rename the Account",
     operationId: "Accounts.RenameAccount",
+    mutation: true,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Set or clear the Account's legal name",
+    operationId: "Accounts.SetLegalName",
     mutation: true,
   },
   {

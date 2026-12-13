@@ -101,6 +101,16 @@ public static class ConsumerRegistrySetup
             },
             new ConsumerDefinition
             {
+                ConsumerName = "AttachmentAddedUsageConsumer",
+                EventName = "attachment.added",
+                EventVersion = 1,
+                EndpointName = "notrelix-analytics-usage-attachment-added-v1",
+                BoundedContext = "Analytics",
+                Description = "Adds one to the daily attachment count and the attachment feature usage of the workspace",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "WorkspaceMemberAddedConsumer",
                 EventName = "workspace.member.added",
                 EventVersion = 1,
@@ -1125,6 +1135,16 @@ public static class ConsumerRegistrySetup
                 EndpointName = "notrelix-automation-n8n-dispatch-v1",
                 BoundedContext = "Automation",
                 Description = "Dispatches durable automation executions to n8n",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
+                ConsumerName = "CalendarEventChangedConsumer",
+                EventName = "integrations.calendar-event-changed",
+                EventVersion = 1,
+                EndpointName = "notrelix-work-calendar-event-changed-v1",
+                BoundedContext = "WorkManagement",
+                Description = "Applies the provider's title and date to the linked item",
                 Maturity = ConsumerMaturity.Implemented
             },
             new ConsumerDefinition

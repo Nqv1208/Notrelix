@@ -169,7 +169,13 @@
       ],
       "piiFields": [],
       "sensitiveFields": [],
-      "consumers": []
+      "consumers": [
+        {
+          "name": "AttachmentAddedUsageConsumer",
+          "context": "Analytics",
+          "maturity": "Implemented"
+        }
+      ]
     },
     {
       "name": "automation.execution-changed",
@@ -4652,7 +4658,13 @@
       ],
       "piiFields": [],
       "sensitiveFields": [],
-      "consumers": []
+      "consumers": [
+        {
+          "name": "CalendarEventChangedConsumer",
+          "context": "WorkManagement",
+          "maturity": "Implemented"
+        }
+      ]
     },
     {
       "name": "integrations.calendar-sync-requested",

@@ -50,6 +50,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Accounts.Accounts.Commands.SetAccountLegalName.SetAccountLegalNameCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": true,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Accounts.Accounts.Commands.SetAccountLegalName.SetAccountLegalNameCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Accounts.Accounts.Queries.GetCurrentAccount.GetCurrentAccountQuery",
     "kind": "Query",
     "principalMarkers": [
@@ -1647,6 +1672,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Billing.Operations.Queries.GetBillingOperation.GetBillingOperationQueryHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Billing.Plans.Queries.GetAccountPlanLabel.GetAccountPlanLabelQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Billing.Plans.Queries.GetAccountPlanLabel.GetAccountPlanLabelQueryHandler"
     ]
   },
   {

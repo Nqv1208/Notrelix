@@ -90,6 +90,8 @@ public sealed class BillingCapabilityFactsProvider : IBillingCapabilityFacts
                 return (await _usageReader.GetAccountUsageAsync(accountId, workspaceId, cancellationToken)).MemberSeats;
             case BillingCapabilityCode.GuestSeat:
                 return (await _usageReader.GetAccountUsageAsync(accountId, workspaceId, cancellationToken)).GuestSeats;
+            case BillingCapabilityCode.WorkspaceCount:
+                return await _usageReader.CountWorkspacesAsync(accountId, cancellationToken);
             case BillingCapabilityCode.StorageGb:
                 var usage = await _usageReader.GetAccountUsageAsync(accountId, workspaceId, cancellationToken);
                 return (int)Math.Ceiling(usage.StorageBytes / (double)BytesPerGb);

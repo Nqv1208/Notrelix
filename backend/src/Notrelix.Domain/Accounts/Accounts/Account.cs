@@ -67,6 +67,27 @@ public class Account : SoftDeletableAggregateRoot, IAccountScoped
         RaiseDomainEvent(new AccountRenamedDomainEvent(Id, oldName, Name, updatedBy, updatedAt));
     }
 
+    /// <summary>The legal name is a label for invoices and contracts. Blank clears it; the same value is a no-op.</summary>
+    public void SetLegalName(string? legalName, Guid updatedBy, DateTimeOffset updatedAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotEmpty(updatedBy);
+        var next = string.IsNullOrWhiteSpace(legalName) ? null : legalName.Trim();
+        if (next is not null) Guard.MaxLength(next, 200);
+
+        if (Status == AccountStatus.Closed)
+            throw new BusinessRuleException(AccountRuleCodes.Accounts_Account_CannotRenameClosed, "Cannot change the legal name of a closed account.");
+
+        if (LegalName == next) return;
+
+        var old = LegalName;
+        var pending = PrepareAuditUpdate(updatedBy, updatedAt);
+        LegalName = next;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        RaiseDomainEvent(new AccountLegalNameChangedDomainEvent(Id, old, next, updatedBy, updatedAt));
+    }
+
     public void Archive(Guid archivedBy, DateTimeOffset archivedAt)
     {
         EnsureNotDeleted();

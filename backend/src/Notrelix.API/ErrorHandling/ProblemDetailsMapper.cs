@@ -258,6 +258,13 @@ public static class ProblemDetailsMapper
                 "Your session could not be verified right now. Retry shortly.",
                 null
             ),
+            Notrelix.Application.Common.Exceptions.BillingUnavailableException => (
+                StatusCodes.Status503ServiceUnavailable,
+                ErrorCodes.BillingUnavailable,
+                "Service unavailable",
+                "The plan limit could not be checked right now. Retry shortly.",
+                null
+            ),
             // Request-contract security violations (scoped request without an
             // authorization declaration, tenant context gaps) get their own
             // diagnosable category instead of a generic 500.

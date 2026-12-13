@@ -38,7 +38,8 @@ public class GlobalExceptionHandler : IExceptionHandler
             context.Response.Headers.RetryAfter = ProblemDetailsMapper.RetryAfterSeconds(tooMany).ToString();
         }
 
-        if (exception is Notrelix.Application.Common.Exceptions.RevocationStoreUnavailableException)
+        if (exception is Notrelix.Application.Common.Exceptions.RevocationStoreUnavailableException
+            or Notrelix.Application.Common.Exceptions.BillingUnavailableException)
         {
             context.Response.Headers.RetryAfter = RevocationRetryAfterSeconds;
         }

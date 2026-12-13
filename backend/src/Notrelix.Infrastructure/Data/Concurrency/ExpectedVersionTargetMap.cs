@@ -20,6 +20,7 @@ using Notrelix.Application.Features.Chat.Permissions.Commands.ClearChannelPermis
 using Notrelix.Application.Features.Chat.Permissions.Commands.SetChannelPermissions;
 using Notrelix.Application.Features.Chat.Retention.Commands.SetRetentionPolicy;
 using Notrelix.Application.Features.Accounts.Accounts.Commands.RenameAccount;
+using Notrelix.Application.Features.Accounts.Accounts.Commands.SetAccountLegalName;
 using Notrelix.Application.Features.Analytics.Dashboards.Commands.AddDashboardWidget;
 using Notrelix.Application.Features.Accounts.Admin;
 using Notrelix.Application.Features.Analytics.Dashboards.Commands.ArchiveDashboard;
@@ -430,6 +431,7 @@ public sealed class ExpectedVersionTargetMap
 
         // Accounts — Account rename quotes the Account version the settings screen read (UC-ACC-C01)
         [typeof(RenameAccountCommand)] = new(AccountKind, typeof(Account)),
+        [typeof(SetAccountLegalNameCommand)] = new(AccountKind, typeof(Account)),
         [typeof(CloseAccountCommand)] = new(AccountKind, typeof(Account)),
         [typeof(ReopenAccountCommand)] = new(AccountKind, typeof(Account)),
         [typeof(SetAccountDefaultRegionCommand)] = new(AccountKind, typeof(Account)),
