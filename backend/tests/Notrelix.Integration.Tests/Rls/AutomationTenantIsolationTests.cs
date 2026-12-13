@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Options;
-using Moq;
 using Notrelix.Application.Common.Context;
 using Notrelix.Application.Common.Messaging;
 using Notrelix.Application.Common.Time;

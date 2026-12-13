@@ -53,7 +53,7 @@ describe("Run automation on a card", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run automation" }));
     fireEvent.click(await screen.findByRole("button", { name: "Hand over" }));
     expect(run).toHaveBeenCalledWith("r-1");
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    expect((await screen.findByRole("status")).textContent).toBe(
       en.shell.runAutomation.started,
     );
   });
@@ -63,7 +63,7 @@ describe("Run automation on a card", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run automation" }));
     fireEvent.click(await screen.findByRole("button", { name: "Hand over" }));
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(screen.getByRole("status").textContent).toBe(
         en.shell.runAutomation.skipped,
       ),
     );
@@ -74,7 +74,7 @@ describe("Run automation on a card", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run automation" }));
     fireEvent.click(await screen.findByRole("button", { name: "Hand over" }));
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(screen.getByRole("status").textContent).toBe(
         en.shell.runAutomation.failures["rule-off"],
       ),
     );
