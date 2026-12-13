@@ -29,8 +29,8 @@ interface Row {
   severity: "Info" | "Warning";
   outcome: "Succeeded" | "Denied";
   metadata: Record<string, never>;
-  before: null;
-  after: null;
+  before: unknown;
+  after: unknown;
 }
 
 const KINDS = [
@@ -40,6 +40,13 @@ const KINDS = [
   { action: "ApiTokenIssued", resourceType: "identity.api-token" },
   { action: "SharingPolicyChanged", resourceType: "workspaces.workspace" },
   { action: "TeamCreated", resourceType: "workspaces.team" },
+  // A rule change carries the rule's name and status before and after, keyed as the producer writes them.
+  {
+    action: "AutomationRuleEnabled",
+    resourceType: "automation.rule",
+    before: { Name: "Weekly digest", Status: "Disabled", Version: 3 },
+    after: { Name: "Weekly digest", Status: "Active", Version: 4 },
+  },
 ] as const;
 
 const CACHE = new WeakMap<MockStore, Map<string, Row[]>>();
@@ -70,8 +77,8 @@ function rowsOf(store: MockStore, workspaceId: string): Row[] {
       severity: denied ? "Warning" : "Info",
       outcome: denied && !system ? "Denied" : "Succeeded",
       metadata: {},
-      before: null,
-      after: null,
+      before: system ? null : "before" in kind ? kind.before : null,
+      after: system ? null : "after" in kind ? kind.after : null,
     };
   });
   byWorkspace.set(workspaceId, rows);
