@@ -101,6 +101,16 @@ public static class ConsumerRegistrySetup
             },
             new ConsumerDefinition
             {
+                ConsumerName = "AttachmentAddedUsageConsumer",
+                EventName = "attachment.added",
+                EventVersion = 1,
+                EndpointName = "notrelix-analytics-usage-attachment-added-v1",
+                BoundedContext = "Analytics",
+                Description = "Adds one to the daily attachment count and the attachment feature usage of the workspace",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "WorkspaceMemberAddedConsumer",
                 EventName = "workspace.member.added",
                 EventVersion = 1,

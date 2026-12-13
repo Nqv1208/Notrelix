@@ -165,6 +165,40 @@ describe("AccountAccountsSurface", () => {
       viCopy.openUnavailable.replace("{{name}}", "Studio Hải Phòng"),
     );
   });
+
+  it("shows the plan column with a label only for the accounts the person owns or administers", () => {
+    render({
+      planLabels: {
+        a1: { name: "Enterprise", tier: "Enterprise" },
+        a2: { name: "Business", tier: "Pro" },
+      },
+    });
+    expect(screen.getByText(en.columnPlan)).toBeTruthy();
+    expect(screen.getByText("Enterprise")).toBeTruthy();
+    expect(screen.getByText("Business")).toBeTruthy();
+    // The Member row (a3) has no answer: nothing is drawn for it.
+    const rows = screen
+      .getAllByRole("listitem")
+      .filter((li) => li.dataset.f === "acc-row");
+    expect(rows[2]?.querySelectorAll('[data-f="tag"]')).toHaveLength(0);
+  });
+
+  it("has no plan column at all for a person who is only a Member everywhere", () => {
+    render({
+      accounts: {
+        status: "ready",
+        data: ACCOUNTS.filter((account) => account.myRole === "Member"),
+      },
+      planLabels: { a3: { name: "Business", tier: "Pro" } },
+    });
+    expect(screen.queryByText(en.columnPlan)).toBeNull();
+    expect(screen.queryByText("Business")).toBeNull();
+  });
+
+  it("speaks Vietnamese for the plan column", () => {
+    render({ copy: viCopy, planLabels: {} });
+    expect(screen.getByText("Gói")).toBeTruthy();
+  });
 });
 
 function renderCreate(

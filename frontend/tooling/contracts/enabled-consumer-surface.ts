@@ -100,6 +100,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: false,
   },
   {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Billing.AccountPlanLabel.Get",
+    operationId: "Billing.AccountPlanLabel.Get",
+    mutation: false,
+  },
+  {
     context: "Account",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "createAccountService",
@@ -4084,6 +4094,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
     capability: "Automation.Rules.Restore",
     operationId: "Automation.Rules.Restore",
+    mutation: true,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Rules.ListManual",
+    operationId: "Automation.Rules.ListManual",
+    mutation: false,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Rules.RunManually",
+    operationId: "Automation.Rules.RunManually",
     mutation: true,
   },
   {

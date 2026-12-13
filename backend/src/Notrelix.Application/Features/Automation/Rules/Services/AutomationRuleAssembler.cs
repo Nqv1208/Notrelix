@@ -38,6 +38,10 @@ public static class AutomationRuleAssembler
             throw new DomainBusinessRuleException(
                 AutomationRuleCodes.Automation_Trigger_NotRunnable, $"The trigger '{triggerEvent}' cannot run yet: {scheduleReason}");
 
+        // UC-AUT-B06: a manual rule runs on one item a person picks, so it belongs to a board.
+        if (trigger.Type == "Manual" && boardId is null)
+            throw Invalid("A manual rule needs a board; it runs on an item of that board.");
+
         var definitions = new List<AutomationActionDefinition>();
         foreach (var input in actions)
         {
