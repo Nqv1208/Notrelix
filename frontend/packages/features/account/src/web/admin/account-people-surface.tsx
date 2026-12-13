@@ -483,7 +483,9 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
               id={`${ids}-status-filter`}
               value={statusFilter}
               onChange={(event) =>
-                setStatusFilter(event.target.value as "Active" | "Suspended" | "")
+                setStatusFilter(
+                  event.target.value as "Active" | "Suspended" | "",
+                )
               }
               className={cn(INPUT, FOCUS)}
             >

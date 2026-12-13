@@ -15236,7 +15236,13 @@ export interface operations {
     };
     "Accounts.ListMembers": {
         parameters: {
-            query?: never;
+            query?: {
+                search?: string;
+                role?: string;
+                status?: string;
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;

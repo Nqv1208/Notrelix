@@ -1439,7 +1439,9 @@ export function createAccountService(
     },
 
     /** Owner and Admin only. */
-    async listMembers(filter: AccountMemberQuery = {}): Promise<AccountMemberPage> {
+    async listMembers(
+      filter: AccountMemberQuery = {},
+    ): Promise<AccountMemberPage> {
       const qs = query({
         search: filter.search?.trim() || null,
         role: filter.role || null,
