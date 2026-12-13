@@ -74,22 +74,37 @@ public sealed class N8nAutomationRuleEvaluator
         _logger = logger ?? NullLogger<N8nAutomationRuleEvaluator>.Instance;
     }
 
-    private bool? _accountOperating;
+    // One evaluator instance can evaluate rules of several accounts and workspaces (a sweeper), so each answer is kept per id.
+    private readonly Dictionary<Guid, bool> _accountOperating = [];
 
     private async Task<bool> AccountIsOperatingAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        // Read once per evaluation. Without the port (a host that does not register Accounts) nothing is blocked.
+        // Read once per account per evaluator. Without the port (a host that does not register Accounts) nothing is blocked.
         if (_accountStatus is null) return true;
-        return _accountOperating ??= (await _accountStatus.GetAsync(accountId, cancellationToken)).IsOperating();
+        if (!_accountOperating.TryGetValue(accountId, out var operating))
+        {
+            operating = (await _accountStatus.GetAsync(accountId, cancellationToken)).IsOperating();
+            _accountOperating[accountId] = operating;
+        }
+
+        return operating;
     }
 
-    private bool? _workspacePaused;
+    private readonly Dictionary<Guid, bool> _workspacePaused = [];
 
-    /// <summary>UC-AUT-N06: the workspace's pause-all switch, read once per evaluation. A workspace never paused has no row.</summary>
-    private async Task<bool> WorkspaceIsPausedAsync(Guid workspaceId, CancellationToken cancellationToken) =>
-        _workspacePaused ??= await _context.WorkspaceAutomationSwitches
-            .AsNoTracking()
-            .AnyAsync(s => s.WorkspaceId == workspaceId && s.IsPaused, cancellationToken);
+    /// <summary>UC-AUT-N06: the workspace's pause-all switch, read once per workspace per evaluator. A workspace never paused has no row.</summary>
+    private async Task<bool> WorkspaceIsPausedAsync(Guid workspaceId, CancellationToken cancellationToken)
+    {
+        if (!_workspacePaused.TryGetValue(workspaceId, out var paused))
+        {
+            paused = await _context.WorkspaceAutomationSwitches
+                .AsNoTracking()
+                .AnyAsync(s => s.WorkspaceId == workspaceId && s.IsPaused, cancellationToken);
+            _workspacePaused[workspaceId] = paused;
+        }
+
+        return paused;
+    }
 
     public Task ExecuteAsync(
         AutomationTriggerContext trigger,

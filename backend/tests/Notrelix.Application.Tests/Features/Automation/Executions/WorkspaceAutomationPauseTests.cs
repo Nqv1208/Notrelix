@@ -111,6 +111,33 @@ public sealed class WorkspaceAutomationPauseTests
     }
 
     [Fact]
+    public async Task OneEvaluatorForTwoWorkspaces_AnswersEachWorkspaceOnItsOwn_InEitherOrder()
+    {
+        using var context = NewContext();
+        var ruleA = await StageRuleAsync(context, WorkspaceId);
+        var ruleB = await StageRuleAsync(context, OtherWorkspaceId);
+        await PauseAsync(context, OtherWorkspaceId);
+        var evaluator = Evaluator(context, new IntegrationEventCollector());
+
+        // A is not paused and is read first; B is paused and must still not run.
+        await evaluator.ExecuteAsync(Trigger(WorkspaceId), CancellationToken.None);
+        await evaluator.ExecuteAsync(Trigger(OtherWorkspaceId), CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        (await context.AutomationExecutions.SingleAsync(e => e.RuleId == ruleA.Id)).Status.Should().Be(AutomationExecutionStatus.Queued);
+        (await context.AutomationExecutions.SingleAsync(e => e.RuleId == ruleB.Id)).Error.Should().Be(AutomationSkipReasons.WorkspacePaused);
+
+        // And the other way round: a paused workspace read first must not block the next one.
+        var second = Evaluator(context, new IntegrationEventCollector());
+        await second.ExecuteAsync(Trigger(OtherWorkspaceId), CancellationToken.None);
+        await second.ExecuteAsync(Trigger(WorkspaceId), CancellationToken.None);
+        await context.SaveChangesAsync();
+
+        (await context.AutomationExecutions.CountAsync(e => e.RuleId == ruleA.Id && e.Status == AutomationExecutionStatus.Queued)).Should().Be(2);
+        (await context.AutomationExecutions.CountAsync(e => e.RuleId == ruleB.Id && e.Error == AutomationSkipReasons.WorkspacePaused)).Should().Be(2);
+    }
+
+    [Fact]
     public async Task AfterAResume_TheNextFactRunsTheRule()
     {
         using var context = NewContext();
