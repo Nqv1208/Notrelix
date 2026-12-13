@@ -308,12 +308,12 @@ function IntegrationsPhoneList(
                     {item.desc}
                   </div>
                 </div>
-                {item.configured === false ? (
+                {item.comingSoon || item.configured === false ? (
                   <span
-                    data-f="not-configured"
+                    data-f={item.comingSoon ? "coming-soon" : "not-configured"}
                     className="inline-flex h-11 items-center rounded-[12px] bg-state-hover-strong px-3.5 text-(length:--type-scale-15) font-semibold whitespace-nowrap text-meta-foreground"
                   >
-                    {copy.notConfigured}
+                    {item.comingSoon ? copy.comingSoon : copy.notConfigured}
                   </span>
                 ) : (
                   <button
@@ -522,12 +522,12 @@ export function IntegrationsListSurface(props: IntegrationsListProps) {
                     {item.desc}
                   </small>
                 </span>
-                {item.configured === false ? (
+                {item.comingSoon || item.configured === false ? (
                   <span
-                    data-f="not-configured"
+                    data-f={item.comingSoon ? "coming-soon" : "not-configured"}
                     className="inline-flex h-8 items-center rounded-[7px] bg-state-hover-strong px-3 text-compact leading-[1.45] font-semibold whitespace-nowrap text-meta-foreground"
                   >
-                    {copy.notConfigured}
+                    {item.comingSoon ? copy.comingSoon : copy.notConfigured}
                   </span>
                 ) : (
                   <button
@@ -556,6 +556,124 @@ export function IntegrationsListSurface(props: IntegrationsListProps) {
 
 // ── Detail ──────────────────────────────────────────────────────────────
 
+/**
+ * The receiving address of a webhook. "Change" grows the row in place into an input with Save and Cancel; a refusal
+ * stays under the input, and a saved address closes the editor on the new value.
+ */
+function AddressEditor(props: {
+  readonly copy: IntegrationsCopy;
+  readonly url: string;
+  readonly onSave: ((url: string) => Promise<string | null>) | undefined;
+}) {
+  const { copy, url, onSave } = props;
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState(url);
+  const [error, setError] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const changeRef = React.useRef<HTMLButtonElement>(null);
+  const hintId = React.useId();
+
+  React.useEffect(() => {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
+
+  const shown = (
+    <span className={cn(MONO, "text-crumb [overflow-wrap:anywhere]")}>
+      {url}
+    </span>
+  );
+  if (!onSave) return shown;
+
+  const close = () => {
+    setEditing(false);
+    setError(null);
+    requestAnimationFrame(() => changeRef.current?.focus());
+  };
+  const save = async () => {
+    setSaving(true);
+    const refusal = await onSave(draft.trim());
+    setSaving(false);
+    if (refusal === null) close();
+    else setError(refusal);
+  };
+
+  if (!editing) {
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        {shown}
+        <button
+          ref={changeRef}
+          type="button"
+          onClick={() => {
+            setDraft(url);
+            setEditing(true);
+          }}
+          className={BILLING_BTN_SM}
+        >
+          {copy.changeAddress.open}
+        </button>
+      </span>
+    );
+  }
+  return (
+    <form
+      className="flex flex-col gap-1.5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <input
+        ref={inputRef}
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+        spellCheck={false}
+        aria-label={copy.url}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={hintId}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") close();
+        }}
+        className={cn(
+          "h-9 rounded-[7px] border border-line-strong bg-background px-3 text-nav outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+          error && "border-destructive",
+        )}
+      />
+      <span
+        id={hintId}
+        role={error ? "alert" : undefined}
+        className={cn(
+          "text-caption tracking-normal leading-[1.5]",
+          error ? "text-danger-text" : "text-meta-foreground",
+        )}
+      >
+        {error ?? copy.changeAddress.hint}
+      </span>
+      <span className="flex items-center gap-2">
+        <button
+          type="submit"
+          disabled={saving || draft.trim() === "" || draft.trim() === url}
+          className={BILLING_BTN_PRIMARY}
+        >
+          {copy.changeAddress.save}
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={close}
+          className={BILLING_BTN}
+        >
+          {copy.changeAddress.cancel}
+        </button>
+      </span>
+    </form>
+  );
+}
+
 export interface IntegrationDetailProps extends Shared {
   readonly state: SectionState<IntegrationDetailDto>;
   readonly busy: boolean;
@@ -565,6 +683,11 @@ export interface IntegrationDetailProps extends Shared {
   readonly onTest: () => void;
   readonly onPause: (paused: boolean) => void;
   readonly onRegenerate: () => void;
+  /**
+   * Changes the receiving address of an outgoing webhook; answers the refusal to show, or null once it is saved.
+   * Absent where the actor or the connection state cannot change it.
+   */
+  readonly onChangeAddress?: (url: string) => Promise<string | null>;
   /** The live delivery log: read it again after a failure, or read older rows. */
   readonly onReloadDeliveries?: () => void;
   readonly onMoreDeliveries?: () => void;
@@ -878,12 +1001,12 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               {[
                 [
                   copy.url,
-                  <span
+                  <AddressEditor
                     key="u"
-                    className={cn(MONO, "text-crumb [overflow-wrap:anywhere]")}
-                  >
-                    {d.config.url}
-                  </span>,
+                    copy={copy}
+                    url={d.config.url}
+                    onSave={props.onChangeAddress}
+                  />,
                 ],
                 [
                   copy.event,

@@ -275,6 +275,36 @@ function fake(handlers: Record<string, (body?: unknown) => unknown>) {
 const D = `/workspaces/${WS}/dashboards`;
 
 describe("createDashboardsApi", () => {
+  it("duplicates by posting the new title to the dashboard's duplicate route and opens the copy", async () => {
+    const { client, calls } = fake({
+      [`POST ${D}/d1/duplicate`]: () => "d2",
+      [`GET ${D}/d2`]: () => ({
+        id: "d2",
+        name: "Weekly (copy)",
+        status: "Active",
+        visibility: "Private",
+        isOwner: true,
+        version: 1,
+        widgets: [],
+      }),
+    });
+    const copy = await createDashboardsApi(client, labels(true)).duplicate(
+      WS,
+      "d1",
+      "Weekly (copy)",
+    );
+    expect(copy).toMatchObject({
+      id: "d2",
+      name: "Weekly (copy)",
+      access: "edit",
+    });
+    expect(calls[0]).toMatchObject({
+      method: "POST",
+      url: `${D}/d1/duplicate`,
+      body: { name: "Weekly (copy)" },
+    });
+  });
+
   it("lists active and archived dashboards and follows the cursor", async () => {
     const pages: Record<string, unknown> = {
       "": {

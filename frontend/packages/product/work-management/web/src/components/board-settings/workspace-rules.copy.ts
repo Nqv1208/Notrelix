@@ -312,6 +312,35 @@ export const workspaceRulesEn = {
         "The person it runs as can no longer do what an action needs. Change who it runs as.",
     },
   },
+  testRun: {
+    open: "Test run",
+    name: "Test run the rule {{name}} on a card",
+    intro:
+      "Pick a card to see which steps would run as if the rule's trigger fired for it. Nothing runs and nothing changes.",
+    item: "Sample card",
+    choose: "Choose a card",
+    run: "Test",
+    close: "Close",
+    loading: "Testing the rule",
+    outcomes: {
+      "would-run": "These steps would run:",
+      "conditions-not-met":
+        "No step would run: this card does not meet the rule's conditions.",
+      "conditions-unevaluable":
+        "No step would run: the card cannot be read as the person the rule runs as.",
+      blocked: "No step would run: something stops this rule.",
+    },
+    step: "{{type}}: {{outcome}}",
+    stepOutcomes: { "would-run": "would run", "not-run": "would not run" },
+    nothingChanged:
+      "This was a test: no run was created and nothing was written.",
+    errors: {
+      forbidden: "You cannot test this rule.",
+      "not-found": "This rule or card no longer exists.",
+      "item-required": "Choose a card to test the rule on.",
+      failed: "The test could not be read. Try again.",
+    },
+  },
   broken: {
     title:
       "The rule cannot be turned on: something it points at is archived or deleted.",
@@ -758,6 +787,35 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
       "no-runner": "Quy tắc chưa có người chạy. Hãy chọn người chạy.",
       "runner-lost-access":
         "Người chạy quy tắc không còn làm được việc một hành động cần. Hãy đổi người chạy.",
+    },
+  },
+  testRun: {
+    open: "Chạy thử",
+    name: "Chạy thử quy tắc {{name}} trên một thẻ",
+    intro:
+      "Chọn một thẻ để xem những bước nào sẽ chạy như thể điều kiện kích hoạt xảy ra với thẻ đó. Không có gì chạy và không có gì thay đổi.",
+    item: "Thẻ mẫu",
+    choose: "Chọn một thẻ",
+    run: "Chạy thử",
+    close: "Đóng",
+    loading: "Đang chạy thử quy tắc",
+    outcomes: {
+      "would-run": "Những bước này sẽ chạy:",
+      "conditions-not-met":
+        "Không bước nào chạy: thẻ này chưa đáp ứng điều kiện của quy tắc.",
+      "conditions-unevaluable":
+        "Không bước nào chạy: không đọc được thẻ dưới tư cách người chạy quy tắc.",
+      blocked: "Không bước nào chạy: có thứ đang cản quy tắc này.",
+    },
+    step: "{{type}}: {{outcome}}",
+    stepOutcomes: { "would-run": "sẽ chạy", "not-run": "sẽ không chạy" },
+    nothingChanged:
+      "Đây chỉ là chạy thử: không có lượt chạy nào được tạo và không có gì được ghi.",
+    errors: {
+      forbidden: "Bạn không chạy thử được quy tắc này.",
+      "not-found": "Quy tắc hoặc thẻ này không còn nữa.",
+      "item-required": "Hãy chọn một thẻ để chạy thử quy tắc.",
+      failed: "Chưa đọc được kết quả chạy thử. Hãy thử lại.",
     },
   },
   broken: {

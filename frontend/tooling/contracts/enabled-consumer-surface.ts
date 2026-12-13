@@ -4132,6 +4132,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createWorkspaceAutomationsApi",
     consumerFile:
       "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Rules.Test",
+    operationId: "Automation.Rules.Test",
+    mutation: false,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
     capability: "Automation.Rules.ListManual",
     operationId: "Automation.Rules.ListManual",
     mutation: false,
@@ -4444,6 +4454,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createDashboardsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.DuplicateDashboard",
+    operationId: "Analytics.Dashboards.DuplicateDashboard",
+    mutation: true,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
     capability: "Analytics.Dashboards.GetDashboard",
     operationId: "Analytics.Dashboards.GetDashboard",
     mutation: false,
@@ -4626,6 +4646,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
     capability: "Integrations.Webhooks.RegenerateSecret",
     operationId: "Integrations.Webhooks.RegenerateSecret",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Webhooks.ChangeAddress",
+    operationId: "Integrations.Webhooks.ChangeAddress",
     mutation: true,
   },
   {

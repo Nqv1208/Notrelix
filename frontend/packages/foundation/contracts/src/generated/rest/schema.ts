@@ -693,6 +693,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a dashboard the caller may open into a new private dashboard the caller owns */
+        post: operations["Analytics.Dashboards.DuplicateDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/visibility": {
         parameters: {
             query?: never;
@@ -968,6 +985,23 @@ export interface paths {
         };
         /** Check an automation rule before turning it on: what would refuse the enable, changing nothing */
         get: operations["Automation.Rules.Check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/automations/{automationId}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Test-run an automation rule for a sample item: which steps would run, with nothing run and nothing written */
+        get: operations["Automation.Rules.Test"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5207,6 +5241,23 @@ export interface paths {
         put?: never;
         /** Regenerate an outgoing webhook's signing secret; the new secret is returned once and the old one stops signing */
         post: operations["Integrations.Webhooks.RegenerateSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/webhook-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the address of an outgoing webhook after the same address check as connecting; the signing secret is unchanged */
+        put: operations["Integrations.Webhooks.ChangeAddress"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10019,6 +10070,9 @@ export interface components {
             /** Format: int64 */
             expectedVersion?: number;
         };
+        "Notrelix.API.Contracts.Analytics.Dashboards.Requests.DuplicateDashboardRequest": {
+            name?: string | null;
+        };
         "Notrelix.API.Contracts.Analytics.Dashboards.Requests.MoveDashboardWidgetRequest": {
             /** Format: int32 */
             x?: number;
@@ -10557,6 +10611,11 @@ export interface components {
             connectionId?: string;
             calendarId?: string | null;
             syncDirection?: string | null;
+        };
+        "Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest": {
+            url?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number;
         };
         "Notrelix.API.Contracts.Integrations.Connections.ConnectWebhookRequest": {
             url?: string | null;
@@ -12007,6 +12066,17 @@ export interface components {
             actions?: components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationActionDto"][] | null;
             conditions?: string | null;
             invalidCode?: string | null;
+        };
+        "Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestDto": {
+            outcome?: string | null;
+            problems?: components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleCheckItemDto"][] | null;
+            steps?: components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestStepDto"][] | null;
+        };
+        "Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestStepDto": {
+            /** Format: int32 */
+            index?: number;
+            type?: string | null;
+            outcome?: string | null;
         };
         "Notrelix.Application.Features.Automation.DTOs.ManualAutomationRuleDto": {
             /** Format: uuid */
@@ -13501,6 +13571,7 @@ export interface components {
         "Notrelix.Application.Features.Integrations.Connections.IntegrationCatalogEntryDto": {
             provider?: string | null;
             configured?: boolean;
+            comingSoon?: boolean;
         };
         "Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDetailDto": {
             connection?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"];
@@ -16692,6 +16763,56 @@ export interface operations {
             };
         };
     };
+    "Analytics.Dashboards.DuplicateDashboard": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Analytics.Dashboards.Requests.DuplicateDashboardRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
     "Analytics.Dashboards.ChangeDashboardVisibility": {
         parameters: {
             query?: never;
@@ -17415,6 +17536,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleCheckDto"];
+                };
+            };
+        };
+    };
+    "Automation.Rules.Test": {
+        parameters: {
+            query?: {
+                itemId?: string;
+                boardId?: string;
+            };
+            header?: never;
+            path: {
+                automationId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestDto"];
                 };
             };
         };
@@ -29024,6 +29171,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Connections.Commands.RegenerateWebhookSecret.RegeneratedWebhookSecretDto"];
+                };
+            };
+        };
+    };
+    "Integrations.Webhooks.ChangeAddress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"];
                 };
             };
         };

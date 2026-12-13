@@ -37,6 +37,7 @@ public sealed class DashboardSharingAppRoleTests : IAsyncLifetime
 
     private readonly AppRoleTestContainer _fixture;
     private AppRoleTenant _a = null!;
+    private AppRoleTenant _b = null!;
     private User _admin = null!;
     private User _member = null!;
     private Guid _openBoard;
@@ -51,6 +52,7 @@ public sealed class DashboardSharingAppRoleTests : IAsyncLifetime
     {
         await _fixture.ResetAsync();
         _a = await AppRoleTenants.SeedAsync(_fixture, "a-dashboard-share@example.com", "Aaa", "hash");
+        _b = await AppRoleTenants.SeedAsync(_fixture, "b-dashboard-share@example.com", "Bbb", "hash");
         _admin = await AppRoleMembers.AddAsync(_fixture, _a, "Adm", WorkspaceRole.Admin, WorkspaceMemberStatus.Active, "hash");
         _member = await AppRoleMembers.AddAsync(_fixture, _a, "Mem", WorkspaceRole.Member, WorkspaceMemberStatus.Active, "hash");
 
@@ -295,6 +297,56 @@ public sealed class DashboardSharingAppRoleTests : IAsyncLifetime
         // Taking the dashboard back to private closes the list to everyone else, like the dashboard itself.
         (await ShareAsync(_a.User, id, DashboardVisibility.Private, 4)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await ItemsAsync(_member, workload, "unassigned=true")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task ADuplicateIsAPrivateCopyOwnedByTheCaller_KeepsWidgetsOverBoardsTheCallerCannotRead_AndLeavesTheOriginalAlone()
+    {
+        var id = await CreateAsync(_a.User, "Team numbers");
+        var scope = $"{{\"weeks\":8,\"scope\":{{\"boardIds\":[\"{_secretBoard}\",\"{_openBoard}\"]}}}}";
+        (await AddWidgetAsync(_a.User, id, WidgetType.ItemsByStatus, scope, 1)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // Private to its owner: the member cannot copy it, and is answered like a made-up id.
+        (await SendAsync(_member, HttpMethod.Post, $"{Root}/{id}/duplicate", new DuplicateDashboardRequest("Mine"))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await SendAsync(_member, HttpMethod.Post, $"{Root}/{Guid.NewGuid()}/duplicate", new DuplicateDashboardRequest("Mine"))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ShareAsync(_a.User, id, DashboardVisibility.Workspace, 2)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var before = await GetAsync(_a.User, id);
+
+        var key = Guid.NewGuid().ToString("D");
+        var first = await SendAsync(_member, HttpMethod.Post, $"{Root}/{id}/duplicate", new DuplicateDashboardRequest("  Mine  "), key);
+        var retry = await SendAsync(_member, HttpMethod.Post, $"{Root}/{id}/duplicate", new DuplicateDashboardRequest("  Mine  "), key);
+        first.StatusCode.Should().Be(HttpStatusCode.Created, await first.Content.ReadAsStringAsync());
+        retry.StatusCode.Should().Be(HttpStatusCode.Created, await retry.Content.ReadAsStringAsync());
+        var copyId = await first.Content.ReadFromJsonAsync<Guid>();
+        (await retry.Content.ReadFromJsonAsync<Guid>()).Should().Be(copyId, "the same Idempotency-Key never makes a second copy");
+
+        var copy = await GetAsync(_member, copyId);
+        copy.Name.Should().Be("Mine");
+        copy.IsOwner.Should().BeTrue();
+        copy.Visibility.Should().Be("Private");
+        var widget = copy.Widgets.Should().ContainSingle().Which;
+        widget.Title.Should().Be("Widget");
+        widget.Figures.SomeBoardsHidden.Should().BeTrue("the member cannot read the secret board, so the copied widget shows it as left out");
+        widget.Figures.Total.Should().Be(1, "only the open board is counted for the member");
+        (await TryGetAsync(_a.User, copyId)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the copy is private to the member");
+
+        var after = await GetAsync(_a.User, id);
+        after.Version.Should().Be(before.Version);
+        after.Name.Should().Be("Team numbers");
+        after.Widgets.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task APersonOutsideTheWorkspaceCannotDuplicateItsDashboardsAndIsAnsweredLikeAMadeUpWorkspace()
+    {
+        var id = await CreateAsync(_a.User, "Team numbers");
+        (await ShareAsync(_a.User, id, DashboardVisibility.Workspace, 1)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var found = await SendAsync(_b.User, HttpMethod.Post, $"{Root}/{id}/duplicate", new DuplicateDashboardRequest("Stolen"));
+        var made = await SendAsync(_b.User, HttpMethod.Post, $"/api/v1/workspaces/{Guid.NewGuid()}/dashboards/{id}/duplicate", new DuplicateDashboardRequest("Stolen"));
+
+        made.StatusCode.Should().BeOneOf(new[] { HttpStatusCode.NotFound, HttpStatusCode.Forbidden });
+        found.StatusCode.Should().Be(made.StatusCode);
     }
 
     [Fact]

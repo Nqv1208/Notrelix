@@ -31,6 +31,9 @@ public static class AutomationRuleCodes
     public const string Automation_Rerun_LimitReached = "Automation_Rerun_LimitReached";
     public const string Automation_Rerun_InProgress = "Automation_Rerun_InProgress";
 
+    // ── Test run (UC-AUT-G06) ─────────────────────────────────────────────
+    public const string Automation_Test_ItemRequired = "Automation_Test_ItemRequired";
+
     // ── Manual run (UC-AUT-B06) ───────────────────────────────────────────
     public const string Automation_Manual_NotManual = "Automation_Manual_NotManual";
     public const string Automation_Manual_RuleNotActive = "Automation_Manual_RuleNotActive";

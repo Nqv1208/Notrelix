@@ -920,6 +920,67 @@ describe.each([
     expect(onSetRunner).toHaveBeenCalledTimes(4);
   });
 
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-test-run", locale)}test-runs a rule on a chosen card: the steps that would run, a stop with its reason, and an error that is told (${locale})`, async () => {
+    const onTestRun = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        outcome: "would-run",
+        problems: [],
+        steps: [
+          { index: 0, type: "ChangeStatus", outcome: "would-run" },
+          { index: 1, type: "AssignPerson", outcome: "would-run" },
+        ],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        outcome: "blocked",
+        problems: [
+          {
+            code: "runner-lost-access",
+            severity: "blocking",
+            kind: null,
+            id: null,
+            field: null,
+          },
+        ],
+        steps: [{ index: 0, type: "ChangeStatus", outcome: "not-run" }],
+      })
+      .mockResolvedValueOnce({ ok: false, reason: "failed" });
+    renderRules(copy, { onTestRun });
+    const name = "Báo khi giao việc";
+    fireEvent.click(
+      screen.getByRole("button", { name: fillCopy(t.testRun.name, { name }) }),
+    );
+    const panel = screen.getByRole("group", {
+      name: fillCopy(t.testRun.name, { name }),
+    });
+    const run = within(panel).getByRole("button", { name: t.testRun.run });
+    expect(run.hasAttribute("disabled")).toBe(true);
+    choose(within(panel).getByLabelText(t.testRun.item), "Soạn hợp đồng");
+    fireEvent.click(run);
+    const steps = await within(panel).findByTestId("test-steps");
+    expect(onTestRun).toHaveBeenCalledWith("r-2", "i-1");
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(panel).getByText(t.testRun.outcomes["would-run"]),
+    ).toBeTruthy();
+    expect(within(panel).getByText(t.testRun.nothingChanged)).toBeTruthy();
+
+    fireEvent.click(run);
+    expect(
+      await within(panel).findByText(t.testRun.outcomes.blocked),
+    ).toBeTruthy();
+    expect(
+      within(panel).getByText(t.check.items["runner-lost-access"]),
+    ).toBeTruthy();
+
+    fireEvent.click(run);
+    expect((await within(panel).findByRole("alert")).textContent).toBe(
+      t.testRun.errors.failed,
+    );
+  });
+
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-check", locale)}checks a rule before it is turned on: loading, every blocking finding, all clear, and an error that can be retried (${locale})`, async () => {
     const onCheck = vi
       .fn()

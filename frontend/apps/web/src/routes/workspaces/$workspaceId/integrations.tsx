@@ -459,6 +459,33 @@ function AvailableIntegrationsPage() {
       toast.error(stale ? copy.regenerateStale : copy.unavailable);
     },
   });
+  const changeAddress = useMutation({
+    mutationFn: (next: string) =>
+      api.changeWebhookAddress(
+        workspaceId,
+        itemKey ?? "",
+        next,
+        connection?.version ?? 0,
+      ),
+    onSuccess: async () => {
+      await refresh();
+      toast.success(copy.changeAddress.saved);
+    },
+  });
+  /** The refusal to show under the address input, or null once it is saved. */
+  const saveAddress = async (next: string): Promise<string | null> => {
+    try {
+      await changeAddress.mutateAsync(next);
+      return null;
+    } catch (error) {
+      // 412: the connection moved on since it was read; read it again so the next try carries the new version.
+      if (isKind(error, "conflict")) await refresh();
+      return (
+        (error as { message?: string }).message?.trim() ||
+        copy.changeAddress.stale
+      );
+    }
+  };
   const connectItem =
     listDto?.catalog.find((entry) => entry.key === search.connect) ?? null;
   const isWebhook = connectItem?.key === "webhook";
@@ -498,6 +525,11 @@ function AvailableIntegrationsPage() {
       onTest={() => test.mutate()}
       onPause={(paused) => pause.mutate(paused)}
       onRegenerate={() => setConfirmRegenerate(true)}
+      {...(canManage &&
+      connection?.provider === "webhook" &&
+      (connection.status === "active" || connection.status === "paused")
+        ? { onChangeAddress: saveAddress }
+        : {})}
       onReloadDeliveries={() => void log.refetch()}
       onMoreDeliveries={() => void log.fetchNextPage()}
       {...(isCalendar && canManage
