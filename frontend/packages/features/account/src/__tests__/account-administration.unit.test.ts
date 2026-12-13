@@ -52,6 +52,7 @@ function harness(answers: Record<string, unknown> = {}) {
       members: "/members",
       memberRole: (id: string) => `/members/${id}/role`,
       memberStatus: (id: string) => `/members/${id}/status`,
+      memberTransfer: (id: string) => `/members/${id}/transfer-ownership`,
       invitations: "/invitations",
       invitationRevoke: (id: string) => `/invitations/${id}/revoke`,
       invitationAccept: "/invitations/accept",
@@ -153,6 +154,16 @@ describe("account service: administration", () => {
     expect(calls.at(-1)).toMatchObject({
       url: "/members/m/status",
       body: { action: "Remove", expectedVersion: 3 },
+    });
+    await service.transferOwnership("m", {
+      keepOwnerRole: false,
+      expectedVersion: 3,
+      stepUpToken: "proof",
+    });
+    expect(calls.at(-1)).toMatchObject({
+      method: "POST",
+      url: "/members/m/transfer-ownership",
+      body: { keepOwnerRole: false, expectedVersion: 3, stepUpToken: "proof" },
     });
   });
 

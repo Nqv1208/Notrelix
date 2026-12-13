@@ -559,6 +559,28 @@ describe("createDashboardsApi", () => {
     expect(calls.map((c) => c.method)).toEqual(["GET"]);
   });
 
+  it("moves the data time forward when the dashboard is reloaded", async () => {
+    let generatedAt = "2026-12-13T08:00:00.000Z";
+    const { client } = fake({
+      [`GET ${D}/d1`]: () => ({
+        id: "d1",
+        name: "N",
+        version: 3,
+        widgets: [
+          { id: "w1", type: "ItemsByStatus", figures: { generatedAt } },
+        ],
+      }),
+    });
+    const api = createDashboardsApi(client, labels(true));
+    const first = await api.refresh(WS, "d1");
+    generatedAt = "2026-12-13T08:05:00.000Z";
+    const second = await api.refresh(WS, "d1");
+    expect(first.dataAsOf).toBe("2026-12-13T08:00:00.000Z");
+    expect(Date.parse(second.dataAsOf)).toBeGreaterThan(
+      Date.parse(first.dataAsOf),
+    );
+  });
+
   it("fills an empty dashboard with the widgets of a layout, each pinned to the newest released Metric version", async () => {
     const { client, calls } = fake({
       [`GET /workspaces/${WS}/metrics`]: () => ({
