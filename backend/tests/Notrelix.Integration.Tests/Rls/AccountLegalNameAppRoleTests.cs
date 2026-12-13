@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Notrelix.API;
 using Notrelix.Domain.Accounts.Members;
 using Notrelix.Domain.Identity.Users;
-using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Data.Authz;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Testing.Application.Fakes;
