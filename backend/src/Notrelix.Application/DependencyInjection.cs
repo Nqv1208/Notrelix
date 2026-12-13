@@ -150,6 +150,8 @@ public static class DependencyInjection
         services.AddScoped<Notrelix.Application.Features.Chat.Messages.Services.ChatSystemMessages>();
         services.AddScoped<Notrelix.Application.Features.Chat.Audit.Services.ChatAuditFacts>();
         services.AddScoped<Notrelix.Application.Features.Analytics.Dashboards.Services.DashboardWidgetFigures>();
+        // The export opens the dashboard exactly as the screen does, so it takes the handler itself.
+        services.AddScoped<Notrelix.Application.Features.Analytics.Dashboards.Queries.GetDashboard.GetDashboardQueryHandler>();
         services.AddScoped<Notrelix.Application.Features.Chat.Links.Services.ChatResourceViews>();
         services.AddScoped<Notrelix.Application.Features.Chat.Members.Services.ChatWorkspaceExit>();
         services.AddSingleton<Notrelix.Application.Common.Realtime.Gateway.IRealtimePresenceRegistry, Notrelix.Application.Common.Realtime.Gateway.RealtimePresenceRegistry>();
@@ -314,6 +316,7 @@ public static class DependencyInjection
         services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationBoardLifecycle>();
         services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationRuleStanding>();
         services.AddScoped<global::Notrelix.Application.Features.Automation.Rules.Services.AutomationRunnerAccess>();
+        services.AddScoped<global::Notrelix.Application.Features.Automation.Realtime.AutomationExecutionRealtime>();
         services.AddScoped<
             global::Notrelix.Application.Features.Automation.Executions.Services.AutomationMoveItemUseCase>();
 
@@ -327,6 +330,7 @@ public static class DependencyInjection
         services.AddScoped<
             Notrelix.Application.Features.Integrations.Calendar.Processing.ICalendarWebhookProcessingUseCase,
             Notrelix.Application.Features.Integrations.Calendar.Processing.CalendarWebhookProcessingUseCase>();
+        services.AddScoped<Notrelix.Application.Features.Integrations.Calendar.Processing.CalendarSyncUseCase>();
 
         // AutoMapper
         services.AddAutoMapper(cfg => cfg.AddMaps(assembly), assembly);

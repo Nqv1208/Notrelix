@@ -72,15 +72,137 @@ describe("rename", () => {
   });
 });
 
+describe("create an account", () => {
+  const post = (api: Api, body: unknown, key = "key-0001-abcd") =>
+    api.post("/accounts", body, { idempotencyKey: key });
+  const list = async (api: Api) =>
+    ((await api.get("/accounts")) as { items: { id: string; slug: string }[] })
+      .items;
+
+  it("creates a Team Account the person owns, listed with the others", async () => {
+    const { api } = world();
+    const created = (await post(api, { name: "Acme Co", slug: "acme-co" })) as {
+      slug: string;
+      type: string;
+      myRole: string;
+    };
+    expect(created).toMatchObject({
+      slug: "acme-co",
+      type: "Team",
+      myRole: "Owner",
+    });
+    expect((await list(api)).map((a) => a.slug)).toContain("acme-co");
+  });
+
+  it("replays the first Account for the same key and refuses another body under it", async () => {
+    const { api } = world();
+    const first = (await post(api, { name: "Retry Co", slug: "retry-co" })) as {
+      id: string;
+    };
+    const again = (await post(api, { name: "Retry Co", slug: "retry-co" })) as {
+      id: string;
+    };
+    expect(again.id).toBe(first.id);
+    expect((await list(api)).filter((a) => a.slug === "retry-co")).toHaveLength(
+      1,
+    );
+    await expect(
+      post(api, { name: "Other", slug: "other-co" }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("refuses a taken address on the address, a bad body, no key and the 11th owned Account", async () => {
+    const { api } = world();
+    await expect(
+      post(api, { name: "X", slug: "acme" }, "key-taken-001"),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      post(api, { name: "", slug: "ok-slug" }, "key-name-001"),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      post(api, { name: "X", slug: "Bad Slug" }, "key-slug-001"),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      api.post(
+        "/accounts",
+        { name: "X" },
+        { headers: { "Idempotency-Key": "" } },
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    for (let n = 0; n < 9; n += 1)
+      await post(
+        api,
+        { name: `Own ${n}`, slug: `own-co-${n}` },
+        `key-own-000${n}`,
+      );
+    await expect(
+      post(api, { name: "Own 9", slug: "own-co-9" }, "key-own-0009"),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await list(api)).toHaveLength(10);
+  });
+
+  it("makes an address from the name when none is asked for", async () => {
+    const { api } = world();
+    const created = (await post(api, { name: "Công ty An Phát" })) as {
+      slug: string;
+    };
+    expect(created.slug).toBe("cong-ty-an-phat");
+  });
+});
+
+describe("my accounts", () => {
+  it("lists the person's own Account with their role, bounded, and refuses a bad limit or cursor", async () => {
+    const { api } = world();
+    const page = (await api.get("/accounts")) as {
+      items: { id: string; myRole: string; status: string; slug: string }[];
+      nextCursor: string | null;
+    };
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]?.myRole).toBe("Owner");
+    expect(page.items[0]?.status).toBe("Active");
+    expect(page.nextCursor).toBeNull();
+    await expect(api.get("/accounts?limit=101")).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(api.get("/accounts?cursor=-1")).rejects.toMatchObject({
+      status: 400,
+    });
+    const past = (await api.get("/accounts?cursor=5")) as { items: unknown[] };
+    expect(past.items).toEqual([]);
+  });
+
+  it("lists nothing for a person who reaches the Account through a workspace alone", async () => {
+    const { api } = world({ owner: false });
+    const page = (await api.get("/accounts")) as { items: unknown[] };
+    expect(page.items).toEqual([]);
+  });
+});
+
+describe("the Account a request names", () => {
+  it("answers the Account read for the person's own Account and refuses any other id alike", async () => {
+    const { api } = world();
+    const own = await current(api);
+    const named = (id: string) =>
+      api.get("/accounts/current", { headers: { "X-Account-Id": id } });
+    expect(await named((own as { id?: string }).id ?? "")).toMatchObject({
+      name: own.name,
+    });
+    await expect(
+      named("00000000-0000-0000-0000-000000000099"),
+    ).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+});
+
 describe("members", () => {
   it("lists people with me marked, refuses the last Owner and applies a role with its version", async () => {
     const { api } = world();
-    const members = (await api.get("/accounts/members")) as {
-      id: string;
-      role: string;
-      isMe: boolean;
-      version: number;
-    }[];
+    const members = (
+      (await api.get("/accounts/members")) as {
+        items: { id: string; role: string; isMe: boolean; version: number }[];
+      }
+    ).items;
     const me = members.find((m) => m.isMe)!;
     expect(me.role).toBe("Owner");
     await expect(
@@ -113,9 +235,21 @@ describe("members", () => {
       action: "Remove",
       expectedVersion: other.version + 1,
     });
-    expect(((await api.get("/accounts/members")) as unknown[]).length).toBe(
-      members.length - 1,
-    );
+    expect(
+      ((await api.get("/accounts/members")) as { items: unknown[] }).items
+        .length,
+    ).toBe(members.length - 1);
+    const owners = (await api.get("/accounts/members?role=Owner")) as {
+      items: { role: string }[];
+      total: number;
+    };
+    expect(owners.items.every((m) => m.role === "Owner")).toBe(true);
+    expect(owners.total).toBe(owners.items.length);
+    expect(
+      (await api.get("/accounts/members?search=no-one-has-this-name")) as {
+        items: unknown[];
+      },
+    ).toMatchObject({ items: [], nextCursor: null, total: 0 });
   });
 });
 
@@ -139,8 +273,10 @@ describe("invitations", () => {
     })) as { token: string | null; existing: boolean };
     expect(again).toMatchObject({ token: null, existing: true });
     const me = (
-      (await api.get("/accounts/members")) as { email: string; isMe: boolean }[]
-    ).find((m) => m.isMe)!;
+      (await api.get("/accounts/members")) as {
+        items: { email: string; isMe: boolean }[];
+      }
+    ).items.find((m) => m.isMe)!;
     await expect(
       api.post("/accounts/invitations", { email: me.email, role: "Member" }),
     ).rejects.toMatchObject({

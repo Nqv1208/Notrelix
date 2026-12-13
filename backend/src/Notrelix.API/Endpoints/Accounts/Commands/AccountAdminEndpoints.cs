@@ -9,7 +9,8 @@ public static class AccountAdminEndpoints
 {
     public static IEndpointRouteBuilder MapAccountAdmin(this IEndpointRouteBuilder group)
     {
-        group.MapAccountGet("/members", async (ISender s) => (await s.Send(new ListAccountMembersQuery())).ToApiResult())
+        group.MapAccountGet("/members", async (string? search, string? role, string? status, string? cursor, int? limit, ISender s) =>
+                (await s.Send(new ListAccountMembersQuery(search, role, status, cursor, limit ?? ListAccountMembersQuery.DefaultLimit))).ToApiResult())
             .WithName("Accounts.ListMembers").WithTags("Accounts").WithSummary("List the account's people (Owner and Admin)");
         group.MapAccountPut("/members/{memberId:guid}/role", async (Guid memberId, ChangeAccountMemberRoleRequest r, ISender s) =>
                 (await s.Send(new ChangeAccountMemberRoleCommand(memberId, r.Role, r.ExpectedVersion))).ToNoContentResult())
@@ -17,6 +18,10 @@ public static class AccountAdminEndpoints
         group.MapAccountPut("/members/{memberId:guid}/status", async (Guid memberId, SetAccountMemberStatusRequest r, ISender s) =>
                 (await s.Send(new SetAccountMemberStatusCommand(memberId, ParseAction(r.Action), r.ExpectedVersion))).ToNoContentResult())
             .WithName("Accounts.SetMemberStatus").WithTags("Accounts").WithSummary("Suspend, reactivate or remove a member");
+
+        group.MapAccountPost("/members/{memberId:guid}/transfer-ownership", async (Guid memberId, TransferAccountOwnershipRequest r, ISender s) =>
+                (await s.Send(new TransferAccountOwnershipCommand(memberId, r.KeepOwnerRole, r.ExpectedVersion, r.StepUpToken))).ToNoContentResult())
+            .WithName("Accounts.TransferOwnership").WithTags("Accounts").WithSummary("Make another active member an Owner and optionally step down (Owner only, step-up)");
 
         group.MapAccountGet("/invitations", async (ISender s) => (await s.Send(new ListAccountInvitationsQuery())).ToApiResult())
             .WithName("Accounts.ListInvitations").WithTags("Accounts").WithSummary("List the pending account invitations");

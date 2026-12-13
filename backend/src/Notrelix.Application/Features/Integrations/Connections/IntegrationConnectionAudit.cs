@@ -15,6 +15,7 @@ public static class IntegrationConnectionAudit
     public const string Paused = "IntegrationPaused";
     public const string Resumed = "IntegrationResumed";
     public const string Disconnected = "IntegrationDisconnected";
+    public const string CalendarLinked = "IntegrationCalendarLinked";
 
     /// <summary>The provider refused the refresh token, so the grant is over and the connection needs reauthorization.</summary>
     public const string GrantEnded = "IntegrationGrantEnded";

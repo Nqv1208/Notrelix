@@ -43,6 +43,7 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapGetDashboard()
+            .MapExportDashboard()
             .MapRenameDashboard()
             .MapChangeDashboardVisibility()
             .MapArchiveDashboard()
@@ -58,7 +59,8 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapMoveDashboardWidget()
-            .MapRemoveDashboardWidget();
+            .MapRemoveDashboardWidget()
+            .MapGetDashboardWidgetItems();
 
         return app;
     }

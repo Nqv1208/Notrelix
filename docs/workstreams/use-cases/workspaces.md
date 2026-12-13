@@ -1608,3 +1608,9 @@ For `docs/product/governance.md`: none beyond the permissions named in use cases
 | "Suspended" as a workspace state (section 6) | The product says "where product defines them"; none is defined, only Active and Archived exist. |
 
 Endpoints with no use case: none. `GetWorkspaceDashboardQuery` and `ProvisionPersonalWorkspaceCommand` have no route; they appear in N02 and A02.
+
+## Lane decisions
+
+Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
+
+- 2026-12-13, UC-WSP-A03: not built and stays DEFINED; build order is (1) the owner decides the workspace-count entitlement per plan tier, (2) Billing adds a `WORKSPACE_COUNT` capability and an account-scoped read on its public port (today `GetCapabilityAsync` needs an existing workspace id), (3) the create command asks that read before the factory runs and returns a plan-limited error with the limit and the plan, failing closed with 503 when Billing cannot answer, (4) the plan-limited state on the create screen from `Final-Billing`. Reason: `BillingCapabilityCode.All` has no workspace-count capability and the entitlement value is an owner decision, so a gate written now would invent the limit or block every account.

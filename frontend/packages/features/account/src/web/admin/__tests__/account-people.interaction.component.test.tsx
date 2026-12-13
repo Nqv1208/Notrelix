@@ -43,10 +43,16 @@ const invitation: AccountInvitation = {
   version: 1,
 };
 
+const page = (items: AccountMember[], nextCursor: string | null = null) => ({
+  items,
+  nextCursor,
+  total: items.length,
+});
+
 function service(rest: Record<string, unknown> = {}) {
   return {
     getAccountInfo: vi.fn(async () => info()),
-    listMembers: vi.fn(async () => [me, an]),
+    listMembers: vi.fn(async () => page([me, an])),
     listInvitations: vi.fn(async () => [invitation]),
     ...rest,
   };
@@ -71,7 +77,7 @@ describe("Account people", () => {
   it("shows the empty state when only I am here, and none pending", async () => {
     open(
       service({
-        listMembers: vi.fn(async () => [me]),
+        listMembers: vi.fn(async () => page([me])),
         listInvitations: vi.fn(async () => []),
       }),
     );
@@ -92,7 +98,7 @@ describe("Account people", () => {
     const listMembers = vi
       .fn()
       .mockRejectedValueOnce(new Error("down"))
-      .mockResolvedValue([me, an]);
+      .mockResolvedValue(page([me, an]));
     open(service({ listMembers }));
     fireEvent.click(
       await screen.findByRole("button", { name: t.common.retry }),
@@ -110,7 +116,7 @@ describe("Account people", () => {
   });
 
   it("explains a role conflict on the row and reads the list again", async () => {
-    const listMembers = vi.fn(async () => [me, an]);
+    const listMembers = vi.fn(async () => page([me, an]));
     const changeMemberRole = vi.fn(async () => {
       throw refusal(412, "common.precondition-failed");
     });
@@ -157,10 +163,9 @@ describe("Account people", () => {
     open(
       service({
         setMemberStatus,
-        listMembers: vi.fn(async () => [
-          me,
-          { ...an, status: "Suspended" as const },
-        ]),
+        listMembers: vi.fn(async () =>
+          page([me, { ...an, status: "Suspended" as const }]),
+        ),
       }),
     );
     await screen.findByText(m.suspendedTag);
@@ -297,5 +302,173 @@ describe("Account people", () => {
     expect(screen.queryByRole("button", { name: m.suspend })).toBeNull();
     expect(roleSelect("Phạm An").disabled).toBe(true);
     expect(screen.getByText(t.common.closedTitle)).toBeTruthy();
+  });
+
+  it("filters by search text, role and status through the server, and says when nothing matches", async () => {
+    const listMembers = vi.fn(
+      async (filter?: { search?: string; role?: string; status?: string }) =>
+        filter?.search === "zzz" ? page([]) : page([me, an]),
+    );
+    open(service({ listMembers }));
+    await screen.findByText("Phạm An");
+
+    fireEvent.change(screen.getByLabelText(m.roleFilterLabel), {
+      target: { value: "Admin" },
+    });
+    await waitFor(() =>
+      expect(listMembers).toHaveBeenLastCalledWith(
+        expect.objectContaining({ role: "Admin" }),
+      ),
+    );
+    fireEvent.change(screen.getByLabelText(m.statusFilterLabel), {
+      target: { value: "Suspended" },
+    });
+    await waitFor(() =>
+      expect(listMembers).toHaveBeenLastCalledWith(
+        expect.objectContaining({ role: "Admin", status: "Suspended" }),
+      ),
+    );
+    fireEvent.change(screen.getByLabelText(m.searchLabel), {
+      target: { value: "zzz" },
+    });
+    expect(await screen.findByText(m.noMatchTitle)).toBeTruthy();
+    expect(listMembers).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: "zzz" }),
+    );
+  });
+
+  it("shows the first page with the total and loads the next page on request", async () => {
+    const listMembers = vi.fn(async (filter?: { cursor?: string | null }) =>
+      filter?.cursor === "1"
+        ? { items: [an], nextCursor: null, total: 2 }
+        : { items: [me], nextCursor: "1", total: 2 },
+    );
+    open(service({ listMembers }));
+    await screen.findByText("Lê Thu");
+    expect(screen.queryByText("Phạm An")).toBeNull();
+    expect(screen.getByText("Showing 1 of 2")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: m.loadMore }));
+    expect(await screen.findByText("Phạm An")).toBeTruthy();
+    expect(screen.getByText("Showing 2 of 2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: m.loadMore })).toBeNull();
+  });
+  describe("hand over the account (Make owner)", () => {
+    const d = t.danger;
+    const proofService = (rest: Record<string, unknown> = {}) =>
+      service({
+        getStepUpRequirement: vi.fn(async () => ({
+          factor: "password" as const,
+          challengeToken: null,
+        })),
+        completeStepUpWithPassword: vi.fn(async () => "proof-1"),
+        transferOwnership: vi.fn(async () => undefined),
+        ...rest,
+      }) as ReturnType<typeof service> & {
+        completeStepUpWithPassword: ReturnType<typeof vi.fn>;
+        transferOwnership: ReturnType<typeof vi.fn>;
+      };
+    const begin = async () => {
+      await screen.findByText("Phạm An");
+      const row = screen.getByText("Phạm An").closest("li") as HTMLElement;
+      fireEvent.click(within(row).getByRole("button", { name: m.transfer }));
+      return screen.findByLabelText(d.verifyPassword);
+    };
+
+    it("promotes with the member's version and the proof, and steps the caller down by default", async () => {
+      const s = proofService();
+      open(s);
+      fireEvent.change(await begin(), { target: { value: "secret" } });
+      fireEvent.click(screen.getByRole("button", { name: m.transferConfirm }));
+      expect(
+        await screen.findByText("Phạm An is now the Owner. You are an Admin."),
+      ).toBeTruthy();
+      expect(s.completeStepUpWithPassword).toHaveBeenCalledWith(
+        "ManageAccountLifecycle",
+        "secret",
+      );
+      expect(s.transferOwnership).toHaveBeenCalledWith("m-an", {
+        keepOwnerRole: false,
+        expectedVersion: 2,
+        stepUpToken: "proof-1",
+      });
+    });
+
+    it("keeps the caller an Owner when asked", async () => {
+      const s = proofService();
+      open(s);
+      fireEvent.change(await begin(), { target: { value: "secret" } });
+      fireEvent.click(screen.getByLabelText(m.transferKeep));
+      fireEvent.click(screen.getByRole("button", { name: m.transferConfirm }));
+      await screen.findByText("Phạm An is now an Owner too.");
+      expect(s.transferOwnership).toHaveBeenCalledWith(
+        "m-an",
+        expect.objectContaining({ keepOwnerRole: true }),
+      );
+    });
+
+    it("cannot confirm without a proof, and a wrong proof says so and changes nothing", async () => {
+      const s = proofService({
+        completeStepUpWithPassword: vi.fn(async () => {
+          throw refusal(400, "identity.security.step-up-invalid-password");
+        }),
+      });
+      open(s);
+      const field = await begin();
+      const confirm = screen.getByRole("button", { name: m.transferConfirm });
+      expect((confirm as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.change(field, { target: { value: "wrong" } });
+      fireEvent.click(confirm);
+      expect(await screen.findByText(d.verifyInvalid)).toBeTruthy();
+      expect(s.transferOwnership).not.toHaveBeenCalled();
+    });
+
+    it("explains a conflict and reads the list again", async () => {
+      const listMembers = vi.fn(async () => page([me, an]));
+      const s = proofService({
+        listMembers,
+        transferOwnership: vi.fn(async () => {
+          throw refusal(412, "common.precondition-failed");
+        }),
+      });
+      open(s);
+      fireEvent.change(await begin(), { target: { value: "secret" } });
+      fireEvent.click(screen.getByRole("button", { name: m.transferConfirm }));
+      expect(await screen.findByText(t.common.staleTitle)).toBeTruthy();
+    });
+
+    it("is offered to an Owner only, never on my own row, a suspended member or an Owner", async () => {
+      open(
+        service({
+          getAccountInfo: vi.fn(async () => info({ myRole: "Admin" })),
+        }),
+      );
+      await screen.findByText("Phạm An");
+      expect(screen.queryByRole("button", { name: m.transfer })).toBeNull();
+    });
+
+    it("hides the action on my row, on a suspended member and on another Owner", async () => {
+      const owner2 = {
+        ...an,
+        id: "m-o2",
+        userId: "u-o2",
+        name: "Hà Owner",
+        role: "Owner" as const,
+      };
+      const gone = {
+        ...an,
+        id: "m-s",
+        userId: "u-s",
+        name: "Tạm Ngưng",
+        status: "Suspended" as const,
+      };
+      open(
+        service({
+          listMembers: vi.fn(async () => page([me, owner2, gone])),
+        }),
+      );
+      await screen.findByText("Hà Owner");
+      expect(screen.queryByRole("button", { name: m.transfer })).toBeNull();
+    });
   });
 });

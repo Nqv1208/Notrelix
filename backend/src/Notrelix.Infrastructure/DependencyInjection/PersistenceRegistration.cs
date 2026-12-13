@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Accounts.Abstractions;
+using Notrelix.Infrastructure.Observability;
 using Notrelix.Infrastructure.Identity.Profiles;
 using Notrelix.Application.Features.Accounts.Members;
 using Notrelix.Application.Features.Identity.Abstractions;
@@ -87,6 +88,7 @@ public static class PersistenceRegistration
         services.AddScoped<OwnerDbContextProvider>();
 
         // Refuses (or warns about) a serving connection that row-level security cannot constrain.
+        services.AddSingleton<StartupProgress>();
         services.AddHostedService<RuntimeDatabaseRoleGuard>();
 
         // Provider-independent data session (transaction/RLS/SaveChanges mechanics)
@@ -207,6 +209,8 @@ public static class PersistenceRegistration
             global::Notrelix.Infrastructure.CrossContext.Workspaces.WorkManagement.FirstWorkItemFactsAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.WorkManagement.Public.ItemNotifications.IWorkItemNotificationFacts,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.WorkManagement.WorkItemNotificationFactsAdapter>();
+        services.AddScoped<global::Notrelix.Application.Features.Integrations.Public.Notices.IIntegrationConnectionNoticeFacts,
+            global::Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionNoticeFacts>();
         services.AddScoped<global::Notrelix.Application.Features.WorkManagement.Public.FormNotifications.IFormNotificationFacts,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.WorkManagement.FormNotificationFactsAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.WorkManagement.Public.ItemActivity.IWorkItemActivityFacts,

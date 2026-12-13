@@ -78,6 +78,7 @@ import {
   accountEmailRoute,
   accountProvidersRoute,
   accountWorkspacesRoute,
+  accountAccountsRoute,
   accountOutsideWorkspaceRoute,
 } from "./routes/account.routes";
 
@@ -152,6 +153,7 @@ export const routeTree = rootRoute.addChildren([
       accountEmailRoute,
       accountProvidersRoute,
       accountWorkspacesRoute,
+      accountAccountsRoute,
     ]),
   ]),
 ]);

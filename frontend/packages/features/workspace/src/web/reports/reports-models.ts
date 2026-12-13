@@ -108,6 +108,8 @@ export interface ReportCapabilities {
   /** The filter bar and its toggle. */
   readonly filters: boolean;
   readonly export: boolean;
+  /** The file formats the export dialog offers (the first is chosen at first). */
+  readonly exportFormats: readonly ("pdf" | "csv")[];
   readonly reload: boolean;
   /** The list behind a workload row. */
   readonly drill: boolean;
@@ -121,6 +123,7 @@ export const FULL_CAPABILITIES: ReportCapabilities = {
   archive: false,
   filters: true,
   export: true,
+  exportFormats: ["pdf", "csv"],
   reload: true,
   drill: true,
   layouts: true,
@@ -130,10 +133,11 @@ export const FULL_CAPABILITIES: ReportCapabilities = {
 export const DASHBOARD_CAPABILITIES: ReportCapabilities = {
   archive: true,
   filters: false,
-  export: false,
-  reload: false,
-  drill: false,
-  layouts: false,
+  export: true,
+  exportFormats: ["csv"],
+  reload: true,
+  drill: true,
+  layouts: true,
   dashboards: true,
 };
 
@@ -249,8 +253,12 @@ export type ReportWidgetDto = WidgetBase &
         readonly max: number;
       }
     | {
-        /** The widget names boards and the viewer may read none: no figure, never a zero. */
+        /**
+         * No figure, never a zero: the viewer may read none of the boards the widget names (`denied`, the default),
+         * or the source could not be read just now (`failed`).
+         */
         readonly kind: "unavailable";
+        readonly reason?: "denied" | "failed";
       }
     | {
         readonly kind: "note";
@@ -356,10 +364,27 @@ export interface ReportListItemDto {
   readonly updatedAt: string;
 }
 
+/** One item of the list behind a row: what a dashboard's list knows is the key, the title, the board and the due day. */
+export type ReportDrillItem = Pick<
+  ReportDueItem,
+  "id" | "key" | "title" | "boardId" | "day" | "overdueDays" | "boardName"
+> &
+  Partial<
+    Pick<
+      ReportDueItem,
+      "bucket" | "statusLabel" | "priority" | "module" | "awaitingViewer"
+    >
+  >;
+
 export interface ReportDrillDto {
   readonly person: ReportPersonDto | null;
-  readonly items: readonly ReportDueItem[];
-  readonly board: { readonly id: string; readonly name: string };
+  readonly items: readonly ReportDrillItem[];
+  /** The one board the list is from; null when the widget covers several (dashboards). */
+  readonly board: { readonly id: string; readonly name: string } | null;
+  /** Every open item of the row when the list holds only the first of them (dashboards). */
+  readonly total?: number;
+  /** The widget names boards the viewer may not read; the list leaves them out (dashboards). */
+  readonly someBoardsHidden?: boolean;
   readonly dataAsOf: string;
   readonly timeZone: string;
 }
@@ -415,6 +440,25 @@ export interface ReportSharingDto {
 }
 
 export type ReportLayoutId = "project" | "team" | "deadline";
+
+/** Where a new widget of each kind goes: the width it takes on the dashboard grid. */
+export const KIND_SIZE: Readonly<
+  Record<DashboardWidgetKind, ReportWidgetSize>
+> = {
+  ItemsByStatus: "half",
+  CompletedVsCreated: "wide",
+  OpenItemsPerAssignee: "side",
+  OverdueItems: "wide",
+};
+
+/** The widgets of each starting layout, in the order they are added (each over every board the viewer may read). */
+export const DASHBOARD_LAYOUTS: Readonly<
+  Record<ReportLayoutId, readonly DashboardWidgetKind[]>
+> = {
+  project: ["ItemsByStatus", "CompletedVsCreated", "OverdueItems"],
+  team: ["OpenItemsPerAssignee", "OverdueItems", "ItemsByStatus"],
+  deadline: ["OverdueItems", "CompletedVsCreated"],
+};
 
 export type ReportListFilter = "mine" | "shared" | "all" | "archived";
 

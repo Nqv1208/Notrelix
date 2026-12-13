@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { workspaceQueryKey } from "@notrelix/query";
 import type {
+  CreateWorkspaceSlackRuleInput,
   CreateWorkspaceWebhookRuleInput,
   WorkspaceAutomationWriteResult,
   WorkspaceWideRuleDto,
@@ -51,6 +52,13 @@ export function useWorkspaceWideAutomations(workspaceId: string) {
     staleTime: 0,
     retry: false,
   });
+  const slackConnections = useQuery({
+    queryKey: workspaceQueryKey(workspaceId, "automation", "slack-connections"),
+    queryFn: () => workspaceAutomations.slackConnections(workspaceId),
+    enabled: Boolean(workspaceId),
+    staleTime: 0,
+    retry: false,
+  });
   const refresh = useCallback(
     () =>
       queryClient.invalidateQueries({
@@ -62,6 +70,10 @@ export function useWorkspaceWideAutomations(workspaceId: string) {
   const createMutation = useMutation({
     mutationFn: (input: CreateWorkspaceWebhookRuleInput) =>
       workspaceAutomations.createWebhookRule(workspaceId, input),
+  });
+  const createSlackMutation = useMutation({
+    mutationFn: (input: CreateWorkspaceSlackRuleInput) =>
+      workspaceAutomations.createSlackRule(workspaceId, input),
   });
   const enabledMutation = useMutation({
     mutationFn: (input: { rule: WorkspaceWideRuleDto; enabled: boolean }) =>
@@ -106,6 +118,24 @@ export function useWorkspaceWideAutomations(workspaceId: string) {
       }
     },
     [createMutation, refresh],
+  );
+  const createSlackRule = useCallback(
+    async (
+      input: CreateWorkspaceSlackRuleInput,
+    ): Promise<WorkspaceAutomationWriteResult> => {
+      try {
+        await createSlackMutation.mutateAsync(input);
+        await refresh();
+        return { ok: true };
+      } catch (error) {
+        const result = automationWriteFailure(error);
+        // A connection the server refused may have changed since the list was read: read it again.
+        if (!result.ok && result.invalidArea?.startsWith("slack-"))
+          await slackConnections.refetch();
+        return result;
+      }
+    },
+    [createSlackMutation, refresh, slackConnections],
   );
   const setEnabled = useCallback(
     async (
@@ -170,6 +200,15 @@ export function useWorkspaceWideAutomations(workspaceId: string) {
     forbidden,
     refetch: refresh,
     createWebhookRule,
+    createSlackRule,
+    slackConnections: {
+      status: slackConnections.isError
+        ? ("error" as const)
+        : slackConnections.isLoading
+          ? ("loading" as const)
+          : ("ready" as const),
+      data: slackConnections.data ?? [],
+    },
     setEnabled,
     cancelRun,
     rerunStep,

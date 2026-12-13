@@ -95,6 +95,26 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createAccountService",
     consumerFile:
       "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Accounts.ListMyAccounts",
+    operationId: "Accounts.ListMyAccounts",
+    mutation: false,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Accounts.CreateAccount",
+    operationId: "Accounts.CreateAccount",
+    mutation: true,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
     capability: "Workspaces.Workspaces.GetAccountWorkspaces",
     operationId: "Workspaces.Workspaces.GetAccountWorkspaces",
     mutation: false,
@@ -1437,6 +1457,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/packages/product/docs/state/src/query/hooks/use-public-links.ts",
     capability: "Turn a public link of a page off",
     operationId: "Governance.ShareLinks.Disable",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createUsePublicLinkMutations",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/query/hooks/use-public-links.ts",
+    capability: "Rotate the token of a public link of a page",
+    operationId: "Governance.ShareLinks.Rotate",
     mutation: true,
   },
   {
@@ -4364,6 +4394,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createDashboardsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.GetDashboardWidgetItems",
+    operationId: "Analytics.Dashboards.GetDashboardWidgetItems",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
     capability: "Analytics.Dashboards.RenameDashboard",
     operationId: "Analytics.Dashboards.RenameDashboard",
     mutation: true,
@@ -4577,6 +4617,56 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     capability: "Integrations.Connections.DisconnectImpact",
     operationId: "Integrations.Connections.DisconnectImpact",
     mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.List",
+    operationId: "Integrations.Calendar.List",
+    mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.ListProviderCalendars",
+    operationId: "Integrations.Calendar.ListProviderCalendars",
+    mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.Connect",
+    operationId: "Integrations.Calendar.Connect",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.TriggerSync",
+    operationId: "Integrations.Calendar.TriggerSync",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.Disconnect",
+    operationId: "Integrations.Calendar.Disconnect",
+    mutation: true,
   },
   {
     context: "Billing",
@@ -5899,6 +5989,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/packages/features/account/src/core/api/account.service.ts",
     capability: "Close the Account",
     operationId: "Accounts.Close",
+    mutation: true,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Hand the Account to another Owner",
+    operationId: "Accounts.TransferOwnership",
     mutation: true,
   },
   {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createDashboardsApi,
   placesOf,
@@ -15,6 +15,7 @@ const labels = (manager: boolean): DashboardLabels => ({
   privateLabel: "Only you",
   untitled: "Untitled",
   shareTarget: "Everyone in Acme",
+  kindTitle: (kind) => `Title of ${kind}`,
   canShareWithWorkspace: () => manager,
 });
 
@@ -108,9 +109,20 @@ describe("widgetOf: the four kinds, drawn from the viewer's figures", () => {
     );
     expect(drawn).toMatchObject({ kind: "workload", total: 5, max: 3 });
     expect(drawn.kind === "workload" && drawn.rows.map((r) => r.key)).toEqual([
-      "u1",
-      "none",
+      "w1:u1",
+      "w1:none",
     ]);
+  });
+
+  it("draws a source that could not be read as unavailable for a reason, never as a zero, and keeps the denied case apart", () => {
+    const failed = widgetOf(
+      widget({
+        figures: { state: "Unavailable", generatedAt: "2026-12-06T00:00:00Z" },
+      }),
+    );
+    const denied = widgetOf(widget({ figures: { state: "NoReadableBoards" } }));
+    expect(failed).toMatchObject({ kind: "unavailable", reason: "failed" });
+    expect(denied).toMatchObject({ kind: "unavailable", reason: "denied" });
   });
 
   it("draws overdue items with their board and the total the server counted", () => {
@@ -255,6 +267,7 @@ function fake(handlers: Record<string, (body?: unknown) => unknown>) {
     put: run("PUT"),
     patch: run("PATCH"),
     delete: async (url: string) => run("DELETE")(url),
+    getBlob: async (url: string) => run("GET")(url) as Promise<Blob>,
   } as unknown as ReportsApiClient;
   return { client, calls };
 }
@@ -532,5 +545,141 @@ describe("createDashboardsApi", () => {
     const report = await createDashboardsApi(client, labels(true)).create(WS);
     expect(calls[0]!.body).toEqual({ name: "Untitled" });
     expect(report.id).toBe("new-id");
+  });
+
+  it("reloads by reading the dashboard again", async () => {
+    const { client, calls } = fake({
+      [`GET ${D}/d1`]: () => ({ id: "d1", name: "N", version: 3, widgets: [] }),
+    });
+    const report = await createDashboardsApi(client, labels(true)).refresh(
+      WS,
+      "d1",
+    );
+    expect(report).toMatchObject({ id: "d1", version: 3 });
+    expect(calls.map((c) => c.method)).toEqual(["GET"]);
+  });
+
+  it("moves the data time forward when the dashboard is reloaded", async () => {
+    let generatedAt = "2026-12-13T08:00:00.000Z";
+    const { client } = fake({
+      [`GET ${D}/d1`]: () => ({
+        id: "d1",
+        name: "N",
+        version: 3,
+        widgets: [
+          { id: "w1", type: "ItemsByStatus", figures: { generatedAt } },
+        ],
+      }),
+    });
+    const api = createDashboardsApi(client, labels(true));
+    const first = await api.refresh(WS, "d1");
+    generatedAt = "2026-12-13T08:05:00.000Z";
+    const second = await api.refresh(WS, "d1");
+    expect(first.dataAsOf).toBe("2026-12-13T08:00:00.000Z");
+    expect(Date.parse(second.dataAsOf)).toBeGreaterThan(
+      Date.parse(first.dataAsOf),
+    );
+  });
+
+  it("fills an empty dashboard with the widgets of a layout, each pinned to the newest released Metric version", async () => {
+    const { client, calls } = fake({
+      [`GET /workspaces/${WS}/metrics`]: () => ({
+        metrics: [
+          { id: "items-by-status", version: 1 },
+          { id: "items-by-status", version: 2 },
+          { id: "overdue-items", version: 1 },
+        ],
+      }),
+      [`GET ${D}/d1`]: () => ({ id: "d1", version: 5, widgets: [] }),
+      [`POST ${D}/d1/widgets`]: () => "w-new",
+    });
+    await createDashboardsApi(client, labels(true)).applyLayout(
+      WS,
+      "d1",
+      "project",
+    );
+    const posted = calls
+      .filter((c) => c.method === "POST")
+      .map((c) => c.body as Record<string, unknown>);
+    expect(posted.map((b) => b.title)).toEqual([
+      "Title of ItemsByStatus",
+      "Title of CompletedVsCreated",
+      "Title of OverdueItems",
+    ]);
+    expect(posted[0]!.config).toEqual({
+      schemaVersion: 2,
+      metricVersion: 2,
+      scope: {},
+      weeks: 8,
+    });
+    // A Metric the catalog does not list is added without a pinned version.
+    expect(posted[1]!.config).toEqual({ scope: {}, weeks: 8 });
+  });
+
+  it("opens the items behind a workload row of one widget and the unassigned row", async () => {
+    const { client, calls } = fake({
+      [`GET ${D}/d1/widgets/w1/items`]: () => ({
+        state: "Ready",
+        someBoardsHidden: true,
+        generatedAt: "2026-12-10T00:00:00Z",
+        assigneeId: calls.at(-1)!.url.includes("unassigned") ? null : "u1",
+        assigneeName: "Ann",
+        total: 60,
+        items: [
+          {
+            itemId: "i1",
+            boardId: "b1",
+            boardTitle: "Plan",
+            itemKey: "PLN-1",
+            name: "Write",
+            dueAt: "2026-12-08T09:00:00Z",
+          },
+          { itemId: "i2", boardId: "b1", boardTitle: "Plan", name: "Later" },
+        ],
+      }),
+    });
+    const api = createDashboardsApi(client, labels(false));
+    const named = await api.drilldown(WS, "d1", "w1:u1");
+    expect(calls[0]!.url).toContain("items?assigneeId=u1");
+    expect(named).toMatchObject({
+      person: { id: "u1", name: "Ann" },
+      board: null,
+      total: 60,
+      someBoardsHidden: true,
+    });
+    expect(named.items[0]).toMatchObject({
+      key: "PLN-1",
+      day: "2026-12-08",
+      overdueDays: 1,
+      boardName: "Plan",
+    });
+    expect(named.items[1]).toMatchObject({ day: "", overdueDays: 0 });
+    const none = await api.drilldown(WS, "d1", "w1:none");
+    expect(calls[1]!.url).toContain("items?unassigned=true");
+    expect(none.person).toBeNull();
+  });
+
+  it("exports the dashboard as a csv file the server builds, already done, named after the dashboard", async () => {
+    const created = vi.fn(() => "blob:csv");
+    vi.stubGlobal("URL", { createObjectURL: created });
+    const { client, calls } = fake({
+      [`GET ${D}/d1/export`]: () => new Blob(["widget\r\n"]),
+      [`GET ${D}/d1`]: () => ({ id: "d1", name: "Q4 / plan", version: 3 }),
+    });
+    const api = createDashboardsApi(client, labels(true));
+
+    const job = await api.startExport(WS, "d1", "csv");
+
+    expect(calls.map((c) => c.url)).toContain(`${D}/d1/export?format=csv`);
+    expect(job).toMatchObject({
+      format: "csv",
+      status: "done",
+      filename: "Q4 - plan.csv",
+      downloadUrl: "blob:csv",
+      expiresAt: null,
+    });
+    expect(await api.getExport(WS, job.id)).toBe(job);
+    await expect(api.startExport(WS, "d1", "pdf")).rejects.toThrow();
+    vi.unstubAllGlobals();
   });
 });
