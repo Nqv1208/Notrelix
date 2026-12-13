@@ -1225,6 +1225,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.GetWorkItemCountQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.GetWorkItemCountQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.ListMetricsQuery",
     "kind": "Query",
     "principalMarkers": [

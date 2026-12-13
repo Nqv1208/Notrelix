@@ -45,7 +45,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | E | Projection ordering/late-event policy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F | Projection rebuild/backfill | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Account/workspace metrics | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| H | WorkManagement analytics | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
+| H | WorkManagement analytics | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | I | Documents/Collaboration analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | J | Automation/Integrations analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | K | Billing/usage analytics | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -62,7 +62,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-|  | Total | 61 | 17 | 5 | 0 | 0 | 39 | 0 |
+|  | Total | 61 | 16 | 5 | 0 | 0 | 40 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -126,7 +126,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-H02 | Read the workspace work report | H | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): zero-board report proved at handler, database and page |
 | UC-ANA-H03 | Narrow the workspace report to a department space | H | Workspace owner, admin | yes | yes | Final-Reports | no | DONE | DONE (this PR): space narrowing, refusal drawn as the forbidden state |
 | UC-ANA-H04 | Choose the report period in weeks | H | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): fixed period choices, UTC week rule stated under the figures |
-| UC-ANA-H05 | Count work items by placement (work-item-count v1) | H | Workspace member | partial | no | Final-Reports | no | DEFINED | no Metric api |
+| UC-ANA-H05 | Count work items by placement (work-item-count v1) | H | Workspace member | yes | n/a | Final-Reports | no | DONE | DONE (this PR): `work-item-count:v1` is released in the catalog and read by route, readable Boards only, unavailable when the projection is empty; no screen by decision |
 | UC-ANA-I01 | Documents activity report | I | Workspace member | no | no | none | no | DEFINED | no projection |
 | UC-ANA-I02 | Collaboration activity report | I | Workspace member | no | no | none | no | DEFINED | no projection |
 | UC-ANA-J01 | Automation run outcome report | J | Workspace admin | no | no | none | no | DEFINED | no projection |
@@ -429,8 +429,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: loading, empty, success, permission denied, stale, degraded.
 - Rules: ARREQ089; spec section 6.1; ANA012, ANA029.
 - Acceptance: Given 7 active and 2 archived items, When the report opens, Then active is 7 and archived is 2. Given the projection is uninitialized, Then the report says unavailable.
-- Evidence: BE projection and local query only · FE none · Design Final-Reports · Tests none for the report · Real e2e none
-- State: DEFINED — the frozen released slice has no Metric, no route and no UI.
+- Evidence: BE `MetricCatalog.cs` (`work-item-count:v1`, Projected), `GetWorkItemCount.cs`, `GetWorkItemCountEndpoint.cs` (`GET /api/v1/workspaces/{workspaceId}/metrics/work-item-count?archive=&groupBy=`) · FE none: no screen by lead decision, mock handler only · Design Final-Reports (no board draws it) · Tests `AnalyticsWorkItemCountAppRoleTests.cs` (application role: member counts readable Boards only, creator counts the Private Board, archive and grouping views, empty projection is Unavailable and never another tenant's rows, outsider answered like a made-up workspace, date range and unknown archive state refused), `ListMetricsQueryTests.cs`, `metrics.unit.test.ts` · Real e2e none
+- State: DONE (2026-12-14). The Metric sits in the catalog beside the four widget Metrics and has no widget kind; the figure is read by route, with active, archived and by-board or by-group views, `generatedAt`, freshness `Projected` and the newest placement time it includes.
 
 ## Capability I: Documents/Collaboration analytics
 
@@ -1184,3 +1184,5 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-13 · UC-ANA-O02 · Report weeks stay Monday 00:00 UTC for every Workspace and the label says so; the Workspace week-start and time-zone settings do not move report weeks in v1. · The server counts one UTC week for everyone, so a per-Workspace week would need the zone in every cache key and rollup; saying the truth now is smaller than a setting that silently differs from the numbers.
 - 2026-12-13 · UC-ANA-M10 · The copy is made without a name dialog: the page sends "{name} (copy)" and opens the copy, which the owner renames from the same menu; archived dashboards offer no duplicate. · A copy is a shortcut over create plus add-widget, so one click matches the one-step acceptance and the rename route already exists.
 - 2026-12-13 · UC-ANA-G02 · Six named facts (board created, item created, page created, comment created, member added, attachment added) are rolled up; the distinct-actor columns and the counters with no named fact yet stay 0 and are not shown. · Each count needs only one fact per signal, while a distinct count needs a per-day actor set that no table holds, so it waits for a consumer that needs it.
+- 2026-12-14 · UC-ANA-H05 · `work-item-count:v1` is a fifth catalog Metric with no widget kind and no screen; it is read by `GET .../metrics/work-item-count` from the placement projection. The Metric catalog is no longer only "one per widget kind" (B01). · Placement counts need no dashboard widget today, and the lead decision of 2026-12-06 keeps the placement read without a screen, so a route and a catalog entry close the use case without drawing a board.
+- 2026-12-14 · UC-ANA-H05 · A workspace whose placement projection holds no row answers `Unavailable` with no counts; once it holds rows, an empty readable set is a real 0. A date range (`from`, `to`) and an unknown archive state or grouping are validation errors. Rows carry board and group ids, not names. · The projection has no "built" marker, so an empty projection is the one signal that cannot be told from a never-built one and must not read as 0 (P02); names would need a Work Management read the placement list does not make either.
