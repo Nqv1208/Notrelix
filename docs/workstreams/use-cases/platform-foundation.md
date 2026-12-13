@@ -55,7 +55,7 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 1 | 0 | 0 |
 | F | Idempotency | 2 | 0 | 0 | 0 | 1 | 1 | 0 |
 | G | Outbox/inbox, message identity, background jobs | 8 | 0 | 3 | 0 | 2 | 3 | 0 |
-| H | Ordered delivery and poison handling | 5 | 3 | 1 | 0 | 1 | 0 | 0 |
+| H | Ordered delivery and poison handling | 5 | 2 | 1 | 0 | 1 | 1 | 0 |
 | I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
 | J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
 | K | Frontend query/server-state foundation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
@@ -64,7 +64,7 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | N | Observability and health | 7 | 1 | 2 | 0 | 4 | 0 | 0 |
 | O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | P | CI, container, security and packaging evidence | 2 | 0 | 2 | 0 | 0 | 0 | 0 |
-|  | Total | 58 | 5 | 16 | 1 | 19 | 17 | 0 |
+|  | Total | 58 | 4 | 16 | 1 | 19 | 18 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
@@ -74,7 +74,7 @@ The spec's preparation-time posture table (spec section 5) is a snapshot; where 
 
 - Stale `Processing` claim recovery now exists: `MessageDeduplicationStore.TryReclaimStaleProcessingAsync`, `DeduplicationConsumeFilter` and the outbox claim lease (`OutboxClaimReclaimTests`). The spec lists it as the remaining PF-07 gap.
 - The `@notrelix/ui-tokens` `./css` export now resolves: `frontend/packages/ui/tokens/src/css/index.css` and `build-css.ts` exist. The spec lists the absent path as a PF-13 gap.
-- Ordering: no consumer is `OrderingRequired`. Every production consumer carries `OrderingNotApplicableAttribute` (an Architecture test enforces it). `Platform.ConsumerHost`, `OrderingEnforcer` and `PoisonDetector` are tested mechanism but are not in the production delivery graph (MassTransit plus the dedup filter). The outbox orders by stream version at claim time (`Claim_FailedEarlierVersion_BlocksLaterVersionOfSameStream`).
+- Ordering: one consumer is `OrderingRequired` (the call participant permission consumer, `OrderedDeliveryConsumeFilter`, H04); every other production consumer carries `OrderingNotApplicableAttribute` (an Architecture test enforces exactly one of the two). `Platform.ConsumerHost`, `OrderingEnforcer` and `PoisonDetector` are tested mechanism but are not in the production delivery graph (MassTransit plus the ordered-delivery and dedup filters). The outbox orders by stream version at claim time (`Claim_FailedEarlierVersion_BlocksLaterVersionOfSameStream`).
 - Account scope in the browser is a documented TEMPORARY MODEL: Account equals the principal id (`frontend/packages/foundation/query/src/account-scope.ts`).
 
 ## 1.3 The ten most important gaps
@@ -139,7 +139,7 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-H01 | Hold a later version behind a failed earlier one in a stream | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-H02 | Retry with backoff, then dead-letter | H | Outbox dispatcher | yes | n/a | n/a | no | IMPLEMENTING | owner question: operator action on dead letters (H05) |
 | UC-PLT-H03 | Declare ordering for every consumer | H | Architecture test | yes | n/a | n/a | no | DEFINED | no consumer needs ordering |
-| UC-PLT-H04 | Deliver in order a consumer that needs it | H | Platform | partial | n/a | n/a | no | DEFINED | Decision 2026-12-11 (register 14): the producing context owns the order; the stream is the aggregate id; the sequence is the per-aggregate outbox sequence; consumers park out-of-order events. |
+| UC-PLT-H04 | Deliver in order a consumer that needs it | H | Platform | yes | n/a | n/a | no | DONE | set DONE by the platform ordered-delivery lane, see the Evidence line |
 | UC-PLT-H05 | Inspect, requeue or replay dead letters (enterprise baseline) | H | Operator | no | no | n/a | no | DEFINED | no tool |
 | UC-PLT-I01 | Open an authenticated realtime connection | I | Frontend runtime, gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I02 | Subscribe to a scope with authorization | I | Gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
@@ -603,7 +603,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Input: source.
 - Output: the build fails when a consumer lacks `OrderingNotApplicableAttribute` with a reason.
 - Main flow: the architecture test scans consumers.
-- No-op / rejection / concurrency / retry: a consumer that needs ordering cannot use the attribute (H04).
+- No-op / rejection / concurrency / retry: a consumer that needs ordering declares `OrderedDeliveryAttribute` instead (H04); it carries exactly one of the two, and its registry entry sets `OrderingRequired` to match.
 - UI states: n/a.
 - Rules: PFREQ058; BE-PLT-023.
 - Acceptance: Given a new consumer without the attribute, When CI runs, Then it fails.
@@ -613,16 +613,16 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 ### UC-PLT-H04 Deliver in order a consumer that needs it
 - Capability: H, PF-08
 - Actors and permission: Platform.
-- Preconditions: a consumer whose invariant depends on order.
-- Input: stream identity and a contiguous sequence.
-- Output: in-order effect; gaps observable.
-- Main flow: not decided: `OrderingEnforcer` exists but is outside the production graph and events carry no contiguous sequence.
-- No-op / rejection / concurrency / retry: not decided.
+- Preconditions: a consumer whose invariant depends on order, declared `OrderedDeliveryAttribute`, whose events carry `OrderedStreamAttribute`.
+- Input: stream identity (the aggregate id) and a contiguous sequence (the per-aggregate outbox sequence).
+- Output: in-order effect; gaps observable (a log line when an event is parked, rows in `messaging.parked_events`, dead letters with a reason).
+- Main flow: 1. In the producing transaction the outbox interceptor reserves the next versions of the aggregate's stream through `ops.next_stream_versions` and writes `stream_key` (`Call:{id}`) and `stream_version` on the outbox row; the dispatcher already publishes a stream in version order and now carries both on the message as headers. 2. `OrderedDeliveryConsumeFilter` (after the tenant filter, before deduplication) reads the consumer's durable cursor for the stream. 3. Version = cursor + 1: the consumer runs, then the cursor moves. 4. Version <= cursor: a duplicate, dropped. 5. Version > cursor + 1: the event is parked durably and acknowledged; when the cursor reaches its predecessor it is sent back to the consumer's own endpoint and applied in order. 6. First consumer: `ChatCallParticipantPermissionChangedConsumer` (stream = the call), whose last applied right to publish wins.
+- No-op / rejection / concurrency / retry: a failed consumer leaves the cursor, so the retry is the same version; a crash after the consumer and before the cursor redelivers and deduplication skips the effect; a duplicate of the last applied event also releases a parked successor (heals a crash before the release); a delivery that parks while its predecessor finishes re-checks the cursor and releases itself. A gap that never closes: after 300 s (`Messaging:OrderedDelivery:GapTimeoutSeconds`) the sweeper dead-letters the parked events with reason `GapTimeout`, and a stream holds at most 64 parked events per consumer (`MaxParkedPerStream`), the next one is dead-lettered at once with `ParkedCapExceeded`; the cursor stays, so a late predecessor is still applied in order. A message of an ordered consumer without a stream position is refused.
 - UI states: n/a.
 - Rules: BE-PLT-023 to BE-PLT-025; PFREQ059.
 - Acceptance: Given the decision, When events arrive out of order, Then the effect is applied in order or the gap is raised.
-- Evidence: BE `backend/src/Notrelix.Platform/Messaging/Reliability/OrderingEnforcer.cs` (not in production graph) · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Platform.Tests/` · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 14): the producing context owns the order; the stream is the aggregate id; the sequence is the per-aggregate outbox sequence; consumers park out-of-order events.
+- Evidence: BE `OrderedDeliveryConsumeFilter.cs`, `PostgresOrderedStreamStore.cs`, `OrderedStreamGapSweeper.cs`, `StreamVersionAllocator.cs` with `DomainEventInterceptor.cs`, `045_ordered_delivery.sql` (`ops.next_stream_versions`, worker-only tables), migration `AddOrderedDelivery` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Messaging/OrderedDeliveryConsumeFilterTests.cs` (in order, early event parked then released in order, payload survives the round trip, duplicate dropped, failed consumer keeps the cursor, gap timeout dead-letters and a late predecessor still applies, parked cap, park/finish race, missing position refused, non-ordered endpoint untouched), `OrderedStreamResolverTests.cs`, Integration `Rls/OrderedDeliveryRealRoleTests.cs` (the store under the worker login; the application login reads and writes none of the three tables; contiguous versions for a member, refused for a non-member and a foreign stream, a concurrent writer waits for the commit and a rollback returns its versions; the interceptor gives a call's permission changes versions 1, 2, 3), Architecture `ConsumerOrderingDeclarationTests.cs` (exactly one declaration, registry `OrderingRequired` matches, ordered consumers consume only `[OrderedStream]` events, registry endpoint equals the MassTransit endpoint) · Real e2e none
+- State: DONE — accepted by the platform ordered-delivery lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Not covered: the outbox, broker and filter chain was not run together on a real broker (the filter is proven against a simulated endpoint and the store and allocation on the real roles); operator requeue of a dead-lettered parked event is H05; one consumer is ordered so far.
 
 ### UC-PLT-H05 Inspect, requeue or replay dead letters (enterprise baseline)
 - Capability: H, PF-08
@@ -1054,3 +1054,13 @@ For `docs/workstreams/executions/platform-foundation/platform-foundation.spec.md
 | UI primitive inventory (PF-13 beyond tokens) | Visual primitives are covered by design fidelity work of each product context, not a system use case. |
 | Backend closure pack (`tac-v26.execution-status.md`, plan, tests) | Historical execution evidence; the closure spec and certification are cited, the status log is not turned into use cases. |
 | Account, workspace and session product meaning | Owned by [identity](identity.md), [accounts](accounts.md) and workspaces catalogs; Platform covers transport only. |
+
+## Lane decisions
+
+Decisions the Platform lane made under the lead's delegation. One line each: date, use case, decision, reason.
+- 2026-12-13 · UC-PLT-H04 · The stream version is reserved in the producing transaction by `ops.next_stream_versions` over one counter row per aggregate, for events marked `[OrderedStream]` only; the application login has no access to the counter tables. · The row lock gives contiguous versions in commit order and returns a rolled-back reservation, without reading the outbox, which the application role cannot read.
+- 2026-12-13 · UC-PLT-H04 · The first ordered consumer is `ChatCallParticipantPermissionChangedConsumer`, with the call as the stream. · Its last-applied right to publish wins, so a reordered pair left the older right in force (its old declaration said so), and no other consumer reads that event.
+- 2026-12-13 · UC-PLT-H04 · The cursor and the parked events are durable, per consumer endpoint and stream, in worker-only tables. · The process-local `OrderingEnforcer` state would report a false gap after every restart.
+- 2026-12-13 · UC-PLT-H04 · An early event is parked and acknowledged, and released by sending it back to the consumer's own endpoint with its stream position. · The filter cannot run the consumer on another message, and a send-back reuses the whole pipeline, so deduplication sees a first delivery.
+- 2026-12-13 · UC-PLT-H04 · A gap older than 300 s dead-letters the parked events with reason `GapTimeout`, and more than 64 parked events per stream dead-letter the next with `ParkedCapExceeded`; the cursor stays. · A stream must not block or grow forever, and keeping the cursor lets a late predecessor still apply in order while the dead letters wait for the operator action of H05.
+- 2026-12-13 · UC-PLT-H04 · An ordered consumer must handle every `[OrderedStream]` event type of its aggregate, and a consumer carries exactly one of `OrderingNotApplicable` and `OrderedDelivery`. · A consumer that sees only some of the stream's versions would read the missing ones as a gap that is not real.

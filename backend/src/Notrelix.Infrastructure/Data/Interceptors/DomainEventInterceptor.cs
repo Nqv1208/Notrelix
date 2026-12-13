@@ -1,3 +1,4 @@
+using Notrelix.Infrastructure.Messaging;
 using Notrelix.Infrastructure.Data.Events;
 using Notrelix.Infrastructure.Data.Messaging;
 
@@ -15,6 +16,7 @@ public class DomainEventInterceptor : SaveChangesInterceptor
     private readonly List<IHasDomainEvents> _pendingClear = [];
     private readonly List<object> _generatedEntries = [];
     private IntegrationEventBatch? _capturedBatch;
+    private readonly List<StreamVersionAllocator.Pending> _ordered = [];
 
     public DomainEventInterceptor(
         IDateTimeProvider dateTimeProvider,
@@ -36,17 +38,23 @@ public class DomainEventInterceptor : SaveChangesInterceptor
         DbContextEventData eventData,
         InterceptionResult<int> result)
     {
-        CaptureAndWriteOutbox(eventData.Context as ApplicationDbContext);
+        var context = eventData.Context as ApplicationDbContext;
+        CaptureAndWriteOutbox(context);
+        if (context is not null && _ordered.Count > 0)
+            StreamVersionAllocator.Allocate(context, _ordered);
         return result;
     }
 
-    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
         InterceptionResult<int> result,
         CancellationToken cancellationToken = default)
     {
-        CaptureAndWriteOutbox(eventData.Context as ApplicationDbContext);
-        return new ValueTask<InterceptionResult<int>>(result);
+        var context = eventData.Context as ApplicationDbContext;
+        CaptureAndWriteOutbox(context);
+        if (context is not null && _ordered.Count > 0)
+            await StreamVersionAllocator.AllocateAsync(context, _ordered, cancellationToken);
+        return result;
     }
 
     public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
@@ -83,6 +91,7 @@ public class DomainEventInterceptor : SaveChangesInterceptor
 
         _pendingClear.Clear();
         _generatedEntries.Clear();
+        _ordered.Clear();
 
         var now = _dateTimeProvider.UtcNow;
 
@@ -168,7 +177,14 @@ public class DomainEventInterceptor : SaveChangesInterceptor
             var outboxMsg = MessagingOutboxMessage.FromIntegrationEvent(mapping.IntegrationEvent, domainEvent, now);
             context.Set<MessagingOutboxMessage>().Add(outboxMsg);
             _generatedEntries.Add(outboxMsg);
+            TrackOrdered(outboxMsg, mapping.IntegrationEvent);
         }
+    }
+
+    private void TrackOrdered(MessagingOutboxMessage outboxMsg, IIntegrationEvent integrationEvent)
+    {
+        if (OrderedStreamResolver.TryResolve(integrationEvent, out var aggregateType, out var aggregateId))
+            _ordered.Add(new(outboxMsg, aggregateType, aggregateId, integrationEvent.AccountId!.Value, integrationEvent.WorkspaceId!.Value));
     }
 
     private void WriteIntegrationEventOutboxEntry(
@@ -179,5 +195,6 @@ public class DomainEventInterceptor : SaveChangesInterceptor
         var outboxMsg = MessagingOutboxMessage.FromIntegrationEvent(integrationEvent, now);
         context.Set<MessagingOutboxMessage>().Add(outboxMsg);
         _generatedEntries.Add(outboxMsg);
+        TrackOrdered(outboxMsg, integrationEvent);
     }
 }

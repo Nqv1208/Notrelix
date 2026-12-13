@@ -7,6 +7,7 @@ namespace Notrelix.Application.Events.Chat;
 /// </summary>
 [IntegrationEventTenantScope(IntegrationEventTenantScope.Workspace)]
 [EventName("chat.call.participant-permission-changed", Version = 1)]
+[OrderedStream("Call", "CallId")]
 public sealed record ChatCallParticipantPermissionChangedIntegrationEvent(
     Guid EventId,
     Guid? AccountId,

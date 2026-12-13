@@ -33,6 +33,9 @@ public static class BackgroundJobsRegistration
         services.AddSingleton<IValidateOptions<OutboxDispatchOptions>, OutboxDispatchOptionsValidator>();
         AddWorker<OutboxDispatcher>();
 
+        // Ordered delivery: parked events whose predecessor never came are dead-lettered after the gap timeout (options: AddMessaging).
+        AddWorker<OrderedStreamGapSweeper>();
+
         // Billing: stored provider events are applied to subscription state, one event at a time, off the webhook request.
         services.AddOptions<BillingEventProcessingOptions>()
             .Bind(configuration.GetSection(BillingEventProcessingOptions.SectionName))
