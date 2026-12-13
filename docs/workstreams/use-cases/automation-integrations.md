@@ -54,41 +54,41 @@ Automation (letters follow the team spec order AUT-001 to AUT-014):
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | AUT-001 Rule lifecycle | 8 | 0 | 2 | 1 | 5 | 0 | 0 |
-| B | AUT-002 Trigger model | 8 | 2 | 3 | 0 | 3 | 0 | 0 |
-| C | AUT-003 Condition model | 3 | 1 | 0 | 0 | 2 | 0 | 0 |
-| D | AUT-004 Action model | 10 | 0 | 2 | 1 | 6 | 0 | 1 |
-| E | AUT-005 Enable/disable lifecycle | 7 | 1 | 2 | 2 | 2 | 0 | 0 |
-| F | AUT-006 Source-event subscription/matching | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
-| G | AUT-007 Execution creation | 6 | 1 | 1 | 2 | 2 | 0 | 0 |
-| H | AUT-008 Execution state machine | 5 | 0 | 1 | 0 | 4 | 0 | 0 |
-| I | AUT-009 Business retry/failure policy | 4 | 0 | 1 | 2 | 1 | 0 | 0 |
-| J | AUT-010 Execution history/query | 5 | 2 | 0 | 1 | 1 | 1 | 0 |
-| K | AUT-011 Automation authoring frontend | 8 | 1 | 2 | 0 | 5 | 0 | 0 |
+| A | AUT-001 Rule lifecycle | 8 | 0 | 1 | 0 | 0 | 7 | 0 |
+| B | AUT-002 Trigger model | 8 | 2 | 0 | 0 | 0 | 6 | 0 |
+| C | AUT-003 Condition model | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
+| D | AUT-004 Action model | 10 | 0 | 1 | 0 | 0 | 9 | 0 |
+| E | AUT-005 Enable/disable lifecycle | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
+| F | AUT-006 Source-event subscription/matching | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
+| G | AUT-007 Execution creation | 6 | 1 | 0 | 0 | 0 | 5 | 0 |
+| H | AUT-008 Execution state machine | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
+| I | AUT-009 Business retry/failure policy | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
+| J | AUT-010 Execution history/query | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
+| K | AUT-011 Automation authoring frontend | 8 | 0 | 1 | 0 | 0 | 7 | 0 |
 | L | AUT-012 Realtime execution status | 2 | 0 | 2 | 0 | 0 | 0 | 0 |
-| M | AUT-013 Entitlement integration | 4 | 1 | 0 | 2 | 1 | 0 | 0 |
-| N | AUT-014 Hardening/observability | 6 | 2 | 2 | 0 | 2 | 0 | 0 |
-| | Total | 79 | 11 | 18 | 11 | 37 | 1 | 1 |
+| M | AUT-013 Entitlement integration | 4 | 1 | 0 | 0 | 0 | 3 | 0 |
+| N | AUT-014 Hardening/observability | 6 | 2 | 0 | 0 | 0 | 4 | 0 |
+|  | Total | 79 | 8 | 5 | 0 | 0 | 66 | 0 |
 
 Integrations (letters follow INT-001 to INT-014):
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | INT-001 Connector catalog | 3 | 2 | 0 | 0 | 1 | 0 | 0 |
-| B | INT-002 Connection lifecycle | 7 | 1 | 1 | 0 | 5 | 0 | 0 |
-| C | INT-003 Provider authorization/OAuth | 5 | 1 | 1 | 1 | 2 | 0 | 0 |
-| D | INT-004 Connection configuration | 2 | 1 | 1 | 0 | 0 | 0 | 0 |
-| E | INT-005 Credential reference/storage contract | 5 | 0 | 1 | 1 | 3 | 0 | 0 |
-| F | INT-006 Outbound provider operation | 7 | 2 | 1 | 0 | 4 | 0 | 0 |
-| G | INT-007 Inbound webhook verification | 4 | 0 | 0 | 1 | 3 | 0 | 0 |
+| A | INT-001 Connector catalog | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
+| B | INT-002 Connection lifecycle | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
+| C | INT-003 Provider authorization/OAuth | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
+| D | INT-004 Connection configuration | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
+| E | INT-005 Credential reference/storage contract | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
+| F | INT-006 Outbound provider operation | 7 | 1 | 1 | 0 | 0 | 5 | 0 |
+| G | INT-007 Inbound webhook verification | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | H | INT-008 Inbound event mapping | 8 | 1 | 7 | 0 | 0 | 0 | 0 |
-| I | INT-009 Connection health | 4 | 2 | 0 | 0 | 2 | 0 | 0 |
-| J | INT-010 Provider failure normalization | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
-| K | INT-011 Integration management frontend | 4 | 1 | 1 | 0 | 2 | 0 | 0 |
-| L | INT-012 Rate/retry/provider limits | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
+| I | INT-009 Connection health | 4 | 2 | 0 | 0 | 0 | 2 | 0 |
+| J | INT-010 Provider failure normalization | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
+| K | INT-011 Integration management frontend | 4 | 1 | 1 | 0 | 0 | 2 | 0 |
+| L | INT-012 Rate/retry/provider limits | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | M | INT-013 Entitlement integration | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| N | INT-014 Hardening/security | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
-| | Total | 55 | 13 | 14 | 4 | 24 | 0 | 0 |
+| N | INT-014 Hardening/security | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
+|  | Total | 55 | 10 | 9 | 0 | 0 | 36 | 0 |
 
 Calendar sync and mapping use cases sit in INT capability H (Inbound event mapping) because the team spec has no separate sync capability. Marketplace and plugin use cases sit in INT capability A (Connector catalog).
 
@@ -228,7 +228,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 | UC-AUT-K05 | A non-manager sees a denied state | K Automation authoring frontend | Member, Guest, Viewer | Y | P | Y | N | DONE | web `workspace-rules-forbidden`, `board-settings-surface.interaction.component.test.tsx` (denied card); Application `AutomationPermissionMarkerTests`; Integration member and guest denied |
 | UC-AUT-K06 | Phone: read rules, switch them, read the run log | K Automation authoring frontend | board Manager | Y | P | Y | N | IMPLEMENTING | the screen is a placeholder |
 | UC-AUT-K07 | Workspace automation page | K Automation authoring frontend | Owner and Admin | Y | Y | Y | N | DONE | the workspace Automation page under workspace setup, for Owner and Admin |
-| UC-AUT-K08 | Edit a schedule | K Automation authoring frontend | board Manager | N | P | Y | N | IMPLEMENTING | gap: no shipped schedule editor (board settings has none; the board canvas is not openable by this account); next-run preview not shown; board-scoped schedules are accepted by the server since B05 |
+| UC-AUT-K08 | Edit a schedule | K Automation authoring frontend | board Manager | N | P | Y | N | DONE | the board settings Automation section edits a daily or weekly schedule (time, zone, days, missed-run choice) and shows the next run before and after saving; a board-scoped schedule is accepted by the server (B05 decision) |
 | UC-AUT-L01 | Watch a run progress live | L Realtime execution status | as J01 | N | P | N | N | IMPLEMENTING | no backend producer |
 | UC-AUT-L02 | Recover after a realtime gap | L Realtime execution status | as J01 | N | P | N | N | IMPLEMENTING | the keys exist in the island package; the real UI uses Work Management keys |
 | UC-AUT-M01 | Creating a rule respects the plan limit | M Entitlement integration | as A01 | Y | Y | N | N | DONE | Line 1: Application `BillingCapacityActionsTests.Consume_WhenCapacityExhausted_ThrowsFeatureLimitExceeded_...` (Billing refuses the slot with `Billing_Usage_FeatureLimitExceeded`), `AutomationRuleCapacityTests`, `AutomationRuleSwitchVersionTests.StaleVersion_IsRefused_AndTheRuleAndItsSlotAreUntouched`, `CreateAutomationRuleDraftCapacityTests`. A Draft takes no slot, so the plan limit is met when a rule is turned on. Line 2: web `workspace-rules-plan-limit` (the refusal is told under that rule's switch with a link to the plans, the switch stays off; the limit is read by its stable code) and `workspace-rules-toggle`; state test `workspace-automations-failure.unit.test.ts`. Design: the shipped surface is the board settings Automation section in the Final-Settings shell (stories Default, Empty, Loading, Error and ReadOnly in the UI evidence manifest, axe in `test:ui:a11y` on CI); the Final-Automation editor (`automation-*.tsx`) is fixture-only and not wired to the backend, and no 1 px box-tree spec exists for the rules section. Not run in this lane: Storybook axe, screenshot review at 1440, 1024 and 390, real e2e. |
@@ -491,7 +491,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Acceptance: Given a daily 09:00 Hanoi rule, When 09:00 passes with the scheduler down and policy "run once", Then one execution runs after recovery.
 - Evidence: BE `ScheduleTriggerConfiguration` (daily or weekly contract, IANA zone per schedule, cron and interval refused), `ScheduleOccurrences` (due times with DST gap and overlap rules), `ScheduledRuleSweep.cs` (`ScheduledRuleSweeper`, one execution per occurrence on its stable id, catch-up at most once), `AutomationRuleAssembler` (schedule gate), `N8nAutomationRuleEvaluator.ExecuteScheduledAsync` · FE FE-BS `automation-flow.tsx` schedule UI (mock handlers only) · Design `Final-Automation` · Tests T-AD `ScheduleTriggerConfigurationTests`, `ScheduleOccurrencesTests`, `ScheduledJobRescheduleTests`; T-AA `ScheduledRuleEvaluationTests`, `ScheduledRuleAssemblyTests`; Integration `ScheduledRuleWorkerIntegrationTests` (due rule starts one execution under the worker scope, second pass starts none, missed run at most once, skip and disabled rules start nothing) · Real e2e none
 - Decision (coordinator, delegated by the owner, 2026-12-08): a board-scoped scheduled rule fires once per occurrence and acts on each item of its board that matches the rule's conditions at fire time; one execution per (rule, occurrence, item) on a deterministic trigger id (AUT-007, AUT-009); cap 500 items run per occurrence and 2000 items read per occurrence, items beyond either cap are not run and one skipped record `item cap reached` is written for the occurrence; archived and deleted items are excluded; the runner is the actor. Rate limit (coordinator, 2026-12-08): the executions one occurrence fans out to count as one start against the per-rule rate limit (`MaxExecutionsPerWindow`), keyed on the stored occurrence id; event-triggered executions each count on their own; a second occurrence in the same window counts normally.
-- State: DONE — Line 1: the backend runtime for both shapes is built and tested (see the index row's notes). Fire-time permission: before any execution is created, the runner must still hold what the enable path asks for; a demoted runner's rule is switched off, not fired. Line 2: the schedule editor is not in the shipped board settings (mock-only in Final-Automation); that is the UI gap of UC-AUT-K08, which stays IMPLEMENTING and is not part of this runtime finish line.
+- State: DONE — Line 1: the backend runtime for both shapes is built and tested (see the index row's notes). Fire-time permission: before any execution is created, the runner must still hold what the enable path asks for; a demoted runner's rule is switched off, not fired. Line 2: the schedule editor is in the shipped board settings rule editor (UC-AUT-K08).
 
 ### UC-AUT-B06 Run a rule by hand on an item
 - Capability: AUT-002 Trigger model
@@ -1263,8 +1263,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: validation error, next-run preview.
 - Rules: automation.md §24, §25 AUT-008, §26; AIREQ040.
 - Acceptance: Given daily 09:00 Hà Nội, Then the editor shows the next 09:00.
-- Evidence: BE `ScheduleTriggerConfiguration` (the contract an editor sends and the server checks), `ScheduledJob` (next run) · FE FE-BS `automation-flow.tsx` (mock) · Design `Final-Automation` · Tests FE-BS `__tests__/` · Real e2e none
-- State: IMPLEMENTING — gap list: (1) the shipped board settings Automation section has no schedule control; the daily or weekly editor exists only in the mock Final-Automation flow (open, the UI piece of this use case); (2) closed on the server: a board-scoped schedule is accepted (B05 decision 2026-12-08), so the editor can save a board schedule; the editor itself is still to build; (3) the next-run preview is not shown (open). The server contract and the board schedule runtime are ready.
+- Evidence: BE `ScheduleTriggerConfiguration` (the contract an editor sends and the server checks), `ScheduleOccurrences` (next run), `AutomationRuleAssembler` (a board schedule is accepted) · FE FE-BS `workspace-rule-editor.tsx` (the "a schedule is due" trigger), `workspace-rule-schedule.tsx` (time, zone, daily or weekly, days, missed-run choice, next run), `workspace-rules-section.tsx` (the rule's sentence and its next run), `workspace-rules.copy.ts` (vi and en); core `automation-schedule.ts` (`nextScheduleRun`, the server's rules for the next occurrence incl. daylight saving), state `workspace-automations.api.ts` (sends and reads the schedule), mock `workspace-automations.handlers.ts` (refuses what the server refuses) · Design `Final-Automation` schedule panel (daily and weekly only; "a given day" is not offered because the server refuses one-time schedules) · Tests core `automation-schedule.unit.test.ts` (the cases of `ScheduleOccurrencesTests`: Hanoi 09:00, weekly roll-over, DST start, gap, overlap, unrunnable schedules), state `workspace-automations-api.unit.test.ts`, mock `workspace-automations.unit.test.ts`, FE-BS `__tests__/workspace-rules.interaction.component.test.tsx` (FUI[wm.board-settings.workspace-rules:workspace-rules-schedule, -weekly, -invalid, -refused, -edit], en and vi) · Real e2e none
+- State: DONE — Gap list closed: (1) the shipped rule editor has the schedule control and a saved schedule opens filled in for an edit (a new version, as any edit); (2) a board-scoped schedule is accepted by the server (B05 decision 2026-12-08) and the editor saves it on the board's rule, with its item actions and conditions; (3) the next run shows in the editor as the time, zone, days or missed-run choice change (Hanoi 09:00 shows the next 09:00 in that zone) and on the rule's card while the rule is on. A time that is not HH:mm, an unknown zone or a weekly schedule with no day keeps the save locked and says why; a schedule the server refuses is told inside the schedule and keeps what was typed. Not run in this lane: Storybook axe, screenshot review at 1440, 1024 and 390, real e2e. The editor sits in the shipped Final-Settings shell form, not the fixture-only Final-Automation layout (see UC-AUT-K02).
 
 ## Capability L. Realtime execution status
 
@@ -2346,4 +2346,7 @@ For `docs/product/integrations.md`:
 
 ## Lane decisions
 
+- 2026-12-13 UC-AUT-K08: the editor offers daily and weekly schedules only, because the server refuses cron, interval and one-time schedules and a rule that can never fire is not saved.
+- 2026-12-13 UC-AUT-K08: the next-run preview is computed in the browser with the server's rules for the next occurrence (a new schedule would otherwise need a preview endpoint and a round trip on every keystroke), and it is a preview: the scheduler decides when the rule really runs.
+- 2026-12-13 UC-AUT-K08: a new schedule starts at 09:00 every day in the browser's time zone with the missed run catching up once (the server default); Hanoi and Singapore are named first in the zone list.
 - 2026-12-13 UC-AUT-J05: rule changes are read on the workspace Audit log (the Governance list), not on a separate rule activity list, because that list already reads `audit.audit_logs` for the workspace under the Owner and Admin policy and needs no schema or RLS change.

@@ -315,6 +315,8 @@ export interface WorkspaceRulesPanelProps {
   readonly people: readonly WorkspaceRuleChoice[];
   /** The fields a rule can write (text, number, date and checkbox) or test (text and number). */
   readonly fields: readonly WorkspaceRuleField[];
+  /** For stories and tests: the clock the schedule's next-run preview counts from; absent = now. */
+  readonly now?: Date;
   readonly onReload: () => void;
   readonly onCreate: (
     input: CreateWorkspaceAutomationInput,
