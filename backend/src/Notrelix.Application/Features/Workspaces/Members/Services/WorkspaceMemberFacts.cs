@@ -33,4 +33,12 @@ public sealed class WorkspaceMemberFacts : IWorkspaceMemberFacts
             .Where(Notrelix.Domain.Workspaces.Rules.WorkspaceMemberRules.ActiveColleague)
             .Select(m => m.UserId)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListActiveAdministratorIdsAsync(Guid workspaceId, CancellationToken cancellationToken) =>
+        await _context.WorkspaceMembers
+            .AsNoTracking()
+            .Where(m => m.WorkspaceId == workspaceId && m.Status == WorkspaceMemberStatus.Active
+                && (m.Role == WorkspaceRole.Owner || m.Role == WorkspaceRole.Admin))
+            .Select(m => m.UserId)
+            .ToListAsync(cancellationToken);
 }

@@ -11,6 +11,7 @@ public sealed record RevokeAccountInvitationRequest(long ExpectedVersion);
 
 public sealed record AcceptAccountInvitationRequest(string Token);
 
+public sealed record TransferAccountOwnershipRequest(bool KeepOwnerRole, long ExpectedVersion, string StepUpToken);
 public sealed record CloseAccountRequest(string ConfirmName, long ExpectedVersion, string StepUpToken);
 
 public sealed record ReopenAccountRequest(long ExpectedVersion, string StepUpToken, string? Reason);
