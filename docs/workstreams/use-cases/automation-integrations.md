@@ -77,7 +77,7 @@ Integrations (letters follow INT-001 to INT-014):
 | A | INT-001 Connector catalog | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
 | B | INT-002 Connection lifecycle | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
 | C | INT-003 Provider authorization/OAuth | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
-| D | INT-004 Connection configuration | 2 | 0 | 0 | 0 | 0 | 2 | 0 |  |
+| D | INT-004 Connection configuration | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | E | INT-005 Credential reference/storage contract | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | F | INT-006 Outbound provider operation | 7 | 1 | 0 | 0 | 0 | 6 | 0 |
 | G | INT-007 Inbound webhook verification | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
@@ -88,7 +88,7 @@ Integrations (letters follow INT-001 to INT-014):
 | L | INT-012 Rate/retry/provider limits | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | M | INT-013 Entitlement integration | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | N | INT-014 Hardening/security | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-|  | Total | 55 | 6 | 2 | 0 | 0 | 47 | 0 |  |
+|  | Total | 55 | 6 | 2 | 0 | 0 | 47 | 0 |
 
 Calendar sync and mapping use cases sit in INT capability H (Inbound event mapping) because the team spec has no separate sync capability. Marketplace and plugin use cases sit in INT capability A (Connector catalog).
 
