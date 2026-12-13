@@ -82,6 +82,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/legal-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or clear the legal name of the current account */
+        put: operations["Accounts.SetLegalName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/security-policy": {
         parameters: {
             query?: never;
@@ -976,6 +993,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/automations/{automationId}/run/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a manual automation rule on an item as the person who pressed Run; the rule's runner is unchanged */
+        post: operations["Automation.Rules.RunManually"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/automations/manual/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the active manual rules a person can run on an item (id and name only) */
+        get: operations["Automation.Rules.ListManual"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/billing/capabilities": {
         parameters: {
             query?: never;
@@ -1106,6 +1157,26 @@ export interface paths {
         put?: never;
         /** Start the 14-day trial of a paid plan for the account; a repeat returns the running trial */
         post: operations["Billing.Trial.Start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{accountId}/billing/plan-label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the name of the plan an Account is on, for an Account Owner or Admin
+         * @description The plan the Billing resolution gives the Account; no price, limit or subscription state. Any other member is refused.
+         */
+        get: operations["Billing.AccountPlanLabel.Get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9865,6 +9936,11 @@ export interface components {
             /** Format: int64 */
             expectedVersion?: number;
         };
+        "Notrelix.API.Contracts.Accounts.Requests.SetAccountLegalNameRequest": {
+            legalName?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number;
+        };
         "Notrelix.API.Contracts.Accounts.Requests.SetAccountMemberStatusRequest": {
             action?: string | null;
             /** Format: int64 */
@@ -11897,6 +11973,17 @@ export interface components {
             conditions?: string | null;
             invalidCode?: string | null;
         };
+        "Notrelix.Application.Features.Automation.DTOs.ManualAutomationRuleDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+        };
+        "Notrelix.Application.Features.Automation.DTOs.ManualAutomationRunDto": {
+            /** Format: uuid */
+            executionId?: string;
+            status?: string | null;
+            reason?: string | null;
+        };
         "Notrelix.Application.Features.Billing.Entitlements.Queries.GetWorkspaceBillingCapabilities.BillingCapabilityDto": {
             code?: string | null;
             isGranted?: boolean;
@@ -12013,6 +12100,11 @@ export interface components {
             version?: number;
             /** Format: date-time */
             currentPeriodEnd?: string;
+        };
+        "Notrelix.Application.Features.Billing.Plans.Queries.GetAccountPlanLabel.AccountPlanLabelDto": {
+            code?: string | null;
+            name?: string | null;
+            tier?: string | null;
         };
         "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingPlanDto": {
             code?: string | null;
@@ -15502,6 +15594,28 @@ export interface operations {
             };
         };
     };
+    "Accounts.SetLegalName": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.SetAccountLegalNameRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     "Accounts.GetSecurityPolicy": {
         parameters: {
             query?: never;
@@ -17311,6 +17425,78 @@ export interface operations {
             };
         };
     };
+    "Automation.Rules.RunManually": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                automationId: string;
+                itemId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.DTOs.ManualAutomationRunDto"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Automation.Rules.ListManual": {
+        parameters: {
+            query: {
+                boardId: string;
+            };
+            header?: never;
+            path: {
+                itemId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.DTOs.ManualAutomationRuleDto"][];
+                };
+            };
+        };
+    };
     "Billing.Capabilities.List": {
         parameters: {
             query?: never;
@@ -17537,6 +17723,37 @@ export interface operations {
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Billing.AccountPlanLabel.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Plans.Queries.GetAccountPlanLabel.AccountPlanLabelDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

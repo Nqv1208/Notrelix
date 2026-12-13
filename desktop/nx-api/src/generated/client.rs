@@ -625,6 +625,66 @@ pub mod types {
                 })
         }
     }
+    ///`AutomationRulesRunManuallyIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct AutomationRulesRunManuallyIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for AutomationRulesRunManuallyIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<AutomationRulesRunManuallyIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: AutomationRulesRunManuallyIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for AutomationRulesRunManuallyIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for AutomationRulesRunManuallyIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for AutomationRulesRunManuallyIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for AutomationRulesRunManuallyIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`AutomationRulesSetEnabledIdempotencyKey`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -3086,6 +3146,26 @@ pub mod types {
     }
     impl NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest {
         pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSetAccountDomainAutoJoinRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "legalName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub legal_name: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
             Default::default()
         }
     }
@@ -10151,6 +10231,39 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
+        #[serde(
+            rename = "executionId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub execution_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub reason: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesBillingEntitlementsQueriesGetWorkspaceBillingCapabilitiesBillingCapabilityDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -10492,6 +10605,22 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesBillingOperatorOperatorSubscriptionDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesBillingOperatorOperatorSubscriptionDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub code: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub tier: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
             Default::default()
         }
     }
@@ -31319,6 +31448,79 @@ pub mod types {
                 Self {
                     enabled: Ok(value.enabled),
                     expected_version: Ok(value.expected_version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            legal_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    legal_name: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn legal_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.legal_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for legal_name: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+        > for super::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    legal_name: value.legal_name?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+        > for NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    legal_name: Ok(value.legal_name),
                 }
             }
         }
@@ -62080,6 +62282,165 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto {
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto {
+            fn default() -> Self {
+                Self {
+                    id: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto {
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto,
+        > for super::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    id: value.id?,
+                    name: value.name?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto,
+        > for NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto,
+            ) -> Self {
+                Self {
+                    id: Ok(value.id),
+                    name: Ok(value.name),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
+            execution_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            reason: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
+            fn default() -> Self {
+                Self {
+                    execution_id: Ok(Default::default()),
+                    reason: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
+            pub fn execution_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.execution_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for execution_id: {e}")
+                    });
+                self
+            }
+            pub fn reason<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reason = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reason: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto,
+        > for super::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    execution_id: value.execution_id?,
+                    reason: value.reason?,
+                    status: value.status?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto,
+        > for NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto,
+            ) -> Self {
+                Self {
+                    execution_id: Ok(value.execution_id),
+                    reason: Ok(value.reason),
+                    status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingEntitlementsQueriesGetWorkspaceBillingCapabilitiesBillingCapabilityDto {
             code: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -63693,6 +64054,98 @@ pub mod types {
                     status: Ok(value.status),
                     tier: Ok(value.tier),
                     version: Ok(value.version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            tier: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            fn default() -> Self {
+                Self {
+                    code: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    tier: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            pub fn code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for code: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn tier<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.tier = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for tier: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    code: value.code?,
+                    name: value.name?,
+                    tier: value.tier?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto,
+        >
+        for NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto,
+            ) -> Self {
+                Self {
+                    code: Ok(value.code),
+                    name: Ok(value.name),
+                    tier: Ok(value.tier),
                 }
             }
         }
@@ -111730,6 +112183,19 @@ let response = client.accounts_revoke_invitation()
     pub fn accounts_revoke_invitation(&self) -> builder::AccountsRevokeInvitation<'_> {
         builder::AccountsRevokeInvitation::new(self)
     }
+    /**Set or clear the legal name of the current account
+
+Sends a `PUT` request to `/api/v1/accounts/legal-name`
+
+```ignore
+let response = client.accounts_set_legal_name()
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_set_legal_name(&self) -> builder::AccountsSetLegalName<'_> {
+        builder::AccountsSetLegalName::new(self)
+    }
     /**Read what closing the account touches (Owner only)
 
 Sends a `GET` request to `/api/v1/accounts/lifecycle`
@@ -112139,6 +112605,23 @@ let response = client.accounts_set_sso_required()
 ```*/
     pub fn accounts_set_sso_required(&self) -> builder::AccountsSetSsoRequired<'_> {
         builder::AccountsSetSsoRequired::new(self)
+    }
+    /**Get the name of the plan an Account is on, for an Account Owner or Admin
+
+The plan the Billing resolution gives the Account; no price, limit or subscription state. Any other member is refused.
+
+Sends a `GET` request to `/api/v1/accounts/{accountId}/billing/plan-label`
+
+```ignore
+let response = client.billing_account_plan_label_get()
+    .account_id(account_id)
+    .send()
+    .await;
+```*/
+    pub fn billing_account_plan_label_get(
+        &self,
+    ) -> builder::BillingAccountPlanLabelGet<'_> {
+        builder::BillingAccountPlanLabelGet::new(self)
     }
     /**Resolve a workspace by account ID and slug
 
@@ -118411,6 +118894,23 @@ let response = client.automation_rules_create()
     pub fn automation_rules_create(&self) -> builder::AutomationRulesCreate<'_> {
         builder::AutomationRulesCreate::new(self)
     }
+    /**List the active manual rules a person can run on an item (id and name only)
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations/manual/{itemId}`
+
+```ignore
+let response = client.automation_rules_list_manual()
+    .workspace_id(workspace_id)
+    .item_id(item_id)
+    .board_id(board_id)
+    .send()
+    .await;
+```*/
+    pub fn automation_rules_list_manual(
+        &self,
+    ) -> builder::AutomationRulesListManual<'_> {
+        builder::AutomationRulesListManual::new(self)
+    }
     /**Edit an automation rule (creates a new version)
 
 Pass the version you read as expectedVersion; answers 412 when it is stale. A save that changes nothing creates no version.
@@ -118565,6 +119065,29 @@ let response = client.automation_rules_restore()
 ```*/
     pub fn automation_rules_restore(&self) -> builder::AutomationRulesRestore<'_> {
         builder::AutomationRulesRestore::new(self)
+    }
+    /**Run a manual automation rule on an item as the person who pressed Run; the rule's runner is unchanged
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/run/{itemId}`
+
+Arguments:
+- `workspace_id`
+- `automation_id`
+- `item_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+```ignore
+let response = client.automation_rules_run_manually()
+    .workspace_id(workspace_id)
+    .automation_id(automation_id)
+    .item_id(item_id)
+    .idempotency_key(idempotency_key)
+    .send()
+    .await;
+```*/
+    pub fn automation_rules_run_manually(
+        &self,
+    ) -> builder::AutomationRulesRunManually<'_> {
+        builder::AutomationRulesRunManually::new(self)
     }
     /**Name the person an automation rule runs as; the change is a new rule version
 
@@ -123938,6 +124461,93 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::accounts_set_legal_name`]
+
+[`Client::accounts_set_legal_name`]: super::Client::accounts_set_legal_name*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsSetLegalName<'a> {
+        client: &'a super::Client,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsSetLegalName<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/accounts/legal-name`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsSetAccountLegalNameRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/accounts/legal-name", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_set_legal_name",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::accounts_get_lifecycle`]
 
 [`Client::accounts_get_lifecycle`]: super::Client::accounts_get_lifecycle*/
@@ -126337,6 +126947,78 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_account_plan_label_get`]
+
+[`Client::billing_account_plan_label_get`]: super::Client::billing_account_plan_label_get*/
+    #[derive(Debug, Clone)]
+    pub struct BillingAccountPlanLabelGet<'a> {
+        client: &'a super::Client,
+        account_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> BillingAccountPlanLabelGet<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                account_id: Err("account_id was not initialized".to_string()),
+            }
+        }
+        pub fn account_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.account_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for account_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/accounts/{accountId}/billing/plan-label`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, account_id } = self;
+            let account_id = account_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/{}/billing/plan-label", client.baseurl, encode_path(&
+                account_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_account_plan_label_get",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -161565,6 +162247,110 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::automation_rules_list_manual`]
+
+[`Client::automation_rules_list_manual`]: super::Client::automation_rules_list_manual*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationRulesListManual<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        item_id: Result<::uuid::Uuid, String>,
+        board_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> AutomationRulesListManual<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                item_id: Err("item_id was not initialized".to_string()),
+                board_id: Err("board_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn item_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.item_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for item_id failed".to_string()
+                });
+            self
+        }
+        pub fn board_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.board_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for board_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations/manual/{itemId}`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, item_id, board_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let item_id = item_id.map_err(Error::InvalidRequest)?;
+            let board_id = board_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/manual/{}", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& item_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("boardId", &board_id))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_rules_list_manual",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::automation_rules_update`]
 
 [`Client::automation_rules_update`]: super::Client::automation_rules_update*/
@@ -162468,6 +163254,125 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::automation_rules_run_manually`]
+
+[`Client::automation_rules_run_manually`]: super::Client::automation_rules_run_manually*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationRulesRunManually<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        automation_id: Result<::uuid::Uuid, String>,
+        item_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<types::AutomationRulesRunManuallyIdempotencyKey, String>,
+    }
+    impl<'a> AutomationRulesRunManually<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                automation_id: Err("automation_id was not initialized".to_string()),
+                item_id: Err("item_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn automation_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.automation_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for automation_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn item_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.item_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for item_id failed".to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::AutomationRulesRunManuallyIdempotencyKey>,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `AutomationRulesRunManuallyIdempotencyKey` for idempotency_key failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/run/{itemId}`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, automation_id, item_id, idempotency_key } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let automation_id = automation_id.map_err(Error::InvalidRequest)?;
+            let item_id = item_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/{}/run/{}", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& automation_id
+                .to_string()), encode_path(& item_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_rules_run_manually",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                201u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

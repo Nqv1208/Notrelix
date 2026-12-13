@@ -44,7 +44,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | D | Projection identity/idempotency | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | E | Projection ordering/late-event policy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | F | Projection rebuild/backfill | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-| G | Account/workspace metrics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| G | Account/workspace metrics | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | H | WorkManagement analytics | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
 | I | Documents/Collaboration analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | J | Automation/Integrations analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -62,7 +62,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-|  | Total | 61 | 20 | 5 | 0 | 0 | 36 | 0 |
+|  | Total | 61 | 19 | 5 | 0 | 0 | 37 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -121,7 +121,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-F01 | Rebuild a workspace placement projection | F | Operator | yes | n/a | n/a | no | DONE | DONE (this PR): route, audit record with who ran it, refusal for a member and a Guest proved on the application role |
 | UC-ANA-F02 | Backfill a projection beside live traffic | F | Operator | yes | n/a | n/a | no | DONE | DONE (this PR): the revision rule is the cutover rule; the same route backfills one workspace at a time, resumable by re-running |
 | UC-ANA-G01 | Workspace activity and membership metrics | G | Workspace admin | no | no | Final-Reports | no | DEFINED | no source handoff |
-| UC-ANA-G02 | Feature and workspace usage rollups | G | Workspace admin | no | no | none | no | DEFINED | Decision 2026-12-11 (register 13): Analytics owns daily product-usage rollups derived from outbox events (one new rollup table; the no-growth freeze is lifted for it); Billing owns billable meters. |
+| UC-ANA-G02 | Feature and workspace usage rollups | G | Workspace admin | yes | n/a | n/a | no | DONE | Decision 2026-12-11 (register 13): Analytics owns daily product-usage rollups derived from outbox events (one new rollup table; the no-growth freeze is lifted for it); Billing owns billable meters. Built 2026-12-13: six named facts fill the two rollup tables on the background login; no screen. |
 | UC-ANA-H01 | Read a board work report | H | Board reader | yes | yes | Final-Reports | yes | DONE | DONE (this PR): states, freshness line, layout and axe at three widths, restricted-member and cross-tenant proofs |
 | UC-ANA-H02 | Read the workspace work report | H | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): zero-board report proved at handler, database and page |
 | UC-ANA-H03 | Narrow the workspace report to a department space | H | Workspace owner, admin | yes | yes | Final-Reports | no | DONE | DONE (this PR): space narrowing, refusal drawn as the forbidden state |
@@ -357,8 +357,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: not decided.
 - Rules: AR-GAP-07; ARREQ079; product ANA022, section 64 (Billing usage is not Analytics usage).
 - Acceptance: Given the decision is made, When a rollup runs, Then it is populated by a named producer. Until then no number is shown.
-- Evidence: BE persistence types `WorkspaceUsageDaily`, `FeatureUsageDaily` only · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 13): Analytics owns the daily product-usage rollup table derived from outbox events (the no-growth freeze is lifted for this one table); Billing owns billable meters, which this use case does not read. Build order (2026-12-13): Analytics consumers of a named list of outbox events upsert the two rollup tables (writes go through the worker RLS scope because the tables are read-only projections today), duplicates are dropped by the Platform dedup filter; no screen, and no number is shown until a rollup has run.
+- Evidence: BE six consumers in `UsageRollupConsumers.cs` (`board.created`, `board.item.created` v2, `page.created`, `comment.created`, `workspace.member.added`, `attachment.added`) call `IUsageRollupWriter` (`UsageRollupWriter`: one atomic `INSERT ... ON CONFLICT DO UPDATE` per table, adds to the stored count, keeps the newest source watermark) · FE n/a, no screen · Design n/a · Tests `UsageRollupConsumersTests`, `AnalyticsUsageRollupRealRoleTests` (`TheBackgroundLogin_AddsCountsToTheWorkspaceDayAndTheFeatureDay`, `TwoWorkspaces_KeepSeparateCounts`, `TheApplicationLogin_CannotChangeEitherTable`) · Real e2e none
+- State: DONE (2026-12-13). Back end only: each named fact adds one to its counter of the workspace day (UTC day of the fact's own time) and to the feature row named after the event; the consumers run on the background login (the tables stay read-only to the application login), the Platform dedup filter drops a redelivery, and a fact with no workspace adds nothing. No migration, no new table, no new RLS policy. Not filled and shown as 0: `active_users`, `unique_actor_count` (a distinct count needs a per-day actor set the rollup does not keep), `items_completed`, `automations_executed`, `integrations_executed`, `storage_bytes` (no named fact yet); no screen reads the rollup until G01 or K01 needs it, and Billing meters stay out.
 
 ## Capability H: WorkManagement analytics
 
@@ -1181,3 +1181,4 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-13 · UC-ANA-X01 and UC-ANA-X02 · Both stay DEFINED until platform-foundation ships a gap-aware realtime channel (UC-PLT-I04) and an operator principal. · Analytics cannot define either platform primitive itself.
 - 2026-12-13 · UC-ANA-P03 · Recompute is a reload of the dashboard read; there is no per-widget recompute route and no result cache, so a repeat inside a short window recomputes. · Every figure is counted live on each read (R04 key is ready for a cache), so a second route would return the same thing as the read.
 - 2026-12-13 · UC-ANA-M10 · The copy is made without a name dialog: the page sends "{name} (copy)" and opens the copy, which the owner renames from the same menu; archived dashboards offer no duplicate. · A copy is a shortcut over create plus add-widget, so one click matches the one-step acceptance and the rename route already exists.
+- 2026-12-13 · UC-ANA-G02 · Six named facts (board created, item created, page created, comment created, member added, attachment added) are rolled up; the distinct-actor columns and the counters with no named fact yet stay 0 and are not shown. · Each count needs only one fact per signal, while a distinct count needs a per-day actor set that no table holds, so it waits for a consumer that needs it.

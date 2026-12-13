@@ -225,6 +225,7 @@ public static class DependencyInjection
 
         // Producer-owned public target actions (WorkManagement item mutations)
         services.AddScoped<MoveBoardItemUseCase>();
+        services.AddScoped<ApplyCalendarChangeUseCase>();
         services.AddScoped<IWorkItemActions, WorkItemActions>();
         services.AddScoped<IWorkItemActionAuthorizer, WorkItemActionAuthorizer>();
         services.AddScoped<IBoardItemTargetAuthorizer, BoardItemTargetAuthorizer>();
