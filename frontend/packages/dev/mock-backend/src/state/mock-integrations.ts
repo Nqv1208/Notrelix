@@ -18,6 +18,10 @@ export interface StoredConnection {
   lastErrorAt: string | null;
   lastError: string | null;
   readonly targetUrl: string | null;
+  /** The account the provider reported (a Slack workspace name); null for a webhook. */
+  providerAccountName: string | null;
+  /** The scopes the provider granted: a Slack connection posts only with chat:write. */
+  scopes: readonly string[];
   /** The aggregate version: it moves with every change, and a secret regeneration must state the one it read. */
   version: number;
 }
@@ -107,6 +111,8 @@ export class MockIntegrations {
       lastErrorAt: null,
       lastError: null,
       targetUrl,
+      providerAccountName: provider === "slack" ? "Acme Slack" : null,
+      scopes: provider === "slack" ? ["chat:write", "channels:read"] : [],
       version: 1,
     };
     this.connections.push(connection);
