@@ -403,3 +403,48 @@ describe("workspace automation rules in the mock world", () => {
     ).toBe(true);
   });
 });
+
+describe("running a manual rule by hand in the mock world", () => {
+  const manual = {
+    name: "Hand over",
+    trigger: "Manual" as const,
+    boardId,
+    conditions: [],
+    actions: [{ type: "ChangeStatus" as const, optionId: "option-1" }],
+  };
+
+  it("lists only an active manual rule of the board and one press makes one queued run", async () => {
+    const api = setup();
+    const id = await api.create(workspaceId, manual);
+    expect(await api.listManual(workspaceId, boardId, "item-1")).toEqual([]);
+
+    await api.setEnabled(workspaceId, boardId, id, true, 1);
+    expect(await api.listManual(workspaceId, boardId, "item-1")).toEqual([
+      { id, name: "Hand over" },
+    ]);
+
+    const run = await api.runManual(workspaceId, id, "item-1");
+    expect(run).toMatchObject({ status: "queued", reason: null });
+    expect(await api.runs(boardId, id)).toHaveLength(1);
+  });
+
+  it("refuses a manual rule without a board, a rule that is off, and a person who cannot edit the item", async () => {
+    const api = setup();
+    await expect(
+      api.create(workspaceId, { ...manual, boardId: undefined as never }),
+    ).rejects.toBeDefined();
+
+    const id = await api.create(workspaceId, manual);
+    await expect(
+      api.runManual(workspaceId, id, "item-1"),
+    ).rejects.toMatchObject({ ruleCode: "Automation_Manual_RuleNotActive" });
+
+    const viewer = setup("viewer");
+    await expect(
+      viewer.listManual(workspaceId, boardId, "item-1"),
+    ).rejects.toMatchObject({ kind: "forbidden" });
+    await expect(
+      viewer.runManual(workspaceId, id, "item-1"),
+    ).rejects.toMatchObject({ kind: "forbidden" });
+  });
+});

@@ -757,7 +757,26 @@ describe.each([
       t.triggers.ItemCreated,
       t.triggers.ItemAssigned,
       t.triggers.ScheduleTrigger,
+      t.triggers.Manual,
     ]);
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-manual-trigger", locale)}saves a manual rule with no trigger filter and reads as "a person runs it on an item" (${locale})`, async () => {
+    const onCreate = vi.fn().mockResolvedValue({ ok: true });
+    renderRules(copy, { onCreate });
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    fireEvent.change(within(form).getByLabelText(t.form.name), {
+      target: { value: "Hand over" },
+    });
+    choose(within(form).getByLabelText(t.form.trigger), t.triggers.Manual);
+    choose(within(form).getByLabelText(t.form.group), "Hoàn thành");
+    fireEvent.click(within(form).getByRole("button", { name: t.form.submit }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0]?.[0]).toMatchObject({
+      name: "Hand over",
+      trigger: "Manual",
+    });
   });
 
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-skip-reasons", locale)}says why a skipped run did not run, by its conditions or by the reason the system kept, and names the version each run started on (${locale})`, () => {

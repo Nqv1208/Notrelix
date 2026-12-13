@@ -6,7 +6,11 @@
 
 /** The triggers the runtime evaluates and a rule may be created with. */
 export type WorkspaceAutomationTrigger =
-  "ItemCreated" | "ItemAssigned" | "ItemMovedToGroup" | "ScheduleTrigger";
+  | "ItemCreated"
+  | "ItemAssigned"
+  | "ItemMovedToGroup"
+  | "ScheduleTrigger"
+  | "Manual";
 
 /**
  * A schedule the runtime runs: a daily or weekly local time in one IANA zone. `days` are ISO weekdays (1 = Monday ..
@@ -264,3 +268,30 @@ export interface WorkspaceSlackConnectionDto {
   readonly id: string;
   readonly name: string;
 }
+
+/** A manual rule a person can run on an item of its board: its name only, never its actions or runner. */
+export interface ManualAutomationRule {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** What pressing Run kept: the run's status, and for a skipped run the stable code of why. */
+export interface ManualAutomationRun {
+  readonly executionId: string;
+  readonly status: WorkspaceAutomationRunStatus;
+  readonly reason: string | null;
+}
+
+/** The answer of a press on Run, by the server's refusal when there is one. */
+export type ManualAutomationRunResult =
+  | { readonly ok: true; readonly run: ManualAutomationRun }
+  | {
+      readonly ok: false;
+      readonly reason:
+        | "forbidden"
+        | "not-found"
+        | "rule-off"
+        | "not-manual"
+        | "not-started"
+        | "failed";
+    };
