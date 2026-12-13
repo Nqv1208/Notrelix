@@ -49,11 +49,12 @@ public sealed class MigrationUpgradeAndRecoveryTests
         {
             await using var context = stuck.CreateContext();
             var migrations = context.Database.GetMigrations().ToList();
-            failedId = migrations[^1];
-            await context.GetService<IMigrator>().MigrateAsync(migrations[^2]);
+            var failedIndex = migrations.FindIndex(m => m.EndsWith("_AddBillingOperations", StringComparison.Ordinal));
+            failedId = migrations[failedIndex];
+            await context.GetService<IMigrator>().MigrateAsync(migrations[failedIndex - 1]);
 
-            // The newest migration creates a table and then an index; a relation already holding the index name
-            // fails it after the table statement has run.
+            // The billing operations migration creates a table and then an index; a relation already holding the
+            // index name fails it after the table statement has run. Later migrations never get to run.
             await stuck.ExecuteAsync("CREATE SEQUENCE billing.idx_billing_operations_account_requested");
 
             var act = () => context.Database.MigrateAsync();
