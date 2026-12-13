@@ -26,9 +26,10 @@ public sealed class StartupProgress
     private int _roleGuard;
     private volatile bool _applicationStarted;
 
-    public StartupProgress(IHostApplicationLifetime lifetime)
+    // Optional so hostless service collections (runtime-chain integration tests) can still build the role guard; without a host the probe stays "starting".
+    public StartupProgress(IHostApplicationLifetime? lifetime = null)
     {
-        lifetime.ApplicationStarted.Register(() => _applicationStarted = true);
+        lifetime?.ApplicationStarted.Register(() => _applicationStarted = true);
     }
 
     public RoleGuardOutcome RoleGuard => (RoleGuardOutcome)Volatile.Read(ref _roleGuard);

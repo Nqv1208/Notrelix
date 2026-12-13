@@ -57,4 +57,15 @@ public class StartupProgressTests
 
         progress.RoleGuard.Should().Be(RoleGuardOutcome.Skipped);
     }
+
+    [Fact]
+    public void A_hostless_service_collection_builds_it_and_it_never_reports_started()
+    {
+        using var provider = new ServiceCollection().AddSingleton<StartupProgress>().BuildServiceProvider();
+
+        var progress = provider.GetRequiredService<StartupProgress>();
+        progress.RoleGuardFinished(RoleGuardOutcome.Verified);
+
+        progress.IsStarted.Should().BeFalse();
+    }
 }
