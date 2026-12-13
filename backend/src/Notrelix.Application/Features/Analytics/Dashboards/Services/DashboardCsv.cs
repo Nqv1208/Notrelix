@@ -19,6 +19,15 @@ public static class DashboardCsv
     private static readonly string[] Header =
         ["widget", "metric", "metric_version", "generated_at", "dimension", "label", "value", "detail"];
 
+    public static string FileNameOf(DashboardDetailDto dashboard)
+    {
+        var name = new StringBuilder();
+        foreach (var c in dashboard.Name.Trim())
+            name.Append(char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' ? c : '-');
+        var stem = name.ToString().Trim();
+        return (stem.Length == 0 ? "dashboard" : stem.Length > 80 ? stem[..80] : stem) + ".csv";
+    }
+
     public static byte[] Compose(DashboardDetailDto dashboard)
     {
         var rows = new List<string?[]>();

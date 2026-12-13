@@ -90,7 +90,10 @@ export function ReportPage({ reportId }: { reportId: string }) {
     enabled: exportJobId !== null,
     retry: false,
     refetchInterval: (query) =>
-      query.state.data?.status === "running" ? 3000 : false,
+      query.state.data?.status === "queued" ||
+      query.state.data?.status === "running"
+        ? 2000
+        : false,
   });
 
   const setReport = useCallback(

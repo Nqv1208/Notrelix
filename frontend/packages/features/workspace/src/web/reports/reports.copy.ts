@@ -336,9 +336,10 @@ export const en = {
     done: "The file is ready",
     doneBody: "Download it now; the link also waits in your Inbox.",
     doneHere:
-      "Download it now. The file is made each time you ask and is not kept on the server.",
+      "Download it now. Only you can use this file, and it is deleted after 24 hours.",
     download: "Download {{filename}}",
     failed: "The file was not created. Try again.",
+    expired: "The file expired and was deleted. Create it again.",
   },
   add: {
     title: "Add widget",
@@ -904,9 +905,10 @@ export const vi: ReportsCopy = {
     done: "Tệp đã sẵn sàng",
     doneBody: "Tải xuống ngay; liên kết cũng nằm trong Hộp thư của bạn.",
     doneHere:
-      "Tải xuống ngay. Tệp được tạo mỗi lần bạn yêu cầu và không lưu trên máy chủ.",
+      "Tải xuống ngay. Chỉ bạn dùng được tệp này và tệp bị xoá sau 24 giờ.",
     download: "Tải xuống {{filename}}",
     failed: "Chưa tạo được tệp. Hãy thử lại.",
+    expired: "Tệp đã hết hạn và bị xoá. Hãy tạo lại.",
   },
   add: {
     title: "Thêm widget",

@@ -315,6 +315,61 @@ const touch = (store: MockStore, row: MockDashboard) => {
 const stale = (row: MockDashboard, expected: unknown) =>
   typeof expected !== "number" || expected !== row.version;
 
+/** A file export the caller asked for: queued, then running, then completed, by how often it was read (the mock clock stands still). */
+interface MockExport {
+  id: string;
+  dashboardId: string;
+  ownerUserId: string;
+  fileName: string;
+  reads: number;
+  createdAt: string;
+}
+
+const DONE_AFTER_READS = 2;
+const exportsByStore = new WeakMap<MockStore, Map<string, MockExport>>();
+const exportsOf = (store: MockStore) => {
+  let jobs = exportsByStore.get(store);
+  if (!jobs) exportsByStore.set(store, (jobs = new Map()));
+  return jobs;
+};
+
+/** The job of this dashboard that the caller asked for; anyone else's answers like a made-up id. */
+function ownExport(
+  store: MockStore,
+  ids: Ids & { exportId: string },
+): MockExport | undefined {
+  const job = exportsOf(store).get(ids.exportId);
+  return job &&
+    job.dashboardId === ids.dashboardId &&
+    job.ownerUserId === viewerOf(store)
+    ? job
+    : undefined;
+}
+
+function exportDto(workspaceId: string, job: MockExport) {
+  const status =
+    job.reads === 0
+      ? "queued"
+      : job.reads < DONE_AFTER_READS
+        ? "running"
+        : "completed";
+  return {
+    id: job.id,
+    format: "csv",
+    status,
+    fileName: status === "completed" ? job.fileName : null,
+    sizeBytes: 0,
+    failureCode: null,
+    createdAt: job.createdAt,
+    completedAt: status === "completed" ? job.createdAt : null,
+    expiresAt: null,
+    downloadPath:
+      status === "completed"
+        ? `/api/v1/workspaces/${workspaceId}/dashboards/${job.dashboardId}/exports/${job.id}/content`
+        : null,
+  };
+}
+
 const kind = (operationId: keyof operations) =>
   ({ kind: "openapi", operationId }) as const;
 
@@ -372,6 +427,63 @@ export const dashboardsOperations = [
         widgets: [],
       });
       return created(id);
+    },
+  }),
+
+  defineMockOperation<Ids, { format?: unknown }, unknown>({
+    id: "analytics.dashboards.export.start",
+    contract: kind("Analytics.Dashboards.StartExport"),
+    method: "POST",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId/exports",
+    async handle({ params, body, store }) {
+      if (!store.getCurrentMemberRole(params.workspaceId)) return forbidden();
+      const row = store.dashboards.get(params.dashboardId);
+      if (!row || !openableBy(row, viewerOf(store))) return notFound();
+      if (
+        typeof body?.format !== "string" ||
+        body.format.toLowerCase() !== "csv"
+      )
+        return validationError({ Format: ["Only csv is available."] });
+      const job: MockExport = {
+        id: store.dashboards.nextId("mock-dexport-new"),
+        dashboardId: row.id,
+        ownerUserId: viewerOf(store),
+        fileName: `${row.name}.csv`,
+        reads: 0,
+        createdAt: store.getClock().isoNow(),
+      };
+      exportsOf(store).set(job.id, job);
+      return ok(exportDto(params.workspaceId, job), 202);
+    },
+  }),
+
+  defineMockOperation<Ids & { exportId: string }, never, unknown>({
+    id: "analytics.dashboards.export.get",
+    contract: kind("Analytics.Dashboards.GetExport"),
+    method: "GET",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId/exports/:exportId",
+    async handle({ params, store }) {
+      const job = ownExport(store, params);
+      if (!job) return notFound();
+      job.reads += 1;
+      return ok(exportDto(params.workspaceId, job));
+    },
+  }),
+
+  defineMockOperation<Ids & { exportId: string }, never, unknown>({
+    id: "analytics.dashboards.export.content",
+    contract: kind("Analytics.Dashboards.GetExportContent"),
+    method: "GET",
+    route:
+      "/workspaces/:workspaceId/dashboards/:dashboardId/exports/:exportId/content",
+    async handle({ params, store }) {
+      const job = ownExport(store, params);
+      const row = store.dashboards.get(params.dashboardId);
+      if (!job || job.reads < DONE_AFTER_READS) return notFound();
+      if (!row || !openableBy(row, viewerOf(store))) return notFound();
+      return ok(
+        "widget,metric,metric_version,generated_at,dimension,label,value,detail\r\n",
+      );
     },
   }),
 

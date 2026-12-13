@@ -144,7 +144,10 @@ export function ReportExportDialog({
     offered[0] ?? "csv",
   );
   const chosen = job?.format ?? format;
-  const locked = job !== null || starting;
+  const ended = job?.status === "failed" || job?.status === "expired";
+  const inProgress = job !== null && !ended && job.status !== "done";
+  // A failed or expired job leaves the dialog free for a new request.
+  const locked = (job !== null && !ended) || starting;
   const formats = [
     { id: "pdf" as const, title: c.pdf, body: c.pdfBody },
     { id: "csv" as const, title: c.csv, body: c.csvBody },
@@ -280,7 +283,11 @@ export function ReportExportDialog({
                 ) : null}
               </span>
             </div>
-          ) : job || starting ? (
+          ) : ended && !starting ? (
+            <p role="alert" className="m-0 text-crumb text-danger-text">
+              {job?.status === "expired" ? c.expired : c.failed}
+            </p>
+          ) : inProgress || starting ? (
             <div
               role="status"
               className="flex items-start gap-2.5 rounded-[10px] border border-line px-3 py-3 text-compact leading-[1.45]"
@@ -306,14 +313,14 @@ export function ReportExportDialog({
               </span>
             </div>
           ) : null}
-          {failed ? (
+          {failed && !ended ? (
             <p role="alert" className="m-0 text-crumb text-danger-text">
               {c.failed}
             </p>
           ) : null}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-line px-5 pt-3 pb-4">
-          {job && job.status === "running" ? (
+          {job && (job.status === "running" || job.status === "queued") ? (
             <span className="mr-auto text-caption tracking-normal leading-[1.45] text-meta-foreground">
               {c.slow}{" "}
               <button
@@ -337,7 +344,7 @@ export function ReportExportDialog({
               <ReportGlyph name="download" />
               {formatCopy(c.download, { filename: job.filename })}
             </a>
-          ) : job || starting ? (
+          ) : inProgress || starting ? (
             <button
               type="button"
               aria-disabled="true"
