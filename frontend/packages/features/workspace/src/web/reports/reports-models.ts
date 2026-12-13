@@ -392,7 +392,8 @@ export interface ReportDrillDto {
 export interface ReportExportJobDto {
   readonly id: string;
   readonly format: "pdf" | "csv";
-  readonly status: "running" | "done";
+  /** queued and running are in progress; failed and expired end the job (a new one may be asked for). */
+  readonly status: "queued" | "running" | "done" | "failed" | "expired";
   readonly startedAt: string;
   readonly filename: string;
   readonly downloadUrl: string | null;

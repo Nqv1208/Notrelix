@@ -203,6 +203,10 @@ public static class BackgroundJobsRegistration
         services.AddScoped<BoardTransferRunner>();
         AddWorker<BoardTransferService>();
 
+        // Analytics: build the queued dashboard file exports and remove expired export files.
+        services.AddScoped<DashboardExportRunner>();
+        AddWorker<DashboardExportService>();
+
         // Chat: apply each Workspace's retention rule (Chat.Retention.Apply) and build the exports of a person's chat data.
         services.AddOptions<ChatRetentionOptions>()
             .Bind(configuration.GetSection(ChatRetentionOptions.SectionName))

@@ -104,7 +104,7 @@ internal sealed class BoardTransferJobs(ApplicationDbContext context) : IBoardTr
 
         var export = await context.Database.SqlQuery<Guid>($"""
             UPDATE ops.export_jobs SET status = 'running', started_at = {now}, updated_at = {now}
-            WHERE id = (SELECT id FROM ops.export_jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+            WHERE id = (SELECT id FROM ops.export_jobs WHERE status = 'queued' AND job_type = 'board-items' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
             RETURNING id AS "Value"
             """).ToListAsync(ct);
         if (export.Count == 1)
@@ -117,7 +117,7 @@ internal sealed class BoardTransferJobs(ApplicationDbContext context) : IBoardTr
     }
 
     public async Task<IReadOnlyList<TransferJob>> ListExpiredExportsAsync(DateTimeOffset now, CancellationToken ct) =>
-        (await context.ExportJobs.AsNoTracking().Where(j => j.Status == "ready" && j.ExpiresAt <= now).Take(50).ToListAsync(ct)).Select(From).ToList();
+        (await context.ExportJobs.AsNoTracking().Where(j => j.JobType == JobType && j.Status == "ready" && j.ExpiresAt <= now).Take(50).ToListAsync(ct)).Select(From).ToList();
 
     public async Task<IReadOnlyList<TransferJob>> ListStaleImportsAsync(DateTimeOffset now, CancellationToken ct)
     {
