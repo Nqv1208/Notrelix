@@ -89,6 +89,16 @@ export function workspaceRulesPanel(
     onSetEnabled: written,
     onSetRunner: written,
     onCheck: async () => ({ ok: true, items: [] }),
+    items: [
+      { id: "i-1", name: "Soạn hợp đồng" },
+      { id: "i-2", name: "Gửi báo giá" },
+    ],
+    onTestRun: async () => ({
+      ok: true,
+      outcome: "would-run",
+      problems: [],
+      steps: [{ index: 0, type: "ChangeStatus", outcome: "would-run" }],
+    }),
     onCancelRun: written,
     onRerunStep: written,
     deleted: {

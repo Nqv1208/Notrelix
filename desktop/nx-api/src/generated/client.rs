@@ -10248,6 +10248,46 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub outcome: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub problems: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAutomationDtOsAutomationRuleCheckItemDto,
+            >,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub steps: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+            >,
+        >,
+    }
+    impl NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub index: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub outcome: ::std::option::Option<::std::string::String>,
+        #[serde(rename = "type", skip_serializing_if = "::std::option::Option::is_none")]
+        pub type_: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAutomationDtOsManualAutomationRuleDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -62374,6 +62414,206 @@ pub mod types {
                     updated_at: Ok(value.updated_at),
                     version: Ok(value.version),
                     workspace_id: Ok(value.workspace_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            outcome: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            problems: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleCheckItemDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            steps: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            fn default() -> Self {
+                Self {
+                    outcome: Ok(Default::default()),
+                    problems: Ok(Default::default()),
+                    steps: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            pub fn outcome<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.outcome = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for outcome: {e}")
+                    });
+                self
+            }
+            pub fn problems<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleCheckItemDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.problems = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for problems: {e}")
+                    });
+                self
+            }
+            pub fn steps<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.steps = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for steps: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto,
+        > for super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    outcome: value.outcome?,
+                    problems: value.problems?,
+                    steps: value.steps?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto,
+        > for NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto,
+            ) -> Self {
+                Self {
+                    outcome: Ok(value.outcome),
+                    problems: Ok(value.problems),
+                    steps: Ok(value.steps),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            index: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            outcome: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            type_: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            fn default() -> Self {
+                Self {
+                    index: Ok(Default::default()),
+                    outcome: Ok(Default::default()),
+                    type_: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            pub fn index<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.index = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for index: {e}")
+                    });
+                self
+            }
+            pub fn outcome<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.outcome = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for outcome: {e}")
+                    });
+                self
+            }
+            pub fn type_<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.type_ = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for type_: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+        > for super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    index: value.index?,
+                    outcome: value.outcome?,
+                    type_: value.type_?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+        > for NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestStepDto,
+            ) -> Self {
+                Self {
+                    index: Ok(value.index),
+                    outcome: Ok(value.outcome),
+                    type_: Ok(value.type_),
                 }
             }
         }
@@ -119225,6 +119465,22 @@ let response = client.automation_rules_set_runner()
     pub fn automation_rules_set_runner(&self) -> builder::AutomationRulesSetRunner<'_> {
         builder::AutomationRulesSetRunner::new(self)
     }
+    /**Test-run an automation rule for a sample item: which steps would run, with nothing run and nothing written
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/test`
+
+```ignore
+let response = client.automation_rules_test()
+    .workspace_id(workspace_id)
+    .automation_id(automation_id)
+    .board_id(board_id)
+    .item_id(item_id)
+    .send()
+    .await;
+```*/
+    pub fn automation_rules_test(&self) -> builder::AutomationRulesTest<'_> {
+        builder::AutomationRulesTest::new(self)
+    }
     /**Get the capabilities the workspace's billing grants, with limit and usage
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/capabilities`
@@ -163642,6 +163898,126 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::automation_rules_test`]
+
+[`Client::automation_rules_test`]: super::Client::automation_rules_test*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationRulesTest<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        automation_id: Result<::uuid::Uuid, String>,
+        board_id: Result<Option<::uuid::Uuid>, String>,
+        item_id: Result<Option<::uuid::Uuid>, String>,
+    }
+    impl<'a> AutomationRulesTest<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                automation_id: Err("automation_id was not initialized".to_string()),
+                board_id: Ok(None),
+                item_id: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn automation_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.automation_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for automation_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn board_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.board_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for board_id failed".to_string()
+                });
+            self
+        }
+        pub fn item_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.item_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for item_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations/{automationId}/test`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAutomationDtOsAutomationRuleTestDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, automation_id, board_id, item_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let automation_id = automation_id.map_err(Error::InvalidRequest)?;
+            let board_id = board_id.map_err(Error::InvalidRequest)?;
+            let item_id = item_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/{}/test", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& automation_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("boardId", &board_id))
+                .query(&QueryParam::new("itemId", &item_id))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_rules_test",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

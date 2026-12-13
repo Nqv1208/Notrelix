@@ -483,6 +483,33 @@ describe("What the run history reads", () => {
   });
 });
 
+describe("What the test run API sends and reads", () => {
+  it("names the sample card and the board in the query and reads the steps and the findings", async () => {
+    const get = vi.fn(async () => ({
+      outcome: "blocked",
+      problems: [{ code: "no-runner", severity: "blocking" }],
+      steps: [{ index: 0, type: "ChangeStatus", outcome: "not-run" }],
+    }));
+    const { api } = apiOver({ get });
+    expect(await api.testRun("ws-1", "b-1", "r-1", "i-1")).toEqual({
+      outcome: "blocked",
+      problems: [
+        {
+          code: "no-runner",
+          severity: "blocking",
+          kind: null,
+          id: null,
+          field: null,
+        },
+      ],
+      steps: [{ index: 0, type: "ChangeStatus", outcome: "not-run" }],
+    });
+    expect((get.mock.calls[0] as unknown[])[0]).toBe(
+      "/workspaces/ws-1/automations/r-1/test?itemId=i-1&boardId=b-1",
+    );
+  });
+});
+
 describe("What the manual run API sends and reads", () => {
   it("reads the manual rules of an item's board, naming the board in the query", async () => {
     const get = vi.fn(async () => [{ id: "r-1", name: "Hand over" }]);

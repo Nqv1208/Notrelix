@@ -993,6 +993,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/automations/{automationId}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Test-run an automation rule for a sample item: which steps would run, with nothing run and nothing written */
+        get: operations["Automation.Rules.Test"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/automations/{automationId}/run/{itemId}": {
         parameters: {
             query?: never;
@@ -11995,6 +12012,17 @@ export interface components {
             conditions?: string | null;
             invalidCode?: string | null;
         };
+        "Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestDto": {
+            outcome?: string | null;
+            problems?: components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleCheckItemDto"][] | null;
+            steps?: components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestStepDto"][] | null;
+        };
+        "Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestStepDto": {
+            /** Format: int32 */
+            index?: number;
+            type?: string | null;
+            outcome?: string | null;
+        };
         "Notrelix.Application.Features.Automation.DTOs.ManualAutomationRuleDto": {
             /** Format: uuid */
             id?: string;
@@ -17444,6 +17472,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleCheckDto"];
+                };
+            };
+        };
+    };
+    "Automation.Rules.Test": {
+        parameters: {
+            query?: {
+                itemId?: string;
+                boardId?: string;
+            };
+            header?: never;
+            path: {
+                automationId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestDto"];
                 };
             };
         };

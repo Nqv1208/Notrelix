@@ -1650,6 +1650,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Automation.Rules.Queries.TestAutomationRule.TestAutomationRuleQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IResourceScopedRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Automation.Rules.Queries.TestAutomationRule.TestAutomationRuleQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Billing.Entitlements.Queries.GetWorkspaceBillingCapabilities.GetWorkspaceBillingCapabilitiesQuery",
     "kind": "Query",
     "principalMarkers": [

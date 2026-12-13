@@ -3,6 +3,7 @@ using Notrelix.Application.Features.Automation.Events;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Commands.RunAutomationRuleManually;
 using Notrelix.Application.Features.Automation.Rules.Queries.GetManualAutomations;
+using Notrelix.Application.Features.Automation.Rules.Queries.TestAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Domain.Automation.Executions;
 using Notrelix.Domain.Automation.Rules;
@@ -132,6 +133,50 @@ public sealed class AutomationTenantIsolationTests : IAsyncLifetime
         (await InsertIsDeniedAsync(_a, db => db.AutomationRules.Add(NewRule(_a, "own rule"))))
             .Should().BeFalse("a W1 holder may create a rule in W1");
     }
+
+    /// <summary>
+    /// UC-AUT-G06: a test run through the production handler as the application login. A workspace's holder reads what
+    /// its own rule would do and nothing is written; a holder of another workspace finds no such rule.
+    /// </summary>
+    [Fact]
+    public async Task TestRun_AsTheAppRole_ReadsItsOwnRuleWritingNothing_AndAnotherWorkspaceFindsNoRule()
+    {
+        var boardA = Guid.CreateVersion7();
+        var rule = AutomationRule.Create(
+            _a.AccountId, _a.WorkspaceId, "Test me",
+            AutomationRuleAssembler.Assemble("ItemCreated", "{}", boardA, [new RuleActionInput("ChangeStatus", $$"""{"optionId":"{{Guid.NewGuid()}}"}""")], null),
+            _a.User.Id, Now, boardA);
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using (var seed = _fixture.CreateOwnerContext(system))
+        {
+            seed.AutomationRules.Add(rule);
+            await seed.SaveChangesAsync();
+        }
+
+        async Task<AutomationRuleTestResult> TestAsAsync(AppRoleTenant tenant)
+        {
+            var scope = new FakeCurrentTenantContext();
+            scope.SetWorkspace(tenant.AccountId, tenant.WorkspaceId, tenant.User.Id);
+            await using var db = _fixture.CreateAppContext(scope);
+            var rls = new RlsSessionContext(db, Options.Create(new RlsOptions { SetSessionContext = true }), scope);
+            await using var tx = await db.Database.BeginTransactionAsync();
+            await rls.ApplyAsync(default);
+            var port = new Mock<IWorkActionPort>().Object;
+            var handler = new TestAutomationRuleQueryHandler(db, new AutomationExecutorAuthority(port), port);
+            var result = await handler.Handle(new TestAutomationRuleQuery(rule.Id, Guid.CreateVersion7(), boardA), default);
+            return new AutomationRuleTestResult(result.Data!.Outcome, result.Data.Steps.Count);
+        }
+
+        (await TestAsAsync(_a)).Should().Be(new AutomationRuleTestResult("would-run", 1));
+        (await OwnerScalarAsync($"SELECT count(*)::text FROM automation.automation_executions WHERE rule_id = '{rule.Id}'"))
+            .Should().Be("0", "a test run creates no execution");
+
+        await FluentActions.Awaiting(() => TestAsAsync(_b))
+            .Should().ThrowAsync<Notrelix.Application.Common.Exceptions.NotFoundException>();
+    }
+
+    private sealed record AutomationRuleTestResult(string Outcome, int Steps);
 
     /// <summary>
     /// UC-AUT-B06: a manual run through the production handlers as the application login. A workspace's holder runs its

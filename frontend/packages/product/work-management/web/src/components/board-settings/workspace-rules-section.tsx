@@ -32,7 +32,7 @@ import type {
 import { disabledReasonText } from "./automation-disabled-reason";
 import { nextRunText, scheduleSentence } from "./workspace-rule-schedule";
 import { WorkspaceRuleEditor } from "./workspace-rule-editor";
-import { RuleCheck, RunnerForm } from "./workspace-rule-tools";
+import { RuleCheck, RuleTestRun, RunnerForm } from "./workspace-rule-tools";
 import { RuleRuns } from "./workspace-rule-runs";
 import type { WorkspaceRulesCopy } from "./workspace-rules.copy";
 
@@ -503,7 +503,7 @@ function RuleCard({
   const [confirming, setConfirming] = useState(false);
   const [confirmingOff, setConfirmingOff] = useState(false);
   // UC-AUT-E07, E04: the check and the runner form grow under the card, one at a time.
-  const [tool, setTool] = useState<"check" | "runner" | null>(null);
+  const [tool, setTool] = useState<"check" | "test" | "runner" | null>(null);
   // UC-AUT-M04: a refused turn-on says so under its own switch, not only above the list.
   const [limitHit, setLimitHit] = useState(false);
   const runner = panel.people.find(
@@ -646,6 +646,15 @@ function RuleCard({
         </button>
         <button
           type="button"
+          aria-label={fillCopy(copy.testRun.name, { name: rule.name })}
+          aria-expanded={tool === "test"}
+          onClick={() => setTool(tool === "test" ? null : "test")}
+          className={BUTTON_CLASS.ghost}
+        >
+          {copy.testRun.open}
+        </button>
+        <button
+          type="button"
           aria-label={fillCopy(copy.runner.changeName, { name: rule.name })}
           aria-expanded={tool === "runner"}
           onClick={() => setTool(tool === "runner" ? null : "runner")}
@@ -666,6 +675,14 @@ function RuleCard({
       </div>
       {tool === "check" ? (
         <RuleCheck
+          rule={rule}
+          panel={panel}
+          copy={copy}
+          onClose={() => setTool(null)}
+        />
+      ) : null}
+      {tool === "test" ? (
+        <RuleTestRun
           rule={rule}
           panel={panel}
           copy={copy}
