@@ -117695,6 +117695,25 @@ let response = client.governance_share_links_disable()
     ) -> builder::GovernanceShareLinksDisable<'_> {
         builder::GovernanceShareLinksDisable::new(self)
     }
+    /**Rotate a share link
+
+Authorized on the shared resource named by the route with the action that creating a link there needs. The old token stops working at once and answers the same NotFound as an unknown link; the new raw token is returned once and never again. A link that does not belong to that resource, is turned off or has expired answers NotFound. The expiry does not change.
+
+Sends a `POST` request to `/api/v1/resources/{resourceType}/{resourceId}/share-links/{shareLinkId}/rotate`
+
+```ignore
+let response = client.governance_share_links_rotate()
+    .resource_type(resource_type)
+    .resource_id(resource_id)
+    .share_link_id(share_link_id)
+    .send()
+    .await;
+```*/
+    pub fn governance_share_links_rotate(
+        &self,
+    ) -> builder::GovernanceShareLinksRotate<'_> {
+        builder::GovernanceShareLinksRotate::new(self)
+    }
     /**Soft delete a saved filter
 
 Sends a `DELETE` request to `/api/v1/saved-filters/{filterId}`
@@ -157987,6 +158006,102 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "governance_share_links_disable",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::governance_share_links_rotate`]
+
+[`Client::governance_share_links_rotate`]: super::Client::governance_share_links_rotate*/
+    #[derive(Debug, Clone)]
+    pub struct GovernanceShareLinksRotate<'a> {
+        client: &'a super::Client,
+        resource_type: Result<::std::string::String, String>,
+        resource_id: Result<::uuid::Uuid, String>,
+        share_link_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> GovernanceShareLinksRotate<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                resource_type: Err("resource_type was not initialized".to_string()),
+                resource_id: Err("resource_id was not initialized".to_string()),
+                share_link_id: Err("share_link_id was not initialized".to_string()),
+            }
+        }
+        pub fn resource_type<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.resource_type = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for resource_type failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn resource_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.resource_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for resource_id failed".to_string()
+                });
+            self
+        }
+        pub fn share_link_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.share_link_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for share_link_id failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/resources/{resourceType}/{resourceId}/share-links/{shareLinkId}/rotate`
+        pub async fn send(self) -> Result<ResponseValue<types::SystemVoid>, Error<()>> {
+            let Self { client, resource_type, resource_id, share_link_id } = self;
+            let resource_type = resource_type.map_err(Error::InvalidRequest)?;
+            let resource_id = resource_id.map_err(Error::InvalidRequest)?;
+            let share_link_id = share_link_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/resources/{}/{}/share-links/{}/rotate", client.baseurl,
+                encode_path(& resource_type.to_string()), encode_path(& resource_id
+                .to_string()), encode_path(& share_link_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "governance_share_links_rotate",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
