@@ -23,6 +23,7 @@ public static class MapRuleEndpoints
         group.MapRestoreAutomationRule();
         group.MapSetAutomationRuleRunner();
         group.MapCheckAutomationRule();
+        group.MapWorkspaceAutomationSwitch();
 
         return app;
     }

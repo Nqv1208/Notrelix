@@ -40,6 +40,7 @@ global using Notrelix.Domain.Integrations.Connections;
 global using Notrelix.Domain.Integrations.Webhooks;
 global using Notrelix.Domain.Automation.Rules;
 global using Notrelix.Domain.Automation.Executions;
+global using Notrelix.Domain.Automation.Switch;
 global using Notrelix.Domain.Governance.Permissions;
 global using Notrelix.Domain.Governance.Roles;
 global using Notrelix.Domain.Common.Auditing;

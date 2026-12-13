@@ -7,6 +7,7 @@ import type {
   CreateWorkspaceAutomationInput,
   CreateWorkspaceSlackRuleInput,
   CreateWorkspaceWebhookRuleInput,
+  WorkspaceAutomationSwitchDto,
   WorkspaceSlackConnectionDto,
   WorkspaceWideRuleDto,
   WorkspaceAutomationCheckItem,
@@ -21,6 +22,7 @@ type ActionRow = NonNullable<RuleRow["actions"]>[number];
 type ConnectionsBody = NonNullable<
   OperationResponse<"Integrations.Connections.List">
 >;
+type SwitchBody = NonNullable<OperationResponse<"Automation.Switch.Get">>;
 type CheckBody = NonNullable<OperationResponse<"Automation.Rules.Check">>;
 type RunRow = NonNullable<
   OperationResponse<"Automation.Executions.List">
@@ -333,6 +335,14 @@ function definitionBody(definition: WorkspaceAutomationDefinition) {
 }
 
 /** The rules of a workspace and their runs, over the Automation routes. */
+function toSwitch(body: SwitchBody): WorkspaceAutomationSwitchDto {
+  return {
+    paused: body.paused === true,
+    version: body.version ?? 0,
+    pausedAt: body.pausedAt ?? null,
+  };
+}
+
 export function createWorkspaceAutomationsApi(client: NotrelixClient) {
   const { api } = client;
   const quiet = { skipGlobalErrorToast: true } as const;
@@ -404,6 +414,28 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
           ],
         },
         { idempotencyKey: crypto.randomUUID(), ...quiet },
+      );
+    },
+    /** Whether all automation of the workspace is paused, with the version to quote when changing it. */
+    async getSwitch(
+      workspaceId: string,
+    ): Promise<WorkspaceAutomationSwitchDto> {
+      return toSwitch(
+        await api.get<SwitchBody>(`${base(workspaceId)}/switch`, quiet),
+      );
+    },
+    /** Pauses or resumes all automation; the version is the one the caller read, and a stale one is a 412. */
+    async setSwitch(
+      workspaceId: string,
+      paused: boolean,
+      expectedVersion: number,
+    ): Promise<WorkspaceAutomationSwitchDto> {
+      return toSwitch(
+        await api.post<SwitchBody>(
+          `${base(workspaceId)}/switch/${paused ? "pause" : "resume"}`,
+          { expectedVersion },
+          quiet,
+        ),
       );
     },
     /** The Slack connections of the workspace that can post now (Owner and Admin read them). */

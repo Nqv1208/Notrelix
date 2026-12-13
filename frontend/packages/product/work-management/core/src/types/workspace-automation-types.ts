@@ -149,7 +149,7 @@ export interface WorkspaceAutomationRunDto {
   readonly ruleVersion: number | null;
   /**
    * Why a Skipped run did not run, when it was not its conditions: "account.suspended",
-   * "automation.conditions-unevaluable", "automation.chain-stopped" or "automation.rate-limited"; null for a
+   * "automation.conditions-unevaluable", "automation.chain-stopped", "automation.rate-limited" or "automation.workspace-paused"; null for a
    * condition not met or any run that was not skipped.
    */
   readonly skipReason?: string | null;
@@ -257,6 +257,13 @@ export interface CreateWorkspaceSlackRuleInput {
   /** A channel ID or name, a leading # allowed. */
   readonly channel: string;
   readonly text: string;
+}
+
+/** The pause-all switch of a workspace: while paused no rule starts a run. `version` is 0 until the first pause. */
+export interface WorkspaceAutomationSwitchDto {
+  readonly paused: boolean;
+  readonly version: number;
+  readonly pausedAt: string | null;
 }
 
 /** A Slack connection the editor may pick: its name only, never a token. */

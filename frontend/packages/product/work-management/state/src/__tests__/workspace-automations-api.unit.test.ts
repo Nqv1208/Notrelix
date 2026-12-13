@@ -481,4 +481,41 @@ describe("What the run history reads", () => {
       actionTypes: ["SlackMessage"],
     });
   });
+
+  it("reads the pause-all switch and sends the version it read when pausing or resuming", async () => {
+    const get = vi.fn(async () => ({
+      paused: true,
+      version: 3,
+      pausedAt: "2026-12-14T09:00:00Z",
+    }));
+    const post = vi.fn(async () => ({
+      paused: false,
+      version: 4,
+      pausedAt: null,
+    }));
+    const { api } = apiOver({ get, post });
+
+    expect(await api.getSwitch("ws-1")).toEqual({
+      paused: true,
+      version: 3,
+      pausedAt: "2026-12-14T09:00:00Z",
+    });
+    expect(get).toHaveBeenCalledWith(
+      "/workspaces/ws-1/automations/switch",
+      expect.anything(),
+    );
+
+    await api.setSwitch("ws-1", false, 3);
+    expect(post).toHaveBeenCalledWith(
+      "/workspaces/ws-1/automations/switch/resume",
+      { expectedVersion: 3 },
+      expect.anything(),
+    );
+    await api.setSwitch("ws-1", true, 4);
+    expect(post).toHaveBeenLastCalledWith(
+      "/workspaces/ws-1/automations/switch/pause",
+      { expectedVersion: 4 },
+      expect.anything(),
+    );
+  });
 });

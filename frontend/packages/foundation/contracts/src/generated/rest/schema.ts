@@ -976,6 +976,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/automations/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether all automation of the workspace is paused, with the version to quote when changing it */
+        get: operations["Automation.Switch.Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/automations/switch/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause all automation of the workspace: no rule starts an execution until it is resumed; running ones finish */
+        post: operations["Automation.Switch.Pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/automations/switch/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume the automation of the workspace */
+        post: operations["Automation.Switch.Resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/billing/capabilities": {
         parameters: {
             query?: never;
@@ -9992,6 +10043,10 @@ export interface components {
             /** Format: int64 */
             expectedVersion?: number | null;
         };
+        "Notrelix.API.Contracts.Automation.Rules.Requests.WorkspaceAutomationSwitchRequest": {
+            /** Format: int64 */
+            expectedVersion?: number;
+        };
         "Notrelix.API.Contracts.Automation.Rules.Responses.AutomationBrokenReferenceResponse": {
             kind?: string | null;
             /** Format: uuid */
@@ -11918,6 +11973,15 @@ export interface components {
             actions?: components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationActionDto"][] | null;
             conditions?: string | null;
             invalidCode?: string | null;
+        };
+        "Notrelix.Application.Features.Automation.Switch.WorkspaceAutomationSwitchDto": {
+            paused?: boolean;
+            /** Format: int64 */
+            version?: number;
+            /** Format: date-time */
+            pausedAt?: string | null;
+            /** Format: uuid */
+            pausedBy?: string | null;
         };
         "Notrelix.Application.Features.Billing.Entitlements.Queries.GetWorkspaceBillingCapabilities.BillingCapabilityDto": {
             code?: string | null;
@@ -17306,6 +17370,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleCheckDto"];
+                };
+            };
+        };
+    };
+    "Automation.Switch.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.Switch.WorkspaceAutomationSwitchDto"];
+                };
+            };
+        };
+    };
+    "Automation.Switch.Pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Automation.Rules.Requests.WorkspaceAutomationSwitchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.Switch.WorkspaceAutomationSwitchDto"];
+                };
+            };
+        };
+    };
+    "Automation.Switch.Resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Automation.Rules.Requests.WorkspaceAutomationSwitchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.Switch.WorkspaceAutomationSwitchDto"];
                 };
             };
         };

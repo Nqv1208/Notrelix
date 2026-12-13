@@ -1575,6 +1575,56 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Automation.Switch.Commands.SetWorkspaceAutomationPaused.SetWorkspaceAutomationPausedCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Automation.Switch.Commands.SetWorkspaceAutomationPaused.SetWorkspaceAutomationPausedCommandHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Automation.Switch.Queries.GetWorkspaceAutomationSwitch.GetWorkspaceAutomationSwitchQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Automation.Switch.Queries.GetWorkspaceAutomationSwitch.GetWorkspaceAutomationSwitchQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Billing.Entitlements.Queries.GetWorkspaceBillingCapabilities.GetWorkspaceBillingCapabilitiesQuery",
     "kind": "Query",
     "principalMarkers": [

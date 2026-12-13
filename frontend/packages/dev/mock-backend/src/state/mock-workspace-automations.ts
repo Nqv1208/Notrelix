@@ -103,6 +103,37 @@ export class MockWorkspaceAutomations {
   private rulesByWorkspace = new Map<string, MockAutomationRule[]>();
   private executionsByRule = new Map<string, MockAutomationExecution[]>();
   private sequence = 0;
+  /** The pause-all switch per workspace: absent until the workspace was first paused (its version is then 0). */
+  private switches = new Map<
+    string,
+    { paused: boolean; version: number; pausedAt: string | null }
+  >();
+
+  /** The pause-all switch of a workspace, as the producer reads it. */
+  switchOf(workspaceId: string): {
+    paused: boolean;
+    version: number;
+    pausedAt: string | null;
+  } {
+    return (
+      this.switches.get(workspaceId) ?? {
+        paused: false,
+        version: 0,
+        pausedAt: null,
+      }
+    );
+  }
+
+  /** Pauses or resumes; the same state with the current version changes nothing. */
+  setPaused(workspaceId: string, paused: boolean): void {
+    const current = this.switchOf(workspaceId);
+    if (current.paused === paused) return;
+    this.switches.set(workspaceId, {
+      paused,
+      version: current.version + 1,
+      pausedAt: paused ? isoOfMs(wallClockMs()) : null,
+    });
+  }
 
   /** Adds rules and runs that exist from the start (the ERP board's). */
   seed(
@@ -305,6 +336,7 @@ export class MockWorkspaceAutomations {
   reset(): void {
     this.rulesByWorkspace.clear();
     this.executionsByRule.clear();
+    this.switches.clear();
     this.sequence = 0;
   }
 }

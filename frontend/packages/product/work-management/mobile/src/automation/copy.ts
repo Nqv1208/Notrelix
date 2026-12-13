@@ -99,6 +99,8 @@ export const automationCopy = {
       "Chuỗi quy tắc dừng ở đây để các quy tắc không kích hoạt nhau mãi.",
     "automation.rate-limited":
       "Quy tắc này bắt đầu quá nhiều lần chạy trong thời gian ngắn nên tạm dừng các lần chạy mới.",
+    "automation.workspace-paused":
+      "Tự động hoá của workspace đang tạm dừng nên lần chạy này không bắt đầu.",
   } as Readonly<Record<string, string>>,
   disabledReasons: {
     "The rule's executor was removed from the workspace.":
