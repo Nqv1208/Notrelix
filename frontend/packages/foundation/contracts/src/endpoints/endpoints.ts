@@ -431,6 +431,8 @@ export const endpoints = {
       `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links`,
     detail: (resourceKind: string, resourceId: string, linkId: string) =>
       `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links/${linkId}`,
+    rotate: (resourceKind: string, resourceId: string, linkId: string) =>
+      `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links/${linkId}/rotate`,
   },
   // Documents.PublicPages.Get: a page read through its public link token, with no sign-in.
   publicPages: {

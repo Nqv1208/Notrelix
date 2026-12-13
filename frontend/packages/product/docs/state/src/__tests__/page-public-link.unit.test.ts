@@ -72,6 +72,23 @@ describe("a page's public link", () => {
     );
   });
 
+  it("rotates one link and returns the new token, the only copy there will be", async () => {
+    const api = client();
+    api.post.mockResolvedValue({
+      shareLink: { id: "a" },
+      rawToken: "new-token",
+    });
+    const token = await createPublicPageApi(api, testEndpoints).rotate(
+      "p1",
+      "a",
+    );
+    expect(token).toBe("new-token");
+    expect(api.post).toHaveBeenCalledWith(
+      "/resources/documents.page/p1/share-links/a/rotate",
+      {},
+    );
+  });
+
   it("reads the visitor's page by token alone, as read-only blocks", async () => {
     const api = client();
     api.get.mockResolvedValue({

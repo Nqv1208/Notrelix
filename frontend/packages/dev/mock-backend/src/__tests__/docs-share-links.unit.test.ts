@@ -102,6 +102,45 @@ describe("Page share links in the mock world (Governance.ShareLinks.*)", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
+  it("rotates an open link: a new token, the same link and expiry, and refuses what the server refuses", async () => {
+    const { client, inDays, create, list } = setup();
+    const expiresAt = inDays(7);
+    const made = await create({ accessMode: "Public", expiresAt });
+    const url = `${LINKS(INVOICE_DOC_ID)}/${made.shareLink.id}/rotate`;
+    const rotated = await client.api.post<{
+      shareLink: { id: string; expiresAt: string };
+      rawToken: string;
+    }>(url, {}, { headers: { "Idempotency-Key": crypto.randomUUID() } });
+    expect(rotated.rawToken).not.toBe(made.rawToken);
+    expect(rotated.shareLink).toMatchObject({
+      id: made.shareLink.id,
+      expiresAt,
+    });
+    expect(await list()).toHaveLength(1);
+    const again = await client.api.post<{ rawToken: string }>(
+      url,
+      {},
+      { headers: { "Idempotency-Key": crypto.randomUUID() } },
+    );
+    expect(again.rawToken).not.toBe(rotated.rawToken);
+
+    await expect(
+      client.api.post(
+        `${LINKS("no-such-page")}/${made.shareLink.id}/rotate`,
+        {},
+        { headers: { "Idempotency-Key": crypto.randomUUID() } },
+      ),
+    ).rejects.toMatchObject({ status: 404 });
+    await client.api.delete(`${LINKS(INVOICE_DOC_ID)}/${made.shareLink.id}`);
+    await expect(
+      client.api.post(
+        url,
+        {},
+        { headers: { "Idempotency-Key": crypto.randomUUID() } },
+      ),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
   it("refuses an expiry beyond 90 days and accepts exactly 90", async () => {
     const { inDays, create, list } = setup();
     await expect(
