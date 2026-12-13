@@ -335,6 +335,9 @@ export const endpoints = {
       `/accounts/${accountId}/workspaces/deleted`,
     // Accounts.ListMyAccounts: the Accounts the caller is an active member of.
     list: "/accounts",
+    // Billing.AccountPlanLabel.Get: the plan name of an Account, for its Owner and Admin.
+    planLabel: (accountId: string) =>
+      `/accounts/${accountId}/billing/plan-label`,
     // Accounts.GetCurrentAccount: the current Account, the caller's Account role and its people.
     current: "/accounts/current",
     // Governance.Roles.List and Governance.Roles.Activity: custom roles and their changes.

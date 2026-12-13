@@ -117,6 +117,25 @@ describe("the Account a request names", () => {
   });
 });
 
+describe("the plan label of an Account", () => {
+  it("is read by the Owner of the person's own Account and refused to a Member and for any other Account", async () => {
+    const { api } = world();
+    const own = (await current(api)) as { id?: string };
+    expect(
+      await api.get(`/accounts/${own.id}/billing/plan-label`),
+    ).toMatchObject({ code: "pro", name: "Pro", tier: "Pro" });
+    await expect(
+      api.get(
+        "/accounts/00000000-0000-0000-0000-000000000099/billing/plan-label",
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    const member = world({ owner: false });
+    await expect(
+      member.api.get(`/accounts/${own.id}/billing/plan-label`),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+});
+
 describe("members", () => {
   it("lists people with me marked, refuses the last Owner and applies a role with its version", async () => {
     const { api } = world();

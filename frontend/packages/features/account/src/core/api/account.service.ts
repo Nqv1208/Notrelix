@@ -31,7 +31,11 @@ import {
   type RouteChange,
   type WorkspaceRoute,
 } from "../administration";
-import { parseMyAccountPage, type MyAccountPage } from "../my-accounts";
+import {
+  parseMyAccountPage,
+  type AccountPlanLabel,
+  type MyAccountPage,
+} from "../my-accounts";
 import {
   parseCustomRoles,
   parsePermissionCatalog,
@@ -168,6 +172,7 @@ export interface AccountEndpoints {
     deletedWorkspaces: (accountId: string) => string;
     workspaces: (accountId: string) => string;
     list: string;
+    planLabel: (accountId: string) => string;
     current: string;
     roles: string;
     role: (roleId: string) => string;
@@ -1456,6 +1461,27 @@ export function createAccountService(
           PAGE_QUIET,
         ),
       );
+    },
+
+    /**
+     * The name of the plan an Account is on, which only its Owner and Admin may read. Billing owns the answer;
+     * a refusal (403, 404) or any failure means there is nothing to show, so it is `null` and never an error.
+     */
+    async getPlanLabel(accountId: string): Promise<AccountPlanLabel | null> {
+      try {
+        const wire = await api.get<{ name?: unknown; tier?: unknown }>(
+          endpoints.accounts.planLabel(accountId),
+          PAGE_QUIET,
+        );
+        return typeof wire?.name === "string" && wire.name !== ""
+          ? {
+              name: wire.name,
+              tier: typeof wire.tier === "string" ? wire.tier : "",
+            }
+          : null;
+      } catch {
+        return null;
+      }
     },
 
     /** The Account with its status and version (the version a rename quotes). */

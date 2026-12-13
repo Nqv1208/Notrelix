@@ -100,6 +100,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: false,
   },
   {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Billing.AccountPlanLabel.Get",
+    operationId: "Billing.AccountPlanLabel.Get",
+    mutation: false,
+  },
+  {
     context: "Account",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "createAccountService",

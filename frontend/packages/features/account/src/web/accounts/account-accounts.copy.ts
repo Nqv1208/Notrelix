@@ -12,6 +12,7 @@ export const en = {
   empty: "You are not a member of any account yet.",
   columnAccount: "Account",
   columnRole: "Role",
+  columnPlan: "Plan",
   statusLabels: {
     Suspended: "Suspended",
     Closed: "Closed",
@@ -43,6 +44,7 @@ export const vi: AccountAccountsCopy = {
   empty: "Bạn chưa là thành viên của tài khoản nào.",
   columnAccount: "Tài khoản",
   columnRole: "Vai trò",
+  columnPlan: "Gói",
   statusLabels: {
     Suspended: "Đã tạm khoá",
     Closed: "Đã đóng",

@@ -1,6 +1,10 @@
 import * as React from "react";
 import { Skeleton, cn } from "@notrelix/ui-web";
-import type { MyAccount } from "../../core/my-accounts";
+import {
+  canSeePlanLabel,
+  type AccountPlanLabel,
+  type MyAccount,
+} from "../../core/my-accounts";
 import {
   BTN_SM,
   FOCUS,
@@ -21,6 +25,11 @@ export interface AccountAccountsSurfaceProps {
   readonly loadingMore: boolean;
   readonly onLoadMore: () => void;
   readonly onRetry: () => void;
+  /**
+   * The plan of each Account the person owns or administers, by Account id. The column exists only when the
+   * person may see a plan in some Account; an Account without an answer shows an empty cell.
+   */
+  readonly planLabels?: Readonly<Record<string, AccountPlanLabel>>;
   /** Opens (switches to) an Account. Omitted where the host offers no switch: the rows then have no action. */
   readonly onOpen?: ((account: MyAccount) => void) | null;
   /** The Account in use: its row cannot be opened again. */
@@ -51,6 +60,9 @@ function markOf(id: string): string {
 
 const COLUMNS =
   "grid-cols-[minmax(0,1.6fr)_150px_150px] max-md:flex max-md:flex-wrap";
+/** The plan column joins the row from the desktop width, as on the board (it is hidden on tablet and phone). */
+const COLUMNS_WITH_PLAN =
+  "grid-cols-[minmax(0,1.6fr)_150px_150px] lg:grid-cols-[minmax(0,1.6fr)_150px_150px_150px] max-md:flex max-md:flex-wrap";
 
 /**
  * Your accounts (Acc-List): every Account the person is an active member of, with the role they hold there. An
@@ -63,12 +75,17 @@ export function AccountAccountsSurface({
   loadingMore,
   onLoadMore,
   onRetry,
+  planLabels = {},
   onOpen = null,
   activeAccountId,
   openingId = null,
   refusal = null,
 }: AccountAccountsSurfaceProps) {
   const titleId = React.useId();
+  const showPlan =
+    accounts.status === "ready" &&
+    accounts.data.some((account) => canSeePlanLabel(account.myRole));
+  const columns = showPlan ? COLUMNS_WITH_PLAN : COLUMNS;
   return (
     <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4">
       <PageHead
@@ -115,11 +132,14 @@ export function AccountAccountsSurface({
               aria-hidden="true"
               className={cn(
                 "grid h-9 items-center gap-3.5 rounded-t-[12px] border-b border-line bg-background px-4 text-micro font-semibold text-meta-foreground max-md:hidden",
-                COLUMNS,
+                columns,
               )}
             >
               <span>{copy.columnAccount}</span>
               <span>{copy.columnRole}</span>
+              {showPlan ? (
+                <span className="max-lg:hidden">{copy.columnPlan}</span>
+              ) : null}
               <span />
             </li>
             {accounts.data.map((account) => (
@@ -128,7 +148,7 @@ export function AccountAccountsSurface({
                 data-f="acc-row"
                 className={cn(
                   "grid min-h-[60px] items-center gap-x-3.5 border-t border-line px-4 py-2 first:border-t-0 hover:bg-background max-md:px-3.5 max-md:py-3",
-                  COLUMNS,
+                  columns,
                 )}
               >
                 <div className="flex min-w-0 items-center gap-[11px] max-md:basis-full">
@@ -156,6 +176,21 @@ export function AccountAccountsSurface({
                 <span className="min-w-0 truncate text-compact text-foreground max-md:hidden">
                   {copy.roles[account.myRole]}
                 </span>
+                {showPlan ? (
+                  <span className="min-w-0 max-lg:hidden">
+                    {planLabels[account.id] ? (
+                      <Tag
+                        tone={
+                          planLabels[account.id]?.tier === "Enterprise"
+                            ? "accent"
+                            : "neutral"
+                        }
+                      >
+                        {planLabels[account.id]?.name}
+                      </Tag>
+                    ) : null}
+                  </span>
+                ) : null}
                 {onOpen ? (
                   <div className="flex justify-end max-md:basis-full">
                     <button

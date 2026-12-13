@@ -22,6 +22,7 @@ export {
 export { createUseSecurity } from "./query/hooks/use-security";
 export { createUseAccountWorkspaces } from "./query/hooks/use-account-workspaces";
 export { createUseMyAccounts } from "./query/hooks/use-my-accounts";
+export { createUseAccountPlanLabels } from "./query/hooks/use-account-plan-labels";
 export {
   useOpenAccount,
   type OpenAccountRefusal,

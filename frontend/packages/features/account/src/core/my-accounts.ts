@@ -18,6 +18,17 @@ export interface MyAccountPage {
   readonly nextCursor: string | null;
 }
 
+/** The plan an Account is on, as Billing names it. The tier tells the Enterprise tag from the others. */
+export interface AccountPlanLabel {
+  readonly name: string;
+  readonly tier: string;
+}
+
+/** Only an Account Owner or Admin sees the plan label of an Account; everyone else sees nothing there. */
+export function canSeePlanLabel(role: AccountRoleName): boolean {
+  return role === "Owner" || role === "Admin";
+}
+
 const str = (value: unknown): string =>
   typeof value === "string" ? value : "";
 
