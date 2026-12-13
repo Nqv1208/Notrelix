@@ -81,6 +81,12 @@ public abstract class AccountAdminHandlerTestBase
             return Task.CompletedTask;
         }
 
+        public Task StepDownOwnerGrantAsync(Guid accountId, Guid userId, AccountRole role, DateTimeOffset now, CancellationToken ct)
+        {
+            Grants.Add((userId, role, "StepDown"));
+            return Task.CompletedTask;
+        }
+
         public Task<AcceptedAccountInvitation?> AcceptInvitationAsync(string tokenHash, Guid userId, DateTimeOffset now, CancellationToken ct) =>
             Task.FromResult(Accept(tokenHash));
 

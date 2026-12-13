@@ -53,6 +53,30 @@ public class AccountMember : SoftDeletableAggregateRoot, IAccountScoped
             AccountId, Id, UserId, oldRole, newRole, updatedBy, updatedAt));
     }
 
+    /// <summary>
+    /// The one place a person lowers their own role: the Owner who hands the Account over, once another Owner exists
+    /// (<paramref name="activeOwnerCount"/> already counts the new Owner).
+    /// </summary>
+    public void StepDownFromOwner(AccountRole newRole, int activeOwnerCount, DateTimeOffset updatedAt)
+    {
+        EnsureNotDeleted();
+
+        if (Status != AccountMemberStatus.Active)
+            throw new BusinessRuleException(AccountRuleCodes.Accounts_Member_CannotChangeRoleOfInactive, "Cannot change role of an inactive or suspended member.");
+        if (Role != AccountRole.Owner || newRole == AccountRole.Owner)
+            throw new BusinessRuleException(AccountRuleCodes.Accounts_Member_CannotChangeOwnGrant, "Only an Owner steps down, and to a lower role.");
+
+        AccountOwnerRules.EnsureCanDowngradeOwner(Role, newRole, activeOwnerCount);
+
+        var oldRole = Role;
+        var pending = PrepareAuditUpdate(UserId, updatedAt);
+        Role = newRole;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+        RaiseDomainEvent(new AccountMemberRoleChangedDomainEvent(
+            AccountId, Id, UserId, oldRole, newRole, UserId, updatedAt));
+    }
+
     public void Suspend(Guid updatedBy, DateTimeOffset updatedAt, int activeOwnerCount)
     {
         EnsureNotDeleted();

@@ -186,6 +186,7 @@ export interface AccountEndpoints {
     members: string;
     memberRole: (memberId: string) => string;
     memberStatus: (memberId: string) => string;
+    memberTransfer: (memberId: string) => string;
     invitations: string;
     invitationRevoke: (invitationId: string) => string;
     invitationAccept: string;
@@ -1477,6 +1478,21 @@ export function createAccountService(
         { action, expectedVersion },
         { ...PAGE_QUIET, headers: await accountHeader() },
       );
+    },
+
+    /** Owner only, with a fresh step-up proof: the target becomes Owner, the caller steps down to Admin unless they keep the role. */
+    async transferOwnership(
+      memberId: string,
+      input: {
+        keepOwnerRole: boolean;
+        expectedVersion: number;
+        stepUpToken: string;
+      },
+    ): Promise<void> {
+      await api.post<void>(endpoints.accounts.memberTransfer(memberId), input, {
+        ...PAGE_QUIET,
+        headers: await accountHeader(),
+      });
     },
 
     async listInvitations(): Promise<AccountInvitation[]> {

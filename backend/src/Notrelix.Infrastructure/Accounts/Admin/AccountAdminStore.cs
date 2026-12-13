@@ -35,6 +35,9 @@ public sealed class AccountAdminStore : IAccountAdminStore
     public Task SetMemberGrantAsync(Guid accountId, Guid userId, AccountRole role, string state, DateTimeOffset now, CancellationToken ct) =>
         _grants.SetAccountMemberGrantAsync(accountId, userId, role, state, now, ct);
 
+    public Task StepDownOwnerGrantAsync(Guid accountId, Guid userId, AccountRole role, DateTimeOffset now, CancellationToken ct) =>
+        _grants.StepDownAccountOwnerGrantAsync(accountId, userId, role, now, ct);
+
     public async Task<AcceptedAccountInvitation?> AcceptInvitationAsync(string tokenHash, Guid userId, DateTimeOffset now, CancellationToken ct)
     {
         var at = now.ToUniversalTime();
