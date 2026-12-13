@@ -1129,6 +1129,16 @@ public static class ConsumerRegistrySetup
             },
             new ConsumerDefinition
             {
+                ConsumerName = "CalendarEventChangedConsumer",
+                EventName = "integrations.calendar-event-changed",
+                EventVersion = 1,
+                EndpointName = "notrelix-work-calendar-event-changed-v1",
+                BoundedContext = "WorkManagement",
+                Description = "Applies the provider's title and date to the linked item",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "CalendarWebhookProcessingRequestedConsumer",
                 EventName = "integrations.calendar-webhook-processing-requested",
                 EventVersion = 1,
