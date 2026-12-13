@@ -34,7 +34,10 @@ public sealed class OperatorDeadLetterIntegrationTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _fixture.ResetAsync();
-        _host = AppRoleHost.CreateFactory(_fixture, _fixture.AppConnectionString);
+        // The api role only: the hosted outbox dispatcher would claim the seeded rows (no consumer is registered for
+        // the test message names) and dead-letter or settle them while the test reads them.
+        _host = AppRoleHost.CreateFactory(
+            _fixture, _fixture.AppConnectionString, new Dictionary<string, string?> { ["Runtime:Roles"] = "api" });
 
         string hash;
         using (var scope = _host.Services.CreateScope())
@@ -146,7 +149,7 @@ public sealed class OperatorDeadLetterIntegrationTests : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         (await ScalarAsync($"SELECT status || '|' || last_error_code || '|' || (processed_at IS NOT NULL) FROM messaging.outbox_messages WHERE id = '{first.Id}'"))
-            .Should().Be("Processed|OperatorDiscarded|True");
+            .Should().Be("Processed|OperatorDiscarded|true");
         (await ScalarAsync("SELECT min(stream_version) FROM messaging.outbox_messages WHERE stream_key = 'dl-stream-1' AND status <> 'Processed'"))
             .Should().Be("2", "the stream head moves past the discarded version, so version 2 is claimable");
         (await ScalarAsync($"SELECT action || '|' || reason FROM operators.operator_audit WHERE target_id = '{first.Id}'"))

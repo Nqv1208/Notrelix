@@ -1,5 +1,4 @@
 using Notrelix.Application.Common.Exceptions;
-using Notrelix.Application.Common.Messaging;
 using Notrelix.Application.Features.Operators.Public.Audit;
 using Notrelix.Application.Features.Operators.Public.DeadLetters;
 using Notrelix.Infrastructure.Data;
