@@ -1,10 +1,15 @@
 import { useAccountId } from "@notrelix/query";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   createAccountService,
   type AccountApiClient,
   type AccountEndpoints,
 } from "../../../core/api/account.service";
+import type { CreateAccountInput } from "../../../core/my-accounts";
 import { accountQueryKeys } from "../../../query/keys";
 
 interface UseMyAccountsDeps {
@@ -38,5 +43,25 @@ export function createUseMyAccounts({ api, endpoints }: UseMyAccountsDeps) {
       loadMore: () => void query.fetchNextPage(),
       refetch: () => void query.refetch(),
     };
+  };
+}
+
+/** Creates an Account; the list is read again afterwards because the producer owns it. */
+export function createUseCreateAccount({ api, endpoints }: UseMyAccountsDeps) {
+  const service = createAccountService(api, endpoints);
+
+  return function useCreateAccount() {
+    const accountId = useAccountId();
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: (variables: {
+        input: CreateAccountInput;
+        idempotencyKey: string;
+      }) => service.createAccount(variables.input, variables.idempotencyKey),
+      onSuccess: () =>
+        queryClient.invalidateQueries({
+          queryKey: accountQueryKeys.myAccounts(accountId),
+        }),
+    });
   };
 }

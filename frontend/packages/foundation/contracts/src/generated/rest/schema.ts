@@ -17,7 +17,11 @@ export interface paths {
          */
         get: operations["Accounts.ListMyAccounts"];
         put?: never;
-        post?: never;
+        /**
+         * Create an additional Team Account; the caller becomes its only Owner
+         * @description Needs a confirmed email. At most 10 owned Accounts per person (409 accounts.account.limit-reached). A slug already taken answers 409 accounts.account.slug-taken and names only the slug; a slug left out is made from the name. A retry under the same Idempotency-Key returns the first Account.
+         */
+        post: operations["Accounts.CreateAccount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9813,6 +9817,11 @@ export interface components {
             expectedVersion?: number;
             stepUpToken?: string | null;
         };
+        "Notrelix.API.Contracts.Accounts.Requests.CreateAccountRequest": {
+            name?: string | null;
+            slug?: string | null;
+            legalName?: string | null;
+        };
         "Notrelix.API.Contracts.Accounts.Requests.CreateAccountRouteRequest": {
             slug?: string | null;
             /** Format: uuid */
@@ -15355,6 +15364,71 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Accounts.CreateAccount": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.CreateAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -122,6 +122,8 @@ public class CommandMarkerArchitectureTests
             "User updates own account preferences — permission is identity-based (the subject is always the principal), not resource-based", "Keep as-is"),
         ["UpdateNotificationPreferencesCommand"] = new("UpdateNotificationPreferencesCommand", AllowlistClassification.Intentional,
             "A person changes their own notification matrix, one per account for every workspace — permission is identity-based (the subject is always the principal), not resource-based", "Keep as-is"),
+        ["CreateAccountCommand"] = new("CreateAccountCommand", AllowlistClassification.Intentional,
+            "A signed-in person with a confirmed email creates their own next Account — permission is identity-based (the subject is always the principal, no Account exists yet to hold a role); the limit and the email are checked by IRequireVerifiedEmail and the database function", "Keep as-is"),
         ["RemoveAvatarCommand"] = new("RemoveAvatarCommand", AllowlistClassification.Intentional,
             "User removes own profile photo — permission is identity-based (the subject is always the principal), not resource-based", "Keep as-is"),
         ["UpdateEmailCommand"] = new("UpdateEmailCommand", AllowlistClassification.Intentional,
