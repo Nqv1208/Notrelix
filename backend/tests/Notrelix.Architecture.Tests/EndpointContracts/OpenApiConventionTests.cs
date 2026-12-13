@@ -7,7 +7,7 @@ public sealed class OpenApiConventionTests
 {
     private static readonly HashSet<string> OperationalEndpoints = new(StringComparer.Ordinal)
     {
-        "GetHealth", "LivenessProbe", "ReadinessProbe", "GetOutboxStats",
+        "GetHealth", "LivenessProbe", "StartupProbe", "ReadinessProbe", "GetOutboxStats",
         "GetPendingOutboxMessages", "GetFailedOutboxMessages", "GetOutboxMessageById"
     };
 

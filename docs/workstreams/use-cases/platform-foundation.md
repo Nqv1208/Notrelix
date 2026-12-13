@@ -49,22 +49,22 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Session and CSRF transport | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| B | Actor/account/workspace context propagation | 4 | 0 | 1 | 1 | 2 | 0 | 0 |
+| B | Actor/account/workspace context propagation | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
 | C | Authorization enforcement pipeline | 3 | 0 | 1 | 0 | 0 | 2 | 0 |
 | D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
-| E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 1 | 0 | 0 |
-| F | Idempotency | 2 | 0 | 0 | 0 | 1 | 1 | 0 |
-| G | Outbox/inbox, message identity, background jobs | 8 | 0 | 3 | 0 | 2 | 3 | 0 |
-| H | Ordered delivery and poison handling | 5 | 3 | 1 | 0 | 1 | 0 | 0 |
-| I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
-| J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
+| F | Idempotency | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
+| G | Outbox/inbox, message identity, background jobs | 8 | 0 | 0 | 0 | 0 | 8 | 0 |
+| H | Ordered delivery and poison handling | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
+| I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
+| J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | K | Frontend query/server-state foundation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| L | Frontend runtime and host composition | 4 | 1 | 1 | 0 | 2 | 0 | 0 |
-| M | UI tokens and primitive foundation | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| N | Observability and health | 7 | 1 | 2 | 0 | 4 | 0 | 0 |
-| O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| P | CI, container, security and packaging evidence | 2 | 0 | 2 | 0 | 0 | 0 | 0 |
-|  | Total | 58 | 5 | 13 | 1 | 19 | 20 | 0 |
+| L | Frontend runtime and host composition | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
+| M | UI tokens and primitive foundation | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
+| N | Observability and health | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
+| O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
+| P | CI, container, security and packaging evidence | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
+|  | Total | 58 | 1 | 5 | 0 | 0 | 52 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
@@ -130,17 +130,17 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-F02 | Refuse a reused key with a different request | F | API, Application | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-G01 | Record a domain event in the outbox with the business change | G | Application, data session | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-G02 | Dispatch outbox messages with retry and a wake signal | G | Outbox dispatcher | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
-| UC-PLT-G03 | Deduplicate a consumer effect by event and consumer | G | Consumer filter | yes | n/a | n/a | no | IMPLEMENTING | owner question: provider effect identity |
+| UC-PLT-G03 | Deduplicate a consumer effect by event and consumer | G | Consumer filter | yes | n/a | n/a | no | DONE | set DONE by the platform lane; provider-effect identity is decided in Lane decisions |
 | UC-PLT-G04 | Recover a stale processing claim | G | Consumer filter, dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-G05 | Send queued email from the email outbox | G | Email dispatcher | yes | n/a | n/a | no | IMPLEMENTING | dispatcher loop has no test (needs Postgres) |
-| UC-PLT-G06 | Run housekeeping jobs under a tenant-safe scope | G | Background jobs | yes | n/a | n/a | no | IMPLEMENTING | owner question: run history and occurrence identity |
+| UC-PLT-G05 | Send queued email from the email outbox | G | Email dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform lane, see the Evidence line |
+| UC-PLT-G06 | Run housekeeping jobs under a tenant-safe scope | G | Background jobs | yes | n/a | n/a | no | DONE | set DONE by the platform lane; run history and occurrence identity are decided in Lane decisions |
 | UC-PLT-G07 | Sweep due-date and onboarding drafts | G | Background jobs | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-G08 | Realtime fan-out after commit | G | Realtime publisher | yes | n/a | n/a | yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
 | UC-PLT-H01 | Hold a later version behind a failed earlier one in a stream | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-H02 | Retry with backoff, then dead-letter | H | Outbox dispatcher | yes | n/a | n/a | no | IMPLEMENTING | owner question: operator action on dead letters (H05) |
-| UC-PLT-H03 | Declare ordering for every consumer | H | Architecture test | yes | n/a | n/a | no | DEFINED | no consumer needs ordering |
+| UC-PLT-H02 | Retry with backoff, then dead-letter | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the operator action on a dead letter (H05) is built, see the State line |
+| UC-PLT-H03 | Declare ordering for every consumer | H | Architecture test | yes | n/a | n/a | no | DONE | set DONE by the platform lane, see the Evidence line |
 | UC-PLT-H04 | Deliver in order a consumer that needs it | H | Platform | partial | n/a | n/a | no | DEFINED | Decision 2026-12-11 (register 14): the producing context owns the order; the stream is the aggregate id; the sequence is the per-aggregate outbox sequence; consumers park out-of-order events. |
-| UC-PLT-H05 | Inspect, requeue or replay dead letters (enterprise baseline) | H | Operator | no | no | n/a | no | DEFINED | no tool |
+| UC-PLT-H05 | Inspect, requeue or replay dead letters (enterprise baseline) | H | Operator | no | no | n/a | no | DONE | set DONE by the platform lane; bounded replay of Processed messages is a PROPOSAL in Lane decisions |
 | UC-PLT-I01 | Open an authenticated realtime connection | I | Frontend runtime, gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I02 | Subscribe to a scope with authorization | I | Gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I03 | Keep the connection alive and reconnect | I | Gateway, client | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
@@ -161,12 +161,12 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-N02 | Answer a liveness probe | N | Orchestrator | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-N03 | Answer a readiness probe | N | Orchestrator | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-N04 | Show full health with each check | N | Operator | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-N05 | Report outbox age and dead letters | N | Operator | yes | n/a | n/a | no | IMPLEMENTING | owner question: which alert rule consumes the signal |
-| UC-PLT-N06 | Answer a startup probe (enterprise baseline) | N | Orchestrator | no | n/a | n/a | no | DEFINED | not specified |
-| UC-PLT-N07 | Redact telemetry in the browser | N | Frontend runtime | n/a | yes | n/a | no | IMPLEMENTING | owner question: value masking and a send target |
+| UC-PLT-N05 | Report outbox age and dead letters | N | Operator | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the consumers of the signal are named in Lane decisions |
+| UC-PLT-N06 | Answer a startup probe (enterprise baseline) | N | Orchestrator | no | n/a | n/a | no | DONE | set DONE by the platform lane, see the Evidence line |
+| UC-PLT-N07 | Redact telemetry in the browser | N | Frontend runtime | n/a | yes | n/a | no | DONE | set DONE by the platform lane; the three owner questions are decided in Lane decisions |
 | UC-PLT-O01 | Fail the build on a forbidden dependency | O | CI | yes | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-P01 | Run code checks before every push | P | Developer, hook | yes | yes | n/a | no | IMPLEMENTING | owner question: retire or rebuild the local pre-push gate |
-| UC-PLT-P02 | Produce container and packaging evidence | P | CI | yes | yes | n/a | no | IMPLEMENTING | owner question: container build and Trivy gate have no caller |
+| UC-PLT-P01 | Run code checks before every push | P | Developer, hook | yes | yes | n/a | no | DONE | set DONE by the platform lane; the use case now describes the shipped pre-push hook |
+| UC-PLT-P02 | Produce container and packaging evidence | P | CI | yes | yes | n/a | no | DONE | set DONE by the platform lane; the callers of container-ci.yml are named in the Evidence line |
 
 Endpoints with no use case: none. `GET /health`, `GET /health/live` and `GET /health/ready` appear in N02 to N04. The realtime route `GET /api/v1/realtime` (`RealtimeGatewayEndpoint.cs`, excluded from OpenAPI) appears in I01 to I05.
 
@@ -494,7 +494,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ054 to PFREQ056; BE-PLT-007, BE-PLT-014 to BE-PLT-017.
 - Acceptance: Given the same event twice, When consumed, Then the effect happens once.
 - Evidence: BE `DeduplicationConsumeFilter.cs`, `MessageDeduplicationStore.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Messaging/DeduplicationConsumeFilterIntegrationTests.cs`, `DeduplicationConsumeFilterClaimLeaseTests.cs` · Real e2e none
-- State: IMPLEMENTING — Owner question: which external provider effects need their own claim (`IProviderEffectClaimStore`), and what identity does each owner use? Built and tested for consumer effects: `DeduplicationConsumeFilterIntegrationTests` (duplicate claim and concurrent claims, one winner; CI only) and `DeduplicationConsumeFilterClaimLeaseTests`.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Built and tested for consumer effects: `DeduplicationConsumeFilterIntegrationTests` (duplicate claim and concurrent claims, one winner; CI only) and `DeduplicationConsumeFilterClaimLeaseTests`. The owner question (which external provider effects need their own claim and what identity) is decided: an effect that leaves the database and cannot roll back with the consumer's transaction owns its claim through `IProviderEffectClaimStore` under the identity `(message id, consumer endpoint name)`, or, where the receiver can dedupe, sends a stable delivery id. Today that is the n8n dispatch consumer (claim store) and the outgoing webhook consumer (`X-Notrelix-Delivery` delivery id); see Lane decisions.
 
 ### UC-PLT-G04 Recover a stale processing claim
 - Capability: G, PF-07
@@ -521,8 +521,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: BE-PLT-018, BE-PLT-045.
 - Acceptance: Given a failing mail server, When it recovers, Then the mail is sent once.
-- Evidence: BE `BackgroundJobs/EmailDispatcher.cs`, `Data/Notifications/EmailOutboxMessage.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Notifications/EmailOutboxMessageTests.cs` (`SentMessage_CannotBeSettledAgain_SoTheMailIsNotSentTwice`, `FailedAttempt_IsRetried_AndTheRecoveredAttemptSendsOnce`, `StaleLease_CannotSettleAMessageTakenOverByAnotherWorker`) · Real e2e `email-confirmation.real.e2e.spec.ts` (indirect)
-- State: IMPLEMENTING — Built: the row rules for lease, retry and sent-once are unit-tested (8 passed locally with the existing tests). Gap: the dispatcher's claim and send loop (`ClaimBatchAsync`, `ProcessClaimAsync`) has no test; it needs a Postgres host, which is not run here.
+- Evidence: BE `BackgroundJobs/EmailDispatcher.cs`, `Data/Notifications/EmailOutboxMessage.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Notifications/EmailOutboxMessageTests.cs` (`SentMessage_CannotBeSettledAgain_SoTheMailIsNotSentTwice`, `FailedAttempt_IsRetried_AndTheRecoveredAttemptSendsOnce`, `StaleLease_CannotSettleAMessageTakenOverByAnotherWorker`) · Real e2e `email-confirmation.real.e2e.spec.ts` (indirect) Tests `backend/tests/Notrelix.Integration.Tests/Messaging/EmailDispatcherLoopIntegrationTests.cs` (`A_queued_mail_is_sent_once_and_its_attempt_is_recorded`, `A_mail_whose_first_send_fails_is_retried_on_the_next_poll_and_sent_once`).
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. The row rules are unit-tested (`EmailOutboxMessageTests`). The gap, that the dispatcher's claim and send loop had no test, is closed by `EmailDispatcherLoopIntegrationTests` (CI only, real database as the worker login, the hosted dispatcher itself): a queued mail is sent once and its attempt is recorded even after a further poll, and a mail whose first send fails is retried by the next poll and sent once, with its attempts recorded as Failed then Sent.
 
 ### UC-PLT-G06 Run housekeeping jobs under a tenant-safe scope
 - Capability: G, PF-07 (background work, BE-PLT-027)
@@ -536,7 +536,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: BE-PLT-027, BE-PLT-040, BE-PLT-041.
 - Acceptance: Given an orphan object older than its grace period, When the job runs, Then it is deleted and a live object is kept.
 - Evidence: BE `AttachmentObjectReaperService.cs`, `AvatarObjectReaperService.cs`, `SecurityActivityRetention.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Storage/AttachmentObjectReaperTests.cs` (orphan past grace removed, in-flight upload kept, second run deletes nothing, other tenant's prefix kept), `backend/tests/Notrelix.Infrastructure.Tests/Storage/AvatarObjectReaperTests.cs` · Real e2e none
-- State: IMPLEMENTING — Built: the reapers delete by policy in bounded batches and are idempotent (tests above). Owner question: must each run record history, and may two instances run the same occurrence (occurrence identity, BE-PLT-040)? Not designed yet.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. The attachment reaper, avatar reaper and security activity retention now each state in their class comment their tenant scope, batch bound and occurrence identity, and each pass writes one 'pass finished' log record with its counts, even when they are all zero (`AttachmentObjectReaperTests.Pass_WritesOneRunRecordWithTheCounts_EvenWhenNothingWasToDo`). Occurrence identity and run history are decided: see Lane decisions. The idempotent, bounded deletes and the two-instance safety stay proven by the earlier tests.
 
 ### UC-PLT-G07 Sweep due-date and onboarding drafts
 - Capability: G, PF-07
@@ -594,7 +594,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: BE-PLT-018 to BE-PLT-022.
 - Acceptance: Given a permanent failure, When retries are exhausted, Then the row is dead-lettered and visible to health.
 - Evidence: BE `OutboxDispatcher.cs`, `OutboxHealthCheck.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Data/OutboxDispatchContractTests.cs` (`PublisherFailure_StaysRetryable_WithBackoff_ThenDeadLetters`), `backend/tests/Notrelix.Infrastructure.Tests/Observability/OutboxHealthCheckTests.cs` (a dead letter answers Unhealthy) · Real e2e none
-- State: IMPLEMENTING — Built: retry with backoff, dead-lettering at the limit, and the health signal are tested. Owner question: the operator action to inspect, requeue or discard a dead letter is H05 and is not built here; should H02 wait for H05 before HARDENING?
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Built: retry with backoff, dead-lettering at the limit and the health signal (`OutboxDispatchContractTests`, `OutboxHealthCheckTests`), and the operator action the earlier owner question asked for: a dead letter is listed, requeued or discarded from the operator console (H05, `OperatorDeadLetterIntegrationTests`, CI only). Gap list: only the missing operator action, now closed. See Lane decisions.
 
 ### UC-PLT-H03 Declare ordering for every consumer
 - Capability: H, PF-08
@@ -608,7 +608,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ058; BE-PLT-023.
 - Acceptance: Given a new consumer without the attribute, When CI runs, Then it fails.
 - Evidence: BE `OrderingNotApplicableAttribute.cs` · FE n/a · Design n/a · Tests Architecture tests for consumers (`backend/tests/Notrelix.Architecture.Tests/Events/PublicEventContractArchitectureTests.cs` and neighbours) · Real e2e none
-- State: DEFINED — the rule is stated in the attribute; the exact enforcing test name was not confirmed in this review.
+- State: DONE — accepted by the platform lane. The enforcing test is `backend/tests/Notrelix.Architecture.Tests/PlatformMessaging/ConsumerOrderingDeclarationTests.cs` (`EveryProductionConsumer_DeclaresOrderingExplicitly`: every `IConsumer<T>` in Infrastructure carries `OrderingNotApplicableAttribute` with a reason of at least 40 characters, over more than 40 real consumers, so it cannot pass on an empty set; the rule's own violation finder is also tested). The earlier gap, that the exact test name was not confirmed, is closed by naming it here.
 
 ### UC-PLT-H04 Deliver in order a consumer that needs it
 - Capability: H, PF-08
@@ -635,8 +635,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: operator tooling (no product UI).
 - Rules: BE-PLT-032 to BE-PLT-035, BE-PLT-044, BE-PLT-053.
 - Acceptance: Given a dead letter, When requeued, Then it is delivered once and the action is audited.
-- Evidence: BE `backend/src/Notrelix.Platform/Messaging/Operations/ReplayEngine.cs` (not wired) · FE none · Design n/a · Tests `backend/tests/Notrelix.Platform.Tests/` · Real e2e none
-- State: DEFINED — no operator entry point.
+- Evidence: BE `backend/src/Notrelix.Platform/Messaging/Operations/ReplayEngine.cs` (not wired) · FE none · Design n/a · Tests `backend/tests/Notrelix.Platform.Tests/` · Real e2e none Built 2026-12-13: BE `backend/src/Notrelix.Infrastructure/Operators/OperatorDeadLetters.cs`, `Data/Rls/RlsSqlScripts/047_operator_dead_letters.sql`, `Endpoints/Operator/OperatorEndpointMappings.cs` · FE `frontend/apps/operator/src/screens/dead-letters.tsx` · Tests `backend/tests/Notrelix.Integration.Tests/Operators/OperatorDeadLetterIntegrationTests.cs`.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Built end to end in the operator console: `GET /operator/v1/outbox/dead-letters` (metadata and a masked error, never a payload), `POST .../{id}/requeue` (status Pending, fresh budget, same event id so a consumer's dedup record still applies and the effect happens once) and `POST .../{id}/discard` (row kept as evidence, an ordered stream it blocked moves on). Each needs an operator token and a reason, and writes an operator audit row in the same transaction; the operator login has no table privilege on the outbox, only two owner-defined functions (`047_operator_dead_letters.sql`). The Dead letters screen in `frontend/apps/operator` lists them with Requeue and Discard. Tests (CI only) `OperatorDeadLetterIntegrationTests`. Gap list: list, requeue, discard, audit, no workspace exposure all closed; bounded replay of already Processed messages is not built, see the PROPOSAL in Lane decisions.
 
 ## Capability I: Realtime connection and recovery
 
@@ -942,7 +942,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: BE-PLT-043, BE-PLT-047.
 - Acceptance: Given a pending row 20 minutes old, When checked, Then Unhealthy.
 - Evidence: BE `Observability/HealthChecks/OutboxHealthCheck.cs`, `OutboxDiagnosticsService.cs`, `Metrics/MetricsService.cs`, gauges fed by `BackgroundJobs/OutboxDispatcher.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Observability/OutboxHealthCheckTests.cs` (thresholds: empty Healthy, 1 min Healthy, 6 min Degraded, 20 min Unhealthy, dead letter Unhealthy, retryable Failed Healthy), `MetricsServiceTests.cs` (gauge names and values), `PipelineTelemetryIntegrationTests.cs` (related) · Real e2e none
-- State: IMPLEMENTING — Built: the Degraded and Unhealthy thresholds and the dead-letter rule are unit-tested (`OutboxHealthCheckTests`, 6 passed locally); the dispatcher feeds the gauges. Owner question: which alert rule or dashboard should consume `outbox_*` gauges and the Unhealthy status? No alert exists in the repo, so the state stays IMPLEMENTING until the owner answers.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Built and tested: Degraded after 5 minutes of oldest pending, Unhealthy after 15 minutes or on any dead letter (`OutboxHealthCheckTests`), gauges fed by the dispatcher (`MetricsServiceTests`). The owner question (which alert rule consumes the signal) is decided: the consumer is the worker's readiness and the full health status, which answer 503 on Unhealthy so the orchestrator takes the process out of rotation and a deploy check fails, and the operator Dead letters screen (H05) is where an operator acts on the dead letters that status points at. No metrics exporter exists in the product yet, so the `outbox_*` gauges stay in-process; see Lane decisions.
 
 ### UC-PLT-N06 Answer a startup probe (enterprise baseline)
 - Capability: N, PF-14
@@ -955,8 +955,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: BE-PLT-038.
 - Acceptance: Given the role guard has not finished, When probed, Then not ready.
-- Evidence: BE none · FE n/a · Design n/a · Tests none · Real e2e none
-- State: DEFINED.
+- Evidence: BE `backend/src/Notrelix.API/Endpoints/Health/HealthEndpoints.cs` (`Startup`), `backend/src/Notrelix.Infrastructure/Observability/StartupProgress.cs`, `RuntimeDatabaseRoleGuard.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.API.Tests/Contracts/HealthEndpointTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Observability/StartupProgressTests.cs`. · Real e2e none
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. `GET /health/startup` (public, names no dependency) answers 503 `starting` until the host has started, which means option validation passed, and the database role guard has finished, then 200 `started`. A guard that fails in Enforce mode stops the host, so a process that answers 200 has had its application, background and operator logins read back. Tests `HealthEndpointTests.GetStartup_WhenTheHostHasStarted_ShouldReturnStartedWithoutCredentials`, `StartupProgressTests` (not done until both the application has started and the guard has reported; a guard switched off reports Skipped). Gap list: none left.
 
 ### UC-PLT-N07 Redact telemetry in the browser
 - Capability: N, PF-14
@@ -969,8 +969,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ105; AGENTS observability protocol.
 - Acceptance: Given an error holding a token, When reported, Then the token is masked.
-- Evidence: BE n/a · FE `frontend/packages/foundation/observability/src/telemetry/redaction.ts`, `adapters.ts` (the web runtime uses `ConsoleTelemetryAdapter`, `frontend/packages/runtimes/web/src/runtime/app-runtime.tsx`) · Design n/a · Tests `frontend/packages/foundation/observability/src/__tests__/observability.unit.test.ts` (key-based redaction, context merge) · Real e2e none
-- State: IMPLEMENTING — Owner question: (1) should redaction mask values as well as keys (for example a `Bearer` or JWT string inside an error message or stack), because today it masks only sensitive key names and passes the error object unchanged, so the acceptance case (an error holding a token) is not met for the message; (2) is there a telemetry send target, because the web runtime uses `ConsoleTelemetryAdapter` (no network send) and `ProductionTelemetryAdapter` has no caller; and (3) should unknown fields be dropped (an allow-list) as the main flow says, or kept as now. Not built here; no state change without the answers.
+- Evidence: BE n/a · FE `frontend/packages/foundation/observability/src/telemetry/redaction.ts`, `adapters.ts` (the web runtime uses `ConsoleTelemetryAdapter`, `frontend/packages/runtimes/web/src/runtime/app-runtime.tsx`) · Design n/a · Tests `frontend/packages/foundation/observability/src/__tests__/observability.unit.test.ts` (key-based redaction, context merge) · Real e2e none · Also built 2026-12-13: FE `frontend/packages/foundation/observability/src/telemetry/redaction.ts` (`redactTelemetryValue`, `redactTelemetryString`), `adapters.ts`.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Redaction now masks values as well as keys: a bearer credential, a JWT, an email address and `key=value` secrets (token, secret, password, api key, signature) inside any string property, and an `Error` is reported as a plain record of its name, message and stack with the same masking (nested objects and arrays are walked, depth bounded). Applied by the console, recording and production adapters. Tests `observability.unit.test.ts` (an error holding a bearer token and a JWT is masked in message and stack, emails and query secrets are masked with the key name kept, nested keys and values and the depth bound). Gap list: value masking closed; the allow-list and the send target are decided in Lane decisions, not built.
 
 ## Capability O: Architecture/dependency enforcement
 
@@ -992,17 +992,17 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 
 ### UC-PLT-P01 Run code checks before every push
 - Capability: P, PF-16 CI, container, security and packaging evidence
-- Actors and permission: removed in #225 (the pre-push hook and `scripts/pre-push.sh` no longer exist).
-- Preconditions: removed in #225 (`make hooks-install` no longer exists).
+- Actors and permission: a developer, through the git hook `.githooks/pre-push` (the earlier `scripts/pre-push.sh` of #225 is gone; this hook replaced it).
+- Preconditions: `git config core.hooksPath .githooks`, set by `pnpm install` in `frontend/` and by `make dev-up`.
 - Input: pushed commits.
 - Output: the touched stacks' CI code checks run locally; a failure blocks the push.
-- Main flow: removed in #225; CI is the only enforced check.
+- Main flow: the hook reads the pushed range and runs only the cheap CI fast checks of the side that changed, side by side. Backend: `dotnet format --verify-no-changes` over the whole solution and the Architecture tests. Frontend: prettier on the changed files, typecheck of the affected packages and `check:architecture`. Everything heavy stays in CI. A failure names the check and the command that fixes it.
 - No-op / rejection / concurrency / retry: untouched stacks are skipped.
 - UI states: n/a.
 - Rules: PFREQ114.
 - Acceptance: Given a failing frontend check, When pushing, Then the push is blocked.
-- Evidence: removed in #225 · Real e2e none
-- State: IMPLEMENTING — Owner question: should UC-PLT-P01 be retired, because #225 removed the pre-push hook (`scripts/pre-push.sh` and `make hooks-install` are gone, and CI is the only enforced check), or should a local pre-push gate be rebuilt and specified in this use case? Not built here; no state change without the answer.
+- Evidence: BE/FE `.githooks/pre-push` · Tests `.githooks/test/pre-push.test.sh` (a throw-away repo; run by the `Pre-push hook self-test` step of `ci.yml`) · Real e2e none
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. The use case text described the hook removed in #225; the hook was rebuilt as `.githooks/pre-push` and its self-test runs in CI on every pull request. This commit rewrites the use case to the hook that ships. Gap list: the stale 'removed in #225' text, closed. See Lane decisions.
 
 ### UC-PLT-P02 Produce container and packaging evidence
 - Capability: P, PF-16
@@ -1015,8 +1015,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ114 to PFREQ120; NRX-016.
 - Acceptance: Given a candidate, When CI ends, Then each required job has a result on that commit.
-- Evidence: BE CI workflows · FE CI workflows · Design n/a · Tests CI · Real e2e none. Workflow facts: `.github/workflows/codeql.yml` runs on push and pull request; `.github/workflows/container-ci.yml` (image build, Trivy gate, SBOM) is `workflow_call` only and has no caller (`docs/delivery/ci-cd-architecture.md` section 1 and line 76).
-- State: IMPLEMENTING — Owner question: should `container-ci.yml` be called from the candidate CI path (so every candidate commit gets a container and SBOM result), or stay dormant until continuous delivery is reactivated? Until the owner answers, no container result exists on a candidate commit, so this use case is not HARDENING.
+- Evidence: BE CI workflows · FE CI workflows · Design n/a · Tests CI · Real e2e none. Workflow facts: `.github/workflows/codeql.yml` runs on push and pull request; `.github/workflows/container-ci.yml` (image build, Trivy gate, SBOM) is `workflow_call` only and has two callers: the `release-images` job of `ci.yml` for a release candidate on a `release/**` push, and `nightly-image-scan.yml` against develop (build only).
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. The owner question (call `container-ci.yml` from the candidate path?) was already answered in the workflows: `release-images` calls it for every release candidate, then `release-candidate`, `release-stack` and `release-seal` follow on exactly those image digests, and the nightly scan runs the same gates on develop. `docs/delivery/ci-cd-architecture.md` still said no caller existed; this commit corrects it. Not run here (a release push is needed). Gap list: the stale 'no caller' statement, closed. See Lane decisions.
 
 # 4. Product decisions applied
 
@@ -1063,3 +1063,17 @@ Decisions taken by the delivery lanes under the owner's delegation, one line eac
 - 2026-12-13, PLT-D01: the runtime role proof of a deploy is the startup role guard in Enforce mode plus the deploy's own health check: a release whose application or worker login the guard rejects stops the host, the health check never passes, and the deploy rolls back; the success line in the host `deploy.log` is the record. Reason: the repo already has no manual proof step, and a recorded line that only exists after the guard passed cannot disagree with the guard.
 - 2026-12-13, PLT-D02: the production role setup is the unprivileged `notrelix_app` application login, the `notrelix_worker` background login, the optional `notrelix_operator` login, and the owner login only in the migration string, all declared in the staging and production compose files and locked by a unit test. Reason: the compose files are what a deploy applies, so a test over them catches a Warn, Off or owner-login change before it ships.
 - 2026-12-13, PLT-D04: Redis state is split in two. Derived read data goes through `GetOrLoadAsync` and falls back to the database; security state stays fail-closed and never falls back. Reason: a database fallback for an OAuth state or an MFA code-use guard would let a Redis outage weaken a check, so the derived-cache rule must not cover it.
+- 2026-12-13, PLT-G03: an effect that leaves the database and cannot roll back with the consumer's transaction owns a provider-effect claim, `IProviderEffectClaimStore`, under the identity `(message id, consumer endpoint name)`; where the receiver can dedupe itself, the consumer sends a stable delivery id instead. Reason: the dedup filter commits with the consumer's transaction, so it cannot guard a call to an outside system. Today: the n8n dispatch consumer uses the claim store, the outgoing webhook consumer sends `X-Notrelix-Delivery`.
+- 2026-12-13, PLT-G06: occurrence identity for the housekeeping jobs is the row, not the schedule tick: each pass is idempotent and claims rows with SKIP LOCKED (or elects one sweeper by an advisory lock), so two instances may run the same pass at once without double work. Reason: a tick identity would need a shared job table to prevent what the row claim already prevents.
+- 2026-12-13, PLT-G06: run history is one structured "pass finished" log record per pass with its counts, not a database table. Reason: Lead decision 8 of part 4 asks for a start and end record with counts; a table would add a write per pass and no reader exists for it.
+- 2026-12-13, PLT-H05: the operator settles a dead letter through two owner-defined SQL functions, not through table grants on the outbox, so the operator login still holds no privilege on `messaging.outbox_messages` beyond the earlier insert and the allow-list test stays unchanged. Reason: the functions can return metadata only and change a row only while it is still a dead letter.
+- 2026-12-13, PLT-H05: a discarded dead letter is saved as status Processed with error code `OperatorDiscarded`, not as a new status. Reason: the claim query, the partial indexes and the health gauges already treat Processed as settled and release a blocked ordered stream, so no dispatcher SQL changes; the audit row says it was a discard.
+- 2026-12-13, PLT-H05: PROPOSAL for the owner, not applied. Remove "bounded replay" from H05 (Lead decision 5 of part 4). Reason: a replay re-publishes a Processed message, but every consumer's dedup record `(EventId, ConsumerName)` makes it a no-op, so a replay only works together with a governed dedup-record reset per consumer, which is a separate use case with its own risk. Until the owner decides, H05 covers list, requeue and discard.
+- 2026-12-13, PLT-H03: DONE on the existing Architecture test, named in the State line. Reason: the earlier gap was only that the test name was not confirmed.
+- 2026-12-13, PLT-N05: the consumer of the outbox age and dead-letter signal is the worker's readiness and the full health status (503 on Unhealthy), plus the operator Dead letters screen where an operator acts on them. No separate alert rule file is added. Reason: the repo has no metrics exporter or alerting stack, so a rules file would read nothing; the health status is the signal an orchestrator and a deploy check already act on.
+- 2026-12-13, PLT-N06: the startup probe is public and answers only `starting` or `started`. Reason: like liveness it names no dependency, and an orchestrator calls it without the internal credential.
+- 2026-12-13, PLT-N07: redaction masks string values by pattern (bearer, JWT, email, key=value secrets) and walks errors, objects and arrays. Reason: key-only masking let a token inside an error message through.
+- 2026-12-13, PLT-N07: unknown fields are kept, not dropped. Reason: an allow-list would silently discard whatever a developer names in an event, and sensitive keys and values are already masked; a stricter allow-list can be added when a real telemetry sink exists.
+- 2026-12-13, PLT-N07: no network telemetry sink is built. Reason: the web runtime logs to the console and `ProductionTelemetryAdapter` takes its sink from the caller; choosing a vendor and a send endpoint is a product and privacy decision that does not change what redaction guarantees.
+- 2026-12-13, PLT-P01: the use case is rebuilt to describe the shipped `.githooks/pre-push` rather than retired. Reason: the hook exists again with a CI self-test, so retiring the use case would remove a live gate from the catalog.
+- 2026-12-13, PLT-P02: the container build and Trivy gate stay called from the release candidate path (`release-images`) and the nightly scan, not from every pull request. Reason: a candidate commit already gets a container and SBOM result; an image build on every pull request is the slow path the fast-CI rule rejects.
