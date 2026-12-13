@@ -1,3 +1,5 @@
+using Notrelix.Infrastructure.Observability;
+
 namespace Notrelix.Infrastructure.Data.Rls;
 
 /// <summary>
@@ -56,15 +58,18 @@ public sealed class RuntimeDatabaseRoleGuard : IHostedService
     private readonly IServiceScopeFactory _scopes;
     private readonly IOptions<RlsOptions> _options;
     private readonly ILogger<RuntimeDatabaseRoleGuard> _logger;
+    private readonly StartupProgress? _progress;
 
     public RuntimeDatabaseRoleGuard(
         IServiceScopeFactory scopes,
         IOptions<RlsOptions> options,
-        ILogger<RuntimeDatabaseRoleGuard> logger)
+        ILogger<RuntimeDatabaseRoleGuard> logger,
+        StartupProgress? progress = null)
     {
         _scopes = scopes;
         _options = options;
         _logger = logger;
+        _progress = progress;
     }
 
     /// <summary>The reasons the role is not acceptable for serving; empty when it is.</summary>
@@ -128,6 +133,7 @@ public sealed class RuntimeDatabaseRoleGuard : IHostedService
         var mode = _options.Value.RoleEnforcement;
         if (mode == RlsRoleEnforcementMode.Off)
         {
+            _progress?.RoleGuardFinished(RoleGuardOutcome.Skipped);
             return;
         }
 
@@ -141,6 +147,7 @@ public sealed class RuntimeDatabaseRoleGuard : IHostedService
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             if (!context.Database.IsNpgsql())
             {
+                _progress?.RoleGuardFinished(RoleGuardOutcome.Skipped);
                 return;
             }
 
@@ -186,6 +193,7 @@ public sealed class RuntimeDatabaseRoleGuard : IHostedService
             _logger.LogInformation(
                 "Runtime database roles are constrained by row-level security: application '{AppRole}', background '{WorkerRole}', operator '{OperatorRole}'.",
                 appRole, workerRole, operatorRole ?? "(console off)");
+            _progress?.RoleGuardFinished(RoleGuardOutcome.Verified);
             return;
         }
 
@@ -202,6 +210,7 @@ public sealed class RuntimeDatabaseRoleGuard : IHostedService
         }
 
         _logger.LogWarning("{Message}", message);
+        _progress?.RoleGuardFinished(RoleGuardOutcome.Warned);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

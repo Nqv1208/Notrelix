@@ -356,7 +356,13 @@ export function WorkspaceAuditSurface(props: WorkspaceAuditSurfaceProps) {
                             {row.actor}
                           </td>
                           <td className="px-4 py-2.5 text-foreground">
-                            {humanizeAuditAction(row.action)}
+                            {copy.rule.actions[row.action] ??
+                              humanizeAuditAction(row.action)}
+                            {row.detail ? (
+                              <span className="block text-crumb text-muted-foreground">
+                                {row.detail}
+                              </span>
+                            ) : null}
                           </td>
                           <td className="px-4 py-2.5 text-muted-foreground max-md:hidden">
                             {row.target ?? ""}

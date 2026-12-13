@@ -53,6 +53,34 @@ const RUNNABLE = new Set([
   "SendEmail",
 ]);
 
+/** The producer's check of a ScheduleTrigger: daily or weekly, an HH:mm time, a known zone, ISO weekdays; cron, interval and one-time are refused. */
+function scheduleRunnable(configuration: string | null | undefined): boolean {
+  let schedule: Record<string, unknown>;
+  try {
+    schedule = JSON.parse(configuration ?? "") as Record<string, unknown>;
+  } catch {
+    return false;
+  }
+  if (!schedule || typeof schedule !== "object") return false;
+  const { repeat, time, timeZone, days, missed } = schedule;
+  if (repeat !== "daily" && repeat !== "weekly") return false;
+  if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
+    return false;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: String(timeZone) });
+  } catch {
+    return false;
+  }
+  if (missed !== undefined && missed !== "catch-up" && missed !== "skip")
+    return false;
+  return (
+    repeat === "daily" ||
+    (Array.isArray(days) &&
+      days.length > 0 &&
+      days.every((day) => Number.isInteger(day) && day >= 1 && day <= 7))
+  );
+}
+
 /** The definition the body describes, or null when it is not a valid rule. */
 function definitionOf(body: DefinitionBody | undefined) {
   const name = (body?.name ?? "").trim();
@@ -65,6 +93,8 @@ function definitionOf(body: DefinitionBody | undefined) {
     !body?.triggerEvent ||
     actions.length === 0 ||
     actions.length > MAX_ACTIONS ||
+    (body.triggerEvent === "ScheduleTrigger" &&
+      !scheduleRunnable(body.triggerConfiguration)) ||
     // A rule without a board may also call an n8n webhook (the producer's workspace path).
     actions.some(
       (action) =>
