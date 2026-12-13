@@ -124,6 +124,7 @@ using Notrelix.Application.Features.WorkManagement.Views.Commands.UpdateSavedFil
 using Notrelix.Application.Features.WorkManagement.Views.Commands.UpdateSavedFilterVisibility;
 using Notrelix.Domain.WorkManagement.Items;
 using Notrelix.Domain.Workspaces.Workspaces;
+using Notrelix.Application.Features.Integrations.Connections.Commands.ChangeWebhookAddress;
 using Notrelix.Application.Features.Integrations.Connections.Commands.RegenerateWebhookSecret;
 using Notrelix.Application.Features.Workspaces.Settings.Commands.UpdateApiTokenPolicy;
 using Notrelix.Application.Features.Workspaces.Settings.Commands.UpdateWorkspaceSettings;
@@ -385,6 +386,7 @@ public sealed class ExpectedVersionTargetMap
         [typeof(UpdateApiTokenPolicyCommand)] = new(WorkspaceKind, typeof(Workspace)),
         // Integrations — regenerating a webhook secret is protected by the connection's version
         [typeof(RegenerateWebhookSecretCommand)] = new(IntegrationConnectionKind, typeof(IntegrationConnection)),
+        [typeof(ChangeWebhookAddressCommand)] = new(IntegrationConnectionKind, typeof(IntegrationConnection)),
 
         // Collaboration — comment edit and delete quote the comment version the reader saw (UC-COL-A05, A06, C01)
         [typeof(UpdateCommentCommand)] = new(CommentKind, typeof(Comment)),

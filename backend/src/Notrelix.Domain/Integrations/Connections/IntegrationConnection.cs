@@ -184,6 +184,29 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         IncrementVersion();
     }
 
+    /// <summary>
+    /// Points an outgoing webhook at another address. The caller has already checked the address; the signing secret does not change.
+    /// The same address is a no-op. A rate-limit wait belonged to the old receiver, so it ends with the old address.
+    /// </summary>
+    public void ChangeTargetUrl(string targetUrl, Guid updatedBy, DateTimeOffset occurredAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotNullOrWhiteSpace(targetUrl);
+        if (Provider != IntegrationProvider.Webhook || Status is not (IntegrationConnectionStatus.Active or IntegrationConnectionStatus.Paused))
+        {
+            throw new BusinessRuleException(Integrations_Connection_NotUsable, "Only an active or paused outgoing webhook has an address to change.");
+        }
+
+        var trimmed = targetUrl.Trim();
+        if (string.Equals(TargetUrl, trimmed, StringComparison.Ordinal)) return;
+
+        var pending = PrepareAuditUpdate(updatedBy, occurredAt);
+        TargetUrl = trimmed;
+        RateLimitedUntil = null;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
     /// <summary>A delivery reached the target: a failing connection is healthy again; a paused one stays paused.</summary>
     public void RecordSuccess(DateTimeOffset occurredAt)
     {

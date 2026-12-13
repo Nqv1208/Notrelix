@@ -410,6 +410,7 @@ describe("the live reads of the detail", () => {
       ["IntegrationResumed", "resumed"],
       ["IntegrationDisconnected", "disconnected"],
       ["RegenerateWebhookSecret", "secretRegenerated"],
+      ["IntegrationAddressChanged", "addressChanged"],
     ];
     const detail = detailOf(connection(), copy, {
       ...options,

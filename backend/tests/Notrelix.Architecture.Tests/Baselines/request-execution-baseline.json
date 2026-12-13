@@ -7950,6 +7950,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Integrations.Connections.Commands.ChangeWebhookAddress.ChangeWebhookAddressCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": true,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Integrations.Connections.Commands.ChangeWebhookAddress.ChangeWebhookAddressCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Integrations.Connections.Commands.CompleteIntegrationAuthorization.CompleteIntegrationAuthorizationCommand",
     "kind": "Command",
     "principalMarkers": [

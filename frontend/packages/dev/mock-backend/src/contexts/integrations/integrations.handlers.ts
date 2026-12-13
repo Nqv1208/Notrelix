@@ -13,6 +13,7 @@
  *   Integrations.Connections.Resume     — POST   /workspaces/:workspaceId/integrations/:connectionId/resume
  *   Integrations.Connections.Test       — POST   /workspaces/:workspaceId/integrations/:connectionId/test
  *   Integrations.Webhooks.RegenerateSecret — POST /workspaces/:workspaceId/integrations/:connectionId/secret
+ *   Integrations.Webhooks.ChangeAddress — PUT    /workspaces/:workspaceId/integrations/:connectionId/webhook-address
  *   Integrations.Connections.Disconnect — DELETE /workspaces/:workspaceId/integrations/:connectionId
  *   Integrations.Calendar.List          — GET    /workspaces/:workspaceId/calendar/integrations
  *   Integrations.Calendar.ListProviderCalendars — GET /workspaces/:workspaceId/calendar/connections/:connectionId/calendars
@@ -311,6 +312,70 @@ export const integrationsOperations = [
         connection: dto(connection),
         signingSecret: `whsec_mock_regenerated_${connection.version}`,
       });
+    },
+  }),
+  defineMockOperation<
+    WithConnection,
+    { url?: string; expectedVersion?: number },
+    unknown
+  >({
+    id: "integrations.changeWebhookAddress",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Webhooks.ChangeAddress",
+    },
+    method: "PUT",
+    route:
+      "/workspaces/:workspaceId/integrations/:connectionId/webhook-address",
+    async handle({ body, params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      const connection = store.integrations.find(params.connectionId);
+      if (!connection) return notFound();
+      if (
+        connection.provider !== "webhook" ||
+        (connection.status !== "active" && connection.status !== "paused")
+      ) {
+        return {
+          status: 422,
+          body: {
+            message:
+              "The address can be changed only for an active or paused outgoing webhook.",
+            code: "integrations.webhook.address.connection-state",
+          },
+        };
+      }
+      if (body?.expectedVersion !== connection.version) {
+        return {
+          status: 412,
+          body: {
+            message: "The connection changed.",
+            code: "precondition-failed",
+          },
+        };
+      }
+      const url = body?.url?.trim() ?? "";
+      if (!/^https:\/\/[^/\s]+/.test(url)) {
+        return validationError({ url: ["The address must use https."] });
+      }
+      if (url === connection.targetUrl) return ok(dto(connection));
+      if (
+        store.integrations
+          .list()
+          .some(
+            (other) => other.id !== connection.id && other.targetUrl === url,
+          )
+      ) {
+        return {
+          status: 409,
+          body: {
+            message: "This address is already connected in the workspace.",
+            code: "integrations.webhook.already-connected",
+          },
+        };
+      }
+      connection.targetUrl = url;
+      connection.version += 1;
+      return ok(dto(connection));
     },
   }),
   defineMockOperation<WithConnection, never, unknown>({

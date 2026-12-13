@@ -4584,6 +4584,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createIntegrationsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Webhooks.ChangeAddress",
+    operationId: "Integrations.Webhooks.ChangeAddress",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
     capability: "Integrations.Connections.Get",
     operationId: "Integrations.Connections.Get",
     mutation: false,

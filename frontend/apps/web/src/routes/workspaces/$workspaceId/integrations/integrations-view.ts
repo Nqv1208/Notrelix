@@ -51,6 +51,7 @@ const ACTIVITY_LABELS: Record<string, keyof IntegrationsCopy["real"]["live"]> =
     IntegrationResumed: "resumed",
     IntegrationDisconnected: "disconnected",
     RegenerateWebhookSecret: "secretRegenerated",
+    IntegrationAddressChanged: "addressChanged",
     IntegrationCalendarLinked: "calendarLinked",
   };
 

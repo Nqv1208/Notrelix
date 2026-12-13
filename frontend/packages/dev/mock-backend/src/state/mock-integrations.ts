@@ -17,7 +17,7 @@ export interface StoredConnection {
   lastSuccessAt: string | null;
   lastErrorAt: string | null;
   lastError: string | null;
-  readonly targetUrl: string | null;
+  targetUrl: string | null;
   /** The account the provider reported (a Slack workspace name); null for a webhook. */
   providerAccountName: string | null;
   /** The scopes the provider granted: a Slack connection posts only with chat:write. */
