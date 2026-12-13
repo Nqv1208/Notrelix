@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, renderPureUi, screen } from "@notrelix/testing";
+import { fireEvent, renderPureUi, screen, waitFor } from "@notrelix/testing";
 
 import {
   CATALOG_FIXTURE,
@@ -593,5 +593,74 @@ describe("the live reads of the connection detail", () => {
     );
     fireEvent.click(screen.getByRole("tab", { name: copy.tabs.permissions }));
     expect(screen.getByText(copy.tabs.permsEmpty)).toBeTruthy();
+  });
+  it("changes the address of a webhook in place: a refusal stays under the input, a saved address closes the editor", async () => {
+    const onChangeAddress = vi
+      .fn<(url: string) => Promise<string | null>>()
+      .mockResolvedValueOnce("The address must use https.")
+      .mockResolvedValueOnce(null);
+    renderPureUi(
+      <IntegrationDetailSurface
+        copy={copy}
+        links={links}
+        state={{ status: "ready", data: WEBHOOK_DETAIL }}
+        busy={false}
+        onReload={noop}
+        onReauthorize={noop}
+        onDisconnect={noop}
+        onTest={noop}
+        onPause={noop}
+        onRegenerate={noop}
+        onChangeAddress={onChangeAddress}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: copy.changeAddress.open }),
+    );
+    const input = screen.getByRole("textbox", { name: copy.url });
+    const save = screen.getByRole("button", {
+      name: copy.changeAddress.save,
+    }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+
+    fireEvent.change(input, {
+      target: { value: "http://hooks.example.test/x" },
+    });
+    fireEvent.click(save);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(onChangeAddress).toHaveBeenLastCalledWith(
+      "http://hooks.example.test/x",
+    );
+
+    fireEvent.change(input, {
+      target: { value: "https://hooks.example.test/y" },
+    });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: copy.url })).toBeNull(),
+    );
+    expect(
+      screen.getByRole("button", { name: copy.changeAddress.open }),
+    ).toBeTruthy();
+  });
+
+  it("offers no address change where the actor or the connection state cannot change it", () => {
+    renderPureUi(
+      <IntegrationDetailSurface
+        copy={copy}
+        links={links}
+        state={{ status: "ready", data: WEBHOOK_DETAIL }}
+        busy={false}
+        onReload={noop}
+        onReauthorize={noop}
+        onDisconnect={noop}
+        onTest={noop}
+        onPause={noop}
+        onRegenerate={noop}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: copy.changeAddress.open }),
+    ).toBeNull();
   });
 });

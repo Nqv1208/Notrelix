@@ -5166,6 +5166,23 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub url: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+        pub fn builder() -> builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsIntegrationsConnectionsConnectWebhookRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -40164,6 +40181,80 @@ pub mod types {
                     calendar_id: Ok(value.calendar_id),
                     connection_id: Ok(value.connection_id),
                     sync_direction: Ok(value.sync_direction),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            url: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    url: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn url<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.url = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for url: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+        >
+        for super::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    url: value.url?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+        > for NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+            fn from(
+                value: super::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    url: Ok(value.url),
                 }
             }
         }
@@ -121377,6 +121468,23 @@ let response = client.integrations_connections_used_by()
     ) -> builder::IntegrationsConnectionsUsedBy<'_> {
         builder::IntegrationsConnectionsUsedBy::new(self)
     }
+    /**Change the address of an outgoing webhook after the same address check as connecting; the signing secret is unchanged
+
+Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/webhook-address`
+
+```ignore
+let response = client.integrations_webhooks_change_address()
+    .workspace_id(workspace_id)
+    .connection_id(connection_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn integrations_webhooks_change_address(
+        &self,
+    ) -> builder::IntegrationsWebhooksChangeAddress<'_> {
+        builder::IntegrationsWebhooksChangeAddress::new(self)
+    }
     /**The provider's authorization page for the workspace (OAuth redirect flow)
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/integrations/{provider}/authorize`
@@ -177257,6 +177365,137 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "integrations_connections_used_by",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_webhooks_change_address`]
+
+[`Client::integrations_webhooks_change_address`]: super::Client::integrations_webhooks_change_address*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsWebhooksChangeAddress<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        connection_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            String,
+        >,
+    }
+    impl<'a> IntegrationsWebhooksChangeAddress<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                connection_id: Err("connection_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn connection_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.connection_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for connection_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            ) -> types::builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/webhook-address`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesIntegrationsConnectionsIntegrationConnectionDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, connection_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let connection_id = connection_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/integrations/{}/webhook-address", client
+                .baseurl, encode_path(& workspace_id.to_string()), encode_path(&
+                connection_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_webhooks_change_address",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

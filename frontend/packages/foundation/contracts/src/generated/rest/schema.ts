@@ -5179,6 +5179,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/webhook-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the address of an outgoing webhook after the same address check as connecting; the signing secret is unchanged */
+        put: operations["Integrations.Webhooks.ChangeAddress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/calendar/connections": {
         parameters: {
             query?: never;
@@ -10522,6 +10539,11 @@ export interface components {
             connectionId?: string;
             calendarId?: string | null;
             syncDirection?: string | null;
+        };
+        "Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest": {
+            url?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number;
         };
         "Notrelix.API.Contracts.Integrations.Connections.ConnectWebhookRequest": {
             url?: string | null;
@@ -28956,6 +28978,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Connections.Commands.RegenerateWebhookSecret.RegeneratedWebhookSecretDto"];
+                };
+            };
+        };
+    };
+    "Integrations.Webhooks.ChangeAddress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"];
                 };
             };
         };

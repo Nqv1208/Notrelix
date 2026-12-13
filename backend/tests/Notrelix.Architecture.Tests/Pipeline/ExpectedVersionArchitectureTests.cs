@@ -97,6 +97,7 @@ public static class ExpectedVersionInventory
             ["UpdateWorkspaceSettingsCommand"] = "workspaces.workspace",
             ["UpdateApiTokenPolicyCommand"] = "workspaces.workspace",
             ["RegenerateWebhookSecretCommand"] = "integrations.connection",
+            ["ChangeConnectionAddressCommand"] = "integrations.connection",
             ["MoveSpaceCommand"] = "workspaces.space",
             ["AddSpaceMemberCommand"] = "workspaces.space",
             ["RemoveSpaceMemberCommand"] = "workspaces.space",
