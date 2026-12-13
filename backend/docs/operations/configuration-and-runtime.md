@@ -160,6 +160,19 @@ ConsecutiveFailureLimit  5    most recent finished executions that must all fail
 
 These are technical safety limits owned by Automation (AUT-022); they never change what a Rule means.
 
+## Reporting snapshot retention
+
+Section `Analytics:Snapshots:Retention` (validated on start; hosted sweep, `ReportingSnapshotRetentionOptions`):
+
+```text
+Enabled     true   when false the sweep deletes nothing (the operator's hold)
+Retention   400d   how long a snapshot is kept, from capture (at least 30 days)
+Interval    6h     time between sweeps (10 seconds to 1 day)
+BatchSize   1000   most snapshots deleted per transaction (1..10000)
+```
+
+The sweep deletes `reporting.reporting_snapshots` rows captured before the cutoff, in every workspace, and nothing else: dashboards, projections and the source contexts are untouched. It runs over the worker connection under the system context with `FOR UPDATE SKIP LOCKED`, so several instances can sweep at once and a second pass finds nothing (UC-ANA-S03).
+
 ## Automation history retention
 
 Section `Automation:History:Retention` (validated on start; hosted sweep, `AutomationHistoryRetentionOptions`):

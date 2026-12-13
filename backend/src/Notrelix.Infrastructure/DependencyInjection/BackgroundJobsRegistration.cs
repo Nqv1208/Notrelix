@@ -79,6 +79,14 @@ public static class BackgroundJobsRegistration
         services.AddScoped<SecurityActivityRetentionSweeper>();
         AddWorker<SecurityActivityRetentionService>();
 
+        // Reporting snapshots: delete snapshots past the retention (default 400 days); the operator disables or tunes it.
+        services.AddOptions<ReportingSnapshotRetentionOptions>()
+            .Bind(configuration.GetSection(ReportingSnapshotRetentionOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<ReportingSnapshotRetentionOptions>, ReportingSnapshotRetentionOptionsValidator>();
+        services.AddScoped<ReportingSnapshotRetentionSweeper>();
+        AddWorker<ReportingSnapshotRetentionService>();
+
         // Automation run history: finished runs of a live rule after 400 days, of a deleted rule after 90 days.
         services.AddOptions<AutomationHistoryRetentionOptions>()
             .Bind(configuration.GetSection(AutomationHistoryRetentionOptions.SectionName))
