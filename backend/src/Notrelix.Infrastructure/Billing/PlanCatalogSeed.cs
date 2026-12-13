@@ -29,23 +29,49 @@ public static class PlanCatalogSeed
         [
             (BillingCapabilityCode.AutomationRule, 5), (BillingCapabilityCode.MemberSeat, 10),
             (BillingCapabilityCode.StorageGb, 2), (BillingCapabilityCode.GuestSeat, 5),
+            (BillingCapabilityCode.WorkspaceCount, 1),
         ]),
         new(ProId, "pro", "Pro", SubscriptionTier.Pro, 89_000,
         [
             (BillingCapabilityCode.AutomationRule, 100), (BillingCapabilityCode.MemberSeat, 500),
             (BillingCapabilityCode.StorageGb, 100), (BillingCapabilityCode.GuestSeat, 200),
+            (BillingCapabilityCode.WorkspaceCount, 5),
         ]),
         new(EnterpriseId, "enterprise", "Enterprise", SubscriptionTier.Enterprise, 0,
         [
             (BillingCapabilityCode.AutomationRule, null), (BillingCapabilityCode.MemberSeat, null),
             (BillingCapabilityCode.StorageGb, 1000), (BillingCapabilityCode.GuestSeat, null),
-            (BillingCapabilityCode.CustomRoles, null),
+            (BillingCapabilityCode.CustomRoles, null), (BillingCapabilityCode.WorkspaceCount, null),
         ]),
     ];
 
     /// <summary>A development subscription of an account on the baseline Pro plan (seed data only).</summary>
     public static Subscription CreateProSubscription(Guid accountId, DateTimeOffset start, DateTimeOffset end) =>
         Subscription.Create(accountId, ProId, SubscriptionTier.Pro, start, end, createdBy: null, start);
+
+    /// <summary>
+    /// A database seeded before the workspace cap holds revision 1 without a WORKSPACE_COUNT limit, and a plan
+    /// that does not define the capability refuses it, so every account would be refused. This adds the limit
+    /// to the fixed-id baseline plans only where it is absent; it never changes a limit that exists.
+    /// </summary>
+    private static async Task<bool> BackfillWorkspaceCountAsync(ApplicationDbContext context, CancellationToken cancellationToken)
+    {
+        var feature = FeatureCode.Create(BillingCapabilityCode.WorkspaceCount);
+        var ids = Baselines.Select(b => b.Id).ToArray();
+        var have = await context.PlanLimits.AsNoTracking()
+            .Where(l => ids.Contains(l.PlanId) && l.Feature == feature)
+            .Select(l => l.PlanId).ToListAsync(cancellationToken);
+        var present = await context.Plans.AsNoTracking().Where(p => ids.Contains(p.Id)).Select(p => p.Id).ToListAsync(cancellationToken);
+        var added = false;
+        foreach (var baseline in Baselines.Where(b => present.Contains(b.Id) && !have.Contains(b.Id)))
+        {
+            var limit = baseline.Limits.Single(l => l.Code == BillingCapabilityCode.WorkspaceCount).Limit;
+            context.PlanLimits.Add(PlanLimit.Create(baseline.Id, feature, limit ?? 0, isUnlimited: limit is null));
+            added = true;
+        }
+
+        return added;
+    }
 
     /// <summary>Inserts the baseline revision of each family that has no revision yet. Runs on the owner connection.</summary>
     public static async Task EnsureAsync(ApplicationDbContext context, CancellationToken cancellationToken = default)
@@ -62,6 +88,7 @@ public static class PlanCatalogSeed
             added = true;
         }
 
+        added |= await BackfillWorkspaceCountAsync(context, cancellationToken);
         if (!added)
             return;
 
