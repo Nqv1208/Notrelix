@@ -100,10 +100,9 @@ public sealed class AutomationExecutorAuthority
             if (!AutomationActionConfigs.TryParseSlackMessage(action.Configuration, out var connectionId, out _, out _))
                 throw Invalid("SlackMessage needs a connection, a channel and a text.");
             // A host without the Slack check refuses the action rather than saving it unchecked.
-            var reason = _slackConnections is null
-                ? "Slack actions are not available on this host."
-                : await _slackConnections.CheckUsableAsync(workspaceId, connectionId, cancellationToken);
-            if (reason is not null) throw Invalid(reason);
+            if (_slackConnections is null) throw Invalid("Slack actions are not available on this host.");
+            var code = await _slackConnections.CheckUsableAsync(workspaceId, connectionId, cancellationToken);
+            if (code is not null) throw new DomainBusinessRuleException(code, SlackRefusal(code));
             return;
         }
 
@@ -286,6 +285,14 @@ public sealed class AutomationExecutorAuthority
 
         return new AutomationBrokenReference(kind, id, field);
     }
+
+    private static string SlackRefusal(string code) => code switch
+    {
+        AutomationRuleCodes.Automation_Action_SlackConnectionNotFound => "The Slack connection is not in this workspace.",
+        AutomationRuleCodes.Automation_Action_SlackConnectionNotActive => "The Slack connection is not active; reconnect it or choose another.",
+        AutomationRuleCodes.Automation_Action_SlackConnectionExpired => "The Slack connection has expired; reconnect it or choose another.",
+        _ => "The Slack connection was not granted chat:write; reconnect it to grant it.",
+    };
 
     private static DomainBusinessRuleException Invalid(string message) =>
         new(AutomationRuleCodes.Automation_Action_InvalidConfigJson, message);

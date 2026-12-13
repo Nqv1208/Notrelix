@@ -26,6 +26,16 @@ export const integrationsKeys = {
     workspaceQueryKey(workspaceId, "integrations", "list"),
   detail: (workspaceId: string, key: string) =>
     workspaceQueryKey(workspaceId, "integrations", "detail", key),
+  calendarBindings: (workspaceId: string) =>
+    workspaceQueryKey(workspaceId, "integrations", "calendar", "bindings"),
+  providerCalendars: (workspaceId: string, connectionId: string) =>
+    workspaceQueryKey(
+      workspaceId,
+      "integrations",
+      "calendar",
+      "providers",
+      connectionId,
+    ),
 } as const;
 
 const ROUTE = "/workspaces/$workspaceId/integrations";

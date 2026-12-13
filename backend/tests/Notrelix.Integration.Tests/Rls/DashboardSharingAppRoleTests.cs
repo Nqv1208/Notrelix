@@ -255,6 +255,49 @@ public sealed class DashboardSharingAppRoleTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheItemsBehindAWorkloadRowAreOnlyThoseOnBoardsTheViewerMayRead_AndOtherWidgetsHaveNoList()
+    {
+        var id = await CreateAsync(_a.User, "Workload");
+        (await AddWidgetAsync(_a.User, id, WidgetType.OpenItemsPerAssignee, ScopeNone, 1)).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await AddWidgetAsync(_a.User, id, WidgetType.ItemsByStatus, ScopeNone, 2, x: 4)).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await ShareAsync(_a.User, id, DashboardVisibility.Workspace, 3)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var widgets = (await GetAsync(_a.User, id)).Widgets;
+        var workload = widgets.Single(w => w.Type == nameof(WidgetType.OpenItemsPerAssignee)).Id;
+        var byStatus = widgets.Single(w => w.Type == nameof(WidgetType.ItemsByStatus)).Id;
+
+        async Task<HttpResponseMessage> ItemsAsync(User who, Guid widget, string query) =>
+            await SendAsync(who, HttpMethod.Get, $"{Root}/{id}/widgets/{widget}/items?{query}");
+
+        async Task<WidgetItemsDto> ListAsync(User who, string query)
+        {
+            var response = await ItemsAsync(who, workload, query);
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            return (await response.Content.ReadFromJsonAsync<WidgetItemsDto>())!;
+        }
+
+        var forOwner = await ListAsync(_a.User, $"assigneeId={_member.Id}");
+        forOwner.Total.Should().Be(2, "the owner reads both boards where the member has an open item");
+        forOwner.Items.Select(i => i.BoardId).Should().BeEquivalentTo([_openBoard, _secretBoard]);
+        forOwner.AssigneeName.Should().NotBeNullOrEmpty();
+
+        var forMember = await ListAsync(_member, $"assigneeId={_member.Id}");
+        forMember.Total.Should().Be(1, "the member's own item on the private board is not theirs to list through a shared widget");
+        forMember.Items.Should().ContainSingle().Which.BoardId.Should().Be(_openBoard);
+
+        (await ListAsync(_a.User, "unassigned=true")).Items.Should().ContainSingle().Which.Name.Should().Be("secret two");
+        (await ListAsync(_member, "unassigned=true")).Items.Should().BeEmpty("the one unassigned item sits on a board the member cannot read");
+
+        (await ItemsAsync(_member, workload, "")).StatusCode.Should().Be(HttpStatusCode.BadRequest, "neither an assignee nor unassigned");
+        (await ItemsAsync(_member, workload, $"assigneeId={_member.Id}&unassigned=true")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ItemsAsync(_member, byStatus, "unassigned=true")).StatusCode.Should().Be(HttpStatusCode.NotFound, "only a workload widget has a list");
+        (await ItemsAsync(_member, Guid.NewGuid(), "unassigned=true")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // Taking the dashboard back to private closes the list to everyone else, like the dashboard itself.
+        (await ShareAsync(_a.User, id, DashboardVisibility.Private, 4)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ItemsAsync(_member, workload, "unassigned=true")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task ThePersonFilterOfTheWorkReportStaysInsideTheBoardsTheCallerMayRead()
     {
         async Task<JsonNode> ReportAsync(User who, Guid person)

@@ -44,6 +44,66 @@ interface DefinitionBody {
 }
 
 const MAX_ACTIONS = 5;
+const SLACK_TEXT_MAX = 3000;
+const SLACK_CHANNEL = /^#?([CGD][A-Z0-9]{8,}|[a-z0-9][a-z0-9._-]{0,79})$/;
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A domain rule the producer answers with its stable code, as a refused write. */
+const ruleRefusal = (ruleCode: string, detail: string) => ({
+  status: 422,
+  body: {
+    title: detail,
+    status: 422,
+    detail,
+    errorCode: "business_rule.violation",
+    ruleCode,
+  },
+});
+
+/** The producer's save-time check of a Slack action: its own configuration, then its connection. */
+function slackRefusal(
+  store: MockStore,
+  configuration: string | null,
+): ReturnType<typeof ruleRefusal> | null {
+  let config: Record<string, unknown> = {};
+  try {
+    config = JSON.parse(configuration ?? "") as Record<string, unknown>;
+  } catch {
+    // An unreadable configuration is refused below with the others.
+  }
+  const channel =
+    typeof config.channel === "string" ? config.channel.trim() : "";
+  const text = typeof config.text === "string" ? config.text : "";
+  const connectionId =
+    typeof config.connectionId === "string" ? config.connectionId : "";
+  if (
+    !GUID.test(connectionId) ||
+    !SLACK_CHANNEL.test(channel) ||
+    text.trim() === "" ||
+    text.length > SLACK_TEXT_MAX
+  )
+    return ruleRefusal(
+      "Automation_ActionValidator_InvalidSlackMessageJson",
+      "SlackMessage action requires 'connectionId', 'channel' and 'text'.",
+    );
+  const connection = store.integrations.find(connectionId);
+  if (!connection || connection.provider !== "slack")
+    return ruleRefusal(
+      "Automation_Action_SlackConnectionNotFound",
+      "The Slack connection is not in this workspace.",
+    );
+  if (connection.status !== "active")
+    return ruleRefusal(
+      "Automation_Action_SlackConnectionNotActive",
+      "The Slack connection is not active; reconnect it or choose another.",
+    );
+  if (!connection.scopes.includes("chat:write"))
+    return ruleRefusal(
+      "Automation_Action_SlackConnectionNotGranted",
+      "The Slack connection was not granted chat:write; reconnect it to grant it.",
+    );
+  return null;
+}
 const RUNNABLE = new Set([
   "MoveItem",
   "ChangeStatus",
@@ -95,11 +155,14 @@ function definitionOf(body: DefinitionBody | undefined) {
     actions.length > MAX_ACTIONS ||
     (body.triggerEvent === "ScheduleTrigger" &&
       !scheduleRunnable(body.triggerConfiguration)) ||
-    // A rule without a board may also call an n8n webhook (the producer's workspace path).
+    // A rule without a board may also call an n8n webhook or post a Slack message (the producer's workspace path).
     actions.some(
       (action) =>
         !RUNNABLE.has(action.type) &&
-        !(!body.boardId && action.type === "Webhook"),
+        !(
+          !body.boardId &&
+          (action.type === "Webhook" || action.type === "SlackMessage")
+        ),
     )
   ) {
     return null;
@@ -160,6 +223,13 @@ export const workspaceAutomationsOperations = [
           _errors: ["Invalid automation trigger and/or action configuration."],
         });
       }
+      for (const action of definition.actions) {
+        const refusal =
+          action.type === "SlackMessage"
+            ? slackRefusal(store, action.configuration)
+            : null;
+        if (refusal) return refusal;
+      }
       const rule = store.workspaceAutomations.create(
         params.workspaceId,
         { ...definition, boardId: body?.boardId ?? null },
@@ -210,6 +280,16 @@ export const workspaceAutomationsOperations = [
         return validationError({
           _errors: ["Invalid automation trigger and/or action configuration."],
         }) as MockHttpResult<void>;
+      }
+      for (const action of definition.actions) {
+        const refusal =
+          action.type === "SlackMessage"
+            ? (slackRefusal(
+                store,
+                action.configuration,
+              ) as MockHttpResult<void> | null)
+            : null;
+        if (refusal) return refusal;
       }
       store.workspaceAutomations.update(
         rule,
