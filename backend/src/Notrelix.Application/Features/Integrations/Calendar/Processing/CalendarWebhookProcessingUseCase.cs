@@ -11,7 +11,7 @@ namespace Notrelix.Application.Features.Integrations.Calendar.Processing;
 /// mapped Notrelix resource; this use case reconciles the durable calendar
 /// projection and its link under the tenant restored by the message pipeline.
 /// </summary>
-public sealed class CalendarWebhookProcessingUseCase(IIntegrationDbContext db)
+public sealed class CalendarWebhookProcessingUseCase(IIntegrationDbContext db, IIntegrationEventCollector events)
     : ICalendarWebhookProcessingUseCase
 {
     /// <summary>
@@ -91,6 +91,7 @@ public sealed class CalendarWebhookProcessingUseCase(IIntegrationDbContext db)
                     && x.ExternalEventId == input.ExternalEventId,
                 cancellationToken);
 
+        bool changed;
         if (calendarEvent is null)
         {
             db.CalendarEvents.Add(CalendarEvent.Create(
@@ -98,6 +99,7 @@ public sealed class CalendarWebhookProcessingUseCase(IIntegrationDbContext db)
                 input.ExternalEventId,
                 target,
                 syncHash));
+            changed = true;
         }
         else
         {
@@ -106,7 +108,16 @@ public sealed class CalendarWebhookProcessingUseCase(IIntegrationDbContext db)
                 return CalendarWebhookProcessingOutcome.TerminalFailure;
             }
 
+            changed = !calendarEvent.SyncHash.Equals(syncHash);
             calendarEvent.UpdateSyncHash(syncHash);
+        }
+
+        // UC-INT-H03: one product-neutral fact per distinct change. Its id is derived from the event and its content, so a
+        // duplicate delivery (a repeat of the same change) is the same fact and publishes nothing new.
+        if (changed)
+        {
+            events.Add(CalendarFacts.Changed(
+                integration, input.ExternalEventId, target, payload.Title, payload.DueDate, syncHash, input.ReceivedAt, input.ReceiptId));
         }
 
         if (existingExternalLink is not null)

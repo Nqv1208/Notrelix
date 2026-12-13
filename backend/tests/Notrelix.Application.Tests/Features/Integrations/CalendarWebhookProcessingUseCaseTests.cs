@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Notrelix.Application.Common.Messaging;
 using Notrelix.Application.Features.Integrations.Calendar.Processing;
 
 namespace Notrelix.Application.Tests.Features.Integrations;
@@ -24,7 +25,7 @@ public class CalendarWebhookProcessingUseCaseTests
         });
 
     private static Task<CalendarWebhookProcessingOutcome> Process(string payload) =>
-        new CalendarWebhookProcessingUseCase(null!).ProcessAsync(Input(payload), default);
+        new CalendarWebhookProcessingUseCase(null!, new IntegrationEventCollector()).ProcessAsync(Input(payload), default);
 
     [Theory]
     [InlineData("documents.page")]
