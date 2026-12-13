@@ -143,7 +143,7 @@ export const metricsOperations = [
               groupId: list.id,
               archived: !!card.isArchived,
             });
-      const generatedAt = new Date().toISOString();
+      const generatedAt = store.getClock().isoNow();
       const base = {
         metricId: "work-item-count",
         metricVersion: 1,
