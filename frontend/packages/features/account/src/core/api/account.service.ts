@@ -191,6 +191,7 @@ export interface AccountEndpoints {
     ssoRequire: string;
     ssoDomainAutoJoin: (domainId: string) => string;
     rename: string;
+    legalName: string;
     members: string;
     memberRole: (memberId: string) => string;
     memberStatus: (memberId: string) => string;
@@ -242,6 +243,7 @@ const SECURITY_CHANGES: readonly AccountAdminChangeKind[] = [
 ];
 const ACCOUNT_CHANGES: readonly AccountAdminChangeKind[] = [
   "AccountRenamed",
+  "AccountLegalNameChanged",
   ...SECURITY_CHANGES,
 ];
 /** Which kinds of the Account trail an area asks for; `null` skips that trail. */
@@ -250,7 +252,7 @@ const AREA_KINDS: Record<
   readonly AccountAdminChangeKind[] | null
 > = {
   all: [],
-  account: ["AccountRenamed"],
+  account: ["AccountRenamed", "AccountLegalNameChanged"],
   security: SECURITY_CHANGES,
   roles: null,
 };
@@ -1495,6 +1497,18 @@ export function createAccountService(
       await api.put<void>(
         endpoints.accounts.rename,
         { name, expectedVersion },
+        { ...PAGE_QUIET, headers: await accountHeader() },
+      );
+    },
+
+    /** Owner or Admin; an empty value clears it; a stale version answers 412. */
+    async setLegalName(
+      legalName: string,
+      expectedVersion: number,
+    ): Promise<void> {
+      await api.put<void>(
+        endpoints.accounts.legalName,
+        { legalName, expectedVersion },
         { ...PAGE_QUIET, headers: await accountHeader() },
       );
     },
