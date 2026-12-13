@@ -112,6 +112,31 @@ public sealed class N8nAutomationRuleEvaluator
         EvaluateAsync(trigger, onlyRuleId: null, cancellationToken);
 
     /// <summary>
+    /// UC-AUT-B06: a person pressed Run on an item for a manual rule. Only that rule is evaluated, with the item as the
+    /// triggering item and the person as the trigger actor, through the same checks an event-triggered run gets
+    /// (runner permission, conditions, account state, rate limit). Each press is its own trigger, so the caller's
+    /// idempotency key is what makes a repeated request one execution. Returns the execution the press created, or
+    /// null when nothing was kept (the rule is not active, or the press was rate limited and already told).
+    /// </summary>
+    public async Task<AutomationExecution?> ExecuteManualAsync(
+        Guid ruleId,
+        Guid accountId,
+        Guid workspaceId,
+        Guid boardId,
+        Guid itemId,
+        Guid actorUserId,
+        CancellationToken cancellationToken)
+    {
+        var triggerId = Guid.CreateVersion7();
+        await EvaluateAsync(
+            new AutomationTriggerContext(
+                accountId, workspaceId, "Manual", triggerId, actorUserId, triggerId, null, _clock.UtcNow, boardId, itemId),
+            ruleId,
+            cancellationToken);
+        return _context.AutomationExecutions.Local.FirstOrDefault(e => e.RuleId == ruleId && e.TriggerId == triggerId);
+    }
+
+    /// <summary>
     /// UC-AUT-B05: one occurrence of a scheduled rule. Only that rule is evaluated, on the occurrence's stable
     /// <paramref name="occurrenceId"/> as its trigger id, so the same rule-and-trigger unique index that stops a
     /// redelivered fact also stops a second scheduler instance from starting the same occurrence twice.

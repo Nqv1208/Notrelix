@@ -225,6 +225,35 @@ export class MockWorkspaceAutomations {
     return run;
   }
 
+  /** The active manual rules of a board (UC-AUT-B06). */
+  manualRules(workspaceId: string, boardId: string): MockAutomationRule[] {
+    return this.list(workspaceId, boardId).filter(
+      (rule) => rule.isEnabled && rule.triggerType === "Manual",
+    );
+  }
+
+  /** One press on Run: a new Queued run of the rule's current version; the mock never runs it further. */
+  runManual(rule: MockAutomationRule): MockAutomationExecution {
+    this.sequence += 1;
+    const run: MockAutomationExecution = {
+      id: `run-${String(this.sequence).padStart(5, "0")}`,
+      workspaceId: rule.workspaceId,
+      ruleId: rule.id,
+      status: "Queued",
+      attemptCount: 0,
+      payload: null,
+      error: null,
+      createdAt: isoOfMs(wallClockMs()),
+      ruleVersion: rule.version,
+      steps: [],
+    };
+    this.executionsByRule.set(rule.id, [
+      ...(this.executionsByRule.get(rule.id) ?? []),
+      run,
+    ]);
+    return run;
+  }
+
   /** The runs of a rule, the latest first. */
   executions(ruleId: string): MockAutomationExecution[] {
     return [...(this.executionsByRule.get(ruleId) ?? [])].sort((a, b) =>

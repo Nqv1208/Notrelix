@@ -15,6 +15,8 @@
  *   Automation.Switch.Resume      POST  /workspaces/:workspaceId/automations/switch/resume
  *   Automation.Executions.List    GET   /automations/:automationId/executions
  *   Automation.Executions.Cancel  POST  /workspaces/:workspaceId/automations/:automationId/executions/:executionId/cancel
+ *   Automation.Rules.ListManual   GET   /workspaces/:workspaceId/automations/manual/:itemId?boardId=
+ *   Automation.Rules.RunManually  POST  /workspaces/:workspaceId/automations/:automationId/run/:itemId
  *   Automation.Executions.RerunStep POST /workspaces/:workspaceId/automations/:automationId/executions/:executionId/steps/:stepIndex/rerun
  */
 import { defineMockOperation } from "../../operations/types";
@@ -156,6 +158,8 @@ function definitionOf(body: DefinitionBody | undefined) {
     !body?.triggerEvent ||
     actions.length === 0 ||
     actions.length > MAX_ACTIONS ||
+    // UC-AUT-B06: a manual rule runs on an item a person picks, so it belongs to a board.
+    (body.triggerEvent === "Manual" && !body.boardId) ||
     (body.triggerEvent === "ScheduleTrigger" &&
       !scheduleRunnable(body.triggerConfiguration)) ||
     // A rule without a board may also call an n8n webhook or post a Slack message (the producer's workspace path).
@@ -232,6 +236,12 @@ const switchWrite = (verb: "pause" | "resume") =>
       return ok(switchDto(store, params.workspaceId));
     },
   });
+
+/** Anyone who can edit an item may press Run on it: not a guest or a viewer. */
+function mayEditItems(store: MockStore, workspaceId: string): boolean {
+  const role = store.getCurrentMemberRole(workspaceId);
+  return role === "owner" || role === "admin" || role === "member";
+}
 
 export const workspaceAutomationsOperations = [
   defineMockOperation<{ workspaceId: string }, never, unknown>({
@@ -545,6 +555,54 @@ export const workspaceAutomationsOperations = [
         store.workspaceAutomations.rerun(execution, Number(params.stepIndex))
           .id,
       );
+    },
+  }),
+  defineMockOperation<{ workspaceId: string; itemId: string }, never, unknown>({
+    id: "automation.rules.listManual",
+    contract: { kind: "openapi", operationId: "Automation.Rules.ListManual" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/automations/manual/:itemId",
+    async handle({ params, query, store }) {
+      if (!mayEditItems(store, params.workspaceId)) return forbidden();
+      const boardId = query.boardId ?? "";
+      return ok(
+        store.workspaceAutomations
+          .manualRules(params.workspaceId, boardId)
+          .map((rule) => ({ id: rule.id, name: rule.name })),
+      );
+    },
+  }),
+  defineMockOperation<
+    { workspaceId: string; automationId: string; itemId: string },
+    never,
+    unknown
+  >({
+    id: "automation.rules.runManually",
+    contract: { kind: "openapi", operationId: "Automation.Rules.RunManually" },
+    method: "POST",
+    route: "/workspaces/:workspaceId/automations/:automationId/run/:itemId",
+    async handle({ params, store }) {
+      if (!mayEditItems(store, params.workspaceId)) return forbidden();
+      const rule = store.workspaceAutomations.find(params.automationId);
+      if (!rule || rule.removed || rule.workspaceId !== params.workspaceId)
+        return notFound("Automation rule not found");
+      const refusal =
+        rule.triggerType !== "Manual"
+          ? "Automation_Manual_NotManual"
+          : rule.isEnabled
+            ? null
+            : "Automation_Manual_RuleNotActive";
+      if (refusal)
+        return {
+          status: 422,
+          body: { message: refusal, errorCode: refusal, ruleCode: refusal },
+        } as never;
+      const run = store.workspaceAutomations.runManual(rule);
+      return created({
+        executionId: run.id,
+        status: run.status,
+        reason: null,
+      });
     },
   }),
 ];

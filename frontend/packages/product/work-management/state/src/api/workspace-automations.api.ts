@@ -15,6 +15,8 @@ import type {
   WorkspaceAutomationRuleDto,
   WorkspaceAutomationRunDto,
   WorkspaceAutomationRunStatus,
+  ManualAutomationRule,
+  ManualAutomationRun,
 } from "@notrelix/work-management-core";
 
 type RuleRow = NonNullable<OperationResponse<"Automation.Rules.List">>[number];
@@ -594,6 +596,41 @@ export function createWorkspaceAutomationsApi(client: NotrelixClient) {
         undefined,
         { idempotencyKey: crypto.randomUUID(), ...quiet },
       );
+    },
+    /** The active manual rules a person can run on one item (anyone who can edit the item may read them). */
+    async listManual(
+      workspaceId: string,
+      boardId: string,
+      itemId: string,
+    ): Promise<ManualAutomationRule[]> {
+      const rows = await api.get<
+        NonNullable<OperationResponse<"Automation.Rules.ListManual">>
+      >(
+        `${base(workspaceId)}/manual/${encodeURIComponent(itemId)}?${claim(boardId)}`,
+        quiet,
+      );
+      return rows.map((row) => ({ id: row.id ?? "", name: row.name ?? "" }));
+    },
+    /** Runs a manual rule on an item as the person who presses it; one press is one run (the key makes a retry one run). */
+    async runManual(
+      workspaceId: string,
+      ruleId: string,
+      itemId: string,
+    ): Promise<ManualAutomationRun> {
+      const row = await api.post<{
+        executionId?: string;
+        status?: string;
+        reason?: string | null;
+      }>(
+        `${base(workspaceId)}/${encodeURIComponent(ruleId)}/run/${encodeURIComponent(itemId)}`,
+        undefined,
+        { idempotencyKey: crypto.randomUUID(), ...quiet },
+      );
+      return {
+        executionId: row.executionId ?? "",
+        status: runStatus(row.status as RunRow["status"]),
+        reason: row.reason ?? null,
+      };
     },
     async runs(
       boardId: string | null,
