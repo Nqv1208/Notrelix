@@ -49,9 +49,9 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Session and CSRF transport | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| B | Actor/account/workspace context propagation | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
-| C | Authorization enforcement pipeline | 3 | 0 | 1 | 0 | 0 | 2 | 0 |
-| D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
+| B | Actor/account/workspace context propagation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
+| C | Authorization enforcement pipeline | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
+| D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 3 | 0 | 0 | 1 | 0 |
 | E | Migration, runtime initialization and configuration | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | F | Idempotency | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Outbox/inbox, message identity, background jobs | 8 | 0 | 0 | 0 | 0 | 8 | 0 |
@@ -113,11 +113,14 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-A02 | Reject an unsafe browser request without a valid CSRF pair | A | API middleware | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-A03 | Handle an expired session in the browser | A | Frontend runtime | yes | yes | Final-States | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-B01 | Resolve the request context from trusted credentials | B | API middleware | yes | n/a | n/a | yes | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-B02 | Rebuild tenant and principal for a background consumer | B | Consumer host | yes | n/a | n/a | no | IMPLEMENTING | owner question: system principal rules per job |
+| UC-PLT-B02 | Rebuild tenant and principal for a background consumer | B | Consumer host | yes | n/a | n/a | no | DONE | set DONE by the platform consumer principal lane, see the Evidence line |
 | UC-PLT-B03 | Switch workspace without leaking state | B | Frontend runtime | n/a | yes | n/a | yes | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-B04 | Switch account or principal and reset the cache | B | Frontend runtime | no | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-C01 | Run every protected request through the pipeline | C | Application pipeline | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-C02 | Answer a denied resource with the same NotFound | C | Application pipeline | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
+| UC-PLT-C03 | Run a worker as a bounded principal | C | Consumer host | yes | n/a | n/a | no | DONE | set DONE by the platform consumer principal lane, see the Evidence line |
+| UC-PLT-D01 | Open a tenant-scoped data session per request | D | Application pipeline | yes | n/a | n/a | no | IMPLEMENTING | owner question: runtime role proof per deploy |
+| UC-PLT-D02 | Refuse to run with an unsafe database role | D | Host startup | yes | n/a | n/a | no | IMPLEMENTING | owner question: production role proof |
 | UC-PLT-C03 | Run a worker as a bounded principal | C | Consumer host | yes | n/a | n/a | no | IMPLEMENTING | owner question: worker principal list and grants |
 | UC-PLT-D01 | Open a tenant-scoped data session per request | D | Application pipeline | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the role proof per deploy is decided in Lane decisions |
 | UC-PLT-D02 | Refuse to run with an unsafe database role | D | Host startup | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the production role proof is decided in Lane decisions |
@@ -248,8 +251,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ019; BE-PLT-027, BE-PLT-048.
 - Acceptance: Given an event for tenant A, When consumed, Then the handler sees only tenant A rows.
-- Evidence: BE `TenantContextConsumeFilter.cs`, `WorkerPrincipalConsumeFilter.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Messaging/TenantContextConsumeFilterScopedEventTests.cs` · Real e2e none
-- State: IMPLEMENTING — Built and tested: `TenantContextConsumeFilter` restores the workspace or account tenant per event type (`TenantContextConsumeFilterScopedEventTests`), and a missing tenant raises `IntegrationEventTenantEnvelopeException` (`ScopedEventTenantEnvelopeReplayCompatibilityTests`). Owner question: which system principal and grants may each consumer and job use? The list is not written in one place.
+- Evidence: BE `TenantContextConsumeFilter.cs`, `WorkerPrincipalConsumeFilter.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Messaging/TenantContextConsumeFilterScopedEventTests.cs`, `ScopedEventTenantEnvelopeReplayCompatibilityTests.cs`, `ConsumerWorkerAuthorityTests.cs`, `backend/tests/Notrelix.Architecture.Tests/Authorization/InternalPrincipalArchitectureTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/WorkerPrincipalTests.cs` · Real e2e none
+- State: DONE: set by the platform consumer principal lane. Built and tested: `TenantContextConsumeFilter` restores the workspace, account or system tenant per event type from the envelope alone (`TenantContextConsumeFilterScopedEventTests`); a missing or empty tenant raises `IntegrationEventTenantEnvelopeException` before the handler and leaves no tenant (`ScopedEventTenantEnvelopeReplayCompatibilityTests`); a failed attempt clears the tenant and the retry rebuilds it from its own envelope (`ConsumerWorkerAuthorityTests`, 3 new cases with the worker filter, 6 passed with `ConsumerRetryAuthorityTests`). `InternalPrincipalArchitectureTests` pins the filter order: the worker principal filter is registered before every filter that touches the database. The handler-sees-only-tenant-A-rows line rests on the existing RLS tests under the worker login (`WorkerPrincipalTests`, run by CI; not run locally in this lane). Decision (lead, product gap): the principal list is the closed `DatabasePrincipalKind` set; see the Lane decisions section. Real e2e: none, the mechanism has no browser subject.
 
 ### UC-PLT-B03 Switch workspace without leaking state
 - Capability: B, PF-02
@@ -320,8 +323,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ019; BE-PLT-027, BE-PLT-048.
 - Acceptance: Given a consumer for a removed member, When it retries, Then it cannot act for that member.
-- Evidence: BE `WorkerPrincipalConsumeFilter.cs`, `backend/src/Notrelix.Infrastructure/Data/DatabasePrincipal.cs` · FE n/a · Design n/a · Tests `RuntimeDatabaseRoleGuardTests.cs` · Real e2e none
-- State: IMPLEMENTING — Owner question: which worker principals and grants exist, and must a retried consumer re-check that the actor's authority still holds (BE-PLT-048)? `WorkerPrincipalConsumeFilter` sets the database login only; it does not re-check membership, and no consumer test was found that refuses a removed member's retry.
+- Evidence: BE `WorkerPrincipalConsumeFilter.cs`, `backend/src/Notrelix.Infrastructure/Data/DatabasePrincipal.cs` · FE n/a · Design n/a · Tests `RuntimeDatabaseRoleGuardTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Messaging/ConsumerWorkerAuthorityTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Messaging/Consumers/ConsumerRetryAuthorityTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Data/DatabasePrincipalTests.cs` · Real e2e none
+- State: DONE: set by the platform consumer principal lane. `WorkerPrincipalConsumeFilter` switches the consume scope to the worker login before the next filter, refuses a scope whose connection already resolved as the application login, and never turns an operator scope into the worker (`ConsumerWorkerAuthorityTests`, `DatabasePrincipalTests`). The envelope actor is attribution only and grants nothing: a consumer reaches a person only through a current visibility read, so a message whose first attempt failed and whose recipient lost the Board before the retry does not reach that recipient, while the others are still served (`ConsumerRetryAuthorityTests`; the Board-visibility rule itself is `ItemFollowerNotifierFanOutTests` and `ApprovalNotificationAudienceTests`). Decision (lead, product gap): BE-PLT-048 is met per consumer, authority is re-read at each attempt and never carried from a failed one; see the Lane decisions section. Gap that was open: the worker principal list and grants were not written in one place, and no consumer test refused a removed member's retry.
 
 ## Capability D: Persistence foundation
 
@@ -1060,6 +1063,8 @@ For `docs/workstreams/executions/platform-foundation/platform-foundation.spec.md
 
 ## Lane decisions
 
+- 2026-12-13, UC-PLT-B02: the principal list is the closed `DatabasePrincipalKind` set (Application login for requests, one Worker login for every consumer, dispatcher, sweep and reaper, Operator login for the operator console only), with no per-consumer or per-job login, because one worker login keeps the grants auditable and the tenant bound comes from the envelope.
+- 2026-12-13, UC-PLT-C03: a consumer re-reads current authority at each attempt (a visibility read, never the envelope actor) and a failed attempt carries nothing to its retry, because BE-PLT-048 leaves the decision to the consumer and the read at delivery is the only rule that cannot turn revoked authority into permission.
 - 2026-12-13, UC-PLT-E01: the upgrade fixture is the chain one migration behind the newest, rebuilt on every run, not a recorded prior-release database; no release tag exists yet, so a per-release boundary record starts with the first tag.
 - 2026-12-13, UC-PLT-E02: `make dev-reset` is the accepted recovery procedure and no separate scripted app-start check is added; the integration fixture already recreates, migrates and applies the pack from empty on every run.
 Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
