@@ -240,6 +240,8 @@ export const workspaceRulesEn = {
         "A chain of rules stopped here so that rules cannot trigger each other without end.",
       "automation.rate-limited":
         "This rule started too many runs in a short time, so it paused new runs for a moment.",
+      "automation.workspace-paused":
+        "Automation of this workspace was paused, so this run did not start.",
     },
     rerun: "Rerun the failed step",
     rerunning: "Rerunning",
@@ -373,6 +375,25 @@ export const workspaceRulesEn = {
     loading: "Loading the rules",
     error: "The rules could not be loaded.",
     retry: "Try again",
+    pause: {
+      open: "Pause all automation",
+      confirmTitle: "Pause all automation of this workspace?",
+      confirmBody:
+        "No rule starts a run until you resume. Runs that already started finish, and every rule keeps its own on or off state.",
+      confirm: "Pause automation",
+      cancel: "Cancel",
+      pausing: "Pausing",
+      bannerTitle: "Automation is paused",
+      bannerBody:
+        "No rule of this workspace starts a run. Runs that already started finish, and every rule keeps its own on or off state. Facts that arrive meanwhile are kept in the run history as skipped.",
+      since: "Paused since {{since}}.",
+      resume: "Resume automation",
+      resuming: "Resuming",
+      conflict:
+        "Someone else paused or resumed automation first. The page was reloaded; check it and try again.",
+      failed: "That did not work. Nothing changed.",
+      forbidden: "Only workspace owners and admins can pause automation.",
+    },
     forbidden: {
       title: "Only workspace owners and admins manage automations",
       body: "Ask an owner or an admin of this workspace to create or change a workspace rule.",
@@ -696,6 +717,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
         "Chuỗi quy tắc dừng ở đây để các quy tắc không kích hoạt nhau mãi.",
       "automation.rate-limited":
         "Quy tắc này bắt đầu quá nhiều lần chạy trong thời gian ngắn nên tạm dừng các lần chạy mới.",
+      "automation.workspace-paused":
+        "Tự động hoá của workspace đang tạm dừng nên lần chạy này không bắt đầu.",
     },
     rerun: "Chạy lại bước lỗi",
     rerunning: "Đang chạy lại",
@@ -828,6 +851,26 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     loading: "Đang tải các quy tắc",
     error: "Không tải được các quy tắc.",
     retry: "Thử lại",
+    pause: {
+      open: "Tạm dừng toàn bộ tự động hoá",
+      confirmTitle: "Tạm dừng toàn bộ tự động hoá của workspace này?",
+      confirmBody:
+        "Không quy tắc nào bắt đầu lần chạy mới cho đến khi bạn tiếp tục. Các lần chạy đã bắt đầu vẫn chạy xong, và mỗi quy tắc giữ nguyên trạng thái bật hoặc tắt của nó.",
+      confirm: "Tạm dừng tự động hoá",
+      cancel: "Huỷ",
+      pausing: "Đang tạm dừng",
+      bannerTitle: "Tự động hoá đang tạm dừng",
+      bannerBody:
+        "Không quy tắc nào của workspace bắt đầu lần chạy mới. Các lần chạy đã bắt đầu vẫn chạy xong, và mỗi quy tắc giữ nguyên trạng thái bật hoặc tắt. Sự kiện đến trong lúc này được ghi vào lịch sử chạy là đã bỏ qua.",
+      since: "Tạm dừng từ {{since}}.",
+      resume: "Tiếp tục tự động hoá",
+      resuming: "Đang tiếp tục",
+      conflict:
+        "Người khác đã tạm dừng hoặc tiếp tục tự động hoá trước bạn. Trang đã được tải lại; hãy kiểm tra rồi thử lại.",
+      failed: "Chưa làm được. Chưa có gì thay đổi.",
+      forbidden:
+        "Chỉ chủ sở hữu và quản trị workspace mới tạm dừng được tự động hoá.",
+    },
     forbidden: {
       title: "Chỉ chủ và quản trị workspace quản lý tự động hoá",
       body: "Hãy nhờ chủ hoặc quản trị viên của workspace tạo hoặc sửa quy tắc cấp workspace.",

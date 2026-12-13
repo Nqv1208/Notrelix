@@ -3508,6 +3508,21 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsAutomationRulesResponsesAutomationBrokenReferenceResponse`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -10318,6 +10333,30 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationDtOsManualAutomationRunDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub paused: ::std::option::Option<bool>,
+        #[serde(
+            rename = "pausedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub paused_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "pausedBy",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub paused_by: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
             Default::default()
         }
     }
@@ -33081,6 +33120,62 @@ pub mod types {
                     name: Ok(value.name),
                     trigger_configuration: Ok(value.trigger_configuration),
                     trigger_event: Ok(value.trigger_event),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+        >
+        for super::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+        >
+        for NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest {
+            fn from(
+                value: super::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
                 }
             }
         }
@@ -62773,6 +62868,118 @@ pub mod types {
                     execution_id: Ok(value.execution_id),
                     reason: Ok(value.reason),
                     status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+            paused: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            paused_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            paused_by: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+            fn default() -> Self {
+                Self {
+                    paused: Ok(Default::default()),
+                    paused_at: Ok(Default::default()),
+                    paused_by: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+            pub fn paused<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.paused = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for paused: {e}")
+                    });
+                self
+            }
+            pub fn paused_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.paused_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for paused_at: {e}")
+                    });
+                self
+            }
+            pub fn paused_by<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.paused_by = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for paused_by: {e}")
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+        >
+        for super::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    paused: value.paused?,
+                    paused_at: value.paused_at?,
+                    paused_by: value.paused_by?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+        > for NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+            ) -> Self {
+                Self {
+                    paused: Ok(value.paused),
+                    paused_at: Ok(value.paused_at),
+                    paused_by: Ok(value.paused_by),
+                    version: Ok(value.version),
                 }
             }
         }
@@ -119266,6 +119473,47 @@ let response = client.automation_rules_list_manual()
     ) -> builder::AutomationRulesListManual<'_> {
         builder::AutomationRulesListManual::new(self)
     }
+    /**Whether all automation of the workspace is paused, with the version to quote when changing it
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations/switch`
+
+```ignore
+let response = client.automation_switch_get()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn automation_switch_get(&self) -> builder::AutomationSwitchGet<'_> {
+        builder::AutomationSwitchGet::new(self)
+    }
+    /**Pause all automation of the workspace: no rule starts an execution until it is resumed; running ones finish
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/switch/pause`
+
+```ignore
+let response = client.automation_switch_pause()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn automation_switch_pause(&self) -> builder::AutomationSwitchPause<'_> {
+        builder::AutomationSwitchPause::new(self)
+    }
+    /**Resume the automation of the workspace
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/switch/resume`
+
+```ignore
+let response = client.automation_switch_resume()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn automation_switch_resume(&self) -> builder::AutomationSwitchResume<'_> {
+        builder::AutomationSwitchResume::new(self)
+    }
     /**Edit an automation rule (creates a new version)
 
 Pass the version you read as expectedVersion; answers 412 when it is stale. A save that changes nothing creates no version.
@@ -162728,6 +162976,308 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "automation_rules_list_manual",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::automation_switch_get`]
+
+[`Client::automation_switch_get`]: super::Client::automation_switch_get*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationSwitchGet<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> AutomationSwitchGet<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations/switch`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/switch", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_switch_get",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::automation_switch_pause`]
+
+[`Client::automation_switch_pause`]: super::Client::automation_switch_pause*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationSwitchPause<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            String,
+        >,
+    }
+    impl<'a> AutomationSwitchPause<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            ) -> types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/switch/pause`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/switch/pause", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_switch_pause",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::automation_switch_resume`]
+
+[`Client::automation_switch_resume`]: super::Client::automation_switch_resume*/
+    #[derive(Debug, Clone)]
+    pub struct AutomationSwitchResume<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            String,
+        >,
+    }
+    impl<'a> AutomationSwitchResume<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+            ) -> types::builder::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/automations/switch/resume`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAutomationSwitchWorkspaceAutomationSwitchDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAutomationRulesRequestsWorkspaceAutomationSwitchRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automations/switch/resume", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "automation_switch_resume",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

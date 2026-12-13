@@ -10,6 +10,9 @@
  *   Automation.Rules.Delete       DELETE /workspaces/:workspaceId/automations/:automationId
  *   Automation.Rules.Restore      POST  /workspaces/:workspaceId/automations/:automationId/restore
  *   Automation.Rules.SetEnabled   PATCH /workspaces/:workspaceId/automations/:automationId/enabled
+ *   Automation.Switch.Get         GET   /workspaces/:workspaceId/automations/switch
+ *   Automation.Switch.Pause       POST  /workspaces/:workspaceId/automations/switch/pause
+ *   Automation.Switch.Resume      POST  /workspaces/:workspaceId/automations/switch/resume
  *   Automation.Executions.List    GET   /automations/:automationId/executions
  *   Automation.Executions.Cancel  POST  /workspaces/:workspaceId/automations/:automationId/executions/:executionId/cancel
  *   Automation.Rules.Test         GET   /workspaces/:workspaceId/automations/:automationId/test?itemId=&boardId=
@@ -193,6 +196,48 @@ function mayManageBoard(
   return Boolean(boardId) && role === "member";
 }
 
+const switchDto = (store: MockStore, workspaceId: string) => {
+  const state = store.workspaceAutomations.switchOf(workspaceId);
+  return {
+    paused: state.paused,
+    version: state.version,
+    pausedAt: state.pausedAt,
+    pausedBy: state.paused ? store.getCurrentUser().id : null,
+  };
+};
+
+const switchWrite = (verb: "pause" | "resume") =>
+  defineMockOperation<
+    { workspaceId: string },
+    { expectedVersion?: number },
+    unknown
+  >({
+    id: `automation.switch.${verb}`,
+    contract: {
+      kind: "openapi",
+      operationId:
+        verb === "pause"
+          ? "Automation.Switch.Pause"
+          : "Automation.Switch.Resume",
+    },
+    method: "POST",
+    route: `/workspaces/:workspaceId/automations/switch/${verb}`,
+    async handle({ params, body, store }) {
+      if (!mayManage(store, params.workspaceId)) return forbidden();
+      // Like the producer: the version the caller read must be the current one.
+      if (
+        body?.expectedVersion !==
+        store.workspaceAutomations.switchOf(params.workspaceId).version
+      )
+        return preconditionFailed() as unknown as MockHttpResult<unknown>;
+      store.workspaceAutomations.setPaused(
+        params.workspaceId,
+        verb === "pause",
+      );
+      return ok(switchDto(store, params.workspaceId));
+    },
+  });
+
 /** Anyone who can edit an item may press Run on it: not a guest or a viewer. */
 function mayEditItems(store: MockStore, workspaceId: string): boolean {
   const role = store.getCurrentMemberRole(workspaceId);
@@ -200,6 +245,18 @@ function mayEditItems(store: MockStore, workspaceId: string): boolean {
 }
 
 export const workspaceAutomationsOperations = [
+  defineMockOperation<{ workspaceId: string }, never, unknown>({
+    id: "automation.switch.get",
+    contract: { kind: "openapi", operationId: "Automation.Switch.Get" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/automations/switch",
+    async handle({ params, store }) {
+      if (!mayManage(store, params.workspaceId)) return forbidden();
+      return ok(switchDto(store, params.workspaceId));
+    },
+  }),
+  switchWrite("pause"),
+  switchWrite("resume"),
   defineMockOperation<{ workspaceId: string }, never, unknown>({
     id: "automation.rules.list",
     contract: { kind: "openapi", operationId: "Automation.Rules.List" },

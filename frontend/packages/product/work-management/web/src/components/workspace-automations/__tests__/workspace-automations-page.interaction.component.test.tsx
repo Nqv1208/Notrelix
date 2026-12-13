@@ -10,6 +10,7 @@ import type { WorkspaceWideRuleDto } from "@notrelix/work-management-core";
 import { en } from "../../board-settings/board-settings.copy";
 import {
   WorkspaceAutomationsPage,
+  type PausePanel,
   type WorkspaceAutomationsPageProps,
 } from "../workspace-automations-page";
 
@@ -459,5 +460,70 @@ describe("The workspace Automation page", () => {
     await waitFor(() =>
       expect(onRerunStep).toHaveBeenCalledWith("r-1", "run-1", 0),
     );
+  });
+
+  describe("the pause-all switch", () => {
+    const pausePanel = (over: Partial<PausePanel> = {}): PausePanel => ({
+      status: "ready",
+      paused: false,
+      pausedAt: null,
+      onSetPaused: vi.fn(async () => ({ ok: true }) as const),
+      ...over,
+    });
+
+    it("asks before pausing, and pauses only on the confirmation", async () => {
+      const pause = pausePanel();
+      setup({ pause });
+      fireEvent.click(
+        screen.getByRole("button", { name: copy.page.pause.open }),
+      );
+      expect(pause.onSetPaused).not.toHaveBeenCalled();
+      fireEvent.click(
+        screen.getByRole("button", { name: copy.page.pause.confirm }),
+      );
+      await waitFor(() => expect(pause.onSetPaused).toHaveBeenCalledWith(true));
+    });
+
+    it("shows the banner while paused, hides the pause button and resumes from the banner", async () => {
+      const pause = pausePanel({
+        paused: true,
+        pausedAt: "2026-12-14T09:00:00Z",
+      });
+      setup({ pause });
+      expect(screen.getByRole("status", { name: "" })).toBeTruthy();
+      expect(screen.getByText(copy.page.pause.bannerTitle)).toBeTruthy();
+      expect(
+        screen.queryByRole("button", { name: copy.page.pause.open }),
+      ).toBeNull();
+      fireEvent.click(
+        screen.getByRole("button", { name: copy.page.pause.resume }),
+      );
+      await waitFor(() =>
+        expect(pause.onSetPaused).toHaveBeenCalledWith(false),
+      );
+    });
+
+    it("says so when someone else changed the switch first", async () => {
+      const pause = pausePanel({
+        onSetPaused: vi.fn(
+          async () => ({ ok: false, reason: "conflict" }) as const,
+        ),
+      });
+      setup({ pause });
+      fireEvent.click(
+        screen.getByRole("button", { name: copy.page.pause.open }),
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: copy.page.pause.confirm }),
+      );
+      expect(await screen.findByText(copy.page.pause.conflict)).toBeTruthy();
+    });
+
+    it("offers no switch where the host does not provide it", () => {
+      setup();
+      expect(
+        screen.queryByRole("button", { name: copy.page.pause.open }),
+      ).toBeNull();
+    });
   });
 });
