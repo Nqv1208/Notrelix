@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Notrelix.Domain.Integrations;
 using Notrelix.Domain.Integrations.Calendar;
-using Notrelix.Domain.Integrations.Calendar.Events;
 using Notrelix.Domain.Integrations.Sync;
 
 namespace Notrelix.Domain.Tests.Integrations.Calendar;

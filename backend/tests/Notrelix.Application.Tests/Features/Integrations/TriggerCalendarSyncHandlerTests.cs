@@ -4,7 +4,6 @@ using Notrelix.Application.Events.Integrations;
 using Notrelix.Application.Features.Integrations.Calendar.Commands.TriggerCalendarSync;
 using Notrelix.Domain.Integrations;
 using Notrelix.Domain.Integrations.Calendar;
-using Notrelix.Domain.Integrations.Sync;
 using Notrelix.Testing.Application.Fakes;
 using BusinessRule = Notrelix.Domain.Common.Exceptions.BusinessRuleException;
 

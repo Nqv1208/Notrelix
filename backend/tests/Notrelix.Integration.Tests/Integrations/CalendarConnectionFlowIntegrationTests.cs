@@ -585,13 +585,13 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
 
         if (allowed)
         {
-            var response = await scope.ServiceProvider.GetRequiredService<ISender>()
+            var response = await SenderWithKey(scope)
                 .Send(NewConnectCommand(stack, connectionId), CancellationToken.None);
             response.Succeeded.Should().BeTrue($"a {role} holds ManageIntegrations by default");
         }
         else
         {
-            var act = () => scope.ServiceProvider.GetRequiredService<ISender>()
+            var act = () => SenderWithKey(scope)
                 .Send(NewConnectCommand(stack, connectionId), CancellationToken.None);
             await act.Should().ThrowAsync<Notrelix.Application.Common.Exceptions.ForbiddenException>(
                 $"a {role} does not hold ManageIntegrations by default — the canonical pipeline fails closed");
@@ -608,7 +608,7 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
         await using (var ownerProvider = CreateProvider(stack))
         await using (var scope = ownerProvider.CreateAsyncScope())
         {
-            var response = await scope.ServiceProvider.GetRequiredService<ISender>()
+            var response = await SenderWithKey(scope)
                 .Send(new DisconnectCalendarCommand(calendarId), CancellationToken.None);
             response.Succeeded.Should().BeTrue(
                 "the workspace owner passes the resource-scoped ManageIntegrations ladder");
@@ -648,13 +648,13 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
 
         if (allowed)
         {
-            var response = await scope.ServiceProvider.GetRequiredService<ISender>()
+            var response = await SenderWithKey(scope)
                 .Send(new DisconnectCalendarCommand(calendarId), CancellationToken.None);
             response.Succeeded.Should().BeTrue($"a {role} holds ManageIntegrations on the integration resource by default");
         }
         else
         {
-            var act = () => scope.ServiceProvider.GetRequiredService<ISender>()
+            var act = () => SenderWithKey(scope)
                 .Send(new DisconnectCalendarCommand(calendarId), CancellationToken.None);
             await act.Should().ThrowAsync<Notrelix.Application.Common.Exceptions.ForbiddenException>(
                 $"a {role} does not hold ManageIntegrations on the integration resource by default — the canonical pipeline fails closed");
@@ -665,6 +665,14 @@ public sealed class CalendarConnectionFlowIntegrationTests : IAsyncLifetime
     /// Seeds a workspace with an active connected calendar binding and returns
     /// the stack plus the integration id to disconnect.
     /// </summary>
+    /// <summary>The bind, sync and unlink commands are idempotent: the transport binds a key before dispatch, so the test does too.</summary>
+    private static ISender SenderWithKey(AsyncServiceScope scope)
+    {
+        scope.ServiceProvider.GetRequiredService<IdempotencyExecutionContext>()
+            .Set($"calendar-test-key-{Guid.NewGuid():N}", IdempotencyExecutionSource.Http);
+        return scope.ServiceProvider.GetRequiredService<ISender>();
+    }
+
     private async Task<(Stack stack, Guid calendarId)> SeedConnectedCalendarAsync()
     {
         var stack = await SeedWorkspaceAsync();
