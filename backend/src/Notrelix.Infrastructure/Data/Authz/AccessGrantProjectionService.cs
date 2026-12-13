@@ -137,7 +137,7 @@ public sealed class AccessGrantProjectionService
 
     /// <summary>
     /// Lowers the signed-in Owner's own Account grant after an ownership transfer. On PostgreSQL through
-    /// <c>ops.step_down_account_owner</c> (045), which touches nobody but the caller and refuses unless another active Owner
+    /// <c>ops.step_down_account_owner</c> (048), which touches nobody but the caller and refuses unless another active Owner
     /// grant already exists; elsewhere the tracked row is written directly.
     /// </summary>
     public async Task StepDownAccountOwnerGrantAsync(

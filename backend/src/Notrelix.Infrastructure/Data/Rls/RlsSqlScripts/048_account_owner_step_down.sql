@@ -1,5 +1,5 @@
 -- =============================================================================
--- 045_account_owner_step_down.sql — The Owner who hands the Account over steps down through one bounded function
+-- 048_account_owner_step_down.sql — The Owner who hands the Account over steps down through one bounded function
 -- =============================================================================
 -- ops.set_account_member_grant (039) refuses a change to the caller's own grant, and that rule stays. An ownership transfer
 -- needs exactly one self change: the Owner who just promoted another person to Owner lowers their own role. It is written by

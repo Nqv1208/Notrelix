@@ -190,7 +190,7 @@ public sealed class AccountMembershipGuardsAppRoleTests : IAsyncLifetime
         (await GrantOfAsync(_a.AccountId, _owner2)).Should().StartWith("Admin/Active");
     }
 
-    // ---- ops.step_down_account_owner (045) ----------------------------------------------------------------------------
+    // ---- ops.step_down_account_owner (048) ----------------------------------------------------------------------------
 
     private Task<string?> StepDownAsync(User caller, Guid scopeAccount, Guid account, string role) =>
         AsAppAsync(caller.Id, scopeAccount, "SELECT ops.step_down_account_owner(@a, @r, now())", "app", ("a", account), ("r", role));
