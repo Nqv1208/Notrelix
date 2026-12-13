@@ -41,20 +41,17 @@ Letters follow the Accounts list in the team spec (section 4).
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | Account create | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
-| B | Account read | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
+| A | Account create | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
+| B | Account read | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
 | C | Account update | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | D | Account lifecycle transition | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | E | Account-context resolution | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| F | Account switch / transition behavior | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| G | Account-scoped frontend state isolation | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
+| F | Account switch / transition behavior | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
+| G | Account-scoped frontend state isolation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | H | Account-level administration integration | 20 | 1 | 0 | 0 | 0 | 17 | 2 |
-|  | Total | 41 | 8 | 0 | 0 | 0 | 31 | 2 |
+|  | Total | 41 | 3 | 0 | 0 | 0 | 36 | 2 |
 
-30 of the 41 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the Accounts list and plan label (B02, B03), the legal name (C02), the switcher (F01, G03), ownership transfer (H09) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
-| H | Account-level administration integration | 20 | 1 | 0 | 0 | 0 | 17 | 2 |
-|  | Total | 20 | 1 | 0 | 0 | 0 | 17 | 2 |
-31 of the 42 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the Accounts list and plan label (B02, B03), the legal name (C02), deletion (D05), the switcher (F01, G03) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
+36 of the 41 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the plan label (B03), the legal name (C02) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11. Account deletion (D05) is out of scope for this release.
 
 How "IMPLEMENTING" is used here: for lifecycle, member, invitation, SCIM, region and route use cases the Domain aggregate and its tests exist, but no Application command, query or endpoint exists. They cannot run at all.
 
@@ -118,10 +115,10 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | ID | Use case | Capability | Actors | BE | FE | Design | Real e2e | State | Gap |
 |---|---|---|---|---|---|---|---|---|---|
 | UC-ACC-A01 | Provision the personal Account at registration | A | New user (system action) | yes | n/a | none | partial | DONE | none |
-| UC-ACC-A02 | Create an additional Team Account (enterprise baseline) | A | Verified user | no | no | none | none | DEFINED | Command, endpoint, screen |
-| UC-ACC-A03 | Reject a duplicate Account identifier | A | Any creator | partial | no | none | none | DEFINED | Unique index, distinct error |
+| UC-ACC-A02 | Create an additional Team Account (enterprise baseline) | A | Verified user | yes | yes | Acc-Create | none | DONE | none; the new Account opens through the switcher (F01) |
+| UC-ACC-A03 | Reject a duplicate Account identifier | A | Any creator | yes | yes | Acc-Create | none | DONE | none |
 | UC-ACC-B01 | Read the current Account | B | Account member | yes | yes | none | none | DONE | none; the Account comes from the trusted context, so there is no id to guess |
-| UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | partial | no | none | none | DEFINED | Query returns one id only |
+| UC-ACC-B02 | List my Accounts (enterprise baseline) | B | Signed-in user | yes | yes | Acc-List | none | DONE | Bounded read of the caller's own active memberships; the plan column, the open action and the create action land with B03, F01 and A02 |
 | UC-ACC-B03 | See the derived plan label | B | Account member | domain only | no | none | none | DEFINED | Billing fact, no PlanCode writer |
 | UC-ACC-C01 | Rename the Account | C | Account Owner, Admin | yes | yes | none | none | DONE | General screen with version, read-only, conflict and closed states; server already proven |
 | UC-ACC-C02 | Set the legal name (enterprise baseline) | C | Account Owner, Admin | partial | no | none | none | DEFINED | Update operation, command |
@@ -133,11 +130,11 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-E01 | Resolve the current Account for a request | E | Any signed-in actor | yes | yes | none | none | DONE | none |
 | UC-ACC-E02 | Deny access to another Account identically | E | Any actor | yes | no | none | none | DONE | none; the Account is the signed-in person's own, so no route carries an Account id (decision 3 of Part 4) |
 | UC-ACC-E03 | Carry Account context in background work | E | Worker | yes | n/a | none | none | DONE | Account-bound sweep and fail-closed empty id proven; consumer filter already proven |
-| UC-ACC-F01 | Switch the active Account | F | Multi-Account user | no | no | none | none | DEFINED | List, switcher, reset |
+| UC-ACC-F01 | Switch the active Account | F | Multi-Account user | yes | yes | Acc-Switcher | none | DONE | The client names the Account in `X-Account-Id`; the server authorizes by active membership; the switcher is in the system rail settings menu and the Open button of Acc-List |
 | UC-ACC-F02 | Reset Account scope when the principal changes | F | Signed-in user | n/a | yes | none | none | DONE | none |
 | UC-ACC-G01 | Account id in every account-scoped query key | G | Frontend | n/a | yes | none | none | DONE | none |
 | UC-ACC-G02 | A late response from the old Account is discarded | G | Frontend | n/a | yes | none | none | DONE | none |
-| UC-ACC-G03 | Realtime and local state reset on Account change | G | Frontend | n/a | no | none | none | DEFINED | Subscription teardown rule |
+| UC-ACC-G03 | Realtime and local state reset on Account change | G | Frontend | n/a | yes | none | none | DONE | Written reset list per store and channel, in the Evidence line |
 | UC-ACC-H01 | Open Account administration with a scope indicator | H | Owner, Admin, SecurityAdmin | yes | yes | none | none | DONE | none; sections ship one by one and link from the frame as their pages land (Overview, Roles, Audit, Security today) |
 | UC-ACC-H02 | List Account members | H | Owner, Admin | yes | yes | none | none | DONE | Paged at 50 with a cursor and the total, search by name or email, role and status filters; the screen has the three controls and "Load more". |
 | UC-ACC-H03 | Invite a person at Account scope | H | Owner, Admin | yes | yes | none | none | DONE | Invite with role and expiry, one-time link; email delivery is a follow-up |
@@ -194,8 +191,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, validation error, slug conflict, permission denied (unconfirmed email), pending, offline.
 - Rules: accounts section 67, ACC-001, ACC-002; IAREQ025, IAREQ027.
 - Acceptance: Given a verified user, When they create "Acme", Then the Account and an Owner member exist and the user can read it (B01). Given the same idempotency key twice, When sent, Then one Account exists.
-- Evidence: BE `Account.Create` (no command) · FE none · Design none · Tests `AccountTests` (Create cases) · Real e2e none
-- State: DEFINED — command, endpoint (`POST /api/v1/accounts`), UI, artboard.
+- Evidence: BE `POST /api/v1/accounts` `CreateAccountEndpoint`, `CreateAccountCommand` (global, idempotent, verified email), `ops.create_account` (`049_account_create.sql`: one bounded function writing the Account, its Owner member and the Account grant; limit 10 owned Accounts, confirmed email, unique slug) · FE `createUseCreateAccount`, `AccountCreateDialog` on the "Your accounts" page (name, address that follows the name, owner banner; address, name, limit, unconfirmed-email and failure shown in place) · Design `Acc-Create` · Tests `AccountCreateTests` (handler), `AccountCreateAppRoleTests` (application role over HTTP), `account-accounts-surface.component.test.tsx`, `my-accounts.unit.test.ts`, mock `create an account` cases · Real e2e none
+- State: DONE — a person with a confirmed email creates "Acme" and is its only Owner, can read it and list it; a retry under one Idempotency-Key returns the first Account: `AccountCreateAppRoleTests.AVerifiedPerson_CreatesATeamAccount_AndIsItsOnlyOwner_WhoCanReadAndListIt`, `ARetryUnderOneIdempotencyKey_ReturnsTheFirstAccount_AndAddsNoSecondOne`, `ThePersonOwningTenAccounts_CannotCreateAnEleventh` (409 `accounts.account.limit-reached`, per person), `AnUnconfirmedEmail_IsRefused_AndLeavesNoAccount` (403), `InvalidInput_IsRefusedWithoutARow_AndNoSignInIsRefused`. The new Account is not made current: opening it is the switcher (F01).
 
 ### UC-ACC-A03 Reject a duplicate Account identifier
 - Capability: A Account create
@@ -208,8 +205,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: validation error (slug field), pending.
 - Rules: accounts section 74; R-ACC-SLUG (Part 5).
 - Acceptance: Given slug "acme" exists, When another Account asks for "acme", Then it fails with a slug conflict and no row is added. Given a concurrent pair, When both commit, Then exactly one row exists.
-- Evidence: BE `AccountConfiguration` (non-unique `idx_account_slug`), `Slug.Create` · FE none · Design none · Tests `AccountTests` (slug format only) · Real e2e none
-- State: DEFINED — unique index and migration, conflict error code, concurrent-create test.
+- Evidence: BE `AccountConfiguration` (unique `idx_account_slug`), `ops.create_account` (`ON CONFLICT (slug) DO NOTHING`), `CreateAccountCommandHandler` (409 `accounts.account.slug-taken`; a generated slug is retried with a short tail) · FE `AccountCreateDialog` (taken address shown under the address field alone) · Design `Acc-Create` (slug-taken variant) · Tests `AccountCreateAppRoleTests`, `AccountCreateTests`, `account-accounts-surface.component.test.tsx` · Real e2e none
+- State: DONE — a slug that exists is refused with a conflict that names the slug field only and adds no row, and two creates of one slug at once leave exactly one: `AccountCreateAppRoleTests.ASlugAlreadyTaken_IsAConflictOnTheSlugAlone_AndAddsNoRow`, `TwoCreatesOfOneSlugAtOnce_LeaveExactlyOneAccount`, `ASlugLeftOut_IsMadeFromTheName_AndATakenOneGetsATail`; the display name and legal name may repeat.
 
 ## B. Account read
 
@@ -238,8 +235,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, empty (cannot happen after A01), success, error.
 - Rules: ACC-007, ACC-008; IAREQ028, IAREQ036.
 - Acceptance: Given a user in two Accounts, When they list, Then both appear with their roles and no other Account appears.
-- Evidence: BE `IdentityBootstrapReadAdapter` (reads memberships, returns one id) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — query and endpoint, switcher design.
+- Evidence: BE `GET /api/v1/accounts` `ListMyAccountsEndpoint`, `ListMyAccountsQuery` (global request: own active memberships, Account name order, 50 a page up to 100, offset cursor; an Account that is suspended or closed carries its status) · FE `createUseMyAccounts` (`frontend/packages/features/account/src/web/query/hooks/use-my-accounts.ts`), `AccountAccountsSurface` on the "Your accounts" tab of the account settings (`/workspaces/$workspaceId/account/accounts`) with loading, empty, error and "Load more" · Design `Acc-List` (table of Account, role; the plan, open and create parts of the board belong to B03, F01 and A02) · Tests `AccountListAppRoleTests` (application role over HTTP), `account-accounts-surface.component.test.tsx`, `my-accounts.unit.test.ts`, mock `my accounts` cases · Real e2e none
+- State: DONE — a person lists exactly the Accounts they hold an active membership in, with their own role, in name order: `AccountListAppRoleTests.APersonListsOnlyTheirOwnActiveMemberships_WithTheirRole_InNameOrder` (two owned Accounts and one joined as Member, no other Account), `AnotherTenantsAccountsAndARemovedMembership_NeverAppear` (another tenant's Accounts and a Removed membership are absent, on the application role), `ASuspendedAccount_IsListedWithItsStatus_SoTheClientShowsItUnavailable`, `TheListIsBoundedAndPagedByACursor` (limit above 100 is refused), `WithoutASignIn_TheListIsRefused`. A suspended membership is not listed: the database shows a person no Account row of a suspended grant (stricter answer, lane decision 2026-12-13).
 
 ### UC-ACC-B03 See the derived plan label
 - Capability: B Account read
@@ -428,8 +425,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, empty (single Account: no switcher), permission denied, offline.
 - Rules: IAREQ036; accounts section 88; Part 5 R-ACC-SWITCH.
 - Acceptance: Given Accounts A and B, When the user switches to B, Then no A data is visible and no A response lands in B state.
-- Evidence: BE none · FE none (`prepareAccountTransition` exists) · Design none · Tests none · Real e2e none
-- State: DEFINED — list query, switcher design, real id, e2e.
+- Evidence: BE no new code: the Account named in `X-Account-Id` is authorized by active membership on every request (`HttpContextExtensions.TryGetAccountIdHint`, `GetCurrentAccountQuery`), the sign-in bootstrap (`BootstrapAccountChoice.Choose`) is unchanged and ignores the header · FE `AccountScopeBridge` (the chosen Account, kept per person in `localStorage` as `notrelix.active-account.{userId}` and checked again after a reload; `AccountSwitchProvider` / `useAccountSwitch`), `getActiveAccountId` (kernel) read by `createAccountService.accountHeader()` and the onboarding reads, `useOpenAccount`, the "Switch account" group of the system rail settings menu (`NotrelixSystemRailSurface.accountSwitcher`, shown only with two or more Accounts) and the Open button of `AccountAccountsSurface` · Design `Acc-Switcher` (Acc-List for the Open button) · Tests `AccountSwitchAppRoleTests` (application role over HTTP), `account-switch.component.test.tsx`, `account-service-active-account.unit.test.ts` and `.component.test.tsx`, `account-accounts-surface.component.test.tsx`, `notrelix-system-rail.interaction.component.test.tsx` (`account-switcher`, `single-account`), mock `the Account a request names` · Real e2e none
+- State: DONE — a person acts only in an Account they hold an active membership in, and the client falls back when that stops being true: `AccountSwitchAppRoleTests.APersonActsInAnyAccountTheyAreAnActiveMemberOf_AndSeesTheirRoleThere` (two owned Accounts and one joined as Member: each answers with its own id and the role held there), `AnAccountOfAnotherTenant_OneTheyWereRemovedFrom_AndAnUnknownId_AreRefusedAlike` (same status and body for all three, on the application role), `TheSignInBootstrap_IgnoresTheNamedAccount_SoItStaysTheSameOnEveryCall`. The switch checks the membership first (`isMemberOf`: 403 and 404 mean lost, anything else is "could not check"): `account-switch.component.test.tsx` (switch, lost keeps the previous Account and the stored choice is not written, a missing Account is lost, choosing the active Account is a no-op with no request, two quick switches keep the last and the older answer is dropped, a stored choice is verified after a reload, a lost one is forgotten and falls back to the default, an unreachable check keeps the default and the choice). An Account the server will not answer for (any 403 or 404) is treated as lost, whatever the reason; a suspended or closed Account is listed with its status and is opened only if the server still answers for it. Single Account: no switcher group (`FUI[workspace.system-rail:single-account]`). Choosing the active Account in the list is disabled ("In use") instead of a button that does nothing.
 
 ### UC-ACC-F02 Reset Account scope when the principal changes
 - Capability: F Account switch / transition behavior
@@ -486,8 +483,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: loading, offline.
 - Rules: agent contract sections 8.5, 8.6; IAREQ034.
 - Acceptance: Given Account A events arrive after the switch, When handled, Then they change nothing in B.
-- Evidence: BE n/a · FE none specific · Design none · Tests none · Real e2e none
-- State: DEFINED — written reset list per store and channel, tests.
+- Evidence: BE n/a · FE `AccountScopeBridge` (unmounts the tree, then `navigateAfterSwitch` to `/home`, then mounts under the new Account), `application-lifecycle.ts` `prepareAccountTransition`, `resetCacheForAccountTransition`, `RealtimeClient.disconnect` · Design none · Tests `account-switch-reset.integration.test.ts`, `account-switch.component.test.tsx`, `account-isolation.integration.test.ts` · Real e2e none
+- State: DONE — the reset list of an Account change, store by store: (1) every component of the old Account is unmounted first, so selection, open dialogs, local component state and the route's page are gone (`account-switch.component.test.tsx`: unmount, then navigate, then the new transition and mount); (2) the route leaves the old Account's workspace for `/home`; (3) the query cache, the pending mutations and the in-flight reads are dropped (`account-switch-reset.integration.test.ts`, `account-isolation.integration.test.ts` ACCT-002, ACCT-003); (4) unsent drafts, comments, descriptions and picked files are dropped by the session-reset callbacks that the same call runs; (5) the realtime connection is closed with "account-switch" and the effects that held the workspace, board, channel and per-user subscriptions are cleaned up because the tree is unmounted; the new tree subscribes again from nothing; (6) an event that still reaches the old socket is dropped because that socket is no longer the current one (`an event arriving on the old Account's channel after the switch changes nothing`); (7) the first Account, the same Account again and an unknown next Account reset nothing. Browser-local view preferences (`localStorage` keys without an Account id: table widths, collapsed lanes, tree expansion, theme) are person-level and are kept on purpose.
 
 ## H. Account-level administration integration
 
@@ -857,8 +854,13 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 
 ## Lane decisions
 
+- 2026-12-13 UC-ACC-A02, A03: the three rows of a new Account (Account, Owner member, Account grant) are written by one owner-defined database function instead of a widened policy, because a new Account has no grant for any policy to test, and the function takes the person from the request, checks the confirmed email, serializes the person's creates on their user row so the limit of 10 owned Accounts cannot be passed by a race, and leaves the slug to the unique index.
+- 2026-12-13 UC-ACC-A02: the limit counts Accounts the person owns while they exist (closed included, deleted not) as R-ACC-CREATE says, not Accounts the person only belongs to; a creation writes no audit row because the Account has no history yet and no domain event has a consumer.
+
+- 2026-12-13 UC-ACC-B02: a membership that is Suspended is not listed (the Account row and the member row are hidden from a suspended grant by the database, and no widening was made), while an Account that is itself suspended or closed is listed with its status; the page shows the slug and the role but not the workspace and people counts of the board, because the bounded read is of the caller's own memberships only and a count per row would be an unbounded second read.
 - 2026-12-13 UC-ACC-H02: the list is filtered and paged on the server over the Account directory, with an offset cursor; a keyset cursor is not worth it for a list that changes by a few people a day. Removed people are never listed, so the status filter offers Active and Suspended only.
 - 2026-12-13 UC-ACC-H09: the emails to the new and the previous Owner are not sent in this change: the Accounts context has no email port yet (the invitation email of H03 waits for the same one), and the transfer itself is audited with both people named. Keeping Owner is an explicit choice in the confirmation and is off by default, so the default outcome is the one the use case names (one new Owner, the caller becomes Admin).
+- 2026-12-13 UC-ACC-F01, G03: owner decision row 16 of the use-case README replaces decision 3 of 2026-12-06 ("no route carries an Account id"): the person's Account is still named by the client in `X-Account-Id` and no route carries it, but it is no longer only the bootstrap Account. The choice lives on the client: a person's last chosen Account in `localStorage` per person, checked against the server (`GET /api/v1/accounts/current` naming it) before it is used and again after a reload; a choice that no longer holds is forgotten and the default applies. The default is unchanged: sign-in bootstrap still picks the default Workspace's Account, then an owned Account by name, then any, and ignores the header, so every sign-in lands in the same Account. The server keeps no "current Account" and gained no endpoint. A switch is a whole-tree remount (the loading screen shows for one commit) that sends the person to `/home`, because a workspace route of the old Account must not outlive it. The switcher is a group of the system rail settings menu, beside Administration, which depends on the Account in use, and is hidden for a person in one Account; the board draws a popover with "See all accounts" and "Create team account", of which only "See all accounts" is built here (the create entry belongs to the create dialog of the list page). The board also shows the number of workspaces and people per Account and a Guest role, which the bounded list read does not carry (lane decision of B02), so the second line shows the role and the status only. The Open button of Acc-List is disabled on the Account in use and reads "In use" there.
 - 2026-12-13 UC-ACC-A02, A03, B02, F01, G03: not built because they turn the signed-in person's one bootstrap Account (decision 3 of 2026-12-06) into several Accounts per person, which changes sign-in bootstrap, billing per Account and onboarding and needs the owner's yes; the boards exist (Acc-Create with its slug-taken, invalid and denied variants, Acc-List with loading, empty and error, Acc-Switcher), so the build order once the owner agrees is B02 (the list, one bounded database read of the caller's own memberships), A02 with A03 (the create command, the cap of 10, the verified-email check, a bounded entry function for the new Account, the slug conflict on the slug field only), then F01 (the switcher and the `X-Account-Id` choice) and G03 (the teardown list per store and channel) together.
 - 2026-12-13 UC-ACC-B03: not built because the only plan read in Billing needs `ViewBilling` on a workspace while this use case shows the label to every Account member, so it needs a Billing read of the plan name for an Account member (the stricter answer: nothing is shown without one) and a place for the label on the drawn Account screens.
 - 2026-12-13 UC-ACC-D05: the owner took it out of scope for this release (register 15, point 7); if it is built later, export comes before delete. Earlier note, now closed: not built because the delete rule (workspaces go with the Account, a 30-day window, a purge job, an audit fact) still has no export-before-delete decision, no purge across the other contexts and no drawn board, and R-ACC-DELETE keeps deletion out of this release; the build order once decided is the board, the Owner-only command with a step-up proof as for close, the purge job per context, then the restore.

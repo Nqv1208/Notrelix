@@ -93,6 +93,15 @@ public abstract class AccountAdminHandlerTestBase
         public Task<int> JoinByVerifiedDomainAsync(Guid userId, DateTimeOffset now, CancellationToken ct) =>
             JoinFails is null ? Task.FromResult(1) : throw JoinFails;
 
+        public List<(string Name, string Slug, string? LegalName)> Created { get; } = [];
+        public Func<string, CreatedAccountOutcome> Create { get; set; } = _ => new CreatedAccountOutcome("created", Guid.CreateVersion7());
+
+        public Task<CreatedAccountOutcome> CreateAccountAsync(string name, string slug, string? legalName, DateTimeOffset now, CancellationToken ct)
+        {
+            Created.Add((name, slug, legalName));
+            return Task.FromResult(Create(slug));
+        }
+
         public Task<int> ExpireInvitationsAsync(Guid accountId, DateTimeOffset now, CancellationToken ct) => Task.FromResult(0);
     }
 

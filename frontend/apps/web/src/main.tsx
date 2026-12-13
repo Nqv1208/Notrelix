@@ -101,7 +101,10 @@ async function init(): Promise<void> {
 
   function App() {
     return (
-      <AppProviders services={services}>
+      <AppProviders
+        services={services}
+        navigateAfterSwitch={() => void router.navigate({ to: "/home" })}
+      >
         <RouterProvider router={router} context={{ services }} />
       </AppProviders>
     );

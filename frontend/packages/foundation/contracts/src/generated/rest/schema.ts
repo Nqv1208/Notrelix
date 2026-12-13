@@ -4,6 +4,30 @@
  */
 
 export interface paths {
+    "/api/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the Accounts you are an active member of, with your role in each
+         * @description Only the caller's own active memberships, ordered by name, 50 a page (at most 100) with an offset cursor. An Account that is suspended or closed is listed with its status so it can be shown as unavailable.
+         */
+        get: operations["Accounts.ListMyAccounts"];
+        put?: never;
+        /**
+         * Create an additional Team Account; the caller becomes its only Owner
+         * @description Needs a confirmed email. At most 10 owned Accounts per person (409 accounts.account.limit-reached). A slug already taken answers 409 accounts.account.slug-taken and names only the slug; a slug left out is made from the name. A retry under the same Idempotency-Key returns the first Account.
+         */
+        post: operations["Accounts.CreateAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/current": {
         parameters: {
             query?: never;
@@ -9773,6 +9797,11 @@ export interface components {
             expectedVersion?: number;
             stepUpToken?: string | null;
         };
+        "Notrelix.API.Contracts.Accounts.Requests.CreateAccountRequest": {
+            name?: string | null;
+            slug?: string | null;
+            legalName?: string | null;
+        };
         "Notrelix.API.Contracts.Accounts.Requests.CreateAccountRouteRequest": {
             slug?: string | null;
             /** Format: uuid */
@@ -11513,6 +11542,19 @@ export interface components {
             version?: number;
             /** Format: int32 */
             people?: number;
+        };
+        "Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            slug?: string | null;
+            type?: string | null;
+            status?: string | null;
+            myRole?: string | null;
+        };
+        "Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountDto"][] | null;
+            nextCursor?: string | null;
         };
         "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditEntryDto": {
             /** Format: uuid */
@@ -15274,6 +15316,103 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "Accounts.ListMyAccounts": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountPageDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Accounts.CreateAccount": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.CreateAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
     "Accounts.GetCurrentAccount": {
         parameters: {
             query?: never;
