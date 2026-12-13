@@ -12,7 +12,12 @@ import { toast } from "sonner";
 import { resolveApiAssetUrl } from "@notrelix/contracts";
 import { createUsePageList } from "@notrelix/docs-state";
 import { runSessionReset } from "@notrelix/query";
-import { createUseCurrentAccount } from "@notrelix/features-account";
+import {
+  createUseCurrentAccount,
+  createUseMyAccounts,
+  useAccountAccountsCopy,
+  useOpenAccount,
+} from "@notrelix/features-account";
 import { createUseLogout, useCurrentUser } from "@notrelix/features-auth";
 import { createChatHooks } from "@notrelix/features-chat/web";
 import { InboxBell } from "@notrelix/features-notifications";
@@ -142,6 +147,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       usePins: createUseWorkspacePins(deps),
       useTogglePin: createUseTogglePin(deps),
       useCurrentAccount: createUseCurrentAccount(deps),
+      useMyAccounts: createUseMyAccounts(deps),
       usePageList: createUsePageList(featureDeps.api, featureDeps.endpoints),
       useLogout: createUseLogout({
         api: runtimeClient.api,
@@ -168,6 +174,9 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const currentAccount = hooks.useCurrentAccount();
   const isAccountAdmin =
     currentAccount?.myRole === "Owner" || currentAccount?.myRole === "Admin";
+  const myAccounts = hooks.useMyAccounts();
+  const accountsCopy = useAccountAccountsCopy();
+  const openAccount = useOpenAccount();
 
   const location = useMemo(
     () =>
@@ -701,6 +710,36 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     spaceIndex,
   });
 
+  // A person in a single Account has no switcher.
+  const accountSwitcher =
+    openAccount.open && myAccounts.accounts && myAccounts.accounts.length >= 2
+      ? {
+          accounts: myAccounts.accounts.map((account) => ({
+            id: account.id,
+            name: account.name,
+            initials: markInitialsFor(account.name),
+            tone: markToneFor(account.id),
+            meta:
+              account.status === "Active"
+                ? accountsCopy.roles[account.myRole]
+                : `${accountsCopy.roles[account.myRole]} · ${accountsCopy.statusLabels[account.status]}`,
+            current: account.id === openAccount.activeAccountId,
+          })),
+          onSwitch: (accountId: string) => {
+            const target = myAccounts.accounts?.find((a) => a.id === accountId);
+            if (!target) return;
+            if (rail.presentation === "overlay") rail.close();
+            void openAccount.open?.(target);
+          },
+          onOpenAll: () => {
+            if (rail.presentation === "overlay") rail.close();
+            void navigate({
+              to: `/workspaces/${workspaceId}/account/accounts`,
+            });
+          },
+        }
+      : null;
+
   const railSurface = (presentation: typeof rail.presentation) => (
     <NotrelixSystemRailSurface
       copy={railCopy}
@@ -730,6 +769,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         if (rail.presentation === "overlay") rail.close();
         goTo({ section: "account" });
       }}
+      accountSwitcher={accountSwitcher}
       adminEntry={
         isAccountAdmin && currentAccount
           ? {

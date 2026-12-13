@@ -209,6 +209,8 @@ public static class PersistenceRegistration
             global::Notrelix.Infrastructure.CrossContext.Workspaces.WorkManagement.FirstWorkItemFactsAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.WorkManagement.Public.ItemNotifications.IWorkItemNotificationFacts,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.WorkManagement.WorkItemNotificationFactsAdapter>();
+        services.AddScoped<global::Notrelix.Application.Features.Integrations.Public.Notices.IIntegrationConnectionNoticeFacts,
+            global::Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionNoticeFacts>();
         services.AddScoped<global::Notrelix.Application.Features.WorkManagement.Public.FormNotifications.IFormNotificationFacts,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.WorkManagement.FormNotificationFactsAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.WorkManagement.Public.ItemActivity.IWorkItemActivityFacts,

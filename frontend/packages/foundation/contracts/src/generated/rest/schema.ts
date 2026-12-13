@@ -4,6 +4,30 @@
  */
 
 export interface paths {
+    "/api/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the Accounts you are an active member of, with your role in each
+         * @description Only the caller's own active memberships, ordered by name, 50 a page (at most 100) with an offset cursor. An Account that is suspended or closed is listed with its status so it can be shown as unavailable.
+         */
+        get: operations["Accounts.ListMyAccounts"];
+        put?: never;
+        /**
+         * Create an additional Team Account; the caller becomes its only Owner
+         * @description Needs a confirmed email. At most 10 owned Accounts per person (409 accounts.account.limit-reached). A slug already taken answers 409 accounts.account.slug-taken and names only the slug; a slug left out is made from the name. A retry under the same Idempotency-Key returns the first Account.
+         */
+        post: operations["Accounts.CreateAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/current": {
         parameters: {
             query?: never;
@@ -240,6 +264,23 @@ export interface paths {
         /** Suspend, reactivate or remove a member */
         put: operations["Accounts.SetMemberStatus"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/members/{memberId}/transfer-ownership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make another active member an Owner and optionally step down (Owner only, step-up) */
+        post: operations["Accounts.TransferOwnership"];
         delete?: never;
         options?: never;
         head?: never;
@@ -738,6 +779,23 @@ export interface paths {
         post?: never;
         /** Remove a widget from a dashboard the caller owns (its source is untouched) */
         delete: operations["Analytics.Dashboards.RemoveDashboardWidget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/widgets/{widgetId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the open items behind one row of a workload widget (only items the caller may read) */
+        get: operations["Analytics.Dashboards.GetDashboardWidgetItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3761,6 +3819,26 @@ export interface paths {
          * @description Authorized on the shared resource named by the route with the action that creating a link there needs, so a Board manager may turn off a link on their board. A link that does not belong to that resource answers NotFound; a link already off answers 204 and changes nothing.
          */
         delete: operations["Governance.ShareLinks.Disable"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resourceType}/{resourceId}/share-links/{shareLinkId}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate a share link
+         * @description Authorized on the shared resource named by the route with the action that creating a link there needs. The old token stops working at once and answers the same NotFound as an unknown link; the new raw token is returned once and never again. A link that does not belong to that resource, is turned off or has expired answers NotFound. The expiry does not change.
+         */
+        post: operations["Governance.ShareLinks.Rotate"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -9719,6 +9797,11 @@ export interface components {
             expectedVersion?: number;
             stepUpToken?: string | null;
         };
+        "Notrelix.API.Contracts.Accounts.Requests.CreateAccountRequest": {
+            name?: string | null;
+            slug?: string | null;
+            legalName?: string | null;
+        };
         "Notrelix.API.Contracts.Accounts.Requests.CreateAccountRouteRequest": {
             slug?: string | null;
             /** Format: uuid */
@@ -9775,6 +9858,12 @@ export interface components {
         };
         "Notrelix.API.Contracts.Accounts.Requests.SetSsoRequiredRequest": {
             required?: boolean;
+        };
+        "Notrelix.API.Contracts.Accounts.Requests.TransferAccountOwnershipRequest": {
+            keepOwnerRole?: boolean;
+            /** Format: int64 */
+            expectedVersion?: number;
+            stepUpToken?: string | null;
         };
         "Notrelix.API.Contracts.Analytics.Dashboards.Requests.AddDashboardWidgetRequest": {
             title?: string | null;
@@ -11454,6 +11543,19 @@ export interface components {
             /** Format: int32 */
             people?: number;
         };
+        "Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            slug?: string | null;
+            type?: string | null;
+            status?: string | null;
+            myRole?: string | null;
+        };
+        "Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountDto"][] | null;
+            nextCursor?: string | null;
+        };
         "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditEntryDto": {
             /** Format: uuid */
             id?: string;
@@ -11563,6 +11665,29 @@ export interface components {
             /** Format: int32 */
             overdueTotal?: number | null;
             overdue?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetOverdueItemDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemDto": {
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: uuid */
+            boardId?: string;
+            boardTitle?: string | null;
+            itemKey?: string | null;
+            name?: string | null;
+            /** Format: date-time */
+            dueAt?: string | null;
+        };
+        "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemsDto": {
+            state?: string | null;
+            someBoardsHidden?: boolean;
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: uuid */
+            assigneeId?: string | null;
+            assigneeName?: string | null;
+            /** Format: int32 */
+            total?: number;
+            items?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemDto"][] | null;
         };
         "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetMetricDto": {
             id?: string | null;
@@ -15191,6 +15316,103 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "Accounts.ListMyAccounts": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountPageDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Accounts.CreateAccount": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.CreateAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
     "Accounts.GetCurrentAccount": {
         parameters: {
             query?: never;
@@ -15502,6 +15724,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.SetAccountMemberStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Accounts.TransferOwnership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.TransferAccountOwnershipRequest"];
             };
         };
         responses: {
@@ -16457,6 +16703,60 @@ export interface operations {
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Dashboards.GetDashboardWidgetItems": {
+        parameters: {
+            query?: {
+                assigneeId?: string;
+                unassigned?: boolean;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+                widgetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25371,6 +25671,30 @@ export interface operations {
         };
     };
     "Governance.ShareLinks.Disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resourceType: string;
+                resourceId: string;
+                shareLinkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+        };
+    };
+    "Governance.ShareLinks.Rotate": {
         parameters: {
             query?: never;
             header?: never;

@@ -39,6 +39,11 @@ public class DomainHardeningArchitectureTests
             AllowlistClassification.LegacyGap,
             "Analytics snapshots are classified as projections unless user-managed lifecycle is proven.",
             "Move to reporting projection or document aggregate lifecycle before promotion."),
+        ["ReportSnapshotLineage"] = new(
+            "ReportSnapshotLineage",
+            AllowlistClassification.Intentional,
+            "Immutable value object naming where a ReportingSnapshot figure came from (widget, Metric version, cutoff); no lifecycle of its own.",
+            "Moves with ReportingSnapshot if that is reclassified as a reporting projection."),
         ["PresenceSession"] = new(
             "PresenceSession",
             AllowlistClassification.LegacyGap,

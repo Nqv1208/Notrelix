@@ -19,6 +19,10 @@ public static class AccountAdminEndpoints
                 (await s.Send(new SetAccountMemberStatusCommand(memberId, ParseAction(r.Action), r.ExpectedVersion))).ToNoContentResult())
             .WithName("Accounts.SetMemberStatus").WithTags("Accounts").WithSummary("Suspend, reactivate or remove a member");
 
+        group.MapAccountPost("/members/{memberId:guid}/transfer-ownership", async (Guid memberId, TransferAccountOwnershipRequest r, ISender s) =>
+                (await s.Send(new TransferAccountOwnershipCommand(memberId, r.KeepOwnerRole, r.ExpectedVersion, r.StepUpToken))).ToNoContentResult())
+            .WithName("Accounts.TransferOwnership").WithTags("Accounts").WithSummary("Make another active member an Owner and optionally step down (Owner only, step-up)");
+
         group.MapAccountGet("/invitations", async (ISender s) => (await s.Send(new ListAccountInvitationsQuery())).ToApiResult())
             .WithName("Accounts.ListInvitations").WithTags("Accounts").WithSummary("List the pending account invitations");
         group.MapAccountPost("/invitations", async (InviteToAccountRequest r, ISender s) =>

@@ -10,6 +10,8 @@ public static class MapAccountEndpoints
             .MapGroup("/api/v1/accounts")
             .WithTags("Accounts");
 
+        group.MapListMyAccounts();
+        group.MapCreateAccount();
         group.MapGetCurrentAccount();
         group.MapListAccountAudit();
         group.MapRenameAccount();

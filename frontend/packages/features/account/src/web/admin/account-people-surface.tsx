@@ -29,6 +29,7 @@ import {
 } from "../shared/account-parts";
 import { fillCopy } from "../shared/account-surface-model";
 import { PANEL } from "./account-admin-frame";
+import { TransferOwnershipPanel } from "./account-transfer-ownership-panel";
 import {
   AdminShell,
   ConfirmPanel,
@@ -50,6 +51,7 @@ export interface AccountPeopleSurfaceProps extends AdministrationProps {
 
 type Confirm =
   | { kind: "member"; member: AccountMember; action: "Suspend" | "Remove" }
+  | { kind: "transfer"; member: AccountMember }
   | { kind: "invitation"; invitation: AccountInvitation };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -429,7 +431,14 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
           copy={copy}
           failure={write.failure}
           done={write.done}
-          skip={["last-owner", "forbidden", "already-member"]}
+          skip={[
+            "last-owner",
+            "forbidden",
+            "already-member",
+            ...(confirm?.kind === "transfer"
+              ? (["invalid", "step-up-invalid", "step-up-required"] as const)
+              : []),
+          ]}
           onReload={reload}
         />
         {memberNote && write.failure !== "already-member" && !inviting ? (
@@ -610,6 +619,18 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
                     >
                       {t.remove}
                     </button>
+                    {role === "Owner" &&
+                    member.role !== "Owner" &&
+                    member.status === "Active" ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirm({ kind: "transfer", member })}
+                        className={cn(BTN_SM, FOCUS)}
+                      >
+                        {t.transfer}
+                      </button>
+                    ) : null}
                   </span>
                 ) : null}
                 {rowNote?.id === member.id ? (
@@ -661,6 +682,23 @@ export function AccountPeopleSurface(props: AccountPeopleSurfaceProps) {
             busy={write.pending === confirm.member.id}
             onConfirm={() => void memberAction(confirm.member, confirm.action)}
             onCancel={() => setConfirm(null)}
+          />
+        ) : null}
+
+        {confirm?.kind === "transfer" ? (
+          <TransferOwnershipPanel
+            copy={copy}
+            service={service}
+            member={confirm.member}
+            write={write}
+            onCancel={() => {
+              write.clear();
+              setConfirm(null);
+            }}
+            onDone={() => {
+              setConfirm(null);
+              void refresh("members", "invitations", "info");
+            }}
           />
         ) : null}
 

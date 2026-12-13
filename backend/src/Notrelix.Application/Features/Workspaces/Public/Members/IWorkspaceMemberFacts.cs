@@ -16,4 +16,7 @@ public interface IWorkspaceMemberFacts
 
     /// <summary>The active, non-Guest members of the Workspace: the colleagues a person may be given work.</summary>
     Task<IReadOnlyList<Guid>> ListActiveColleagueIdsAsync(Guid workspaceId, CancellationToken cancellationToken);
+
+    /// <summary>The active Owner and Admin members of the Workspace: who manages it and its integrations.</summary>
+    Task<IReadOnlyList<Guid>> ListActiveAdministratorIdsAsync(Guid workspaceId, CancellationToken cancellationToken);
 }

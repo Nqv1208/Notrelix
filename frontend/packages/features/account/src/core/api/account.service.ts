@@ -1,4 +1,5 @@
 import { resolveApiAssetUrl } from "@notrelix/contracts";
+import { getActiveAccountId } from "@notrelix/kernel";
 import {
   parseSsoDomain,
   parseSsoProviderSaved,
@@ -30,6 +31,12 @@ import {
   type RouteChange,
   type WorkspaceRoute,
 } from "../administration";
+import {
+  parseMyAccountPage,
+  type CreateAccountInput,
+  type MyAccount,
+  type MyAccountPage,
+} from "../my-accounts";
 import {
   parseCustomRoles,
   parsePermissionCatalog,
@@ -165,6 +172,7 @@ export interface AccountEndpoints {
   accounts: {
     deletedWorkspaces: (accountId: string) => string;
     workspaces: (accountId: string) => string;
+    list: string;
     current: string;
     roles: string;
     role: (roleId: string) => string;
@@ -186,6 +194,7 @@ export interface AccountEndpoints {
     members: string;
     memberRole: (memberId: string) => string;
     memberStatus: (memberId: string) => string;
+    memberTransfer: (memberId: string) => string;
     invitations: string;
     invitationRevoke: (invitationId: string) => string;
     invitationAccept: string;
@@ -626,13 +635,20 @@ export function createAccountService(
   api: AccountApiClient,
   endpoints: AccountEndpoints,
 ) {
-  /** Account-scoped routes name the Account in `X-Account-Id`; the bootstrap names the member's own. */
-  const accountHeader = async (): Promise<Record<string, string>> => {
+  /** The Account the person acts in: the one the host made active, else the member's own named by the bootstrap. */
+  const activeAccount = async (): Promise<string | null> => {
+    const active = getActiveAccountId();
+    if (active) return active;
     const bootstrap = await api.get<{ accountId?: string | null }>(
       endpoints.auth.bootstrap,
       PAGE_QUIET,
     );
-    return bootstrap?.accountId ? { "X-Account-Id": bootstrap.accountId } : {};
+    return bootstrap?.accountId ?? null;
+  };
+  /** Account-scoped routes name the Account in `X-Account-Id`. */
+  const accountHeader = async (): Promise<Record<string, string>> => {
+    const id = await activeAccount();
+    return id ? { "X-Account-Id": id } : {};
   };
   const currentAccount = async (): Promise<AccountAdminOverview["account"]> => {
     const account = await api.get<{
@@ -652,6 +668,25 @@ export function createAccountService(
     };
   };
   return {
+    /**
+     * Whether the person may act in the Account: it answers the Account read for it. A refusal
+     * (403, or 404 for an Account that is gone) means they are not an active member; any other
+     * failure is "unknown" and is thrown.
+     */
+    async isMemberOf(accountId: string): Promise<boolean> {
+      try {
+        await api.get(endpoints.accounts.current, {
+          ...PAGE_QUIET,
+          headers: { "X-Account-Id": accountId },
+        });
+        return true;
+      } catch (failure) {
+        const status = (failure as { status?: number } | null)?.status;
+        if (status === 403 || status === 404) return false;
+        throw failure;
+      }
+    },
+
     async getProfile(): Promise<UserProfile> {
       return toUserProfile(await api.get<UserWire>(endpoints.auth.profile));
     },
@@ -743,14 +778,11 @@ export function createAccountService(
      * Anyone who owns none gets an empty list. The producer owns every fact; nothing is derived here.
      */
     async listDeletedWorkspaces(): Promise<DeletedWorkspaceEntry[]> {
-      // The list lives under the member's Account, which the bootstrap names.
-      const bootstrap = await api.get<{ accountId?: string | null }>(
-        endpoints.auth.bootstrap,
-        PAGE_QUIET,
-      );
-      if (!bootstrap?.accountId) return [];
+      // The list lives under the Account the person acts in.
+      const accountId = await activeAccount();
+      if (!accountId) return [];
       const wire = await api.get<readonly Partial<DeletedWorkspaceEntry>[]>(
-        endpoints.accounts.deletedWorkspaces(bootstrap.accountId),
+        endpoints.accounts.deletedWorkspaces(accountId),
         PAGE_QUIET,
       );
       return (Array.isArray(wire) ? wire : []).flatMap((row) =>
@@ -1419,6 +1451,35 @@ export function createAccountService(
       );
     },
 
+    /** The Accounts the person is an active member of, one bounded page (the server names no Account for it). */
+    async listMyAccounts(cursor?: string): Promise<MyAccountPage> {
+      return parseMyAccountPage(
+        await api.get<unknown>(
+          cursor
+            ? `${endpoints.accounts.list}?${query({ cursor })}`
+            : endpoints.accounts.list,
+          PAGE_QUIET,
+        ),
+      );
+    },
+
+    /**
+     * Creates a Team Account the person owns. The Idempotency-Key makes a retry return the first Account; a taken address
+     * answers 409 `accounts.account.slug-taken`, the 11th owned Account 409 `accounts.account.limit-reached`, an
+     * unconfirmed email 403.
+     */
+    async createAccount(
+      input: CreateAccountInput,
+      idempotencyKey: string,
+    ): Promise<MyAccount> {
+      const wire = await api.post<unknown>(
+        endpoints.accounts.list,
+        { name: input.name, slug: input.slug },
+        { ...PAGE_QUIET, idempotencyKey },
+      );
+      return parseMyAccountPage({ items: [wire] }).items[0] as MyAccount;
+    },
+
     /** The Account with its status and version (the version a rename quotes). */
     async getAccountInfo(): Promise<AccountInfo> {
       return parseAccountInfo(
@@ -1477,6 +1538,21 @@ export function createAccountService(
         { action, expectedVersion },
         { ...PAGE_QUIET, headers: await accountHeader() },
       );
+    },
+
+    /** Owner only, with a fresh step-up proof: the target becomes Owner, the caller steps down to Admin unless they keep the role. */
+    async transferOwnership(
+      memberId: string,
+      input: {
+        keepOwnerRole: boolean;
+        expectedVersion: number;
+        stepUpToken: string;
+      },
+    ): Promise<void> {
+      await api.post<void>(endpoints.accounts.memberTransfer(memberId), input, {
+        ...PAGE_QUIET,
+        headers: await accountHeader(),
+      });
     },
 
     async listInvitations(): Promise<AccountInvitation[]> {
