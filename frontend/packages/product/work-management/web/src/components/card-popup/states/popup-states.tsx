@@ -461,6 +461,22 @@ const SCHEMA_BTN =
 
 type Phase = "idle" | "pending" | "done" | "failed";
 
+/** What the calendar copy holds, in words: its title and its day (a day is a UTC date, shown as it is). */
+function calendarCopyOf(
+  copy: { providerTitle: string | null; providerDueDate: string | null },
+  locale: string,
+): string {
+  const day = copy.providerDueDate
+    ? new Intl.DateTimeFormat(locale, {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(new Date(copy.providerDueDate))
+    : null;
+  return [copy.providerTitle ? `"${copy.providerTitle}"` : null, day]
+    .filter(Boolean)
+    .join(", ");
+}
+
 /** The notices at the top of the left column: someone else's save, or why nothing is editable. */
 export function PopupBanners({
   conflict,
@@ -473,7 +489,7 @@ export function PopupBanners({
   staleSchema?: PopupStaleSchema | null;
   onReload?: () => void | Promise<unknown>;
 }) {
-  const { card, copy, readOnly, fieldConflicts, saves } = useCardPopup();
+  const { card, copy, readOnly, fieldConflicts, saves, data } = useCardPopup();
   // The reload of the fields: the notice becomes "reloading", then says what changed, or that it failed.
   const [phase, setPhase] = useState<Phase>("idle");
   const kept = useRef<PopupStaleSchema | null>(null);
@@ -532,6 +548,20 @@ export function PopupBanners({
             </div>
           </Banner>
         ))}
+      {(data.calendarLinks ?? []).flatMap((link) =>
+        link.conflict
+          ? [
+              <Banner
+                key={`calendar:${link.integrationId}`}
+                tone="warn"
+                title={fillPopupCopy(t.calendarConflict.title, {
+                  what: calendarCopyOf(link.conflict, copy.locale),
+                })}
+                body={t.calendarConflict.body}
+              />,
+            ]
+          : [],
+      )}
       {move?.status === "error" ? (
         <Banner
           tone="warn"

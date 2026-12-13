@@ -16,6 +16,7 @@
  *   Integrations.Webhooks.ChangeAddress — PUT    /workspaces/:workspaceId/integrations/:connectionId/webhook-address
  *   Integrations.Connections.Disconnect — DELETE /workspaces/:workspaceId/integrations/:connectionId
  *   Integrations.Calendar.List          — GET    /workspaces/:workspaceId/calendar/integrations
+ *   Integrations.Calendar.ListItemLinks — GET    /workspaces/:workspaceId/calendar/items/:itemId/links
  *   Integrations.Calendar.ListProviderCalendars — GET /workspaces/:workspaceId/calendar/connections/:connectionId/calendars
  *   Integrations.Calendar.Connect       — POST   /workspaces/:workspaceId/calendar/connections
  *   Integrations.Calendar.TriggerSync   — POST   /calendar-integrations/:integrationId/sync
@@ -410,13 +411,64 @@ export const integrationsOperations = [
     async handle({ params, store }) {
       if (!canManage(store, params.workspaceId)) return forbidden();
       return ok(
-        store.integrations.calendarBindings().map((binding) => ({
+        store.integrations.calendarBindings().map(({ links, ...binding }) => ({
           ...binding,
           isActive: true,
           syncErrorCode: null,
           retryAfter: null,
-          conflicts: [],
+          conflicts: links.flatMap((link) =>
+            link.conflict
+              ? [
+                  {
+                    linkId: `${binding.id}:${link.itemId}`,
+                    itemId: link.itemId,
+                    itemKind: "work-management.board-item",
+                    externalEventId: link.itemId,
+                    providerTitle: link.conflict.providerTitle,
+                    providerDueDate: link.conflict.providerDueDate,
+                    detectedAt: link.conflict.detectedAt,
+                  },
+                ]
+              : [],
+          ),
         })),
+      );
+    },
+  }),
+  defineMockOperation<Ws & { itemId: string }, never, unknown>({
+    id: "integrations.calendar.listItemLinks",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Calendar.ListItemLinks",
+    },
+    method: "GET",
+    route: "/workspaces/:workspaceId/calendar/items/:itemId/links",
+    async handle({ params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      return ok(
+        store.integrations.calendarBindings().flatMap((binding) => {
+          const link = binding.links.find(
+            (entry) => entry.itemId === params.itemId,
+          );
+          return link
+            ? [
+                {
+                  integrationId: binding.id,
+                  provider: binding.provider,
+                  calendarId: binding.calendarId,
+                  syncDirection: binding.syncDirection,
+                  providerDeleted: link.providerDeleted,
+                  conflict: link.conflict && {
+                    linkId: `${binding.id}:${link.itemId}`,
+                    itemId: link.itemId,
+                    itemKind: "work-management.board-item",
+                    externalEventId: link.itemId,
+                    ...link.conflict,
+                  },
+                },
+              ]
+            : [];
+        }),
       );
     },
   }),
