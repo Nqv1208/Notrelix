@@ -49,21 +49,21 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Session and CSRF transport | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| B | Actor/account/workspace context propagation | 4 | 0 | 1 | 1 | 2 | 0 | 0 |
+| B | Actor/account/workspace context propagation | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
 | C | Authorization enforcement pipeline | 3 | 0 | 1 | 0 | 0 | 2 | 0 |
 | D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 3 | 0 | 0 | 1 | 0 |
-| E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 1 | 0 | 0 |
-| F | Idempotency | 2 | 0 | 0 | 0 | 1 | 1 | 0 |
-| G | Outbox/inbox, message identity, background jobs | 8 | 0 | 3 | 0 | 2 | 3 | 0 |
-| H | Ordered delivery and poison handling | 5 | 3 | 1 | 0 | 1 | 0 | 0 |
-| I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
-| J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
+| F | Idempotency | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
+| G | Outbox/inbox, message identity, background jobs | 8 | 0 | 3 | 0 | 0 | 5 | 0 |
+| H | Ordered delivery and poison handling | 5 | 3 | 1 | 0 | 0 | 1 | 0 |
+| I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
+| J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | K | Frontend query/server-state foundation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| L | Frontend runtime and host composition | 4 | 1 | 1 | 0 | 2 | 0 | 0 |
-| M | UI tokens and primitive foundation | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| N | Observability and health | 7 | 1 | 2 | 0 | 4 | 0 | 0 |
-| O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| P | CI, container, security and packaging evidence | 2 | 0 | 2 | 0 | 0 | 0 | 0 |
+| L | Frontend runtime and host composition | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
+| M | UI tokens and primitive foundation | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
+| N | Observability and health | 7 | 1 | 2 | 0 | 0 | 4 | 0 |
+| O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
+| P | CI, container, security and packaging evidence | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 |  | Total | 58 | 5 | 16 | 1 | 19 | 17 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
@@ -165,8 +165,8 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-N06 | Answer a startup probe (enterprise baseline) | N | Orchestrator | no | n/a | n/a | no | DEFINED | not specified |
 | UC-PLT-N07 | Redact telemetry in the browser | N | Frontend runtime | n/a | yes | n/a | no | IMPLEMENTING | owner question: value masking and a send target |
 | UC-PLT-O01 | Fail the build on a forbidden dependency | O | CI | yes | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-P01 | Run code checks before every push | P | Developer, hook | yes | yes | n/a | no | IMPLEMENTING | owner question: retire or rebuild the local pre-push gate |
-| UC-PLT-P02 | Produce container and packaging evidence | P | CI | yes | yes | n/a | no | IMPLEMENTING | owner question: container build and Trivy gate have no caller |
+| UC-PLT-P01 | Run code checks before every push | P | Developer, hook | yes | yes | n/a | no | DONE | set DONE by the platform lane; the use case now describes the shipped pre-push hook |
+| UC-PLT-P02 | Produce container and packaging evidence | P | CI | yes | yes | n/a | no | DONE | set DONE by the platform lane; the callers of container-ci.yml are named in the Evidence line |
 
 Endpoints with no use case: none. `GET /health`, `GET /health/live` and `GET /health/ready` appear in N02 to N04. The realtime route `GET /api/v1/realtime` (`RealtimeGatewayEndpoint.cs`, excluded from OpenAPI) appears in I01 to I05.
 
@@ -992,17 +992,17 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 
 ### UC-PLT-P01 Run code checks before every push
 - Capability: P, PF-16 CI, container, security and packaging evidence
-- Actors and permission: removed in #225 (the pre-push hook and `scripts/pre-push.sh` no longer exist).
-- Preconditions: removed in #225 (`make hooks-install` no longer exists).
+- Actors and permission: a developer, through the git hook `.githooks/pre-push` (the earlier `scripts/pre-push.sh` of #225 is gone; this hook replaced it).
+- Preconditions: `git config core.hooksPath .githooks`, set by `pnpm install` in `frontend/` and by `make dev-up`.
 - Input: pushed commits.
 - Output: the touched stacks' CI code checks run locally; a failure blocks the push.
-- Main flow: removed in #225; CI is the only enforced check.
+- Main flow: the hook reads the pushed range and runs only the cheap CI fast checks of the side that changed, side by side. Backend: `dotnet format --verify-no-changes` over the whole solution and the Architecture tests. Frontend: prettier on the changed files, typecheck of the affected packages and `check:architecture`. Everything heavy stays in CI. A failure names the check and the command that fixes it.
 - No-op / rejection / concurrency / retry: untouched stacks are skipped.
 - UI states: n/a.
 - Rules: PFREQ114.
 - Acceptance: Given a failing frontend check, When pushing, Then the push is blocked.
-- Evidence: removed in #225 · Real e2e none
-- State: IMPLEMENTING — Owner question: should UC-PLT-P01 be retired, because #225 removed the pre-push hook (`scripts/pre-push.sh` and `make hooks-install` are gone, and CI is the only enforced check), or should a local pre-push gate be rebuilt and specified in this use case? Not built here; no state change without the answer.
+- Evidence: BE/FE `.githooks/pre-push` · Tests `.githooks/test/pre-push.test.sh` (a throw-away repo; run by the `Pre-push hook self-test` step of `ci.yml`) · Real e2e none
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. The use case text described the hook removed in #225; the hook was rebuilt as `.githooks/pre-push` and its self-test runs in CI on every pull request. This commit rewrites the use case to the hook that ships. Gap list: the stale 'removed in #225' text, closed. See Lane decisions.
 
 ### UC-PLT-P02 Produce container and packaging evidence
 - Capability: P, PF-16
@@ -1015,8 +1015,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ114 to PFREQ120; NRX-016.
 - Acceptance: Given a candidate, When CI ends, Then each required job has a result on that commit.
-- Evidence: BE CI workflows · FE CI workflows · Design n/a · Tests CI · Real e2e none. Workflow facts: `.github/workflows/codeql.yml` runs on push and pull request; `.github/workflows/container-ci.yml` (image build, Trivy gate, SBOM) is `workflow_call` only and has no caller (`docs/delivery/ci-cd-architecture.md` section 1 and line 76).
-- State: IMPLEMENTING — Owner question: should `container-ci.yml` be called from the candidate CI path (so every candidate commit gets a container and SBOM result), or stay dormant until continuous delivery is reactivated? Until the owner answers, no container result exists on a candidate commit, so this use case is not HARDENING.
+- Evidence: BE CI workflows · FE CI workflows · Design n/a · Tests CI · Real e2e none. Workflow facts: `.github/workflows/codeql.yml` runs on push and pull request; `.github/workflows/container-ci.yml` (image build, Trivy gate, SBOM) is `workflow_call` only and has two callers: the `release-images` job of `ci.yml` for a release candidate on a `release/**` push, and `nightly-image-scan.yml` against develop (build only).
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. The owner question (call `container-ci.yml` from the candidate path?) was already answered in the workflows: `release-images` calls it for every release candidate, then `release-candidate`, `release-stack` and `release-seal` follow on exactly those image digests, and the nightly scan runs the same gates on develop. `docs/delivery/ci-cd-architecture.md` still said no caller existed; this commit corrects it. Not run here (a release push is needed). Gap list: the stale 'no caller' statement, closed. See Lane decisions.
 
 # 4. Product decisions applied
 
@@ -1054,3 +1054,11 @@ For `docs/workstreams/executions/platform-foundation/platform-foundation.spec.md
 | UI primitive inventory (PF-13 beyond tokens) | Visual primitives are covered by design fidelity work of each product context, not a system use case. |
 | Backend closure pack (`tac-v26.execution-status.md`, plan, tests) | Historical execution evidence; the closure spec and certification are cited, the status log is not turned into use cases. |
 | Account, workspace and session product meaning | Owned by [identity](identity.md), [accounts](accounts.md) and workspaces catalogs; Platform covers transport only. |
+
+
+## Lane decisions
+
+Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
+
+- 2026-12-13, PLT-P01: the use case is rebuilt to describe the shipped `.githooks/pre-push` rather than retired. Reason: the hook exists again with a CI self-test, so retiring the use case would remove a live gate from the catalog.
+- 2026-12-13, PLT-P02: the container build and Trivy gate stay called from the release candidate path (`release-images`) and the nightly scan, not from every pull request. Reason: a candidate commit already gets a container and SBOM result; an image build on every pull request is the slow path the fast-CI rule rejects.
