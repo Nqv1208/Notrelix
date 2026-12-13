@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   ReportDashboardSurface,
+  formatCopy,
   useReportsCopy,
   type ReportDrillState,
   type ReportDto,
@@ -185,6 +186,43 @@ export function ReportPage({ reportId }: { reportId: string }) {
       workspaceId,
     ],
   );
+
+  const onDuplicate = useCallback(async () => {
+    const current = report.data;
+    if (!current) return false;
+    // The copy's name fits the 80 characters the page allows; the source name gives way, never the suffix.
+    const suffix = formatCopy(copy.dash.duplicateName, { name: "" });
+    const name = formatCopy(copy.dash.duplicateName, {
+      name: (current.name ?? copy.list.unnamed).slice(0, 80 - suffix.length),
+    });
+    const ok = await attempt(async () => {
+      if (!api.duplicate) throw new Error("no dashboards");
+      const copied = await api.duplicate(workspaceId, reportId, name);
+      await queryClient.invalidateQueries({
+        queryKey: reportsKeys.all(workspaceId),
+      });
+      toast.success(copy.dash.duplicated);
+      void navigate({
+        to: ROUTE,
+        params: { workspaceId },
+        search: { report: copied.id },
+      } as never);
+    });
+    if (!ok) toast.error(copy.dash.duplicateFailed);
+    return ok;
+  }, [
+    api,
+    attempt,
+    copy.dash.duplicateName,
+    copy.dash.duplicated,
+    copy.dash.duplicateFailed,
+    copy.list.unnamed,
+    navigate,
+    queryClient,
+    report.data,
+    reportId,
+    workspaceId,
+  ]);
 
   const onRestore = useCallback(
     () =>
@@ -400,6 +438,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
       capabilities={capabilities}
       onAddWidget={onAddWidget}
       onArchive={onArchive}
+      onDuplicate={onDuplicate}
       onRestore={onRestore}
     />
   );
