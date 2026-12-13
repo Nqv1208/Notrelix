@@ -21,6 +21,22 @@ export {
 } from "./query/hooks/use-preferences";
 export { createUseSecurity } from "./query/hooks/use-security";
 export { createUseAccountWorkspaces } from "./query/hooks/use-account-workspaces";
+export {
+  createUseCreateAccount,
+  createUseMyAccounts,
+} from "./query/hooks/use-my-accounts";
+
+export { accountAccountsCatalog } from "./accounts/account-accounts.catalog";
+export {
+  accountAccountsCopy,
+  type AccountAccountsCopy,
+} from "./accounts/account-accounts.copy";
+export { useAccountAccountsCopy } from "./accounts/use-account-accounts-copy";
+export {
+  AccountAccountsSurface,
+  type AccountAccountsSurfaceProps,
+  type AccountCreateState,
+} from "./accounts/account-accounts-surface";
 export { createUseProfilePhoto } from "./query/hooks/use-profile-photo";
 
 export { accountProfileCatalog } from "./profile/account-profile.catalog";

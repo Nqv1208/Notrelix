@@ -3,6 +3,7 @@
  * it read (412 when stale), Owner-only areas refuse everyone else (403), a Closed Account refuses every write
  * but the reopen (403 `account.suspended`), the last Owner cannot go, an invitation token is returned once.
  *
+ *   GET  /accounts                                  the Accounts the person is an active member of (cursor, limit)
  *   GET  /accounts/current                          name, status, version, myRole
  *   PUT  /accounts/rename
  *   GET  /accounts/members, PUT .../:id/role, PUT .../:id/status, POST .../:id/transfer-ownership
@@ -132,6 +133,44 @@ function stateOf(store: MockStore): AdministrationState {
   return state;
 }
 
+const slugOf = (name: string) =>
+  name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+interface MyAccountRow {
+  id: string;
+  name: string;
+  slug: string;
+  type: string;
+  status: string;
+  myRole: string;
+}
+
+/** The Accounts the person created in this mock world, and the replies kept for each Idempotency-Key. */
+const CREATED = new WeakMap<
+  MockStore,
+  {
+    accounts: MyAccountRow[];
+    replies: Map<string, { fingerprint: string; row: MyAccountRow }>;
+  }
+>();
+function createdOf(store: MockStore) {
+  let state = CREATED.get(store);
+  if (!state) {
+    state = { accounts: [], replies: new Map() };
+    CREATED.set(store, state);
+  }
+  return state;
+}
+/** Addresses other people already hold (the producer's unique index is global). */
+const TAKEN_SLUGS = ["acme", "notrelix", "demo"];
+const OWNED_ACCOUNT_LIMIT = 10;
+
 const problem = (status: number, code: string, detail: string) =>
   identityProblem(status, code, detail);
 const forbidden = (detail = "Not allowed.") =>
@@ -190,6 +229,163 @@ function setWorkspaceStatus(store: MockStore, status: "Active" | "Closed") {
 }
 
 export const accountAdministrationOperations = [
+  defineMockOperation({
+    id: "account.list",
+    contract: { kind: "openapi", operationId: "Accounts.ListMyAccounts" },
+    method: "GET",
+    route: "/accounts",
+    async handle({ store, query }) {
+      const limit =
+        query.limit === undefined || query.limit === ""
+          ? 50
+          : Number(query.limit);
+      const cursor =
+        query.cursor === undefined || query.cursor === ""
+          ? 0
+          : Number(query.cursor);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100)
+        return problem(400, "common.validation", "The limit is 1 to 100.");
+      if (!Number.isInteger(cursor) || cursor < 0)
+        return problem(400, "common.validation", "The cursor is not valid.");
+      // Only an active Account membership is listed: a person who reaches the Account through a workspace alone is not.
+      const account = currentAccount(store);
+      const own = account.myRole
+        ? [
+            {
+              id: account.id,
+              name: stateOf(store).name,
+              slug: slugOf(stateOf(store).name),
+              type: "Team",
+              status: stateOf(store).status,
+              myRole: account.myRole,
+            },
+          ]
+        : [];
+      const rows = [...own, ...createdOf(store).accounts].sort(
+        (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+      );
+      const items = rows.slice(cursor, cursor + limit);
+      return ok({
+        items,
+        nextCursor:
+          cursor + items.length < rows.length
+            ? String(cursor + items.length)
+            : null,
+      });
+    },
+  }),
+
+  defineMockOperation<
+    Record<string, never>,
+    { name?: string; slug?: string | null; legalName?: string | null },
+    unknown
+  >({
+    id: "account.create",
+    contract: { kind: "openapi", operationId: "Accounts.CreateAccount" },
+    method: "POST",
+    route: "/accounts",
+    async handle({ store, body, request }) {
+      // The mock person always has a confirmed email, so the producer's 403 for an unconfirmed one is not reachable here.
+      const key = request.headers.get("Idempotency-Key");
+      if (key === null || key.length < 8 || key.length > 128)
+        return problem(
+          400,
+          "common.validation",
+          "Idempotency-Key is required (8 to 128 characters).",
+        );
+      const name = String(body?.name ?? "").trim();
+      const chosen =
+        typeof body?.slug === "string" && body.slug.trim() !== ""
+          ? body.slug.trim()
+          : null;
+      if (name === "" || name.length > 160)
+        return problem(
+          400,
+          "common.validation",
+          "The name is 1 to 160 characters.",
+        );
+      if (
+        chosen !== null &&
+        !(
+          chosen.length >= 3 &&
+          chosen.length <= 63 &&
+          /^[a-z0-9]+(-[a-z0-9]+)*$/.test(chosen)
+        )
+      )
+        return problem(
+          400,
+          "common.validation",
+          "The address is 3 to 63 lowercase letters, digits and single hyphens.",
+        );
+      if (typeof body?.legalName === "string" && body.legalName.length > 200)
+        return problem(
+          400,
+          "common.validation",
+          "The legal name is 200 characters at most.",
+        );
+
+      const mine = createdOf(store);
+      const fingerprint = JSON.stringify([
+        name,
+        chosen,
+        body?.legalName ?? null,
+      ]);
+      const replay = mine.replies.get(key);
+      if (replay) {
+        if (replay.fingerprint !== fingerprint)
+          return problem(
+            409,
+            "idempotency.payload-mismatch",
+            "The Idempotency-Key was used with a different payload.",
+          );
+        return created(replay.row);
+      }
+
+      const ownedHere =
+        mine.accounts.length +
+        (currentAccount(store).myRole === "Owner" ? 1 : 0);
+      if (ownedHere >= OWNED_ACCOUNT_LIMIT)
+        return problem(
+          409,
+          "accounts.account.limit-reached",
+          "You own the most accounts a person may own.",
+        );
+
+      const held = new Set([
+        ...TAKEN_SLUGS,
+        slugOf(stateOf(store).name),
+        ...mine.accounts.map((a) => a.slug),
+      ]);
+      let slug = chosen;
+      if (slug === null) {
+        const stem = slugOf(name).slice(0, 56).replace(/-$/, "");
+        slug =
+          stem.length >= 3 && !held.has(stem)
+            ? stem
+            : `${stem || "account"}-${mine.accounts.length + 1}x${name.length}`;
+        while (held.has(slug)) slug += "x";
+      } else if (held.has(slug)) {
+        return problem(
+          409,
+          "accounts.account.slug-taken",
+          "The address is already taken.",
+        );
+      }
+
+      const row: MyAccountRow = {
+        id: `account-${slug}`,
+        name,
+        slug,
+        type: "Team",
+        status: "Active",
+        myRole: "Owner",
+      };
+      mine.accounts.push(row);
+      mine.replies.set(key, { fingerprint, row });
+      return created(row);
+    },
+  }),
+
   defineMockOperation({
     id: "account.current.get",
     contract: { kind: "openapi", operationId: "Accounts.GetCurrentAccount" },

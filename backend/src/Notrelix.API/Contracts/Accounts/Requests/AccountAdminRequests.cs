@@ -24,3 +24,4 @@ public sealed record CreateAccountRouteRequest(string Slug, Guid? WorkspaceId, b
 public sealed record ChangeAccountRouteRequest(string Change, Guid? WorkspaceId, long ExpectedVersion);
 
 public sealed record SetAccountDomainAutoJoinRequest(bool Enabled, long ExpectedVersion);
+public sealed record CreateAccountRequest(string Name, string? Slug, string? LegalName);
