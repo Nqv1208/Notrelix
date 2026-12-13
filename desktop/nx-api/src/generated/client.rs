@@ -5030,10 +5030,10 @@ pub mod types {
             Default::default()
         }
     }
-    ///`NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest`
+    ///`NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
-    pub struct NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest {
+    pub struct NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
         #[serde(
             rename = "expectedVersion",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -5042,8 +5042,8 @@ pub mod types {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub url: ::std::option::Option<::std::string::String>,
     }
-    impl NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest {
-        pub fn builder() -> builder::NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest {
+    impl NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
+        pub fn builder() -> builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
             Default::default()
         }
     }
@@ -39967,7 +39967,7 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
-        pub struct NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest {
+        pub struct NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
             expected_version: ::std::result::Result<
                 ::std::option::Option<i64>,
                 ::std::string::String,
@@ -39978,7 +39978,7 @@ pub mod types {
             >,
         }
         impl ::std::default::Default
-        for NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest {
+        for NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
             fn default() -> Self {
                 Self {
                     expected_version: Ok(Default::default()),
@@ -39986,7 +39986,7 @@ pub mod types {
                 }
             }
         }
-        impl NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest {
+        impl NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
             pub fn expected_version<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<i64>>,
@@ -40015,12 +40015,12 @@ pub mod types {
             }
         }
         impl ::std::convert::TryFrom<
-            NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest,
+            NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
         >
-        for super::NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest {
+        for super::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
             type Error = super::error::ConversionError;
             fn try_from(
-                value: NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest,
+                value: NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
                     expected_version: value.expected_version?,
@@ -40029,10 +40029,10 @@ pub mod types {
             }
         }
         impl ::std::convert::From<
-            super::NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest,
-        > for NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest {
+            super::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+        > for NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest {
             fn from(
-                value: super::NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest,
+                value: super::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
             ) -> Self {
                 Self {
                     expected_version: Ok(value.expected_version),
@@ -176577,7 +176577,7 @@ pub mod builder {
         workspace_id: Result<::uuid::Uuid, String>,
         connection_id: Result<::uuid::Uuid, String>,
         body: Result<
-            types::builder::NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest,
+            types::builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
             String,
         >,
     }
@@ -176616,10 +176616,10 @@ pub mod builder {
         pub fn body<V>(mut self, value: V) -> Self
         where
             V: std::convert::TryInto<
-                types::NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest,
+                types::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
             >,
             <V as std::convert::TryInto<
-                types::NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest,
+                types::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
             >>::Error: std::fmt::Display,
         {
             self.body = value
@@ -176627,7 +176627,7 @@ pub mod builder {
                 .map(From::from)
                 .map_err(|s| {
                     format!(
-                        "conversion to `NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest` for body failed: {}",
+                        "conversion to `NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest` for body failed: {}",
                         s
                     )
                 });
@@ -176636,8 +176636,8 @@ pub mod builder {
         pub fn body_map<F>(mut self, f: F) -> Self
         where
             F: std::ops::FnOnce(
-                types::builder::NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest,
-            ) -> types::builder::NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest,
+                types::builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
+            ) -> types::builder::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest,
         {
             self.body = self.body.map(f);
             self
@@ -176656,7 +176656,7 @@ pub mod builder {
             let connection_id = connection_id.map_err(Error::InvalidRequest)?;
             let body = body
                 .and_then(|v| {
-                    types::NotrelixApiContractsIntegrationsConnectionsChangeWebhookAddressRequest::try_from(
+                    types::NotrelixApiContractsIntegrationsConnectionsChangeConnectionAddressRequest::try_from(
                             v,
                         )
                         .map_err(|e| e.to_string())

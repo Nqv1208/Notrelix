@@ -1,14 +1,14 @@
 using Notrelix.Application.Common.Models;
 using Notrelix.Application.Features.Integrations.Abstractions;
 
-namespace Notrelix.Application.Features.Integrations.Connections.Commands.ChangeWebhookAddress;
+namespace Notrelix.Application.Features.Integrations.Connections.Commands.ChangeConnectionAddress;
 
 /// <summary>
 /// Changes the address an outgoing webhook delivers to (UC-INT-D01). The connection must be Active or Paused. The new address
 /// goes through the same policy as connecting; the signing secret is not touched and is not in the answer. The same address
 /// is a no-op; a stale ExpectedVersion is refused by the pipeline. Permission: ManageIntegrations, as for connecting.
 /// </summary>
-public sealed record ChangeWebhookAddressCommand(Guid WorkspaceId, Guid ConnectionId, string Url, long ExpectedVersion)
+public sealed record ChangeConnectionAddressCommand(Guid WorkspaceId, Guid ConnectionId, string Url, long ExpectedVersion)
     : ICommand<Result<IntegrationConnectionDto>>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission, IExpectedVersionRequest
 {
     public PermissionAction Action => PermissionAction.ManageIntegrations;
@@ -17,15 +17,15 @@ public sealed record ChangeWebhookAddressCommand(Guid WorkspaceId, Guid Connecti
     ResourceRef IExpectedVersionRequest.Resource => ResourceRef.Create(ResourceKind.Create("integrations.connection"), ConnectionId, WorkspaceId);
 }
 
-public sealed class ChangeWebhookAddressCommandValidator : AbstractValidator<ChangeWebhookAddressCommand>
+public sealed class ChangeConnectionAddressCommandValidator : AbstractValidator<ChangeConnectionAddressCommand>
 {
-    public ChangeWebhookAddressCommandValidator()
+    public ChangeConnectionAddressCommandValidator()
     {
         RuleFor(x => x.ExpectedVersion).GreaterThan(0);
     }
 }
 
-public sealed class ChangeWebhookAddressCommandHandler : IRequestHandler<ChangeWebhookAddressCommand, Result<IntegrationConnectionDto>>
+public sealed class ChangeConnectionAddressCommandHandler : IRequestHandler<ChangeConnectionAddressCommand, Result<IntegrationConnectionDto>>
 {
     private readonly IIntegrationDbContext _context;
     private readonly IWebhookTargetPolicy _policy;
@@ -33,7 +33,7 @@ public sealed class ChangeWebhookAddressCommandHandler : IRequestHandler<ChangeW
     private readonly IDateTimeProvider _clock;
     private readonly IAuditService _audit;
 
-    public ChangeWebhookAddressCommandHandler(
+    public ChangeConnectionAddressCommandHandler(
         IIntegrationDbContext context,
         IWebhookTargetPolicy policy,
         ICurrentRequestContext requestContext,
@@ -47,7 +47,7 @@ public sealed class ChangeWebhookAddressCommandHandler : IRequestHandler<ChangeW
         _audit = audit;
     }
 
-    public async Task<Result<IntegrationConnectionDto>> Handle(ChangeWebhookAddressCommand request, CancellationToken cancellationToken)
+    public async Task<Result<IntegrationConnectionDto>> Handle(ChangeConnectionAddressCommand request, CancellationToken cancellationToken)
     {
         var connection = await IntegrationConnectionLookup.RequireAsync(
             _context, request.WorkspaceId, request.ConnectionId, cancellationToken);

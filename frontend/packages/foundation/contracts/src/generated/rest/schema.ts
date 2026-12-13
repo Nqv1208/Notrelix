@@ -10486,7 +10486,7 @@ export interface components {
             calendarId?: string | null;
             syncDirection?: string | null;
         };
-        "Notrelix.API.Contracts.Integrations.Connections.ChangeWebhookAddressRequest": {
+        "Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest": {
             url?: string | null;
             /** Format: int64 */
             expectedVersion?: number;
@@ -28807,7 +28807,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Notrelix.API.Contracts.Integrations.Connections.ChangeWebhookAddressRequest"];
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest"];
             };
         };
         responses: {

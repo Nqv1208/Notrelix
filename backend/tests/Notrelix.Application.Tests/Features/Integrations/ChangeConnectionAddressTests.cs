@@ -2,14 +2,14 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Notrelix.Application.Common.Auditing;
 using Notrelix.Application.Features.Integrations.Abstractions;
-using Notrelix.Application.Features.Integrations.Connections.Commands.ChangeWebhookAddress;
+using Notrelix.Application.Features.Integrations.Connections.Commands.ChangeConnectionAddress;
 using Notrelix.Domain.Common.Auditing;
 using Notrelix.Domain.Integrations.Connections;
 using Notrelix.Testing.Application.Fakes;
 
 namespace Notrelix.Application.Tests.Features.Integrations;
 
-public class ChangeWebhookAddressTests : IDisposable
+public class ChangeConnectionAddressTests : IDisposable
 {
     private const string OldUrl = "https://hooks.example.test/old";
     private const string NewUrl = "https://hooks.example.test/new";
@@ -23,7 +23,7 @@ public class ChangeWebhookAddressTests : IDisposable
     private readonly Mock<IAuditService> _audit = new();
     private readonly FakeCurrentRequestContext _requestContext = new FakeCurrentRequestContext().AsUser(UserId);
 
-    public ChangeWebhookAddressTests()
+    public ChangeConnectionAddressTests()
     {
         _context = new TestIntegrationDbContext(new DbContextOptionsBuilder<TestIntegrationDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -44,7 +44,7 @@ public class ChangeWebhookAddressTests : IDisposable
         return connection;
     }
 
-    private ChangeWebhookAddressCommandHandler CreateHandler() =>
+    private ChangeConnectionAddressCommandHandler CreateHandler() =>
         new(_context, _policy.Object, _requestContext, FakeDateTimeProvider.WithFixedTime(Now.AddMinutes(1)), _audit.Object);
 
     [Theory]
@@ -55,7 +55,7 @@ public class ChangeWebhookAddressTests : IDisposable
         var connection = AddWebhook(status: status);
         var version = connection.Version;
 
-        var result = await CreateHandler().Handle(new ChangeWebhookAddressCommand(WorkspaceId, connection.Id, $" {NewUrl} ", version), default);
+        var result = await CreateHandler().Handle(new ChangeConnectionAddressCommand(WorkspaceId, connection.Id, $" {NewUrl} ", version), default);
 
         result.Succeeded.Should().BeTrue();
         connection.TargetUrl.Should().Be(NewUrl);
@@ -72,7 +72,7 @@ public class ChangeWebhookAddressTests : IDisposable
         _policy.Setup(p => p.Validate("http://169.254.169.254/")).Returns("The address points to a network the webhook may not reach.");
 
         var result = await CreateHandler().Handle(
-            new ChangeWebhookAddressCommand(WorkspaceId, connection.Id, "http://169.254.169.254/", connection.Version), default);
+            new ChangeConnectionAddressCommand(WorkspaceId, connection.Id, "http://169.254.169.254/", connection.Version), default);
 
         result.Succeeded.Should().BeFalse();
         result.TypedErrors.Should().ContainSingle(e => e.Code == "integrations.webhook.url-refused" && e.Target == "url");
@@ -86,7 +86,7 @@ public class ChangeWebhookAddressTests : IDisposable
         var connection = AddWebhook();
         var version = connection.Version;
 
-        var result = await CreateHandler().Handle(new ChangeWebhookAddressCommand(WorkspaceId, connection.Id, OldUrl, version), default);
+        var result = await CreateHandler().Handle(new ChangeConnectionAddressCommand(WorkspaceId, connection.Id, OldUrl, version), default);
 
         result.Succeeded.Should().BeTrue();
         connection.Version.Should().Be(version);
@@ -99,7 +99,7 @@ public class ChangeWebhookAddressTests : IDisposable
         var connection = AddWebhook();
         AddWebhook(NewUrl);
 
-        var result = await CreateHandler().Handle(new ChangeWebhookAddressCommand(WorkspaceId, connection.Id, NewUrl, connection.Version), default);
+        var result = await CreateHandler().Handle(new ChangeConnectionAddressCommand(WorkspaceId, connection.Id, NewUrl, connection.Version), default);
 
         result.Succeeded.Should().BeFalse();
         result.TypedErrors.Should().ContainSingle(e => e.Code == "integrations.webhook.already-connected");
@@ -114,7 +114,7 @@ public class ChangeWebhookAddressTests : IDisposable
         gone.Disconnect(UserId, Now);
         await _context.SaveChangesAsync();
 
-        var result = await CreateHandler().Handle(new ChangeWebhookAddressCommand(WorkspaceId, connection.Id, NewUrl, connection.Version), default);
+        var result = await CreateHandler().Handle(new ChangeConnectionAddressCommand(WorkspaceId, connection.Id, NewUrl, connection.Version), default);
 
         result.Succeeded.Should().BeTrue();
     }
@@ -124,7 +124,7 @@ public class ChangeWebhookAddressTests : IDisposable
     {
         var connection = AddWebhook();
 
-        await CreateHandler().Handle(new ChangeWebhookAddressCommand(WorkspaceId, connection.Id, NewUrl, connection.Version), default);
+        await CreateHandler().Handle(new ChangeConnectionAddressCommand(WorkspaceId, connection.Id, NewUrl, connection.Version), default);
 
         _audit.Verify(a => a.RecordAsync(
             WorkspaceId,
@@ -148,7 +148,7 @@ public class ChangeWebhookAddressTests : IDisposable
         connection.MarkError("boom", UserId, Now);
         await _context.SaveChangesAsync();
 
-        var result = await CreateHandler().Handle(new ChangeWebhookAddressCommand(WorkspaceId, connection.Id, NewUrl, connection.Version), default);
+        var result = await CreateHandler().Handle(new ChangeConnectionAddressCommand(WorkspaceId, connection.Id, NewUrl, connection.Version), default);
 
         result.Succeeded.Should().BeFalse();
         result.TypedErrors.Should().ContainSingle(e => e.Code == "integrations.webhook.address.connection-state");
@@ -162,8 +162,8 @@ public class ChangeWebhookAddressTests : IDisposable
         connection.Disconnect(UserId, Now);
         await _context.SaveChangesAsync();
 
-        var revoked = () => CreateHandler().Handle(new ChangeWebhookAddressCommand(WorkspaceId, connection.Id, NewUrl, 1), default);
-        var madeUp = () => CreateHandler().Handle(new ChangeWebhookAddressCommand(WorkspaceId, Guid.CreateVersion7(), NewUrl, 1), default);
+        var revoked = () => CreateHandler().Handle(new ChangeConnectionAddressCommand(WorkspaceId, connection.Id, NewUrl, 1), default);
+        var madeUp = () => CreateHandler().Handle(new ChangeConnectionAddressCommand(WorkspaceId, Guid.CreateVersion7(), NewUrl, 1), default);
 
         await revoked.Should().ThrowAsync<NotFoundException>();
         await madeUp.Should().ThrowAsync<NotFoundException>();
@@ -175,7 +175,7 @@ public class ChangeWebhookAddressTests : IDisposable
         var connection = AddWebhook();
 
         var act = () => CreateHandler().Handle(
-            new ChangeWebhookAddressCommand(Guid.CreateVersion7(), connection.Id, NewUrl, connection.Version), default);
+            new ChangeConnectionAddressCommand(Guid.CreateVersion7(), connection.Id, NewUrl, connection.Version), default);
 
         await act.Should().ThrowAsync<NotFoundException>();
     }
@@ -185,8 +185,8 @@ public class ChangeWebhookAddressTests : IDisposable
     [InlineData(-1)]
     public void Validator_RequiresAPositiveExpectedVersion(long expectedVersion)
     {
-        new ChangeWebhookAddressCommandValidator()
-            .Validate(new ChangeWebhookAddressCommand(WorkspaceId, Guid.NewGuid(), NewUrl, expectedVersion))
+        new ChangeConnectionAddressCommandValidator()
+            .Validate(new ChangeConnectionAddressCommand(WorkspaceId, Guid.NewGuid(), NewUrl, expectedVersion))
             .IsValid.Should().BeFalse();
     }
 }

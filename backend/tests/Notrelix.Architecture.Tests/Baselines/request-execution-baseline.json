@@ -7950,7 +7950,7 @@
     ]
   },
   {
-    "requestType": "Notrelix.Application.Features.Integrations.Connections.Commands.ChangeWebhookAddress.ChangeWebhookAddressCommand",
+    "requestType": "Notrelix.Application.Features.Integrations.Connections.Commands.ChangeConnectionAddress.ChangeConnectionAddressCommand",
     "kind": "Command",
     "principalMarkers": [
       "IAuthenticatedRequest"
@@ -7971,7 +7971,7 @@
     "authorizedCache": false,
     "publicCache": false,
     "handlerTypes": [
-      "Notrelix.Application.Features.Integrations.Connections.Commands.ChangeWebhookAddress.ChangeWebhookAddressCommandHandler"
+      "Notrelix.Application.Features.Integrations.Connections.Commands.ChangeConnectionAddress.ChangeConnectionAddressCommandHandler"
     ]
   },
   {

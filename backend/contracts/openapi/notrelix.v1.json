@@ -22516,7 +22516,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Notrelix.API.Contracts.Integrations.Connections.ChangeWebhookAddressRequest"
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest"
               }
             }
           },
@@ -45879,7 +45879,7 @@
         },
         "additionalProperties": false
       },
-      "Notrelix.API.Contracts.Integrations.Connections.ChangeWebhookAddressRequest": {
+      "Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest": {
         "type": "object",
         "properties": {
           "url": {
