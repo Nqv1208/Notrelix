@@ -1,3 +1,4 @@
 namespace Notrelix.API.Contracts.Integrations.Calendar.Requests;
 
-public record ConnectCalendarRequest(string Provider, string AccessToken, Guid? ProviderAccountId, string SyncDirection);
+/// <summary>Binds a provider calendar to an Active connection. The connection holds the grant; the request carries no token.</summary>
+public record ConnectCalendarRequest(Guid ConnectionId, string CalendarId, string SyncDirection);

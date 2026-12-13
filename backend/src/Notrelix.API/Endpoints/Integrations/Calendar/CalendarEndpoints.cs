@@ -10,6 +10,10 @@ using Notrelix.Application.Features.Integrations.Calendar.Commands.ConnectCalend
 using Notrelix.Application.Features.Integrations.Calendar.Commands.DisconnectCalendar;
 using Notrelix.API.Contracts.Integrations.Calendar.Requests;
 using Notrelix.Application.Features.Integrations.Calendar.Commands.HandleCalendarWebhook;
+using Notrelix.Application.Features.Integrations.Calendar.Commands.TriggerCalendarSync;
+using Notrelix.Application.Features.Integrations.Calendar.DTOs;
+using Notrelix.Application.Features.Integrations.Calendar.Queries.ListCalendarIntegrations;
+using Notrelix.Application.Features.Integrations.Calendar.Queries.ListProviderCalendars;
 
 namespace Notrelix.API.Endpoints.Integrations.Calendar;
 
@@ -40,16 +44,34 @@ public static class CalendarEndpoints
             .WithOpenApi();
 
         workspaceGroup.MapResourcePost("/connections", ConnectAsync)
+            .WithIdempotencyKey()
             .WithName("Integrations.Calendar.Connect")
-            .WithSummary("Connect a calendar provider to the workspace")
+            .WithSummary("Bind a provider calendar to an Active connection of the workspace (the connection's grant stays behind its secret reference)")
             .Produces<Guid>(StatusCodes.Status201Created);
+
+        workspaceGroup.MapWorkspaceGet("/integrations", ListAsync)
+            .WithName("Integrations.Calendar.List")
+            .WithSummary("The workspace's calendar bindings with their sync health and conflicts")
+            .Produces<IReadOnlyList<CalendarIntegrationDto>>();
+
+        workspaceGroup.MapWorkspaceGet("/connections/{connectionId:guid}/calendars", ListProviderCalendarsAsync)
+            .WithName("Integrations.Calendar.ListProviderCalendars")
+            .WithSummary("The calendars of the provider account behind a connection, for the calendar picker")
+            .Produces<IReadOnlyList<ProviderCalendarDto>>();
 
         var calendarGroup = app
             .MapGroup("/api/v1/calendar-integrations/{integrationId:guid}")
             .WithTags("Integrations.Calendar")
             .WithOpenApi();
 
+        calendarGroup.MapResourcePost("/sync", TriggerSyncAsync)
+            .WithIdempotencyKey()
+            .WithName("Integrations.Calendar.TriggerSync")
+            .WithSummary("Sync now: queue one sync run on the binding; a press while one runs answers that run")
+            .Produces<CalendarSyncRunDto>(StatusCodes.Status202Accepted);
+
         calendarGroup.MapResourceDelete("/", DisconnectAsync)
+            .WithIdempotencyKey()
             .WithName("Integrations.Calendar.Disconnect")
             .WithSummary("Disconnect a calendar integration")
             .Produces(StatusCodes.Status204NoContent);
@@ -179,8 +201,20 @@ public static class CalendarEndpoints
     private static async Task<IResult> ConnectAsync(Guid workspaceId, ConnectCalendarRequest body, ISender sender)
     {
         var result = await sender.Send(new ConnectCalendarCommand(
-            body.Provider, body.AccessToken, workspaceId, body.ProviderAccountId, body.SyncDirection));
+            workspaceId, body.ConnectionId, body.CalendarId, body.SyncDirection));
         return result.ToCreatedResult();
+    }
+
+    private static async Task<IResult> ListAsync(Guid workspaceId, ISender sender)
+        => (await sender.Send(new ListCalendarIntegrationsQuery(workspaceId))).ToApiResult();
+
+    private static async Task<IResult> ListProviderCalendarsAsync(Guid workspaceId, Guid connectionId, ISender sender)
+        => (await sender.Send(new ListProviderCalendarsQuery(workspaceId, connectionId))).ToApiResult();
+
+    private static async Task<IResult> TriggerSyncAsync(Guid integrationId, ISender sender)
+    {
+        var result = await sender.Send(new TriggerCalendarSyncCommand(integrationId));
+        return result.Succeeded ? Results.Json(result.Data, statusCode: StatusCodes.Status202Accepted) : result.ToApiResult();
     }
 
     private static async Task<IResult> DisconnectAsync(Guid integrationId, ISender sender)

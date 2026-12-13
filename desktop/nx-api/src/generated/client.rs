@@ -2470,6 +2470,189 @@ pub mod types {
                 })
         }
     }
+    ///`IntegrationsCalendarConnectIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct IntegrationsCalendarConnectIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for IntegrationsCalendarConnectIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<IntegrationsCalendarConnectIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: IntegrationsCalendarConnectIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for IntegrationsCalendarConnectIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for IntegrationsCalendarConnectIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for IntegrationsCalendarConnectIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for IntegrationsCalendarConnectIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
+    ///`IntegrationsCalendarDisconnectIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct IntegrationsCalendarDisconnectIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for IntegrationsCalendarDisconnectIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<IntegrationsCalendarDisconnectIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: IntegrationsCalendarDisconnectIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for IntegrationsCalendarDisconnectIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for IntegrationsCalendarDisconnectIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for IntegrationsCalendarDisconnectIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de>
+    for IntegrationsCalendarDisconnectIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
+    ///`IntegrationsCalendarTriggerSyncIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct IntegrationsCalendarTriggerSyncIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for IntegrationsCalendarTriggerSyncIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<IntegrationsCalendarTriggerSyncIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: IntegrationsCalendarTriggerSyncIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for IntegrationsCalendarTriggerSyncIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str>
+    for IntegrationsCalendarTriggerSyncIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for IntegrationsCalendarTriggerSyncIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de>
+    for IntegrationsCalendarTriggerSyncIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`MicrosoftAspNetCoreMvcProblemDetails`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
     pub struct MicrosoftAspNetCoreMvcProblemDetails {
@@ -4703,17 +4886,15 @@ pub mod types {
     #[serde(deny_unknown_fields)]
     pub struct NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest {
         #[serde(
-            rename = "accessToken",
+            rename = "calendarId",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
-        pub access_token: ::std::option::Option<::std::string::String>,
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub provider: ::std::option::Option<::std::string::String>,
+        pub calendar_id: ::std::option::Option<::std::string::String>,
         #[serde(
-            rename = "providerAccountId",
+            rename = "connectionId",
             skip_serializing_if = "::std::option::Option::is_none"
         )]
-        pub provider_account_id: ::std::option::Option<::uuid::Uuid>,
+        pub connection_id: ::std::option::Option<::uuid::Uuid>,
         #[serde(
             rename = "syncDirection",
             skip_serializing_if = "::std::option::Option::is_none"
@@ -4786,6 +4967,18 @@ pub mod types {
     }
     impl NotrelixApiContractsOperatorOperatorChangePlanRequest {
         pub fn builder() -> builder::NotrelixApiContractsOperatorOperatorChangePlanRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub reason: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+        pub fn builder() -> builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
             Default::default()
         }
     }
@@ -14311,6 +14504,172 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto {
+        #[serde(
+            rename = "detectedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub detected_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "externalEventId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub external_event_id: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "itemId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub item_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "itemKind",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub item_kind: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "linkId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub link_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "providerDueDate",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub provider_due_date: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "providerTitle",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub provider_title: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto {
+        #[serde(
+            rename = "calendarId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub calendar_id: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub conflicts: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto,
+            >,
+        >,
+        #[serde(
+            rename = "connectionId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub connection_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "isActive",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub is_active: ::std::option::Option<bool>,
+        #[serde(
+            rename = "lastSyncedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub last_synced_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "linkedEventCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub linked_event_count: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub provider: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "retryAfter",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub retry_after: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "syncDirection",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub sync_direction: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "syncErrorCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub sync_error_code: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "syncStatus",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub sync_status: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto {
+        #[serde(
+            rename = "integrationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub integration_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "runId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub run_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "startedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub started_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "syncStatus",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub sync_status: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub primary: ::std::option::Option<bool>,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesIntegrationsConnectionsCommandsRegenerateWebhookSecretRegeneratedWebhookSecretDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -14737,6 +15096,70 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesOperatorsAuthOperatorSessionDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesOperatorsAuthOperatorSessionDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+        #[serde(
+            rename = "accountId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub account_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "createdAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub error: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "errorCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub error_code: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "eventId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub event_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "maxRetries",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub max_retries: ::std::option::Option<i32>,
+        #[serde(
+            rename = "messageName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub message_name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "retryCount",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub retry_count: ::std::option::Option<i32>,
+        #[serde(
+            rename = "sourceContext",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub source_context: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "updatedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub updated_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "workspaceId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub workspace_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
             Default::default()
         }
     }
@@ -38912,15 +39335,11 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest {
-            access_token: ::std::result::Result<
+            calendar_id: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
-            provider: ::std::result::Result<
-                ::std::option::Option<::std::string::String>,
-                ::std::string::String,
-            >,
-            provider_account_id: ::std::result::Result<
+            connection_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
                 ::std::string::String,
             >,
@@ -38933,49 +39352,34 @@ pub mod types {
         for NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest {
             fn default() -> Self {
                 Self {
-                    access_token: Ok(Default::default()),
-                    provider: Ok(Default::default()),
-                    provider_account_id: Ok(Default::default()),
+                    calendar_id: Ok(Default::default()),
+                    connection_id: Ok(Default::default()),
                     sync_direction: Ok(Default::default()),
                 }
             }
         }
         impl NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest {
-            pub fn access_token<T>(mut self, value: T) -> Self
+            pub fn calendar_id<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
                 T::Error: ::std::fmt::Display,
             {
-                self.access_token = value
+                self.calendar_id = value
                     .try_into()
                     .map_err(|e| {
-                        format!("error converting supplied value for access_token: {e}")
+                        format!("error converting supplied value for calendar_id: {e}")
                     });
                 self
             }
-            pub fn provider<T>(mut self, value: T) -> Self
-            where
-                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
-                T::Error: ::std::fmt::Display,
-            {
-                self.provider = value
-                    .try_into()
-                    .map_err(|e| {
-                        format!("error converting supplied value for provider: {e}")
-                    });
-                self
-            }
-            pub fn provider_account_id<T>(mut self, value: T) -> Self
+            pub fn connection_id<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
                 T::Error: ::std::fmt::Display,
             {
-                self.provider_account_id = value
+                self.connection_id = value
                     .try_into()
                     .map_err(|e| {
-                        format!(
-                            "error converting supplied value for provider_account_id: {e}"
-                        )
+                        format!("error converting supplied value for connection_id: {e}")
                     });
                 self
             }
@@ -39003,9 +39407,8 @@ pub mod types {
                 value: NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
-                    access_token: value.access_token?,
-                    provider: value.provider?,
-                    provider_account_id: value.provider_account_id?,
+                    calendar_id: value.calendar_id?,
+                    connection_id: value.connection_id?,
                     sync_direction: value.sync_direction?,
                 })
             }
@@ -39017,9 +39420,8 @@ pub mod types {
                 value: super::NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest,
             ) -> Self {
                 Self {
-                    access_token: Ok(value.access_token),
-                    provider: Ok(value.provider),
-                    provider_account_id: Ok(value.provider_account_id),
+                    calendar_id: Ok(value.calendar_id),
+                    connection_id: Ok(value.connection_id),
                     sync_direction: Ok(value.sync_direction),
                 }
             }
@@ -39271,6 +39673,54 @@ pub mod types {
                     plan_id: Ok(value.plan_id),
                     reason: Ok(value.reason),
                 }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            reason: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            fn default() -> Self {
+                Self {
+                    reason: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            pub fn reason<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reason = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for reason: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+        > for super::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { reason: value.reason? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+        > for NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest {
+            fn from(
+                value: super::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            ) -> Self {
+                Self { reason: Ok(value.reason) }
             }
         }
         #[derive(Clone, Debug)]
@@ -81293,6 +81743,687 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto {
+            detected_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            external_event_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            item_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            item_kind: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            link_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            provider_due_date: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            provider_title: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto {
+            fn default() -> Self {
+                Self {
+                    detected_at: Ok(Default::default()),
+                    external_event_id: Ok(Default::default()),
+                    item_id: Ok(Default::default()),
+                    item_kind: Ok(Default::default()),
+                    link_id: Ok(Default::default()),
+                    provider_due_date: Ok(Default::default()),
+                    provider_title: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto {
+            pub fn detected_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.detected_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for detected_at: {e}")
+                    });
+                self
+            }
+            pub fn external_event_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.external_event_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for external_event_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn item_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.item_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for item_id: {e}")
+                    });
+                self
+            }
+            pub fn item_kind<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.item_kind = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for item_kind: {e}")
+                    });
+                self
+            }
+            pub fn link_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.link_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for link_id: {e}")
+                    });
+                self
+            }
+            pub fn provider_due_date<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.provider_due_date = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for provider_due_date: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn provider_title<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.provider_title = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for provider_title: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    detected_at: value.detected_at?,
+                    external_event_id: value.external_event_id?,
+                    item_id: value.item_id?,
+                    item_kind: value.item_kind?,
+                    link_id: value.link_id?,
+                    provider_due_date: value.provider_due_date?,
+                    provider_title: value.provider_title?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto,
+        > for NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto,
+            ) -> Self {
+                Self {
+                    detected_at: Ok(value.detected_at),
+                    external_event_id: Ok(value.external_event_id),
+                    item_id: Ok(value.item_id),
+                    item_kind: Ok(value.item_kind),
+                    link_id: Ok(value.link_id),
+                    provider_due_date: Ok(value.provider_due_date),
+                    provider_title: Ok(value.provider_title),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto {
+            calendar_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            conflicts: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            connection_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            is_active: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            last_synced_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            linked_event_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            provider: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            retry_after: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            sync_direction: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            sync_error_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            sync_status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto {
+            fn default() -> Self {
+                Self {
+                    calendar_id: Ok(Default::default()),
+                    conflicts: Ok(Default::default()),
+                    connection_id: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    is_active: Ok(Default::default()),
+                    last_synced_at: Ok(Default::default()),
+                    linked_event_count: Ok(Default::default()),
+                    provider: Ok(Default::default()),
+                    retry_after: Ok(Default::default()),
+                    sync_direction: Ok(Default::default()),
+                    sync_error_code: Ok(Default::default()),
+                    sync_status: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto {
+            pub fn calendar_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.calendar_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for calendar_id: {e}")
+                    });
+                self
+            }
+            pub fn conflicts<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.conflicts = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for conflicts: {e}")
+                    });
+                self
+            }
+            pub fn connection_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.connection_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for connection_id: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn is_active<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.is_active = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for is_active: {e}")
+                    });
+                self
+            }
+            pub fn last_synced_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.last_synced_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for last_synced_at: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn linked_event_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.linked_event_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for linked_event_count: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn provider<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.provider = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for provider: {e}")
+                    });
+                self
+            }
+            pub fn retry_after<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.retry_after = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for retry_after: {e}")
+                    });
+                self
+            }
+            pub fn sync_direction<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sync_direction = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for sync_direction: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn sync_error_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sync_error_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for sync_error_code: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn sync_status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sync_status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for sync_status: {e}")
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    calendar_id: value.calendar_id?,
+                    conflicts: value.conflicts?,
+                    connection_id: value.connection_id?,
+                    id: value.id?,
+                    is_active: value.is_active?,
+                    last_synced_at: value.last_synced_at?,
+                    linked_event_count: value.linked_event_count?,
+                    provider: value.provider?,
+                    retry_after: value.retry_after?,
+                    sync_direction: value.sync_direction?,
+                    sync_error_code: value.sync_error_code?,
+                    sync_status: value.sync_status?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto,
+        > for NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto,
+            ) -> Self {
+                Self {
+                    calendar_id: Ok(value.calendar_id),
+                    conflicts: Ok(value.conflicts),
+                    connection_id: Ok(value.connection_id),
+                    id: Ok(value.id),
+                    is_active: Ok(value.is_active),
+                    last_synced_at: Ok(value.last_synced_at),
+                    linked_event_count: Ok(value.linked_event_count),
+                    provider: Ok(value.provider),
+                    retry_after: Ok(value.retry_after),
+                    sync_direction: Ok(value.sync_direction),
+                    sync_error_code: Ok(value.sync_error_code),
+                    sync_status: Ok(value.sync_status),
+                    version: Ok(value.version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto {
+            integration_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            run_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            started_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            sync_status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto {
+            fn default() -> Self {
+                Self {
+                    integration_id: Ok(Default::default()),
+                    run_id: Ok(Default::default()),
+                    started_at: Ok(Default::default()),
+                    sync_status: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto {
+            pub fn integration_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.integration_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for integration_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn run_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.run_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for run_id: {e}")
+                    });
+                self
+            }
+            pub fn started_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.started_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for started_at: {e}")
+                    });
+                self
+            }
+            pub fn sync_status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sync_status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for sync_status: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    integration_id: value.integration_id?,
+                    run_id: value.run_id?,
+                    started_at: value.started_at?,
+                    sync_status: value.sync_status?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto,
+        > for NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto,
+            ) -> Self {
+                Self {
+                    integration_id: Ok(value.integration_id),
+                    run_id: Ok(value.run_id),
+                    started_at: Ok(value.started_at),
+                    sync_status: Ok(value.sync_status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto {
+            id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            primary: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto {
+            fn default() -> Self {
+                Self {
+                    id: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    primary: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto {
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn primary<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.primary = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for primary: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    id: value.id?,
+                    name: value.name?,
+                    primary: value.primary?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto,
+        > for NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto,
+            ) -> Self {
+                Self {
+                    id: Ok(value.id),
+                    name: Ok(value.name),
+                    primary: Ok(value.primary),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesIntegrationsConnectionsCommandsRegenerateWebhookSecretRegeneratedWebhookSecretDto {
             connection: ::std::result::Result<
                 ::std::option::Option<
@@ -83116,6 +84247,273 @@ pub mod types {
                     access_token: Ok(value.access_token),
                     expires_at: Ok(value.expires_at),
                     operator: Ok(value.operator),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+            account_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            created_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            error: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            error_code: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            event_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            max_retries: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            message_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            retry_count: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            source_context: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            updated_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            workspace_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+            fn default() -> Self {
+                Self {
+                    account_id: Ok(Default::default()),
+                    created_at: Ok(Default::default()),
+                    error: Ok(Default::default()),
+                    error_code: Ok(Default::default()),
+                    event_id: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    max_retries: Ok(Default::default()),
+                    message_name: Ok(Default::default()),
+                    retry_count: Ok(Default::default()),
+                    source_context: Ok(Default::default()),
+                    updated_at: Ok(Default::default()),
+                    workspace_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+            pub fn account_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.account_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for account_id: {e}")
+                    });
+                self
+            }
+            pub fn created_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.created_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for created_at: {e}")
+                    });
+                self
+            }
+            pub fn error<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.error = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for error: {e}")
+                    });
+                self
+            }
+            pub fn error_code<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.error_code = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for error_code: {e}")
+                    });
+                self
+            }
+            pub fn event_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.event_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for event_id: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn max_retries<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.max_retries = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for max_retries: {e}")
+                    });
+                self
+            }
+            pub fn message_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.message_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for message_name: {e}")
+                    });
+                self
+            }
+            pub fn retry_count<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.retry_count = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for retry_count: {e}")
+                    });
+                self
+            }
+            pub fn source_context<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.source_context = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for source_context: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn updated_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.updated_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for updated_at: {e}")
+                    });
+                self
+            }
+            pub fn workspace_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.workspace_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for workspace_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+        >
+        for super::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    account_id: value.account_id?,
+                    created_at: value.created_at?,
+                    error: value.error?,
+                    error_code: value.error_code?,
+                    event_id: value.event_id?,
+                    id: value.id?,
+                    max_retries: value.max_retries?,
+                    message_name: value.message_name?,
+                    retry_count: value.retry_count?,
+                    source_context: value.source_context?,
+                    updated_at: value.updated_at?,
+                    workspace_id: value.workspace_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+        >
+        for NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+            ) -> Self {
+                Self {
+                    account_id: Ok(value.account_id),
+                    created_at: Ok(value.created_at),
+                    error: Ok(value.error),
+                    error_code: Ok(value.error_code),
+                    event_id: Ok(value.event_id),
+                    id: Ok(value.id),
+                    max_retries: Ok(value.max_retries),
+                    message_name: Ok(value.message_name),
+                    retry_count: Ok(value.retry_count),
+                    source_context: Ok(value.source_context),
+                    updated_at: Ok(value.updated_at),
+                    workspace_id: Ok(value.workspace_id),
                 }
             }
         }
@@ -109243,6 +110641,11 @@ Sends a `GET` request to `/api/v1/accounts/members`
 
 ```ignore
 let response = client.accounts_list_members()
+    .cursor(cursor)
+    .limit(limit)
+    .role(role)
+    .search(search)
+    .status(status)
     .send()
     .await;
 ```*/
@@ -113305,9 +114708,13 @@ let response = client.work_management_boards_update_visibility()
 
 Sends a `DELETE` request to `/api/v1/calendar-integrations/{integrationId}`
 
+Arguments:
+- `integration_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
 ```ignore
 let response = client.integrations_calendar_disconnect()
     .integration_id(integration_id)
+    .idempotency_key(idempotency_key)
     .send()
     .await;
 ```*/
@@ -113315,6 +114722,25 @@ let response = client.integrations_calendar_disconnect()
         &self,
     ) -> builder::IntegrationsCalendarDisconnect<'_> {
         builder::IntegrationsCalendarDisconnect::new(self)
+    }
+    /**Sync now: queue one sync run on the binding; a press while one runs answers that run
+
+Sends a `POST` request to `/api/v1/calendar-integrations/{integrationId}/sync`
+
+Arguments:
+- `integration_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+```ignore
+let response = client.integrations_calendar_trigger_sync()
+    .integration_id(integration_id)
+    .idempotency_key(idempotency_key)
+    .send()
+    .await;
+```*/
+    pub fn integrations_calendar_trigger_sync(
+        &self,
+    ) -> builder::IntegrationsCalendarTriggerSync<'_> {
+        builder::IntegrationsCalendarTriggerSync::new(self)
     }
     /**Receives a signed media server event
 
@@ -116181,13 +117607,18 @@ let response = client.work_management_boards_list_deleted()
     ) -> builder::WorkManagementBoardsListDeleted<'_> {
         builder::WorkManagementBoardsListDeleted::new(self)
     }
-    /**Connect a calendar provider to the workspace
+    /**Bind a provider calendar to an Active connection of the workspace (the connection's grant stays behind its secret reference)
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/calendar/connections`
 
+Arguments:
+- `workspace_id`
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+- `body`
 ```ignore
 let response = client.integrations_calendar_connect()
     .workspace_id(workspace_id)
+    .idempotency_key(idempotency_key)
     .body(body)
     .send()
     .await;
@@ -116196,6 +117627,35 @@ let response = client.integrations_calendar_connect()
         &self,
     ) -> builder::IntegrationsCalendarConnect<'_> {
         builder::IntegrationsCalendarConnect::new(self)
+    }
+    /**The calendars of the provider account behind a connection, for the calendar picker
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/calendar/connections/{connectionId}/calendars`
+
+```ignore
+let response = client.integrations_calendar_list_provider_calendars()
+    .workspace_id(workspace_id)
+    .connection_id(connection_id)
+    .send()
+    .await;
+```*/
+    pub fn integrations_calendar_list_provider_calendars(
+        &self,
+    ) -> builder::IntegrationsCalendarListProviderCalendars<'_> {
+        builder::IntegrationsCalendarListProviderCalendars::new(self)
+    }
+    /**The workspace's calendar bindings with their sync health and conflicts
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/calendar/integrations`
+
+```ignore
+let response = client.integrations_calendar_list()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn integrations_calendar_list(&self) -> builder::IntegrationsCalendarList<'_> {
+        builder::IntegrationsCalendarList::new(self)
     }
     /**Answer a ringing call
 
@@ -117654,6 +119114,21 @@ let response = client.analytics_dashboards_archive_dashboard()
         &self,
     ) -> builder::AnalyticsDashboardsArchiveDashboard<'_> {
         builder::AnalyticsDashboardsArchiveDashboard::new(self)
+    }
+    /**Download a dashboard as a CSV file with the figures the caller sees on screen
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export`
+
+```ignore
+let response = client.analytics_dashboards_export()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .format(format)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_export(&self) -> builder::AnalyticsDashboardsExport<'_> {
+        builder::AnalyticsDashboardsExport::new(self)
     }
     /**Restore an archived dashboard the caller owns to Active
 
@@ -119768,6 +121243,18 @@ let response = client.readiness_probe()
     pub fn readiness_probe(&self) -> builder::ReadinessProbe<'_> {
         builder::ReadinessProbe::new(self)
     }
+    /**Startup probe, 503 until option validation and the database role guard have passed, then 200
+
+Sends a `GET` request to `/health/startup`
+
+```ignore
+let response = client.startup_probe()
+    .send()
+    .await;
+```*/
+    pub fn startup_probe(&self) -> builder::StartupProbe<'_> {
+        builder::StartupProbe::new(self)
+    }
     /**List accounts (identity and status only)
 
 Sends a `GET` request to `/operator/v1/accounts`
@@ -120027,6 +121514,53 @@ let response = client.operator_billing_sales_requests_list()
         &self,
     ) -> builder::OperatorBillingSalesRequestsList<'_> {
         builder::OperatorBillingSalesRequestsList::new(self)
+    }
+    /**Dead-lettered outbox messages, oldest first (metadata only, never a payload)
+
+Sends a `GET` request to `/operator/v1/outbox/dead-letters`
+
+```ignore
+let response = client.operator_outbox_dead_letters_list()
+    .take(take)
+    .send()
+    .await;
+```*/
+    pub fn operator_outbox_dead_letters_list(
+        &self,
+    ) -> builder::OperatorOutboxDeadLettersList<'_> {
+        builder::OperatorOutboxDeadLettersList::new(self)
+    }
+    /**Settle a dead letter without delivering it; the row stays as evidence
+
+Sends a `POST` request to `/operator/v1/outbox/dead-letters/{id}/discard`
+
+```ignore
+let response = client.operator_outbox_dead_letters_discard()
+    .id(id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn operator_outbox_dead_letters_discard(
+        &self,
+    ) -> builder::OperatorOutboxDeadLettersDiscard<'_> {
+        builder::OperatorOutboxDeadLettersDiscard::new(self)
+    }
+    /**Give a dead letter a fresh retry budget; it keeps its event id
+
+Sends a `POST` request to `/operator/v1/outbox/dead-letters/{id}/requeue`
+
+```ignore
+let response = client.operator_outbox_dead_letters_requeue()
+    .id(id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn operator_outbox_dead_letters_requeue(
+        &self,
+    ) -> builder::OperatorOutboxDeadLettersRequeue<'_> {
+        builder::OperatorOutboxDeadLettersRequeue::new(self)
     }
 }
 /// Types for composing operation parameters.
@@ -121213,14 +122747,93 @@ pub mod builder {
     #[derive(Debug, Clone)]
     pub struct AccountsListMembers<'a> {
         client: &'a super::Client,
+        cursor: Result<Option<::std::string::String>, String>,
+        limit: Result<Option<i32>, String>,
+        role: Result<Option<::std::string::String>, String>,
+        search: Result<Option<::std::string::String>, String>,
+        status: Result<Option<::std::string::String>, String>,
     }
     impl<'a> AccountsListMembers<'a> {
         pub fn new(client: &'a super::Client) -> Self {
-            Self { client: client }
+            Self {
+                client: client,
+                cursor: Ok(None),
+                limit: Ok(None),
+                role: Ok(None),
+                search: Ok(None),
+                status: Ok(None),
+            }
+        }
+        pub fn cursor<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.cursor = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for cursor failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn limit<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.limit = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for limit failed".to_string());
+            self
+        }
+        pub fn role<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.role = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for role failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn search<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.search = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for search failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn status<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.status = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for status failed"
+                        .to_string()
+                });
+            self
         }
         ///Sends a `GET` request to `/api/v1/accounts/members`
         pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
-            let Self { client } = self;
+            let Self { client, cursor, limit, role, search, status } = self;
+            let cursor = cursor.map_err(Error::InvalidRequest)?;
+            let limit = limit.map_err(Error::InvalidRequest)?;
+            let role = role.map_err(Error::InvalidRequest)?;
+            let search = search.map_err(Error::InvalidRequest)?;
+            let status = status.map_err(Error::InvalidRequest)?;
             let url = format!("{}/api/v1/accounts/members", client.baseurl,);
             let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
             header_map
@@ -121231,7 +122844,16 @@ pub mod builder {
                     ),
                 );
             #[allow(unused_mut)]
-            let mut request = client.client.get(url).headers(header_map).build()?;
+            let mut request = client
+                .client
+                .get(url)
+                .query(&QueryParam::new("cursor", &cursor))
+                .query(&QueryParam::new("limit", &limit))
+                .query(&QueryParam::new("role", &role))
+                .query(&QueryParam::new("search", &search))
+                .query(&QueryParam::new("status", &status))
+                .headers(header_map)
+                .build()?;
             let info = OperationInfo {
                 operation_id: "accounts_list_members",
             };
@@ -144539,12 +146161,17 @@ pub mod builder {
     pub struct IntegrationsCalendarDisconnect<'a> {
         client: &'a super::Client,
         integration_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<
+            types::IntegrationsCalendarDisconnectIdempotencyKey,
+            String,
+        >,
     }
     impl<'a> IntegrationsCalendarDisconnect<'a> {
         pub fn new(client: &'a super::Client) -> Self {
             Self {
                 client: client,
                 integration_id: Err("integration_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
             }
         }
         pub fn integration_id<V>(mut self, value: V) -> Self
@@ -144559,15 +146186,30 @@ pub mod builder {
                 });
             self
         }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::IntegrationsCalendarDisconnectIdempotencyKey,
+            >,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `IntegrationsCalendarDisconnectIdempotencyKey` for idempotency_key failed"
+                        .to_string()
+                });
+            self
+        }
         ///Sends a `DELETE` request to `/api/v1/calendar-integrations/{integrationId}`
         pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
-            let Self { client, integration_id } = self;
+            let Self { client, integration_id, idempotency_key } = self;
             let integration_id = integration_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
             let url = format!(
                 "{}/api/v1/calendar-integrations/{}", client.baseurl, encode_path(&
                 integration_id.to_string()),
             );
-            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
             header_map
                 .append(
                     ::reqwest::header::HeaderName::from_static("api-version"),
@@ -144575,6 +146217,8 @@ pub mod builder {
                         super::Client::api_version(),
                     ),
                 );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
             #[allow(unused_mut)]
             let mut request = client.client.delete(url).headers(header_map).build()?;
             let info = OperationInfo {
@@ -144586,6 +146230,101 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_calendar_trigger_sync`]
+
+[`Client::integrations_calendar_trigger_sync`]: super::Client::integrations_calendar_trigger_sync*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsCalendarTriggerSync<'a> {
+        client: &'a super::Client,
+        integration_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<
+            types::IntegrationsCalendarTriggerSyncIdempotencyKey,
+            String,
+        >,
+    }
+    impl<'a> IntegrationsCalendarTriggerSync<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                integration_id: Err("integration_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
+            }
+        }
+        pub fn integration_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.integration_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for integration_id failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::IntegrationsCalendarTriggerSyncIdempotencyKey,
+            >,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `IntegrationsCalendarTriggerSyncIdempotencyKey` for idempotency_key failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/calendar-integrations/{integrationId}/sync`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, integration_id, idempotency_key } = self;
+            let integration_id = integration_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/calendar-integrations/{}/sync", client.baseurl, encode_path(&
+                integration_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_calendar_trigger_sync",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                202u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -160387,6 +162126,10 @@ pub mod builder {
     pub struct IntegrationsCalendarConnect<'a> {
         client: &'a super::Client,
         workspace_id: Result<::uuid::Uuid, String>,
+        idempotency_key: Result<
+            types::IntegrationsCalendarConnectIdempotencyKey,
+            String,
+        >,
         body: Result<
             types::builder::NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest,
             String,
@@ -160397,6 +162140,7 @@ pub mod builder {
             Self {
                 client: client,
                 workspace_id: Err("workspace_id was not initialized".to_string()),
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
                 body: Ok(::std::default::Default::default()),
             }
         }
@@ -160408,6 +162152,18 @@ pub mod builder {
                 .try_into()
                 .map_err(|_| {
                     "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::IntegrationsCalendarConnectIdempotencyKey>,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `IntegrationsCalendarConnectIdempotencyKey` for idempotency_key failed"
+                        .to_string()
                 });
             self
         }
@@ -160442,8 +162198,9 @@ pub mod builder {
         }
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/calendar/connections`
         pub async fn send(self) -> Result<ResponseValue<::uuid::Uuid>, Error<()>> {
-            let Self { client, workspace_id, body } = self;
+            let Self { client, workspace_id, idempotency_key, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
             let body = body
                 .and_then(|v| {
                     types::NotrelixApiContractsIntegrationsCalendarRequestsConnectCalendarRequest::try_from(
@@ -160456,7 +162213,7 @@ pub mod builder {
                 "{}/api/v1/workspaces/{}/calendar/connections", client.baseurl,
                 encode_path(& workspace_id.to_string()),
             );
-            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
             header_map
                 .append(
                     ::reqwest::header::HeaderName::from_static("api-version"),
@@ -160464,6 +162221,8 @@ pub mod builder {
                         super::Client::api_version(),
                     ),
                 );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
             #[allow(unused_mut)]
             let mut request = client
                 .client
@@ -160484,6 +162243,170 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 201u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_calendar_list_provider_calendars`]
+
+[`Client::integrations_calendar_list_provider_calendars`]: super::Client::integrations_calendar_list_provider_calendars*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsCalendarListProviderCalendars<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        connection_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> IntegrationsCalendarListProviderCalendars<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                connection_id: Err("connection_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn connection_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.connection_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for connection_id failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/calendar/connections/{connectionId}/calendars`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesIntegrationsCalendarDtOsProviderCalendarDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, connection_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let connection_id = connection_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/calendar/connections/{}/calendars", client
+                .baseurl, encode_path(& workspace_id.to_string()), encode_path(&
+                connection_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_calendar_list_provider_calendars",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_calendar_list`]
+
+[`Client::integrations_calendar_list`]: super::Client::integrations_calendar_list*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsCalendarList<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> IntegrationsCalendarList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/calendar/integrations`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarIntegrationDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/calendar/integrations", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_calendar_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -169634,6 +171557,99 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_dashboards_export`]
+
+[`Client::analytics_dashboards_export`]: super::Client::analytics_dashboards_export*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsExport<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        format: Result<Option<::std::string::String>, String>,
+    }
+    impl<'a> AnalyticsDashboardsExport<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                format: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn format<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.format = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for format failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export`
+        pub async fn send(self) -> Result<ResponseValue<ByteStream>, Error<()>> {
+            let Self { client, workspace_id, dashboard_id, format } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let format = format.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/export", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& dashboard_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .query(&QueryParam::new("format", &format))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_export",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::stream(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
@@ -181894,6 +183910,44 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::startup_probe`]
+
+[`Client::startup_probe`]: super::Client::startup_probe*/
+    #[derive(Debug, Clone)]
+    pub struct StartupProbe<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> StartupProbe<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        ///Sends a `GET` request to `/health/startup`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client } = self;
+            let url = format!("{}/health/startup", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.get(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "startup_probe",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::operator_account_list`]
 
 [`Client::operator_account_list`]: super::Client::operator_account_list*/
@@ -183580,6 +185634,307 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "operator_billing_sales_requests_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_outbox_dead_letters_list`]
+
+[`Client::operator_outbox_dead_letters_list`]: super::Client::operator_outbox_dead_letters_list*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorOutboxDeadLettersList<'a> {
+        client: &'a super::Client,
+        take: Result<Option<i32>, String>,
+    }
+    impl<'a> OperatorOutboxDeadLettersList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                take: Ok(None),
+            }
+        }
+        pub fn take<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.take = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for take failed".to_string());
+            self
+        }
+        ///Sends a `GET` request to `/operator/v1/outbox/dead-letters`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, take } = self;
+            let take = take.map_err(Error::InvalidRequest)?;
+            let url = format!("{}/operator/v1/outbox/dead-letters", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("take", &take))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_outbox_dead_letters_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_outbox_dead_letters_discard`]
+
+[`Client::operator_outbox_dead_letters_discard`]: super::Client::operator_outbox_dead_letters_discard*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorOutboxDeadLettersDiscard<'a> {
+        client: &'a super::Client,
+        id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            String,
+        >,
+    }
+    impl<'a> OperatorOutboxDeadLettersDiscard<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                id: Err("id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            ) -> types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/operator/v1/outbox/dead-letters/{id}/discard`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, id, body } = self;
+            let id = id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/operator/v1/outbox/dead-letters/{}/discard", client.baseurl,
+                encode_path(& id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_outbox_dead_letters_discard",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::operator_outbox_dead_letters_requeue`]
+
+[`Client::operator_outbox_dead_letters_requeue`]: super::Client::operator_outbox_dead_letters_requeue*/
+    #[derive(Debug, Clone)]
+    pub struct OperatorOutboxDeadLettersRequeue<'a> {
+        client: &'a super::Client,
+        id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            String,
+        >,
+    }
+    impl<'a> OperatorOutboxDeadLettersRequeue<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                id: Err("id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+            ) -> types::builder::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/operator/v1/outbox/dead-letters/{id}/requeue`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesOperatorsPublicDeadLettersOperatorDeadLetterDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, id, body } = self;
+            let id = id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsOperatorOperatorDeadLetterReasonRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/operator/v1/outbox/dead-letters/{}/requeue", client.baseurl,
+                encode_path(& id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "operator_outbox_dead_letters_requeue",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
