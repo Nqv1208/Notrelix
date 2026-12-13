@@ -54,7 +54,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | N | Dashboard/report frontend | 4 | 0 | 2 | 0 | 0 | 2 | 0 |
 | O | Filters/date/timezone semantics | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | P | Freshness/staleness contract | 3 | 1 | 1 | 0 | 0 | 1 | 0 |
-| Q | Export | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
+| Q | Export | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
 | R | Authorization/visibility | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | S | Retention/data lifecycle | 4 | 3 | 0 | 0 | 0 | 1 | 0 |
 | T | Performance/storage strategy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -62,7 +62,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| | Total | 61 | 22 | 9 | 0 | 0 | 30 | 0 |
+|  | Total | 61 | 22 | 8 | 0 | 0 | 31 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -152,7 +152,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-P01 | Show when figures were generated | P | Workspace member | partial | partial | Final-Reports | partial | DONE | DONE (this PR): freshness line on the page; v1 freshness defined as live count |
 | UC-ANA-P02 | Degraded or unavailable is never shown as zero | P | Workspace member | no | no | Final-States | no | DEFINED | no state in contract |
 | UC-ANA-P03 | Recompute a stale widget | P | Dashboard owner | no | mock | Final-Reports | no | IMPLEMENTING | no endpoint |
-| UC-ANA-Q01 | Export a report to a file | Q | Workspace member | no | mock | Final-Reports | no | IMPLEMENTING | no endpoint |
+| UC-ANA-Q01 | Export a report to a file | Q | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): CSV download of a dashboard, same access and figures as the screen |
 | UC-ANA-Q02 | Generate a large export in the background | Q | Workspace member | no | mock | Final-Reports | no | DEFINED | no job runtime |
 | UC-ANA-Q03 | Schedule a recurring report (enterprise baseline) | Q | Dashboard owner | no | no | none | no | DEFINED | no owner for delivery |
 | UC-ANA-R01 | See only figures from boards I may read | R | Workspace member, guest | yes | yes | Final-Reports | yes | DONE | DONE (this PR): restricted member and Guest proven on the application role |
@@ -344,7 +344,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: ARREQ073 to ARREQ080; ANA023.
 - Acceptance: Given three joins this week, When the admin opens the overview, Then new members is three.
 - Evidence: BE none · FE none · Design Final-Reports · Tests none · Real e2e none
-- State: DEFINED — no source handoff from Workspaces.
+- State: DEFINED — no source handoff from Workspaces. Build order (2026-12-13): needs a Final-Reports board for the workspace activity overview first (the board covers only the four shipped widget kinds), then Workspaces publishes a joined-at fact and Work Management a boards-created-per-week fact; pages wait for I01.
 
 ### UC-ANA-G02 Feature and workspace usage rollups
 - Capability: G, ANA-007
@@ -358,7 +358,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: AR-GAP-07; ARREQ079; product ANA022, section 64 (Billing usage is not Analytics usage).
 - Acceptance: Given the decision is made, When a rollup runs, Then it is populated by a named producer. Until then no number is shown.
 - Evidence: BE persistence types `WorkspaceUsageDaily`, `FeatureUsageDaily` only · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 13): Analytics owns the daily product-usage rollup table derived from outbox events (the no-growth freeze is lifted for this one table); Billing owns billable meters, which this use case does not read.
+- State: DEFINED — owner decision 2026-12-11 (register 13): Analytics owns the daily product-usage rollup table derived from outbox events (the no-growth freeze is lifted for this one table); Billing owns billable meters, which this use case does not read. Build order (2026-12-13): Analytics consumers of a named list of outbox events upsert the two rollup tables (writes go through the worker RLS scope because the tables are read-only projections today), duplicates are dropped by the Platform dedup filter; no screen, and no number is shown until a rollup has run.
 
 ## Capability H: WorkManagement analytics
 
@@ -446,7 +446,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: product section 58; ARREQ073 to ARREQ080.
 - Acceptance: Given ten edits on a private page, When another member views the report, Then those edits are not counted.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — no source contract; no artboard.
+- State: DEFINED — no source contract; no artboard. Build order (2026-12-13): Documents publishes a pages-created-and-edited-per-week fact that takes the page ids the caller may read (the Work report pattern), then a board is drawn.
 
 ### UC-ANA-I02 Collaboration activity report
 - Capability: I, ANA-009
@@ -460,7 +460,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: product section 59, section 106.
 - Acceptance: Given comments on a hidden board, When the report opens, Then they are excluded.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED.
+- State: DEFINED. Build order (2026-12-13): Collaboration publishes comment and mention counts per week over the channels and pages the caller may read, then a board is drawn.
 
 ## Capability J: Automation/Integrations analytics
 
@@ -476,7 +476,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: product section 60; ARREQ073 to ARREQ080.
 - Acceptance: Given two failed and eight successful runs, When opened, Then the failure rate is 20 percent.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED.
+- State: DEFINED. Build order (2026-12-13): Automation publishes run counts by outcome and failure category (no payload, no secret), then a board is drawn.
 
 ### UC-ANA-J02 Integration sync health report
 - Capability: J, ANA-010
@@ -490,7 +490,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: product section 61.
 - Acceptance: Given a connection failing for two days, When opened, Then it shows two days since last success.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED.
+- State: DEFINED. Build order (2026-12-13): Integrations publishes sync count, failure count and last success per connection (no token, no payload), then a board is drawn.
 
 ## Capability K: Billing/usage analytics
 
@@ -813,8 +813,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: pending, success, error, permission denied.
 - Rules: ANA026; ARREQ097 to ARREQ104.
 - Acceptance: Given a screen of 12 visible items, When exported, Then the file has the same 12 and no more.
-- Evidence: BE none · FE mock `reports.export.start` · Design Final-Reports · Tests mock e2e "makes a file in the background, finishes on a check and leaves a link" · Real e2e none
-- State: IMPLEMENTING — mock only; the spec defers export in the first released slice (`AR-GAP-11`).
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export?format=csv` (`ExportDashboardEndpoint.cs`, `ExportDashboardQuery`; it opens the dashboard through the same handler as the screen, so it has the same `ViewWorkspace` access and the same NotFound), `DashboardCsv` (pure composer: one line per figure with widget, metric id and version, `generated_at`; formula guard; unavailable never 0; hidden boards flagged, not counted; 10 000 row cap) · FE `dashboards-api.ts` `startExport` (fetches the blob, returns a done job), export dialog offers csv only on dashboards (`exportFormats`) and promises no stored link · Design Final-Reports · Tests `ExportDashboardTests`, `dashboards-api.unit.test.ts`, `dashboards.states.component.test.tsx`, Integration `Analytics/DashboardExportIntegrationTests.cs` (creator downloads; a colleague on a private dashboard and an outsider are answered like a made-up id; another format is refused) · Real e2e none
+- State: DONE (2026-12-12). v1 export needs the same access as opening the dashboard; `ExportReports` stays a follow-up (see Lane decisions). Gap list closed: no endpoint, no file composer, FE capability off, dialog copy promised a 7-day link.
 
 ### UC-ANA-Q02 Generate a large export in the background
 - Capability: Q, ANA-017
@@ -828,7 +828,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA026; product sections 102, 103; ARREQ100 to ARREQ104.
 - Acceptance: Given a large report, When started, Then it completes into a link only the requester can use.
 - Evidence: BE none · FE mock `reports.export.get` · Design Final-Reports · Tests none · Real e2e none
-- State: DEFINED — no job runtime or artifact store.
+- State: DEFINED — no job runtime or artifact store; a dashboard export is bounded, so the synchronous path never exceeds the limit today (see Lane decisions).
 
 ### UC-ANA-Q03 Schedule a recurring report (enterprise baseline)
 - Capability: Q, ANA-017
@@ -1066,7 +1066,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA036; ARREQ062 to ARREQ064.
 - Acceptance: Given a missed notice, When the stream gap is detected, Then the widget refetches and shows the current number.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — not required for the first release (spec section 6).
+- State: DEFINED — not required for the first release (spec section 6). Waits for UC-PLT-I04 (platform-foundation); Analytics adds nothing until a gap-aware realtime channel exists.
 
 ### UC-ANA-X02 Cross-tenant administrative analytics
 - Capability: X, ANA-024
@@ -1080,7 +1080,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA024; product sections 68, 69.
 - Acceptance: Given the decision is made, When an operator runs it, Then it is audited and invisible to workspace users.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 13): cross-tenant analytics are for the platform operator only; aggregates only, no tenant content or per-user identifiers; at least 5 tenants per bucket; every query is audited.
+- State: DEFINED — owner decision 2026-12-11 (register 13): cross-tenant analytics are for the platform operator only; aggregates only, no tenant content or per-user identifiers; at least 5 tenants per bucket; every query is audited. Waits for a platform operator principal (platform-foundation); Analytics builds nothing before it exists.
 
 # 4. Product decisions applied
 
@@ -1157,9 +1157,19 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-12 · UC-ANA-B01 · The registry is code, not a database table, and the catalog holds four v1 Metrics, one per widget kind. · Metrics change with a reviewed code change and every figure today is one of the four widget kinds, so a table would add a write path nobody needs.
 - 2026-12-12 · UC-ANA-B02 · A Work Management Metric is listed only when the caller can read at least one board. · The catalog must hide, not show empty, a Metric over data the caller cannot read, and board visibility is the one source rule that exists today.
 - 2026-12-12 · UC-ANA-F01 · The "operator" who may rebuild is the workspace Owner or Admin (`ManageWorkspaceSettings`) and every run is audited; no platform-wide principal is added. · No platform principal exists, the rebuild touches one workspace of derived rows only, and an audited owner-level trigger gives the needed accountability without new identity infrastructure.
+- 2026-12-12 · UC-ANA-Q01 · Export is a synchronous CSV download of one dashboard, built from the same opening of the dashboard as the screen, so it has the same `ViewWorkspace` access, the same NotFound and never a row the screen hides; `ExportReports` is not added and stays a follow-up. · The Governance catalog belongs to another lane, and reusing the dashboard read guarantees the file and the screen cannot disagree.
+- 2026-12-12 · UC-ANA-Q01 · The file is one table with a line per figure and a `metric_version` column, the CSV is capped at 10 000 rows with a final `truncated` line, and `generated_at` is the time of the read, so only that column differs between two downloads of unchanged data. · A single flat table opens in any spreadsheet and the cap is the agreed synchronous limit.
+- 2026-12-12 · UC-ANA-Q01 · The dialog offers csv only on dashboards, shows no 7-day or Inbox promise for a file that is not stored, and the file is made again at each click. · PDF has no renderer, and a copy line that promises a stored link would be false.
+- 2026-12-12 · UC-ANA-Q02 · No background export job is built yet: a dashboard holds at most a few widgets whose lists the server already caps, so the synchronous path cannot pass the 10 000 row limit and a job runtime and artifact store would carry no traffic. Q02 stays DEFINED until a widget kind can return an unbounded list. · Building and securing a new job table and its row-level policy for a path nothing can reach is cost without a user.
+- 2026-12-12 · UC-ANA-Q03 · Analytics owns the schedule and cuts the snapshot, Collaboration delivers an Inbox notice that carries a link and each recipient sees only what they may read at open time; no email is sent until a mail provider exists. Build after the snapshot lineage (S01). · Matches the 2026-10-30 lead decision on delivery and needs no credentials, but a schedule is only worth sending when a snapshot records which Metric version and cutoff it holds.
 - 2026-12-12 · UC-ANA-F02 · Backfill is the same rebuild, one workspace per call, with the producer revision as the cutover rule and no separate cutoff or Metric-version input. · The projection is keyed by producer revision, so a source cutoff adds nothing the revision compare does not already guarantee, and an operator walks a set of workspaces by calling it for each.
 - 2026-12-12 · UC-ANA-W01 · A widget config gains `schemaVersion` 2 and `metricVersion`; a widget without it stays on version 1, and a new widget pins the newest version the catalog offers. · A widget must keep its numbers when a breaking version ships, so the version has to live in the config the owner saved, not be looked up at read time.
 - 2026-12-12 · UC-ANA-W02 · The dashboard read returns every config in the current schema and no stored row is rewritten. · Readers converge on one shape without a destructive migration, and old rows stay readable until every consumer has moved.
 - 2026-12-13 · UC-ANA-S01 · The producer is a command the dashboard owner (or a schedule acting for the owner, Q03) calls with a cutoff slot; it has no HTTP route yet, and the snapshot is counted for the owner's readable boards only. · A snapshot of a figure belongs to one audience, so only the owner may cut it; the route and the schedule come with the UCs that need them (S02, Q03).
 - 2026-12-13 · UC-ANA-S01 · A snapshot is one widget's figure, not a whole dashboard, and its identity is the widget, the pinned Metric version and the cutoff. · Lineage names one Metric, and a dashboard mixes Metrics, so the widget is the smallest unit that has exactly one Metric version and one cutoff.
 - 2026-12-13 · UC-ANA-S01 · A Live Metric is counted when the slot is captured: the cutoff is the slot the caller names (never in the future) and `CapturedAt` says when it was counted; a Projected Metric will use the projection watermark when one exists. · A live source cannot be counted as of a past instant, so the record says both what was asked and when it was counted.
+- 2026-12-13 · UC-ANA-G01 · Until Governance defines a report permission, the overview needs `ManageWorkspaceSettings` (owner and admin) and anyone else gets NotFound; v1 counts live from the producing contexts' facts, not from a projection. · It is the permission already used for the rebuild (F01) and every source fact exists live, so no new table or permission is needed to ship it.
+- 2026-12-13 · UC-ANA-G01 · The overview needs a drawn board before it is built; pages are counted once Documents publishes the I01 fact, and the first release may show members and boards only with a note that pages are coming. · The Final-Reports board covers only the four shipped widget kinds, and the owner rule is that a screen matches a drawn board.
+- 2026-12-13 · UC-ANA-G02 · The rollup is back-end only: a named list of outbox events fills `workspace_usage_daily` and `feature_usage_daily`, and no screen reads it until G01 or K01 needs it. · The acceptance asks for a named producer, not a viewer, and Billing meters stay out of it (section 64).
+- 2026-12-13 · UC-ANA-I01 and UC-ANA-I02 and UC-ANA-J01 and UC-ANA-J02 · Each report counts only what the viewer may read (I) or needs the admin permission (J) and carries no page text, comment text, payload or secret; each waits for its producing context to publish a counts-only fact. · Reports must never become a side door to content (rules R01, R03).
+- 2026-12-13 · UC-ANA-X01 and UC-ANA-X02 · Both stay DEFINED until platform-foundation ships a gap-aware realtime channel (UC-PLT-I04) and an operator principal. · Analytics cannot define either platform primitive itself.

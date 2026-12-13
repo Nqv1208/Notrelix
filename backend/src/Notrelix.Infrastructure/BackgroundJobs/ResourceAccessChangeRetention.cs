@@ -107,32 +107,36 @@ internal sealed class ResourceAccessChangeRetentionSweeper
     {
         var cutoff = _options.CutoffAt(_clock.UtcNow);
         var total = 0;
+        var perWorkspace = new Dictionary<Guid, int>();
 
         for (var batches = 0; batches < _options.MaxBatchesPerRun && !cancellationToken.IsCancellationRequested; batches++)
         {
             var deleted = await DeleteBatchAsync(cutoff, cancellationToken);
-            total += deleted;
-            if (deleted < _options.BatchSize)
+            foreach (var workspaceId in deleted)
+                perWorkspace[workspaceId] = perWorkspace.GetValueOrDefault(workspaceId) + 1;
+            total += deleted.Count;
+            if (deleted.Count < _options.BatchSize)
                 break;
         }
 
         if (total > 0)
         {
             _logger.LogInformation("Access change retention removed {Count} rows older than {Cutoff}", total, cutoff);
-            await RecordRunAsync(total, cutoff, cancellationToken);
+            await RecordRunAsync(perWorkspace, cutoff, cancellationToken);
         }
 
         return total;
     }
 
-    private async Task<int> DeleteBatchAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
+    /// <returns>The workspace of every deleted row, so the pass can tell each workspace what was removed.</returns>
+    private async Task<List<Guid>> DeleteBatchAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
     {
         using var system = new SystemContextScope(_tenant, _logger, "resource-access-change-retention.sweep", SweepReason);
         await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
         await _rls.ApplyAsync(cancellationToken);
 
         var batch = _options.BatchSize;
-        var deleted = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+        var deleted = await _context.Database.SqlQuery<Guid>($"""
             DELETE FROM governance.resource_access_changes
             WHERE id IN (
                 SELECT id
@@ -141,31 +145,34 @@ internal sealed class ResourceAccessChangeRetentionSweeper
                 ORDER BY occurred_at
                 LIMIT {batch}
                 FOR UPDATE SKIP LOCKED)
-            """, cancellationToken);
+            RETURNING workspace_id AS "Value"
+            """).ToListAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         return deleted;
     }
 
     /// <summary>
-    /// One summary entry for the pass, system actor, no workspace (the pass spans Workspaces). Its metadata is the
-    /// count and the cutoff date; no row content. Written in its own short transaction after the batches. It runs
-    /// without the caller's token so a stop request after deletes still records what was deleted.
+    /// One entry per workspace that lost rows in the pass, in that workspace's own audit log so its Owner and Admin can
+    /// read it, system actor. Its metadata is the count and the cutoff date; no row content. All entries are written in
+    /// one short transaction after the batches. It runs without the caller's token so a stop request after deletes
+    /// still records what was deleted.
     /// </summary>
-    private async Task RecordRunAsync(int deleted, DateTimeOffset cutoff, CancellationToken cancellationToken)
+    private async Task RecordRunAsync(IReadOnlyDictionary<Guid, int> perWorkspace, DateTimeOffset cutoff, CancellationToken cancellationToken)
     {
         using var system = new SystemContextScope(_tenant, _logger, "resource-access-change-retention.audit", SweepReason);
         await using var transaction = await _context.Database.BeginTransactionAsync(CancellationToken.None);
         await _rls.ApplyAsync(CancellationToken.None);
 
-        var metadata = JsonSerializer.SerializeToDocument(new
+        var cutoffDate = cutoff.UtcDateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        foreach (var (workspaceId, deleted) in perWorkspace)
         {
-            rowsDeleted = deleted,
-            cutoffDate = cutoff.UtcDateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-        });
-        _context.EnterpriseAuditLogs.Add(new AuditLog(
-            null, null, "System", AuditAction, AuditResourceKind, null, null, null,
-            "Info", "Succeeded", null, null, null, null, null, null, null, metadata, _clock.UtcNow));
+            var metadata = JsonSerializer.SerializeToDocument(new { rowsDeleted = deleted, cutoffDate });
+            _context.EnterpriseAuditLogs.Add(new AuditLog(
+                workspaceId, null, "System", AuditAction, AuditResourceKind, null, null, null,
+                "Info", "Succeeded", null, null, null, null, null, null, null, metadata, _clock.UtcNow));
+        }
+
         await _context.SaveChangesAsync(CancellationToken.None);
         await transaction.CommitAsync(CancellationToken.None);
     }

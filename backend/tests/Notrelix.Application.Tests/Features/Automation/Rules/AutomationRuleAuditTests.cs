@@ -6,6 +6,7 @@ using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Commands.DeleteAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Commands.RestoreAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Commands.SetAutomationRuleEnabled;
+using Notrelix.Application.Features.Automation.Rules.Commands.SetAutomationRuleRunner;
 using Notrelix.Application.Features.Automation.Rules.Commands.UpdateAutomationRule;
 using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Application.Features.Billing.Public.Capacity;
@@ -139,6 +140,56 @@ public sealed class AutomationRuleAuditTests
         disabled.ActorId.Should().Be(Actor);
         disabled.Change!.Before.Should().BeOfType<AutomationRuleAuditState>().Which.Status.Should().Be("Active");
         disabled.Change.After.Should().BeOfType<AutomationRuleAuditState>().Which.Status.Should().Be("Disabled");
+    }
+
+    private static SetAutomationRuleRunnerCommandHandler RunnerSwitcher(TestAutomationDbContext context, RecordingAudit audit) =>
+        new(
+            context,
+            Mock.Of<ICurrentRequestContext>(r => r.UserId == Actor && r.RequireAccountId() == Guid.CreateVersion7()),
+            Mock.Of<IDateTimeProvider>(c => c.UtcNow == T0),
+            new AutomationExecutorAuthority(Mock.Of<IWorkActionPort>()),
+            audit);
+
+    [Fact]
+    public async Task RunnerChange_WritesOneRow_WithTheRunnerBeforeAndAfter_AndNoActionBody()
+    {
+        using var context = NewContext();
+        var rule = NewRule(context);
+        await context.SaveChangesAsync();
+        var audit = new RecordingAudit();
+        var newRunner = Guid.CreateVersion7();
+
+        await RunnerSwitcher(context, audit).Handle(
+            new SetAutomationRuleRunnerCommand(rule.Id, newRunner, rule.ConfigurationVersion), default);
+
+        var row = audit.Rows.Should().ContainSingle().Subject;
+        row.Action.Should().Be(AutomationRuleAudit.RunnerChanged);
+        row.ActorId.Should().Be(Actor);
+        row.Kind.Should().Be(AutomationRuleAudit.RuleResourceKind);
+        row.ResourceId.Should().Be(rule.Id);
+        var before = row.Change!.Before.Should().BeOfType<AutomationRuleAuditState>().Subject;
+        var after = row.Change.After.Should().BeOfType<AutomationRuleAuditState>().Subject;
+        before.RunnerUserId.Should().Be(Actor);
+        after.RunnerUserId.Should().Be(newRunner);
+        after.Version.Should().Be(before.Version + 1);
+        Json(row.Change).Should().NotContain(HookPath).And.NotContain("webhookPath");
+    }
+
+    [Fact]
+    public async Task RunnerChange_ToTheSameRunner_OrOnAStaleVersion_WritesNoRow()
+    {
+        using var context = NewContext();
+        var rule = NewRule(context);
+        await context.SaveChangesAsync();
+        var audit = new RecordingAudit();
+        var handler = RunnerSwitcher(context, audit);
+
+        await handler.Handle(new SetAutomationRuleRunnerCommand(rule.Id, Actor, rule.ConfigurationVersion), default);
+        var stale = () => handler.Handle(
+            new SetAutomationRuleRunnerCommand(rule.Id, Guid.CreateVersion7(), rule.ConfigurationVersion + 1), default);
+
+        await stale.Should().ThrowAsync<PreconditionFailedException>();
+        audit.Rows.Should().BeEmpty();
     }
 
     [Fact]
