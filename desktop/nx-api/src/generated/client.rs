@@ -9904,6 +9904,85 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub active: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub archive: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub archived: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub freshness: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "generatedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub generated_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "groupBy",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub group_by: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "metricId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub metric_id: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "metricVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub metric_version: ::std::option::Option<i32>,
+        #[serde(
+            rename = "projectedThrough",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub projected_through: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub rows: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto,
+            >,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub state: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub active: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub archived: ::std::option::Option<i32>,
+        #[serde(
+            rename = "boardId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub board_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "groupId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub group_id: ::std::option::Option<::uuid::Uuid>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAnalyticsMetricsQueriesListMetricsMetricCatalogDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -60595,6 +60674,379 @@ pub mod types {
                     id: Ok(value.id),
                     size_bytes: Ok(value.size_bytes),
                     status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto {
+            active: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            archive: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            archived: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            freshness: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            generated_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            group_by: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            metric_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            metric_version: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            projected_through: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            rows: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            state: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto {
+            fn default() -> Self {
+                Self {
+                    active: Ok(Default::default()),
+                    archive: Ok(Default::default()),
+                    archived: Ok(Default::default()),
+                    freshness: Ok(Default::default()),
+                    generated_at: Ok(Default::default()),
+                    group_by: Ok(Default::default()),
+                    metric_id: Ok(Default::default()),
+                    metric_version: Ok(Default::default()),
+                    projected_through: Ok(Default::default()),
+                    rows: Ok(Default::default()),
+                    state: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto {
+            pub fn active<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.active = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for active: {e}")
+                    });
+                self
+            }
+            pub fn archive<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.archive = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for archive: {e}")
+                    });
+                self
+            }
+            pub fn archived<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.archived = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for archived: {e}")
+                    });
+                self
+            }
+            pub fn freshness<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.freshness = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for freshness: {e}")
+                    });
+                self
+            }
+            pub fn generated_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.generated_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for generated_at: {e}")
+                    });
+                self
+            }
+            pub fn group_by<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.group_by = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for group_by: {e}")
+                    });
+                self
+            }
+            pub fn metric_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.metric_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for metric_id: {e}")
+                    });
+                self
+            }
+            pub fn metric_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.metric_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for metric_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn projected_through<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.projected_through = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for projected_through: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn rows<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rows = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for rows: {e}")
+                    });
+                self
+            }
+            pub fn state<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.state = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for state: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    active: value.active?,
+                    archive: value.archive?,
+                    archived: value.archived?,
+                    freshness: value.freshness?,
+                    generated_at: value.generated_at?,
+                    group_by: value.group_by?,
+                    metric_id: value.metric_id?,
+                    metric_version: value.metric_version?,
+                    projected_through: value.projected_through?,
+                    rows: value.rows?,
+                    state: value.state?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto,
+            ) -> Self {
+                Self {
+                    active: Ok(value.active),
+                    archive: Ok(value.archive),
+                    archived: Ok(value.archived),
+                    freshness: Ok(value.freshness),
+                    generated_at: Ok(value.generated_at),
+                    group_by: Ok(value.group_by),
+                    metric_id: Ok(value.metric_id),
+                    metric_version: Ok(value.metric_version),
+                    projected_through: Ok(value.projected_through),
+                    rows: Ok(value.rows),
+                    state: Ok(value.state),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto {
+            active: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            archived: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            board_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            group_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto {
+            fn default() -> Self {
+                Self {
+                    active: Ok(Default::default()),
+                    archived: Ok(Default::default()),
+                    board_id: Ok(Default::default()),
+                    group_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto {
+            pub fn active<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.active = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for active: {e}")
+                    });
+                self
+            }
+            pub fn archived<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.archived = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for archived: {e}")
+                    });
+                self
+            }
+            pub fn board_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.board_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for board_id: {e}")
+                    });
+                self
+            }
+            pub fn group_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.group_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for group_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    active: value.active?,
+                    archived: value.archived?,
+                    board_id: value.board_id?,
+                    group_id: value.group_id?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountRowDto,
+            ) -> Self {
+                Self {
+                    active: Ok(value.active),
+                    archived: Ok(value.archived),
+                    board_id: Ok(value.board_id),
+                    group_id: Ok(value.group_id),
                 }
             }
         }
@@ -122856,6 +123308,25 @@ let response = client.analytics_metrics_list_metrics()
     ) -> builder::AnalyticsMetricsListMetrics<'_> {
         builder::AnalyticsMetricsListMetrics::new(self)
     }
+    /**Count work items by placement (work-item-count v1) on the Boards the caller can read
+
+archive is active, archived or all (default all); groupBy is none, board or group (default none). State is Unavailable, with no counts, when the placement projection holds nothing for the workspace. A from or to parameter is refused: the Metric has no time basis.
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/metrics/work-item-count`
+
+```ignore
+let response = client.analytics_metrics_get_work_item_count()
+    .workspace_id(workspace_id)
+    .archive(archive)
+    .group_by(group_by)
+    .send()
+    .await;
+```*/
+    pub fn analytics_metrics_get_work_item_count(
+        &self,
+    ) -> builder::AnalyticsMetricsGetWorkItemCount<'_> {
+        builder::AnalyticsMetricsGetWorkItemCount::new(self)
+    }
     /**Get the current user's My work in a workspace
 
 Open Items assigned to the caller (soonest due first, at most 200) and the 50 most recently completed, each with key, Status (label and category), Priority option and person in charge. Followed Items and the open Items the caller is asked to approve are listed too. Waiting-on lists the open Items the caller created or follows that only others are assigned to, soonest due first, with the person in charge and when the caller last reminded them.
@@ -181521,6 +181992,112 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "analytics_metrics_list_metrics",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_metrics_get_work_item_count`]
+
+[`Client::analytics_metrics_get_work_item_count`]: super::Client::analytics_metrics_get_work_item_count*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsMetricsGetWorkItemCount<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        archive: Result<Option<::std::string::String>, String>,
+        group_by: Result<Option<::std::string::String>, String>,
+    }
+    impl<'a> AnalyticsMetricsGetWorkItemCount<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                archive: Ok(None),
+                group_by: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn archive<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.archive = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for archive failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn group_by<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.group_by = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for group_by failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/metrics/work-item-count`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAnalyticsMetricsQueriesGetWorkItemCountWorkItemCountDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, archive, group_by } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let archive = archive.map_err(Error::InvalidRequest)?;
+            let group_by = group_by.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/metrics/work-item-count", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("archive", &archive))
+                .query(&QueryParam::new("groupBy", &group_by))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_metrics_get_work_item_count",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
