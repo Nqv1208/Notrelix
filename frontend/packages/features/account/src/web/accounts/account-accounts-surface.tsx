@@ -5,6 +5,7 @@ import {
   BTN_SM,
   FOCUS,
   LoadError,
+  Note,
   PageHead,
   Tag,
   initialsOf,
@@ -20,6 +21,17 @@ export interface AccountAccountsSurfaceProps {
   readonly loadingMore: boolean;
   readonly onLoadMore: () => void;
   readonly onRetry: () => void;
+  /** Opens (switches to) an Account. Omitted where the host offers no switch: the rows then have no action. */
+  readonly onOpen?: ((account: MyAccount) => void) | null;
+  /** The Account in use: its row cannot be opened again. */
+  readonly activeAccountId?: string;
+  /** The Account being checked for a switch, if any. */
+  readonly openingId?: string | null;
+  /** Why the last open was refused; the previous Account stays in use. */
+  readonly refusal?: {
+    readonly name: string;
+    readonly reason: "lost" | "unavailable";
+  } | null;
 }
 
 const MARKS = [
@@ -38,7 +50,7 @@ function markOf(id: string): string {
 }
 
 const COLUMNS =
-  "grid-cols-[minmax(0,1.6fr)_150px] max-md:flex max-md:flex-wrap";
+  "grid-cols-[minmax(0,1.6fr)_150px_150px] max-md:flex max-md:flex-wrap";
 
 /**
  * Your accounts (Acc-List): every Account the person is an active member of, with the role they hold there. An
@@ -51,6 +63,10 @@ export function AccountAccountsSurface({
   loadingMore,
   onLoadMore,
   onRetry,
+  onOpen = null,
+  activeAccountId,
+  openingId = null,
+  refusal = null,
 }: AccountAccountsSurfaceProps) {
   const titleId = React.useId();
   return (
@@ -60,6 +76,16 @@ export function AccountAccountsSurface({
         title={copy.title}
         description={copy.description}
       />
+      {refusal ? (
+        <div role="alert">
+          <Note>
+            {(refusal.reason === "lost"
+              ? copy.openLost
+              : copy.openUnavailable
+            ).replace("{{name}}", refusal.name)}
+          </Note>
+        </div>
+      ) : null}
       {accounts.status === "loading" ? (
         <div
           role="status"
@@ -94,6 +120,7 @@ export function AccountAccountsSurface({
             >
               <span>{copy.columnAccount}</span>
               <span>{copy.columnRole}</span>
+              <span />
             </li>
             {accounts.data.map((account) => (
               <li
@@ -129,6 +156,23 @@ export function AccountAccountsSurface({
                 <span className="min-w-0 truncate text-compact text-foreground max-md:hidden">
                   {copy.roles[account.myRole]}
                 </span>
+                {onOpen ? (
+                  <div className="flex justify-end max-md:basis-full">
+                    <button
+                      type="button"
+                      disabled={
+                        account.id === activeAccountId || openingId !== null
+                      }
+                      aria-label={`${account.id === activeAccountId ? copy.openActive : copy.open}: ${account.name}`}
+                      onClick={() => onOpen(account)}
+                      className={cn(BTN_SM, FOCUS)}
+                    >
+                      {account.id === activeAccountId
+                        ? copy.openActive
+                        : copy.open}
+                    </button>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

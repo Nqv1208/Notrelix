@@ -30,6 +30,10 @@ export {
 export { onSessionReset, runSessionReset } from "./session-reset";
 export {
   AccountScopeProvider,
+  AccountSwitchProvider,
   useAccountId,
+  useAccountSwitch,
   resetCacheForAccountTransition,
+  type AccountSwitch,
+  type AccountSwitchResult,
 } from "./account-scope";

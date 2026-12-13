@@ -3,6 +3,7 @@ import {
   AccountAccountsSurface,
   createUseMyAccounts,
   useAccountAccountsCopy,
+  useOpenAccount,
   type AccountSection,
 } from "@notrelix/features-account";
 import { useAppRuntime } from "@notrelix/runtime-web";
@@ -20,6 +21,7 @@ export function AccountAccountsPage() {
     [runtimeClient],
   );
   const list = useMyAccounts();
+  const opener = useOpenAccount();
   const accounts = useMemo<AccountSection<NonNullable<typeof list.accounts>>>(
     () =>
       list.accounts
@@ -37,6 +39,10 @@ export function AccountAccountsPage() {
       loadingMore={list.loadingMore}
       onLoadMore={list.loadMore}
       onRetry={list.refetch}
+      onOpen={opener.open}
+      activeAccountId={opener.activeAccountId}
+      openingId={opener.opening}
+      refusal={opener.refusal}
     />
   );
 }

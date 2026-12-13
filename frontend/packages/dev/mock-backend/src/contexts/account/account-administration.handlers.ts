@@ -246,9 +246,12 @@ export const accountAdministrationOperations = [
     contract: { kind: "openapi", operationId: "Accounts.GetCurrentAccount" },
     method: "GET",
     route: "/accounts/current",
-    async handle({ store }) {
+    async handle({ store, request }) {
       const account = currentAccount(store);
       const state = stateOf(store);
+      // The Account the caller names: only an Account they are a member of answers, any other is refused alike.
+      const named = request.headers.get("X-Account-Id");
+      if (named && named !== account.id) return forbidden();
       return ok({
         id: account.id,
         name: state.name,

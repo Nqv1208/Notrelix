@@ -1,4 +1,5 @@
 import { resolveApiAssetUrl } from "@notrelix/contracts";
+import { getActiveAccountId } from "@notrelix/kernel";
 import {
   parseSsoDomain,
   parseSsoProviderSaved,
@@ -629,13 +630,20 @@ export function createAccountService(
   api: AccountApiClient,
   endpoints: AccountEndpoints,
 ) {
-  /** Account-scoped routes name the Account in `X-Account-Id`; the bootstrap names the member's own. */
-  const accountHeader = async (): Promise<Record<string, string>> => {
+  /** The Account the person acts in: the one the host made active, else the member's own named by the bootstrap. */
+  const activeAccount = async (): Promise<string | null> => {
+    const active = getActiveAccountId();
+    if (active) return active;
     const bootstrap = await api.get<{ accountId?: string | null }>(
       endpoints.auth.bootstrap,
       PAGE_QUIET,
     );
-    return bootstrap?.accountId ? { "X-Account-Id": bootstrap.accountId } : {};
+    return bootstrap?.accountId ?? null;
+  };
+  /** Account-scoped routes name the Account in `X-Account-Id`. */
+  const accountHeader = async (): Promise<Record<string, string>> => {
+    const id = await activeAccount();
+    return id ? { "X-Account-Id": id } : {};
   };
   const currentAccount = async (): Promise<AccountAdminOverview["account"]> => {
     const account = await api.get<{
@@ -655,6 +663,25 @@ export function createAccountService(
     };
   };
   return {
+    /**
+     * Whether the person may act in the Account: it answers the Account read for it. A refusal
+     * (403, or 404 for an Account that is gone) means they are not an active member; any other
+     * failure is "unknown" and is thrown.
+     */
+    async isMemberOf(accountId: string): Promise<boolean> {
+      try {
+        await api.get(endpoints.accounts.current, {
+          ...PAGE_QUIET,
+          headers: { "X-Account-Id": accountId },
+        });
+        return true;
+      } catch (failure) {
+        const status = (failure as { status?: number } | null)?.status;
+        if (status === 403 || status === 404) return false;
+        throw failure;
+      }
+    },
+
     async getProfile(): Promise<UserProfile> {
       return toUserProfile(await api.get<UserWire>(endpoints.auth.profile));
     },
@@ -746,14 +773,11 @@ export function createAccountService(
      * Anyone who owns none gets an empty list. The producer owns every fact; nothing is derived here.
      */
     async listDeletedWorkspaces(): Promise<DeletedWorkspaceEntry[]> {
-      // The list lives under the member's Account, which the bootstrap names.
-      const bootstrap = await api.get<{ accountId?: string | null }>(
-        endpoints.auth.bootstrap,
-        PAGE_QUIET,
-      );
-      if (!bootstrap?.accountId) return [];
+      // The list lives under the Account the person acts in.
+      const accountId = await activeAccount();
+      if (!accountId) return [];
       const wire = await api.get<readonly Partial<DeletedWorkspaceEntry>[]>(
-        endpoints.accounts.deletedWorkspaces(bootstrap.accountId),
+        endpoints.accounts.deletedWorkspaces(accountId),
         PAGE_QUIET,
       );
       return (Array.isArray(wire) ? wire : []).flatMap((row) =>

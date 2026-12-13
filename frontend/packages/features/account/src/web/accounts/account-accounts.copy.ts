@@ -17,6 +17,11 @@ export const en = {
     Closed: "Closed",
   },
   loadMore: "Load more",
+  open: "Open",
+  /** The Account in use cannot be opened again. */
+  openActive: "In use",
+  openLost: "You can no longer open {{name}}. The list is up to date.",
+  openUnavailable: "We couldn't open {{name}}. Try again.",
   roles: {
     Owner: "Owner",
     Admin: "Admin",
@@ -43,6 +48,10 @@ export const vi: AccountAccountsCopy = {
     Closed: "Đã đóng",
   },
   loadMore: "Tải thêm",
+  open: "Mở",
+  openActive: "Đang dùng",
+  openLost: "Bạn không còn mở được {{name}}. Danh sách đã được cập nhật.",
+  openUnavailable: "Chưa mở được {{name}}. Bạn thử lại nhé.",
   roles: {
     Owner: "Chủ sở hữu",
     Admin: "Quản trị viên",
