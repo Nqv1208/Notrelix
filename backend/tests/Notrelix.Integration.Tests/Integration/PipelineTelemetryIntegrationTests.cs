@@ -349,6 +349,8 @@ public sealed class PipelineTelemetryIntegrationTests : IAsyncLifetime
         services.AddTransient<
             IRequestHandler<CreateWorkspaceCommand, Notrelix.Application.Common.Models.Result<Guid>>,
             CreateWorkspaceCommandHandler>();
+        // The test is about telemetry, not the plan: Billing grants every capability here.
+        services.AddSingleton<Notrelix.Application.Features.Billing.Public.Facts.IBillingCapabilityFacts, Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts>();
 
         return services.BuildServiceProvider();
     }

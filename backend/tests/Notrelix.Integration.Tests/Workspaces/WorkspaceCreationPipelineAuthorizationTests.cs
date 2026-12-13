@@ -202,9 +202,11 @@ public class WorkspaceCreationPipelineAuthorizationTests : IAsyncLifetime
         services.AddScoped<IGovernanceDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<Notrelix.Application.Common.Auditing.IAuditService>(sp =>
             Notrelix.Integration.Tests.Auditing.TestAuditService.For(sp.GetRequiredService<ApplicationDbContext>()));
+        // The test is about pipeline authorization, not the plan: Billing grants every capability here.
+        services.AddSingleton<Notrelix.Application.Features.Billing.Public.Facts.IBillingCapabilityFacts, Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts>();
         services.AddScoped<IWorkspaceGrantProjectionService>(sp =>
-            new WorkspaceGrantProjectionServiceAdapter(
-                new AccessGrantProjectionService(sp.GetRequiredService<ApplicationDbContext>())));
+                    new WorkspaceGrantProjectionServiceAdapter(
+                        new AccessGrantProjectionService(sp.GetRequiredService<ApplicationDbContext>())));
 
         services.AddSingleton<IOptions<RlsOptions>>(Options.Create(new RlsOptions
         {
