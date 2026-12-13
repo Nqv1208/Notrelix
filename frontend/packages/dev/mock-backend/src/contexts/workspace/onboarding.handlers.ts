@@ -20,7 +20,9 @@ import {
   notFound,
   ok,
   validationError,
+  type MockHttpResult,
 } from "../../transport/create-response";
+import { BILLING_PLAN_CATALOG } from "../../state/mock-billing";
 import {
   SLUG_PATTERN,
   isSlugTaken,
@@ -142,6 +144,25 @@ export const onboardingOperations = [
       if (body?.size && !SIZE_BANDS.includes(body.size))
         errors.size = ["The company size is not one of the offered bands."];
       if (Object.keys(errors).length > 0) return validationError(errors);
+      // The plan caps the account's workspaces, as the producer does before it derives a slug.
+      const cap = (
+        BILLING_PLAN_CATALOG.find((p) => p.code === store.billing.planCode) ??
+        BILLING_PLAN_CATALOG[0]
+      ).limits.WORKSPACE_COUNT;
+      const held = store
+        .getWorkspaces()
+        .filter((w) => !store.isWorkspaceDeleted(w.id)).length;
+      if (cap !== null && held >= cap)
+        return {
+          status: 422,
+          body: {
+            type: "https://docs.notrelix.com/problems/unprocessable",
+            title: "Unprocessable",
+            status: 422,
+            detail: `Your plan allows ${cap} ${cap === 1 ? "workspace" : "workspaces"}. Upgrade the plan to create another.`,
+            errorCode: "workspaces.workspace.plan-limit",
+          },
+        } as MockHttpResult<unknown>;
       if (slugTaken(store)(slug)) return conflict("Address already taken");
       const { workspace } = store.createWorkspaceForCurrentUser({
         name,

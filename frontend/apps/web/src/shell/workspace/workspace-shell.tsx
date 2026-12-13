@@ -907,6 +907,13 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         copy={copy}
         open={createOpen}
         onOpenChange={setCreateOpen}
+        onOpenBilling={() => {
+          setCreateOpen(false);
+          void navigate({
+            to: "/workspaces/$workspaceId/billing",
+            params: { workspaceId },
+          });
+        }}
         onCreated={(created) =>
           void navigate({
             to: "/workspaces/$workspaceId",
