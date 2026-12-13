@@ -450,6 +450,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Accounts.Admin.TransferAccountOwnershipCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IAccountRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Accounts.Admin.TransferAccountOwnershipCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.ListAccountAuditQuery",
     "kind": "Query",
     "principalMarkers": [
@@ -1147,6 +1172,31 @@
     "publicCache": false,
     "handlerTypes": [
       "Notrelix.Application.Features.Analytics.Reports.Queries.GetWorkspaceReport.GetWorkspaceReportQueryHandler"
+    ]
+  },
+  {
+    "requestType": "Notrelix.Application.Features.Analytics.Snapshots.Commands.CaptureDashboardSnapshots.CaptureDashboardSnapshotsCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Analytics.Snapshots.Commands.CaptureDashboardSnapshots.CaptureDashboardSnapshotsCommandHandler"
     ]
   },
   {

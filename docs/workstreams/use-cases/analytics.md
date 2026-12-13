@@ -56,7 +56,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | P | Freshness/staleness contract | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | Q | Export | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
 | R | Authorization/visibility | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
-| S | Retention/data lifecycle | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
+| S | Retention/data lifecycle | 4 | 3 | 0 | 0 | 0 | 1 | 0 |
 | T | Performance/storage strategy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | U | Observability | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -159,7 +159,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-R02 | Grouping by person respects confidentiality | R | Workspace member | yes | n/a | none | no | DONE | DONE (this PR): a person with items only on a board the viewer cannot read is absent from the assignee rows, proved red then green on a real database |
 | UC-ANA-R03 | Derived data stays inside its tenant | R | System | partial | n/a | n/a | no | DONE | DONE (this PR): report and placement isolation ran green on the application role |
 | UC-ANA-R04 | Cache keys carry tenant, metric version and audience | R | System | yes | n/a | n/a | no | DONE | DONE (this PR): the only key builder refuses a missing tenant, Metric, period or audience; no report cache exists yet and any later one must use it |
-| UC-ANA-S01 | Capture a reporting snapshot | S | System | domain | no | n/a | no | IMPLEMENTING | no lineage, legacy gap |
+| UC-ANA-S01 | Capture a reporting snapshot | S | System | domain | no | n/a | no | DONE | lineage and producer built |
 | UC-ANA-S02 | Read a historical snapshot by schema version | S | Workspace member | no | no | none | no | DEFINED | no read path |
 | UC-ANA-S03 | Purge snapshots by retention and privacy | S | System, operator | no | no | n/a | no | DEFINED | no policy |
 | UC-ANA-S04 | Handle deletion of a source | S | System | no | no | n/a | no | DEFINED | no rule built |
@@ -915,8 +915,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: none.
 - Rules: ANA015, ANA016; ARREQ065 to ARREQ072.
 - Acceptance: Given a capture, When read later, Then payload and cutoff are identical.
-- Evidence: BE `backend/src/Notrelix.Domain/Analytics/Snapshots/ReportingSnapshot.cs` · FE none · Design n/a · Tests `ReportingSnapshotTests.cs`, `ReportingSnapshotPersistenceTests.cs` · Real e2e none
-- State: IMPLEMENTING — architecture legacy gap, no lineage fields, no producer (`AR-GAP-06`).
+- Evidence: BE `backend/src/Notrelix.Domain/Analytics/Snapshots/ReportingSnapshot.cs`, `ReportSnapshotLineage.cs`, `backend/src/Notrelix.Application/Features/Analytics/Snapshots/Commands/CaptureDashboardSnapshots/CaptureDashboardSnapshots.cs` · FE none · Design n/a · Tests `ReportingSnapshotTests.cs`, `ReportingSnapshotPersistenceTests.cs`, `CaptureDashboardSnapshotsCommandTests.cs` · Real e2e none
+- State: DONE (2026-12-13). A snapshot now records its lineage (the widget counted, the Metric id and version, the source cutoff) and a unique index stores one snapshot per widget, Metric version and cutoff. `CaptureDashboardSnapshotsCommand` is the producer: it counts each widget of an owned dashboard for the owner and stores one snapshot per widget; the same cutoff slot stores nothing new, and a widget with no readable board is skipped, never stored as zero. Rows from before lineage was recorded keep null lineage.
 
 ### UC-ANA-S02 Read a historical snapshot by schema version
 - Capability: S, ANA-019
@@ -1165,6 +1165,9 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-12 · UC-ANA-F02 · Backfill is the same rebuild, one workspace per call, with the producer revision as the cutover rule and no separate cutoff or Metric-version input. · The projection is keyed by producer revision, so a source cutoff adds nothing the revision compare does not already guarantee, and an operator walks a set of workspaces by calling it for each.
 - 2026-12-12 · UC-ANA-W01 · A widget config gains `schemaVersion` 2 and `metricVersion`; a widget without it stays on version 1, and a new widget pins the newest version the catalog offers. · A widget must keep its numbers when a breaking version ships, so the version has to live in the config the owner saved, not be looked up at read time.
 - 2026-12-12 · UC-ANA-W02 · The dashboard read returns every config in the current schema and no stored row is rewritten. · Readers converge on one shape without a destructive migration, and old rows stay readable until every consumer has moved.
+- 2026-12-13 · UC-ANA-S01 · The producer is a command the dashboard owner (or a schedule acting for the owner, Q03) calls with a cutoff slot; it has no HTTP route yet, and the snapshot is counted for the owner's readable boards only. · A snapshot of a figure belongs to one audience, so only the owner may cut it; the route and the schedule come with the UCs that need them (S02, Q03).
+- 2026-12-13 · UC-ANA-S01 · A snapshot is one widget's figure, not a whole dashboard, and its identity is the widget, the pinned Metric version and the cutoff. · Lineage names one Metric, and a dashboard mixes Metrics, so the widget is the smallest unit that has exactly one Metric version and one cutoff.
+- 2026-12-13 · UC-ANA-S01 · A Live Metric is counted when the slot is captured: the cutoff is the slot the caller names (never in the future) and `CapturedAt` says when it was counted; a Projected Metric will use the projection watermark when one exists. · A live source cannot be counted as of a past instant, so the record says both what was asked and when it was counted.
 - 2026-12-13 · UC-ANA-N02 · Dashboards have no filter bar. A widget's saved scope (boards, spaces, weeks) is its filter, edited in the widget dialog; the person filter stays on the work report (O01). The mock builder's board, time and person bar is retired. · The server interprets only the saved config (ANA-032), a viewer-side filter would need a second contract on every widget kind for no use case that asks for it.
 - 2026-12-13 · UC-ANA-N02 · A starting layout is three or two widgets of the four kinds over every readable board, eight weeks, added by the page one at a time; a failure midway keeps the widgets already added and the page says the layout was not applied. · A layout is only a shortcut over the add route, so it needs no new server command and every widget keeps its own validation and version check.
 - 2026-12-13 · UC-ANA-N02 · Reload re-reads the dashboard; no server-side recompute. · Every figure is counted live when the dashboard is read, so a second read is the recompute; P03 stays for the day a cache exists.

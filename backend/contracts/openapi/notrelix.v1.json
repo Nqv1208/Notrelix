@@ -553,6 +553,49 @@
         ]
       }
     },
+    "/api/v1/accounts/members/{memberId}/transfer-ownership": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Make another active member an Owner and optionally step down (Owner only, step-up)",
+        "operationId": "Accounts.TransferOwnership",
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Accounts.Requests.TransferAccountOwnershipRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/accounts/invitations": {
       "get": {
         "tags": [
@@ -43735,6 +43778,23 @@
         "properties": {
           "required": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.API.Contracts.Accounts.Requests.TransferAccountOwnershipRequest": {
+        "type": "object",
+        "properties": {
+          "keepOwnerRole": {
+            "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stepUpToken": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
