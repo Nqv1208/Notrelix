@@ -278,6 +278,7 @@ public class AutomationExecution : AggregateRoot, IWorkspaceScoped
         Error = reason;
         FinishedAt = finishedAt;
         IncrementVersion();
+        RaiseDomainEvent(new AutomationExecutionSkippedDomainEvent(AccountId, WorkspaceId, Id, RuleId, finishedAt));
     }
 
     /// <summary>
