@@ -5,7 +5,6 @@ using Notrelix.Application.Features.Analytics.Dashboards.Services;
 using Notrelix.Application.Features.Governance.Public.Visibility;
 using Notrelix.Domain.Analytics;
 using Notrelix.Domain.Analytics.Dashboards;
-using Notrelix.Domain.Analytics.Snapshots;
 
 namespace Notrelix.Application.Features.Analytics.Snapshots.Commands.CaptureDashboardSnapshots;
 
