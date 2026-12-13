@@ -253,8 +253,12 @@ export type ReportWidgetDto = WidgetBase &
         readonly max: number;
       }
     | {
-        /** The widget names boards and the viewer may read none: no figure, never a zero. */
+        /**
+         * No figure, never a zero: the viewer may read none of the boards the widget names (`denied`, the default),
+         * or the source could not be read just now (`failed`).
+         */
         readonly kind: "unavailable";
+        readonly reason?: "denied" | "failed";
       }
     | {
         readonly kind: "note";

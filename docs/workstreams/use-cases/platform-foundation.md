@@ -49,22 +49,22 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
 | A | Session and CSRF transport | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| B | Actor/account/workspace context propagation | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
-| C | Authorization enforcement pipeline | 3 | 0 | 1 | 0 | 0 | 2 | 0 |
+| B | Actor/account/workspace context propagation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
+| C | Authorization enforcement pipeline | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
-| E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
+| E | Migration, runtime initialization and configuration | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | F | Idempotency | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Outbox/inbox, message identity, background jobs | 8 | 0 | 0 | 0 | 0 | 8 | 0 |
-| H | Ordered delivery and poison handling | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
+| H | Ordered delivery and poison handling | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | K | Frontend query/server-state foundation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| L | Frontend runtime and host composition | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
+| L | Frontend runtime and host composition | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | M | UI tokens and primitive foundation | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | N | Observability and health | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
 | O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | P | CI, container, security and packaging evidence | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-|  | Total | 58 | 1 | 5 | 0 | 0 | 52 | 0 |
+|  | Total | 58 | 0 | 0 | 0 | 0 | 58 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
@@ -74,7 +74,7 @@ The spec's preparation-time posture table (spec section 5) is a snapshot; where 
 
 - Stale `Processing` claim recovery now exists: `MessageDeduplicationStore.TryReclaimStaleProcessingAsync`, `DeduplicationConsumeFilter` and the outbox claim lease (`OutboxClaimReclaimTests`). The spec lists it as the remaining PF-07 gap.
 - The `@notrelix/ui-tokens` `./css` export now resolves: `frontend/packages/ui/tokens/src/css/index.css` and `build-css.ts` exist. The spec lists the absent path as a PF-13 gap.
-- Ordering: no consumer is `OrderingRequired`. Every production consumer carries `OrderingNotApplicableAttribute` (an Architecture test enforces it). `Platform.ConsumerHost`, `OrderingEnforcer` and `PoisonDetector` are tested mechanism but are not in the production delivery graph (MassTransit plus the dedup filter). The outbox orders by stream version at claim time (`Claim_FailedEarlierVersion_BlocksLaterVersionOfSameStream`).
+- Ordering: one consumer is `OrderingRequired` (the call participant permission consumer, `OrderedDeliveryConsumeFilter`, H04); every other production consumer carries `OrderingNotApplicableAttribute` (an Architecture test enforces exactly one of the two). `Platform.ConsumerHost`, `OrderingEnforcer` and `PoisonDetector` are tested mechanism but are not in the production delivery graph (MassTransit plus the ordered-delivery and dedup filters). The outbox orders by stream version at claim time (`Claim_FailedEarlierVersion_BlocksLaterVersionOfSameStream`).
 - Account scope in the browser is a documented TEMPORARY MODEL: Account equals the principal id (`frontend/packages/foundation/query/src/account-scope.ts`).
 
 ## 1.3 The ten most important gaps
@@ -113,18 +113,18 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-A02 | Reject an unsafe browser request without a valid CSRF pair | A | API middleware | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-A03 | Handle an expired session in the browser | A | Frontend runtime | yes | yes | Final-States | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-B01 | Resolve the request context from trusted credentials | B | API middleware | yes | n/a | n/a | yes | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-B02 | Rebuild tenant and principal for a background consumer | B | Consumer host | yes | n/a | n/a | no | IMPLEMENTING | owner question: system principal rules per job |
+| UC-PLT-B02 | Rebuild tenant and principal for a background consumer | B | Consumer host | yes | n/a | n/a | no | DONE | set DONE by the platform consumer principal lane, see the Evidence line |
 | UC-PLT-B03 | Switch workspace without leaking state | B | Frontend runtime | n/a | yes | n/a | yes | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-B04 | Switch account or principal and reset the cache | B | Frontend runtime | no | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-C01 | Run every protected request through the pipeline | C | Application pipeline | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-C02 | Answer a denied resource with the same NotFound | C | Application pipeline | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
-| UC-PLT-C03 | Run a worker as a bounded principal | C | Consumer host | yes | n/a | n/a | no | IMPLEMENTING | owner question: worker principal list and grants |
+| UC-PLT-C03 | Run a worker as a bounded principal | C | Consumer host | yes | n/a | n/a | no | DONE | set DONE by the platform consumer principal lane, see the Evidence line |
 | UC-PLT-D01 | Open a tenant-scoped data session per request | D | Application pipeline | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the role proof per deploy is decided in Lane decisions |
 | UC-PLT-D02 | Refuse to run with an unsafe database role | D | Host startup | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the production role proof is decided in Lane decisions |
 | UC-PLT-D03 | Reject a stale write with 412 | D | Application pipeline | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
+| UC-PLT-E01 | Apply migrations at deploy | E | Operator, CI | yes | n/a | n/a | no | DONE | set DONE by the platform migrations lane, see the Evidence line |
+| UC-PLT-E02 | Recover a dev database that failed a migration | E | Operator | yes | n/a | n/a | no | DONE | set DONE by the platform migrations lane, see the Evidence line |
 | UC-PLT-D04 | Use the cache as derived state | D | Application | yes | n/a | n/a | no | DONE | set DONE by the platform lane; derived cache and fail-closed security state are separated, see Lane decisions |
-| UC-PLT-E01 | Apply migrations at deploy | E | Operator, CI | yes | n/a | n/a | no | IMPLEMENTING | owner question: upgrade-path proof per release |
-| UC-PLT-E02 | Recover a dev database that failed a migration | E | Operator | yes | n/a | n/a | no | IMPLEMENTING | owner question: is the documented recreate enough |
 | UC-PLT-E03 | Validate configuration at startup | E | Host startup | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-F01 | Replay the stored result for a retry with the same key | F | API, Application | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-F02 | Refuse a reused key with a different request | F | API, Application | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
@@ -137,9 +137,9 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-G07 | Sweep due-date and onboarding drafts | G | Background jobs | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-G08 | Realtime fan-out after commit | G | Realtime publisher | yes | n/a | n/a | yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
 | UC-PLT-H01 | Hold a later version behind a failed earlier one in a stream | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
+| UC-PLT-H04 | Deliver in order a consumer that needs it | H | Platform | yes | n/a | n/a | no | DONE | set DONE by the platform ordered-delivery lane, see the Evidence line |
 | UC-PLT-H02 | Retry with backoff, then dead-letter | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the operator action on a dead letter (H05) is built, see the State line |
 | UC-PLT-H03 | Declare ordering for every consumer | H | Architecture test | yes | n/a | n/a | no | DONE | set DONE by the platform lane, see the Evidence line |
-| UC-PLT-H04 | Deliver in order a consumer that needs it | H | Platform | partial | n/a | n/a | no | DEFINED | Decision 2026-12-11 (register 14): the producing context owns the order; the stream is the aggregate id; the sequence is the per-aggregate outbox sequence; consumers park out-of-order events. |
 | UC-PLT-H05 | Inspect, requeue or replay dead letters (enterprise baseline) | H | Operator | no | no | n/a | no | DONE | set DONE by the platform lane; bounded replay of Processed messages is a PROPOSAL in Lane decisions |
 | UC-PLT-I01 | Open an authenticated realtime connection | I | Frontend runtime, gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I02 | Subscribe to a scope with authorization | I | Gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
@@ -154,7 +154,7 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-K03 | Ignore a late response from a previous scope | K | Frontend runtime | n/a | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-L01 | Bootstrap the session and providers | L | Frontend runtime | yes | yes | Final-Auth | yes | DONE | set DONE by the platform web lane; verifying screen is the shared primitive, axe clean |
 | UC-PLT-L02 | Behave sensibly offline (enterprise baseline) | L | Frontend runtime | n/a | yes | Final-States | no | DONE | set DONE by the platform web lane; banner, not-saved notice and retry; no queue |
-| UC-PLT-L03 | Run the mobile runtime with bearer tokens | L | Mobile runtime | yes | partial | Final-M-Auth | no | IMPLEMENTING | owner question: which mobile host ships this runtime |
+| UC-PLT-L03 | Run the mobile runtime with bearer tokens | L | Mobile runtime | yes | partial | Final-M-Auth | no | DONE | the host is `frontend/apps/mobile` |
 | UC-PLT-L04 | Show a recoverable error instead of a blank screen | L | Frontend runtime | n/a | yes | Final-States | no | DONE | set DONE by the platform web lane; one mounted boundary, localized, retry remounts |
 | UC-PLT-M01 | Serve design tokens from one package | M | Frontend build | n/a | yes | Themes | no | DONE | set DONE by the platform web lane, see the State line |
 | UC-PLT-N01 | Carry a correlation id on every request and log | N | API middleware | yes | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
@@ -245,8 +245,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ019; BE-PLT-027, BE-PLT-048.
 - Acceptance: Given an event for tenant A, When consumed, Then the handler sees only tenant A rows.
-- Evidence: BE `TenantContextConsumeFilter.cs`, `WorkerPrincipalConsumeFilter.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Messaging/TenantContextConsumeFilterScopedEventTests.cs` · Real e2e none
-- State: IMPLEMENTING — Built and tested: `TenantContextConsumeFilter` restores the workspace or account tenant per event type (`TenantContextConsumeFilterScopedEventTests`), and a missing tenant raises `IntegrationEventTenantEnvelopeException` (`ScopedEventTenantEnvelopeReplayCompatibilityTests`). Owner question: which system principal and grants may each consumer and job use? The list is not written in one place.
+- Evidence: BE `TenantContextConsumeFilter.cs`, `WorkerPrincipalConsumeFilter.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Messaging/TenantContextConsumeFilterScopedEventTests.cs`, `ScopedEventTenantEnvelopeReplayCompatibilityTests.cs`, `ConsumerWorkerAuthorityTests.cs`, `backend/tests/Notrelix.Architecture.Tests/Authorization/InternalPrincipalArchitectureTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/WorkerPrincipalTests.cs` · Real e2e none
+- State: DONE: set by the platform consumer principal lane. Built and tested: `TenantContextConsumeFilter` restores the workspace, account or system tenant per event type from the envelope alone (`TenantContextConsumeFilterScopedEventTests`); a missing or empty tenant raises `IntegrationEventTenantEnvelopeException` before the handler and leaves no tenant (`ScopedEventTenantEnvelopeReplayCompatibilityTests`); a failed attempt clears the tenant and the retry rebuilds it from its own envelope (`ConsumerWorkerAuthorityTests`, 3 new cases with the worker filter, 6 passed with `ConsumerRetryAuthorityTests`). `InternalPrincipalArchitectureTests` pins the filter order: the worker principal filter is registered before every filter that touches the database. The handler-sees-only-tenant-A-rows line rests on the existing RLS tests under the worker login (`WorkerPrincipalTests`, run by CI; not run locally in this lane). Decision (lead, product gap): the principal list is the closed `DatabasePrincipalKind` set; see the Lane decisions section. Real e2e: none, the mechanism has no browser subject.
 
 ### UC-PLT-B03 Switch workspace without leaking state
 - Capability: B, PF-02
@@ -317,8 +317,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ019; BE-PLT-027, BE-PLT-048.
 - Acceptance: Given a consumer for a removed member, When it retries, Then it cannot act for that member.
-- Evidence: BE `WorkerPrincipalConsumeFilter.cs`, `backend/src/Notrelix.Infrastructure/Data/DatabasePrincipal.cs` · FE n/a · Design n/a · Tests `RuntimeDatabaseRoleGuardTests.cs` · Real e2e none
-- State: IMPLEMENTING — Owner question: which worker principals and grants exist, and must a retried consumer re-check that the actor's authority still holds (BE-PLT-048)? `WorkerPrincipalConsumeFilter` sets the database login only; it does not re-check membership, and no consumer test was found that refuses a removed member's retry.
+- Evidence: BE `WorkerPrincipalConsumeFilter.cs`, `backend/src/Notrelix.Infrastructure/Data/DatabasePrincipal.cs` · FE n/a · Design n/a · Tests `RuntimeDatabaseRoleGuardTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Messaging/ConsumerWorkerAuthorityTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Messaging/Consumers/ConsumerRetryAuthorityTests.cs`, `backend/tests/Notrelix.Infrastructure.Tests/Data/DatabasePrincipalTests.cs` · Real e2e none
+- State: DONE: set by the platform consumer principal lane. `WorkerPrincipalConsumeFilter` switches the consume scope to the worker login before the next filter, refuses a scope whose connection already resolved as the application login, and never turns an operator scope into the worker (`ConsumerWorkerAuthorityTests`, `DatabasePrincipalTests`). The envelope actor is attribution only and grants nothing: a consumer reaches a person only through a current visibility read, so a message whose first attempt failed and whose recipient lost the Board before the retry does not reach that recipient, while the others are still served (`ConsumerRetryAuthorityTests`; the Board-visibility rule itself is `ItemFollowerNotifierFanOutTests` and `ApprovalNotificationAudienceTests`). Decision (lead, product gap): BE-PLT-048 is met per consumer, authority is re-read at each attempt and never carried from a failed one; see the Lane decisions section. Gap that was open: the worker principal list and grants were not written in one place, and no consumer test refused a removed member's retry.
 
 ## Capability D: Persistence foundation
 
@@ -391,8 +391,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ037 to PFREQ043; `docs/` migration owner (backend operations).
 - Acceptance: Given a database with policies, When the newest migration runs, Then it succeeds and policies remain.
-- Evidence: BE `backend/src/Notrelix.Infrastructure/Data/Migrations/`, `--migrate` and `--rls-apply` modes (`backend/src/Notrelix.API/Extensions/DatabaseStartupExtensions.cs`) · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Rls/PolicyCoverageTests.cs` (forced RLS and a policy on every table, after migrations), `backend/tests/Notrelix.Integration.Tests/Integration/RlsRuntimeEnforcementTests.cs` (`MigrateAsync` then policy apply) · Real e2e none
-- State: IMPLEMENTING — Owner question: which prior release database is the upgrade-path fixture, and must a migrate-from-the-previous-release run be recorded for each release boundary? The integration tests migrate a fresh database; they do not migrate from an earlier release.
+- Evidence: BE `backend/src/Notrelix.Infrastructure/Data/Migrations/`, `--migrate` and `--rls-apply` modes (`backend/src/Notrelix.API/Extensions/DatabaseStartupExtensions.cs`) · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Rls/PolicyCoverageTests.cs` (forced RLS and a policy on every table, after migrations), `backend/tests/Notrelix.Integration.Tests/Integration/RlsRuntimeEnforcementTests.cs` (`MigrateAsync` then policy apply), `backend/tests/Notrelix.Integration.Tests/Rls/MigrationUpgradeAndRecoveryTests.cs` (`NewestMigration_UpgradesADatabaseThatAlreadyHasPolicies_AndPoliciesRemain`: migrate to the previous migration, apply the pack, migrate to the newest, apply again, every table keeps forced RLS and a policy) · docs deploy order in `backend/docs/operations/migrations-and-data-change.md` section 12 · Real e2e none
+- State: DONE (2026-12-13) under the 2026-11-19 coordinator DoD (feature built, focused test passes, merge gate; no real-stack run). The upgrade path is proved on every run: a scratch database is held one migration behind the chain with the pack applied, then the newest migration runs and the pack is applied again. Not done: a migrate-from-the-previous-release run per release boundary, because no release tag exists yet (see Lane decisions).
 
 ### UC-PLT-E02 Recover a dev database that failed a migration
 - Capability: E, PF-05
@@ -405,8 +405,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ040.
 - Acceptance: Given a stuck database, When recreated, Then the app starts.
-- Evidence: BE migration tooling · docs `backend/docs/operations/migrations-and-data-change.md` (recovery for a stuck development database, section 8), `Makefile` targets `dev-reset` and `dev-reset-full` · FE n/a · Design n/a · Tests none · Real e2e none
-- State: IMPLEMENTING — Owner question: is the documented recreate (`make dev-reset`, or the recovery paragraph in `migrations-and-data-change.md`) the accepted procedure, or must a scripted check that the app starts after a recreate be added? No automated check exists.
+- Evidence: BE migration tooling · docs `backend/docs/operations/migrations-and-data-change.md` (recovery for a stuck development database, section 8), `Makefile` targets `dev-reset` and `dev-reset-full` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Rls/MigrationUpgradeAndRecoveryTests.cs` (`FailedMigration_RollsBackAsAWhole_AndARecreatedDatabaseStartsClean`) · Real e2e none
+- State: DONE (2026-12-13) under the 2026-11-19 coordinator DoD (no real-stack run). `make dev-reset` is the accepted procedure (section 8 of the migrations doc says so). The test poisons the newest migration so it fails after its first statement, asserts nothing from it remains and it is not in the history, then migrates and applies the pack on a fresh database. Not done: starting the API process after the recreate; the fixture proves the database half only.
 
 ### UC-PLT-E03 Validate configuration at startup
 - Capability: E, PF-05
@@ -603,7 +603,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Input: source.
 - Output: the build fails when a consumer lacks `OrderingNotApplicableAttribute` with a reason.
 - Main flow: the architecture test scans consumers.
-- No-op / rejection / concurrency / retry: a consumer that needs ordering cannot use the attribute (H04).
+- No-op / rejection / concurrency / retry: a consumer that needs ordering declares `OrderedDeliveryAttribute` instead (H04); it carries exactly one of the two, and its registry entry sets `OrderingRequired` to match.
 - UI states: n/a.
 - Rules: PFREQ058; BE-PLT-023.
 - Acceptance: Given a new consumer without the attribute, When CI runs, Then it fails.
@@ -613,16 +613,16 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 ### UC-PLT-H04 Deliver in order a consumer that needs it
 - Capability: H, PF-08
 - Actors and permission: Platform.
-- Preconditions: a consumer whose invariant depends on order.
-- Input: stream identity and a contiguous sequence.
-- Output: in-order effect; gaps observable.
-- Main flow: not decided: `OrderingEnforcer` exists but is outside the production graph and events carry no contiguous sequence.
-- No-op / rejection / concurrency / retry: not decided.
+- Preconditions: a consumer whose invariant depends on order, declared `OrderedDeliveryAttribute`, whose events carry `OrderedStreamAttribute`.
+- Input: stream identity (the aggregate id) and a contiguous sequence (the per-aggregate outbox sequence).
+- Output: in-order effect; gaps observable (a log line when an event is parked, rows in `messaging.parked_events`, dead letters with a reason).
+- Main flow: 1. In the producing transaction the outbox interceptor reserves the next versions of the aggregate's stream through `ops.next_stream_versions` and writes `stream_key` (`Call:{id}`) and `stream_version` on the outbox row; the dispatcher already publishes a stream in version order and now carries both on the message as headers. 2. `OrderedDeliveryConsumeFilter` (after the tenant filter, before deduplication) reads the consumer's durable cursor for the stream. 3. Version = cursor + 1: the consumer runs, then the cursor moves. 4. Version <= cursor: a duplicate, dropped. 5. Version > cursor + 1: the event is parked durably and acknowledged; when the cursor reaches its predecessor it is sent back to the consumer's own endpoint and applied in order. 6. First consumer: `ChatCallParticipantPermissionChangedConsumer` (stream = the call), whose last applied right to publish wins.
+- No-op / rejection / concurrency / retry: a failed consumer leaves the cursor, so the retry is the same version; a crash after the consumer and before the cursor redelivers and deduplication skips the effect; a duplicate of the last applied event also releases a parked successor (heals a crash before the release); a delivery that parks while its predecessor finishes re-checks the cursor and releases itself. A gap that never closes: after 300 s (`Messaging:OrderedDelivery:GapTimeoutSeconds`) the sweeper dead-letters the parked events with reason `GapTimeout`, and a stream holds at most 64 parked events per consumer (`MaxParkedPerStream`), the next one is dead-lettered at once with `ParkedCapExceeded`; the cursor stays, so a late predecessor is still applied in order. A message of an ordered consumer without a stream position is refused.
 - UI states: n/a.
 - Rules: BE-PLT-023 to BE-PLT-025; PFREQ059.
 - Acceptance: Given the decision, When events arrive out of order, Then the effect is applied in order or the gap is raised.
-- Evidence: BE `backend/src/Notrelix.Platform/Messaging/Reliability/OrderingEnforcer.cs` (not in production graph) · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Platform.Tests/` · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 14): the producing context owns the order; the stream is the aggregate id; the sequence is the per-aggregate outbox sequence; consumers park out-of-order events.
+- Evidence: BE `OrderedDeliveryConsumeFilter.cs`, `PostgresOrderedStreamStore.cs`, `OrderedStreamGapSweeper.cs`, `StreamVersionAllocator.cs` with `DomainEventInterceptor.cs`, `045_ordered_delivery.sql` (`ops.next_stream_versions`, worker-only tables), migration `AddOrderedDelivery` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Messaging/OrderedDeliveryConsumeFilterTests.cs` (in order, early event parked then released in order, payload survives the round trip, duplicate dropped, failed consumer keeps the cursor, gap timeout dead-letters and a late predecessor still applies, parked cap, park/finish race, missing position refused, non-ordered endpoint untouched), `OrderedStreamResolverTests.cs`, Integration `Rls/OrderedDeliveryRealRoleTests.cs` (the store under the worker login; the application login reads and writes none of the three tables; contiguous versions for a member, refused for a non-member and a foreign stream, a concurrent writer waits for the commit and a rollback returns its versions; the interceptor gives a call's permission changes versions 1, 2, 3), Architecture `ConsumerOrderingDeclarationTests.cs` (exactly one declaration, registry `OrderingRequired` matches, ordered consumers consume only `[OrderedStream]` events, registry endpoint equals the MassTransit endpoint) · Real e2e none
+- State: DONE — accepted by the platform ordered-delivery lane under the 2026-11-19 coordinator DoD (feature built, focused tests pass, merge gate; no real-stack run). Not covered: the outbox, broker and filter chain was not run together on a real broker (the filter is proven against a simulated endpoint and the store and allocation on the real roles); operator requeue of a dead-lettered parked event is H05; one consumer is ordered so far.
 
 ### UC-PLT-H05 Inspect, requeue or replay dead letters (enterprise baseline)
 - Capability: H, PF-08
@@ -839,8 +839,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: signed out, offline read cache.
 - Rules: PFREQ086; owner decision 47.
 - Acceptance: Given a refresh, When used twice, Then the second is refused.
-- Evidence: BE Identity token endpoints · FE `frontend/packages/runtimes/mobile/src/runtime/mobile-workspace-lifecycle.ts` · Design Final-M-Auth · Tests `mobile-runtime.mobile.test.ts` · Real e2e none
-- State: IMPLEMENTING — Owner question: which mobile host app ships the runtime in this repo (bearer token, Keychain or Keystore storage, refresh rotation), and when? The runtime package and its tests exist; no host app is in the repo. This is outside the repo, so the state stays IMPLEMENTING.
+- Evidence: BE `RefreshTokenEndpoint.cs`, `NativeExchangeEndpoint.cs`, `NativeClientRequest.cs`, `RefreshTokenCommandHandler` · FE `frontend/packages/runtimes/mobile/src/runtime/mobile-runtime.ts`, `mobile-workspace-lifecycle.ts`, session store `frontend/packages/foundation/platform/src/session/session-store.ts`, host `frontend/apps/mobile/src/providers/mobile-app-providers.tsx`, Keychain vault `frontend/apps/mobile/src/session/native-session-ports.ts` · Design Final-M-Auth · Tests `backend/tests/Notrelix.API.Tests/Identity/Auth/MobileTokenTransportTests.cs`, `MobileBearerAuthTests.cs`, `NativeProviderSignInTests.cs`, `backend/tests/Notrelix.Integration.Tests/Auth/MobileTokenTransportHttpFlowTests.cs`, `backend/tests/Notrelix.Application.Tests/Features/Identity/Auth/Commands/RefreshTokenTests.cs`, `NativeAuthExchangeTests.cs`, `frontend/packages/runtimes/mobile/src/__tests__/mobile-runtime.mobile.test.ts`, `session-http.mobile.test.ts`, `frontend/packages/foundation/platform/src/__tests__/session-store.unit.test.ts`, `frontend/apps/mobile/src/auth/__tests__/native-sign-in.mobile.test.ts`, `sign-in-gateway.mobile.test.ts` · Real e2e none
+- State: DONE — Lane 2026-12-13 (branch feat/platform-mobile-bearer). The owner question was stale: the host app is `frontend/apps/mobile` (Expo), which builds the runtime with the Keychain vault (`expo-secure-store`, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`) and sends `X-Notrelix-Client: mobile`. Proved without new code: a refresh used twice is refused (a replay past the 10 second grace gets 401 and ends the session for both holders, `MobileRefresh_RotatesByBody_AndAReplayedTokenEndsTheSessionForBothHolders`; handler `RefreshTokenTests`; API `MobileRefresh_OfAReplayedToken_IsRefusedWith401`); a bearer is validated as the cookie is (revoked session, expired, wrong audience and wrong key all 401, `MobileBearerAuthTests`; a browser header with a cookie is still CSRF checked); the native sign-in exchanges the code with the PKCE verifier once (`native-sign-in.mobile.test.ts`, `NativeAuthExchangeTests`); the session store rotates, keeps one refresh in flight for concurrent callers and writes the new token to the vault before use (`session-store.unit.test.ts`, 14 passed); a workspace switch clears the query cache and the socket (`mobile-runtime.mobile.test.ts`). Runs this lane: mobile runtime and app tests 131 passed, session store 14 passed, API tests 55 passed, Application tests 27 passed. Not built: the offline read cache is the in-memory query cache with the online and focus managers bound to the network and app state (`bindAppLifecycle`), so reads stay on cached data while offline but are not persisted across a cold launch; no real-device run.
 
 ### UC-PLT-L04 Show a recoverable error instead of a blank screen
 - Capability: L, PF-12
@@ -1055,11 +1055,21 @@ For `docs/workstreams/executions/platform-foundation/platform-foundation.spec.md
 | Backend closure pack (`tac-v26.execution-status.md`, plan, tests) | Historical execution evidence; the closure spec and certification are cited, the status log is not turned into use cases. |
 | Account, workspace and session product meaning | Owned by [identity](identity.md), [accounts](accounts.md) and workspaces catalogs; Platform covers transport only. |
 
-
 ## Lane decisions
 
+Decisions the Platform lane made under the lead's delegation. One line each: date, use case, decision, reason.
+- 2026-12-13 · UC-PLT-H04 · The stream version is reserved in the producing transaction by `ops.next_stream_versions` over one counter row per aggregate, for events marked `[OrderedStream]` only; the application login has no access to the counter tables. · The row lock gives contiguous versions in commit order and returns a rolled-back reservation, without reading the outbox, which the application role cannot read.
+- 2026-12-13 · UC-PLT-H04 · The first ordered consumer is `ChatCallParticipantPermissionChangedConsumer`, with the call as the stream. · Its last-applied right to publish wins, so a reordered pair left the older right in force (its old declaration said so), and no other consumer reads that event.
+- 2026-12-13 · UC-PLT-H04 · The cursor and the parked events are durable, per consumer endpoint and stream, in worker-only tables. · The process-local `OrderingEnforcer` state would report a false gap after every restart.
+- 2026-12-13 · UC-PLT-H04 · An early event is parked and acknowledged, and released by sending it back to the consumer's own endpoint with its stream position. · The filter cannot run the consumer on another message, and a send-back reuses the whole pipeline, so deduplication sees a first delivery.
+- 2026-12-13 · UC-PLT-H04 · A gap older than 300 s dead-letters the parked events with reason `GapTimeout`, and more than 64 parked events per stream dead-letter the next with `ParkedCapExceeded`; the cursor stays. · A stream must not block or grow forever, and keeping the cursor lets a late predecessor still apply in order while the dead letters wait for the operator action of H05.
+- 2026-12-13 · UC-PLT-H04 · An ordered consumer must handle every `[OrderedStream]` event type of its aggregate, and a consumer carries exactly one of `OrderingNotApplicable` and `OrderedDelivery`. · A consumer that sees only some of the stream's versions would read the missing ones as a gap that is not real.
+- 2026-12-13, UC-PLT-L03: DONE although no device run exists, because the host app, Keychain vault, rotation and reuse refusal are all in the repo and tested at every layer; a persisted offline cache is a separate product choice.
+- 2026-12-13, UC-PLT-B02: the principal list is the closed `DatabasePrincipalKind` set (Application login for requests, one Worker login for every consumer, dispatcher, sweep and reaper, Operator login for the operator console only), with no per-consumer or per-job login, because one worker login keeps the grants auditable and the tenant bound comes from the envelope.
+- 2026-12-13, UC-PLT-C03: a consumer re-reads current authority at each attempt (a visibility read, never the envelope actor) and a failed attempt carries nothing to its retry, because BE-PLT-048 leaves the decision to the consumer and the read at delivery is the only rule that cannot turn revoked authority into permission.
+- 2026-12-13, UC-PLT-E01: the upgrade fixture is the chain one migration behind the newest, rebuilt on every run, not a recorded prior-release database; no release tag exists yet, so a per-release boundary record starts with the first tag.
+- 2026-12-13, UC-PLT-E02: `make dev-reset` is the accepted recovery procedure and no separate scripted app-start check is added; the integration fixture already recreates, migrates and applies the pack from empty on every run.
 Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
-
 - 2026-12-13, PLT-D01: the runtime role proof of a deploy is the startup role guard in Enforce mode plus the deploy's own health check: a release whose application or worker login the guard rejects stops the host, the health check never passes, and the deploy rolls back; the success line in the host `deploy.log` is the record. Reason: the repo already has no manual proof step, and a recorded line that only exists after the guard passed cannot disagree with the guard.
 - 2026-12-13, PLT-D02: the production role setup is the unprivileged `notrelix_app` application login, the `notrelix_worker` background login, the optional `notrelix_operator` login, and the owner login only in the migration string, all declared in the staging and production compose files and locked by a unit test. Reason: the compose files are what a deploy applies, so a test over them catches a Warn, Off or owner-login change before it ships.
 - 2026-12-13, PLT-D04: Redis state is split in two. Derived read data goes through `GetOrLoadAsync` and falls back to the database; security state stays fail-closed and never falls back. Reason: a database fallback for an OAuth state or an MFA code-use guard would let a Redis outage weaken a check, so the derived-cache rule must not cover it.

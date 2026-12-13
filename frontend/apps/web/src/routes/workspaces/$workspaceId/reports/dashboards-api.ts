@@ -189,8 +189,10 @@ export function widgetOf(widget: Widget): ReportWidgetDto {
         }
       : {}),
   };
+  if (figures?.state === "Unavailable")
+    return { ...base, kind: "unavailable", reason: "failed" };
   if (!figures || figures.state === "NoReadableBoards")
-    return { ...base, kind: "unavailable" };
+    return { ...base, kind: "unavailable", reason: "denied" };
   switch (DRAWN_AS[kind]) {
     case "flow": {
       const weeks = (figures.weeks ?? []).map((week) => ({

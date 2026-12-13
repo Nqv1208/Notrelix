@@ -101,6 +101,10 @@ public static class IntegrationsRegistration
         {
             client.Timeout = TimeSpan.FromSeconds(15);
         });
+        services.AddHttpClient<ICalendarProviderClient, Notrelix.Infrastructure.Integrations.Calendar.GoogleCalendarProviderClient>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(20);
+        });
         services.AddScoped<IAutomationSlackConnectionCheck, Notrelix.Infrastructure.Integrations.Slack.AutomationSlackConnectionCheck>();
 
         return services;

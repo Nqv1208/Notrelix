@@ -36,6 +36,15 @@ public sealed class AutomationConnectionUsageAdapterTests
     }
 
     [Fact]
+    public void ASlackRuleAsTheEditorWritesIt_UsesItsConnection()
+    {
+        var rule = RuleWithAction(
+            $$"""{"connectionId":"{{Connection}}","channel":"#general","text":"Done"}""", "SlackMessage");
+
+        AutomationConnectionUsageAdapter.ReferencesConnection(rule, Connection).Should().BeTrue();
+    }
+
+    [Fact]
     public void TheIdentityIsMatchedCaseInsensitively()
     {
         var rule = RuleWithAction($$"""{"connectionId":"{{Connection.ToString().ToUpperInvariant()}}"}""");
