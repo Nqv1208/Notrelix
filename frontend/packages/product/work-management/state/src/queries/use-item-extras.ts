@@ -103,16 +103,33 @@ export function useItemFollowing(itemId: string, workspaceId: string) {
   };
 }
 
-/** How the workspace's calendar bindings hold the item: empty unless the person manages integrations and one does. */
+const calendarLinksKey = (workspaceId: string, itemId: string) =>
+  workspaceQueryKey(
+    workspaceId,
+    "work-management",
+    "item-calendar-links",
+    itemId,
+  );
+
+/** Writes the item to a calendar binding; the links are read again when it settles. */
+export function usePushItemToCalendar(itemId: string, workspaceId: string) {
+  const { itemExtras } = useWorkManagementServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (integrationId: string) =>
+      itemExtras.pushToCalendar(workspaceId, itemId, integrationId),
+    onSettled: () =>
+      void queryClient.invalidateQueries({
+        queryKey: calendarLinksKey(workspaceId, itemId),
+      }),
+  });
+}
+
+/** How the workspace's calendar bindings stand to the item: empty unless the person manages integrations. */
 export function useItemCalendarLinks(itemId: string, workspaceId: string) {
   const { itemExtras } = useWorkManagementServices();
   const query = useQuery({
-    queryKey: workspaceQueryKey(
-      workspaceId,
-      "work-management",
-      "item-calendar-links",
-      itemId,
-    ),
+    queryKey: calendarLinksKey(workspaceId, itemId),
     queryFn: () => itemExtras.getCalendarLinks(workspaceId, itemId),
     enabled: Boolean(itemId),
     staleTime: 30_000,

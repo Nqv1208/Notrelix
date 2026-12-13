@@ -5395,6 +5395,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/calendar/items/{itemId}/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write the Notrelix title and due date of an item to the calendar of a Push or Both binding; this also settles a sync conflict */
+        post: operations["Integrations.Calendar.PushItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/calendar/connections/{connectionId}/calendars": {
         parameters: {
             query?: never;
@@ -10712,6 +10729,10 @@ export interface components {
             calendarId?: string | null;
             syncDirection?: string | null;
         };
+        "Notrelix.API.Contracts.Integrations.Calendar.Requests.PushItemToCalendarRequest": {
+            /** Format: uuid */
+            integrationId?: string;
+        };
         "Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest": {
             url?: string | null;
             /** Format: int64 */
@@ -13694,6 +13715,7 @@ export interface components {
             provider?: string | null;
             calendarId?: string | null;
             syncDirection?: string | null;
+            linked?: boolean;
             providerDeleted?: boolean;
             conflict?: components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarConflictDto"];
         };
@@ -29632,6 +29654,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarItemLinkDto"][];
+                };
+            };
+        };
+    };
+    "Integrations.Calendar.PushItem": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                workspaceId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Integrations.Calendar.Requests.PushItemToCalendarRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarItemLinkDto"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
         };

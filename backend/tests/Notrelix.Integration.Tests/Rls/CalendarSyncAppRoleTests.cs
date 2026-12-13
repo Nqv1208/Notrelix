@@ -1,8 +1,13 @@
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using Notrelix.Application.Common.Auditing;
 using Notrelix.Application.Events.Integrations;
 using Notrelix.Application.Features.Integrations.Abstractions;
+using Notrelix.Application.Features.Governance.Public.Visibility;
+using Notrelix.Application.Features.Integrations.Calendar.Commands.PushItemToCalendar;
+using Notrelix.Application.Features.Integrations.Calendar.DTOs;
 using Notrelix.Application.Features.Integrations.Calendar.Processing;
+using Notrelix.Application.Features.WorkManagement.Public.CalendarSource;
 using Notrelix.Application.Features.Integrations.Calendar.Queries.ListItemCalendarLinks;
 using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
@@ -341,12 +346,141 @@ public sealed class CalendarSyncAppRoleTests : IAsyncLifetime
         var own = await ReadAsync(_a, _a.WorkspaceId, item);
         var link = own.Should().ContainSingle().Subject;
         link.IntegrationId.Should().Be(id);
+        link.Linked.Should().BeTrue();
         link.ProviderDeleted.Should().BeFalse();
         link.Conflict!.ProviderTitle.Should().Be("Renamed at the provider");
 
-        (await ReadAsync(_a, _a.WorkspaceId, Guid.NewGuid())).Should().BeEmpty("an item no binding holds has no link");
+        var offered = (await ReadAsync(_a, _a.WorkspaceId, Guid.NewGuid())).Should().ContainSingle("a Both binding could take an item it does not hold").Subject;
+        (offered.Linked, offered.Conflict).Should().Be((false, null));
         (await ReadAsync(_b, _b.WorkspaceId, item)).Should().BeEmpty("another workspace sees nothing, even when it names the item");
         (await ReadAsync(_b, _a.WorkspaceId, item)).Should().BeEmpty("a workspace id that is not the caller's still reads nothing under row-level security");
+    }
+
+    private async Task<CalendarItemLinkDto> PushAsync(
+        Guid integrationId, Guid itemId, FakeProvider provider, string title = "Close books", DateTimeOffset? due = null, bool seen = true, bool archived = false)
+    {
+        var tenant = Tenant(_a);
+        await using var db = _fixture.CreateAppContext(tenant);
+        var rls = new RlsSessionContext(db, Options.Create(new RlsOptions { SetSessionContext = true }), tenant);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await rls.ApplyAsync(default);
+
+        var secrets = new Moq.Mock<IIntegrationSecretStore>();
+        secrets.Setup(s => s.ReadAsync(Moq.It.IsAny<string>(), Moq.It.IsAny<CancellationToken>()))
+            .ReturnsAsync(JsonSerializer.Serialize(new { accessToken = AccessToken, refreshToken = "r" }));
+        var boardId = Guid.NewGuid();
+        var facts = new Moq.Mock<IWorkItemCalendarFacts>();
+        facts.Setup(f => f.FindAsync(_a.WorkspaceId, itemId, Moq.It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WorkItemCalendarFacts(boardId, title, due ?? new DateTimeOffset(2026, 11, 20, 17, 30, 0, TimeSpan.Zero), archived));
+        var visibility = new Moq.Mock<IResourceVisibility>();
+        visibility.Setup(v => v.VisibleBoardIdsAsync(_a.WorkspaceId, _a.User.Id, Moq.It.IsAny<CancellationToken>()))
+            .ReturnsAsync(seen ? [boardId] : []);
+        var audit = new Moq.Mock<IAuditService>();
+        var handler = new PushItemToCalendarCommandHandler(
+            db, secrets.Object, provider, facts.Object, visibility.Object, new FakeCurrentRequestContext().AsUser(_a.User.Id), audit.Object,
+            FakeDateTimeProvider.WithFixedTime(DateTimeOffset.UtcNow));
+
+        var result = await handler.Handle(new PushItemToCalendarCommand(_a.WorkspaceId, itemId, integrationId), default);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return result.Data!;
+    }
+
+    [Fact]
+    public async Task PushingAnItem_MakesTheEventOnce_LinksBothIdentities_AndASyncOfThatEventRaisesNoConflict()
+    {
+        var (id, run) = await SeedBindingAsync(CalendarSyncDirection.Both);
+        var item = Guid.NewGuid();
+        var provider = new FakeProvider();
+
+        await PushAsync(id, item, provider);
+        await PushAsync(id, item, provider, "Close books renamed");
+
+        provider.Writes.Select(w => w.ExternalEventId).Should().Equal(null, "made-1");
+        provider.Writes[0].DueDate.Should().Be(new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc), "the day is the UTC day of the due moment, the day an inbound change would set");
+        provider.TokensSeen.Should().OnlyContain(t => t == AccessToken);
+        var binding = await ReadBindingAsync(id);
+        var link = binding.EventLinks.Should().ContainSingle().Subject;
+        (link.InternalEventId, link.ExternalEventId, link.ETag).Should().Be((item, "made-1", "w2"));
+
+        // The provider now reads back exactly what was written: a sync of it is identical content, not a conflict.
+        await StartRunAsync(id, run);
+        var read = new FakeProvider(new Page([Ev("made-1", item, "w2", "Close books renamed")], null, "s1"));
+        await RunAsync(id, run, read, new IntegrationEventCollector());
+        (await ReadBindingAsync(id)).EventLinks.Single().ConflictDetectedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task PushingAnItem_SettlesAConflict_AndAnItemTheProviderRemovedGetsANewEvent()
+    {
+        var (id, run) = await SeedBindingAsync(CalendarSyncDirection.Both);
+        var item = Guid.NewGuid();
+        await RunAsync(id, run, new FakeProvider(new Page([Ev("e1", item, "1", "Close books")], null, "s1")), new IntegrationEventCollector());
+        var run2 = Guid.NewGuid();
+        await StartRunAsync(id, run2);
+        await RunAsync(id, run2, new FakeProvider(new Page([Ev("e1", item, "2", "Renamed at the provider")], null, "s2")), new IntegrationEventCollector());
+        (await ReadBindingAsync(id)).EventLinks.Single().ConflictDetectedAt.Should().NotBeNull();
+
+        var provider = new FakeProvider();
+        await PushAsync(id, item, provider);
+        provider.Writes.Single().ExternalEventId.Should().Be("e1", "the existing event is changed, not made again");
+        (await ReadBindingAsync(id)).EventLinks.Single().ConflictDetectedAt.Should().BeNull("the provider holds the Notrelix value now");
+
+        var run3 = Guid.NewGuid();
+        await StartRunAsync(id, run3);
+        await RunAsync(id, run3, new FakeProvider(new Page([Ev("e1", item, "3", "x", deleted: true)], null, "s3")), new IntegrationEventCollector());
+        (await ReadBindingAsync(id)).EventLinks.Single().ProviderDeletedAt.Should().NotBeNull();
+
+        await PushAsync(id, item, provider);
+        provider.Writes.Last().ExternalEventId.Should().BeNull("a removed event is made again");
+        var link = (await ReadBindingAsync(id)).EventLinks.Single();
+        link.ProviderDeletedAt.Should().BeNull();
+        link.ExternalEventId.Should().Be("made-1");
+    }
+
+    [Fact]
+    public async Task PushingAnItem_IsRefusedForAPullBinding_AMissingDate_AnArchivedItem_AndABoardTheCallerCannotSee()
+    {
+        var (pullId, _) = await SeedBindingAsync(CalendarSyncDirection.Pull);
+        var provider = new FakeProvider();
+        var item = Guid.NewGuid();
+
+        (await Assert.ThrowsAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>(() => PushAsync(pullId, item, provider)))
+            .RuleCode.Should().Be(Notrelix.Domain.Integrations.IntegrationRuleCodes.Integrations_Calendar_PushNeedsPush);
+
+        await using (var owner = _fixture.CreateOwnerContext(System()))
+        {
+            var binding = await owner.CalendarIntegrations.SingleAsync(b => b.Id == pullId);
+            binding.ChangeSyncDirection(CalendarSyncDirection.Push, _a.User.Id, DateTimeOffset.UtcNow);
+            await owner.SaveChangesAsync();
+        }
+
+        (await Assert.ThrowsAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>(
+            () => PushAsync(pullId, item, provider, archived: true))).RuleCode.Should().Be(Notrelix.Domain.Integrations.IntegrationRuleCodes.Integrations_Calendar_ItemArchived);
+        await Assert.ThrowsAsync<NotFoundException>(() => PushAsync(pullId, item, provider, seen: false));
+        provider.Writes.Should().BeEmpty("nothing reached the provider");
+
+        provider.WriteOutcome = ProviderOutcome.Retryable;
+        (await Assert.ThrowsAsync<Notrelix.Domain.Common.Exceptions.BusinessRuleException>(() => PushAsync(pullId, item, provider)))
+            .RuleCode.Should().Be(Notrelix.Domain.Integrations.IntegrationRuleCodes.Integrations_Calendar_ProviderWrite);
+        (await ReadBindingAsync(pullId)).EventLinks.Should().BeEmpty("a failed write leaves no link");
+    }
+
+    [Fact]
+    public async Task AnotherWorkspace_CannotPushThroughABindingItDoesNotOwn()
+    {
+        var (id, _) = await SeedBindingAsync(CalendarSyncDirection.Both);
+        var tenant = Tenant(_b);
+        await using var db = _fixture.CreateAppContext(tenant);
+        var rls = new RlsSessionContext(db, Options.Create(new RlsOptions { SetSessionContext = true }), tenant);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await rls.ApplyAsync(default);
+        var handler = new PushItemToCalendarCommandHandler(
+            db, new Moq.Mock<IIntegrationSecretStore>().Object, new FakeProvider(), new Moq.Mock<IWorkItemCalendarFacts>().Object,
+            new Moq.Mock<IResourceVisibility>().Object, new FakeCurrentRequestContext().AsUser(_b.User.Id), new Moq.Mock<IAuditService>().Object,
+            FakeDateTimeProvider.WithFixedTime(DateTimeOffset.UtcNow));
+
+        await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(new PushItemToCalendarCommand(_b.WorkspaceId, Guid.NewGuid(), id), default));
     }
 
     private sealed record Page(IReadOnlyList<ProviderCalendarEvent> Events, string? NextPage, string? NextSync)
@@ -365,6 +499,20 @@ public sealed class CalendarSyncAppRoleTests : IAsyncLifetime
         private int _next;
         public List<ProviderEventCursor?> Cursors { get; } = [];
         public List<string> TokensSeen { get; } = [];
+        public List<ProviderEventUpsert> Writes { get; } = [];
+        public ProviderOutcome WriteOutcome { get; set; } = ProviderOutcome.Success;
+
+        public Task<ProviderCalendarResult<ProviderEventWritten>> PutEventAsync(
+            IntegrationProvider provider, string accessToken, string calendarId, ProviderEventUpsert upsert, CancellationToken cancellationToken)
+        {
+            Writes.Add(upsert);
+            TokensSeen.Add(accessToken);
+            return Task.FromResult(WriteOutcome == ProviderOutcome.Success
+                ? new ProviderCalendarResult<ProviderEventWritten>(
+                    ProviderOutcome.Success,
+                    new ProviderEventWritten(upsert.ExternalEventId ?? "made-1", "w" + Writes.Count, upsert.Title, upsert.DueDate))
+                : new ProviderCalendarResult<ProviderEventWritten>(WriteOutcome));
+        }
 
         public Task<ProviderCalendarResult<IReadOnlyList<ProviderCalendar>>> ListCalendarsAsync(
             IntegrationProvider provider, string accessToken, CancellationToken cancellationToken)

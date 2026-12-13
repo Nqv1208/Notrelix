@@ -23543,6 +23543,104 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/calendar/items/{itemId}/push": {
+      "post": {
+        "tags": [
+          "Integrations.Calendar"
+        ],
+        "summary": "Write the Notrelix title and due date of an item to the calendar of a Push or Both binding; this also settles a sync conflict",
+        "operationId": "Integrations.Calendar.PushItem",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 8,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notrelix.API.Contracts.Integrations.Calendar.Requests.PushItemToCalendarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Idempotency-Replayed": {
+                "description": "true when this response is a replay of a stored result",
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarItemLinkDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency key reused with a different payload",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Operation still being processed; retry after the indicated delay",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/calendar/connections/{connectionId}/calendars": {
       "get": {
         "tags": [
@@ -46775,6 +46873,16 @@
         },
         "additionalProperties": false
       },
+      "Notrelix.API.Contracts.Integrations.Calendar.Requests.PushItemToCalendarRequest": {
+        "type": "object",
+        "properties": {
+          "integrationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest": {
         "type": "object",
         "properties": {
@@ -55760,6 +55868,9 @@
           "syncDirection": {
             "type": "string",
             "nullable": true
+          },
+          "linked": {
+            "type": "boolean"
           },
           "providerDeleted": {
             "type": "boolean"

@@ -19,6 +19,12 @@ public sealed record ProviderCalendarEvent(
     string? ItemKind,
     Guid? ItemId);
 
+/// <summary>The Notrelix value to write as an all-day event on the due date; `ExternalEventId` is null to make the event, set to change it.</summary>
+public sealed record ProviderEventUpsert(string? ExternalEventId, string Title, DateTime DueDate, string ItemKind, Guid ItemId);
+
+/// <summary>What the provider holds after a write: the event id, its revision and the title and day as it stored them (plain text, UTC day).</summary>
+public sealed record ProviderEventWritten(string ExternalEventId, string? ETag, string? Title, DateTime? DueDate);
+
 /// <summary>Where the next read continues: a page of a read in progress, or the provider's change token of a finished one.</summary>
 public sealed record ProviderEventCursor(string? PageToken, string? SyncToken);
 
@@ -45,4 +51,8 @@ public interface ICalendarProviderClient
 
     Task<ProviderCalendarResult<ProviderEventPage>> ListEventsAsync(
         IntegrationProvider provider, string accessToken, string calendarId, ProviderEventCursor? cursor, CancellationToken cancellationToken);
+
+    /// <summary>Writes the Notrelix value of one item to the provider calendar: makes the event, or changes the one named.</summary>
+    Task<ProviderCalendarResult<ProviderEventWritten>> PutEventAsync(
+        IntegrationProvider provider, string accessToken, string calendarId, ProviderEventUpsert upsert, CancellationToken cancellationToken);
 }

@@ -58,6 +58,16 @@ public class CalendarEventLink : Entity
         return true;
     }
 
+    /// <summary>The Notrelix value was written to the provider: the link points at the event written, takes its revision, and any removal mark or difference is settled.</summary>
+    public void Replace(string externalEventId, string? eTag)
+    {
+        Guard.NotNullOrWhiteSpace(externalEventId);
+        ExternalEventId = externalEventId;
+        ETag = eTag;
+        ProviderDeletedAt = null;
+        ClearConflict();
+    }
+
     public void ClearConflict()
     {
         ConflictDetectedAt = null;
@@ -224,6 +234,19 @@ public class CalendarIntegration : SoftDeletableAggregateRoot, IWorkspaceScoped
         }
 
         _eventLinks.Add(CalendarEventLink.Create(Id, internalEventId, externalEventId, eTag));
+    }
+
+    /// <summary>
+    /// The Notrelix value of an item was written to the provider calendar (UC-INT-H07): the item is linked to the event written (a
+    /// link the provider had removed now points at the new event), the link takes the provider's revision, and a difference the provider
+    /// copy held is settled because the provider now holds the Notrelix value.
+    /// </summary>
+    public void RecordEventPushed(Guid internalEventId, string externalEventId, string? eTag)
+    {
+        EnsureNotDeleted();
+        var link = _eventLinks.SingleOrDefault(l => l.InternalEventId == internalEventId);
+        if (link is null) LinkEvent(internalEventId, externalEventId, eTag);
+        else link.Replace(externalEventId, eTag);
     }
 
     /// <summary>The provider removed the event: the link is marked and the item is untouched. Returns true the first time.</summary>

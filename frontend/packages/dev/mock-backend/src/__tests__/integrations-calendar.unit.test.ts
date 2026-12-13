@@ -95,9 +95,10 @@ describe("Integrations in the mock world: the calendar link", () => {
       syncDirection: "Both",
     });
     const item = "00000000-0000-7000-8000-0000000000aa";
-    expect(await api.get<unknown[]>(`${calendar}/items/${item}/links`)).toEqual(
-      [],
-    );
+    // A Both binding could take the item, so it is offered; it does not hold it.
+    expect(
+      await api.get<unknown[]>(`${calendar}/items/${item}/links`),
+    ).toMatchObject([{ linked: false }]);
 
     store.integrations.holdItem(id, item, {
       providerTitle: "Renamed at the provider",
@@ -126,5 +127,73 @@ describe("Integrations in the mock world: the calendar link", () => {
         )
       )[0]!.conflict,
     ).toBeNull();
+  });
+
+  it("offers a push binding for an item it does not hold, and pushing makes the link and settles a conflict", async () => {
+    const { api, connection, store } = setup();
+    const both = await api.post<string>(`${calendar}/connections`, {
+      connectionId: connection.id,
+      calendarId: "ketoan@minhan.vn",
+      syncDirection: "Both",
+    });
+    const card = store.getCards(
+      store.getLists(mockIds.boards.roadmap)[0]!.id,
+    )[0]!;
+    const item = card.id;
+    const links = () =>
+      api.get<{ linked: boolean; conflict: unknown }[]>(
+        `${calendar}/items/${item}/links`,
+      );
+    expect((await links())[0]).toMatchObject({ linked: false });
+
+    card.dueAt = "2026-12-01T00:00:00Z";
+    const pushed = await api.post<{ linked: boolean }>(
+      `${calendar}/items/${item}/push`,
+      { integrationId: both },
+    );
+    expect(pushed.linked).toBe(true);
+    expect((await links())[0]).toMatchObject({ linked: true, conflict: null });
+
+    store.integrations.holdItem(both, item, {
+      providerTitle: "Renamed",
+      providerDueDate: null,
+      detectedAt: "2026-12-14T03:00:00Z",
+    });
+    await api.post(`${calendar}/items/${item}/push`, { integrationId: both });
+    expect((await links())[0]).toMatchObject({ conflict: null });
+  });
+
+  it("refuses a push of an item without a due date and a push to a pull binding", async () => {
+    const { api, connection, store } = setup();
+    const id = await api.post<string>(`${calendar}/connections`, {
+      connectionId: connection.id,
+      calendarId: "ketoan@minhan.vn",
+      syncDirection: "Both",
+    });
+    const card = store.getCards(
+      store.getLists(mockIds.boards.roadmap)[0]!.id,
+    )[0]!;
+    card.dueAt = null;
+    await expect(
+      api.post(`${calendar}/items/${card.id}/push`, { integrationId: id }),
+    ).rejects.toMatchObject({
+      status: 422,
+      ruleCode: "Integrations_Calendar_ItemNeedsDate",
+    });
+
+    const pull = setup();
+    const pullId = await pull.api.post<string>(`${calendar}/connections`, {
+      connectionId: pull.connection.id,
+      calendarId: "ketoan@minhan.vn",
+      syncDirection: "Pull",
+    });
+    await expect(
+      pull.api.post(`${calendar}/items/${card.id}/push`, {
+        integrationId: pullId,
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(
+      await pull.api.get<unknown[]>(`${calendar}/items/${card.id}/links`),
+    ).toEqual([]);
   });
 });

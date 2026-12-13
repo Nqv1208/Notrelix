@@ -10,8 +10,8 @@ using Notrelix.Domain.Integrations.Connections;
 namespace Notrelix.Infrastructure.Integrations.Calendar;
 
 /// <summary>
-/// The Google Calendar adapter of <see cref="ICalendarProviderClient"/> (v3 REST). It makes only two read calls, to fixed Google
-/// addresses (the calendar list and one calendar's events); the calendar id is escaped as a path segment and never forms an address.
+/// The Google Calendar adapter of <see cref="ICalendarProviderClient"/> (v3 REST). It makes two read calls and one write call, to fixed Google
+/// addresses (the calendar list, one calendar's events, and one event of it); the calendar and event ids are escaped as path segments and never form an address.
 ///
 /// <list type="bullet">
 ///   <item>Every answer is translated to a <see cref="ProviderOutcome"/>; the response body, the status text and the token are never
@@ -109,6 +109,43 @@ internal sealed class GoogleCalendarProviderClient(HttpClient http, ILogger<Goog
         }
     }
 
+    public async Task<ProviderCalendarResult<ProviderEventWritten>> PutEventAsync(
+        IntegrationProvider provider, string accessToken, string calendarId, ProviderEventUpsert upsert, CancellationToken cancellationToken)
+    {
+        if (provider != IntegrationProvider.Google) return new(ProviderOutcome.Terminal);
+
+        // An all-day event on the due date; the item's identity travels in the event's private properties, which is how a later read finds it.
+        var title = Plain(upsert.Title) ?? "-";
+        var day = upsert.DueDate.Date;
+        var body = JsonSerializer.Serialize(new
+        {
+            summary = title,
+            start = new { date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
+            end = new { date = day.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
+            extendedProperties = new
+            {
+                @private = new Dictionary<string, string>
+                {
+                    [ItemKindProperty] = upsert.ItemKind,
+                    [ItemIdProperty] = upsert.ItemId.ToString("D"),
+                },
+            },
+        });
+        var events = $"{Base}calendars/{Uri.EscapeDataString(calendarId)}/events";
+        var (outcome, document, retryAfter, _) = upsert.ExternalEventId is { } existing
+            ? await SendAsync(HttpMethod.Patch, $"{events}/{Uri.EscapeDataString(existing)}", accessToken, body, cancellationToken)
+            : await SendAsync(HttpMethod.Post, events, accessToken, body, cancellationToken);
+        if (outcome != ProviderOutcome.Success || document is null) return new(outcome, RetryAfter: retryAfter);
+
+        using (document)
+        {
+            var id = Text(document.RootElement, "id");
+            return string.IsNullOrEmpty(id) || id.Length > 512
+                ? new(ProviderOutcome.Terminal)
+                : new(ProviderOutcome.Success, new ProviderEventWritten(id, Text(document.RootElement, "etag"), Plain(Text(document.RootElement, "summary")), DueOf(document.RootElement)));
+        }
+    }
+
     /// <summary>The date the event starts: an all-day `date` or the `dateTime` of a timed event, as UTC.</summary>
     private static DateTime? DueOf(JsonElement entry)
     {
@@ -151,10 +188,15 @@ internal sealed class GoogleCalendarProviderClient(HttpClient http, ILogger<Goog
         return (outcome, document, retryAfter);
     }
 
-    private async Task<(ProviderOutcome Outcome, JsonDocument? Document, TimeSpan? RetryAfter, bool Gone)> GetWithGoneAsync(
+    private Task<(ProviderOutcome Outcome, JsonDocument? Document, TimeSpan? RetryAfter, bool Gone)> GetWithGoneAsync(
         string url, string accessToken, CancellationToken cancellationToken)
+        => SendAsync(HttpMethod.Get, url, accessToken, null, cancellationToken);
+
+    private async Task<(ProviderOutcome Outcome, JsonDocument? Document, TimeSpan? RetryAfter, bool Gone)> SendAsync(
+        HttpMethod method, string url, string accessToken, string? json, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var request = new HttpRequestMessage(method, url);
+        if (json is not null) request.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         try
         {

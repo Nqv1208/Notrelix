@@ -618,10 +618,12 @@ export const endpoints = {
     archive: (groupId: string) => `/board-groups/${groupId}/archive`,
     unarchive: (groupId: string) => `/board-groups/${groupId}/unarchive`,
   },
-  // Integrations.Calendar.ListItemLinks: how the workspace's calendar bindings hold one item (the link and its conflict).
+  // Integrations.Calendar.ListItemLinks / PushItem: how the workspace's calendar bindings stand to one item, and writing the item to one.
   calendarItems: {
     links: (workspaceId: string, itemId: string) =>
       `/workspaces/${encodeURIComponent(workspaceId)}/calendar/items/${encodeURIComponent(itemId)}/links`,
+    push: (workspaceId: string, itemId: string) =>
+      `/workspaces/${encodeURIComponent(workspaceId)}/calendar/items/${encodeURIComponent(itemId)}/push`,
   },
   // WorkManagement.Approvals.Decide / Cancel: answering and withdrawing an approval request.
   approvals: {

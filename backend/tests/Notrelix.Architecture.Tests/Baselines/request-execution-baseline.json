@@ -8125,6 +8125,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Integrations.Calendar.Commands.PushItemToCalendar.PushItemToCalendarCommand",
+    "kind": "Command",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IWriteRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": true,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Integrations.Calendar.Commands.PushItemToCalendar.PushItemToCalendarCommandHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Integrations.Calendar.Commands.TriggerCalendarSync.TriggerCalendarSyncCommand",
     "kind": "Command",
     "principalMarkers": [

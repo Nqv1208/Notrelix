@@ -7,7 +7,9 @@ describe("The calendar links of an item", () => {
     const get = vi.fn(async () => [
       {
         integrationId: "cal-1",
+        calendarId: "team@example.com",
         syncDirection: "Both",
+        linked: true,
         providerDeleted: false,
         conflict: {
           providerTitle: "Renamed",
@@ -28,7 +30,9 @@ describe("The calendar links of an item", () => {
     expect(links).toEqual([
       {
         integrationId: "cal-1",
+        calendarId: "team@example.com",
         direction: "Both",
+        linked: true,
         providerDeleted: false,
         conflict: {
           providerTitle: "Renamed",
@@ -37,6 +41,35 @@ describe("The calendar links of an item", () => {
         },
       },
     ]);
+  });
+
+  it("pushes with the binding named and answers a refusal by its rule code", async () => {
+    const post = vi
+      .fn()
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce({
+        ruleCode: "Integrations_Calendar_ItemNeedsDate",
+      });
+    const api = createItemExtrasApi({
+      api: { post },
+    } as unknown as NotrelixClient);
+
+    await expect(
+      api.pushToCalendar("ws-1", "item-1", "cal-1"),
+    ).resolves.toEqual({
+      ok: true,
+    });
+    expect(post).toHaveBeenCalledWith(
+      "/workspaces/ws-1/calendar/items/item-1/push",
+      { integrationId: "cal-1" },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    );
+    await expect(
+      api.pushToCalendar("ws-1", "item-1", "cal-1"),
+    ).resolves.toEqual({
+      ok: false,
+      reason: "Integrations_Calendar_ItemNeedsDate",
+    });
   });
 
   it("reads a refusal as no link, because only people who manage integrations are told", async () => {

@@ -19,12 +19,13 @@ public class GoogleCalendarProviderClientTests
     private static readonly Guid ItemId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
     private static (GoogleCalendarProviderClient Client, List<HttpRequestMessage> Requests) ClientAnswering(
-        HttpStatusCode status, string body = "{}", Action<HttpResponseMessage>? decorate = null)
+        HttpStatusCode status, string body = "{}", Action<HttpResponseMessage>? decorate = null, Action<HttpRequestMessage>? capture = null)
     {
         var requests = new List<HttpRequestMessage>();
         var handler = new StubHandler(request =>
         {
             requests.Add(request);
+            capture?.Invoke(request);
             var response = new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
             decorate?.Invoke(response);
             return response;
@@ -133,6 +134,49 @@ public class GoogleCalendarProviderClientTests
 
         (await timeout.ListEventsAsync(IntegrationProvider.Google, Token, "p", null, default)).Outcome.Should().Be(ProviderOutcome.Retryable);
         (await broken.ListEventsAsync(IntegrationProvider.Google, Token, "p", null, default)).Outcome.Should().Be(ProviderOutcome.Retryable);
+    }
+
+    [Fact]
+    public async Task PutEvent_MakesAnAllDayEventWithTheItemIdentity_AndAnExistingOneIsPatched()
+    {
+        var bodies = new List<string>();
+        var (client, requests) = ClientAnswering(
+            HttpStatusCode.OK, """{ "id": "ev1", "etag": "\"7\"", "summary": "Close books", "start": { "date": "2026-12-01" } }""",
+            capture: request => bodies.Add(request.Content!.ReadAsStringAsync().Result));
+        var upsert = new ProviderEventUpsert(null, "Close <b>books</b>", new DateTime(2026, 12, 1, 17, 30, 0, DateTimeKind.Utc), "work-management.board-item", ItemId);
+
+        var made = await client.PutEventAsync(IntegrationProvider.Google, Token, "team@example.com", upsert, default);
+
+        made.Outcome.Should().Be(ProviderOutcome.Success);
+        made.Value.Should().Be(new ProviderEventWritten("ev1", "\"7\"", "Close books", new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)));
+        var post = requests.Should().ContainSingle().Subject;
+        post.Method.Should().Be(HttpMethod.Post);
+        post.RequestUri!.AbsoluteUri.Should().Be("https://www.googleapis.com/calendar/v3/calendars/team%40example.com/events");
+        var sent = bodies.Single();
+        sent.Should().Contain("\"summary\":\"Close books\"").And.Contain("\"date\":\"2026-12-01\"").And.Contain("\"date\":\"2026-12-02\"");
+        sent.Should().Contain(ItemId.ToString("D")).And.Contain("work-management.board-item");
+        post.Headers.Authorization!.Parameter.Should().Be(Token);
+
+        var (patchClient, patches) = ClientAnswering(HttpStatusCode.OK, """{ "id": "ev1", "etag": "\"8\"" }""");
+        await patchClient.PutEventAsync(IntegrationProvider.Google, Token, "team@example.com", upsert with { ExternalEventId = "ev/1" }, default);
+        patches.Single().Method.Should().Be(HttpMethod.Patch);
+        patches.Single().RequestUri!.AbsoluteUri.Should().EndWith("/events/ev%2F1");
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, ProviderOutcome.AuthorizationFailed)]
+    [InlineData(HttpStatusCode.TooManyRequests, ProviderOutcome.RateLimited)]
+    [InlineData(HttpStatusCode.InternalServerError, ProviderOutcome.Retryable)]
+    [InlineData(HttpStatusCode.BadRequest, ProviderOutcome.Terminal)]
+    public async Task PutEvent_AnswersAFailureAsAClosedOutcome_WithoutTheProviderText(HttpStatusCode status, ProviderOutcome expected)
+    {
+        var (client, _) = ClientAnswering(status, "secret provider text");
+
+        var result = await client.PutEventAsync(
+            IntegrationProvider.Google, Token, "c", new ProviderEventUpsert(null, "T", DateTime.UtcNow, "k", ItemId), default);
+
+        result.Outcome.Should().Be(expected);
+        result.Value.Should().BeNull();
     }
 
     [Fact]

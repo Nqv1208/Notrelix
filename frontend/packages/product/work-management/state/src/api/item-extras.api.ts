@@ -48,7 +48,11 @@ export function toLinkedPages(
 /** How one calendar binding holds the item; the conflict is what the provider copy holds while it differs from Notrelix. */
 export interface ItemCalendarLinkDto {
   readonly integrationId: string;
+  /** The provider's id of the calendar the binding reads and writes. */
+  readonly calendarId: string | null;
   readonly direction: "Push" | "Pull" | "Both";
+  /** The binding holds the item; false when it is only offered (it takes pushes and has no event for the item). */
+  readonly linked: boolean;
   /** The provider removed the event; the item and the link stay. */
   readonly providerDeleted: boolean;
   readonly conflict: {
@@ -70,6 +74,8 @@ export function toItemCalendarLinks(
       ? [
           {
             integrationId: wire.integrationId,
+            calendarId: wire.calendarId ?? null,
+            linked: wire.linked === true,
             direction:
               wire.syncDirection === "Push" || wire.syncDirection === "Pull"
                 ? wire.syncDirection
@@ -936,6 +942,30 @@ export function createItemExtrasApi(
       } catch (error) {
         if (isRefusedRead(error)) return [];
         throw error;
+      }
+    },
+    /**
+     * `Integrations.Calendar.PushItem`: writes the item's title and due date to the calendar of one binding, which also settles
+     * a conflict. Answers the refusal's rule code so the item can say why, in its own words.
+     */
+    async pushToCalendar(
+      workspaceId: string,
+      itemId: string,
+      integrationId: string,
+    ): Promise<{ ok: true } | { ok: false; reason: string }> {
+      try {
+        await api.post<unknown>(
+          endpoints.calendarItems.push(workspaceId, itemId),
+          { integrationId },
+          { idempotencyKey: key(), ...quiet },
+        );
+        return { ok: true };
+      } catch (error) {
+        const code = (error as { ruleCode?: unknown } | null)?.ruleCode;
+        return {
+          ok: false,
+          reason: typeof code === "string" ? code : "failed",
+        };
       }
     },
     /** `WorkManagement.BoardItems.ListLinkedPages`: pages the caller may open, plus how many are hidden. */

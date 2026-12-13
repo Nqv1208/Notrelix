@@ -30,4 +30,9 @@ public static class IntegrationRuleCodes
     public const string Integrations_Calendar_SyncNeedsCalendar = "Integrations_Calendar_SyncNeedsCalendar";
     public const string Integrations_Calendar_NotActive = "Integrations_Calendar_NotActive";
     public const string Integrations_Calendar_ProviderRead = "Integrations_Calendar_ProviderRead";
+    public const string Integrations_Calendar_PushNeedsPush = "Integrations_Calendar_PushNeedsPush";
+    public const string Integrations_Calendar_PushNeedsCalendar = "Integrations_Calendar_PushNeedsCalendar";
+    public const string Integrations_Calendar_ItemNeedsDate = "Integrations_Calendar_ItemNeedsDate";
+    public const string Integrations_Calendar_ItemArchived = "Integrations_Calendar_ItemArchived";
+    public const string Integrations_Calendar_ProviderWrite = "Integrations_Calendar_ProviderWrite";
 }

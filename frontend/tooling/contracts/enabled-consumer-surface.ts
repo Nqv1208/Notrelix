@@ -4763,6 +4763,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
   {
     context: "Integrations",
     classification: "CANONICAL_MOCKED",
+    consumerSymbol: "usePushItemToCalendar",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/item-extras.api.ts",
+    capability: "Integrations.Calendar.PushItem",
+    operationId: "Integrations.Calendar.PushItem",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
     consumerSymbol: "useItemCalendarLinks",
     consumerFile:
       "frontend/packages/product/work-management/state/src/api/item-extras.api.ts",

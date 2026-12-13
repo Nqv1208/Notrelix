@@ -17,6 +17,7 @@
  *   Integrations.Connections.Disconnect — DELETE /workspaces/:workspaceId/integrations/:connectionId
  *   Integrations.Calendar.List          — GET    /workspaces/:workspaceId/calendar/integrations
  *   Integrations.Calendar.ListItemLinks — GET    /workspaces/:workspaceId/calendar/items/:itemId/links
+ *   Integrations.Calendar.PushItem      — POST   /workspaces/:workspaceId/calendar/items/:itemId/push
  *   Integrations.Calendar.ListProviderCalendars — GET /workspaces/:workspaceId/calendar/connections/:connectionId/calendars
  *   Integrations.Calendar.Connect       — POST   /workspaces/:workspaceId/calendar/connections
  *   Integrations.Calendar.TriggerSync   — POST   /calendar-integrations/:integrationId/sync
@@ -450,26 +451,84 @@ export const integrationsOperations = [
           const link = binding.links.find(
             (entry) => entry.itemId === params.itemId,
           );
-          return link
-            ? [
-                {
-                  integrationId: binding.id,
-                  provider: binding.provider,
-                  calendarId: binding.calendarId,
-                  syncDirection: binding.syncDirection,
-                  providerDeleted: link.providerDeleted,
-                  conflict: link.conflict && {
-                    linkId: `${binding.id}:${link.itemId}`,
-                    itemId: link.itemId,
-                    itemKind: "work-management.board-item",
-                    externalEventId: link.itemId,
-                    ...link.conflict,
-                  },
-                },
-              ]
-            : [];
+          // A binding that holds the item, or could take it (Push or Both), is listed.
+          if (!link && binding.syncDirection === "Pull") return [];
+          return [
+            {
+              integrationId: binding.id,
+              provider: binding.provider,
+              calendarId: binding.calendarId,
+              syncDirection: binding.syncDirection,
+              linked: Boolean(link),
+              providerDeleted: link?.providerDeleted ?? false,
+              conflict: link?.conflict && {
+                linkId: `${binding.id}:${link.itemId}`,
+                itemId: link.itemId,
+                itemKind: "work-management.board-item",
+                externalEventId: link.itemId,
+                ...link.conflict,
+              },
+            },
+          ];
         }),
       );
+    },
+  }),
+  defineMockOperation<
+    Ws & { itemId: string },
+    { integrationId?: string },
+    unknown
+  >({
+    id: "integrations.calendar.pushItem",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Calendar.PushItem",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/calendar/items/:itemId/push",
+    async handle({ params, body, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      const binding = store.integrations.findBinding(body?.integrationId ?? "");
+      if (!binding) return notFound();
+      if (binding.syncDirection === "Pull") {
+        return {
+          status: 422,
+          body: {
+            message:
+              "Adding to the calendar writes to the provider, so the binding must push.",
+            ruleCode: "Integrations_Calendar_PushNeedsPush",
+          },
+        };
+      }
+      const card = store.getCard(params.itemId);
+      if (!card) return notFound();
+      if (!card.dueAt) {
+        return {
+          status: 422,
+          body: {
+            message: "Give the item a due date before adding it to a calendar.",
+            ruleCode: "Integrations_Calendar_ItemNeedsDate",
+          },
+        };
+      }
+      // Writing the Notrelix value makes the link and settles any difference the provider copy held.
+      store.integrations.holdItem(binding.id, params.itemId, null);
+      const link = binding.links.find(
+        (entry) => entry.itemId === params.itemId,
+      )!;
+      link.providerDeleted = false;
+      binding.linkedEventCount = binding.links.filter(
+        (entry) => !entry.providerDeleted,
+      ).length;
+      return ok({
+        integrationId: binding.id,
+        provider: binding.provider,
+        calendarId: binding.calendarId,
+        syncDirection: binding.syncDirection,
+        linked: true,
+        providerDeleted: false,
+        conflict: null,
+      });
     },
   }),
   defineMockOperation<WithConnection, never, unknown>({
