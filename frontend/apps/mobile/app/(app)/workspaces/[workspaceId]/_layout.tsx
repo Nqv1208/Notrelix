@@ -32,7 +32,6 @@ export default function WorkspaceLayout() {
         }}
       />
       <Stack.Screen name="boards/[boardId]" options={{ title: "Board" }} />
-      <Stack.Screen name="automation/index" options={{ title: "Automation" }} />
     </Stack>
   );
 }

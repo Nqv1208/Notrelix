@@ -1,8 +1,11 @@
 import type { OperationResponse } from "@notrelix/contracts";
 import { markToneFor } from "@notrelix/features-workspace/core";
 import {
+  DASHBOARD_LAYOUTS,
   DASHBOARD_WIDGET_KINDS,
   DRAWN_AS,
+  KIND_SIZE,
+  METRIC_OF_KIND,
   type DashboardWidgetConfig,
   type DashboardWidgetKind,
   type ReportDrillDto,
@@ -40,6 +43,9 @@ type Summary = NonNullable<
   NonNullable<OperationResponse<"Analytics.Dashboards.ListDashboards">>["items"]
 >[number];
 type Widget = NonNullable<Detail["widgets"]>[number];
+type WidgetItems = NonNullable<
+  OperationResponse<"Analytics.Dashboards.GetDashboardWidgetItems">
+>;
 
 const QUIET = { skipGlobalErrorToast: true } as const;
 const GRID = 12;
@@ -47,6 +53,9 @@ const MAIN = 8;
 const SIDE = GRID - MAIN;
 const HALF = SIDE;
 const PAGE = 200;
+const TIME_ZONE = "Asia/Ho_Chi_Minh";
+/** A layout's widgets look back this many weeks, the middle of the four periods the add dialog offers. */
+const LAYOUT_WEEKS = 8;
 
 const root = (workspaceId: string) =>
   `/workspaces/${encodeURIComponent(workspaceId)}`;
@@ -59,6 +68,8 @@ export interface DashboardLabels {
   readonly privateLabel: string;
   readonly untitled: string;
   readonly shareTarget: string;
+  /** The name a widget of a starting layout gets. */
+  readonly kindTitle: (kind: DashboardWidgetKind) => string;
   /** Whether the person may share with the whole workspace (the server still decides). */
   readonly canShareWithWorkspace: () => boolean;
 }
@@ -203,7 +214,8 @@ export function widgetOf(widget: Widget): ReportWidgetDto {
       const rows = (figures.byAssignee ?? [])
         .filter((row) => (row.open ?? 0) > 0)
         .map((row) => ({
-          key: row.userId ?? "none",
+          // The key names the widget too: two workload widgets of one dashboard each have their own rows.
+          key: `${id}:${row.userId ?? "none"}`,
           person: row.userId ? personOf(row.userId, row.name ?? null) : null,
           open: row.open ?? 0,
           overdue: row.overdue ?? 0,
@@ -326,7 +338,7 @@ export function reportOf(
     createdAt: detail.createdAt ?? "",
     updatedAt,
     dataAsOf: generated ?? updatedAt,
-    timeZone: "Asia/Ho_Chi_Minh",
+    timeZone: TIME_ZONE,
     excludedBoardCount: 0,
     someBoardsHidden: widgets.some((widget) => widget.someBoardsHidden),
     sourceBoard: null,
@@ -383,6 +395,58 @@ export function createDashboardsApi(
     }
   }
 
+  /** Adds one widget at the bottom of its column; answers the dashboard and the widget as drawn. */
+  /** Adds one widget at the bottom of its column; answers its id. */
+  async function postWidget(
+    workspaceId: string,
+    id: string,
+    spec: ReportWidgetSpec,
+  ) {
+    const current = await detail(workspaceId, id);
+    const kind = kindOf(spec.kind);
+    if (!kind || !spec.config) throw new Error("Not a dashboard widget");
+    const size = spec.size;
+    const below = (current.widgets ?? [])
+      .filter(
+        (widget) =>
+          (sizeOfPlace({ x: widget.x ?? 0, w: widget.w ?? 0 }) === "side") ===
+          (size === "side"),
+      )
+      .reduce(
+        (end, widget) => Math.max(end, (widget.y ?? 0) + (widget.h ?? 0)),
+        0,
+      );
+    const added = await api.post<string>(
+      `${dashboardPath(workspaceId, id)}/widgets`,
+      {
+        title: spec.title ?? "",
+        type: DASHBOARD_WIDGET_KINDS.indexOf(kind),
+        config: spec.config,
+        x: size === "side" ? MAIN : 0,
+        y: below,
+        w: size === "wide" ? MAIN : HALF,
+        h: HEIGHT[kind],
+        expectedVersion: current.version ?? 0,
+      },
+      QUIET,
+    );
+    return added;
+  }
+
+  /** Adds one widget; answers the dashboard and the widget as drawn. */
+  async function addWidget(
+    workspaceId: string,
+    id: string,
+    spec: ReportWidgetSpec,
+  ) {
+    const added = await postWidget(workspaceId, id, spec);
+    const report = await open(workspaceId, id);
+    return {
+      report,
+      widget: report.widgets.find((widget) => widget.id === added) ?? null,
+    };
+  }
+
   return {
     async list(workspaceId: string) {
       const [active, archived] = await Promise.all([
@@ -436,42 +500,7 @@ export function createDashboardsApi(
       );
       return open(workspaceId, id);
     },
-    /** Adds one widget at the bottom of its column; answers the dashboard and the widget as drawn. */
-    async addWidget(workspaceId: string, id: string, spec: ReportWidgetSpec) {
-      const current = await detail(workspaceId, id);
-      const kind = kindOf(spec.kind);
-      if (!kind || !spec.config) throw new Error("Not a dashboard widget");
-      const size = spec.size;
-      const below = (current.widgets ?? [])
-        .filter(
-          (widget) =>
-            (sizeOfPlace({ x: widget.x ?? 0, w: widget.w ?? 0 }) === "side") ===
-            (size === "side"),
-        )
-        .reduce(
-          (end, widget) => Math.max(end, (widget.y ?? 0) + (widget.h ?? 0)),
-          0,
-        );
-      const added = await api.post<string>(
-        `${dashboardPath(workspaceId, id)}/widgets`,
-        {
-          title: spec.title ?? "",
-          type: DASHBOARD_WIDGET_KINDS.indexOf(kind),
-          config: spec.config,
-          x: size === "side" ? MAIN : 0,
-          y: below,
-          w: size === "wide" ? MAIN : HALF,
-          h: HEIGHT[kind],
-          expectedVersion: current.version ?? 0,
-        },
-        QUIET,
-      );
-      const report = await open(workspaceId, id);
-      return {
-        report,
-        widget: report.widgets.find((widget) => widget.id === added) ?? null,
-      };
-    },
+    addWidget,
     /**
      * Saves a layout: the widgets the person dropped are removed, the ones moved or resized get
      * their new place. Widgets are added when they are made, never here.
@@ -592,21 +621,86 @@ export function createDashboardsApi(
         })),
       };
     },
-    // What the mock builder has and dashboards do not: the screens hide these controls.
-    applyLayout: unsupported as (
+    /** Every figure is counted when the dashboard is read, so reloading is reading it again. */
+    refresh(workspaceId: string, id: string) {
+      return open(workspaceId, id);
+    },
+    /**
+     * Fills an empty dashboard with the widgets of a starting layout, over every board the viewer may read, each
+     * showing the newest released version of its Metric. A failure leaves the widgets added so far (the owner can
+     * remove them or add the rest); the page says the layout was not applied.
+     */
+    async applyLayout(
       workspaceId: string,
       id: string,
       layout: ReportLayoutId,
-    ) => Promise<ReportDto>,
-    refresh: unsupported as (
+    ): Promise<ReportDto> {
+      const catalog = await api.get<{
+        metrics?: ReportCatalogMetricRow[];
+      } | null>(`${root(workspaceId)}/metrics`, QUIET);
+      for (const kind of DASHBOARD_LAYOUTS[layout]) {
+        const released = (catalog?.metrics ?? [])
+          .filter((metric) => metric.id === METRIC_OF_KIND[kind])
+          .reduce((latest, metric) => Math.max(latest, metric.version ?? 1), 0);
+        await postWidget(workspaceId, id, {
+          id: "",
+          kind,
+          size: KIND_SIZE[kind],
+          title: labels.kindTitle(kind),
+          config: {
+            ...(released > 0
+              ? { schemaVersion: 2 as const, metricVersion: released }
+              : {}),
+            scope: {},
+            weeks: LAYOUT_WEEKS,
+          },
+        });
+      }
+      return open(workspaceId, id);
+    },
+    /** The open items behind one workload row; `key` is `<widget id>:<person id | none>`. */
+    async drilldown(
       workspaceId: string,
       id: string,
-    ) => Promise<ReportDto>,
-    drilldown: unsupported as (
-      workspaceId: string,
-      id: string,
-      assignee: string,
-    ) => Promise<ReportDrillDto>,
+      key: string,
+    ): Promise<ReportDrillDto> {
+      const split = key.indexOf(":");
+      const widgetId = key.slice(0, split);
+      const who = key.slice(split + 1);
+      const query =
+        who === "none"
+          ? "unassigned=true"
+          : `assigneeId=${encodeURIComponent(who)}`;
+      const list = await api.get<WidgetItems>(
+        `${dashboardPath(workspaceId, id)}/widgets/${encodeURIComponent(widgetId)}/items?${query}`,
+        QUIET,
+      );
+      const asOf = list.generatedAt ?? "";
+      const now = Date.parse(asOf) || 0;
+      return {
+        person: list.assigneeId
+          ? personOf(list.assigneeId, list.assigneeName ?? null)
+          : null,
+        items: (list.items ?? []).map((item) => {
+          const due = item.dueAt ? Date.parse(item.dueAt) : null;
+          return {
+            id: item.itemId ?? "",
+            key: item.itemKey ?? "",
+            title: item.name ?? "",
+            boardId: item.boardId ?? "",
+            boardName: item.boardTitle ?? null,
+            day: (item.dueAt ?? "").slice(0, 10),
+            overdueDays:
+              due === null ? 0 : Math.max(0, Math.floor((now - due) / DAY_MS)),
+          };
+        }),
+        board: null,
+        total: list.total ?? 0,
+        someBoardsHidden: list.someBoardsHidden === true,
+        dataAsOf: asOf,
+        timeZone: TIME_ZONE,
+      };
+    },
     /**
      * The server builds the CSV from the same figures the screen shows, in one call, so the job comes
      * back already done, with the file as a link in this page. Only csv exists on dashboards.

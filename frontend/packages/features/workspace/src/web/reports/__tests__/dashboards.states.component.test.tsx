@@ -169,7 +169,7 @@ describe("dashboard list states", () => {
 });
 
 describe("dashboard states", () => {
-  it("shows the kinds the server has and the export, and no filter or reload", () => {
+  it("shows the kinds the server has, the export and a reload, with no filter bar", () => {
     const flow: ReportWidgetDto = {
       ...widgetBase,
       title: "Hoàn thành so với tạo mới",
@@ -192,8 +192,9 @@ describe("dashboard states", () => {
       "hoàn thành 2, tạo mới 3",
     );
     expect(screen.getByRole("button", { name: "Xuất" })).toBeTruthy();
-    for (const name of ["Bộ lọc", "Tải lại"])
+    for (const name of ["Bộ lọc"])
       expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.getByRole("button", { name: "Tải lại" })).toBeTruthy();
   });
 
   it("offers csv alone in the export dialog, chosen from the start, with no promise of a stored link", () => {
@@ -446,16 +447,29 @@ describe("dashboard states", () => {
     expect(within(dialog).getByText(copy.dash.share.needsManager)).toBeTruthy();
   });
 
-  it("starts an empty dashboard from its widgets, with no starting layouts", () => {
+  it("starts an empty dashboard from a layout of its four kinds, or from one widget at a time", async () => {
+    const onApplyLayout = vi.fn(() => Promise.resolve(true));
+    const onOpenAdd = vi.fn();
     renderPureUi(
       <ReportDashboardSurface
         {...dashboardScenario({
           report: emptyReport(),
           capabilities: real,
+          onApplyLayout,
+          onOpenAdd,
         })}
       />,
     );
     expect(screen.getByText(copy.dash.startTitle)).toBeTruthy();
-    expect(screen.queryByText(copy.start.layouts.project.title)).toBeNull();
+    expect(screen.getByText(copy.dash.layouts.team.body)).toBeTruthy();
+    expect(screen.queryByText(copy.start.layouts.project.body)).toBeNull();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: copy.start.use })[1]!,
+    );
+    await vi.waitFor(() => expect(onApplyLayout).toHaveBeenCalledWith("team"));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: copy.dash.add.title }).at(-1)!,
+    );
+    expect(onOpenAdd).toHaveBeenCalled();
   });
 });

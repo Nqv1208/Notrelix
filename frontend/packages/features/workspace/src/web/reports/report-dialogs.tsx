@@ -38,6 +38,7 @@ import {
   DASHBOARD_WEEKS,
   DASHBOARD_WIDGET_KINDS,
   GROUPED_TYPES,
+  KIND_SIZE,
   METRIC_OF_KIND,
   WIDGET_TYPES,
   type DashboardWeeks,
@@ -926,13 +927,6 @@ export function ReportAddWidgetDialog({
 }
 
 // ── Add a dashboard widget ──────────────────────────────────────────────
-
-const KIND_SIZE: Readonly<Record<DashboardWidgetKind, ReportWidgetSize>> = {
-  ItemsByStatus: "half",
-  CompletedVsCreated: "wide",
-  OpenItemsPerAssignee: "side",
-  OverdueItems: "wide",
-};
 
 const NAME_LIMIT = 120;
 
