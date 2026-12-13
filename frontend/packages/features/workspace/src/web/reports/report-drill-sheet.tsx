@@ -56,9 +56,9 @@ export function ReportDrillSheet({
     ? data.person
       ? formatCopy(c.title, {
           name: data.person.name,
-          count: data.items.length,
+          count: data.total ?? data.items.length,
         })
-      : formatCopy(c.titleNone, { count: data.items.length })
+      : formatCopy(c.titleNone, { count: data.total ?? data.items.length })
     : c.loading;
   return (
     <aside
@@ -87,10 +87,14 @@ export function ReportDrillSheet({
           </h2>
           {data ? (
             <small className="mt-[3px] block text-crumb leading-[1.5] text-meta-foreground">
-              {formatCopy(c.sub, {
-                board: data.board.name,
-                asOf: timeLabel(formatters, data.dataAsOf, data.timeZone),
-              })}
+              {data.board
+                ? formatCopy(c.sub, {
+                    board: data.board.name,
+                    asOf: timeLabel(formatters, data.dataAsOf, data.timeZone),
+                  })
+                : formatCopy(c.subWidget, {
+                    asOf: timeLabel(formatters, data.dataAsOf, data.timeZone),
+                  })}
             </small>
           ) : null}
         </span>
@@ -131,7 +135,9 @@ export function ReportDrillSheet({
                     {item.key}
                   </span>
                   <span className="inline-flex items-center gap-[5px] text-caption tracking-normal leading-[1.45] font-medium text-muted-foreground">
-                    <StatusDot bucket={item.bucket} className="size-2" />
+                    {item.bucket ? (
+                      <StatusDot bucket={item.bucket} className="size-2" />
+                    ) : null}
                     {item.statusLabel}
                   </span>
                 </div>
@@ -163,10 +169,15 @@ export function ReportDrillSheet({
                       </span>
                     )
                   ) : null}
-                  <span className="inline-flex items-center gap-1 font-semibold">
-                    <PriorityFlag priority={item.priority} />
-                    {copy.priorities[item.priority]}
-                  </span>
+                  {item.priority ? (
+                    <span className="inline-flex items-center gap-1 font-semibold">
+                      <PriorityFlag priority={item.priority} />
+                      {copy.priorities[item.priority]}
+                    </span>
+                  ) : null}
+                  {!data?.board && item.boardName ? (
+                    <span>{formatCopy(c.board, { name: item.boardName })}</span>
+                  ) : null}
                   {item.module ? (
                     <span>{formatCopy(c.module, { name: item.module })}</span>
                   ) : null}
@@ -181,6 +192,17 @@ export function ReportDrillSheet({
                 </ReportAnchor>
               </div>
             ))}
+            {data?.total !== undefined && data.total > data.items.length ? (
+              <p className="m-0 text-crumb text-meta-foreground">
+                {formatCopy(c.more, {
+                  shown: data.items.length,
+                  total: data.total,
+                })}
+              </p>
+            ) : null}
+            {data?.someBoardsHidden ? (
+              <p className="m-0 text-crumb text-meta-foreground">{c.hidden}</p>
+            ) : null}
             <div className="flex items-start gap-[9px] rounded-[8px] border border-line bg-surface-canvas px-3 py-2.5 text-crumb leading-[1.5] text-muted-foreground">
               <ReportGlyph
                 name="info"
@@ -196,7 +218,7 @@ export function ReportDrillSheet({
           </>
         )}
       </div>
-      {data ? (
+      {data?.board ? (
         <div className="flex gap-2 border-t border-line px-5 py-3">
           <ReportAnchor
             link={links.board(data.board.id)}
