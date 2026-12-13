@@ -487,6 +487,39 @@ export const dashboardsOperations = [
     },
   }),
 
+  defineMockOperation<Ids, { name?: unknown }, unknown>({
+    id: "analytics.dashboards.duplicate",
+    contract: kind("Analytics.Dashboards.DuplicateDashboard"),
+    method: "POST",
+    route: "/workspaces/:workspaceId/dashboards/:dashboardId/duplicate",
+    async handle({ params, body, store }) {
+      if (!store.getCurrentMemberRole(params.workspaceId)) return forbidden();
+      const source = store.dashboards.get(params.dashboardId);
+      if (!source || !openableBy(source, viewerOf(store))) return notFound();
+      const name = validName(body?.name);
+      if (!name)
+        return validationError({ Name: ["A name of 1 to 120 characters."] });
+      const id = store.dashboards.nextId("mock-dashboard-new");
+      // Configuration only: a private copy owned by the caller, no figures.
+      store.dashboards.put({
+        id,
+        workspaceId: params.workspaceId,
+        name,
+        visibility: "Private",
+        status: "Active",
+        ownerUserId: viewerOf(store),
+        version: 1,
+        createdAt: store.getClock().isoNow(),
+        updatedAt: null,
+        widgets: source.widgets.map((widget) => ({
+          ...structuredClone(widget),
+          id: store.dashboards.nextId("mock-dwidget-new"),
+        })),
+      });
+      return created(id);
+    },
+  }),
+
   defineMockOperation<Ids, never, unknown>({
     id: "analytics.dashboards.get",
     contract: kind("Analytics.Dashboards.GetDashboard"),

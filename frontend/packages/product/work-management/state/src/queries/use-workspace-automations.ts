@@ -4,6 +4,7 @@ import { workspaceQueryKey } from "@notrelix/query";
 import type {
   CreateWorkspaceAutomationInput,
   WorkspaceAutomationCheckResult,
+  WorkspaceAutomationTestResult,
   WorkspaceAutomationDefinition,
   WorkspaceAutomationWriteResult,
   WorkspaceRuleInvalidArea,
@@ -439,6 +440,37 @@ export function useWorkspaceAutomations(
     [workspaceAutomations, workspaceId, boardId],
   );
 
+  /** UC-AUT-G06: a dry run of the rule for a sample item; it changes nothing. */
+  const testRun = useCallback(
+    async (
+      ruleId: string,
+      itemId: string | null,
+    ): Promise<WorkspaceAutomationTestResult> => {
+      try {
+        return {
+          ok: true,
+          ...(await workspaceAutomations.testRun(
+            workspaceId,
+            boardId,
+            ruleId,
+            itemId,
+          )),
+        };
+      } catch (error) {
+        if (
+          (error as { ruleCode?: unknown } | null)?.ruleCode ===
+          "Automation_Test_ItemRequired"
+        )
+          return { ok: false, reason: "item-required" };
+        const kind = errorKind(error);
+        if (kind === "forbidden") return { ok: false, reason: "forbidden" };
+        if (kind === "not_found") return { ok: false, reason: "not-found" };
+        return { ok: false, reason: "failed" };
+      }
+    },
+    [workspaceAutomations, workspaceId, boardId],
+  );
+
   const cancelRun = useCallback(
     async (
       ruleId: string,
@@ -494,6 +526,7 @@ export function useWorkspaceAutomations(
     setEnabled,
     setRunner,
     check,
+    testRun,
     cancelRun,
     rerunStep,
     restore,

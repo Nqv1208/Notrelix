@@ -50,9 +50,9 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | J | Automation/Integrations analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | K | Billing/usage analytics | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | L | Cross-context report composition | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| M | Report/query API (dashboard lifecycle) | 10 | 1 | 0 | 0 | 0 | 9 | 0 |
+| M | Report/query API (dashboard lifecycle) | 10 | 0 | 0 | 0 | 0 | 10 | 0 |
 | N | Dashboard/report frontend | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
-| O | Filters/date/timezone semantics | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
+| O | Filters/date/timezone semantics | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | P | Freshness/staleness contract | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | Q | Export | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
 | R | Authorization/visibility | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
@@ -62,7 +62,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-|  | Total | 61 | 19 | 5 | 0 | 0 | 37 | 0 |
+|  | Total | 61 | 17 | 5 | 0 | 0 | 39 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -142,13 +142,13 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-M07 | Arrange widgets by move and resize | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
 | UC-ANA-M08 | Remove a widget | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
 | UC-ANA-M09 | Share a dashboard privately or with the workspace | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
-| UC-ANA-M10 | Duplicate a dashboard (enterprise baseline) | M | Workspace member | no | no | none | no | DEFINED | not specified |
+| UC-ANA-M10 | Duplicate a dashboard (enterprise baseline) | M | Workspace member | yes | yes | Final-Reports | no | DONE | copies configuration only |
 | UC-ANA-N01 | Work report page on the real backend | N | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): axe and three-width layout proof in mock e2e |
 | UC-ANA-N02 | Report list and builder pages | N | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): list, dialogs, starting layouts and reload run on the real backend; the mock builder's filter bar is retired by decision; export is Q01 |
 | UC-ANA-N03 | Drill from a figure to the items behind it | N | Board reader | yes | yes | Final-Reports | no | DONE | DONE (this PR): list endpoint of a workload row, readable boards only, proved on the application role |
 | UC-ANA-N04 | The page says reports are not available | N | Workspace member | n/a | yes | Final-States | partial | DONE | DONE (this PR): the real backend shows the dashboard list; fallback to the work report kept and tested |
 | UC-ANA-O01 | Filter a report by board, person or space | O | Workspace member | yes | yes | Final-Reports | partial | DONE | DONE (this PR): person select on the work report page, people the caller may list |
-| UC-ANA-O02 | Time zone and week boundaries | O | Workspace member | partial | no | none | no | DEFINED | UTC only, undisclosed |
+| UC-ANA-O02 | Time zone and week boundaries | O | Workspace member | yes | yes | Final-Reports | no | DONE | weeks start Monday 00:00 UTC, stated beside the weekly chart |
 | UC-ANA-P01 | Show when figures were generated | P | Workspace member | partial | partial | Final-Reports | partial | DONE | DONE (this PR): freshness line on the page; v1 freshness defined as live count |
 | UC-ANA-P02 | Degraded or unavailable is never shown as zero | P | Workspace member | yes | yes | Final-States | no | DONE | DONE (this PR): a widget whose source cannot be read answers Unavailable with no figure and says so, apart from the denied case; a healthy empty source stays a ready zero |
 | UC-ANA-P03 | Recompute a stale widget | P | Dashboard owner | yes | yes | Final-Reports | no | DONE | reload re-reads the dashboard |
@@ -665,8 +665,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: pending, success, permission denied.
 - Rules: ANA006, ANA008.
 - Acceptance: Given a shared dashboard, When Bob duplicates it, Then Bob owns a private copy and the original is unchanged.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED.
+- Evidence: BE `DuplicateDashboardEndpoint.cs` (`POST .../dashboards/{dashboardId}/duplicate`, Idempotency-Key), `DuplicateDashboard.cs`, `Dashboard.Duplicate` · FE `dashboards-api.ts` (`duplicate`), the Duplicate item of the report page's more menu, mock `analytics.dashboards.duplicate` · Design Final-Reports (existing more menu) · Tests `DashboardTests.cs`, `DuplicateDashboardCommandTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/DashboardSharingAppRoleTests.cs` (runs in CI, needs Docker), `dashboards-api.unit.test.ts`, `dashboards.unit.test.ts` (mock backend) · Real e2e none
+- State: DONE (2026-12-13). Any member who may open the dashboard (own, or Workspace-visible and Active) copies its widgets, with config and position, into a new private Active dashboard the caller owns; no figure, snapshot or sharing state is copied and the original keeps its version. A dashboard the caller may not open, and a Workspace the caller is not in, answer like a made-up id. A widget over a board the caller cannot read is copied and shows the hidden-boards note without a count. A retry under the same key returns the first copy. The page names the copy "{name} (copy)" (cut to fit 80 characters), opens it and says it is private.
 
 ## Capability N: Dashboard/report frontend
 
@@ -753,8 +753,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: success.
 - Rules: ANA013; ARREQ021; Lead decision in Part 4.
 - Acceptance: Given the weekly chart, When shown, Then its label names UTC week starts.
-- Evidence: BE `WorkReportDto.cs` (`WeekStart` Monday UTC) · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — the label does not exist.
+- Evidence: BE `WorkReportDto.cs` (`WeekStart` Monday UTC), `backend/tests/Notrelix.Integration.Tests/Analytics/WorkReportFactsIntegrationTests.cs` (the week is the Monday 00:00 UTC) · FE `reports.copy.ts` (`widget.flow.unit`, `definitions.flow`), `work-report-surface.tsx` (`weekStarts`) · Design Final-Reports · Tests `dashboards.states.component.test.tsx` "names the UTC week start beside the weekly chart", `feature-availability.interaction.component.test.tsx` (the work report line) · Real e2e none
+- State: DONE (2026-12-13). Both weekly charts name the zone: the work report prints "Weeks start on Monday at 00:00 UTC" under the figures, and the dashboard's finished-against-created chart carries "weeks start Monday 00:00 UTC" in its subtitle and its definition. The "GMT+7 Monday to Sunday" wording is gone from the real-backend widget. The Workspace week-start setting does not change report weeks in v1.
 
 ## Capability P: Freshness/staleness contract
 
@@ -1181,4 +1181,6 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-13 · UC-ANA-X01 and UC-ANA-X02 · Both stay DEFINED until platform-foundation ships a gap-aware realtime channel (UC-PLT-I04) and an operator principal. · Analytics cannot define either platform primitive itself.
 - 2026-12-13 · UC-ANA-P03 · Recompute is a reload of the dashboard read; there is no per-widget recompute route and no result cache, so a repeat inside a short window recomputes. · Every figure is counted live on each read (R04 key is ready for a cache), so a second route would return the same thing as the read.
 - 2026-12-13 · UC-ANA-Q02 · The export dialog always asks for the file as a background job and the synchronous download route stays for API clients; the job reuses the generic `ops.export_jobs` table (job type `dashboard-csv`, 24 hour file) and a new worker, with no new table. The board export worker now claims only its own job type. · The acceptance asks for a job that ends in a link only the requester can use, one path in the page keeps the queued, running, done, failed and expired states honest, and the existing table already holds who asked, the source, the state, the file key and the expiry, so no migration or row-level policy is added.
+- 2026-12-13 · UC-ANA-O02 · Report weeks stay Monday 00:00 UTC for every Workspace and the label says so; the Workspace week-start and time-zone settings do not move report weeks in v1. · The server counts one UTC week for everyone, so a per-Workspace week would need the zone in every cache key and rollup; saying the truth now is smaller than a setting that silently differs from the numbers.
+- 2026-12-13 · UC-ANA-M10 · The copy is made without a name dialog: the page sends "{name} (copy)" and opens the copy, which the owner renames from the same menu; archived dashboards offer no duplicate. · A copy is a shortcut over create plus add-widget, so one click matches the one-step acceptance and the rename route already exists.
 - 2026-12-13 · UC-ANA-G02 · Six named facts (board created, item created, page created, comment created, member added, attachment added) are rolled up; the distinct-actor columns and the counters with no named fact yet stay 0 and are not shown. · Each count needs only one fact per signal, while a distinct count needs a per-day actor set that no table holds, so it waits for a consumer that needs it.

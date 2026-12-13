@@ -197,6 +197,25 @@ describe("dashboard states", () => {
     expect(screen.getByRole("button", { name: "Tải lại" })).toBeTruthy();
   });
 
+  it("names the UTC week start beside the weekly chart", () => {
+    const flow: ReportWidgetDto = {
+      ...widgetBase,
+      title: "Hoàn thành so với tạo mới",
+      kind: "flow",
+      weeks: [{ from: "2026-10-05", completed: 2, created: 3 }],
+      max: 3,
+    };
+    renderPureUi(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          report: dash({ widgets: [flow] }),
+          capabilities: real,
+        })}
+      />,
+    );
+    expect(screen.getByText(/tuần bắt đầu Thứ Hai 00:00 UTC/)).toBeTruthy();
+  });
+
   it("offers csv alone in the export dialog, chosen from the start, with no promise of a 7-day or Inbox link", () => {
     const job = {
       id: "j",

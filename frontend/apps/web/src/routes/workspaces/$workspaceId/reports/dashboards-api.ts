@@ -500,6 +500,15 @@ export function createDashboardsApi(
       );
       return open(workspaceId, id);
     },
+    /** Copies the configuration into a new private dashboard the caller owns; answers the copy. */
+    async duplicate(workspaceId: string, id: string, name: string) {
+      const copy = await api.post<string>(
+        `${dashboardPath(workspaceId, id)}/duplicate`,
+        { name },
+        QUIET,
+      );
+      return open(workspaceId, copy);
+    },
     async rename(workspaceId: string, id: string, name: string) {
       await api.put<void>(
         dashboardPath(workspaceId, id),

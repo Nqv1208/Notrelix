@@ -410,6 +410,7 @@ describe("the live reads of the detail", () => {
       ["IntegrationResumed", "resumed"],
       ["IntegrationDisconnected", "disconnected"],
       ["RegenerateWebhookSecret", "secretRegenerated"],
+      ["IntegrationAddressChanged", "addressChanged"],
     ];
     const detail = detailOf(connection(), copy, {
       ...options,
@@ -505,6 +506,32 @@ describe("the live reads of the detail", () => {
 
     expect(detail.live).toBeUndefined();
     expect(detail.disconnect?.impact).toBeUndefined();
+  });
+});
+
+describe("the catalog", () => {
+  it("lists a planned provider as coming soon and never as connectable", () => {
+    const overview: IntegrationsOverview = {
+      catalog: [
+        { provider: "slack", configured: true },
+        { provider: "power-bi", configured: false, comingSoon: true },
+        { provider: "unknown-thing", configured: true },
+      ],
+      connections: [],
+    };
+    const catalog = listOf(overview, copy, {
+      workspaceName: "WS",
+      now,
+      locale: "en",
+      members,
+    }).catalog;
+    expect(catalog.map((item) => item.key)).toEqual(["slack", "power-bi"]);
+    expect(catalog[1]).toMatchObject({
+      name: copy.real.providers["power-bi"].name,
+      comingSoon: true,
+      configured: false,
+    });
+    expect(catalog[0]!.comingSoon).toBeUndefined();
   });
 });
 

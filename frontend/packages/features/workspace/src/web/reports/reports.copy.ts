@@ -138,7 +138,7 @@ export const en = {
       byDeadline: "Items by deadline",
     },
     flow: {
-      unit: "Items finished and items created each week (Monday to Sunday)",
+      unit: "Items finished and items created each week (weeks start Monday 00:00 UTC)",
       legendCompleted: "Finished",
       legendCreated: "Created",
       aria: "Finished against created by week: {{weeks}}",
@@ -154,7 +154,7 @@ export const en = {
     unavailableFailed:
       "The figures could not be read just now, so none are shown. Reload to try again; this is not a zero.",
     definitions: {
-      flow: "Items that moved to Done and items created in each week (Monday to Sunday), on the boards you may read.",
+      flow: "Items that moved to Done and items created in each week (Monday 00:00 UTC to Sunday), on the boards you may read.",
       unavailable:
         "The widget names boards you may not read. Nothing is counted for you.",
       unavailableFailed:
@@ -511,6 +511,10 @@ export const en = {
     archiveConfirm: "Archive dashboard",
     archiveFailed: "The dashboard was not archived. Try again.",
     archived: "Dashboard archived.",
+    duplicate: "Duplicate",
+    duplicateName: "{name} (copy)",
+    duplicated: "Dashboard duplicated. The copy is private to you.",
+    duplicateFailed: "The dashboard was not duplicated. Try again.",
     restore: "Restore",
     restoring: "Restoring",
     restoreFailed: "The dashboard was not restored. Try again.",
@@ -702,7 +706,7 @@ export const vi: ReportsCopy = {
       byDeadline: "Bảng việc theo hạn chót",
     },
     flow: {
-      unit: "Số việc hoàn thành và số việc tạo mới mỗi tuần (Thứ Hai đến Chủ nhật)",
+      unit: "Số việc hoàn thành và số việc tạo mới mỗi tuần (tuần bắt đầu Thứ Hai 00:00 UTC)",
       legendCompleted: "Hoàn thành",
       legendCreated: "Tạo mới",
       aria: "Hoàn thành so với tạo mới theo tuần: {{weeks}}",
@@ -718,7 +722,7 @@ export const vi: ReportsCopy = {
     unavailableFailed:
       "Chưa đọc được số liệu lúc này nên không hiện số nào. Hãy tải lại để thử lần nữa; đây không phải số không.",
     definitions: {
-      flow: "Số việc chuyển sang Hoàn thành và số việc tạo mới mỗi tuần (Thứ Hai đến Chủ nhật), trên các board bạn đọc được.",
+      flow: "Số việc chuyển sang Hoàn thành và số việc tạo mới mỗi tuần (từ Thứ Hai 00:00 UTC đến Chủ nhật), trên các board bạn đọc được.",
       unavailable:
         "Widget nêu các board bạn không đọc được. Không có gì được đếm cho bạn.",
       unavailableFailed:
@@ -1080,6 +1084,10 @@ export const vi: ReportsCopy = {
     archiveConfirm: "Lưu trữ bảng",
     archiveFailed: "Chưa lưu trữ được bảng. Hãy thử lại.",
     archived: "Đã lưu trữ bảng.",
+    duplicate: "Nhân bản",
+    duplicateName: "{name} (bản sao)",
+    duplicated: "Đã nhân bản bảng. Bản sao chỉ mình bạn xem được.",
+    duplicateFailed: "Chưa nhân bản được bảng. Hãy thử lại.",
     restore: "Khôi phục",
     restoring: "Đang khôi phục",
     restoreFailed: "Chưa khôi phục được bảng. Hãy thử lại.",
