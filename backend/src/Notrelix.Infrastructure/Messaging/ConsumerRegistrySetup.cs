@@ -1079,6 +1079,16 @@ public static class ConsumerRegistrySetup
             },
             new ConsumerDefinition
             {
+                ConsumerName = "AutomationExecutionRealtimeConsumer",
+                EventName = "automation.execution-changed",
+                EventVersion = 1,
+                EndpointName = "notrelix-automation-execution-realtime-v1",
+                BoundedContext = "Automation",
+                Description = "Publishes a run's state change to the realtime gateway (notify-only frame on the rule's Board stream; viewers refetch the run log)",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "WorkspaceMemberRemovedAutomationConsumer",
                 EventName = "workspace.member.removed",
                 EventVersion = 1,
