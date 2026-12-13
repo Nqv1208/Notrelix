@@ -1,6 +1,4 @@
 using Microsoft.Extensions.Options;
-using Notrelix.Application.Common.Messaging;
-using Notrelix.Application.Common.Time;
 using Notrelix.Application.Features.Automation.Events;
 using Notrelix.Application.Features.Automation.Ports.WorkManagement;
 using Notrelix.Application.Features.Automation.Rules.Commands.RunAutomationRuleManually;
