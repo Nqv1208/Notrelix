@@ -12,7 +12,7 @@ import {
   type BoardWebTarget,
 } from "../../../src/navigation/board-links";
 
-/** A board: List, Kanban lanes or Calendar. Setup, automation and sharing changes open the web app. */
+/** A board: List, Kanban lanes or Calendar. Rules open their phone screen; setup and sharing changes open the web app. */
 export default function BoardRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -42,7 +42,14 @@ export default function BoardRoute() {
             itemWebUrl(env.appUrl, workspaceId, boardId, itemId),
           )
         }
-        onOpenOnWeb={(target) => void Linking.openURL(web(target))}
+        onOpenOnWeb={(target) =>
+          target === "automation"
+            ? router.push({
+                pathname: "/automation/[boardId]",
+                params: { boardId },
+              })
+            : void Linking.openURL(web(target))
+        }
         fabBottomOffset={insets.bottom}
       />
     </View>
