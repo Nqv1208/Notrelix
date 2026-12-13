@@ -1506,6 +1506,62 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/metrics/work-item-count": {
+      "get": {
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ],
+        "summary": "Count work items by placement (work-item-count v1) on the Boards the caller can read",
+        "description": "archive is active, archived or all (default all); groupBy is none, board or group (default none). State is Unavailable, with no counts, when the placement projection holds nothing for the workspace. A from or to parameter is refused: the Metric has no time basis.",
+        "operationId": "Analytics.Metrics.GetWorkItemCount",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "archive",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupBy",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/work-placements": {
       "get": {
         "tags": [
@@ -49782,6 +49838,88 @@
           "created": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountDto": {
+        "type": "object",
+        "properties": {
+          "metricId": {
+            "type": "string",
+            "nullable": true
+          },
+          "metricVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "freshness": {
+            "type": "string",
+            "nullable": true
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "projectedThrough": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "archive": {
+            "type": "string",
+            "nullable": true
+          },
+          "groupBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "archived": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountRowDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountRowDto": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "active": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "archived": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false

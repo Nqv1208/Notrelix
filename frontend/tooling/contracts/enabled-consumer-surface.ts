@@ -4369,6 +4369,18 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: false,
   },
   {
+    // No screen reads it by decision (the figure is a platform Metric, like the placement list); the mock handler is its only consumer.
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "metricsOperations",
+    consumerFile:
+      "frontend/packages/dev/mock-backend/src/contexts/analytics/metrics.handlers.ts",
+    capability: "Analytics.Metrics.GetWorkItemCount",
+    operationId: "Analytics.Metrics.GetWorkItemCount",
+    mockOperationId: "analytics.getWorkItemCount",
+    mutation: false,
+  },
+  {
     context: "Analytics",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "createDashboardsApi",

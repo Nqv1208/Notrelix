@@ -596,6 +596,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/metrics/work-item-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count work items by placement (work-item-count v1) on the Boards the caller can read
+         * @description archive is active, archived or all (default all); groupBy is none, board or group (default none). State is Unavailable, with no counts, when the placement projection holds nothing for the workspace. A from or to parameter is refused: the Metric has no time basis.
+         */
+        get: operations["Analytics.Metrics.GetWorkItemCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/work-placements": {
         parameters: {
             query?: never;
@@ -11757,6 +11777,34 @@ export interface components {
             /** Format: int32 */
             created?: number;
         };
+        "Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountDto": {
+            metricId?: string | null;
+            /** Format: int32 */
+            metricVersion?: number;
+            state?: string | null;
+            freshness?: string | null;
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: date-time */
+            projectedThrough?: string | null;
+            archive?: string | null;
+            groupBy?: string | null;
+            /** Format: int32 */
+            active?: number | null;
+            /** Format: int32 */
+            archived?: number | null;
+            rows?: components["schemas"]["Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountRowDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountRowDto": {
+            /** Format: uuid */
+            boardId?: string | null;
+            /** Format: uuid */
+            groupId?: string | null;
+            /** Format: int32 */
+            active?: number | null;
+            /** Format: int32 */
+            archived?: number | null;
+        };
         "Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.MetricCatalogDto": {
             metrics?: components["schemas"]["Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.MetricDto"][] | null;
         };
@@ -16262,6 +16310,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.MetricCatalogDto"];
+                };
+            };
+        };
+    };
+    "Analytics.Metrics.GetWorkItemCount": {
+        parameters: {
+            query?: {
+                archive?: string;
+                groupBy?: string;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountDto"];
                 };
             };
         };

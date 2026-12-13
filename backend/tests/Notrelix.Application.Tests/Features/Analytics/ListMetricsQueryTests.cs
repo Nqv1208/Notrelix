@@ -25,13 +25,24 @@ public class ListMetricsQueryTests
         var result = await Handler(Guid.NewGuid()).Handle(new ListMetricsQuery(WorkspaceId), CancellationToken.None);
 
         var ids = result.Data!.Metrics.Select(m => m.Id).ToList();
-        Assert.Equal(["completed-vs-created", "items-by-status", "open-items-per-assignee", "overdue-items"], ids);
+        Assert.Equal(["completed-vs-created", "items-by-status", "open-items-per-assignee", "overdue-items", "work-item-count"], ids);
         var overdue = result.Data.Metrics.Single(m => m.Id == "overdue-items");
         Assert.Equal(1, overdue.Version);
         Assert.Equal("Live", overdue.Freshness);
         Assert.Equal("UTC", overdue.TimeZone);
         Assert.False(string.IsNullOrWhiteSpace(overdue.Meaning));
         Assert.False(string.IsNullOrWhiteSpace(overdue.ZeroRule));
+    }
+
+    [Fact]
+    public async Task The_work_item_count_metric_is_projected_and_not_a_widget_kind()
+    {
+        var result = await Handler(Guid.NewGuid()).Handle(new ListMetricsQuery(WorkspaceId), CancellationToken.None);
+
+        var count = result.Data!.Metrics.Single(m => m.Id == "work-item-count");
+        Assert.Equal(1, count.Version);
+        Assert.Equal("Projected", count.Freshness);
+        Assert.Contains("unavailable, never 0", count.ZeroRule);
     }
 
     [Fact]

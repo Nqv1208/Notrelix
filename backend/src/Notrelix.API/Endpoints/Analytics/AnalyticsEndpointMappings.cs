@@ -25,7 +25,8 @@ public static class AnalyticsEndpointMappings
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/metrics")
             .WithTags("Analytics")
             .WithOpenApi()
-            .MapListMetrics();
+            .MapListMetrics()
+            .MapGetWorkItemCount();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/work-placements")
             .WithTags("Analytics")
