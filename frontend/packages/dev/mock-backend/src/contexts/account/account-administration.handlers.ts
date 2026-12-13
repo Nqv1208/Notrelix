@@ -5,7 +5,7 @@
  *
  *   GET  /accounts                                  the Accounts the person is an active member of (cursor, limit)
  *   GET  /accounts/current                          name, status, version, myRole
- *   PUT  /accounts/rename
+ *   PUT  /accounts/rename, PUT /accounts/legal-name
  *   GET  /accounts/members, PUT .../:id/role, PUT .../:id/status, POST .../:id/transfer-ownership
  *   GET  /accounts/invitations, POST (token once), POST .../:id/revoke, POST /accounts/invitations/accept
  *   GET  /accounts/lifecycle, POST .../close, POST .../reopen   (step-up proof "ManageAccountLifecycle")
@@ -62,6 +62,8 @@ interface RouteRow {
 }
 export interface AdministrationState {
   name: string;
+  slug: string;
+  legalName: string | null;
   version: number;
   status: "Active" | "Suspended" | "Closed";
   closedAt: string | null;
@@ -85,6 +87,8 @@ function stateOf(store: MockStore): AdministrationState {
     .slice(0, 3);
   state = {
     name: currentAccount(store).name,
+    slug: first?.slug ?? "account",
+    legalName: null,
     version: 1,
     status: first ? store.accountStatusOf(first.id) : "Active",
     closedAt:
@@ -400,8 +404,8 @@ export const accountAdministrationOperations = [
       return ok({
         id: account.id,
         name: state.name,
-        slug: null,
-        legalName: null,
+        slug: state.slug,
+        legalName: state.legalName,
         type: "Organization",
         status: state.status,
         defaultRegionCode: state.region.code,
@@ -435,6 +439,36 @@ export const accountAdministrationOperations = [
       if (body?.expectedVersion !== state.version) return stale();
       if (name !== state.name) {
         state.name = name;
+        state.version += 1;
+      }
+      return noContent();
+    },
+  }),
+
+  defineMockOperation<
+    Record<string, never>,
+    { legalName?: string | null; expectedVersion?: number },
+    unknown
+  >({
+    id: "account.legal-name.set",
+    contract: { kind: "openapi", operationId: "Accounts.SetLegalName" },
+    method: "PUT",
+    route: "/accounts/legal-name",
+    async handle({ store, body }) {
+      const state = stateOf(store);
+      if (!canAdminister(store)) return forbidden();
+      if (!writesOpen(state)) return closedRefusal();
+      const legalName = (body?.legalName ?? "").trim();
+      if (legalName.length > 200)
+        return problem(
+          400,
+          "common.validation",
+          "The legal name takes at most 200 characters.",
+        );
+      if (body?.expectedVersion !== state.version) return stale();
+      const next = legalName === "" ? null : legalName;
+      if (next !== state.legalName) {
+        state.legalName = next;
         state.version += 1;
       }
       return noContent();

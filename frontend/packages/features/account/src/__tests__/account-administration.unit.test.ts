@@ -49,6 +49,7 @@ function harness(answers: Record<string, unknown> = {}) {
     accounts: {
       current: "/current",
       rename: "/rename",
+      legalName: "/legal-name",
       members: "/members",
       memberRole: (id: string) => `/members/${id}/role`,
       memberStatus: (id: string) => `/members/${id}/status`,
@@ -74,6 +75,8 @@ describe("account service: administration", () => {
       "GET /current": {
         id: "a",
         name: "Acme",
+        slug: "acme",
+        legalName: "Acme Inc.",
         status: "Closed",
         version: 4,
         myRole: "Admin",
@@ -82,6 +85,8 @@ describe("account service: administration", () => {
     expect(await service.getAccountInfo()).toEqual({
       id: "a",
       name: "Acme",
+      slug: "acme",
+      legalName: "Acme Inc.",
       status: "Closed",
       version: 4,
       myRole: "Admin",
@@ -91,6 +96,13 @@ describe("account service: administration", () => {
       method: "PUT",
       url: "/rename",
       body: { name: "New", expectedVersion: 4 },
+      headers: { "X-Account-Id": "acc-1" },
+    });
+    await service.setLegalName("Acme Inc.", 5);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      url: "/legal-name",
+      body: { legalName: "Acme Inc.", expectedVersion: 5 },
       headers: { "X-Account-Id": "acc-1" },
     });
   });
