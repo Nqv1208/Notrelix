@@ -1450,6 +1450,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: true,
   },
   {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createUsePublicLinkMutations",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/query/hooks/use-public-links.ts",
+    capability: "Rotate the token of a public link of a page",
+    operationId: "Governance.ShareLinks.Rotate",
+    mutation: true,
+  },
+  {
     context: "WorkManagement",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "useBoardSharing",
