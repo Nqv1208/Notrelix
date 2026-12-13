@@ -53,6 +53,9 @@ export function AutomationsPage() {
           boards={boardChoices}
           onReload={() => void automations.refetch()}
           onCreate={automations.createWebhookRule}
+          onCreateSlack={automations.createSlackRule}
+          slackConnections={automations.slackConnections}
+          integrationsHref={`/workspaces/${encodeURIComponent(workspaceId)}/integrations`}
           onSetEnabled={automations.setEnabled}
           openRuleId={automations.openRuleId}
           onOpenRuns={automations.openRuns}

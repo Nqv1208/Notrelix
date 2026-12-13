@@ -4364,6 +4364,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createDashboardsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.GetDashboardWidgetItems",
+    operationId: "Analytics.Dashboards.GetDashboardWidgetItems",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
     capability: "Analytics.Dashboards.RenameDashboard",
     operationId: "Analytics.Dashboards.RenameDashboard",
     mutation: true,
@@ -4577,6 +4587,56 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     capability: "Integrations.Connections.DisconnectImpact",
     operationId: "Integrations.Connections.DisconnectImpact",
     mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.List",
+    operationId: "Integrations.Calendar.List",
+    mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.ListProviderCalendars",
+    operationId: "Integrations.Calendar.ListProviderCalendars",
+    mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.Connect",
+    operationId: "Integrations.Calendar.Connect",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.TriggerSync",
+    operationId: "Integrations.Calendar.TriggerSync",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.Disconnect",
+    operationId: "Integrations.Calendar.Disconnect",
+    mutation: true,
   },
   {
     context: "Billing",

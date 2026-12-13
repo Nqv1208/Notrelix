@@ -522,9 +522,76 @@ describe("the live reads of the connection detail", () => {
         onRegenerate={noop}
       />,
     );
+    fireEvent.click(screen.getByRole("tab", { name: copy.tabs.activity }));
     expect(screen.getByText(copy.real.live.loading)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: copy.tabs.usedBy }));
     // The used-in list and the runs-as box both say the rules are not visible to this person.
     expect(screen.getAllByText(copy.real.live.denied)).toHaveLength(2);
     expect(screen.getByText(copy.real.live.runsAsTitle)).toBeTruthy();
+  });
+
+  it("opens on Status and moves between Status, Activity, Permissions granted and Used by one panel at a time", () => {
+    renderPureUi(
+      <IntegrationDetailSurface
+        copy={copy}
+        links={links}
+        state={{ status: "ready", data: { ...TEAMS_DETAIL } }}
+        busy={false}
+        onReload={noop}
+        onReauthorize={noop}
+        onDisconnect={noop}
+        onTest={noop}
+        onPause={noop}
+        onRegenerate={noop}
+      />,
+    );
+    const names = [
+      copy.tabs.status,
+      copy.tabs.activity,
+      copy.tabs.permissions,
+      copy.tabs.usedBy,
+    ];
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(
+      names,
+    );
+    expect(
+      screen
+        .getByRole("tab", { name: copy.tabs.status })
+        .getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+    expect(screen.getByText(/Thao tác đang chờ/)).toBeTruthy();
+    expect(screen.queryByText(copy.activity)).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: copy.tabs.activity }));
+    expect(screen.getByText(copy.activity)).toBeTruthy();
+    expect(screen.queryByText(/Thao tác đang chờ/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: copy.tabs.permissions }));
+    expect(screen.getByText(/Quyền đã cấp ở Microsoft/)).toBeTruthy();
+    expect(screen.getByText("Đăng tin vào kênh được chọn")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: copy.tabs.usedBy }));
+    expect(screen.getByText(copy.usedIn)).toBeTruthy();
+    expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+  });
+
+  it("says on the Permissions granted tab that a connection holding no provider permissions has none", () => {
+    renderPureUi(
+      <IntegrationDetailSurface
+        copy={copy}
+        links={links}
+        state={{ status: "ready", data: WEBHOOK_DETAIL }}
+        busy={false}
+        onReload={noop}
+        onReauthorize={noop}
+        onDisconnect={noop}
+        onTest={noop}
+        onPause={noop}
+        onRegenerate={noop}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: copy.tabs.permissions }));
+    expect(screen.getByText(copy.tabs.permsEmpty)).toBeTruthy();
   });
 });
