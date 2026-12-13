@@ -1,3 +1,4 @@
+using Notrelix.Domain.Automation;
 using Notrelix.Application.Features.Integrations.Public.SlackMessaging;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -388,11 +389,11 @@ internal sealed class AutomationSlackConnectionCheck : IAutomationSlackConnectio
             .AsNoTracking()
             .Include(c => c.Scopes)
             .FirstOrDefaultAsync(c => c.Id == connectionId && c.WorkspaceId == workspaceId && c.Provider == IntegrationProvider.Slack, cancellationToken);
-        if (connection is null) return "The Slack connection is not in this workspace.";
-        if (connection.Status != IntegrationConnectionStatus.Active) return "The Slack connection is not active; reconnect it or choose another.";
-        if (connection.ExpiresAt <= _clock.UtcNow) return "The Slack connection has expired; reconnect it or choose another.";
+        if (connection is null) return AutomationRuleCodes.Automation_Action_SlackConnectionNotFound;
+        if (connection.Status != IntegrationConnectionStatus.Active) return AutomationRuleCodes.Automation_Action_SlackConnectionNotActive;
+        if (connection.ExpiresAt <= _clock.UtcNow) return AutomationRuleCodes.Automation_Action_SlackConnectionExpired;
         if (!connection.Scopes.Any(s => s.Scope == SlackMessageActions.ChatWriteScope))
-            return "The Slack connection was not granted chat:write; reconnect it to grant it.";
+            return AutomationRuleCodes.Automation_Action_SlackConnectionNotGranted;
         return null;
     }
 }

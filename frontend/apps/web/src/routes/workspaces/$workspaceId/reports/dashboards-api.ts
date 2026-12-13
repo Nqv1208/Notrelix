@@ -356,6 +356,8 @@ export function createDashboardsApi(
     api.get<Detail>(dashboardPath(workspaceId, id), QUIET);
   const open = async (workspaceId: string, id: string) =>
     reportOf(workspaceId, await detail(workspaceId, id), labels);
+  /** The files made in this session by id: a CSV is built on the spot, so its job is already done. */
+  const exports = new Map<string, ReportExportJobDto>();
   /** The version the next write quotes: read again before every write, as each write moves it. */
   const versionOf = async (workspaceId: string, id: string) =>
     (await detail(workspaceId, id)).version ?? 0;
@@ -605,15 +607,46 @@ export function createDashboardsApi(
       id: string,
       assignee: string,
     ) => Promise<ReportDrillDto>,
-    startExport: unsupported as (
+    /**
+     * The server builds the CSV from the same figures the screen shows, in one call, so the job comes
+     * back already done, with the file as a link in this page. Only csv exists on dashboards.
+     */
+    async startExport(
       workspaceId: string,
       id: string,
       format: "pdf" | "csv",
-    ) => Promise<ReportExportJobDto>,
-    getExport: unsupported as (
-      workspaceId: string,
+    ): Promise<ReportExportJobDto> {
+      if (format !== "csv") throw new Error("Only csv is available");
+      const startedAt = new Date().toISOString();
+      const [blob, current] = await Promise.all([
+        api.getBlob(
+          `${dashboardPath(workspaceId, id)}/export?format=csv`,
+          QUIET,
+        ),
+        detail(workspaceId, id),
+      ]);
+      const stem = (current.name ?? "").replace(/[\\/:*?"<>|]/g, "-").trim();
+      const job: ReportExportJobDto = {
+        id: `${id}:${startedAt}`,
+        format,
+        status: "done",
+        startedAt,
+        filename: `${stem || "dashboard"}.csv`,
+        downloadUrl: URL.createObjectURL(blob),
+        expiresAt: null,
+      };
+      exports.set(job.id, job);
+      return job;
+    },
+    getExport(
+      _workspaceId: string,
       jobId: string,
-    ) => Promise<ReportExportJobDto>,
+    ): Promise<ReportExportJobDto> {
+      const job = exports.get(jobId);
+      return job
+        ? Promise.resolve(job)
+        : Promise.reject(new Error("Export not found"));
+    },
     previewWidget: unsupported as (
       workspaceId: string,
       spec: ReportWidgetSpec,

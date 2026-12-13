@@ -204,6 +204,15 @@ public sealed class MessagingOutboxMessage
         return message;
     }
 
+    /// <summary>Puts the message on the ordered stream of its aggregate at the version the sequence handed out.</summary>
+    public void AssignStream(string aggregateType, Guid aggregateId, string streamKey, long streamVersion)
+    {
+        AggregateType = aggregateType;
+        AggregateId = aggregateId;
+        StreamKey = streamKey;
+        StreamVersion = streamVersion;
+    }
+
     private void ApplyOrderedResource(IIntegrationEvent integrationEvent)
     {
         if (integrationEvent is not RealtimeResourceChangedV1 change)
