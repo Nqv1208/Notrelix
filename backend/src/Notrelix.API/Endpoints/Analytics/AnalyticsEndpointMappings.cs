@@ -43,6 +43,7 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapGetDashboard()
+            .MapExportDashboard()
             .MapRenameDashboard()
             .MapChangeDashboardVisibility()
             .MapArchiveDashboard()
