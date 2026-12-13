@@ -24,7 +24,10 @@ export function AccountAccountsPage() {
   );
   const useMyAccounts = useMemo(() => createUseMyAccounts(deps), [deps]);
   const useCreateAccount = useMemo(() => createUseCreateAccount(deps), [deps]);
-  const useAccountPlanLabels = useMemo(() => createUseAccountPlanLabels(deps), [deps]);
+  const useAccountPlanLabels = useMemo(
+    () => createUseAccountPlanLabels(deps),
+    [deps],
+  );
   const list = useMyAccounts();
   const planLabels = useAccountPlanLabels(list.accounts ?? []);
   const opener = useOpenAccount();
