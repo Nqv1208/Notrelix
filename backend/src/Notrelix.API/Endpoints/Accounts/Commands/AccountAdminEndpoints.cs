@@ -9,7 +9,8 @@ public static class AccountAdminEndpoints
 {
     public static IEndpointRouteBuilder MapAccountAdmin(this IEndpointRouteBuilder group)
     {
-        group.MapAccountGet("/members", async (ISender s) => (await s.Send(new ListAccountMembersQuery())).ToApiResult())
+        group.MapAccountGet("/members", async (string? search, string? role, string? status, string? cursor, int? limit, ISender s) =>
+                (await s.Send(new ListAccountMembersQuery(search, role, status, cursor, limit ?? ListAccountMembersQuery.DefaultLimit))).ToApiResult())
             .WithName("Accounts.ListMembers").WithTags("Accounts").WithSummary("List the account's people (Owner and Admin)");
         group.MapAccountPut("/members/{memberId:guid}/role", async (Guid memberId, ChangeAccountMemberRoleRequest r, ISender s) =>
                 (await s.Send(new ChangeAccountMemberRoleCommand(memberId, r.Role, r.ExpectedVersion))).ToNoContentResult())
