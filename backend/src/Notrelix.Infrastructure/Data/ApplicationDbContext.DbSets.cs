@@ -310,6 +310,9 @@ public partial class ApplicationDbContext
     public DbSet<MessagingOutboxMessage> MessagingOutboxMessages => Set<MessagingOutboxMessage>();
     public DbSet<OutboxDeliveryAttempt> OutboxDeliveryAttempts => Set<OutboxDeliveryAttempt>();
     public DbSet<MessagingProcessedEvent> MessagingProcessedEvents => Set<MessagingProcessedEvent>();
+    public DbSet<MessagingStreamSequence> MessagingStreamSequences => Set<MessagingStreamSequence>();
+    public DbSet<MessagingStreamCursor> MessagingStreamCursors => Set<MessagingStreamCursor>();
+    public DbSet<MessagingParkedEvent> MessagingParkedEvents => Set<MessagingParkedEvent>();
 
     // Enterprise notifications
     public DbSet<EmailOutboxMessage> EmailOutboxMessages => Set<EmailOutboxMessage>();
