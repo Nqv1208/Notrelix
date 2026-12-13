@@ -14,6 +14,9 @@ public interface IAccountAdminStore
     /// <summary>Projects a member's role or standing ("Active", "Suspended", "Removed") onto the Account-level grant.</summary>
     Task SetMemberGrantAsync(Guid accountId, Guid userId, AccountRole role, string state, DateTimeOffset now, CancellationToken ct);
 
+    /// <summary>Lowers the signed-in Owner's own grant after an ownership transfer (the one self change the database allows).</summary>
+    Task StepDownOwnerGrantAsync(Guid accountId, Guid userId, AccountRole role, DateTimeOffset now, CancellationToken ct);
+
     /// <summary>Claims the invitation behind a token digest for the person. Always the same answer when it cannot.</summary>
     Task<AcceptedAccountInvitation?> AcceptInvitationAsync(string tokenHash, Guid userId, DateTimeOffset now, CancellationToken ct);
 
@@ -36,6 +39,8 @@ public static class AccountAdminErrors
     public const string RouteSlugTaken = "accounts.route.slug-taken";
     public const string RouteWorkspaceForeign = "accounts.route.workspace-foreign";
     public const string OwnerOnly = "accounts.owner-only";
+    public const string TransferToSelf = "accounts.transfer.to-self";
+    public const string TransferTargetInactive = "accounts.transfer.target-inactive";
     public const string AdminOnlyByOwner = "accounts.admin-only-by-owner";
 }
 

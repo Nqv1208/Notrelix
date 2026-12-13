@@ -589,6 +589,17 @@ public static class ConsumerRegistrySetup
                 Maturity = ConsumerMaturity.Implemented
             },
 
+            new ConsumerDefinition
+            {
+                ConsumerName = "IntegrationConnectionExpiredNoticeConsumer",
+                EventName = "integrations.integration-connection-expired",
+                EventVersion = 1,
+                EndpointName = "notrelix-collab-connection-expired-notice-v1",
+                BoundedContext = "Collaboration",
+                Description = "Tells the workspace admins and the connector owner once that a connection needs authorizing again",
+                Maturity = ConsumerMaturity.Implemented
+            },
+
             // ── Billing (1) ──────────────────────────────────────────────
             new ConsumerDefinition
             {
