@@ -56,6 +56,7 @@ function Frame() {
       providers: link,
       tokens: link,
       workspaces: link,
+      accounts: link,
     };
   }, [router]);
 

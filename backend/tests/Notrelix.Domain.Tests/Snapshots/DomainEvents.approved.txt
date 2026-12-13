@@ -151,6 +151,8 @@ automation.automation-execution-failed|1|Notrelix.Domain.Automation.Executions.E
 automation.automation-execution-failed|1|Notrelix.Domain.Automation.Executions.Events.AutomationExecutionFailedDomainEvent|Workspace|RuleId|System.Guid|False
 automation.automation-execution-queued|1|Notrelix.Domain.Automation.Executions.Events.AutomationExecutionQueuedDomainEvent|Workspace|ExecutionId|System.Guid|False
 automation.automation-execution-queued|1|Notrelix.Domain.Automation.Executions.Events.AutomationExecutionQueuedDomainEvent|Workspace|RuleId|System.Guid|False
+automation.automation-execution-skipped|1|Notrelix.Domain.Automation.Executions.Events.AutomationExecutionSkippedDomainEvent|Workspace|ExecutionId|System.Guid|False
+automation.automation-execution-skipped|1|Notrelix.Domain.Automation.Executions.Events.AutomationExecutionSkippedDomainEvent|Workspace|RuleId|System.Guid|False
 automation.automation-execution-started|1|Notrelix.Domain.Automation.Executions.Events.AutomationExecutionStartedDomainEvent|Workspace|ExecutionId|System.Guid|False
 automation.automation-execution-started|1|Notrelix.Domain.Automation.Executions.Events.AutomationExecutionStartedDomainEvent|Workspace|RuleId|System.Guid|False
 automation.automation-execution-succeeded|1|Notrelix.Domain.Automation.Executions.Events.AutomationExecutionSucceededDomainEvent|Workspace|ExecutionId|System.Guid|False

@@ -333,6 +333,8 @@ export const endpoints = {
     // Workspaces.Workspaces.GetDeletedWorkspaces: the "Recently deleted" list of the Owner.
     deletedWorkspaces: (accountId: string) =>
       `/accounts/${accountId}/workspaces/deleted`,
+    // Accounts.ListMyAccounts: the Accounts the caller is an active member of.
+    list: "/accounts",
     // Accounts.GetCurrentAccount: the current Account, the caller's Account role and its people.
     current: "/accounts/current",
     // Governance.Roles.List and Governance.Roles.Activity: custom roles and their changes.
@@ -365,6 +367,8 @@ export const endpoints = {
     members: "/accounts/members",
     memberRole: (memberId: string) => `/accounts/members/${memberId}/role`,
     memberStatus: (memberId: string) => `/accounts/members/${memberId}/status`,
+    memberTransfer: (memberId: string) =>
+      `/accounts/members/${memberId}/transfer-ownership`,
     invitations: "/accounts/invitations",
     invitationRevoke: (invitationId: string) =>
       `/accounts/invitations/${invitationId}/revoke`,
@@ -430,6 +434,8 @@ export const endpoints = {
       `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links`,
     detail: (resourceKind: string, resourceId: string, linkId: string) =>
       `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links/${linkId}`,
+    rotate: (resourceKind: string, resourceId: string, linkId: string) =>
+      `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links/${linkId}/rotate`,
   },
   // Documents.PublicPages.Get: a page read through its public link token, with no sign-in.
   publicPages: {

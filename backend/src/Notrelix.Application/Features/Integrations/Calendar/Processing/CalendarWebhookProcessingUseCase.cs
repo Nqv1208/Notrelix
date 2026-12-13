@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Notrelix.Application.Features.Integrations.Abstractions;
+using Notrelix.Domain.Integrations.Rules;
 
 namespace Notrelix.Application.Features.Integrations.Calendar.Processing;
 
@@ -67,7 +68,7 @@ public sealed class CalendarWebhookProcessingUseCase(IIntegrationDbContext db, I
         }
 
         var target = ResourceRef.Create(payload.ResourceKind, payload.ResourceId, input.WorkspaceId);
-        var syncHash = CalendarSyncFingerprint.Create(payload.Title, payload.DueDate);
+        var syncHash = CalendarSyncFingerprint.Create(ProviderText.Plain(payload.Title).Text, payload.DueDate);
 
         var existingExternalLink = integration.EventLinks
             .SingleOrDefault(x => x.ExternalEventId == input.ExternalEventId);

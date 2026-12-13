@@ -11,6 +11,66 @@ pub mod prelude {
 /// Types used as operation parameters and responses.
 #[allow(clippy::all)]
 pub mod types {
+    ///`AccountsCreateAccountIdempotencyKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct AccountsCreateAccountIdempotencyKey(::std::string::String);
+    impl ::std::ops::Deref for AccountsCreateAccountIdempotencyKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<AccountsCreateAccountIdempotencyKey>
+    for ::std::string::String {
+        fn from(value: AccountsCreateAccountIdempotencyKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for AccountsCreateAccountIdempotencyKey {
+        type Err = self::error::ConversionError;
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for AccountsCreateAccountIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("longer than 128 characters".into());
+            }
+            if value.chars().count() < 8usize {
+                return Err("shorter than 8 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String>
+    for AccountsCreateAccountIdempotencyKey {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            ::std::convert::TryFrom::try_from(value.as_str())
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for AccountsCreateAccountIdempotencyKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::convert::TryFrom::try_from(
+                    ::std::string::String::deserialize(deserializer)?,
+                )
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
+        }
+    }
     ///`AnalyticsDashboardsAddDashboardWidgetIdempotencyKey`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -2777,6 +2837,25 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsAccountsRequestsCreateAccountRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsCreateAccountRequest {
+        #[serde(
+            rename = "legalName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub legal_name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub slug: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsCreateAccountRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsCreateAccountRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -3004,6 +3083,31 @@ pub mod types {
     }
     impl NotrelixApiContractsAccountsRequestsSetSsoRequiredRequest {
         pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsSetSsoRequiredRequest {
+            Default::default()
+        }
+    }
+    ///`NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "keepOwnerRole",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub keep_owner_role: ::std::option::Option<bool>,
+        #[serde(
+            rename = "stepUpToken",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub step_up_token: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
             Default::default()
         }
     }
@@ -8989,6 +9093,52 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "myRole",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub my_role: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub slug: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub status: ::std::option::Option<::std::string::String>,
+        #[serde(rename = "type", skip_serializing_if = "::std::option::Option::is_none")]
+        pub type_: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto,
+            >,
+        >,
+        #[serde(
+            rename = "nextCursor",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub next_cursor: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAccountsAuditQueriesListAccountAuditAccountAuditEntryDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -9303,6 +9453,85 @@ pub mod types {
     }
     impl NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetFiguresDto {
         pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetFiguresDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto {
+        #[serde(
+            rename = "boardId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub board_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "boardTitle",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub board_title: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "dueAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub due_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(
+            rename = "itemId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub item_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "itemKey",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub item_key: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto {
+        #[serde(
+            rename = "assigneeId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub assignee_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "assigneeName",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub assignee_name: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "generatedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub generated_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto,
+            >,
+        >,
+        #[serde(
+            rename = "someBoardsHidden",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub some_boards_hidden: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub state: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub total: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto {
             Default::default()
         }
     }
@@ -30251,6 +30480,96 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsCreateAccountRequest {
+            legal_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            slug: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsCreateAccountRequest {
+            fn default() -> Self {
+                Self {
+                    legal_name: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    slug: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsCreateAccountRequest {
+            pub fn legal_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.legal_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for legal_name: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn slug<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.slug = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for slug: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsCreateAccountRequest,
+        > for super::NotrelixApiContractsAccountsRequestsCreateAccountRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsCreateAccountRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    legal_name: value.legal_name?,
+                    name: value.name?,
+                    slug: value.slug?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsCreateAccountRequest,
+        > for NotrelixApiContractsAccountsRequestsCreateAccountRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsCreateAccountRequest,
+            ) -> Self {
+                Self {
+                    legal_name: Ok(value.legal_name),
+                    name: Ok(value.name),
+                    slug: Ok(value.slug),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApiContractsAccountsRequestsCreateAccountRouteRequest {
             is_default: ::std::result::Result<
                 ::std::option::Option<bool>,
@@ -31190,6 +31509,101 @@ pub mod types {
             ) -> Self {
                 Self {
                     required: Ok(value.required),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            keep_owner_role: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            step_up_token: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    keep_owner_role: Ok(Default::default()),
+                    step_up_token: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn keep_owner_role<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.keep_owner_role = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for keep_owner_role: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn step_up_token<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.step_up_token = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for step_up_token: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+        >
+        for super::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    keep_owner_role: value.keep_owner_role?,
+                    step_up_token: value.step_up_token?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+        > for NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    keep_owner_role: Ok(value.keep_owner_role),
+                    step_up_token: Ok(value.step_up_token),
                 }
             }
         }
@@ -56866,6 +57280,236 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto {
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            my_role: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            slug: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            status: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            type_: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto {
+            fn default() -> Self {
+                Self {
+                    id: Ok(Default::default()),
+                    my_role: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                    slug: Ok(Default::default()),
+                    status: Ok(Default::default()),
+                    type_: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto {
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn my_role<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.my_role = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for my_role: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+            pub fn slug<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.slug = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for slug: {e}")
+                    });
+                self
+            }
+            pub fn status<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.status = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for status: {e}")
+                    });
+                self
+            }
+            pub fn type_<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.type_ = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for type_: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto,
+        >
+        for super::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    id: value.id?,
+                    my_role: value.my_role?,
+                    name: value.name?,
+                    slug: value.slug?,
+                    status: value.status?,
+                    type_: value.type_?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto,
+        >
+        for NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto,
+            ) -> Self {
+                Self {
+                    id: Ok(value.id),
+                    my_role: Ok(value.my_role),
+                    name: Ok(value.name),
+                    slug: Ok(value.slug),
+                    status: Ok(value.status),
+                    type_: Ok(value.type_),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto {
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            next_cursor: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto {
+            fn default() -> Self {
+                Self {
+                    items: Ok(Default::default()),
+                    next_cursor: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto {
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+            pub fn next_cursor<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.next_cursor = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for next_cursor: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto,
+        >
+        for super::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    items: value.items?,
+                    next_cursor: value.next_cursor?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto,
+        >
+        for NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto,
+            ) -> Self {
+                Self {
+                    items: Ok(value.items),
+                    next_cursor: Ok(value.next_cursor),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesAccountsAuditQueriesListAccountAuditAccountAuditEntryDto {
             actor_name: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -58421,6 +59065,335 @@ pub mod types {
                     state: Ok(value.state),
                     total: Ok(value.total),
                     weeks: Ok(value.weeks),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto {
+            board_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            board_title: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            due_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            item_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            item_key: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto {
+            fn default() -> Self {
+                Self {
+                    board_id: Ok(Default::default()),
+                    board_title: Ok(Default::default()),
+                    due_at: Ok(Default::default()),
+                    item_id: Ok(Default::default()),
+                    item_key: Ok(Default::default()),
+                    name: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto {
+            pub fn board_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.board_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for board_id: {e}")
+                    });
+                self
+            }
+            pub fn board_title<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.board_title = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for board_title: {e}")
+                    });
+                self
+            }
+            pub fn due_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.due_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for due_at: {e}")
+                    });
+                self
+            }
+            pub fn item_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.item_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for item_id: {e}")
+                    });
+                self
+            }
+            pub fn item_key<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.item_key = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for item_key: {e}")
+                    });
+                self
+            }
+            pub fn name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for name: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto,
+        > for super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    board_id: value.board_id?,
+                    board_title: value.board_title?,
+                    due_at: value.due_at?,
+                    item_id: value.item_id?,
+                    item_key: value.item_key?,
+                    name: value.name?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto,
+        > for NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto,
+            ) -> Self {
+                Self {
+                    board_id: Ok(value.board_id),
+                    board_title: Ok(value.board_title),
+                    due_at: Ok(value.due_at),
+                    item_id: Ok(value.item_id),
+                    item_key: Ok(value.item_key),
+                    name: Ok(value.name),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto {
+            assignee_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            assignee_name: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            generated_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            some_boards_hidden: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            state: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            total: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto {
+            fn default() -> Self {
+                Self {
+                    assignee_id: Ok(Default::default()),
+                    assignee_name: Ok(Default::default()),
+                    generated_at: Ok(Default::default()),
+                    items: Ok(Default::default()),
+                    some_boards_hidden: Ok(Default::default()),
+                    state: Ok(Default::default()),
+                    total: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto {
+            pub fn assignee_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.assignee_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for assignee_id: {e}")
+                    });
+                self
+            }
+            pub fn assignee_name<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.assignee_name = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for assignee_name: {e}")
+                    });
+                self
+            }
+            pub fn generated_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.generated_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for generated_at: {e}")
+                    });
+                self
+            }
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+            pub fn some_boards_hidden<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.some_boards_hidden = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for some_boards_hidden: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn state<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.state = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for state: {e}")
+                    });
+                self
+            }
+            pub fn total<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.total = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for total: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto,
+        > for super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    assignee_id: value.assignee_id?,
+                    assignee_name: value.assignee_name?,
+                    generated_at: value.generated_at?,
+                    items: value.items?,
+                    some_boards_hidden: value.some_boards_hidden?,
+                    state: value.state?,
+                    total: value.total?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto,
+        > for NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto,
+            ) -> Self {
+                Self {
+                    assignee_id: Ok(value.assignee_id),
+                    assignee_name: Ok(value.assignee_name),
+                    generated_at: Ok(value.generated_at),
+                    items: Ok(value.items),
+                    some_boards_hidden: Ok(value.some_boards_hidden),
+                    state: Ok(value.state),
+                    total: Ok(value.total),
                 }
             }
         }
@@ -110604,6 +111577,41 @@ let response = client.workspaces_members_leave_workspace()
     ) -> builder::WorkspacesMembersLeaveWorkspace<'_> {
         builder::WorkspacesMembersLeaveWorkspace::new(self)
     }
+    /**List the Accounts you are an active member of, with your role in each
+
+Only the caller's own active memberships, ordered by name, 50 a page (at most 100) with an offset cursor. An Account that is suspended or closed is listed with its status so it can be shown as unavailable.
+
+Sends a `GET` request to `/api/v1/accounts`
+
+```ignore
+let response = client.accounts_list_my_accounts()
+    .cursor(cursor)
+    .limit(limit)
+    .send()
+    .await;
+```*/
+    pub fn accounts_list_my_accounts(&self) -> builder::AccountsListMyAccounts<'_> {
+        builder::AccountsListMyAccounts::new(self)
+    }
+    /**Create an additional Team Account; the caller becomes its only Owner
+
+Needs a confirmed email. At most 10 owned Accounts per person (409 accounts.account.limit-reached). A slug already taken answers 409 accounts.account.slug-taken and names only the slug; a slug left out is made from the name. A retry under the same Idempotency-Key returns the first Account.
+
+Sends a `POST` request to `/api/v1/accounts`
+
+Arguments:
+- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
+- `body`
+```ignore
+let response = client.accounts_create_account()
+    .idempotency_key(idempotency_key)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_create_account(&self) -> builder::AccountsCreateAccount<'_> {
+        builder::AccountsCreateAccount::new(self)
+    }
     /**The account's administration changes, newest first
 
 Renames, MFA and single sign-on requirement switches, sign-in providers and organization domains. Filters: kind (repeatable), actorUserId, from, to. Pages of at most 50 (limit, default 20); before is the occurredAt of the previous page's last row.
@@ -110785,6 +111793,20 @@ let response = client.accounts_set_member_status()
 ```*/
     pub fn accounts_set_member_status(&self) -> builder::AccountsSetMemberStatus<'_> {
         builder::AccountsSetMemberStatus::new(self)
+    }
+    /**Make another active member an Owner and optionally step down (Owner only, step-up)
+
+Sends a `POST` request to `/api/v1/accounts/members/{memberId}/transfer-ownership`
+
+```ignore
+let response = client.accounts_transfer_ownership()
+    .member_id(member_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_transfer_ownership(&self) -> builder::AccountsTransferOwnership<'_> {
+        builder::AccountsTransferOwnership::new(self)
     }
     /**Read the default data region and the supported list
 
@@ -116779,6 +117801,25 @@ let response = client.governance_share_links_disable()
     ) -> builder::GovernanceShareLinksDisable<'_> {
         builder::GovernanceShareLinksDisable::new(self)
     }
+    /**Rotate a share link
+
+Authorized on the shared resource named by the route with the action that creating a link there needs. The old token stops working at once and answers the same NotFound as an unknown link; the new raw token is returned once and never again. A link that does not belong to that resource, is turned off or has expired answers NotFound. The expiry does not change.
+
+Sends a `POST` request to `/api/v1/resources/{resourceType}/{resourceId}/share-links/{shareLinkId}/rotate`
+
+```ignore
+let response = client.governance_share_links_rotate()
+    .resource_type(resource_type)
+    .resource_id(resource_id)
+    .share_link_id(share_link_id)
+    .send()
+    .await;
+```*/
+    pub fn governance_share_links_rotate(
+        &self,
+    ) -> builder::GovernanceShareLinksRotate<'_> {
+        builder::GovernanceShareLinksRotate::new(self)
+    }
     /**Soft delete a saved filter
 
 Sends a `DELETE` request to `/api/v1/saved-filters/{filterId}`
@@ -119321,6 +120362,25 @@ let response = client.analytics_dashboards_remove_dashboard_widget()
         &self,
     ) -> builder::AnalyticsDashboardsRemoveDashboardWidget<'_> {
         builder::AnalyticsDashboardsRemoveDashboardWidget::new(self)
+    }
+    /**List the open items behind one row of a workload widget (only items the caller may read)
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/widgets/{widgetId}/items`
+
+```ignore
+let response = client.analytics_dashboards_get_dashboard_widget_items()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .widget_id(widget_id)
+    .assignee_id(assignee_id)
+    .unassigned(unassigned)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_get_dashboard_widget_items(
+        &self,
+    ) -> builder::AnalyticsDashboardsGetDashboardWidgetItems<'_> {
+        builder::AnalyticsDashboardsGetDashboardWidgetItems::new(self)
     }
     /**Move or resize a widget of a dashboard the caller owns
 
@@ -122111,6 +123171,207 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::accounts_list_my_accounts`]
+
+[`Client::accounts_list_my_accounts`]: super::Client::accounts_list_my_accounts*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsListMyAccounts<'a> {
+        client: &'a super::Client,
+        cursor: Result<Option<::std::string::String>, String>,
+        limit: Result<Option<i32>, String>,
+    }
+    impl<'a> AccountsListMyAccounts<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                cursor: Ok(None),
+                limit: Ok(None),
+            }
+        }
+        pub fn cursor<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.cursor = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for cursor failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn limit<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.limit = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for limit failed".to_string());
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/accounts`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountPageDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, cursor, limit } = self;
+            let cursor = cursor.map_err(Error::InvalidRequest)?;
+            let limit = limit.map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/accounts", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("cursor", &cursor))
+                .query(&QueryParam::new("limit", &limit))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_list_my_accounts",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_create_account`]
+
+[`Client::accounts_create_account`]: super::Client::accounts_create_account*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsCreateAccount<'a> {
+        client: &'a super::Client,
+        idempotency_key: Result<types::AccountsCreateAccountIdempotencyKey, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsCreateAccountRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsCreateAccount<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                idempotency_key: Err("idempotency_key was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn idempotency_key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::AccountsCreateAccountIdempotencyKey>,
+        {
+            self.idempotency_key = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `AccountsCreateAccountIdempotencyKey` for idempotency_key failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsCreateAccountRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsCreateAccountRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsCreateAccountRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsCreateAccountRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsCreateAccountRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/accounts`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAccountsAccountsQueriesListMyAccountsMyAccountDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, idempotency_key, body } = self;
+            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsCreateAccountRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/accounts", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            header_map
+                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_create_account",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                201u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::accounts_audit_list`]
 
 [`Client::accounts_audit_list`]: super::Client::accounts_audit_list*/
@@ -123257,6 +124518,110 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "accounts_set_member_status",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_transfer_ownership`]
+
+[`Client::accounts_transfer_ownership`]: super::Client::accounts_transfer_ownership*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsTransferOwnership<'a> {
+        client: &'a super::Client,
+        member_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsTransferOwnership<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                member_id: Err("member_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn member_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.member_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for member_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/members/{memberId}/transfer-ownership`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, member_id, body } = self;
+            let member_id = member_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/members/{}/transfer-ownership", client.baseurl,
+                encode_path(& member_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_transfer_ownership",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;
@@ -156845,6 +158210,102 @@ pub mod builder {
             }
         }
     }
+    /**Builder for [`Client::governance_share_links_rotate`]
+
+[`Client::governance_share_links_rotate`]: super::Client::governance_share_links_rotate*/
+    #[derive(Debug, Clone)]
+    pub struct GovernanceShareLinksRotate<'a> {
+        client: &'a super::Client,
+        resource_type: Result<::std::string::String, String>,
+        resource_id: Result<::uuid::Uuid, String>,
+        share_link_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> GovernanceShareLinksRotate<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                resource_type: Err("resource_type was not initialized".to_string()),
+                resource_id: Err("resource_id was not initialized".to_string()),
+                share_link_id: Err("share_link_id was not initialized".to_string()),
+            }
+        }
+        pub fn resource_type<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.resource_type = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for resource_type failed"
+                        .to_string()
+                });
+            self
+        }
+        pub fn resource_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.resource_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for resource_id failed".to_string()
+                });
+            self
+        }
+        pub fn share_link_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.share_link_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for share_link_id failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/resources/{resourceType}/{resourceId}/share-links/{shareLinkId}/rotate`
+        pub async fn send(self) -> Result<ResponseValue<types::SystemVoid>, Error<()>> {
+            let Self { client, resource_type, resource_id, share_link_id } = self;
+            let resource_type = resource_type.map_err(Error::InvalidRequest)?;
+            let resource_id = resource_id.map_err(Error::InvalidRequest)?;
+            let share_link_id = share_link_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/resources/{}/{}/share-links/{}/rotate", client.baseurl,
+                encode_path(& resource_type.to_string()), encode_path(& resource_id
+                .to_string()), encode_path(& share_link_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "governance_share_links_rotate",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
     /**Builder for [`Client::work_management_saved_filters_soft_delete`]
 
 [`Client::work_management_saved_filters_soft_delete`]: super::Client::work_management_saved_filters_soft_delete*/
@@ -172362,6 +173823,144 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_dashboards_get_dashboard_widget_items`]
+
+[`Client::analytics_dashboards_get_dashboard_widget_items`]: super::Client::analytics_dashboards_get_dashboard_widget_items*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsGetDashboardWidgetItems<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        widget_id: Result<::uuid::Uuid, String>,
+        assignee_id: Result<Option<::uuid::Uuid>, String>,
+        unassigned: Result<Option<bool>, String>,
+    }
+    impl<'a> AnalyticsDashboardsGetDashboardWidgetItems<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                widget_id: Err("widget_id was not initialized".to_string()),
+                assignee_id: Ok(None),
+                unassigned: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn widget_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.widget_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for widget_id failed".to_string()
+                });
+            self
+        }
+        pub fn assignee_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.assignee_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for assignee_id failed".to_string()
+                });
+            self
+        }
+        pub fn unassigned<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<bool>,
+        {
+            self.unassigned = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `bool` for unassigned failed".to_string());
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/widgets/{widgetId}/items`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAnalyticsDashboardsDtOsWidgetItemsDto,
+            >,
+            Error<()>,
+        > {
+            let Self {
+                client,
+                workspace_id,
+                dashboard_id,
+                widget_id,
+                assignee_id,
+                unassigned,
+            } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let widget_id = widget_id.map_err(Error::InvalidRequest)?;
+            let assignee_id = assignee_id.map_err(Error::InvalidRequest)?;
+            let unassigned = unassigned.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/widgets/{}/items", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& dashboard_id
+                .to_string()), encode_path(& widget_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("assigneeId", &assignee_id))
+                .query(&QueryParam::new("unassigned", &unassigned))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_get_dashboard_widget_items",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

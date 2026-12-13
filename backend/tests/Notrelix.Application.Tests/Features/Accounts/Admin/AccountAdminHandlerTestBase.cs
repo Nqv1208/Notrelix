@@ -81,11 +81,26 @@ public abstract class AccountAdminHandlerTestBase
             return Task.CompletedTask;
         }
 
+        public Task StepDownOwnerGrantAsync(Guid accountId, Guid userId, AccountRole role, DateTimeOffset now, CancellationToken ct)
+        {
+            Grants.Add((userId, role, "StepDown"));
+            return Task.CompletedTask;
+        }
+
         public Task<AcceptedAccountInvitation?> AcceptInvitationAsync(string tokenHash, Guid userId, DateTimeOffset now, CancellationToken ct) =>
             Task.FromResult(Accept(tokenHash));
 
         public Task<int> JoinByVerifiedDomainAsync(Guid userId, DateTimeOffset now, CancellationToken ct) =>
             JoinFails is null ? Task.FromResult(1) : throw JoinFails;
+
+        public List<(string Name, string Slug, string? LegalName)> Created { get; } = [];
+        public Func<string, CreatedAccountOutcome> Create { get; set; } = _ => new CreatedAccountOutcome("created", Guid.CreateVersion7());
+
+        public Task<CreatedAccountOutcome> CreateAccountAsync(string name, string slug, string? legalName, DateTimeOffset now, CancellationToken ct)
+        {
+            Created.Add((name, slug, legalName));
+            return Task.FromResult(Create(slug));
+        }
 
         public Task<int> ExpireInvitationsAsync(Guid accountId, DateTimeOffset now, CancellationToken ct) => Task.FromResult(0);
     }

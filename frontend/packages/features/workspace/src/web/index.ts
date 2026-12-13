@@ -133,6 +133,8 @@ export {
   NotrelixSystemRailSurface,
   type NotrelixSystemRailSurfaceProps,
   type SystemRailPresentation,
+  type SystemRailAccount,
+  type SystemRailAccountSwitcher,
   type SystemRailWorkspace,
 } from "./shell/notrelix-system-rail-surface";
 

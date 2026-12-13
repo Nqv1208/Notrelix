@@ -589,6 +589,17 @@ public static class ConsumerRegistrySetup
                 Maturity = ConsumerMaturity.Implemented
             },
 
+            new ConsumerDefinition
+            {
+                ConsumerName = "IntegrationConnectionExpiredNoticeConsumer",
+                EventName = "integrations.integration-connection-expired",
+                EventVersion = 1,
+                EndpointName = "notrelix-collab-connection-expired-notice-v1",
+                BoundedContext = "Collaboration",
+                Description = "Tells the workspace admins and the connector owner once that a connection needs authorizing again",
+                Maturity = ConsumerMaturity.Implemented
+            },
+
             // ── Billing (1) ──────────────────────────────────────────────
             new ConsumerDefinition
             {
@@ -1064,6 +1075,16 @@ public static class ConsumerRegistrySetup
                 EndpointName = "notrelix-automation-move-item-dispatch-v1",
                 BoundedContext = "Automation",
                 Description = "Executes automation MoveItem actions through the Automation→Work port",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
+                ConsumerName = "AutomationExecutionRealtimeConsumer",
+                EventName = "automation.execution-changed",
+                EventVersion = 1,
+                EndpointName = "notrelix-automation-execution-realtime-v1",
+                BoundedContext = "Automation",
+                Description = "Publishes a run's state change to the realtime gateway (notify-only frame on the rule's Board stream; viewers refetch the run log)",
                 Maturity = ConsumerMaturity.Implemented
             },
             new ConsumerDefinition

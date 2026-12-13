@@ -193,4 +193,54 @@ describe("integration: realtime recovery reaches the query cache", () => {
     expect(invalidateB).not.toHaveBeenCalled();
     expect(queryClient.getQueryState(keyB)?.isInvalidated).toBe(false);
   });
+
+  it("after a gap the open run log of a rule shows the true state, and another workspace's log is not touched (UC-AUT-L02)", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    // The run log reads the runs of the open rule under the Automation prefix of the workspace.
+    const runsKey = ["workspace", "ws-1", "automation", "runs", "rule-1"];
+    const otherRunsKey = ["workspace", "ws-2", "automation", "runs", "rule-1"];
+    queryClient.setQueryData(otherRunsKey, "Running");
+    let server = "Running";
+    const observer = new QueryObserver(queryClient, {
+      queryKey: runsKey,
+      queryFn: async () => server,
+      staleTime: Infinity,
+    });
+    const stop = observer.subscribe(() => undefined);
+    await vi.waitFor(() =>
+      expect(queryClient.getQueryData(runsKey)).toBe("Running"),
+    );
+
+    const socket = createMockSocket();
+    const client = new RealtimeClient("wss://ws.test/api/v1/realtime", {
+      socketFactory: vi.fn(() => socket),
+    });
+    client.subscribe({ workspaceId: "ws-1" }, vi.fn());
+    client.subscribeRecovery((signal) => {
+      void handleWorkspaceRecovery({
+        workspaceId: signal.workspaceId,
+        accountId: "user-1",
+        invalidateQueries: async (keys) => {
+          await Promise.all(
+            keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+          );
+        },
+      });
+    });
+    await connectReady(client, socket);
+    socket.onmessage?.({ data: subscribed("ws-1") });
+    socket.onmessage?.({ data: eventFrame("e1", 1) });
+
+    // The run finished while the connection was down: the frame that said so is lost (a gap).
+    server = "Succeeded";
+    socket.onmessage?.({ data: eventFrame("e5", 5) });
+
+    await vi.waitFor(() =>
+      expect(queryClient.getQueryData(runsKey)).toBe("Succeeded"),
+    );
+    expect(queryClient.getQueryState(otherRunsKey)?.isInvalidated).toBe(false);
+    stop();
+  });
 });

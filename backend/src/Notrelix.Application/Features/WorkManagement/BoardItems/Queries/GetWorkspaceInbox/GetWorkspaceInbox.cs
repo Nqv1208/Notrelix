@@ -64,6 +64,7 @@ public class GetWorkspaceInboxQueryHandler(
     private const string PageKind = "documents.page";
     private const string BoardKind = "work-management.board";
     private const string ChatSpaceKind = "chat.space";
+    private const string IntegrationConnectionKind = "integrations.connection";
 
     /// <summary>The notification type Collaboration stores for "someone asked you to approve an item".</summary>
     private const string ApprovalRequestedType = "approval.requested";
@@ -221,6 +222,12 @@ public class GetWorkspaceInboxQueryHandler(
             else if (n.ResourceKind == ChatSpaceKind && n.ResourceId is { } spaceId && viewableSpaces.TryGetValue(spaceId, out var spaceName))
             {
                 target = new InboxTargetDto("chat", spaceId, null, null, spaceName);
+            }
+
+            else if (n.ResourceKind == IntegrationConnectionKind && n.ResourceId is { } connectionId)
+            {
+                // A connection notice names the connection in its body; the Inbox links to the Integrations page.
+                target = new InboxTargetDto("connection", connectionId, null, null, n.Body ?? string.Empty);
             }
 
             return new InboxEntryDto(

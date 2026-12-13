@@ -68,6 +68,18 @@ export const enAdministration = {
     lastOwner:
       "An account always needs one Owner. Make someone else an Owner first.",
     adminCannotOwner: "Only an Owner can grant or change the Owner role.",
+    transfer: "Make owner",
+    transferTitle: "Make {{name}} the Owner?",
+    transferBody:
+      "They become an Owner first, so the account always has one. Only an Owner can close the account or hand it over.",
+    transferKeep: "Keep me as an Owner too",
+    transferKeepNote: "You and {{name}} will both be Owners.",
+    transferStepDownNote: "You become an Admin once the transfer is done.",
+    transferConfirm: "Transfer ownership",
+    transferDone: "{{name}} is now the Owner. You are an Admin.",
+    transferDoneKept: "{{name}} is now an Owner too.",
+    transferInvalid:
+      "{{name}} cannot become the Owner right now. Reload the list and try again.",
     suspend: "Suspend",
     reactivate: "Reactivate",
     remove: "Remove",
@@ -311,6 +323,18 @@ export const viAdministration: AccountAdministrationCopy = {
     lastOwner:
       "Tài khoản luôn cần một Chủ sở hữu. Hãy chuyển quyền Chủ sở hữu cho người khác trước.",
     adminCannotOwner: "Chỉ Chủ sở hữu mới cấp hoặc đổi vai trò Chủ sở hữu.",
+    transfer: "Chuyển quyền sở hữu",
+    transferTitle: "Chuyển quyền Chủ sở hữu cho {{name}}?",
+    transferBody:
+      "Họ trở thành Chủ sở hữu trước, nên tài khoản luôn có một người. Chỉ Chủ sở hữu mới đóng được tài khoản hoặc bàn giao nó.",
+    transferKeep: "Giữ tôi là Chủ sở hữu",
+    transferKeepNote: "Bạn và {{name}} cùng là Chủ sở hữu.",
+    transferStepDownNote: "Bạn trở thành Quản trị sau khi chuyển xong.",
+    transferConfirm: "Chuyển quyền",
+    transferDone: "{{name}} giờ là Chủ sở hữu. Bạn là Quản trị.",
+    transferDoneKept: "{{name}} giờ cũng là Chủ sở hữu.",
+    transferInvalid:
+      "Chưa chuyển được quyền cho {{name}} lúc này. Hãy tải lại danh sách rồi thử lại.",
     suspend: "Tạm ngưng",
     reactivate: "Kích hoạt lại",
     remove: "Xóa",

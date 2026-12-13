@@ -1062,6 +1062,15 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("data");
 
+                    b.Property<string>("MetricId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("metric_id");
+
+                    b.Property<int?>("MetricVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("metric_version");
+
                     b.Property<string>("ReportType")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1074,6 +1083,14 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasDefaultValue(1)
                         .HasColumnName("schema_version");
 
+                    b.Property<DateTimeOffset?>("SourceCutoff")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("source_cutoff");
+
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
                     b.Property<Guid>("WorkspaceId")
                         .HasColumnType("uuid")
                         .HasColumnName("workspace_id");
@@ -1083,6 +1100,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasIndex("WorkspaceId")
                         .HasDatabaseName("idx_reporting_snapshots_workspace_id");
+
+                    b.HasIndex("WorkspaceId", "SubjectId", "MetricId", "MetricVersion", "SourceCutoff")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reporting_snapshots_lineage")
+                        .HasFilter("metric_id IS NOT NULL");
 
                     b.ToTable("reporting_snapshots", "reporting");
                 });
