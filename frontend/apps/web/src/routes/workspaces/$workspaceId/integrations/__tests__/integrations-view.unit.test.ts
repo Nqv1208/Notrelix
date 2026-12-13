@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { integrationsCopy } from "@notrelix/features-workspace/web";
 import type {
   ActivityEntry,
+  CalendarBinding,
   DeliveryEntry,
   DisconnectImpactDto,
   IntegrationConnection,
@@ -12,6 +13,7 @@ import {
   accountChangeOf,
   deliveriesOf,
   authErrorMessage,
+  calendarBindingOf,
   detailOf,
   listOf,
   providerNameOf,
@@ -503,5 +505,93 @@ describe("the live reads of the detail", () => {
 
     expect(detail.live).toBeUndefined();
     expect(detail.disconnect?.impact).toBeUndefined();
+  });
+});
+
+describe("the calendar binding the section shows", () => {
+  const binding = (patch: Partial<CalendarBinding> = {}): CalendarBinding => ({
+    id: "b1",
+    connectionId: "c1",
+    provider: "Google",
+    calendarId: "team@example.com",
+    syncDirection: "Both",
+    isActive: true,
+    syncStatus: "idle",
+    lastSyncedAt: "2026-12-06T03:38:00Z",
+    linkedEventCount: 42,
+    syncErrorCode: null,
+    retryAfter: null,
+    conflicts: [],
+    version: 1,
+    ...patch,
+  });
+
+  it("reads an idle binding with its last sync and the number of linked events", () => {
+    const view = calendarBindingOf(binding(), "en");
+    expect(view).toMatchObject({
+      calendarId: "team@example.com",
+      direction: "Both",
+      status: "idle",
+      linkedCount: 42,
+      errorCode: null,
+      time: null,
+    });
+    expect(view.lastSyncedAt).toBe("12/06, 10:38");
+  });
+
+  it("carries the failure code, never text, and the wait of a rate limit as a time", () => {
+    expect(
+      calendarBindingOf(
+        binding({
+          syncStatus: "failed",
+          syncErrorCode: "provider_unavailable",
+        }),
+        "en",
+      ),
+    ).toMatchObject({ status: "failed", errorCode: "provider_unavailable" });
+    const limited = calendarBindingOf(
+      binding({
+        syncStatus: "rate-limited",
+        retryAfter: "2026-12-06T04:02:00Z",
+      }),
+      "en",
+    );
+    expect(limited.status).toBe("rate-limited");
+    expect(limited.time).toBe("12/06, 11:02");
+  });
+
+  it("shows the calendar copy of a conflict as the provider holds it", () => {
+    const view = calendarBindingOf(
+      binding({
+        conflicts: [
+          {
+            linkId: "l1",
+            itemId: "i1",
+            itemKind: "work-management.board-item",
+            externalEventId: "e1",
+            providerTitle: "Close books",
+            providerDueDate: "2026-11-20T00:00:00Z",
+            detectedAt: "2026-12-06T03:00:00Z",
+          },
+        ],
+      }),
+      "en",
+    );
+    expect(view.conflicts).toEqual([
+      {
+        linkId: "l1",
+        providerTitle: "Close books",
+        providerDueDate: "11/20/2026",
+      },
+    ]);
+  });
+
+  it("treats a status it does not know as idle and a direction it does not know as both ways", () => {
+    expect(
+      calendarBindingOf(
+        binding({ syncStatus: "weird", syncDirection: "?" }),
+        "en",
+      ),
+    ).toMatchObject({ status: "idle", direction: "Both" });
   });
 });

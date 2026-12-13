@@ -14,6 +14,11 @@
  *   Integrations.Connections.Test       — POST   /workspaces/:workspaceId/integrations/:connectionId/test
  *   Integrations.Webhooks.RegenerateSecret — POST /workspaces/:workspaceId/integrations/:connectionId/secret
  *   Integrations.Connections.Disconnect — DELETE /workspaces/:workspaceId/integrations/:connectionId
+ *   Integrations.Calendar.List          — GET    /workspaces/:workspaceId/calendar/integrations
+ *   Integrations.Calendar.ListProviderCalendars — GET /workspaces/:workspaceId/calendar/connections/:connectionId/calendars
+ *   Integrations.Calendar.Connect       — POST   /workspaces/:workspaceId/calendar/connections
+ *   Integrations.Calendar.TriggerSync   — POST   /calendar-integrations/:integrationId/sync
+ *   Integrations.Calendar.Disconnect    — DELETE /calendar-integrations/:integrationId
  *
  * Who manages: workspace Owners and Admins (`ManageIntegrations`).
  */
@@ -319,6 +324,120 @@ export const integrationsOperations = [
     async handle({ params, store }) {
       if (!canManage(store, params.workspaceId)) return forbidden();
       return store.integrations.remove(params.connectionId)
+        ? noContent()
+        : notFound();
+    },
+  }),
+  defineMockOperation<Ws, never, unknown>({
+    id: "integrations.calendar.list",
+    contract: { kind: "openapi", operationId: "Integrations.Calendar.List" },
+    method: "GET",
+    route: "/workspaces/:workspaceId/calendar/integrations",
+    async handle({ params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      return ok(
+        store.integrations.calendarBindings().map((binding) => ({
+          ...binding,
+          isActive: true,
+          syncErrorCode: null,
+          retryAfter: null,
+          conflicts: [],
+        })),
+      );
+    },
+  }),
+  defineMockOperation<WithConnection, never, unknown>({
+    id: "integrations.calendar.listProviderCalendars",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Calendar.ListProviderCalendars",
+    },
+    method: "GET",
+    route:
+      "/workspaces/:workspaceId/calendar/connections/:connectionId/calendars",
+    async handle({ params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      if (!store.integrations.find(params.connectionId)) return notFound();
+      return ok(store.integrations.providerCalendars);
+    },
+  }),
+  defineMockOperation<
+    Ws,
+    { connectionId?: string; calendarId?: string; syncDirection?: string },
+    unknown
+  >({
+    id: "integrations.calendar.connect",
+    contract: { kind: "openapi", operationId: "Integrations.Calendar.Connect" },
+    method: "POST",
+    route: "/workspaces/:workspaceId/calendar/connections",
+    async handle({ body, params, store }) {
+      if (!canManage(store, params.workspaceId)) return forbidden();
+      const connection = store.integrations.find(body?.connectionId ?? "");
+      if (!connection || connection.provider !== "google-calendar") {
+        return notFound();
+      }
+      const direction = ["Push", "Pull", "Both"].find(
+        (d) => d === body?.syncDirection,
+      ) as "Push" | "Pull" | "Both" | undefined;
+      if (!body?.calendarId || !direction) {
+        return validationError({
+          calendarId: ["Choose a calendar and a direction."],
+        });
+      }
+      return created(
+        store.integrations.bindCalendar(
+          connection.id,
+          body.calendarId,
+          direction,
+        ).id,
+      );
+    },
+  }),
+  defineMockOperation<{ integrationId: string }, never, unknown>({
+    id: "integrations.calendar.triggerSync",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Calendar.TriggerSync",
+    },
+    method: "POST",
+    route: "/calendar-integrations/:integrationId/sync",
+    async handle({ params, store }) {
+      const binding = store.integrations.findBinding(params.integrationId);
+      if (!binding) return notFound();
+      if (binding.syncDirection === "Push") {
+        return {
+          status: 422,
+          body: {
+            message:
+              "Sync now reads the provider calendar, so the binding must pull.",
+            code: "Integrations_Calendar_SyncNeedsPull",
+          },
+        };
+      }
+      // The mock run settles at once: it ends idle with the time it ran.
+      binding.syncStatus = "idle";
+      binding.lastSyncedAt = store.getClock().isoNow();
+      return {
+        status: 202,
+        body: {
+          integrationId: binding.id,
+          runId: `${binding.id}-run`,
+          syncStatus: "syncing",
+          startedAt: binding.lastSyncedAt,
+        },
+      };
+    },
+  }),
+  defineMockOperation<{ integrationId: string }, never, unknown>({
+    id: "integrations.calendar.disconnect",
+    contract: {
+      kind: "openapi",
+      operationId: "Integrations.Calendar.Disconnect",
+    },
+    method: "DELETE",
+    route: "/calendar-integrations/:integrationId",
+    async handle({ params, store }) {
+      return store.integrations.unlinkCalendar(params.integrationId)
         ? noContent()
         : notFound();
     },

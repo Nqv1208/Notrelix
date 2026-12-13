@@ -25,4 +25,9 @@ public static class IntegrationRuleCodes
     public const string Integrations_Calendar_CannotLinkEventsDeactivated = "Integrations_Calendar_CannotLinkEventsDeactivated";
     public const string Integrations_Calendar_EventLinkAlreadyExists = "Integrations_Calendar_EventLinkAlreadyExists";
     public const string Integrations_Calendar_EventLinkNotFound = "Integrations_Calendar_EventLinkNotFound";
+    public const string Integrations_Calendar_AlreadyBound = "Integrations_Calendar_AlreadyBound";
+    public const string Integrations_Calendar_SyncNeedsPull = "Integrations_Calendar_SyncNeedsPull";
+    public const string Integrations_Calendar_SyncNeedsCalendar = "Integrations_Calendar_SyncNeedsCalendar";
+    public const string Integrations_Calendar_NotActive = "Integrations_Calendar_NotActive";
+    public const string Integrations_Calendar_ProviderRead = "Integrations_Calendar_ProviderRead";
 }

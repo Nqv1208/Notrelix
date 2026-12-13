@@ -44,6 +44,17 @@ export type DisconnectImpactDto = NonNullable<
   OperationResponse<"Integrations.Connections.DisconnectImpact">
 >;
 
+export type CalendarBindings = NonNullable<
+  OperationResponse<"Integrations.Calendar.List">
+>;
+export type CalendarBinding = CalendarBindings[number];
+export type ProviderCalendars = NonNullable<
+  OperationResponse<"Integrations.Calendar.ListProviderCalendars">
+>;
+export type CalendarSyncRun = NonNullable<
+  OperationResponse<"Integrations.Calendar.TriggerSync">
+>;
+
 /** A new webhook and its signing secret, known only in this answer. */
 export interface CreatedWebhook {
   readonly connection: IntegrationConnection;
@@ -58,6 +69,10 @@ const root = (workspaceId: string) =>
   `/workspaces/${encodeURIComponent(workspaceId)}/integrations`;
 const one = (workspaceId: string, connectionId: string) =>
   `${root(workspaceId)}/${encodeURIComponent(connectionId)}`;
+const calendarRoot = (workspaceId: string) =>
+  `/workspaces/${encodeURIComponent(workspaceId)}/calendar`;
+const binding = (integrationId: string) =>
+  `/calendar-integrations/${encodeURIComponent(integrationId)}`;
 
 export function createIntegrationsApi(api: IntegrationsApiClient) {
   const act = (workspaceId: string, connectionId: string, verb: string) =>
@@ -151,6 +166,46 @@ export function createIntegrationsApi(api: IntegrationsApiClient) {
     },
     disconnect(workspaceId: string, connectionId: string) {
       return api.delete<void>(one(workspaceId, connectionId), QUIET);
+    },
+    /** The workspace's calendar bindings with their sync health and conflicts. */
+    calendarBindings(workspaceId: string) {
+      return api.get<CalendarBindings>(
+        `${calendarRoot(workspaceId)}/integrations`,
+        QUIET,
+      );
+    },
+    /** The calendars of the provider account behind a connection (the picker). */
+    providerCalendars(workspaceId: string, connectionId: string) {
+      return api.get<ProviderCalendars>(
+        `${calendarRoot(workspaceId)}/connections/${encodeURIComponent(connectionId)}/calendars`,
+        QUIET,
+      );
+    },
+    /** Binds (or re-binds) a calendar to the connection: no token travels, the connection holds the grant. */
+    linkCalendar(
+      workspaceId: string,
+      input: {
+        connectionId: string;
+        calendarId: string;
+        syncDirection: string;
+      },
+    ) {
+      return api.post<string>(
+        `${calendarRoot(workspaceId)}/connections`,
+        input,
+        { ...QUIET, idempotencyKey: crypto.randomUUID() },
+      );
+    },
+    /** Sync now: queues one run; a press while one runs answers that run. */
+    syncCalendar(integrationId: string) {
+      return api.post<CalendarSyncRun>(
+        `${binding(integrationId)}/sync`,
+        {},
+        { ...QUIET, idempotencyKey: crypto.randomUUID() },
+      );
+    },
+    unlinkCalendar(integrationId: string) {
+      return api.delete<void>(binding(integrationId), QUIET);
     },
   };
 }

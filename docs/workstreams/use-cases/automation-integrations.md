@@ -81,14 +81,14 @@ Integrations (letters follow INT-001 to INT-014):
 | E | INT-005 Credential reference/storage contract | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | F | INT-006 Outbound provider operation | 7 | 1 | 0 | 0 | 0 | 6 | 0 |
 | G | INT-007 Inbound webhook verification | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
-| H | INT-008 Inbound event mapping | 8 | 1 | 7 | 0 | 0 | 0 | 0 |
+| H | INT-008 Inbound event mapping | 8 | 1 | 3 | 0 | 0 | 4 | 0 |
 | I | INT-009 Connection health | 4 | 2 | 0 | 0 | 0 | 2 | 0 |
 | J | INT-010 Provider failure normalization | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | K | INT-011 Integration management frontend | 4 | 1 | 0 | 0 | 0 | 3 | 0 |
 | L | INT-012 Rate/retry/provider limits | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | M | INT-013 Entitlement integration | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | N | INT-014 Hardening/security | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-|  | Total | 55 | 10 | 7 | 0 | 0 | 38 | 0 |
+|  | Total | 55 | 10 | 3 | 0 | 0 | 42 | 0 |
 
 Calendar sync and mapping use cases sit in INT capability H (Inbound event mapping) because the team spec has no separate sync capability. Marketplace and plugin use cases sit in INT capability A (Connector catalog).
 
@@ -99,7 +99,7 @@ Calendar sync and mapping use cases sit in INT capability H (Inbound event mappi
 3. `SlackMessage` runs in the backend and the workspace Automation page now writes it (UC-AUT-D09 and UC-INT-F03 DONE): an Owner or Admin picks an active Slack connection, a channel and a message, and the rule shows under the connection's Used by tab.
 4. No scheduler runtime: Schedule intent, time zone and missed-run policy exist as design and `ScheduledJob` domain code only (UC-AUT-B05, UC-AUT-K08).
 5. A failed step can be rerun (UC-AUT-I03); there is no workspace run feed, no realtime producer for `automation.execution.*` (UC-AUT-I03, UC-AUT-J03, UC-AUT-L01). Cancel of a Queued execution is built on the backend (UC-AUT-H04); its frontend action is not.
-6. Calendar sync is not reachable: `TriggerCalendarSyncCommandHandler` throws, no endpoint, no job, and an OAuth connection is not linked to a `CalendarIntegration` binding (UC-INT-H01, UC-INT-H04, UC-INT-H05).
+6. Calendar sync reads Google now: a calendar is bound to an OAuth connection by reference, Sync now queues a run that reads the provider page by page and keeps its read position (UC-INT-H01, UC-INT-H04, UC-INT-H05). Microsoft has no adapter. A conflict is recorded and shown on the Calendar page but not on the item, and no flow pushes an item to a provider calendar (UC-INT-H06, UC-INT-H07).
 7. Provider authorization has no reauthorization UI, no scope-upgrade re-consent, and disconnect does not revoke the grant at the provider (UC-INT-C01, UC-INT-C04, UC-INT-C05, UC-INT-B04).
 8. Outbound webhook retry is 3 attempts (1 s, 5 s, 30 s) against the owner decision of up to 8 with backoff; there is no delivery log, no unknown-outcome reconciliation, no secret regeneration (UC-INT-F05, UC-INT-F06, UC-INT-F07, UC-INT-E02).
 9. Frontend contract islands: `frontend/packages/product/automation/**` models a different vocabulary (`card_status_changed`, `archive_card`), shows demo rules and has a placeholder mobile screen; `frontend/packages/features/integrations/**` calls endpoints that do not exist. The real UI lives in Work Management board settings and the web integrations route (UC-AUT-K06, UC-INT-K01).
@@ -279,11 +279,11 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 | UC-INT-G02 | Reject replayed and duplicate deliveries | G Inbound webhook verification | system | Y | N | N | N | DONE | Run: CalendarWebhookIntakeIntegrationTests.cs (duplicate delivery gives one Captured receipt and one intent, concurrent duplicate claims give one, stale timestamp refused), CalendarWebhookProcessingRuntimeTests.cs (duplicate converges to one receipt and one consumer decision), CalendarWebhookVerifierTests.cs (replay window both ways). |
 | UC-INT-G03 | The tenant comes from the binding, never the payload | G Inbound webhook verification | system | Y | N | N | N | DONE | Run: CalendarWebhookIntakeIntegrationTests.cs (payload account, workspace and connection ignored; the application role resolves only the exact route-bound path under FORCE RLS; unknown, inactive, deleted and provider-mismatched bindings adopt no tenant), CalendarWebhookDataSessionIntegrationTests.cs. |
 | UC-INT-G04 | Malformed or conflicting payloads fail closed | G Inbound webhook verification | system | Y | N | N | N | DONE | Run: CalendarWebhookProcessingUseCaseTests.cs (Application suite, 12 tests: an unsupported kind is marked and skipped, malformed or conflicting payloads are terminal, never a throw), CalendarWebhookProcessingRuntimeTests.cs (an unsupported kind creates no event or link; malformed and conflicting payloads fail terminally). Decision: the only supported kind is work-management.board-item; any other verified kind ends the receipt as Failed with code UnsupportedEventKind, once, not retried. |
-| UC-INT-H01 | Bind a calendar to a connection | H Inbound event mapping | Owner and Admin (ManageIntegrations) | P | N | Y | N | IMPLEMENTING | gap list: (1) the connect command takes a raw `accessToken` in the request body and does not use the OAuth connection's secret reference; (2) the account picker of the board lists the calendars of the connected Google account, which needs a provider read (calendar list) that no adapter has; (3) no Calendar section or page in the web app (board `Int-Calendar`: calendar picker, direction choice, save); (4) no idempotency key. |
-| UC-INT-H02 | Remove a calendar binding | H Inbound event mapping | Owner and Admin (ManageIntegrations on the calendar integration) | Y | N | N | N | IMPLEMENTING | gap list: (1) no "unlink calendar" action or confirmation in the web app (board `Int-Var-Calendar-Remove`); (2) the DELETE is not idempotent by key; both wait on the Calendar section of UC-INT-H01. |
+| UC-INT-H01 | Bind a calendar to a connection | H Inbound event mapping | Owner and Admin (ManageIntegrations) | P | N | Y | N | DONE | built; see the State line |
+| UC-INT-H02 | Remove a calendar binding | H Inbound event mapping | Owner and Admin (ManageIntegrations on the calendar integration) | Y | N | N | N | DONE | built; see the State line |
 | UC-INT-H03 | Turn a verified calendar change into an internal fact | H Inbound event mapping | system | P | N | N | N | IMPLEMENTING | gap list: the consumer decrypts, reconciles and marks the receipt Processed inside Integrations, but publishes no product-neutral fact for Work Management, and no Work Management consumer of such a fact exists; the acceptance (one internal fact published once) needs both the fact contract and its consumer. |
-| UC-INT-H04 | Sync a calendar now | H Inbound event mapping | Owner and Admin (ManageIntegrations | N | N | N | N | IMPLEMENTING | gap list: `TriggerCalendarSyncCommandHandler` throws `NotImplementedException`; no endpoint, no sync job runner, no provider read (events list) and no Sync now button with syncing, failed and rate-limited states (boards `Int-Var-Calendar-Syncing`, `-Failed`, `-RateLimited`); it needs the runner of UC-INT-H05. |
-| UC-INT-H05 | Backfill and cursor | H Inbound event mapping | system | P | N | N | N | IMPLEMENTING | gap list: `IntegrationSyncCursor` and the status machine are domain only; no runner advances the cursor per batch after durable processing, no backfill on a new binding and no provider changes read; needs a new background runtime and a provider adapter, left out on purpose. |
+| UC-INT-H04 | Sync a calendar now | H Inbound event mapping | Owner and Admin (ManageIntegrations | N | N | N | N | DONE | built; see the State line |
+| UC-INT-H05 | Backfill and cursor | H Inbound event mapping | system | P | N | N | N | DONE | built; see the State line |
 | UC-INT-H06 | Detect and resolve a sync conflict | H Inbound event mapping | Owner and Admin see conflicts | P | N | N | N | IMPLEMENTING | gap list: `CalendarSyncRules` and the conflict domain event exist; nothing produces a conflict (no sync reads provider changes), nothing records one for display and the item conflict banner and Calendar conflict state (board `Int-Var-Calendar-Conflict`) are not built; depends on UC-INT-H05. |
 | UC-INT-H07 | Keep both identities of a mapped event | H Inbound event mapping | system | P | N | N | N | IMPLEMENTING | gap list: `CalendarEventLink` is stored by the webhook consumer but no flow creates a link from an item, marks a provider deletion on the link or shows the "linked" chip; depends on UC-INT-H03 and UC-INT-H05. |
 | UC-INT-H08 | Provider content is untrusted | H Inbound event mapping | system | N | N | N | N | DEFINED | no sanitizer exists at the provider boundary |
@@ -706,10 +706,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: action picker; held-for-reauthorization log state.
 - Rules: automation.md §42, §43 AUT-015; AIREQ065; Lead decision (2026-10-30): not released until UC-INT-F03 exists.
 - Acceptance: Given a Slack rule, When run, Then one message is posted and a retry posts none.
-- Evidence: BE validator, `AutomationExecutorAuthority`, `AutomationSlackConnectionCheck` · FE `workspace-automations-page.tsx` (new-rule form, rule list) · Design `Final-Integrations` (Teams example) · Tests T-AD `AutomationActionValidatorTests`, `AutomationSlackConnectionRefusalTests`, `AutomationConnectionUsageAdapterTests`, `workspace-automations-page.interaction.component.test.tsx`, `workspace-slack-rules.unit.test.ts` · Real e2e none
 - State: DONE — backend built: a single-action SlackMessage rule is runnable (the evaluator dispatches it on the Automation dispatch protocol, the send goes through the Integrations operation UC-INT-F03, and a skipped send ends the run as Skipped, not Failed). Save refuses a missing connectionId, channel or text, and a connection that is not in the workspace, not Active, not Slack or without chat:write (`AutomationExecutorAuthority`, `AutomationSlackConnectionCheck`). Tests: Domain `AutomationActionValidatorTests`, Application `AutomationRunnableVocabularyTests`, `AutomationSlackDispatchTests`. Editor: the new-rule form of the workspace Automation page grows in place when the action is Send a Slack message: a connection picker that lists only the workspace's Slack connections that are Active (read with `Integrations.Connections.List`, which Owner and Admin hold; a name only, never a token or a grant), a channel (ID or name, an optional #) and a message of up to 3000 characters, checked in the form before anything is sent; with no usable connection the form says so and links to Integrations, and a connections read that is loading or failed is drawn. The rule writes `{connectionId, channel, text}` as its one action, so `AutomationConnectionUsageAdapter` finds it: the connection's Used by tab, runs-as box and disconnect impact count it (`ASlackRuleAsTheEditorWritesIt_UsesItsConnection`). The server's refusals now carry their own stable codes (`Automation_Action_SlackConnectionNotFound`, `...NotActive`, `...Expired`, `...NotGranted`, and `Automation_ActionValidator_InvalidSlackMessageJson` for the channel or message) and the form tells each beside the connection or the channel with what was typed kept (`AutomationSlackConnectionRefusalTests`; web and mock tests for all of them). Creating a Slack rule needs ManageIntegrations in addition to ManageAutomation, as a webhook rule does (it was only asked when the rule was edited or turned on). The mock backend refuses what the server refuses. The held step reads in the run history: see UC-INT-F03. Not run in this lane: real e2e (no live Slack), Storybook screenshot and box-tree diff of the form.
 - Evidence: BE validator and `AutomationActionKinds` only · FE none · Design `Final-Integrations` (Teams example) · Tests T-AD `AutomationActionValidatorTests` · Real e2e none
-- State: IMPLEMENTING — backend built: a single-action SlackMessage rule is runnable (the evaluator dispatches it on the Automation dispatch protocol, the send goes through the Integrations operation UC-INT-F03, and a skipped send ends the run as Skipped, not Failed). Save refuses a missing connectionId, channel or text, and a connection that is not in the workspace, not Active, not Slack or without chat:write (`AutomationExecutorAuthority`, `AutomationSlackConnectionCheck`). Tests: Domain `AutomationActionValidatorTests`, Application `AutomationRunnableVocabularyTests`, `AutomationSlackDispatchTests`. Gap, exact: no rule editor offers the action (action picker, connection and channel fields, held-for-reauthorization log state); until one writes the action's `connectionId`, the connection detail's Used by tab, its runs-as box and the disconnect impact count no rules in a live workspace. Not run in this lane: real e2e (no live Slack).
 
 ### UC-AUT-D10 A deleted or archived target blocks enable or fails the step
 - Capability: AUT-004 Action model
@@ -1928,15 +1926,15 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Capability: INT-008 Inbound event mapping
 - Actors and permission: Owner and Admin (ManageIntegrations).
 - Preconditions: an Active Google or Microsoft connection.
-- Input: `provider`, `providerAccountId`, `syncDirection` (Push, Pull, Both), `workspaceId`; today also a raw `accessToken` (DEF-11).
+- Input: `connectionId`, `calendarId`, `syncDirection` (Push, Pull, Both), `workspaceId`; the request carries no token (the connection holds the grant behind its secret reference).
 - Output: a `CalendarIntegration` binding with a unique webhook path; 201 with the binding id.
-- Main flow: POST connect calendar; the secret goes behind a reference.
-- No-op / rejection / concurrency / retry: a second active binding for the same account is refused; no idempotency key (DEF-11).
+- Main flow: POST connect calendar binds the calendar to the Active connection; the provider calendars for the picker are read through the provider port.
+- No-op / rejection / concurrency / retry: a second active binding for the same provider on another active connection is refused (`Integrations_Calendar_AlreadyBound`); the same connection again returns the same binding and applies the calendar and direction; the request names an Idempotency-Key.
 - UI states: provider account picker, direction choice.
 - Rules: integrations.md §65, §66 INT-023, §68 sync direction, §10; AIREQ056, AIREQ089.
 - Acceptance: Given an Active Google connection, When bound with direction Pull, Then a binding and a webhook path exist.
-- Evidence: BE POST `/api/v1/workspaces/{workspaceId}/calendar/connections` (Integrations.Calendar.Connect), `ConnectCalendarCommandHandler` · FE none · Design `Final-Calendar` · Tests T-ID `CalendarIntegrationTests`, T-II `CalendarConnectionFlowIntegrationTests` · Real e2e none
-- State: IMPLEMENTING — gap list: (1) the connect command takes a raw `accessToken` in the request body and does not use the OAuth connection's secret reference; (2) the account picker of the board lists the calendars of the connected Google account, which needs a provider read (calendar list) that no adapter has; (3) no Calendar section or page in the web app (board `Int-Calendar`: calendar picker, direction choice, save); (4) no idempotency key.
+- Evidence: BE POST `/api/v1/workspaces/{workspaceId}/calendar/connections` (Integrations.Calendar.Connect), GET `.../calendar/connections/{connectionId}/calendars` (Integrations.Calendar.ListProviderCalendars), `ConnectCalendarCommandHandler`, `ICalendarProviderClient`, `GoogleCalendarProviderClient` · FE `CalendarLinkSection` on the Google connection page · Design `Int-Calendar` · Tests T-ID `CalendarIntegrationTests`, Application tests `IntegrationConnectionAuditTests`, T-II `CalendarConnectionFlowIntegrationTests`, Infrastructure tests `GoogleCalendarProviderClientTests`, web tests `calendar-link.component.test.tsx` · Real e2e none
+- State: DONE — Run: CalendarConnectionFlowIntegrationTests (bind persists the binding on the connection with no new secret version or blob, a repeat returns the same binding and resets the read position, a second active binding is refused, a stale binding is replaced, role ladder), IntegrationConnectionAuditTests (a CalendarLinked row, no secret), GoogleCalendarProviderClientTests (calendar list read, plain names), calendar-link.component.test.tsx, integrations-calendar.unit.test.ts. Decision: Microsoft binds but has no adapter, so its sync fails with a code; it has no catalog entry yet.
 
 ### UC-INT-H02 Remove a calendar binding
 - Capability: INT-008 Inbound event mapping
@@ -1949,8 +1947,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: confirmation.
 - Rules: integrations.md §48, §101, §103; AIREQ092.
 - Acceptance: Given a binding, When removed, Then its webhook path answers 401 and no resource is deleted.
-- Evidence: BE DELETE `/api/v1/calendar-integrations/{integrationId}/` (Integrations.Calendar.Disconnect), `DisconnectCalendarCommandHandler` · FE none · Design none · Tests T-ID `CalendarIntegrationTests` · Real e2e none
-- State: IMPLEMENTING — gap list: (1) no "unlink calendar" action or confirmation in the web app (board `Int-Var-Calendar-Remove`); (2) the DELETE is not idempotent by key; both wait on the Calendar section of UC-INT-H01.
+- Evidence: BE DELETE `/api/v1/calendar-integrations/{integrationId}/` (Integrations.Calendar.Disconnect, Idempotency-Key), `DisconnectCalendarCommandHandler` · FE `CalendarUnlinkButton`, `CalendarUnlinkDialog` · Design `Int-Var-Calendar-Remove` · Tests T-ID `CalendarIntegrationTests`, T-II `CalendarConnectionFlowIntegrationTests`, web tests `calendar-link.component.test.tsx` · Real e2e none
+- State: DONE — Run: calendar-link.component.test.tsx (the confirmation says what stops and what stays; Keep and Unlink), CalendarConnectionFlowIntegrationTests (disconnect deactivates the binding, the last binding revokes the connection, role ladder), the endpoint requires an Idempotency-Key (IdempotencyEndpointContractTests). Decision: unlinking the last binding still revokes the connection (CAL-CONN-001), so the page returns to the list.
 
 ### UC-INT-H03 Turn a verified calendar change into an internal fact
 - Capability: INT-008 Inbound event mapping
@@ -1963,8 +1961,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: none.
 - Rules: integrations.md §79, §80 INT-028, §93 INT-031; AIREQ080, AIREQ081, AIREQ089.
 - Acceptance: Given a changed provider event, Then one internal fact is published once.
-- Evidence: BE `CalendarWebhookProcessingUseCase`, `CalendarEvent`, `CalendarSyncFingerprint` · FE none · Design none · Tests T-II `CalendarWebhookProcessingRuntimeTests` · Real e2e none
-- State: IMPLEMENTING — gap list: the consumer decrypts, reconciles and marks the receipt Processed inside Integrations, but publishes no product-neutral fact for Work Management, and no Work Management consumer of such a fact exists; the acceptance (one internal fact published once) needs both the fact contract and its consumer.
+- Evidence: BE `CalendarWebhookProcessingUseCase`, `CalendarFacts`, `CalendarEventChangedV1`, `CalendarEvent`, `CalendarSyncFingerprint` · FE none · Design none · Tests T-II `CalendarWebhookProcessingRuntimeTests`, `CalendarSyncAppRoleTests` · Real e2e none
+- State: IMPLEMENTING — gap list: the consumer now publishes one product-neutral fact (`CalendarEventChangedV1`, kind and id of the item, change, plain title and date) per distinct change, and a duplicate delivery publishes nothing more; no Work Management consumer applies the fact, which the acceptance of this use case needs.
 
 ### UC-INT-H04 Sync a calendar now
 - Capability: INT-008 Inbound event mapping
@@ -1972,13 +1970,13 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - Preconditions: an active binding.
 - Input: `integrationId`.
 - Output: a sync job runs; status shows syncing then idle or failed.
-- Main flow: POST sync (not built); the handler throws `NotImplementedException`.
+- Main flow: POST sync queues one run on the binding through the outbox; a consumer reads the provider and reconciles.
 - No-op / rejection / concurrency / retry: a second press while syncing is a no-op; the same idempotency key returns the same job.
 - UI states: sync button, syncing, failed, rate-limited.
 - Rules: integrations.md §31 to §43, §41; AIREQ090.
 - Acceptance: Given a binding, When Sync now is pressed, Then a job starts and ends with a status.
-- Evidence: BE `TriggerCalendarSyncCommandHandler` throws; `CalendarSyncJob` unused · FE none · Design `Final-Calendar` · Tests none · Real e2e none
-- State: IMPLEMENTING — gap list: `TriggerCalendarSyncCommandHandler` throws `NotImplementedException`; no endpoint, no sync job runner, no provider read (events list) and no Sync now button with syncing, failed and rate-limited states (boards `Int-Var-Calendar-Syncing`, `-Failed`, `-RateLimited`); it needs the runner of UC-INT-H05.
+- Evidence: BE POST `/api/v1/calendar-integrations/{integrationId}/sync` (Integrations.Calendar.TriggerSync), `TriggerCalendarSyncCommandHandler`, `CalendarSyncRequestedConsumer`, `CalendarSyncUseCase`, GET `.../calendar/integrations` (Integrations.Calendar.List) · FE `CalendarLinkSection` (Sync now, syncing, failed, rate-limited) · Design `Int-Calendar`, `Int-Var-Calendar-Syncing`, `-Failed`, `-RateLimited` · Tests Application tests `TriggerCalendarSyncHandlerTests`, T-ID `CalendarSyncStateTests`, application-role tests `CalendarSyncAppRoleTests`, web tests `calendar-link.component.test.tsx` · Real e2e none
+- State: DONE — Run: TriggerCalendarSyncHandlerTests (one press starts and queues one run, a press during a run or a provider wait starts nothing and answers the same run, a push-only binding is refused), CalendarSyncStateTests, CalendarSyncAppRoleTests (the run reads a scripted provider and ends Completed or Failed with a code; a rate limit records the wait; no token reaches the binding), calendar-link.component.test.tsx (syncing, failed, rate-limited, Sync now). Decision: the permission is ManageIntegrations (defect DEF-7 closed for this command); the run state lives on the binding, not a new table.
 
 ### UC-INT-H05 Backfill and cursor
 - Capability: INT-008 Inbound event mapping
@@ -1991,8 +1989,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: sync health (I02).
 - Rules: integrations.md §36 to §41 INT-013, INT-014; AIREQ086, AIREQ091.
 - Acceptance: Given a crash mid-batch, Then no event is lost or duplicated.
-- Evidence: BE `IntegrationSyncCursor`, `SyncStatus` domain · FE none · Design none · Tests T-ID `IntegrationSyncCursorTests`, `SyncTransitionMatrixTests` · Real e2e none
-- State: IMPLEMENTING — gap list: `IntegrationSyncCursor` and the status machine are domain only; no runner advances the cursor per batch after durable processing, no backfill on a new binding and no provider changes read; needs a new background runtime and a provider adapter, left out on purpose.
+- Evidence: BE `IntegrationSyncCursor`, `SyncStatus`, `CalendarSyncUseCase` · FE none · Design none · Tests T-ID `IntegrationSyncCursorTests`, `SyncTransitionMatrixTests`, application-role tests `CalendarSyncAppRoleTests` · Real e2e none
+- State: DONE — Run: CalendarSyncAppRoleTests on the application role with row-level security (backfill reads every page and keeps the change token as the position; a later run reads only what changed and duplicates nothing; a run that stops mid-batch resumes from the last saved page with no event lost or repeated; an expired token restarts the read; a message for a run that does not hold the binding does nothing; another workspace sees no binding, link or position). Decision: the position is saved in the same unit of work as its page.
 
 ### UC-INT-H06 Detect and resolve a sync conflict
 - Capability: INT-008 Inbound event mapping
@@ -2005,8 +2003,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: conflict banner on the item.
 - Rules: integrations.md §60 to §64 INT-022, §70; AIREQ087.
 - Acceptance: Given both sides changed, Then a conflict is recorded and the Notrelix value stays.
-- Evidence: BE `CalendarSyncRules`, `CalendarConflictDetectedDomainEvent` · FE none · Design none · Tests T-ID `CalendarSyncRulesTests` · Real e2e none
-- State: IMPLEMENTING — gap list: `CalendarSyncRules` and the conflict domain event exist; nothing produces a conflict (no sync reads provider changes), nothing records one for display and the item conflict banner and Calendar conflict state (board `Int-Var-Calendar-Conflict`) are not built; depends on UC-INT-H05.
+- Evidence: BE `CalendarSyncRules`, `CalendarSyncUseCase`, `CalendarEventLink` conflict fields, `CalendarConflictDetectedDomainEvent` · FE conflict card of `CalendarLinkSection` · Design `Int-Var-Calendar-Conflict` · Tests T-ID `CalendarSyncRulesTests`, `CalendarSyncStateTests`, application-role tests `CalendarSyncAppRoleTests`, web tests `calendar-link.component.test.tsx` · Real e2e none
+- State: IMPLEMENTING — gap list: a provider copy that differs from the held value on a Push or Both binding is now recorded (the held value stays, nothing is published) and shown on the Calendar page, and identical content clears it; the held value moves only when a Pull binding accepts the provider copy, because no flow carries a Notrelix item change into Integrations (no push), so "both sides changed" is judged against the last synced value; the conflict banner on the item in Work Management is not built.
 
 ### UC-INT-H07 Keep both identities of a mapped event
 - Capability: INT-008 Inbound event mapping
@@ -2019,8 +2017,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: "linked" chip.
 - Rules: integrations.md §44 to §48 INT-016, §50, §51 INT-018, §67; AIREQ088, AIREQ092.
 - Acceptance: Given a provider deletion, Then the item remains and the link is marked.
-- Evidence: BE `CalendarEventLinkConfiguration`, `CalendarEvent` · FE none · Design none · Tests T-ID `CalendarEventTests` · Real e2e none
-- State: IMPLEMENTING — gap list: `CalendarEventLink` is stored by the webhook consumer but no flow creates a link from an item, marks a provider deletion on the link or shows the "linked" chip; depends on UC-INT-H03 and UC-INT-H05.
+- Evidence: BE `CalendarEventLink` (unique per binding by event and by item), `CalendarSyncUseCase` · FE conflict card tag "Linked to calendar" · Design `Int-Var-Calendar-Conflict` · Tests T-ID `CalendarEventTests`, `CalendarSyncStateTests`, application-role tests `CalendarSyncAppRoleTests` · Real e2e none
+- State: IMPLEMENTING — gap list: a sync now links an event that carries the item identity and a provider removal marks the link while the item stays (proven on the application role), and the link is unique per event and per item; no flow creates the provider event for an item (no push), so a link starts only from an event already made for the item, and the "linked" chip on the item in Work Management is not built.
 
 ### UC-INT-H08 Provider content is untrusted
 - Capability: INT-008 Inbound event mapping
@@ -2350,6 +2348,14 @@ For `docs/product/integrations.md`:
 
 ## Lane decisions
 
+- 2026-12-13 | UC-INT-H01 | A calendar binds to an Active connection by id and reads its token only behind the connection's secret reference; the connect request no longer carries an access token. | The OAuth flow already holds the grant, and a second copy of a token in a binding request is a leak surface.
+- 2026-12-13 | UC-INT-H01 | Microsoft binds but has no provider adapter, so its sync fails with a code. | The catalog has no Microsoft entry yet and guessing its protocol would call a provider wrongly.
+- 2026-12-13 | UC-INT-H04 | The run state (status, run id, wait, last error code) lives on the binding and the run is queued through the outbox; no new table. | A binding has one run at a time, so a column set answers the second press without a new table or policy.
+- 2026-12-13 | UC-INT-H05 | The read position is saved in the same unit of work as its page and the final page's change token becomes the position. | A crash then repeats at most one page, and reconciling a page twice changes nothing.
+- 2026-12-13 | UC-INT-H06 | On a Push or Both binding a provider copy that differs from the held value is recorded as a conflict and the held value stays; on a Pull binding the provider copy is accepted. | Notrelix owns the dates and titles of its items, and a Pull binding has no other source.
+- 2026-12-13 | UC-INT-H07 | A provider removal marks the link and publishes a deleted fact; nothing is deleted. | The item outlives the calendar event (INT-018) and the link is history.
+- 2026-12-13 | UC-INT-H03 | The fact id is derived from the binding, the provider event and the content, so a duplicate delivery is the same fact. | Publication once needs no extra table.
+- 2026-12-13 | UC-INT-H02 | The unlink and sync endpoints require an Idempotency-Key. | A repeated press answers the stored result instead of acting again.
 - 2026-12-13, UC-AUT-D09: the Slack action is written on the workspace Automation page, next to the webhook rule, because the server refuses an integration action on a board rule and a workspace rule is where the n8n action already lives.
 - 2026-12-13, UC-AUT-D09: only the workspace's Slack connections that are Active are offered, because the list read carries no grant and a connection that cannot post would only be refused at save.
 - 2026-12-13, UC-AUT-D09: the form words each server refusal by a stable rule code, because the server's sentence is English and the page is in two languages.
