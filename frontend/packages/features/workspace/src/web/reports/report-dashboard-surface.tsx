@@ -1119,6 +1119,7 @@ export function ReportDashboardSurface(props: ReportDashboardSurfaceProps) {
         assigneeName={assigneeName}
         dataAsOf={report.dataAsOf}
         timeZone={timeZone}
+        formats={caps.exportFormats}
         job={props.exportJob}
         starting={pending.has("export")}
         failed={failed.has("export")}

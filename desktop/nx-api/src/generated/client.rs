@@ -117655,6 +117655,21 @@ let response = client.analytics_dashboards_archive_dashboard()
     ) -> builder::AnalyticsDashboardsArchiveDashboard<'_> {
         builder::AnalyticsDashboardsArchiveDashboard::new(self)
     }
+    /**Download a dashboard as a CSV file with the figures the caller sees on screen
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export`
+
+```ignore
+let response = client.analytics_dashboards_export()
+    .workspace_id(workspace_id)
+    .dashboard_id(dashboard_id)
+    .format(format)
+    .send()
+    .await;
+```*/
+    pub fn analytics_dashboards_export(&self) -> builder::AnalyticsDashboardsExport<'_> {
+        builder::AnalyticsDashboardsExport::new(self)
+    }
     /**Restore an archived dashboard the caller owns to Active
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/restore`
@@ -169634,6 +169649,99 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_dashboards_export`]
+
+[`Client::analytics_dashboards_export`]: super::Client::analytics_dashboards_export*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsDashboardsExport<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        dashboard_id: Result<::uuid::Uuid, String>,
+        format: Result<Option<::std::string::String>, String>,
+    }
+    impl<'a> AnalyticsDashboardsExport<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                dashboard_id: Err("dashboard_id was not initialized".to_string()),
+                format: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn dashboard_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.dashboard_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for dashboard_id failed".to_string()
+                });
+            self
+        }
+        pub fn format<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.format = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: std :: string :: String` for format failed"
+                        .to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export`
+        pub async fn send(self) -> Result<ResponseValue<ByteStream>, Error<()>> {
+            let Self { client, workspace_id, dashboard_id, format } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let dashboard_id = dashboard_id.map_err(Error::InvalidRequest)?;
+            let format = format.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/dashboards/{}/export", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& dashboard_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .query(&QueryParam::new("format", &format))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_dashboards_export",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::stream(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }
