@@ -169,7 +169,13 @@
       ],
       "piiFields": [],
       "sensitiveFields": [],
-      "consumers": []
+      "consumers": [
+        {
+          "name": "AttachmentAddedUsageConsumer",
+          "context": "Analytics",
+          "maturity": "Implemented"
+        }
+      ]
     },
     {
       "name": "automation.move-item-requested",
