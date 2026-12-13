@@ -760,6 +760,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/widgets/{widgetId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the open items behind one row of a workload widget (only items the caller may read) */
+        get: operations["Analytics.Dashboards.GetDashboardWidgetItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/automations/{automationId}/executions/{executionId}/cancel": {
         parameters: {
             query?: never;
@@ -11587,6 +11604,29 @@ export interface components {
             overdueTotal?: number | null;
             overdue?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetOverdueItemDto"][] | null;
         };
+        "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemDto": {
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: uuid */
+            boardId?: string;
+            boardTitle?: string | null;
+            itemKey?: string | null;
+            name?: string | null;
+            /** Format: date-time */
+            dueAt?: string | null;
+        };
+        "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemsDto": {
+            state?: string | null;
+            someBoardsHidden?: boolean;
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: uuid */
+            assigneeId?: string | null;
+            assigneeName?: string | null;
+            /** Format: int32 */
+            total?: number;
+            items?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemDto"][] | null;
+        };
         "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetMetricDto": {
             id?: string | null;
             /** Format: int32 */
@@ -16504,6 +16544,60 @@ export interface operations {
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Dashboards.GetDashboardWidgetItems": {
+        parameters: {
+            query?: {
+                assigneeId?: string;
+                unassigned?: boolean;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+                widgetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

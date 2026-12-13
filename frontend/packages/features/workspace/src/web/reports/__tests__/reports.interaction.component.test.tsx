@@ -271,6 +271,47 @@ describe("ReportDashboardSurface: drill-down", () => {
     expect(onDrill).toHaveBeenCalledTimes(3);
   });
 
+  it("FUI[workspace.report-dashboard:drill-widget] lists the first items of a row over several boards, says how many more there are and that some boards are left out", () => {
+    renderPureUi(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          drillKey: "w:u",
+          drill: {
+            status: "ready" as const,
+            data: {
+              person: PEOPLE.quan,
+              items: [
+                {
+                  id: "i1",
+                  key: "PLN-1",
+                  title: "Write the plan",
+                  boardId: "b1",
+                  boardName: "Plan",
+                  day: "2026-10-10",
+                  overdueDays: 2,
+                },
+              ],
+              board: null,
+              total: 60,
+              someBoardsHidden: true,
+              dataAsOf: "2026-10-12T03:37:00.000Z",
+              timeZone: DRILL_QUAN.data.timeZone,
+            },
+          },
+        })}
+      />,
+    );
+    const sheet = screen.getByRole("dialog");
+    expect(sheet.textContent).toContain("60 việc chưa hoàn thành");
+    expect(sheet.textContent).toContain("Board Plan");
+    expect(sheet.textContent).toContain(copy.drill.hidden);
+    expect(sheet.textContent).toContain("Hiển thị 1 trên 60");
+    // Over several boards there is no one board to open the whole list on.
+    expect(
+      within(sheet).queryByRole("link", { name: copy.drill.footer }),
+    ).toBeNull();
+  });
+
   it("FUI[workspace.report-dashboard:drill-state] says loading and failure and retries", () => {
     const onRetryDrill = vi.fn();
     const { rerender } = renderPureUi(

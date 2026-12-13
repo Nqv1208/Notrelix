@@ -1537,3 +1537,11 @@ Free-standing chat (channels, direct and group conversations, messages, threads)
 | Mentions of type Page and Board | Deliberately not offered (decision L19). |
 | Comment-level attachments | Deliberately not offered (decision L23); attachments belong to the item or page. |
 | Account-level policy over notification types and urgency (section 58) | Not built; needs an Account policy owner ([accounts.md](accounts.md)). |
+
+## Lane decisions
+
+Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
+
+- 2026-12-13, UC-COL-E04: not built and stays DEFINED; build order is the document project of UC-DCT-K03 first (ADR, Yjs document server, editor binding), then this use case as the Yjs awareness channel on the existing realtime gateway: only people who can edit the page may join it, access is re-read at join and on revoke, the signal is rate limited and never stored, and the cursor label needs a drawn board before any screen. Reason: a cursor or typing signal has nothing to point at until a shared document exists, and the owner scheduled that project after the Billing money path (register 9), which has not started.
+- 2026-12-13, UC-COL-H07: stays IMPLEMENTING and is not built here; build order is (1) the provider comment adapter in the Integrations catalog with its identity map from an external author to a workspace member, (2) a Collaboration command that creates the comment through the normal create path under `IIntegrationExecutionPrincipal` with an integration actor in Activity, (3) the refusal of an unmapped author. Reason: the principal exists, but Collaboration has no caller and no provider offers comment sync yet, so a command without its adapter could not be exercised end to end, and the adapter belongs to the Integrations lane.
+- 2026-12-13, UC-COL-H08: stays DEFINED and is not built; build order is the share-link visitor principal (UC-GOV-G03), then the per-link and per-IP rate limit, then the abuse controls (spam handling and a moderation queue), and only then an anonymous comment command. Reason: the owner decided on 2026-12-11 (register 8) that anonymous commenting stays out until abuse controls exist, and none of the three exists.
