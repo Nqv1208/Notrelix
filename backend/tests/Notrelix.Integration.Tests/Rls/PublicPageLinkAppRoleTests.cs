@@ -366,7 +366,11 @@ public sealed class PublicPageLinkAppRoleTests : IAsyncLifetime
         var oldAnswer = await ReadAsync(oldToken);
         oldAnswer.StatusCode.Should().Be(HttpStatusCode.NotFound);
         var unknownAnswer = await ReadAsync(Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant());
-        (await oldAnswer.Content.ReadAsStringAsync()).Should().Be(await unknownAnswer.Content.ReadAsStringAsync());
+        // Same problem, apart from the per-request trace id.
+        var oldProblem = JsonNode.Parse(await oldAnswer.Content.ReadAsStringAsync())!;
+        var unknownProblem = JsonNode.Parse(await unknownAnswer.Content.ReadAsStringAsync())!;
+        foreach (var field in new[] { "status", "title", "detail", "errorCode" })
+            oldProblem[field]?.ToJsonString().Should().Be(unknownProblem[field]?.ToJsonString(), field);
         using var fresh = await ReadAsync(newToken);
         fresh.StatusCode.Should().Be(HttpStatusCode.OK);
         (await fresh.Content.ReadAsStringAsync()).Should().Contain("Public heading");
