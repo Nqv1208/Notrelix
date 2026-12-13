@@ -51,9 +51,9 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | K | Billing/usage analytics | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | L | Cross-context report composition | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | M | Report/query API (dashboard lifecycle) | 10 | 1 | 0 | 0 | 0 | 9 | 0 |
-| N | Dashboard/report frontend | 4 | 0 | 2 | 0 | 0 | 2 | 0 |
+| N | Dashboard/report frontend | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | O | Filters/date/timezone semantics | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| P | Freshness/staleness contract | 3 | 0 | 1 | 0 | 0 | 2 | 0 |
+| P | Freshness/staleness contract | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | Q | Export | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
 | R | Authorization/visibility | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | S | Retention/data lifecycle | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
@@ -62,7 +62,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-|  | Total | 61 | 20 | 9 | 0 | 0 | 32 | 0 |
+|  | Total | 61 | 20 | 6 | 0 | 0 | 35 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -71,7 +71,7 @@ The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the pla
 - Two read-only endpoints serve a work report: `GET /api/v1/boards/{boardId}/report` and `GET /api/v1/workspaces/{workspaceId}/work-report`. Work Management aggregates the figures (`IWorkReportFacts`); Analytics filters by Governance visibility and maps names. There is no Metric registry, no stored Dashboard API, no export, no snapshot API.
 - Domain has `Dashboard`, `DashboardSource`, `DashboardWidget`, `ReportingSnapshot` and rules `AnalyticsRuleCodes`, with Domain tests and EF persistence and RLS. No Application handler or endpoint uses them (`AR-GAP-02`).
 - One production-hardened projection: `WorkspaceWorkItemPlacementProjection`, fed by three consumers, rebuilt by `RebuildWorkspacePlacementsCommand`, read by `GetWorkspacePlacementsQuery` (internal, no route).
-- Frontend: `/workspaces/$workspaceId/reports` shows the dashboard list and one dashboard on both backends (`dashboards-api.ts` over `Analytics.Dashboards.*`; the mock backend serves the same routes from `frontend/packages/dev/mock-backend/src/contexts/analytics/dashboards.handlers.ts`); the read-only work report, with a person filter, is at `?view=work`. The mock report builder (eight kinds, layouts, export, drill-down) is retired; filters, export, reload, drill-down and starting layouts are not offered on dashboards.
+- Frontend: `/workspaces/$workspaceId/reports` shows the dashboard list and one dashboard on both backends (`dashboards-api.ts` over `Analytics.Dashboards.*`; the mock backend serves the same routes from `frontend/packages/dev/mock-backend/src/contexts/analytics/dashboards.handlers.ts`); the read-only work report, with a person filter, is at `?view=work`. The mock report builder (eight kinds, layouts, export, drill-down) is retired. Dashboards offer starting layouts, reload and drill-down from a workload row; there is no filter bar (a widget's saved scope is its filter) and export is Q01.
 
 ## 1.3 The ten most important gaps
 
@@ -144,14 +144,14 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-M09 | Share a dashboard privately or with the workspace | M | Dashboard owner | yes | yes | Final-Reports | no | DONE | DONE (this PR): real-backend screens, component tests, mock e2e and axe |
 | UC-ANA-M10 | Duplicate a dashboard (enterprise baseline) | M | Workspace member | no | no | none | no | DEFINED | not specified |
 | UC-ANA-N01 | Work report page on the real backend | N | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): axe and three-width layout proof in mock e2e |
-| UC-ANA-N02 | Report list and builder pages | N | Workspace member | no | mock | Final-Reports | no | IMPLEMENTING | mock only |
-| UC-ANA-N03 | Drill from a figure to the items behind it | N | Board reader | no | mock | Final-Reports | no | IMPLEMENTING | no endpoint |
+| UC-ANA-N02 | Report list and builder pages | N | Workspace member | yes | yes | Final-Reports | no | DONE | DONE (this PR): list, dialogs, starting layouts and reload run on the real backend; the mock builder's filter bar is retired by decision; export is Q01 |
+| UC-ANA-N03 | Drill from a figure to the items behind it | N | Board reader | yes | yes | Final-Reports | no | DONE | DONE (this PR): list endpoint of a workload row, readable boards only, proved on the application role |
 | UC-ANA-N04 | The page says reports are not available | N | Workspace member | n/a | yes | Final-States | partial | DONE | DONE (this PR): the real backend shows the dashboard list; fallback to the work report kept and tested |
 | UC-ANA-O01 | Filter a report by board, person or space | O | Workspace member | yes | yes | Final-Reports | partial | DONE | DONE (this PR): person select on the work report page, people the caller may list |
 | UC-ANA-O02 | Time zone and week boundaries | O | Workspace member | partial | no | none | no | DEFINED | UTC only, undisclosed |
 | UC-ANA-P01 | Show when figures were generated | P | Workspace member | partial | partial | Final-Reports | partial | DONE | DONE (this PR): freshness line on the page; v1 freshness defined as live count |
 | UC-ANA-P02 | Degraded or unavailable is never shown as zero | P | Workspace member | yes | yes | Final-States | no | DONE | DONE (this PR): a widget whose source cannot be read answers Unavailable with no figure and says so, apart from the denied case; a healthy empty source stays a ready zero |
-| UC-ANA-P03 | Recompute a stale widget | P | Dashboard owner | no | mock | Final-Reports | no | IMPLEMENTING | no endpoint |
+| UC-ANA-P03 | Recompute a stale widget | P | Dashboard owner | yes | yes | Final-Reports | no | DONE | reload re-reads the dashboard |
 | UC-ANA-Q01 | Export a report to a file | Q | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): CSV download of a dashboard, same access and figures as the screen |
 | UC-ANA-Q02 | Generate a large export in the background | Q | Workspace member | no | mock | Final-Reports | no | DEFINED | no job runtime |
 | UC-ANA-Q03 | Schedule a recurring report (enterprise baseline) | Q | Dashboard owner | no | no | none | no | DEFINED | no owner for delivery |
@@ -695,8 +695,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: all of README section 7 line 2 for the mock; none proven against a producer.
 - Rules: ANA010, ANA011; ARREQ092 to ARREQ096.
 - Acceptance: Given a producer exists, When the capability flag is switched on, Then the same journeys pass against it.
-- Evidence: BE none · FE `report-list-surface.tsx`, `report-dashboard-surface.tsx`, `report-widgets.tsx`, `report-dialogs.tsx` · Design Final-Reports · Tests `reports.interaction.component.test.tsx`, `dashboards.states.component.test.tsx` · Real e2e none
-- State: IMPLEMENTING — the list and dashboard pages run on both backends (M01 to M09); the builder's eight kinds, starting layouts, filters, export and reload are not on dashboards.
+- Evidence: BE the dashboard routes of M01 to M09 and `GET /api/v1/workspaces/{workspaceId}/metrics` · FE `report-list-surface.tsx`, `report-dashboard-surface.tsx`, `report-widgets.tsx`, `report-dialogs.tsx`, `report-start.tsx`, `dashboards-api.ts` · Design Final-Reports · Tests `reports.interaction.component.test.tsx`, `dashboards.states.component.test.tsx`, `apps/web/src/__tests__/dashboards-api.unit.test.ts`, `frontend/packages/dev/mock-backend/src/__tests__/dashboards.unit.test.ts` · Real e2e none
+- State: DONE (2026-12-13). Gap list closed: kinds (the eight collapse to the four of W03, decided), starting layouts (an empty dashboard offers Project tracking, Team workload and Deadlines, each a set of the four kinds over every board the viewer may read, each widget pinned to the newest released Metric version), reload (re-reads the dashboard, the figures are counted when it is read), filters (decided: none on dashboards, see Part 4), export (Q01, its own use case).
 
 ### UC-ANA-N03 Drill from a figure to the items behind it
 - Capability: N, ANA-014
@@ -709,8 +709,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: loading, empty, success, permission denied.
 - Rules: ANA031, ANA002.
 - Acceptance: Given a person with three open items, one hidden from the viewer, When drilled, Then two show and a note says one is hidden.
-- Evidence: BE none · FE `report-drill-sheet.tsx` (mock `reports.drilldown`) · Design Final-Reports · Tests `reports.interaction.component.test.tsx` (surface only; the mock e2e left with the mock builder) · Real e2e none
-- State: IMPLEMENTING — no endpoint; dashboards do not offer drill-down.
+- Evidence: BE `GetDashboardWidgetItemsEndpoint.cs` (`GET .../dashboards/{dashboardId}/widgets/{widgetId}/items?assigneeId=|unassigned=true`), `GetDashboardWidgetItems.cs`, `DashboardWidgetFigures.ItemsOfAsync`, `IWorkReportFacts.OpenItemsAsync` · FE `report-drill-sheet.tsx`, `dashboards-api.ts` (`drilldown`) · Design Final-Reports · Tests `backend/tests/Notrelix.Application.Tests/Features/Analytics/DashboardWidgetFiguresTests.cs`, `GetDashboardWidgetItemsQueryTests.cs`, `backend/tests/Notrelix.Integration.Tests/Rls/DashboardSharingAppRoleTests.cs` (runs in CI, needs Docker), `reports.interaction.component.test.tsx` · Real e2e none
+- State: DONE (2026-12-13). Gap list closed: endpoint, readable-boards-only list, hidden-boards note without a count, "first 50 of N" note, the sheet on dashboards (a widget over several boards has no single board link), the workload row opens it. Proof on the application role: a member who is assigned an item on a board they cannot read sees neither it nor its count through a shared widget; the unassigned row follows the same rule; a widget of another kind and an unknown widget answer 404; a dashboard taken back to private closes the list to others.
 
 ### UC-ANA-N04 The page says reports are not available
 - Capability: N, ANA-014
@@ -797,8 +797,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: pending, success, error.
 - Rules: product section 38; ARREQ058.
 - Acceptance: Given a stale widget, When refreshed, Then its time moves forward.
-- Evidence: BE none · FE mock `reports.refresh`; mock e2e "shows what was left out and a stale widget until it is recomputed" · Design Final-Reports · Tests mock component test · Real e2e none
-- State: IMPLEMENTING — mock only.
+- Evidence: BE `GetDashboardQueryHandler` counts every widget when it is read · FE `dashboards-api.ts` `refresh`, the reload button of the report page · Design Final-Reports · Tests `dashboards-api.unit.test.ts` "moves the data time forward when the dashboard is reloaded" · Real e2e none
+- State: DONE (2026-12-13). Reload reads the dashboard again, so every widget is recomputed and its `generatedAt` and the page's data time move forward. No cache exists, so a repeated reload recomputes too.
 
 ## Capability Q: Export
 
@@ -1165,6 +1165,10 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-12 · UC-ANA-F02 · Backfill is the same rebuild, one workspace per call, with the producer revision as the cutover rule and no separate cutoff or Metric-version input. · The projection is keyed by producer revision, so a source cutoff adds nothing the revision compare does not already guarantee, and an operator walks a set of workspaces by calling it for each.
 - 2026-12-12 · UC-ANA-W01 · A widget config gains `schemaVersion` 2 and `metricVersion`; a widget without it stays on version 1, and a new widget pins the newest version the catalog offers. · A widget must keep its numbers when a breaking version ships, so the version has to live in the config the owner saved, not be looked up at read time.
 - 2026-12-12 · UC-ANA-W02 · The dashboard read returns every config in the current schema and no stored row is rewritten. · Readers converge on one shape without a destructive migration, and old rows stay readable until every consumer has moved.
+- 2026-12-13 · UC-ANA-N02 · Dashboards have no filter bar. A widget's saved scope (boards, spaces, weeks) is its filter, edited in the widget dialog; the person filter stays on the work report (O01). The mock builder's board, time and person bar is retired. · The server interprets only the saved config (ANA-032), a viewer-side filter would need a second contract on every widget kind for no use case that asks for it.
+- 2026-12-13 · UC-ANA-N02 · A starting layout is three or two widgets of the four kinds over every readable board, eight weeks, added by the page one at a time; a failure midway keeps the widgets already added and the page says the layout was not applied. · A layout is only a shortcut over the add route, so it needs no new server command and every widget keeps its own validation and version check.
+- 2026-12-13 · UC-ANA-N02 · Reload re-reads the dashboard; no server-side recompute. · Every figure is counted live when the dashboard is read, so a second read is the recompute; P03 stays for the day a cache exists.
+- 2026-12-13 · UC-ANA-N03 · Only the open-items-per-person widget has an item list, one row at a time (a person, or the unassigned row); any other widget kind answers 404 like an unknown widget. The list holds the 50 earliest due items with the total beside it, covers only boards the viewer may read, and says that some boards are hidden without counting them. · It is the one widget whose figure is a list of people, the cap keeps a read bounded, and a count of hidden items would leak what the viewer may not read (ANA-031).
 - 2026-12-13 · UC-ANA-P02 · The failed state is one word, `Unavailable`, and has no reason code or retry hint in the contract. The widget names no cause; the page offers Reload. · A cause (timeout, source down) is operator detail, not a reader decision, and a code the page cannot act on would only invite wording that sounds like a number.
 - 2026-12-13 · UC-ANA-P02 · A widget that fails to read is isolated: the dashboard still answers 200 with the other widgets, and the failure is logged as a warning with the widget type and workspace, no content. · One bad source should not blank a dashboard the reader can partly use, and an error page would be a worse answer than a stated gap.
 - 2026-12-13 · UC-ANA-G01 · Until Governance defines a report permission, the overview needs `ManageWorkspaceSettings` (owner and admin) and anyone else gets NotFound; v1 counts live from the producing contexts' facts, not from a projection. · It is the permission already used for the rebuild (F01) and every source fact exists live, so no new table or permission is needed to ship it.
@@ -1172,4 +1176,5 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-13 · UC-ANA-G02 · The rollup is back-end only: a named list of outbox events fills `workspace_usage_daily` and `feature_usage_daily`, and no screen reads it until G01 or K01 needs it. · The acceptance asks for a named producer, not a viewer, and Billing meters stay out of it (section 64).
 - 2026-12-13 · UC-ANA-I01 and UC-ANA-I02 and UC-ANA-J01 and UC-ANA-J02 · Each report counts only what the viewer may read (I) or needs the admin permission (J) and carries no page text, comment text, payload or secret; each waits for its producing context to publish a counts-only fact. · Reports must never become a side door to content (rules R01, R03).
 - 2026-12-13 · UC-ANA-X01 and UC-ANA-X02 · Both stay DEFINED until platform-foundation ships a gap-aware realtime channel (UC-PLT-I04) and an operator principal. · Analytics cannot define either platform primitive itself.
+- 2026-12-13 · UC-ANA-P03 · Recompute is a reload of the dashboard read; there is no per-widget recompute route and no result cache, so a repeat inside a short window recomputes. · Every figure is counted live on each read (R04 key is ready for a cache), so a second route would return the same thing as the read.
 - 2026-12-13 · UC-ANA-G02 · Six named facts (board created, item created, page created, comment created, member added, attachment added) are rolled up; the distinct-actor columns and the counters with no named fact yet stay 0 and are not shown. · Each count needs only one fact per signal, while a distinct count needs a per-day actor set that no table holds, so it waits for a consumer that needs it.
