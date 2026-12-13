@@ -53,7 +53,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | M | Report/query API (dashboard lifecycle) | 10 | 1 | 0 | 0 | 0 | 9 | 0 |
 | N | Dashboard/report frontend | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | O | Filters/date/timezone semantics | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| P | Freshness/staleness contract | 3 | 0 | 1 | 0 | 0 | 2 | 0 |
+| P | Freshness/staleness contract | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | Q | Export | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
 | R | Authorization/visibility | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | S | Retention/data lifecycle | 4 | 3 | 1 | 0 | 0 | 0 | 0 |
@@ -62,7 +62,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-|  | Total | 61 | 21 | 7 | 0 | 0 | 33 | 0 |
+|  | Total | 61 | 21 | 6 | 0 | 0 | 34 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -151,7 +151,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-O02 | Time zone and week boundaries | O | Workspace member | partial | no | none | no | DEFINED | UTC only, undisclosed |
 | UC-ANA-P01 | Show when figures were generated | P | Workspace member | partial | partial | Final-Reports | partial | DONE | DONE (this PR): freshness line on the page; v1 freshness defined as live count |
 | UC-ANA-P02 | Degraded or unavailable is never shown as zero | P | Workspace member | yes | yes | Final-States | no | DONE | DONE (this PR): a widget whose source cannot be read answers Unavailable with no figure and says so, apart from the denied case; a healthy empty source stays a ready zero |
-| UC-ANA-P03 | Recompute a stale widget | P | Dashboard owner | no | mock | Final-Reports | no | IMPLEMENTING | no endpoint |
+| UC-ANA-P03 | Recompute a stale widget | P | Dashboard owner | yes | yes | Final-Reports | no | DONE | reload re-reads the dashboard |
 | UC-ANA-Q01 | Export a report to a file | Q | Workspace member | yes | yes | Final-Reports | yes | DONE | DONE (this PR): CSV download of a dashboard, same access and figures as the screen |
 | UC-ANA-Q02 | Generate a large export in the background | Q | Workspace member | no | mock | Final-Reports | no | DEFINED | no job runtime |
 | UC-ANA-Q03 | Schedule a recurring report (enterprise baseline) | Q | Dashboard owner | no | no | none | no | DEFINED | no owner for delivery |
@@ -797,8 +797,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: pending, success, error.
 - Rules: product section 38; ARREQ058.
 - Acceptance: Given a stale widget, When refreshed, Then its time moves forward.
-- Evidence: BE none · FE mock `reports.refresh`; mock e2e "shows what was left out and a stale widget until it is recomputed" · Design Final-Reports · Tests mock component test · Real e2e none
-- State: IMPLEMENTING — mock only.
+- Evidence: BE `GetDashboardQueryHandler` counts every widget when it is read · FE `dashboards-api.ts` `refresh`, the reload button of the report page · Design Final-Reports · Tests `dashboards-api.unit.test.ts` "moves the data time forward when the dashboard is reloaded" · Real e2e none
+- State: DONE (2026-12-13). Reload reads the dashboard again, so every widget is recomputed and its `generatedAt` and the page's data time move forward. No cache exists, so a repeated reload recomputes too.
 
 ## Capability Q: Export
 
@@ -1176,3 +1176,4 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-13 · UC-ANA-G02 · The rollup is back-end only: a named list of outbox events fills `workspace_usage_daily` and `feature_usage_daily`, and no screen reads it until G01 or K01 needs it. · The acceptance asks for a named producer, not a viewer, and Billing meters stay out of it (section 64).
 - 2026-12-13 · UC-ANA-I01 and UC-ANA-I02 and UC-ANA-J01 and UC-ANA-J02 · Each report counts only what the viewer may read (I) or needs the admin permission (J) and carries no page text, comment text, payload or secret; each waits for its producing context to publish a counts-only fact. · Reports must never become a side door to content (rules R01, R03).
 - 2026-12-13 · UC-ANA-X01 and UC-ANA-X02 · Both stay DEFINED until platform-foundation ships a gap-aware realtime channel (UC-PLT-I04) and an operator principal. · Analytics cannot define either platform primitive itself.
+- 2026-12-13 · UC-ANA-P03 · Recompute is a reload of the dashboard read; there is no per-widget recompute route and no result cache, so a repeat inside a short window recomputes. · Every figure is counted live on each read (R04 key is ready for a cache), so a second route would return the same thing as the read.
