@@ -6,7 +6,7 @@
  *   GET  /accounts                                  the Accounts the person is an active member of (cursor, limit)
  *   GET  /accounts/current                          name, status, version, myRole
  *   PUT  /accounts/rename
- *   GET  /accounts/members, PUT .../:id/role, PUT .../:id/status
+ *   GET  /accounts/members, PUT .../:id/role, PUT .../:id/status, POST .../:id/transfer-ownership
  *   GET  /accounts/invitations, POST (token once), POST .../:id/revoke, POST /accounts/invitations/accept
  *   GET  /accounts/lifecycle, POST .../close, POST .../reopen   (step-up proof "ManageAccountLifecycle")
  *   GET/PUT /accounts/region, GET/POST /accounts/routes, POST /accounts/routes/:id/change
@@ -400,6 +400,49 @@ export const accountAdministrationOperations = [
       else {
         member.status = action === "Suspend" ? "Suspended" : "Active";
         member.version += 1;
+      }
+      return noContent();
+    },
+  }),
+
+  defineMockOperation<
+    { memberId: string },
+    { keepOwnerRole?: boolean; expectedVersion?: number; stepUpToken?: string },
+    unknown
+  >({
+    id: "account.members.transfer",
+    contract: { kind: "openapi", operationId: "Accounts.TransferOwnership" },
+    method: "POST",
+    route: "/accounts/members/:memberId/transfer-ownership",
+    async handle({ store, params, body }) {
+      const state = stateOf(store);
+      if (!isOwner(store))
+        return forbidden("Only the Owner can hand the account over.");
+      if (!writesOpen(state)) return closedRefusal();
+      const member = state.members.find((m) => m.id === params.memberId);
+      if (!member) return notFound("Member not found");
+      const me = state.members.find(
+        (m) => m.userId === store.getCurrentUser().id,
+      );
+      if (member === me || member.status !== "Active")
+        return problem(
+          400,
+          "accounts.transfer.target-inactive",
+          "Only another active member can become the Owner.",
+        );
+      if (member.role === "Owner") return noContent();
+      if (body?.expectedVersion !== member.version) return stale();
+      const unproven = spendStepUpProof(
+        store,
+        body?.stepUpToken,
+        "ManageAccountLifecycle",
+      );
+      if (unproven) return unproven;
+      member.role = "Owner";
+      member.version += 1;
+      if (me && body?.keepOwnerRole !== true) {
+        me.role = "Admin";
+        me.version += 1;
       }
       return noContent();
     },

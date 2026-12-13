@@ -2987,6 +2987,31 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+        #[serde(
+            rename = "keepOwnerRole",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub keep_owner_role: ::std::option::Option<bool>,
+        #[serde(
+            rename = "stepUpToken",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub step_up_token: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+        pub fn builder() -> builder::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            Default::default()
+        }
+    }
     ///`NotrelixApiContractsAnalyticsDashboardsRequestsAddDashboardWidgetRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -31222,6 +31247,101 @@ pub mod types {
             ) -> Self {
                 Self {
                     required: Ok(value.required),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            keep_owner_role: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            step_up_token: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                    keep_owner_role: Ok(Default::default()),
+                    step_up_token: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn keep_owner_role<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.keep_owner_role = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for keep_owner_role: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn step_up_token<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.step_up_token = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for step_up_token: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+        >
+        for super::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                    keep_owner_role: value.keep_owner_role?,
+                    step_up_token: value.step_up_token?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+        > for NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest {
+            fn from(
+                value: super::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                    keep_owner_role: Ok(value.keep_owner_role),
+                    step_up_token: Ok(value.step_up_token),
                 }
             }
         }
@@ -111380,6 +111500,20 @@ let response = client.accounts_set_member_status()
     pub fn accounts_set_member_status(&self) -> builder::AccountsSetMemberStatus<'_> {
         builder::AccountsSetMemberStatus::new(self)
     }
+    /**Make another active member an Owner and optionally step down (Owner only, step-up)
+
+Sends a `POST` request to `/api/v1/accounts/members/{memberId}/transfer-ownership`
+
+```ignore
+let response = client.accounts_transfer_ownership()
+    .member_id(member_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn accounts_transfer_ownership(&self) -> builder::AccountsTransferOwnership<'_> {
+        builder::AccountsTransferOwnership::new(self)
+    }
     /**Read the default data region and the supported list
 
 Sends a `GET` request to `/api/v1/accounts/region`
@@ -123869,6 +124003,110 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "accounts_set_member_status",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::accounts_transfer_ownership`]
+
+[`Client::accounts_transfer_ownership`]: super::Client::accounts_transfer_ownership*/
+    #[derive(Debug, Clone)]
+    pub struct AccountsTransferOwnership<'a> {
+        client: &'a super::Client,
+        member_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            String,
+        >,
+    }
+    impl<'a> AccountsTransferOwnership<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                member_id: Err("member_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn member_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.member_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for member_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+            ) -> types::builder::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/accounts/members/{memberId}/transfer-ownership`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, member_id, body } = self;
+            let member_id = member_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApiContractsAccountsRequestsTransferAccountOwnershipRequest::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/accounts/members/{}/transfer-ownership", client.baseurl,
+                encode_path(& member_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "accounts_transfer_ownership",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

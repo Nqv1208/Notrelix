@@ -366,6 +366,8 @@ export const endpoints = {
     members: "/accounts/members",
     memberRole: (memberId: string) => `/accounts/members/${memberId}/role`,
     memberStatus: (memberId: string) => `/accounts/members/${memberId}/status`,
+    memberTransfer: (memberId: string) =>
+      `/accounts/members/${memberId}/transfer-ownership`,
     invitations: "/accounts/invitations",
     invitationRevoke: (invitationId: string) =>
       `/accounts/invitations/${invitationId}/revoke`,

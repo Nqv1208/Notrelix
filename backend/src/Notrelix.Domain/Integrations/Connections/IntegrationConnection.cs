@@ -1,4 +1,5 @@
 using Notrelix.Domain.Integrations.Connections.Events;
+using Notrelix.Domain.Integrations.Rules;
 using static Notrelix.Domain.Integrations.IntegrationRuleCodes;
 
 namespace Notrelix.Domain.Integrations.Connections;
@@ -130,7 +131,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
             Provider = provider,
             Status = IntegrationConnectionStatus.Active,
             ProviderAccountId = normalizedProviderAccountId,
-            ProviderAccountName = NormalizeProviderAccountId(providerAccountName),
+            ProviderAccountName = ProviderText.Plain(providerAccountName, 256).Text,
             ConfigurationKind = IntegrationConfigurationSchema.KindOf(provider),
             ConfigurationVersion = IntegrationConfigurationSchema.KindOf(provider) is { } kind ? IntegrationConfigurationSchema.Current(kind) : 0,
             ExpiresAt = expiresAt,
@@ -239,7 +240,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         }
 
         var normalizedProviderAccountId = NormalizeProviderAccountId(providerAccountId);
-        var normalizedProviderAccountName = NormalizeProviderAccountId(providerAccountName);
+        var normalizedProviderAccountName = ProviderText.Plain(providerAccountName, 256).Text;
 
         // No-op detection: already Active with same values and no pending error
         if (Status == IntegrationConnectionStatus.Active &&

@@ -353,4 +353,122 @@ describe("Account people", () => {
     expect(screen.getByText("Showing 2 of 2")).toBeTruthy();
     expect(screen.queryByRole("button", { name: m.loadMore })).toBeNull();
   });
+  describe("hand over the account (Make owner)", () => {
+    const d = t.danger;
+    const proofService = (rest: Record<string, unknown> = {}) =>
+      service({
+        getStepUpRequirement: vi.fn(async () => ({
+          factor: "password" as const,
+          challengeToken: null,
+        })),
+        completeStepUpWithPassword: vi.fn(async () => "proof-1"),
+        transferOwnership: vi.fn(async () => undefined),
+        ...rest,
+      }) as ReturnType<typeof service> & {
+        completeStepUpWithPassword: ReturnType<typeof vi.fn>;
+        transferOwnership: ReturnType<typeof vi.fn>;
+      };
+    const begin = async () => {
+      await screen.findByText("Phạm An");
+      const row = screen.getByText("Phạm An").closest("li") as HTMLElement;
+      fireEvent.click(within(row).getByRole("button", { name: m.transfer }));
+      return screen.findByLabelText(d.verifyPassword);
+    };
+
+    it("promotes with the member's version and the proof, and steps the caller down by default", async () => {
+      const s = proofService();
+      open(s);
+      fireEvent.change(await begin(), { target: { value: "secret" } });
+      fireEvent.click(screen.getByRole("button", { name: m.transferConfirm }));
+      expect(
+        await screen.findByText("Phạm An is now the Owner. You are an Admin."),
+      ).toBeTruthy();
+      expect(s.completeStepUpWithPassword).toHaveBeenCalledWith(
+        "ManageAccountLifecycle",
+        "secret",
+      );
+      expect(s.transferOwnership).toHaveBeenCalledWith("m-an", {
+        keepOwnerRole: false,
+        expectedVersion: 2,
+        stepUpToken: "proof-1",
+      });
+    });
+
+    it("keeps the caller an Owner when asked", async () => {
+      const s = proofService();
+      open(s);
+      fireEvent.change(await begin(), { target: { value: "secret" } });
+      fireEvent.click(screen.getByLabelText(m.transferKeep));
+      fireEvent.click(screen.getByRole("button", { name: m.transferConfirm }));
+      await screen.findByText("Phạm An is now an Owner too.");
+      expect(s.transferOwnership).toHaveBeenCalledWith(
+        "m-an",
+        expect.objectContaining({ keepOwnerRole: true }),
+      );
+    });
+
+    it("cannot confirm without a proof, and a wrong proof says so and changes nothing", async () => {
+      const s = proofService({
+        completeStepUpWithPassword: vi.fn(async () => {
+          throw refusal(400, "identity.security.step-up-invalid-password");
+        }),
+      });
+      open(s);
+      const field = await begin();
+      const confirm = screen.getByRole("button", { name: m.transferConfirm });
+      expect((confirm as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.change(field, { target: { value: "wrong" } });
+      fireEvent.click(confirm);
+      expect(await screen.findByText(d.verifyInvalid)).toBeTruthy();
+      expect(s.transferOwnership).not.toHaveBeenCalled();
+    });
+
+    it("explains a conflict and reads the list again", async () => {
+      const listMembers = vi.fn(async () => page([me, an]));
+      const s = proofService({
+        listMembers,
+        transferOwnership: vi.fn(async () => {
+          throw refusal(412, "common.precondition-failed");
+        }),
+      });
+      open(s);
+      fireEvent.change(await begin(), { target: { value: "secret" } });
+      fireEvent.click(screen.getByRole("button", { name: m.transferConfirm }));
+      expect(await screen.findByText(t.common.staleTitle)).toBeTruthy();
+    });
+
+    it("is offered to an Owner only, never on my own row, a suspended member or an Owner", async () => {
+      open(
+        service({
+          getAccountInfo: vi.fn(async () => info({ myRole: "Admin" })),
+        }),
+      );
+      await screen.findByText("Phạm An");
+      expect(screen.queryByRole("button", { name: m.transfer })).toBeNull();
+    });
+
+    it("hides the action on my row, on a suspended member and on another Owner", async () => {
+      const owner2 = {
+        ...an,
+        id: "m-o2",
+        userId: "u-o2",
+        name: "Hà Owner",
+        role: "Owner" as const,
+      };
+      const gone = {
+        ...an,
+        id: "m-s",
+        userId: "u-s",
+        name: "Tạm Ngưng",
+        status: "Suspended" as const,
+      };
+      open(
+        service({
+          listMembers: vi.fn(async () => page([me, owner2, gone])),
+        }),
+      );
+      await screen.findByText("Hà Owner");
+      expect(screen.queryByRole("button", { name: m.transfer })).toBeNull();
+    });
+  });
 });
