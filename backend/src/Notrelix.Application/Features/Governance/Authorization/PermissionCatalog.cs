@@ -68,6 +68,7 @@ public static class PermissionCatalog
         [PermissionAction.ManageAccountSecurity] = "account",
         [PermissionAction.ManageAccountLifecycle] = "account",
         [PermissionAction.ViewBilling] = "billing",
+        [PermissionAction.ManageBilling] = "billing",
         [PermissionAction.ViewWorkspace] = "workspace",
         [PermissionAction.ManageWorkspace] = "workspace",
         [PermissionAction.ArchiveWorkspace] = "workspace",

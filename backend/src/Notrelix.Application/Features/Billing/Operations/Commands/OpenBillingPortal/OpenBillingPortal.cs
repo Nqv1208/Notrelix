@@ -12,7 +12,7 @@ namespace Notrelix.Application.Features.Billing.Operations.Commands.OpenBillingP
 public record OpenBillingPortalCommand(Guid WorkspaceId, Guid OperationId)
     : ICommand<Result<BillingOperationDto>>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission
 {
-    public PermissionAction Action => PermissionAction.ViewBilling;
+    public PermissionAction Action => PermissionAction.ManageBilling;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("billing.plan"), WorkspaceId, WorkspaceId);
 }
 

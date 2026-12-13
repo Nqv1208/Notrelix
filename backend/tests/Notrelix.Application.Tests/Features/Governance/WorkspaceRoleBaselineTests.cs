@@ -36,6 +36,17 @@ public sealed class WorkspaceRoleBaselineTests
         return data;
     }
 
+    [Theory]
+    [InlineData("Owner", true)]
+    [InlineData("Admin", false)]
+    [InlineData("Member", false)]
+    [InlineData("Guest", false)]
+    public void ManageBilling_IsOwnerOnly_AndStaysDeniedWhereViewBillingIsGranted(string role, bool allowed)
+    {
+        Assert.Equal(allowed, WorkspaceRoleBaseline.Decide(role, PermissionAction.ManageBilling) == BaselineDecision.Allow);
+        Assert.Equal(allowed, WorkspaceRoleBaseline.Decide(role, PermissionAction.ViewBilling) == BaselineDecision.Allow);
+    }
+
     [Fact]
     public void BaselineRoleNames_AreExactlyTheWorkspaceRoles()
     {
@@ -48,8 +59,8 @@ public sealed class WorkspaceRoleBaselineTests
         var all = Enum.GetValues<PermissionAction>();
 
         WorkspaceRoleBaseline.ClassifiedActions.Should().BeEquivalentTo(all, "a new PermissionAction must be classified in the baseline table");
-        // 42 workspace actions before the Chat slice, plus the ten chat.* actions added in S1.1, plus ManageAccountSecurity, ManageDashboards and ManageAccountLifecycle.
-        all.Should().HaveCount(56);
+        // 42 workspace actions before the Chat slice, plus the ten chat.* actions added in S1.1, plus ManageAccountSecurity, ManageDashboards, ManageAccountLifecycle and ManageBilling.
+        all.Should().HaveCount(57);
     }
 
     [Theory]
