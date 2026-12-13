@@ -56,13 +56,13 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | P | Freshness/staleness contract | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | Q | Export | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
 | R | Authorization/visibility | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
-| S | Retention/data lifecycle | 4 | 3 | 0 | 0 | 0 | 1 | 0 |
+| S | Retention/data lifecycle | 4 | 2 | 0 | 0 | 0 | 2 | 0 |
 | T | Performance/storage strategy | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
 | U | Observability | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-|  | Total | 61 | 16 | 5 | 0 | 0 | 40 | 0 |
+|  | Total | 61 | 15 | 5 | 0 | 0 | 41 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -161,7 +161,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-R04 | Cache keys carry tenant, metric version and audience | R | System | yes | n/a | n/a | no | DONE | DONE (this PR): the only key builder refuses a missing tenant, Metric, period or audience; no report cache exists yet and any later one must use it |
 | UC-ANA-S01 | Capture a reporting snapshot | S | System | domain | no | n/a | no | DONE | lineage and producer built |
 | UC-ANA-S02 | Read a historical snapshot by schema version | S | Workspace member | no | no | none | no | DEFINED | no read path |
-| UC-ANA-S03 | Purge snapshots by retention and privacy | S | System, operator | no | no | n/a | no | DEFINED | no policy |
+| UC-ANA-S03 | Purge snapshots by retention and privacy | S | System, operator | yes | n/a | n/a | no | DONE | DONE (this PR): hosted sweep over the worker connection, 400 day default, operator disables or tunes it by configuration; no per-workspace legal hold exists to honour |
 | UC-ANA-S04 | Handle deletion of a source | S | System | no | no | n/a | no | DEFINED | no rule built |
 | UC-ANA-T01 | A report stays bounded on a large workspace | T | Workspace member | yes | no | n/a | no | IMPLEMENTING | no scale proof |
 | UC-ANA-U01 | Operator sees projection lag and failures | U | Operator | no | n/a | n/a | no | DEFINED | no signals |
@@ -943,8 +943,8 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - UI states: expired.
 - Rules: ANA033; product sections 44, 93, 107.
 - Acceptance: Given a snapshot older than the policy, When the job runs, Then it is gone and boards are unchanged.
-- Evidence: BE none · FE none · Design n/a · Tests none · Real e2e none
-- State: DEFINED — destructive policy values need an owner (Part 4 lead decision, still to be accepted).
+- Evidence: BE `backend/src/Notrelix.Infrastructure/BackgroundJobs/ReportingSnapshotRetention.cs` (options `Analytics:Snapshots:Retention`, validator, sweeper, hosted service), `backend/docs/operations/configuration-and-runtime.md` · FE none · Design n/a · Tests `ReportingSnapshotRetentionIntegrationTests.cs` (worker connection of the real database: snapshots of two workspaces past 400 days removed, a younger one kept, Boards untouched, a second pass removes nothing, a retention under 30 days is refused at start) · Real e2e none
+- State: DONE (2026-12-14). The sweep deletes only `reporting.reporting_snapshots` rows captured before the cutoff; dashboards and source data are never touched. A privacy request that deletes a workspace already removes its snapshots through the deleted-workspace purge (every table keyed by `workspace_id`). The operator override is configuration: `Enabled` false is the hold, `Retention` is tunable above 30 days. A per-workspace legal hold waits for a Governance hold concept, which no use case defines yet.
 
 ### UC-ANA-S04 Handle deletion of a source
 - Capability: S, ANA-019
@@ -1184,5 +1184,7 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-13 · UC-ANA-O02 · Report weeks stay Monday 00:00 UTC for every Workspace and the label says so; the Workspace week-start and time-zone settings do not move report weeks in v1. · The server counts one UTC week for everyone, so a per-Workspace week would need the zone in every cache key and rollup; saying the truth now is smaller than a setting that silently differs from the numbers.
 - 2026-12-13 · UC-ANA-M10 · The copy is made without a name dialog: the page sends "{name} (copy)" and opens the copy, which the owner renames from the same menu; archived dashboards offer no duplicate. · A copy is a shortcut over create plus add-widget, so one click matches the one-step acceptance and the rename route already exists.
 - 2026-12-13 · UC-ANA-G02 · Six named facts (board created, item created, page created, comment created, member added, attachment added) are rolled up; the distinct-actor columns and the counters with no named fact yet stay 0 and are not shown. · Each count needs only one fact per signal, while a distinct count needs a per-day actor set that no table holds, so it waits for a consumer that needs it.
+- 2026-12-14 · UC-ANA-S03 · Snapshots are kept 400 days from capture, then purged by a hosted sweep every 6 hours in batches of 1000; the value is configuration with a 30 day floor, and the operator override is `Enabled` false (a hold for every workspace) or another value for an environment. No endpoint and no per-workspace hold are added. · 400 days is the figure Automation already uses for run history and covers a year-over-year comparison; deleting early is irreversible, so the default errs long and the floor stops a typo; the operator is already a deployment role (F01), and a hold concept that no use case defines would be invented here.
+- 2026-12-14 · UC-ANA-S03 · A privacy request reaches snapshots through workspace deletion, not through a per-snapshot trigger. · The deleted-workspace purge already deletes every table keyed by `workspace_id`, so a second path would only duplicate it.
 - 2026-12-14 · UC-ANA-H05 · `work-item-count:v1` is a fifth catalog Metric with no widget kind and no screen; it is read by `GET .../metrics/work-item-count` from the placement projection. The Metric catalog is no longer only "one per widget kind" (B01). · Placement counts need no dashboard widget today, and the lead decision of 2026-12-06 keeps the placement read without a screen, so a route and a catalog entry close the use case without drawing a board.
 - 2026-12-14 · UC-ANA-H05 · A workspace whose placement projection holds no row answers `Unavailable` with no counts; once it holds rows, an empty readable set is a real 0. A date range (`from`, `to`) and an unknown archive state or grouping are validation errors. Rows carry board and group ids, not names. · The projection has no "built" marker, so an empty projection is the one signal that cannot be told from a never-built one and must not read as 0 (P02); names would need a Work Management read the placement list does not make either.
