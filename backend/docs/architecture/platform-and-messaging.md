@@ -895,6 +895,24 @@ unrelated streams are never blocked
 operational recovery/re-drive path operates on these rows directly
 ```
 
+### Operator actions on dead letters
+
+The platform operator console (`/operator/v1/outbox/dead-letters`) is the operator entry point (UC-PLT-H05). It is never
+exposed to workspace users: it needs an operator token, and the operator database login holds no privilege on the outbox
+table. It reaches the rows through two owner-defined functions (`047_operator_dead_letters.sql`):
+
+```text
+operators.dead_letters        metadata of dead-letter rows only (no payload, header or metadata column), oldest first
+operators.settle_dead_letter  one conditional UPDATE, only while the row is still a dead letter
+  requeue  -> status Pending, retry_count 0, same event_id (a consumer's dedup record still applies, so the effect happens once)
+  discard  -> status Processed, last_error_code OperatorDiscarded (the row stays as evidence; an ordered stream it blocked moves on)
+```
+
+Every action asks for a reason (1 to 500 characters) and writes an `operator_audit` row (`outbox.requeue`,
+`outbox.discard`, target `outbox-message`) in the same transaction as the change. A row that is not a dead letter, or was
+settled a moment before, answers NotFound and writes nothing. Bounded replay of Processed messages is not built: see the
+H05 entry in the platform catalog's Lane decisions.
+
 ---
 
 # 48. BE-PLT-022 — Dead-letter is not deletion

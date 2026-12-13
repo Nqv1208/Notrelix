@@ -5337,6 +5337,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/operator/v1/outbox/dead-letters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dead-lettered outbox messages, oldest first (metadata only, never a payload) */
+        get: operations["Operator.Outbox.DeadLetters.List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operator/v1/outbox/dead-letters/{id}/requeue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a dead letter a fresh retry budget; it keeps its event id */
+        post: operations["Operator.Outbox.DeadLetters.Requeue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operator/v1/outbox/dead-letters/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Settle a dead letter without delivering it; the row stays as evidence */
+        post: operations["Operator.Outbox.DeadLetters.Discard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operator/v1/audit": {
         parameters: {
             query?: never;
@@ -10254,6 +10305,9 @@ export interface components {
             /** Format: int64 */
             expectedVersion?: number | null;
         };
+        "Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest": {
+            reason?: string | null;
+        };
         "Notrelix.API.Contracts.Operator.OperatorGrantOverrideRequest": {
             featureCode?: string | null;
             isUnlimited?: boolean;
@@ -13175,6 +13229,28 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
             operator?: components["schemas"]["Notrelix.Application.Features.Operators.Auth.OperatorProfileDto"];
+        };
+        "Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            eventId?: string;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            workspaceId?: string | null;
+            messageName?: string | null;
+            sourceContext?: string | null;
+            /** Format: int32 */
+            retryCount?: number;
+            /** Format: int32 */
+            maxRetries?: number;
+            errorCode?: string | null;
+            error?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string | null;
         };
         "Notrelix.Application.Features.WorkManagement.Approvals.Commands.RequestItemApproval.ApprovalRequestIdDto": {
             /** Format: uuid */
@@ -28657,6 +28733,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operator.OperatorPlanDto"];
+                };
+            };
+        };
+    };
+    "Operator.Outbox.DeadLetters.List": {
+        parameters: {
+            query?: {
+                take?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"][];
+                };
+            };
+        };
+    };
+    "Operator.Outbox.DeadLetters.Requeue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"];
+                };
+            };
+        };
+    };
+    "Operator.Outbox.DeadLetters.Discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"];
                 };
             };
         };
