@@ -44,14 +44,14 @@ Letters follow the Accounts list in the team spec (section 4).
 | A | Account create | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
 | B | Account read | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
 | C | Account update | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
-| D | Account lifecycle transition | 6 | 1 | 0 | 0 | 0 | 5 | 0 |
+| D | Account lifecycle transition | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | E | Account-context resolution | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | F | Account switch / transition behavior | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
 | H | Account-level administration integration | 20 | 2 | 0 | 0 | 0 | 16 | 2 |
-| | Total | 42 | 10 | 0 | 0 | 0 | 30 | 2 |
+| | Total | 41 | 9 | 0 | 0 | 0 | 30 | 2 |
 
-30 of the 42 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the Accounts list and plan label (B02, B03), the legal name (C02), deletion (D05), the switcher (F01, G03), ownership transfer (H09) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
+30 of the 41 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the Accounts list and plan label (B02, B03), the legal name (C02), the switcher (F01, G03), ownership transfer (H09) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
 
 How "IMPLEMENTING" is used here: for lifecycle, member, invitation, SCIM, region and route use cases the Domain aggregate and its tests exist, but no Application command, query or endpoint exists. They cannot run at all.
 
@@ -126,7 +126,6 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-D02 | Lift a suspension | D | Platform operator | yes | yes | none | yes | DONE | none |
 | UC-ACC-D03 | Close an Account | D | Account Owner | yes | yes | none | none | DONE | Close: Owner-only action, name, version and step-up; closed read-only state; proven on the application login |
 | UC-ACC-D04 | Reopen a closed Account | D | Account Owner | yes | yes | none | none | DONE | Reopen: Owner-only, inside the window, audit with actor and reason; narrow policy exception proven |
-| UC-ACC-D05 | Delete and restore an Account | D | Account Owner | domain only | no | none | none | DEFINED | decided 2026-11-01, not built (owner decision 3, §9 of the README): The account Owner deletes the Account; it takes its workspaces; same 30-day recoverable window, then a purge job hard-deletes with an audit fact. Export before deletion is not built. |
 | UC-ACC-D06 | Other contexts react to suspension and closure | D | System | yes | yes | none | none | DONE | Refuse-at-write, proven for suspension and closure; event consumers and session limits dropped by the lead |
 | UC-ACC-E01 | Resolve the current Account for a request | E | Any signed-in actor | yes | yes | none | none | DONE | none |
 | UC-ACC-E02 | Deny access to another Account identically | E | Any actor | yes | no | none | none | DONE | none; the Account is the signed-in person's own, so no route carries an Account id (decision 3 of Part 4) |
@@ -341,7 +340,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Evidence: BE `POST /api/v1/accounts/lifecycle/reopen` (`ReopenAccountCommand`, `IAccountReopenRequest`, `Account.Reopen`, step-up, audit `AccountReopened` with actor and reason), the narrow exception in `AccessPolicyEngine` (only the reopen request, only for the Owner, only while `AccountReopenable`: Closed and inside the 30-day window, read by the facts query) · FE Closed banner with Reopen (Owner) · Design Acc-Close Var Closed and Reopen (built; fidelity not measured) · Tests Application `AccountLifecycleAccessTests` (Admin refused, a non-reopen write refused, reopen after the window refused, an operator-suspended Account not reopened), `AccountLifecycleAdminTests` (window re-checked in the handler, audit carries actor and reason, no-op when Active), Domain `AccountTests` (Reopen), Integration `AccountAdministrationAppRoleTests` (application login on a real Postgres) `Closing_...UntilTheOwnerReopens` and `ReopeningAfterTheWindow_IsRefused_AndTheAccountStaysClosed`, web `account-danger-zone.interaction.component.test.tsx` · Mock e2e `frontend/e2e/mock/account-administration.mock.e2e.spec.ts`
 - State: DONE — an Owner reopens a Closed Account inside 30 days of the closure (step-up, version, optional reason); members write again at once. Admin is Forbidden; after the window the reopen is refused and the Account stays Closed; every other write on a Closed Account stays refused. The closure time is the Account row's last change while Closed (a Closed Account takes no other write), the same clock the purge rules use.
 
-### UC-ACC-D05 Delete and restore an Account
+### UC-ACC-D05 Delete and restore an Account (out of scope)
 - Capability: D Account lifecycle transition
 - Actors and permission: not decided.
 - Preconditions: not decided.
@@ -353,7 +352,7 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - Rules: accounts ACC-006; sections 17, 83; owner decision 48 (A8).
 - Acceptance: Given the current release, When an Owner looks for "Delete organization", Then no control exists and no endpoint exists.
 - Evidence: BE `Account.Delete`, `Account.Restore` (no caller) · FE none · Design none · Tests `AccountTests` · Real e2e none
-- State: DEFINED — decided 2026-11-01, not built (owner decision 3, §9 of the README): The account Owner deletes the Account; it takes its workspaces; same 30-day recoverable window, then a purge job hard-deletes with an audit fact. Export before deletion is not built.
+- State: out of scope (owner decision 2026-12-13, register 15): deleting an Account is not in this release. No state; the row was taken out of the index and the use case is not counted. If it is built later, export comes before delete. The rule decided 2026-11-01 (the Owner deletes the Account, it takes its workspaces, a 30-day recoverable window, then a purge job with an audit fact) stays the starting point for that later build.
 
 ### UC-ACC-D06 Other contexts react to suspension and closure
 - Capability: D Account lifecycle transition
@@ -839,7 +838,7 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 | Sections 1 to 3, 6, 8, 9 (mission, boundary, identity, source evidence) | Context statements, exercised through A01, E01 and Part 5 rules, no separate behaviour. |
 | Section 10, Account type | A decision only (Part 4): the type carries no rule. Reachable through A01, A02. |
 | Section 11 and 53, lifecycle states `Trialing` | Deprecated by Part 4. No use case drives it. |
-| Sections 17 to 19, delete and restore | D05, DEFINED (decided 2026-11-01). |
+| Sections 17 to 19, delete and restore | D05, out of scope (owner decision 2026-12-13). |
 | Section 50 to 52 and 99, Billing relation | B03, H20 and R-ACC-PLAN. Billing owns the behaviour: [billing.md](billing.md). |
 | Section 60, Integrations classification | Routing of ownership only; generic providers are in `automation-integrations.md`. |
 | Sections 61 and 91, Analytics | Derived by Analytics, see `analytics.md`; no Accounts action. |
@@ -848,6 +847,7 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 | Sections 93 to 98, change-impact lists | Review checklists, applied when a use case changes; see `review_on` in front matter. |
 | Sections 100 to 105, checklists and the final rule | Each checkbox maps to acceptance lines above: identity (A01, E01), lifecycle (D), member and owner (H07 to H09), domain and IdP (H10 to H14), region (H17), deletion (D05). |
 | Region migration of existing data (sections 44, 45, 98) | Decided out of scope (Part 4); no use case. |
+| UC-ACC-D05 Delete and restore an Account | Out of scope (owner decision 2026-12-13, register 15). Listed here so the id is not dropped; not counted. |
 | Org-wide 2FA or session policy | Identity and Governance own them. |
 | Account member bulk import and export | Not required by the product doc; revisit with SCIM (H16). |
 
@@ -857,5 +857,5 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 - 2026-12-13 UC-ACC-H02: the list is filtered and paged on the server over the Account directory, with an offset cursor; a keyset cursor is not worth it for a list that changes by a few people a day. Removed people are never listed, so the status filter offers Active and Suspended only.
 - 2026-12-13 UC-ACC-A02, A03, B02, F01, G03: not built because they turn the signed-in person's one bootstrap Account (decision 3 of 2026-12-06) into several Accounts per person, which changes sign-in bootstrap, billing per Account and onboarding and needs the owner's yes; the boards exist (Acc-Create with its slug-taken, invalid and denied variants, Acc-List with loading, empty and error, Acc-Switcher), so the build order once the owner agrees is B02 (the list, one bounded database read of the caller's own memberships), A02 with A03 (the create command, the cap of 10, the verified-email check, a bounded entry function for the new Account, the slug conflict on the slug field only), then F01 (the switcher and the `X-Account-Id` choice) and G03 (the teardown list per store and channel) together.
 - 2026-12-13 UC-ACC-B03: not built because the only plan read in Billing needs `ViewBilling` on a workspace while this use case shows the label to every Account member, so it needs a Billing read of the plan name for an Account member (the stricter answer: nothing is shown without one) and a place for the label on the drawn Account screens.
-- 2026-12-13 UC-ACC-D05: not built because the delete rule (workspaces go with the Account, a 30-day window, a purge job, an audit fact) still has no export-before-delete decision, no purge across the other contexts and no drawn board, and R-ACC-DELETE keeps deletion out of this release; the build order once decided is the board, the Owner-only command with a step-up proof as for close, the purge job per context, then the restore.
+- 2026-12-13 UC-ACC-D05: the owner took it out of scope for this release (register 15, point 7); if it is built later, export comes before delete. Earlier note, now closed: not built because the delete rule (workspaces go with the Account, a 30-day window, a purge job, an audit fact) still has no export-before-delete decision, no purge across the other contexts and no drawn board, and R-ACC-DELETE keeps deletion out of this release; the build order once decided is the board, the Owner-only command with a step-up proof as for close, the purge job per context, then the restore.
 - 2026-12-13 UC-ACC-H20: not built because it needs Billing's "not entitled" code, which is still IMPLEMENTING in Billing (UC-BIL-T03, with an owner question on codes and copy), and no board draws the gate; the build order is the Billing contract and its distinct error code, a board for the gate on Single sign-on, Region and Audit, then the Account screens, failing closed to "unknown" when Billing cannot answer.
