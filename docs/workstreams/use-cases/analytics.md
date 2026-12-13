@@ -344,7 +344,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: ARREQ073 to ARREQ080; ANA023.
 - Acceptance: Given three joins this week, When the admin opens the overview, Then new members is three.
 - Evidence: BE none · FE none · Design Final-Reports · Tests none · Real e2e none
-- State: DEFINED — no source handoff from Workspaces.
+- State: DEFINED — no source handoff from Workspaces. Build order (2026-12-13): needs a Final-Reports board for the workspace activity overview first (the board covers only the four shipped widget kinds), then Workspaces publishes a joined-at fact and Work Management a boards-created-per-week fact; pages wait for I01.
 
 ### UC-ANA-G02 Feature and workspace usage rollups
 - Capability: G, ANA-007
@@ -358,7 +358,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: AR-GAP-07; ARREQ079; product ANA022, section 64 (Billing usage is not Analytics usage).
 - Acceptance: Given the decision is made, When a rollup runs, Then it is populated by a named producer. Until then no number is shown.
 - Evidence: BE persistence types `WorkspaceUsageDaily`, `FeatureUsageDaily` only · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 13): Analytics owns the daily product-usage rollup table derived from outbox events (the no-growth freeze is lifted for this one table); Billing owns billable meters, which this use case does not read.
+- State: DEFINED — owner decision 2026-12-11 (register 13): Analytics owns the daily product-usage rollup table derived from outbox events (the no-growth freeze is lifted for this one table); Billing owns billable meters, which this use case does not read. Build order (2026-12-13): Analytics consumers of a named list of outbox events upsert the two rollup tables (writes go through the worker RLS scope because the tables are read-only projections today), duplicates are dropped by the Platform dedup filter; no screen, and no number is shown until a rollup has run.
 
 ## Capability H: WorkManagement analytics
 
@@ -446,7 +446,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: product section 58; ARREQ073 to ARREQ080.
 - Acceptance: Given ten edits on a private page, When another member views the report, Then those edits are not counted.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — no source contract; no artboard.
+- State: DEFINED — no source contract; no artboard. Build order (2026-12-13): Documents publishes a pages-created-and-edited-per-week fact that takes the page ids the caller may read (the Work report pattern), then a board is drawn.
 
 ### UC-ANA-I02 Collaboration activity report
 - Capability: I, ANA-009
@@ -460,7 +460,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: product section 59, section 106.
 - Acceptance: Given comments on a hidden board, When the report opens, Then they are excluded.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED.
+- State: DEFINED. Build order (2026-12-13): Collaboration publishes comment and mention counts per week over the channels and pages the caller may read, then a board is drawn.
 
 ## Capability J: Automation/Integrations analytics
 
@@ -476,7 +476,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: product section 60; ARREQ073 to ARREQ080.
 - Acceptance: Given two failed and eight successful runs, When opened, Then the failure rate is 20 percent.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED.
+- State: DEFINED. Build order (2026-12-13): Automation publishes run counts by outcome and failure category (no payload, no secret), then a board is drawn.
 
 ### UC-ANA-J02 Integration sync health report
 - Capability: J, ANA-010
@@ -490,7 +490,7 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - Rules: product section 61.
 - Acceptance: Given a connection failing for two days, When opened, Then it shows two days since last success.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED.
+- State: DEFINED. Build order (2026-12-13): Integrations publishes sync count, failure count and last success per connection (no token, no payload), then a board is drawn.
 
 ## Capability K: Billing/usage analytics
 
@@ -1066,7 +1066,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA036; ARREQ062 to ARREQ064.
 - Acceptance: Given a missed notice, When the stream gap is detected, Then the widget refetches and shows the current number.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — not required for the first release (spec section 6).
+- State: DEFINED — not required for the first release (spec section 6). Waits for UC-PLT-I04 (platform-foundation); Analytics adds nothing until a gap-aware realtime channel exists.
 
 ### UC-ANA-X02 Cross-tenant administrative analytics
 - Capability: X, ANA-024
@@ -1080,7 +1080,7 @@ Dashboards live in the Analytics context (owner decision 17: a dashboard is an A
 - Rules: ANA024; product sections 68, 69.
 - Acceptance: Given the decision is made, When an operator runs it, Then it is audited and invisible to workspace users.
 - Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — owner decision 2026-12-11 (register 13): cross-tenant analytics are for the platform operator only; aggregates only, no tenant content or per-user identifiers; at least 5 tenants per bucket; every query is audited.
+- State: DEFINED — owner decision 2026-12-11 (register 13): cross-tenant analytics are for the platform operator only; aggregates only, no tenant content or per-user identifiers; at least 5 tenants per bucket; every query is audited. Waits for a platform operator principal (platform-foundation); Analytics builds nothing before it exists.
 
 # 4. Product decisions applied
 
@@ -1165,3 +1165,8 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-12 · UC-ANA-F02 · Backfill is the same rebuild, one workspace per call, with the producer revision as the cutover rule and no separate cutoff or Metric-version input. · The projection is keyed by producer revision, so a source cutoff adds nothing the revision compare does not already guarantee, and an operator walks a set of workspaces by calling it for each.
 - 2026-12-12 · UC-ANA-W01 · A widget config gains `schemaVersion` 2 and `metricVersion`; a widget without it stays on version 1, and a new widget pins the newest version the catalog offers. · A widget must keep its numbers when a breaking version ships, so the version has to live in the config the owner saved, not be looked up at read time.
 - 2026-12-12 · UC-ANA-W02 · The dashboard read returns every config in the current schema and no stored row is rewritten. · Readers converge on one shape without a destructive migration, and old rows stay readable until every consumer has moved.
+- 2026-12-13 · UC-ANA-G01 · Until Governance defines a report permission, the overview needs `ManageWorkspaceSettings` (owner and admin) and anyone else gets NotFound; v1 counts live from the producing contexts' facts, not from a projection. · It is the permission already used for the rebuild (F01) and every source fact exists live, so no new table or permission is needed to ship it.
+- 2026-12-13 · UC-ANA-G01 · The overview needs a drawn board before it is built; pages are counted once Documents publishes the I01 fact, and the first release may show members and boards only with a note that pages are coming. · The Final-Reports board covers only the four shipped widget kinds, and the owner rule is that a screen matches a drawn board.
+- 2026-12-13 · UC-ANA-G02 · The rollup is back-end only: a named list of outbox events fills `workspace_usage_daily` and `feature_usage_daily`, and no screen reads it until G01 or K01 needs it. · The acceptance asks for a named producer, not a viewer, and Billing meters stay out of it (section 64).
+- 2026-12-13 · UC-ANA-I01 and UC-ANA-I02 and UC-ANA-J01 and UC-ANA-J02 · Each report counts only what the viewer may read (I) or needs the admin permission (J) and carries no page text, comment text, payload or secret; each waits for its producing context to publish a counts-only fact. · Reports must never become a side door to content (rules R01, R03).
+- 2026-12-13 · UC-ANA-X01 and UC-ANA-X02 · Both stay DEFINED until platform-foundation ships a gap-aware realtime channel (UC-PLT-I04) and an operator principal. · Analytics cannot define either platform primitive itself.
