@@ -65,10 +65,10 @@ Automation (letters follow the team spec order AUT-001 to AUT-014):
 | I | AUT-009 Business retry/failure policy | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | J | AUT-010 Execution history/query | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
 | K | AUT-011 Automation authoring frontend | 8 | 0 | 1 | 0 | 0 | 7 | 0 |
-| L | AUT-012 Realtime execution status | 2 | 0 | 2 | 0 | 0 | 0 | 0 |
+| L | AUT-012 Realtime execution status | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | M | AUT-013 Entitlement integration | 4 | 1 | 0 | 0 | 0 | 3 | 0 |
 | N | AUT-014 Hardening/observability | 6 | 2 | 0 | 0 | 0 | 4 | 0 |
-|  | Total | 79 | 8 | 5 | 0 | 0 | 66 | 0 |
+|  | Total | 79 | 8 | 3 | 0 | 0 | 68 | 0 |
 
 Integrations (letters follow INT-001 to INT-014):
 
@@ -229,8 +229,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 | UC-AUT-K06 | Phone: read rules, switch them, read the run log | K Automation authoring frontend | board Manager | Y | P | Y | N | IMPLEMENTING | the screen is a placeholder |
 | UC-AUT-K07 | Workspace automation page | K Automation authoring frontend | Owner and Admin | Y | Y | Y | N | DONE | the workspace Automation page under workspace setup, for Owner and Admin |
 | UC-AUT-K08 | Edit a schedule | K Automation authoring frontend | board Manager | N | P | Y | N | DONE | the board settings Automation section edits a daily or weekly schedule (time, zone, days, missed-run choice) and shows the next run before and after saving; a board-scoped schedule is accepted by the server (B05 decision) |
-| UC-AUT-L01 | Watch a run progress live | L Realtime execution status | as J01 | N | P | N | N | IMPLEMENTING | no backend producer |
-| UC-AUT-L02 | Recover after a realtime gap | L Realtime execution status | as J01 | N | P | N | N | IMPLEMENTING | the keys exist in the island package; the real UI uses Work Management keys |
+| UC-AUT-L01 | Watch a run progress live | L Realtime execution status | as J01 | Y | Y | N | N | DONE |  |
+| UC-AUT-L02 | Recover after a realtime gap | L Realtime execution status | as J01 | Y | Y | N | N | DONE |  |
 | UC-AUT-M01 | Creating a rule respects the plan limit | M Entitlement integration | as A01 | Y | Y | N | N | DONE | Line 1: Application `BillingCapacityActionsTests.Consume_WhenCapacityExhausted_ThrowsFeatureLimitExceeded_...` (Billing refuses the slot with `Billing_Usage_FeatureLimitExceeded`), `AutomationRuleCapacityTests`, `AutomationRuleSwitchVersionTests.StaleVersion_IsRefused_AndTheRuleAndItsSlotAreUntouched`, `CreateAutomationRuleDraftCapacityTests`. A Draft takes no slot, so the plan limit is met when a rule is turned on. Line 2: web `workspace-rules-plan-limit` (the refusal is told under that rule's switch with a link to the plans, the switch stays off; the limit is read by its stable code) and `workspace-rules-toggle`; state test `workspace-automations-failure.unit.test.ts`. Design: the shipped surface is the board settings Automation section in the Final-Settings shell (stories Default, Empty, Loading, Error and ReadOnly in the UI evidence manifest, axe in `test:ui:a11y` on CI); the Final-Automation editor (`automation-*.tsx`) is fixture-only and not wired to the backend, and no 1 px box-tree spec exists for the rules section. Not run in this lane: Storybook axe, screenshot review at 1440, 1024 and 390, real e2e. |
 | UC-AUT-M02 | Deleting a rule frees its slot | M Entitlement integration | as A05 | Y | N | N | N | DONE | Line 1: Application `AutomationRuleCapacityTests.RetriedDelete_ReleasesTheSlotOnce_UnderOneStableIdentity` (a retry finds the rule gone and releases nothing; the release identity names the rule, the step and the version, never the time), `DeleteEnabledRule_ReleasesItsSlot`, `DeleteDraft_ReleasesNothing`; `BillingCapacityActionsTests.Release_SameOperationTwice_ReturnsAlreadyReleased_NoSecondEffect` (the same identity twice raises capacity once). Line 2: the use case has no UI state of its own; `workspace-rules-delete` covers the confirm. Design: none for this use case. |
 | UC-AUT-M03 | What happens to rules on a plan downgrade | M Entitlement integration | system on Billing facts | N | N | N | N | DEFINED | the rule text is in Part 5 |
@@ -1279,8 +1279,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: live badge.
 - Rules: automation.md §89, §90 AUT-031; AIREQ100, AIREQ101.
 - Acceptance: Given the log open, When a run finishes, Then its row updates without reload.
-- Evidence: BE no producer maps domain events to realtime (DEF-15) · FE `frontend/packages/product/automation/state/src/realtime/execution-adapter.ts` · Design none · Tests `automation-state.unit.test.ts` · Real e2e none
-- State: IMPLEMENTING — no backend producer.
+- Evidence: BE `AutomationExecutionEventMapper` (the run's lifecycle facts become `automation.execution-changed` in the outbox of the same transaction as the state change), `AutomationExecutionRealtimeConsumer` and `AutomationExecutionRealtime` (the frame goes to the Board stream of the rule's Board; notify-only, no payload, no error text), `RealtimeFrameMapping.EventTypeOf` (the frame names itself `automation.execution.started`, `.step-updated`, `.completed` or `.failed`), `AutomationExecution.Skip` now raises its own fact · FE `frontend/packages/product/work-management/state/src/realtime/work-management-realtime-adapter.ts` (the real run log is read under the Work Management Automation keys, so the Work Management adapter takes the four run events) · Design none (no live badge is drawn) · Tests Application `AutomationExecutionRealtimeTests`, Infrastructure `ChatRealtimeTransportTests.An_automation_run_frame_is_a_notify_only_board_frame_that_names_itself`, state `work-management-realtime-adapter.unit.test.ts` · Real e2e none
+- State: DONE — Line 1: Application `AutomationExecutionRealtimeTests` (queued, started, succeeded, failed, cancelled and skipped runs map to started, step-updated and completed or failed; the frame goes to the Board stream of the rule's Board, carries `{}` and no failure text; a rule of no Board, a rule of another workspace and an unknown rule send nothing), Infrastructure frame mapping, architecture event-contract and consumer-ordering gates. Line 2: web adapter test (the four run events are taken, only the Automation reads of the workspace are marked stale, which are the keys the run log reads, and a late frame of another workspace or another board changes nothing). The run log refetches over REST, where the Manager permission is checked again, so a frame never carries run data. Decision: no live badge is added, because no board draws one; the log updates in place and the board's connection notice already says when live updates are lost. Not run in this lane: a real broker or gateway round trip, real e2e. The workspace Automation page has no Board stream, so it refreshes on the next gap recovery or visit.
 
 ### UC-AUT-L02 Recover after a realtime gap
 - Capability: AUT-012 Realtime execution status
@@ -1293,8 +1293,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: reconnecting banner.
 - Rules: automation.md §90; AIREQ101.
 - Acceptance: Given a missed event, When reconnected, Then the log shows the true state.
-- Evidence: BE durable query J01 · FE `automationQueryKeys` in `frontend/packages/product/automation/state/src/query/keys.ts` · Design none · Tests `automation-query-keys.unit.test.ts` · Real e2e none
-- State: IMPLEMENTING — the keys exist in the island package; the real UI uses Work Management keys.
+- Evidence: BE durable query J01 · FE `handleWorkspaceRecovery` in `frontend/apps/web/src/realtime/workspace-recovery-policy.ts` (a stream gap, reset or ack revalidates the `["workspace", workspaceId]` prefix, which holds the Automation keys the run log reads), `work-management-realtime-adapter.ts` (a frame of another workspace or board is ignored), `BoardConnectionNotice` (the reconnecting pill and the lost-connection notice on the board route) · Design none · Tests `realtime-invalidation.integration.test.ts` (an open run log shows the true state after a lost frame; another workspace's log is untouched), `work-management-realtime-adapter.unit.test.ts` · Real e2e none
+- State: DONE — Line 2: the real UI never used the island keys; the run log is read under `workspaceQueryKey(workspaceId, "automation", "runs", ruleId)`, the same prefix as `automationQueryKeys`, so the gap recovery that already runs for every other context reaches it, and the integration test proves a run that finished while a frame was lost is shown as finished after the gap, with the other workspace's key not invalidated. Line 1: the durable query is J01. No new recovery code was needed. Not run in this lane: a real socket drop, real e2e.
 
 ## Capability M. Entitlement integration
 
@@ -2350,3 +2350,7 @@ For `docs/product/integrations.md`:
 - 2026-12-13 UC-AUT-K08: the next-run preview is computed in the browser with the server's rules for the next occurrence (a new schedule would otherwise need a preview endpoint and a round trip on every keystroke), and it is a preview: the scheduler decides when the rule really runs.
 - 2026-12-13 UC-AUT-K08: a new schedule starts at 09:00 every day in the browser's time zone with the missed run catching up once (the server default); Hanoi and Singapore are named first in the zone list.
 - 2026-12-13 UC-AUT-J05: rule changes are read on the workspace Audit log (the Governance list), not on a separate rule activity list, because that list already reads `audit.audit_logs` for the workspace under the Owner and Admin policy and needs no schema or RLS change.
+- 2026-12-13 UC-AUT-L01: a run's state change reaches the log on the Board stream of the rule's Board, never the workspace stream, because the gateway already authorizes a Board subscription per Board and a frame holds no run data.
+- 2026-12-13 UC-AUT-L01: the frame names itself by the four events the catalog lists (started, step-updated, completed, failed), with a cancelled or skipped run reported as completed, because the log refetches either way and the client needs no fifth type.
+- 2026-12-13 UC-AUT-L01: no live badge is built, because no board draws one and the board's connection notice already says when live updates are lost.
+- 2026-12-13 UC-AUT-L02: the Work Management adapter takes the run events and the island adapter stays unused, because the real run log is read under the Work Management Automation keys that share the island prefix.
