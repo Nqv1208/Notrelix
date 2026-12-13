@@ -54,7 +54,7 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 3 | 0 | 0 | 1 | 0 |
 | E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
 | F | Idempotency | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-| G | Outbox/inbox, message identity, background jobs | 8 | 0 | 3 | 0 | 0 | 5 | 0 |
+| G | Outbox/inbox, message identity, background jobs | 8 | 0 | 0 | 0 | 0 | 8 | 0 |
 | H | Ordered delivery and poison handling | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
 | I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
@@ -64,7 +64,7 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | N | Observability and health | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
 | O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | P | CI, container, security and packaging evidence | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-|  | Total | 58 | 1 | 11 | 0 | 0 | 46 | 0 |
+|  | Total | 58 | 1 | 8 | 0 | 0 | 49 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
@@ -130,10 +130,10 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-F02 | Refuse a reused key with a different request | F | API, Application | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-G01 | Record a domain event in the outbox with the business change | G | Application, data session | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-G02 | Dispatch outbox messages with retry and a wake signal | G | Outbox dispatcher | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
-| UC-PLT-G03 | Deduplicate a consumer effect by event and consumer | G | Consumer filter | yes | n/a | n/a | no | IMPLEMENTING | owner question: provider effect identity |
+| UC-PLT-G03 | Deduplicate a consumer effect by event and consumer | G | Consumer filter | yes | n/a | n/a | no | DONE | set DONE by the platform lane; provider-effect identity is decided in Lane decisions |
 | UC-PLT-G04 | Recover a stale processing claim | G | Consumer filter, dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-G05 | Send queued email from the email outbox | G | Email dispatcher | yes | n/a | n/a | no | IMPLEMENTING | dispatcher loop has no test (needs Postgres) |
-| UC-PLT-G06 | Run housekeeping jobs under a tenant-safe scope | G | Background jobs | yes | n/a | n/a | no | IMPLEMENTING | owner question: run history and occurrence identity |
+| UC-PLT-G05 | Send queued email from the email outbox | G | Email dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform lane, see the Evidence line |
+| UC-PLT-G06 | Run housekeeping jobs under a tenant-safe scope | G | Background jobs | yes | n/a | n/a | no | DONE | set DONE by the platform lane; run history and occurrence identity are decided in Lane decisions |
 | UC-PLT-G07 | Sweep due-date and onboarding drafts | G | Background jobs | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-G08 | Realtime fan-out after commit | G | Realtime publisher | yes | n/a | n/a | yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
 | UC-PLT-H01 | Hold a later version behind a failed earlier one in a stream | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
@@ -494,7 +494,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ054 to PFREQ056; BE-PLT-007, BE-PLT-014 to BE-PLT-017.
 - Acceptance: Given the same event twice, When consumed, Then the effect happens once.
 - Evidence: BE `DeduplicationConsumeFilter.cs`, `MessageDeduplicationStore.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Messaging/DeduplicationConsumeFilterIntegrationTests.cs`, `DeduplicationConsumeFilterClaimLeaseTests.cs` · Real e2e none
-- State: IMPLEMENTING — Owner question: which external provider effects need their own claim (`IProviderEffectClaimStore`), and what identity does each owner use? Built and tested for consumer effects: `DeduplicationConsumeFilterIntegrationTests` (duplicate claim and concurrent claims, one winner; CI only) and `DeduplicationConsumeFilterClaimLeaseTests`.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Built and tested for consumer effects: `DeduplicationConsumeFilterIntegrationTests` (duplicate claim and concurrent claims, one winner; CI only) and `DeduplicationConsumeFilterClaimLeaseTests`. The owner question (which external provider effects need their own claim and what identity) is decided: an effect that leaves the database and cannot roll back with the consumer's transaction owns its claim through `IProviderEffectClaimStore` under the identity `(message id, consumer endpoint name)`, or, where the receiver can dedupe, sends a stable delivery id. Today that is the n8n dispatch consumer (claim store) and the outgoing webhook consumer (`X-Notrelix-Delivery` delivery id); see Lane decisions.
 
 ### UC-PLT-G04 Recover a stale processing claim
 - Capability: G, PF-07
@@ -521,8 +521,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: BE-PLT-018, BE-PLT-045.
 - Acceptance: Given a failing mail server, When it recovers, Then the mail is sent once.
-- Evidence: BE `BackgroundJobs/EmailDispatcher.cs`, `Data/Notifications/EmailOutboxMessage.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Notifications/EmailOutboxMessageTests.cs` (`SentMessage_CannotBeSettledAgain_SoTheMailIsNotSentTwice`, `FailedAttempt_IsRetried_AndTheRecoveredAttemptSendsOnce`, `StaleLease_CannotSettleAMessageTakenOverByAnotherWorker`) · Real e2e `email-confirmation.real.e2e.spec.ts` (indirect)
-- State: IMPLEMENTING — Built: the row rules for lease, retry and sent-once are unit-tested (8 passed locally with the existing tests). Gap: the dispatcher's claim and send loop (`ClaimBatchAsync`, `ProcessClaimAsync`) has no test; it needs a Postgres host, which is not run here.
+- Evidence: BE `BackgroundJobs/EmailDispatcher.cs`, `Data/Notifications/EmailOutboxMessage.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Notifications/EmailOutboxMessageTests.cs` (`SentMessage_CannotBeSettledAgain_SoTheMailIsNotSentTwice`, `FailedAttempt_IsRetried_AndTheRecoveredAttemptSendsOnce`, `StaleLease_CannotSettleAMessageTakenOverByAnotherWorker`) · Real e2e `email-confirmation.real.e2e.spec.ts` (indirect) Tests `backend/tests/Notrelix.Integration.Tests/Messaging/EmailDispatcherLoopIntegrationTests.cs` (`A_queued_mail_is_sent_once_and_its_attempt_is_recorded`, `A_mail_whose_first_send_fails_is_retried_on_the_next_poll_and_sent_once`).
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. The row rules are unit-tested (`EmailOutboxMessageTests`). The gap, that the dispatcher's claim and send loop had no test, is closed by `EmailDispatcherLoopIntegrationTests` (CI only, real database as the worker login, the hosted dispatcher itself): a queued mail is sent once and its attempt is recorded even after a further poll, and a mail whose first send fails is retried by the next poll and sent once, with its attempts recorded as Failed then Sent.
 
 ### UC-PLT-G06 Run housekeeping jobs under a tenant-safe scope
 - Capability: G, PF-07 (background work, BE-PLT-027)
@@ -536,7 +536,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: BE-PLT-027, BE-PLT-040, BE-PLT-041.
 - Acceptance: Given an orphan object older than its grace period, When the job runs, Then it is deleted and a live object is kept.
 - Evidence: BE `AttachmentObjectReaperService.cs`, `AvatarObjectReaperService.cs`, `SecurityActivityRetention.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Storage/AttachmentObjectReaperTests.cs` (orphan past grace removed, in-flight upload kept, second run deletes nothing, other tenant's prefix kept), `backend/tests/Notrelix.Infrastructure.Tests/Storage/AvatarObjectReaperTests.cs` · Real e2e none
-- State: IMPLEMENTING — Built: the reapers delete by policy in bounded batches and are idempotent (tests above). Owner question: must each run record history, and may two instances run the same occurrence (occurrence identity, BE-PLT-040)? Not designed yet.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. The attachment reaper, avatar reaper and security activity retention now each state in their class comment their tenant scope, batch bound and occurrence identity, and each pass writes one 'pass finished' log record with its counts, even when they are all zero (`AttachmentObjectReaperTests.Pass_WritesOneRunRecordWithTheCounts_EvenWhenNothingWasToDo`). Occurrence identity and run history are decided: see Lane decisions. The idempotent, bounded deletes and the two-instance safety stay proven by the earlier tests.
 
 ### UC-PLT-G07 Sweep due-date and onboarding drafts
 - Capability: G, PF-07
@@ -1060,6 +1060,9 @@ For `docs/workstreams/executions/platform-foundation/platform-foundation.spec.md
 
 Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
 
+- 2026-12-13, PLT-G03: an effect that leaves the database and cannot roll back with the consumer's transaction owns a provider-effect claim, `IProviderEffectClaimStore`, under the identity `(message id, consumer endpoint name)`; where the receiver can dedupe itself, the consumer sends a stable delivery id instead. Reason: the dedup filter commits with the consumer's transaction, so it cannot guard a call to an outside system. Today: the n8n dispatch consumer uses the claim store, the outgoing webhook consumer sends `X-Notrelix-Delivery`.
+- 2026-12-13, PLT-G06: occurrence identity for the housekeeping jobs is the row, not the schedule tick: each pass is idempotent and claims rows with SKIP LOCKED (or elects one sweeper by an advisory lock), so two instances may run the same pass at once without double work. Reason: a tick identity would need a shared job table to prevent what the row claim already prevents.
+- 2026-12-13, PLT-G06: run history is one structured "pass finished" log record per pass with its counts, not a database table. Reason: Lead decision 8 of part 4 asks for a start and end record with counts; a table would add a write per pass and no reader exists for it.
 - 2026-12-13, PLT-H05: the operator settles a dead letter through two owner-defined SQL functions, not through table grants on the outbox, so the operator login still holds no privilege on `messaging.outbox_messages` beyond the earlier insert and the allow-list test stays unchanged. Reason: the functions can return metadata only and change a row only while it is still a dead letter.
 - 2026-12-13, PLT-H05: a discarded dead letter is saved as status Processed with error code `OperatorDiscarded`, not as a new status. Reason: the claim query, the partial indexes and the health gauges already treat Processed as settled and release a blocked ordered stream, so no dispatcher SQL changes; the audit row says it was a discard.
 - 2026-12-13, PLT-H05: PROPOSAL for the owner, not applied. Remove "bounded replay" from H05 (Lead decision 5 of part 4). Reason: a replay re-publishes a Processed message, but every consumer's dedup record `(EventId, ConsumerName)` makes it a no-op, so a replay only works together with a governed dedup-record reset per consumer, which is a separate use case with its own risk. Until the owner decides, H05 covers list, requeue and discard.
