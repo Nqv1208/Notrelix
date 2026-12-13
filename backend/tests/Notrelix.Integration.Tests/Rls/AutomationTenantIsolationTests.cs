@@ -1,4 +1,13 @@
 using Microsoft.Extensions.Options;
+using Moq;
+using Notrelix.Application.Common.Context;
+using Notrelix.Application.Common.Messaging;
+using Notrelix.Application.Common.Time;
+using Notrelix.Application.Features.Automation.Events;
+using Notrelix.Application.Features.Automation.Ports.WorkManagement;
+using Notrelix.Application.Features.Automation.Rules.Commands.RunAutomationRuleManually;
+using Notrelix.Application.Features.Automation.Rules.Queries.GetManualAutomations;
+using Notrelix.Application.Features.Automation.Rules.Services;
 using Notrelix.Domain.Automation.Executions;
 using Notrelix.Domain.Automation.Rules;
 using Notrelix.Domain.Automation.RulesEngine;
@@ -126,6 +135,90 @@ public sealed class AutomationTenantIsolationTests : IAsyncLifetime
 
         (await InsertIsDeniedAsync(_a, db => db.AutomationRules.Add(NewRule(_a, "own rule"))))
             .Should().BeFalse("a W1 holder may create a rule in W1");
+    }
+
+    /// <summary>
+    /// UC-AUT-B06: a manual run through the production handlers as the application login. A workspace's holder runs its
+    /// own manual rule (one execution, attributed to the person who pressed Run), while a holder of another workspace
+    /// finds neither the rule nor its name in the run list, and nothing is created there.
+    /// </summary>
+    [Fact]
+    public async Task ManualRun_AsTheAppRole_RunsInItsOwnWorkspace_AndAnotherWorkspaceSeesNothingAndStartsNothing()
+    {
+        var boardA = Guid.CreateVersion7();
+        var boardB = Guid.CreateVersion7();
+        var itemA = Guid.CreateVersion7();
+        var manualA = await SeedManualRuleAsync(_a, boardA);
+        await SeedManualRuleAsync(_b, boardB);
+
+        var runA = await AsHandlerAsync(_a, async (db, request, evaluator, port) =>
+            await new RunAutomationRuleManuallyCommandHandler(db, request, evaluator, port)
+                .Handle(new RunAutomationRuleManuallyCommand(manualA, itemA), default));
+        runA.Data!.Status.Should().Be("Queued");
+
+        (await OwnerScalarAsync(
+            "SELECT count(*)::text FROM automation.automation_executions " +
+            $"WHERE rule_id = '{manualA}' AND trigger_actor_user_id = '{_a.User.Id}' AND trigger_item_id = '{itemA}'"))
+            .Should().Be("1", "one execution, attributed to the person who pressed Run");
+
+        (await AsHandlerAsync(_a, async (db, request, _, port) =>
+            (await new GetManualAutomationsQueryHandler(db, request, port).Handle(new GetManualAutomationsQuery(boardA, itemA), default)).Data!))
+            .Should().ContainSingle().Which.Id.Should().Be(manualA);
+
+        (await AsHandlerAsync(_b, async (db, request, _, port) =>
+            (await new GetManualAutomationsQueryHandler(db, request, port).Handle(new GetManualAutomationsQuery(boardA, itemA), default)).Data!))
+            .Should().BeEmpty("the other workspace's holder sees none of W1's manual rules, even naming W1's board");
+
+        await FluentActions.Awaiting(() => AsHandlerAsync(_b, async (db, request, evaluator, port) =>
+                await new RunAutomationRuleManuallyCommandHandler(db, request, evaluator, port)
+                    .Handle(new RunAutomationRuleManuallyCommand(manualA, itemA), default)))
+            .Should().ThrowAsync<Notrelix.Application.Common.Exceptions.NotFoundException>();
+
+        (await OwnerScalarAsync($"SELECT count(*)::text FROM automation.automation_executions WHERE rule_id = '{manualA}'"))
+            .Should().Be("1", "the other workspace started nothing");
+    }
+
+    private async Task<Guid> SeedManualRuleAsync(AppRoleTenant tenant, Guid boardId)
+    {
+        var rule = AutomationRule.Create(
+            tenant.AccountId, tenant.WorkspaceId, "Hand over",
+            AutomationRuleAssembler.Assemble("Manual", "{}", boardId, [new RuleActionInput("ChangeStatus", $$"""{"optionId":"{{Guid.NewGuid()}}"}""")], null),
+            tenant.User.Id, Now, boardId);
+        rule.Enable(tenant.User.Id, Now);
+
+        var system = new FakeCurrentTenantContext();
+        system.SetSystem();
+        await using var ctx = _fixture.CreateOwnerContext(system);
+        ctx.AutomationRules.Add(rule);
+        await ctx.SaveChangesAsync();
+        return rule.Id;
+    }
+
+    /// <summary>Runs a production handler on the application login in the workspace scope of <paramref name="tenant"/>, then commits.</summary>
+    private async Task<T> AsHandlerAsync<T>(
+        AppRoleTenant tenant,
+        Func<ApplicationDbContext, ICurrentRequestContext, N8nAutomationRuleEvaluator, IWorkActionPort, Task<T>> work)
+    {
+        var scope = new FakeCurrentTenantContext();
+        scope.SetWorkspace(tenant.AccountId, tenant.WorkspaceId, tenant.User.Id);
+        await using var db = _fixture.CreateAppContext(scope);
+        var rls = new RlsSessionContext(db, Options.Create(new RlsOptions { SetSessionContext = true }), scope);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await rls.ApplyAsync(default);
+
+        var request = new Mock<ICurrentRequestContext>();
+        request.SetupGet(r => r.UserId).Returns(tenant.User.Id);
+        request.Setup(r => r.RequireAccountId()).Returns(tenant.AccountId);
+        request.Setup(r => r.RequireWorkspaceId()).Returns(tenant.WorkspaceId);
+        var clock = new Mock<IDateTimeProvider>();
+        clock.SetupGet(c => c.UtcNow).Returns(Now.AddHours(1));
+        var port = new Mock<IWorkActionPort>().Object;
+        var evaluator = new N8nAutomationRuleEvaluator(db, new IntegrationEventCollector(), clock.Object, null, null, port);
+
+        var result = await work(db, request.Object, evaluator, port);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return result;
     }
 
     private static AutomationConfiguration GroupMoveConfiguration() => AutomationConfiguration.Create(

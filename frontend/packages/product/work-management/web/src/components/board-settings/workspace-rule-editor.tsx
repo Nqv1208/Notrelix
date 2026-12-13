@@ -42,6 +42,7 @@ const TRIGGERS: readonly WorkspaceAutomationTrigger[] = [
   "ItemCreated",
   "ItemAssigned",
   "ScheduleTrigger",
+  "Manual",
 ];
 
 /** The zone a new schedule starts in: the one this browser is in (the runtime names Hanoi by its old name). */

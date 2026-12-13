@@ -8,7 +8,7 @@ public sealed class AutomationTriggerDefinition : ValueObject
     {
         "FieldChanged", "ItemCreated", "ItemUpdated", "ItemDeleted",
         "ItemMovedToGroup", "FormSubmitted", "ScheduleTrigger",
-        "ItemAssigned"
+        "ItemAssigned", "Manual"
     };
 
     public string Type { get; private set; } = null!;
