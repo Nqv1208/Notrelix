@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Options;
-using Notrelix.Application.Common.Context;
 using Notrelix.Application.Common.Messaging;
 using Notrelix.Application.Common.Time;
 using Notrelix.Application.Features.Automation.Events;
