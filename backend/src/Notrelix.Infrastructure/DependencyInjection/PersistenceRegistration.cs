@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Accounts.Abstractions;
+using Notrelix.Infrastructure.Observability;
 using Notrelix.Infrastructure.Identity.Profiles;
 using Notrelix.Application.Features.Accounts.Members;
 using Notrelix.Application.Features.Identity.Abstractions;
@@ -87,6 +88,7 @@ public static class PersistenceRegistration
         services.AddScoped<OwnerDbContextProvider>();
 
         // Refuses (or warns about) a serving connection that row-level security cannot constrain.
+        services.AddSingleton<StartupProgress>();
         services.AddHostedService<RuntimeDatabaseRoleGuard>();
 
         // Provider-independent data session (transaction/RLS/SaveChanges mechanics)

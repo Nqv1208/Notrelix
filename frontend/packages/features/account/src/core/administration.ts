@@ -28,6 +28,21 @@ export interface AccountMember {
   readonly isMe: boolean;
 }
 
+/** One page of the people list; `total` is the number of rows the filters match. */
+export interface AccountMemberPage {
+  readonly items: readonly AccountMember[];
+  readonly nextCursor: string | null;
+  readonly total: number;
+}
+
+/** What the people list is asked for; empty text means no filter. */
+export interface AccountMemberQuery {
+  readonly search?: string;
+  readonly role?: AccountRoleName | "";
+  readonly status?: "Active" | "Suspended" | "";
+  readonly cursor?: string | null;
+}
+
 export interface AccountInvitation {
   readonly id: string;
   readonly email: string;
@@ -197,6 +212,15 @@ export function parseMember(wire: unknown): AccountMember {
     status: m.status === "Suspended" ? "Suspended" : "Active",
     version: num(m.version),
     isMe: m.isMe === true,
+  };
+}
+
+export function parseMemberPage(wire: unknown): AccountMemberPage {
+  const p = row(wire, "member page");
+  return {
+    items: Array.isArray(p.items) ? p.items.map(parseMember) : [],
+    nextCursor: typeof p.nextCursor === "string" ? p.nextCursor : null,
+    total: num(p.total),
   };
 }
 

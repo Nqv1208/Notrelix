@@ -43,10 +43,16 @@ const invitation: AccountInvitation = {
   version: 1,
 };
 
+const page = (items: AccountMember[], nextCursor: string | null = null) => ({
+  items,
+  nextCursor,
+  total: items.length,
+});
+
 function service(rest: Record<string, unknown> = {}) {
   return {
     getAccountInfo: vi.fn(async () => info()),
-    listMembers: vi.fn(async () => [me, an]),
+    listMembers: vi.fn(async () => page([me, an])),
     listInvitations: vi.fn(async () => [invitation]),
     ...rest,
   };
@@ -71,7 +77,7 @@ describe("Account people", () => {
   it("shows the empty state when only I am here, and none pending", async () => {
     open(
       service({
-        listMembers: vi.fn(async () => [me]),
+        listMembers: vi.fn(async () => page([me])),
         listInvitations: vi.fn(async () => []),
       }),
     );
@@ -92,7 +98,7 @@ describe("Account people", () => {
     const listMembers = vi
       .fn()
       .mockRejectedValueOnce(new Error("down"))
-      .mockResolvedValue([me, an]);
+      .mockResolvedValue(page([me, an]));
     open(service({ listMembers }));
     fireEvent.click(
       await screen.findByRole("button", { name: t.common.retry }),
@@ -110,7 +116,7 @@ describe("Account people", () => {
   });
 
   it("explains a role conflict on the row and reads the list again", async () => {
-    const listMembers = vi.fn(async () => [me, an]);
+    const listMembers = vi.fn(async () => page([me, an]));
     const changeMemberRole = vi.fn(async () => {
       throw refusal(412, "common.precondition-failed");
     });
@@ -157,10 +163,9 @@ describe("Account people", () => {
     open(
       service({
         setMemberStatus,
-        listMembers: vi.fn(async () => [
-          me,
-          { ...an, status: "Suspended" as const },
-        ]),
+        listMembers: vi.fn(async () =>
+          page([me, { ...an, status: "Suspended" as const }]),
+        ),
       }),
     );
     await screen.findByText(m.suspendedTag);
@@ -297,5 +302,55 @@ describe("Account people", () => {
     expect(screen.queryByRole("button", { name: m.suspend })).toBeNull();
     expect(roleSelect("Phạm An").disabled).toBe(true);
     expect(screen.getByText(t.common.closedTitle)).toBeTruthy();
+  });
+
+  it("filters by search text, role and status through the server, and says when nothing matches", async () => {
+    const listMembers = vi.fn(
+      async (filter?: { search?: string; role?: string; status?: string }) =>
+        filter?.search === "zzz" ? page([]) : page([me, an]),
+    );
+    open(service({ listMembers }));
+    await screen.findByText("Phạm An");
+
+    fireEvent.change(screen.getByLabelText(m.roleFilterLabel), {
+      target: { value: "Admin" },
+    });
+    await waitFor(() =>
+      expect(listMembers).toHaveBeenLastCalledWith(
+        expect.objectContaining({ role: "Admin" }),
+      ),
+    );
+    fireEvent.change(screen.getByLabelText(m.statusFilterLabel), {
+      target: { value: "Suspended" },
+    });
+    await waitFor(() =>
+      expect(listMembers).toHaveBeenLastCalledWith(
+        expect.objectContaining({ role: "Admin", status: "Suspended" }),
+      ),
+    );
+    fireEvent.change(screen.getByLabelText(m.searchLabel), {
+      target: { value: "zzz" },
+    });
+    expect(await screen.findByText(m.noMatchTitle)).toBeTruthy();
+    expect(listMembers).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: "zzz" }),
+    );
+  });
+
+  it("shows the first page with the total and loads the next page on request", async () => {
+    const listMembers = vi.fn(async (filter?: { cursor?: string | null }) =>
+      filter?.cursor === "1"
+        ? { items: [an], nextCursor: null, total: 2 }
+        : { items: [me], nextCursor: "1", total: 2 },
+    );
+    open(service({ listMembers }));
+    await screen.findByText("Lê Thu");
+    expect(screen.queryByText("Phạm An")).toBeNull();
+    expect(screen.getByText("Showing 1 of 2")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: m.loadMore }));
+    expect(await screen.findByText("Phạm An")).toBeTruthy();
+    expect(screen.getByText("Showing 2 of 2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: m.loadMore })).toBeNull();
   });
 });

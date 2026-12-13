@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import {
   AUDIT_EXPORT_TOO_LARGE,
   type AuditLogFilters,
+  type AuditLogRow,
 } from "@notrelix/features-governance/core";
 import {
   createUseAuditLog,
@@ -33,6 +34,20 @@ import { useWorkspaceViewer } from "@/shell/workspace/use-workspace-viewer";
 function targetOf(kind: string | null): string | null {
   if (!kind) return null;
   return humanizeAuditAction(kind.slice(kind.lastIndexOf(".") + 1));
+}
+
+/** The line under a rule change: the rule's name (and its old name after a rename), then the reason the platform stopped it. */
+function ruleDetail(
+  rule: NonNullable<AuditLogRow["rule"]>,
+  renamed: string,
+): string | null {
+  const name =
+    rule.name !== null && rule.previousName !== null
+      ? renamed
+          .replace("{{previous}}", rule.previousName)
+          .replace("{{name}}", rule.name)
+      : rule.name;
+  return [name, rule.reason].filter(Boolean).join(" · ") || null;
 }
 
 function statusOf(error: unknown): number | undefined {
@@ -143,7 +158,8 @@ export function AuditLogPage() {
         time: timeOf(row.occurredAt),
         actor,
         action: row.action,
-        target: targetOf(row.resourceType),
+        target: row.rule ? copy.rule.target : targetOf(row.resourceType),
+        detail: row.rule ? ruleDetail(row.rule, copy.rule.renamed) : null,
         outcome:
           row.outcome === "Succeeded"
             ? "succeeded"
