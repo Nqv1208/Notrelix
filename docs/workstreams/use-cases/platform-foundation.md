@@ -51,11 +51,11 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | A | Session and CSRF transport | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | B | Actor/account/workspace context propagation | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | C | Authorization enforcement pipeline | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 3 | 0 | 0 | 1 | 0 |
+| D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | E | Migration, runtime initialization and configuration | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | F | Idempotency | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Outbox/inbox, message identity, background jobs | 8 | 0 | 0 | 0 | 0 | 8 | 0 |
-| H | Ordered delivery and poison handling | 5 | 2 | 1 | 0 | 0 | 2 | 0 |
+| H | Ordered delivery and poison handling | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | K | Frontend query/server-state foundation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
@@ -64,7 +64,7 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | N | Observability and health | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
 | O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | P | CI, container, security and packaging evidence | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-|  | Total | 58 | 2 | 4 | 0 | 0 | 52 | 0 |
+|  | Total | 58 | 0 | 0 | 0 | 0 | 58 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
@@ -119,18 +119,12 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-C01 | Run every protected request through the pipeline | C | Application pipeline | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-C02 | Answer a denied resource with the same NotFound | C | Application pipeline | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-C03 | Run a worker as a bounded principal | C | Consumer host | yes | n/a | n/a | no | DONE | set DONE by the platform consumer principal lane, see the Evidence line |
-| UC-PLT-D01 | Open a tenant-scoped data session per request | D | Application pipeline | yes | n/a | n/a | no | IMPLEMENTING | owner question: runtime role proof per deploy |
-| UC-PLT-D02 | Refuse to run with an unsafe database role | D | Host startup | yes | n/a | n/a | no | IMPLEMENTING | owner question: production role proof |
-| UC-PLT-C03 | Run a worker as a bounded principal | C | Consumer host | yes | n/a | n/a | no | IMPLEMENTING | owner question: worker principal list and grants |
 | UC-PLT-D01 | Open a tenant-scoped data session per request | D | Application pipeline | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the role proof per deploy is decided in Lane decisions |
 | UC-PLT-D02 | Refuse to run with an unsafe database role | D | Host startup | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the production role proof is decided in Lane decisions |
 | UC-PLT-D03 | Reject a stale write with 412 | D | Application pipeline | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
-| UC-PLT-D04 | Use the cache as derived state | D | Application | yes | n/a | n/a | no | IMPLEMENTING | owner question: derived cache or security state |
 | UC-PLT-E01 | Apply migrations at deploy | E | Operator, CI | yes | n/a | n/a | no | DONE | set DONE by the platform migrations lane, see the Evidence line |
 | UC-PLT-E02 | Recover a dev database that failed a migration | E | Operator | yes | n/a | n/a | no | DONE | set DONE by the platform migrations lane, see the Evidence line |
 | UC-PLT-D04 | Use the cache as derived state | D | Application | yes | n/a | n/a | no | DONE | set DONE by the platform lane; derived cache and fail-closed security state are separated, see Lane decisions |
-| UC-PLT-E01 | Apply migrations at deploy | E | Operator, CI | yes | n/a | n/a | no | IMPLEMENTING | owner question: upgrade-path proof per release |
-| UC-PLT-E02 | Recover a dev database that failed a migration | E | Operator | yes | n/a | n/a | no | IMPLEMENTING | owner question: is the documented recreate enough |
 | UC-PLT-E03 | Validate configuration at startup | E | Host startup | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-F01 | Replay the stored result for a retry with the same key | F | API, Application | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-F02 | Refuse a reused key with a different request | F | API, Application | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
@@ -143,13 +137,9 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-G07 | Sweep due-date and onboarding drafts | G | Background jobs | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-G08 | Realtime fan-out after commit | G | Realtime publisher | yes | n/a | n/a | yes | DONE | set DONE by the foundation finish lane pull request, see the Evidence line |
 | UC-PLT-H01 | Hold a later version behind a failed earlier one in a stream | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
-| UC-PLT-H02 | Retry with backoff, then dead-letter | H | Outbox dispatcher | yes | n/a | n/a | no | IMPLEMENTING | owner question: operator action on dead letters (H05) |
-| UC-PLT-H03 | Declare ordering for every consumer | H | Architecture test | yes | n/a | n/a | no | DEFINED | no consumer needs ordering |
 | UC-PLT-H04 | Deliver in order a consumer that needs it | H | Platform | yes | n/a | n/a | no | DONE | set DONE by the platform ordered-delivery lane, see the Evidence line |
-| UC-PLT-H05 | Inspect, requeue or replay dead letters (enterprise baseline) | H | Operator | no | no | n/a | no | DEFINED | no tool |
 | UC-PLT-H02 | Retry with backoff, then dead-letter | H | Outbox dispatcher | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the operator action on a dead letter (H05) is built, see the State line |
 | UC-PLT-H03 | Declare ordering for every consumer | H | Architecture test | yes | n/a | n/a | no | DONE | set DONE by the platform lane, see the Evidence line |
-| UC-PLT-H04 | Deliver in order a consumer that needs it | H | Platform | partial | n/a | n/a | no | DEFINED | Decision 2026-12-11 (register 14): the producing context owns the order; the stream is the aggregate id; the sequence is the per-aggregate outbox sequence; consumers park out-of-order events. |
 | UC-PLT-H05 | Inspect, requeue or replay dead letters (enterprise baseline) | H | Operator | no | no | n/a | no | DONE | set DONE by the platform lane; bounded replay of Processed messages is a PROPOSAL in Lane decisions |
 | UC-PLT-I01 | Open an authenticated realtime connection | I | Frontend runtime, gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-I02 | Subscribe to a scope with authorization | I | Gateway | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |

@@ -1116,6 +1116,16 @@ public static class ConsumerRegistrySetup
                 Description = "Executes the provider-neutral calendar webhook processing seam under the derived tenant (Wave E)",
                 Maturity = ConsumerMaturity.Implemented
             },
+            new ConsumerDefinition
+            {
+                ConsumerName = "CalendarSyncRequestedConsumer",
+                EventName = "integrations.calendar-sync-requested",
+                EventVersion = 1,
+                EndpointName = "notrelix-integrations-calendar-sync-requested-v1",
+                BoundedContext = "Integrations",
+                Description = "Runs one calendar sync: reads the provider changes and reconciles them page by page",
+                Maturity = ConsumerMaturity.Implemented
+            },
 
             new ConsumerDefinition
             {

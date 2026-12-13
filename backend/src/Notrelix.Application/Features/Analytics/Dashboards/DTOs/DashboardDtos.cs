@@ -55,8 +55,9 @@ public sealed record WidgetWeekDto(DateTimeOffset WeekStart, int Completed, int 
 public sealed record WidgetOverdueItemDto(Guid ItemId, Guid BoardId, string BoardTitle, string? ItemKey, string Name, DateTimeOffset DueAt);
 
 /// <summary>
-/// One widget's figures, counted for the viewer over the boards the viewer may read. <c>State</c> is <c>Ready</c> or
-/// <c>NoReadableBoards</c> (the widget names boards and the viewer may read none: no figure is shown, never a zero).
+/// One widget's figures, counted for the viewer over the boards the viewer may read. <c>State</c> is <c>Ready</c>,
+/// <c>NoReadableBoards</c> (the widget names boards and the viewer may read none) or <c>Unavailable</c> (the source could not
+/// be read just now); in both of the last two no figure is shown, never a zero.
 /// <c>SomeBoardsHidden</c> is true when the widget names a board or space the viewer cannot read; it never carries a count
 /// of what is hidden. Only the lists of the widget's kind are filled.
 /// </summary>
