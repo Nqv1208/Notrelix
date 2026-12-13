@@ -17867,6 +17867,65 @@
         ]
       }
     },
+    "/api/v1/resources/{resourceType}/{resourceId}/share-links/{shareLinkId}/rotate": {
+      "post": {
+        "tags": [
+          "Governance.ShareLinks",
+          "Governance.ShareLinks"
+        ],
+        "summary": "Rotate a share link",
+        "description": "Authorized on the shared resource named by the route with the action that creating a link there needs. The old token stops working at once and answers the same NotFound as an unknown link; the new raw token is returned once and never again. A link that does not belong to that resource, is turned off or has expired answers NotFound. The expiry does not change.",
+        "operationId": "Governance.ShareLinks.Rotate",
+        "parameters": [
+          {
+            "name": "resourceType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "shareLinkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/System.Void"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [

@@ -59,6 +59,7 @@ export interface DocPageHost {
     readonly view: DocPublicLinkView;
     readonly create: (days: number) => void;
     readonly revoke: (linkId: string) => void;
+    readonly rotate: (linkId: string) => void;
     readonly dismissCreated: () => void;
     readonly retry: () => void;
   };

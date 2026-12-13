@@ -49,10 +49,10 @@ Capability letters follow the Governance list of the team spec, in order.
 | D | Permission assignment | 14 | 0 | 0 | 0 | 0 | 13 | 1 |
 | E | Effective permission evaluation | 13 | 0 | 0 | 0 | 0 | 13 | 0 |
 | F | Protected operation integration | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
-| G | Share-link lifecycle and policy | 10 | 0 | 0 | 0 | 0 | 9 | 1 |
+| G | Share-link lifecycle and policy | 10 | 0 | 0 | 0 | 0 | 10 | 0 |
 | H | Governance administration UI | 14 | 0 | 0 | 0 | 0 | 14 | 0 |
 | I | Architecture coverage for resource kinds and actions | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-|  | Total | 74 | 0 | 0 | 0 | 0 | 71 | 3 |
+|  | Total | 74 | 0 | 0 | 0 | 0 | 72 | 2 |
 
 The DONE count is in the table above; each Evidence line names its proof. The execution pack certifies Governance parts as VERIFIED or PARTIALLY_VERIFIED on a base commit (certification (removed; see git history), records P2B-CERT-004 to P2B-CERT-016); that is backend proof only.
 
@@ -60,7 +60,7 @@ The DONE count is in the table above; each Evidence line names its proof. The ex
 
 State of 2026-12-06, after the Governance lanes.
 
-1. Share links: Pages create, list and turn links off from the Share dialog, and a public Page link opens for a visitor (owner decision 2026-12-06). Board links stay server-only and no anonymous Board visitor exists (UC-GOV-G03, decided 2026-12-11, register 8: anonymous read-only visitor, Pages only). Link password and rotation are not decided (UC-GOV-G05).
+1. Share links: Pages create, list and turn links off from the Share dialog, and a public Page link opens for a visitor (owner decision 2026-12-06). Board links stay server-only and no anonymous Board visitor exists (UC-GOV-G03, decided 2026-12-11, register 8: anonymous read-only visitor, Pages only). Link rotation is built; a link password is out of scope (UC-GOV-G05, owner decision 2026-12-13).
 2. The workspace sharing policy is enforced when a link is created and is a switch on the Sharing and security page (UC-GOV-G06, DONE). A guest-invite switch for the whole workspace is enforced on the server (UC-GOV-G10, HARDENING); its share-dialog state is not checked yet.
 3. Custom roles are built end to end: create, change, archive, assign and list (UC-GOV-C01 to C06, DONE).
 4. The audit log is built end to end: a read API with filters, an audit row per read, the Audit log screen for Owner and Admin and the Owner's CSV export, itself audited (UC-GOV-H02, H03, H04). Audit rows are written for grants, revokes, share-link create and disable, API-token issue and revoke, and Board access changes; role change, member lifecycle and sharing-policy change are not all covered, and denied attempts are not audited (UC-GOV-F04, F05).
@@ -161,7 +161,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-G02 | Revoke (disable) a share link | G | Board or Page sharer, workspace Owner | Yes | Part | Part | No | DONE | DONE for Pages (this PR, lead decision L17): Share-dialog public link section turns a link off after a confirmation. Board part: BLOCKED until UC-GOV-G03 (Board links stay server-only) |
 | UC-GOV-G03 | A visitor opens a resource through a share link | G | Anonymous or signed-in visitor | Yes | Yes | Yes | No | DONE | DONE (gov-leftovers PR): the Pages public link (UC-DCT-A15) is the delivery; Board links stay out of scope by owner decision. |
 | UC-GOV-G04 | List the share links of a resource | G | Board or Page sharer | Yes | Part | Part | No | DONE | DONE for Pages (this PR, lead decision L17): open links with expiry in the Share dialog; the list route also serves Boards, with no Board screen until UC-GOV-G03 |
-| UC-GOV-G05 | Link expiry, password and rotation | G | Link sharer | Part | No | No | No | BLOCKED | waiting for the owner to decide password scope and for drawn boards of the password field, the rotate action and the visitor password gate; expiry is decided and built. Build order in Lane decisions. |
+| UC-GOV-G05 | Link expiry and rotation | G | Link sharer | Yes | Yes | No | No | DONE | Expiry is decided and built (UC-DCT-A15). Rotation, decided 2026-12-13 (no password): Rotate on the Page Share dialog replaces the token at once, the old link answers 404, an audit row is written. Proved on the application role and the anonymous page scope. The Rotate control follows the Turn off control because `Final-Share` draws no rotate action. |
 | UC-GOV-G06 | Turn share links off for the whole workspace | G | Workspace Owner, Admin | Part | Yes | Yes | No | DONE | DONE (gov-hardening PR): switch, 412 conflict, read-only and write proven at page level |
 | UC-GOV-G07 | Show the sharing policy inside the resource Share dialog | G | Board or Page sharer | Yes | Yes | Yes | No | DONE | DONE (gov-hardening PR): policy line tested in the surface and in the host |
 | UC-GOV-G08 | Copy the resource address (a locator, not a share link) | G | Any viewer | Yes | Yes | Yes | No | DONE | DONE (gov-hardening PR): copied locator and failure tested |
@@ -930,19 +930,19 @@ Evidence: BE `CreateBoardExportCommandHandler` (Guest refused with `work-managem
 - Evidence: BE `GET /api/v1/resources/{resourceType}/{resourceId}/share-links` (Governance.ShareLinks.List, `ListShareLinksQuery.cs`, `ListShareLinksEndpoint.cs`) · FE the public link section of the Page Share dialog (see G02); no Board screen · Tests Application `ListShareLinksQueryTests` (open links of that resource only, newest first, expired, turned-off, other page and other kind absent, 50 cap, the share action per kind), web tests and mock e2e as G02 · Real e2e none · Design `Final-Share` (link row, no list)
 - State: DONE for Pages (lead decision L17, 2026-12-06). The list route, its authorization and the Page dialog list shipped; the Output above states what is returned. Board links have the route but no screen until UC-GOV-G03.
 
-### UC-GOV-G05 Link expiry, password and rotation
+### UC-GOV-G05 Link expiry and rotation
 - Capability: G Share-link lifecycle and policy (team spec, Governance list)
 - Actors and permission: Link sharer; same as G01
 - Preconditions: An Active link.
-- Input: Expiry, password, rotate request.
-- Output: Expired links stop authorizing; password mode is a capability guard only; rotation issues a new token and invalidates the old.
-- Main flow: 1. Set expiry on create. 2. Optionally password. 3. Rotate when leaked.
+- Input: Expiry on create; a rotate request naming the link. There is no password (owner decision 2026-12-13, register 15).
+- Output: Expired links stop authorizing; rotation issues a new token once and invalidates the old at once.
+- Main flow: 1. Set expiry on create. 2. Rotate when leaked.
 - No-op / rejection / concurrency / retry: Expiry is evaluated server-side; client clocks do not decide. Rotate twice: each returns a new token.
-- UI states: validation error, pending
+- UI states: validation error, pending; the Rotate action with a confirmation, then the new address shown once with Copy (the created-address panel of a new link).
 - Rules: [Governance §37-§39](../../product/governance.md) GOV-010; WGREQ101.
-- Acceptance: Given an expired link, When used, Then denied.
-- Evidence: BE Domain `IsExpired`, `Expire`, `RotateTokenHash`, modes `Public`, `PasswordProtected`, `WorkspaceOnly` (no application path) · Domain `Notrelix.Domain/Governance/ShareLinks/ShareLink.cs`, `ShareLinkTokenHash.cs` · Tests `backend/tests/Notrelix.Domain.Tests/Governance/ShareLinks/ShareLinkTests.cs`, `ShareLinkBoundaryTests.cs`, `ShareLinkTokenHashTests.cs` · Real e2e none · Design none
-- State: BLOCKED - link expiry is decided and built (register 8: links always expire; UC-DCT-A15). Password and rotation wait for the owner and for drawn boards: `Final-Share` has no password field, no rotate action and no visitor password gate, and the application has no path for either (the domain holds `RotateTokenHash` and the `PasswordProtected` mode only). Build order is in Lane decisions (2026-12-13, UC-GOV-G05).
+- Acceptance: Given an expired link, When used, Then denied. Given an open link, When its manager rotates it, Then the old token answers the same 404 as an unknown one at once, a new token is returned once, the expiry is unchanged and an audit row names the actor and the link without any token. Given a person who may not share the page, When they rotate, Then they are refused and the link keeps working. Given a link that is off or past its expiry, When rotated, Then NotFound and nothing changes.
+- Evidence: BE `RotateShareLinkCommand`, `RotateShareLinkEndpoint` (`POST /api/v1/resources/{resourceType}/{resourceId}/share-links/{shareLinkId}/rotate`), Domain `ShareLink.RotateTokenHash` · FE `DocPublicLinkSection` (Rotate beside Turn off), `createUsePublicLinkMutations`, mock `docs.pages.shareLinks.rotate` · Tests `RotateShareLinkHandlerTests`, `PublicPageLinkAppRoleTests.ARotatedLink_KillsTheOldToken_AtOnce_AndTheNewOneOpensTheSamePage` and `.OnlyAPersonWhoMayShareThePage_RotatesItsLink_AndNothingElseIsRotatable`, `doc-public-link.interaction.component.test.tsx`, `page-public-link.unit.test.ts`, `docs-share-links.unit.test.ts` · Real e2e none · Design `Final-Share` (no rotate control drawn; follows the Turn off control)
+- State: DONE - rotation is built for a Page link: the command is authorized on the resource with the action that creates or turns off a link there (Owner and Admin through the baseline, a Page manager through the grant), replaces the token digest in one transaction, keeps the expiry, answers NotFound for a link of another resource, one that is off or past its expiry (rotating must not revive it), and writes a `RotateShareLink` audit row that carries neither the token nor its digest. The old token enters no anonymous page scope: the scope looks the link up by digest, so the old link answers the unknown-link 404 at once. The password is out of scope by owner decision. Not run in this lane: real e2e.
 
 ### UC-GOV-G06 Turn share links off for the whole workspace
 - Capability: G Share-link lifecycle and policy (team spec, Governance list)
@@ -1355,7 +1355,7 @@ None. Every endpoint of this context appears in the Evidence line of a use case:
 
 ## Lane decisions
 
-- 2026-12-13 UC-GOV-G05: stays BLOCKED and is not guessed; a password gate and a rotate action are screens (Share dialog, visitor gate) that are not drawn, and the owner has not decided password scope. Proposed build order, enterprise default (stricter): (1) the owner confirms Pages only, an optional password set at create and changeable, and that rotation replaces the token at once; (2) design draws the Share dialog password field, the rotate confirmation and the visitor password gate on `Final-Share`; (3) backend: a salted slow hash of the password on the link row (never the password), a migration with the RLS update for the anonymous page scope, a rotate command that writes the new token hash and invalidates the old in one transaction and audits it, a wrong or missing password answering the same 404 as an unknown token, and the existing per-link and per-address rate limit counting every failed try; (4) the dialog and the gate with the API contract regenerated; (5) tests on the application role for wrong password, old token after rotation, and a Viewer or Guest refused the rotate.
+- 2026-12-13 UC-GOV-G05: the owner decided rotation only, no password (register 15, point 4), so the password gate and its hash are not built. Rotate is built for a Page link and DONE. Decisions: (1) the same authorization as creating or turning off a link on that resource; (2) a link that is off or past its expiry answers NotFound, because rotating must not bring it back (the domain method sets the status Active); (3) the expiry does not move, so rotating never lengthens a link; (4) each rotation issues a new token and kills the one before; (5) the response is the create response (link and raw token, shown once); (6) no new RLS script: the anonymous page scope finds a link by the digest of the token, so replacing the digest ends the old link at once; (7) `Final-Share` draws no rotate action, so the control is a Rotate button with a confirmation next to Turn off, in the same button style, and the new address uses the created-address panel; a design pass may redraw it.
 - 2026-12-12 UC-GOV-H03: export is authorized by `ManageWorkspace`, the Owner-only action a custom role can never hold; a new `ExportAudit` action would have to be offered in every role editor and pinned in the action inventory for a right that has exactly one holder.
 - 2026-12-12 UC-GOV-H03: a filter that matches more than 10,000 rows is refused with 400 and the rule code `governance.audit-log.export-too-large` (the shared business-rule status) and the screen asks the Owner to narrow it; the export never truncates silently.
 - 2026-12-12 UC-GOV-H03: the CSV carries the rows the screen shows plus metadata, before and after as JSON text, and no client address or user agent, so an export never gives more than the read already does; cells that start with a formula character get a leading apostrophe.

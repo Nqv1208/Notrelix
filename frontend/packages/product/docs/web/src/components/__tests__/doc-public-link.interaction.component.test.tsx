@@ -127,6 +127,49 @@ describe("the public link of the Share dialog (UC-DCT-A15)", () => {
     expect(onPublicLinkRevoke).toHaveBeenCalledWith("l1");
   });
 
+  it("rotates a link only after a confirmation, with the same button style as Turn off", () => {
+    const onPublicLinkRotate = vi.fn();
+    const dialog = open(
+      {
+        ...READY,
+        links: [
+          {
+            id: "l1",
+            createdAt: "2026-12-06T00:00:00Z",
+            expiresAt: "2026-12-20T12:00:00Z",
+          },
+        ],
+      },
+      { onPublicLinkRotate, onPublicLinkRevoke: vi.fn() },
+    );
+    const rotate = within(dialog).getByRole("button", { name: c.rotate });
+    expect(rotate.className).toBe(
+      within(dialog).getByRole("button", { name: c.revoke }).className,
+    );
+    fireEvent.click(rotate);
+    expect(onPublicLinkRotate).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("alert").textContent).toBe(c.rotateAsk);
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: c.revokeCancel }),
+    );
+    expect(onPublicLinkRotate).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: c.rotate }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: c.rotateConfirm }),
+    );
+    expect(onPublicLinkRotate).toHaveBeenCalledWith("l1");
+  });
+
+  it("offers no Rotate when the host cannot rotate, and says a rotation failed", () => {
+    const dialog = open({
+      ...READY,
+      links: [{ id: "l1", createdAt: null, expiresAt: null }],
+      failed: "rotate",
+    });
+    expect(within(dialog).queryByRole("button", { name: c.rotate })).toBeNull();
+    expect(within(dialog).getByText(c.rotateFailed)).toBeTruthy();
+  });
+
   it("keeps revoke available while the switch is off, and says a write failed", () => {
     const dialog = open({
       ...READY,
