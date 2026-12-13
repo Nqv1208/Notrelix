@@ -43,16 +43,16 @@ Capability letters follow the Governance list of the team spec, in order.
 
 | Letter | Capability | Use cases | DEFINED | IMPLEMENTING | INTEGRATING | HARDENING | DONE | BLOCKED |
 |---|---|---|---|---|---|---|---|---|
-| A | WG-GOV resource/action model | 4 | 0 | 0 | 0 | 0 | 3 | 1 |
+| A | WG-GOV resource/action model | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | B | Built-in roles | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | C | Custom roles | 6 | 0 | 0 | 0 | 0 | 6 | 0 |
-| D | Permission assignment | 14 | 0 | 0 | 0 | 0 | 13 | 1 |
+| D | Permission assignment | 13 | 0 | 0 | 0 | 0 | 13 | 0 |
 | E | Effective permission evaluation | 13 | 0 | 0 | 0 | 0 | 13 | 0 |
 | F | Protected operation integration | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | G | Share-link lifecycle and policy | 10 | 0 | 0 | 0 | 0 | 10 | 0 |
 | H | Governance administration UI | 14 | 0 | 0 | 0 | 0 | 14 | 0 |
 | I | Architecture coverage for resource kinds and actions | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-|  | Total | 74 | 0 | 0 | 0 | 0 | 72 | 2 |
+|  | Total | 72 | 0 | 0 | 0 | 0 | 72 | 0 |
 
 The DONE count is in the table above; each Evidence line names its proof. The execution pack certifies Governance parts as VERIFIED or PARTIALLY_VERIFIED on a base commit (certification (removed; see git history), records P2B-CERT-004 to P2B-CERT-016); that is backend proof only.
 
@@ -113,7 +113,6 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-A01 | Admit a protected resource kind with its action vocabulary | A | Developer of an owning context | Yes | No | No | No | DONE | DONE (gov-implementing PR): a new kind literal fails the admission test until it is admitted |
 | UC-GOV-A02 | Resolve a resource's kind, workspace and owner from its id | A | Application pipeline (system) | Yes | No | No | Part | DONE | DONE (gov-hardening PR): app-role proof that another workspace's resource answers like an unknown id |
 | UC-GOV-A03 | Classify every permission action in the role baseline | A | Developer | Yes | No | No | No | DONE | DONE (gov-implementing PR): a rename or removal of a stored action name fails the pin test until its migration exists |
-| UC-GOV-A04 | Field-level permission (deferred) | A | Workspace Owner, Admin | Part | No | No | No | BLOCKED | waiting for the owner to decide scope: the lane proposes removing it from scope because a field cannot be secured end to end before the Work Management field work and Lead decision L11 defers it. |
 | UC-GOV-B01 | Decide a workspace action from the built-in role baseline | B | Server (every protected request) | Yes | Part | Part | Yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-GOV-B02 | Decide an account-scoped action from the account role | B | Server | Yes | No | No | No | DONE | DONE (PR #881): proven through the pipeline on Postgres |
 | UC-GOV-B03 | Keep Owner-only actions Owner-only (Admin never silently becomes Owner) | B | Workspace Owner; Admin is denied | Yes | Yes | Part | No | DONE | owner check and a real e2e of the denied path |
@@ -136,7 +135,6 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 | UC-GOV-D09 | Make a Board Private and see who loses it | D | Board manager | Yes | Yes | Yes | No | DONE | DONE (gov-hardening PR): Integration suite run and passing; web confirmation covered |
 | UC-GOV-D10 | Read the sharing and access summary of a Board | D | Anyone who can read the Board | Yes | Yes | Yes | Part | DONE | DONE (gov-hardening PR): Integration suite run and passing; non-manager counts-only proven |
 | UC-GOV-D13 | Explicit permission rules with priority and time window | D | Workspace Owner (future API) | Part | No | Yes | No | DONE | DONE (gov-leftovers PR): the evaluation order of stored rules is built and tested; creating a rule by API or screen is out of scope (Lead decision L15). |
-| UC-GOV-D14 | Apply a permission template | D | Workspace Owner (future) | Part | No | No | No | BLOCKED | waiting for the owner to decide scope: the lane proposes removing it from scope because a template cannot be applied without a product need and Lead decision L15 builds none. |
 | UC-GOV-D11 | Keep a 90-day log of Board access changes | D | Board manager reads; system writes | Yes | Yes | Yes | No | DONE | DONE (gov-retention PR): the sweep is on by default, indexed on occurred_at, and writes one `AccessChangeLogPruned` entry per workspace into that workspace's own audit log |
 | UC-GOV-D15 | Share a Page | D | Page manager | Yes | Yes | No | No | DONE | DONE (gov-implementing PR): level choice (View default), Governance contract, refusal sentences |
 | UC-GOV-E01 | Decide a Board or Page action in the fixed order | E | Server | Yes | Part | No | Yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
@@ -231,7 +229,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Evidence: BE `WorkspaceRoleBaseline` · Tests `backend/tests/Notrelix.Application.Tests/Features/Governance/WorkspaceRoleBaselineTests.cs`, `backend/tests/Notrelix.Architecture.Tests/Authorization/PermissionActionInventoryTests.cs` · Real e2e none · Design none · real-stack check 2026-10-31: three actions added (ManageAutomation Owner/Admin, ReadAudit Owner/Admin, ViewBilling Owner) and classified in `WorkspaceRoleBaseline` and `PermissionCatalog`; the six workspace-level automation requests moved from ManageWorkspaceSettings without changing who may act (Owner/Admin 200, Member/Guest 403); the two billing reads now need ViewBilling (owner-approved tightening: an Admin no longer reads billing), commit e27a07fcd · Tests `PermissionActionInventoryTests` (`PersistedActionNames_AreNeverRenamedOrRemovedWithoutAMigration`, `EveryDeclaredAction_IsInThePersistedInventory`)
 - State: DONE (gov-implementing PR). Built: action names are the persisted identity (permission rules, custom role permissions, templates, audit rows store the plain name). A rename or removal now fails a pinned-name test until its data migration is written in the same change; a new action must be appended to the pin. No migration is built now because none is needed (Lead decision L18, answering the owner question: build it with the first rename).
 
-### UC-GOV-A04 Field-level permission (deferred)
+### UC-GOV-A04 Field-level permission (out of scope)
 - Capability: A WG-GOV resource/action model (team spec, Governance list)
 - Actors and permission: Workspace Owner, Admin; future `ManageBoard` on the field
 - Preconditions: A Board field is restricted from a group of people.
@@ -243,7 +241,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: [Governance §24-§25](../../product/governance.md) GOV-008; WGREQ054.
 - Acceptance: Given the feature is off, When a manager looks for field security, Then no control implies protection.
 - Evidence: BE `Notrelix.Domain/Governance/Permissions/FieldPermission.cs` (Domain only, no handler, no endpoint) · Tests none · Real e2e none · Design none
-- State: BLOCKED - waiting for the owner to decide scope: the lane proposes removing it from scope because a field cannot be secured end to end before the Work Management field work and Lead decision L11 defers it.
+- State: out of scope (owner decision 2026-12-13, register 15): field-level permission is not built in this release. No state; the row was taken out of the index and the use case is not counted. Evidence is unchanged: the Domain class exists, no handler and no endpoint, and the product must not present a field as restricted.
 
 ## Capability B: Built-in roles
 
@@ -587,7 +585,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Evidence: BE `Notrelix.Domain/Governance/Permissions/PermissionRule.cs`, `AccessPolicyEngine` · Tests `backend/tests/Notrelix.Domain.Tests/Governance/Permissions/PermissionRuleLifecycleTests.cs`, `PermissionRulesTests.cs` · Real e2e none · Design none
 - State: DONE - Scope fixed by lane decision 2026-12-13: this use case is how the engine evaluates stored explicit rules (lowest priority value first, Deny wins at equal priority, regardless of load order), which is built and tested (`PermissionRulesTests`, `PermissionRuleLifecycleTests`). A way to create a rule by API or screen is removed from scope under Lead decision L15: no product need names it.
 
-### UC-GOV-D14 Apply a permission template
+### UC-GOV-D14 Apply a permission template (out of scope)
 - Capability: D Permission assignment (team spec, Governance list)
 - Actors and permission: Workspace Owner (future); `ManageWorkspace`
 - Preconditions: A template exists.
@@ -599,7 +597,7 @@ Letter to capability map (Governance list of the team spec, in order): A resourc
 - Rules: [Governance §48-§50](../../product/governance.md) GOV-014; WGREQ111-WGREQ113.
 - Acceptance: Given an applied template, When the template changes, Then existing grants are unchanged.
 - Evidence: BE `Notrelix.Domain/Governance/Templates/PermissionTemplate.cs` (Domain only) · Tests `backend/tests/Notrelix.Domain.Tests/Governance/PermissionTemplateLifecycleTests.cs` and 8 sibling files · Real e2e none · Design none
-- State: BLOCKED - waiting for the owner to decide scope: the lane proposes removing it from scope because a template cannot be applied without a product need and Lead decision L15 builds none.
+- State: out of scope (owner decision 2026-12-13, register 15): permission templates are not built; configurable roles (UC-GOV-C01 to C06) cover the need. No state; the row was taken out of the index and the use case is not counted.
 
 ### UC-GOV-D15 Share a Page
 - Capability: D Permission assignment (team spec, Governance list)
@@ -1333,6 +1331,16 @@ The owning document is [Governance](../../product/governance.md) unless stated.
 | Credentials, sessions, MFA, step-up proof flow | Owned by Identity; step-up is used by UC-GOV-H05 only. |
 | Board and Page lifecycle, board visibility mutation, board members | Owned by Work Management and Documents. |
 
+## 6.1 Out of scope (owner decision 2026-12-13)
+
+These were catalogued and then decided out of scope. They keep an id so none is dropped silently. They have no state and are not counted in part 1.
+
+| Id | Use case | Capability | Deciding decision |
+|---|---|---|---|
+| UC-GOV-A04 | Field-level permission | A | Owner 2026-12-13, register 15 point 2: not in this release |
+| UC-GOV-D14 | Apply a permission template | D | Owner 2026-12-13, register 15 point 3: configurable roles cover the need |
+| UC-GOV-D12 | End an explicit entry on a date (expiry) | D | Owner 2026-12-11, register 11 |
+
 # Endpoints with no use case
 
 None. Every endpoint of this context appears in the Evidence line of a use case:
@@ -1368,7 +1376,7 @@ None. Every endpoint of this context appears in the Evidence line of a use case:
 - 2026-12-12 UC-GOV-H13: the phone subset is enforced in the frame by hiding every other section's chip below tablet width (the open one stays); the pages themselves still answer by address.
 - 2026-12-12 UC-GOV-H09: no second roles screen is built; the Roles section of the console links to the Account roles screens, which already hold the list, editor, usage and archive.
 - 2026-12-12 UC-GOV-H14: marked DONE for the access rule only; page content gaps stay with the Accounts use cases that own them.
-- 2026-12-13 UC-GOV-D14, UC-GOV-A04 (PROPOSAL, owner to decide): the lane proposes removing both from scope, because a template cannot be applied and a field cannot be secured without a product need and the Work Management field work (Lead decisions L15 and L11). Removing a use case is the owner's call, so both stay BLOCKED until then.
+- 2026-12-13 UC-GOV-D14, UC-GOV-A04: the owner took both out of scope (register 15, points 2 and 3). The index rows are removed, the blocks stay with the decision, and neither is counted. Reason: a field cannot be secured end to end before the Work Management field work, and configurable roles already cover what a template would do.
 - 2026-12-13 UC-GOV-D13: kept and closed as the engine's evaluation of stored rules; creating a rule by API or screen is out of scope under L15.
 - 2026-12-13 UC-GOV-G10: the Board share dialog shows the refusal after the attempt and names who can turn guest invites on; it does not hide the control, because it reads no workspace settings and a Board manager may not hold that read. No artboard is needed.
 - 2026-12-13 UC-GOV-G03: closed through the Page public link (UC-DCT-A15); Board links stay out of scope by the owner decision of 2026-10-30.
