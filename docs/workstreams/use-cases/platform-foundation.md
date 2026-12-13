@@ -51,7 +51,7 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | A | Session and CSRF transport | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | B | Actor/account/workspace context propagation | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
 | C | Authorization enforcement pipeline | 3 | 0 | 1 | 0 | 0 | 2 | 0 |
-| D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 3 | 0 | 0 | 1 | 0 |
+| D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 0 | 1 | 0 |
 | F | Idempotency | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
 | G | Outbox/inbox, message identity, background jobs | 8 | 0 | 0 | 0 | 0 | 8 | 0 |
@@ -64,7 +64,7 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | N | Observability and health | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
 | O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | P | CI, container, security and packaging evidence | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-|  | Total | 58 | 1 | 8 | 0 | 0 | 49 | 0 |
+|  | Total | 58 | 1 | 5 | 0 | 0 | 52 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
@@ -119,10 +119,10 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-C01 | Run every protected request through the pipeline | C | Application pipeline | yes | n/a | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-C02 | Answer a denied resource with the same NotFound | C | Application pipeline | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-C03 | Run a worker as a bounded principal | C | Consumer host | yes | n/a | n/a | no | IMPLEMENTING | owner question: worker principal list and grants |
-| UC-PLT-D01 | Open a tenant-scoped data session per request | D | Application pipeline | yes | n/a | n/a | no | IMPLEMENTING | owner question: runtime role proof per deploy |
-| UC-PLT-D02 | Refuse to run with an unsafe database role | D | Host startup | yes | n/a | n/a | no | IMPLEMENTING | owner question: production role proof |
+| UC-PLT-D01 | Open a tenant-scoped data session per request | D | Application pipeline | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the role proof per deploy is decided in Lane decisions |
+| UC-PLT-D02 | Refuse to run with an unsafe database role | D | Host startup | yes | n/a | n/a | no | DONE | set DONE by the platform lane; the production role proof is decided in Lane decisions |
 | UC-PLT-D03 | Reject a stale write with 412 | D | Application pipeline | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
-| UC-PLT-D04 | Use the cache as derived state | D | Application | yes | n/a | n/a | no | IMPLEMENTING | owner question: derived cache or security state |
+| UC-PLT-D04 | Use the cache as derived state | D | Application | yes | n/a | n/a | no | DONE | set DONE by the platform lane; derived cache and fail-closed security state are separated, see Lane decisions |
 | UC-PLT-E01 | Apply migrations at deploy | E | Operator, CI | yes | n/a | n/a | no | IMPLEMENTING | owner question: upgrade-path proof per release |
 | UC-PLT-E02 | Recover a dev database that failed a migration | E | Operator | yes | n/a | n/a | no | IMPLEMENTING | owner question: is the documented recreate enough |
 | UC-PLT-E03 | Validate configuration at startup | E | Host startup | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
@@ -334,7 +334,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ030 to PFREQ036; BE-PLT-011.
 - Acceptance: Given a failing handler, When the request ends, Then neither the change nor its outbox row exists.
 - Evidence: BE `DataSessionBehavior.cs`, `backend/src/Notrelix.Infrastructure/Data/EfRequestDataSession.cs` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Rls/AppRoleConformanceTests.cs` · Real e2e none
-- State: IMPLEMENTING — Owner question: which runtime role proof must each deploy record? Built and tested: `DataSessionBehaviorTests` (Application unit) and `OutboxAtomicityTests.Rollback_RemovesBusinessAndOutboxRowsTogether` (integration, CI only) show a failed request leaves neither the change nor its outbox row. RLS is defense in depth and is proven by integration tests, not from a browser.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Built and tested: `DataSessionBehaviorTests` (Application unit) and `OutboxAtomicityTests.Rollback_RemovesBusinessAndOutboxRowsTogether` (integration, CI only) show a failed request leaves neither the change nor its outbox row. The role proof each deploy records is decided in Lane decisions: the application and worker logins the data session runs under are verified by the startup role guard, which stops the host in Enforce mode. RLS is defense in depth and is proven by integration tests, not from a browser.
 
 ### UC-PLT-D02 Refuse to run with an unsafe database role
 - Capability: D, PF-04
@@ -348,7 +348,7 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - Rules: PFREQ031; BE-PLT-056.
 - Acceptance: Given an owner role, When the host starts, Then it stops with a clear message.
 - Evidence: BE `backend/src/Notrelix.Infrastructure/Data/Rls/RuntimeDatabaseRoleGuard.cs` · FE n/a · Design n/a · Tests `RuntimeDatabaseRoleGuardTests.cs`, `RuntimeDatabaseRoleGuardIntegrationTests.cs` · Real e2e none
-- State: IMPLEMENTING — Owner question: which production role setup (owner, application and worker logins) must be proven at deploy, and who records the proof? Built and tested: `RuntimeDatabaseRoleGuardTests` (unit: superuser, BYPASSRLS, table owner, SET ROLE from a privileged login, worker membership) and `RuntimeDatabaseRoleGuardIntegrationTests` (CI only). The dev and CI login roles come from `infra/postgres/init`; no production role provisioning is evidenced in this repo.
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. Built and tested: `RuntimeDatabaseRoleGuardTests` (unit: superuser, BYPASSRLS, table owner, SET ROLE from a privileged login, worker membership, shipped appsettings resolve to Enforce, and the staging and production compose files declare Enforce with the `notrelix_app` and `notrelix_worker` logins, `DeployCompose_DeclaresEnforceAndTheUnprivilegedRuntimeLogins`) and `RuntimeDatabaseRoleGuardIntegrationTests` (CI only). The production role setup and who records the proof are decided in Lane decisions; the logins are created by `infra/postgres/init/20-create-runtime-logins.sh` and the container smoke in `container-ci.yml` runs with Enforce (`tools/deliveryctl/architecture.py` fails the build if it does not).
 
 ### UC-PLT-D03 Reject a stale write with 412
 - Capability: D, PF-04
@@ -375,8 +375,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ035; data ownership doc (cache is derived).
 - Acceptance: Given Redis down, When a read runs, Then it still answers from the database.
-- Evidence: BE `backend/src/Notrelix.Infrastructure/Caching/RedisCacheService.cs`, `CacheRegistration.cs`, `RedisHealthCheck.cs` · FE n/a · Design n/a · Tests none specific found · Real e2e none
-- State: IMPLEMENTING — Owner question: Redis holds security state (OAuth state, step-up proofs, MFA challenges, refresh rotation ledger, MFA code-use guard, through `IRedisCacheService`), and no read-through data cache exists, so no read falls back to the database when Redis is down. Should D04 be re-scoped to a derived read cache with a database fallback and named invalidation per use, or should the security stores be recorded as fail-closed Redis state outside the derived-cache rule?
+- Evidence: BE `backend/src/Notrelix.Infrastructure/Caching/RedisCacheService.cs`, `CacheRegistration.cs`, `RedisHealthCheck.cs`, `backend/src/Notrelix.Application/Common/Caching/DerivedCacheExtensions.cs` (`GetOrLoadAsync`) · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Infrastructure.Tests/Services/DerivedCacheExtensionsTests.cs` · Real e2e none
+- State: DONE — accepted by the platform lane under the 2026-11-19 coordinator DoD. The derived read cache is `IRedisCacheService.GetOrLoadAsync`: a read goes through the cache, falls back to the source on a miss and on any cache failure, and a failed store is ignored, so Redis down makes a read slower, never wrong. The caller names the key (it carries the tenant or audience) and invalidates it after the commit. Security state (OAuth state, step-up proofs, MFA challenges, refresh rotation ledger, MFA code-use guard) stays on the other `IRedisCacheService` methods and fails closed; that split is decided in Lane decisions. Tests `DerivedCacheExtensionsTests` (hit skips the source, miss loads and stores, Redis down still answers and a failed store is ignored, a cancelled read is not swallowed). Gap list: no feature reads through it yet; the first read cache names its key and its invalidation when it adopts the helper.
 
 ## Capability E: Migration, runtime initialization and configuration
 
@@ -1060,6 +1060,9 @@ For `docs/workstreams/executions/platform-foundation/platform-foundation.spec.md
 
 Decisions taken by the delivery lanes under the owner's delegation, one line each: date, use case, decision, reason.
 
+- 2026-12-13, PLT-D01: the runtime role proof of a deploy is the startup role guard in Enforce mode plus the deploy's own health check: a release whose application or worker login the guard rejects stops the host, the health check never passes, and the deploy rolls back; the success line in the host `deploy.log` is the record. Reason: the repo already has no manual proof step, and a recorded line that only exists after the guard passed cannot disagree with the guard.
+- 2026-12-13, PLT-D02: the production role setup is the unprivileged `notrelix_app` application login, the `notrelix_worker` background login, the optional `notrelix_operator` login, and the owner login only in the migration string, all declared in the staging and production compose files and locked by a unit test. Reason: the compose files are what a deploy applies, so a test over them catches a Warn, Off or owner-login change before it ships.
+- 2026-12-13, PLT-D04: Redis state is split in two. Derived read data goes through `GetOrLoadAsync` and falls back to the database; security state stays fail-closed and never falls back. Reason: a database fallback for an OAuth state or an MFA code-use guard would let a Redis outage weaken a check, so the derived-cache rule must not cover it.
 - 2026-12-13, PLT-G03: an effect that leaves the database and cannot roll back with the consumer's transaction owns a provider-effect claim, `IProviderEffectClaimStore`, under the identity `(message id, consumer endpoint name)`; where the receiver can dedupe itself, the consumer sends a stable delivery id instead. Reason: the dedup filter commits with the consumer's transaction, so it cannot guard a call to an outside system. Today: the n8n dispatch consumer uses the claim store, the outgoing webhook consumer sends `X-Notrelix-Delivery`.
 - 2026-12-13, PLT-G06: occurrence identity for the housekeeping jobs is the row, not the schedule tick: each pass is idempotent and claims rows with SKIP LOCKED (or elects one sweeper by an advisory lock), so two instances may run the same pass at once without double work. Reason: a tick identity would need a shared job table to prevent what the row claim already prevents.
 - 2026-12-13, PLT-G06: run history is one structured "pass finished" log record per pass with its counts, not a database table. Reason: Lead decision 8 of part 4 asks for a start and end record with counts; a table would add a write per pass and no reader exists for it.
