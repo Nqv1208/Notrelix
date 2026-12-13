@@ -23,6 +23,7 @@ const rule = (
   trigger: "ItemCreated",
   actionTypes: ["Webhook"],
   webhookPath: "sales/new",
+  slackChannel: null,
   boardId: null,
   enabled: false,
   disabledReason: null,
@@ -44,11 +45,21 @@ function setup(over: Partial<WorkspaceAutomationsPageProps> = {}) {
         enabled: true,
         actionTypes: ["ChangeStatus"],
         webhookPath: null,
+        slackChannel: null,
       }),
     ],
     boards: [{ id: "b-1", name: "Sales" }],
     onReload: vi.fn(),
     onCreate: vi.fn(async () => ({ ok: true }) as const),
+    onCreateSlack: vi.fn(async () => ({ ok: true }) as const),
+    slackConnections: {
+      status: "ready",
+      data: [
+        { id: "c-1", name: "Acme Slack" },
+        { id: "c-2", name: "Ops Slack" },
+      ],
+    },
+    integrationsHref: "/workspaces/w-1/integrations",
     onSetEnabled: vi.fn(async () => ({ ok: true }) as const),
     openRuleId: null,
     onOpenRuns: vi.fn(),
@@ -62,6 +73,23 @@ function setup(over: Partial<WorkspaceAutomationsPageProps> = {}) {
   };
   renderPureUi(<WorkspaceAutomationsPage {...props} />);
   return props;
+}
+
+/** Opens the styled Select behind a label and picks one option by its text. */
+function choose(trigger: HTMLElement, option: string | RegExp) {
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  fireEvent.click(screen.getByRole("option", { name: option }));
+}
+
+/** Opens the new-rule form and switches its action to a Slack message. */
+function openSlackForm() {
+  fireEvent.click(screen.getByRole("button", { name: copy.page.create }));
+  const form = screen.getByRole("form", { name: copy.page.form.title });
+  choose(
+    within(form).getByLabelText(copy.page.form.action),
+    copy.page.form.actionSlack,
+  );
+  return form;
 }
 
 describe("The workspace Automation page", () => {
@@ -187,6 +215,184 @@ describe("The workspace Automation page", () => {
     await waitFor(() =>
       expect(screen.getByText(copy.page.form.created)).toBeTruthy(),
     );
+  });
+
+  it("grows the form in place with the connection, channel and message of a Slack action, and sends nothing until they are valid", async () => {
+    const props = setup();
+    const form = openSlackForm();
+    // The webhook path is gone and the Slack fields are in the same form.
+    expect(
+      within(form).queryByLabelText(copy.page.form.webhookPath),
+    ).toBeNull();
+    fireEvent.change(within(form).getByLabelText(copy.page.form.name), {
+      target: { value: "Tell the team" },
+    });
+    fireEvent.click(
+      within(form).getByRole("button", { name: copy.page.form.submit }),
+    );
+    expect(props.onCreateSlack).not.toHaveBeenCalled();
+    expect(
+      within(form).getByText(copy.page.form.connectionRequired),
+    ).toBeTruthy();
+    expect(
+      within(form).getByText(copy.page.form.slackChannelInvalid),
+    ).toBeTruthy();
+    expect(
+      within(form).getByText(copy.page.form.slackTextRequired),
+    ).toBeTruthy();
+
+    choose(
+      within(form).getByLabelText(copy.page.form.slackConnection),
+      "Ops Slack",
+    );
+    fireEvent.change(within(form).getByLabelText(copy.page.form.slackChannel), {
+      target: { value: "#general" },
+    });
+    fireEvent.change(within(form).getByLabelText(copy.page.form.slackText), {
+      target: { value: "A new item arrived" },
+    });
+    fireEvent.click(
+      within(form).getByRole("button", { name: copy.page.form.submit }),
+    );
+    await waitFor(() =>
+      expect(props.onCreateSlack).toHaveBeenCalledWith({
+        name: "Tell the team",
+        trigger: "ItemCreated",
+        connectionId: "c-2",
+        channel: "#general",
+        text: "A new item arrived",
+      }),
+    );
+    expect(props.onCreate).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.getByText(copy.page.form.created)).toBeTruthy(),
+    );
+  });
+
+  it.each([
+    ["slack-not-found", "slackNotFound"],
+    ["slack-not-active", "slackNotActive"],
+    ["slack-expired", "slackExpired"],
+    ["slack-not-granted", "slackNotGranted"],
+  ] as const)(
+    "tells the server's refusal %s beside the connection and keeps what was typed",
+    async (invalidArea, key) => {
+      const onCreateSlack = vi.fn(
+        async () => ({ ok: false, reason: "invalid", invalidArea }) as const,
+      );
+      setup({ onCreateSlack });
+      const form = openSlackForm();
+      fireEvent.change(within(form).getByLabelText(copy.page.form.name), {
+        target: { value: "Tell the team" },
+      });
+      choose(
+        within(form).getByLabelText(copy.page.form.slackConnection),
+        "Acme Slack",
+      );
+      fireEvent.change(
+        within(form).getByLabelText(copy.page.form.slackChannel),
+        { target: { value: "C0123456789" } },
+      );
+      fireEvent.change(within(form).getByLabelText(copy.page.form.slackText), {
+        target: { value: "Hello" },
+      });
+      fireEvent.click(
+        within(form).getByRole("button", { name: copy.page.form.submit }),
+      );
+      await waitFor(() =>
+        expect(within(form).getByText(copy.page.form[key])).toBeTruthy(),
+      );
+      expect(within(form).getByDisplayValue("C0123456789")).toBeTruthy();
+      expect(within(form).getByDisplayValue("Hello")).toBeTruthy();
+    },
+  );
+
+  it("offers no connection to pick when none can post, and points to Integrations", () => {
+    setup({ slackConnections: { status: "ready", data: [] } });
+    const form = openSlackForm();
+    expect(within(form).getByText(copy.page.form.noConnection)).toBeTruthy();
+    expect(
+      within(form)
+        .getByRole("link", { name: copy.page.form.openIntegrations })
+        .getAttribute("href"),
+    ).toBe("/workspaces/w-1/integrations");
+  });
+
+  it("draws the Slack connections loading and failing states in the form", () => {
+    const loading = renderPureUi(
+      <WorkspaceAutomationsPage
+        {...({} as WorkspaceAutomationsPageProps)}
+        copy={copy}
+        state="ready"
+        rules={[]}
+        boards={[]}
+        slackConnections={{ status: "loading", data: [] }}
+      />,
+    );
+    const form = openSlackForm();
+    expect(
+      within(form).getByText(copy.page.form.connectionsLoading),
+    ).toBeTruthy();
+    loading.unmount();
+    renderPureUi(
+      <WorkspaceAutomationsPage
+        {...({} as WorkspaceAutomationsPageProps)}
+        copy={copy}
+        state="ready"
+        rules={[]}
+        boards={[]}
+        slackConnections={{ status: "error", data: [] }}
+      />,
+    );
+    expect(
+      within(openSlackForm()).getByText(copy.page.form.connectionsError),
+    ).toBeTruthy();
+  });
+
+  it("tells a run whose Slack step was held by the connection with the server's sentence, not as unmet conditions", () => {
+    const sentence =
+      "The Slack connection has expired, so the message was not sent. Reconnect Slack.";
+    setup({
+      openRuleId: "r-1",
+      runs: {
+        runs: {
+          status: "ready",
+          data: [
+            {
+              id: "run-9",
+              status: "skipped",
+              attempts: 1,
+              error: sentence,
+              failureClass: null,
+              ruleVersion: 1,
+              skipReason: sentence,
+              steps: [],
+              createdAt: "2026-12-13T08:00:00.000Z",
+            },
+          ],
+        },
+        onReloadRuns: vi.fn(),
+        onCancelRun: vi.fn(async () => ({ ok: true }) as const),
+        onRerunStep: vi.fn(async () => ({ ok: true }) as const),
+      },
+    });
+    expect(screen.getByText(sentence)).toBeTruthy();
+    expect(screen.queryByText(copy.history.skipReason.conditions)).toBeNull();
+  });
+
+  it("words a Slack rule by its channel, never a token", () => {
+    setup({
+      rules: [
+        rule({
+          id: "r-3",
+          name: "Tell the team",
+          actionTypes: ["SlackMessage"],
+          webhookPath: null,
+          slackChannel: "#general",
+        }),
+      ],
+    });
+    expect(screen.getByText(/post a Slack message to #general/)).toBeTruthy();
   });
 
   it("filters by board and by status", () => {

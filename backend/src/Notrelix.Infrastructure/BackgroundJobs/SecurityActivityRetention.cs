@@ -52,6 +52,11 @@ public sealed class SecurityActivityRetentionOptionsValidator : IValidateOptions
 /// the explicit system (worker) tenant context with the RLS worker scope (no RLS bypass) and touches
 /// only <c>identity.user_security_activity</c>. Rows are claimed with <c>FOR UPDATE SKIP LOCKED</c>, so
 /// several API instances can sweep at once without deleting a row twice or blocking each other.
+///
+/// <para>Tenant scope: the explicit system (worker) context, one table, no tenant content read. Batch bound:
+/// <c>SecurityActivityRetentionOptions.BatchSize</c> rows per transaction. Occurrence identity: none is needed, because
+/// the delete is idempotent and rows are claimed with SKIP LOCKED. Run record: one "pass finished" log entry with the
+/// count, written even when it is zero.</para>
 /// </summary>
 internal sealed class SecurityActivityRetentionSweeper
 {
@@ -95,10 +100,7 @@ internal sealed class SecurityActivityRetentionSweeper
                 break;
         }
 
-        if (total > 0)
-        {
-            _logger.LogInformation("Security activity retention removed {Count} entries", total);
-        }
+        _logger.LogInformation("Security activity retention pass finished: {Count} entries removed", total);
 
         return total;
     }

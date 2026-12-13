@@ -25,13 +25,13 @@ public record CreateAutomationRuleCommand(
         : ResourceRef.Create(ResourceKind.Create("automation.rule"), WorkspaceId, WorkspaceId);
 
     /// <summary>
-    /// AUT-020: a Webhook action reaches the n8n integration, so creating such a
+    /// AUT-020: a Webhook or Slack action reaches an integration, so creating such a
     /// Rule also needs ManageIntegrations. Pipeline authorization only.
     /// </summary>
     public IReadOnlyList<string> AdditionalActionNames =>
         BoardId is null && (Actions is { Count: > 0 }
-            ? Actions.Any(a => string.Equals(a.Type, "Webhook", StringComparison.Ordinal))
-            : string.Equals(ActionType, "Webhook", StringComparison.Ordinal))
+            ? Actions.Any(a => AutomationActionKinds.IsIntegration(a.Type))
+            : AutomationActionKinds.IsIntegration(ActionType))
             ? [nameof(PermissionAction.ManageIntegrations)]
             : [];
 }

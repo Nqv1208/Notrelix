@@ -5105,6 +5105,9 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_resource_access_changes");
 
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("idx_resource_access_changes_occurred_at");
+
                     b.HasIndex("RetentionUntil")
                         .HasDatabaseName("idx_resource_access_changes_retention");
 

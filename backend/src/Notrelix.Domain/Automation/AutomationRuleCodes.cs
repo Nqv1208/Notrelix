@@ -49,6 +49,11 @@ public static class AutomationRuleCodes
     public const string Automation_Action_ConfigCannotBeNullJson = "Automation_Action_ConfigCannotBeNullJson";
     public const string Automation_Action_InvalidType = "Automation_Action_InvalidType";
     public const string Automation_Action_NotRunnable = "Automation_Action_NotRunnable";
+    // A Slack action's connection refused at save: the form tells each apart.
+    public const string Automation_Action_SlackConnectionNotFound = "Automation_Action_SlackConnectionNotFound";
+    public const string Automation_Action_SlackConnectionNotActive = "Automation_Action_SlackConnectionNotActive";
+    public const string Automation_Action_SlackConnectionExpired = "Automation_Action_SlackConnectionExpired";
+    public const string Automation_Action_SlackConnectionNotGranted = "Automation_Action_SlackConnectionNotGranted";
     public const string Automation_ActionValidator_UnknownActionType = "Automation_ActionValidator_UnknownActionType";
     public const string Automation_ActionValidator_InvalidWebhookJson = "Automation_ActionValidator_InvalidWebhookJson";
     public const string Automation_ActionValidator_InvalidSendEmailJson = "Automation_ActionValidator_InvalidSendEmailJson";

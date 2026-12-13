@@ -57,6 +57,14 @@ export const en = {
   openRun: "Open run",
   whoTitle: "Who can re-authorize",
   usedIn: "Used in",
+  tabs: {
+    label: "Connection sections",
+    status: "Status",
+    activity: "Activity",
+    permissions: "Permissions granted",
+    usedBy: "Used by",
+    permsEmpty: "This connection holds no permissions at a provider.",
+  },
   deliveries: "Deliveries",
   retryAt: "Next try {{time}}",
   dl: {
@@ -427,6 +435,14 @@ export const vi: IntegrationsCopy = {
   openRun: "Mở lần chạy",
   whoTitle: "Ai uỷ quyền lại được",
   usedIn: "Dùng ở",
+  tabs: {
+    label: "Các mục của kết nối",
+    status: "Trạng thái",
+    activity: "Hoạt động",
+    permissions: "Quyền đã cấp",
+    usedBy: "Đang dùng bởi",
+    permsEmpty: "Kết nối này không giữ quyền nào ở nhà cung cấp.",
+  },
   deliveries: "Lần gửi",
   retryAt: "Lần thử tới {{time}}",
   dl: {

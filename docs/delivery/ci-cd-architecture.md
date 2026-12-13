@@ -94,7 +94,7 @@ Not in any pull-request workflow, so not gated by CI today:
 - Migration discipline runs locally with `python3 scripts/ci/check-migration-discipline.py`; not in `ci.yml`.
 - Required-proof TRX verification runs locally with `python3 scripts/ci/verify-required-proofs-trx.py` against `backend/tests/ci-proofs.json`; not in `ci.yml`.
 - Storybook a11y/visual and Playwright e2e (mock or real) run locally; not in `ci.yml`.
-- Docker image build and the Trivy image gate (`container-ci.yml`) run only when called; no caller exists.
+- Docker image build and the Trivy image gate (`container-ci.yml`) run only when called: by `release-images` for a release candidate on a `release/**` push, and by `nightly-image-scan.yml` against develop (build only). A pull request run does not call it.
 
 ## 9. Release state machine
 
