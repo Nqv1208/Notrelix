@@ -246,6 +246,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/members/{memberId}/transfer-ownership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make another active member an Owner and optionally step down (Owner only, step-up) */
+        post: operations["Accounts.TransferOwnership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/invitations": {
         parameters: {
             query?: never;
@@ -9640,6 +9657,12 @@ export interface components {
         "Notrelix.API.Contracts.Accounts.Requests.SetSsoRequiredRequest": {
             required?: boolean;
         };
+        "Notrelix.API.Contracts.Accounts.Requests.TransferAccountOwnershipRequest": {
+            keepOwnerRole?: boolean;
+            /** Format: int64 */
+            expectedVersion?: number;
+            stepUpToken?: string | null;
+        };
         "Notrelix.API.Contracts.Analytics.Dashboards.Requests.AddDashboardWidgetRequest": {
             title?: string | null;
             type?: components["schemas"]["Notrelix.Domain.Analytics.Widgets.WidgetType"];
@@ -15294,6 +15317,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.SetAccountMemberStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Accounts.TransferOwnership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.TransferAccountOwnershipRequest"];
             };
         };
         responses: {
