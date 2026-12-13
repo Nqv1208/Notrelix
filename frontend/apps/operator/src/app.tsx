@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, cn } from "@notrelix/ui-web";
 import { onSessionEnded, setToken, type Session } from "./api";
 import { Audit } from "./screens/audit";
+import { DeadLetters } from "./screens/dead-letters";
 import { Plans } from "./screens/plans";
 import { SignIn } from "./screens/sign-in";
 import { TenantDetail } from "./screens/tenant-detail";
@@ -11,6 +12,7 @@ import { go, useHashRoute } from "./use-hash-route";
 const NAV = [
   { path: "/", label: "Tenants" },
   { path: "/plans", label: "Plan catalog" },
+  { path: "/dead-letters", label: "Dead letters" },
   { path: "/audit", label: "Audit trail" },
 ] as const;
 
@@ -67,6 +69,8 @@ export function App() {
           <TenantDetail accountId={detail[1]} />
         ) : route === "/plans" ? (
           <Plans />
+        ) : route === "/dead-letters" ? (
+          <DeadLetters />
         ) : route === "/audit" ? (
           <Audit />
         ) : (

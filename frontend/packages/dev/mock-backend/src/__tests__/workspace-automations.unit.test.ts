@@ -18,6 +18,58 @@ function setup(persona: MockPersona = "owner") {
   return createWorkspaceAutomationsApi(client);
 }
 
+describe("a board schedule in the mock world", () => {
+  const schedule = {
+    repeat: "weekly",
+    time: "09:00",
+    timeZone: "Asia/Ho_Chi_Minh",
+    days: [1, 3],
+    missed: "skip",
+  } as const;
+  const rule = (overrides: Record<string, unknown> = {}) => ({
+    name: "Morning sweep",
+    trigger: "ScheduleTrigger" as const,
+    boardId,
+    schedule,
+    conditions: [],
+    actions: [{ type: "ChangeStatus" as const, optionId: "option-1" }],
+    ...overrides,
+  });
+
+  it("saves a board schedule, reads it back and takes an edit as a new version", async () => {
+    const api = setup();
+    const id = await api.create(workspaceId, rule());
+    const [saved] = await api.list(workspaceId, boardId);
+    expect(saved).toMatchObject({ id, trigger: "ScheduleTrigger", schedule });
+    await api.update(
+      workspaceId,
+      boardId,
+      id,
+      rule({ schedule: { ...schedule, repeat: "daily", days: [] } }),
+      1,
+    );
+    const [edited] = await api.list(workspaceId, boardId);
+    expect(edited).toMatchObject({
+      version: 2,
+      schedule: { repeat: "daily", time: "09:00", days: [] },
+    });
+  });
+
+  it("refuses a schedule the producer would refuse", async () => {
+    const api = setup();
+    for (const bad of [
+      { ...schedule, time: "9am" },
+      { ...schedule, timeZone: "Nowhere/Land" },
+      { ...schedule, days: [] },
+      { ...schedule, days: [8] },
+    ])
+      await expect(
+        api.create(workspaceId, rule({ schedule: bad })),
+      ).rejects.toBeDefined();
+    expect(await api.list(workspaceId, boardId)).toEqual([]);
+  });
+});
+
 describe("workspace automation rules in the mock world", () => {
   it("creates a rule with conditions and ordered actions, turns it on and off, edits it into a new version and deletes it", async () => {
     const api = setup();

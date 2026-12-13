@@ -115,4 +115,31 @@ public class RuntimeDatabaseRoleGuardTests
 
         options.RoleEnforcement.Should().Be(RlsRoleEnforcementMode.Enforce);
     }
+
+    // The deploy proof of the runtime role setup: the compose files a deploy applies declare Enforce (so a login the guard
+    // rejects stops the host and the deploy health check never passes) and the unprivileged application and worker
+    // logins; the owner login appears only in the migration string.
+    [Theory]
+    [InlineData("docker-compose.staging.yml")]
+    [InlineData("docker-compose.prod.yml")]
+    public void DeployCompose_DeclaresEnforceAndTheUnprivilegedRuntimeLogins(string file)
+    {
+        var current = AppContext.BaseDirectory;
+        while (current != null && !File.Exists(Path.Combine(current, "backend.slnx")))
+            current = Path.GetDirectoryName(current);
+        var root = Path.GetDirectoryName(current ?? throw new DirectoryNotFoundException("backend.slnx"))!;
+        var lines = File.ReadAllLines(Path.Combine(root, file)).Select(l => l.Trim()).ToList();
+
+        lines.Should().Contain("Rls__RoleEnforcement: Enforce");
+        lines.Should().NotContain(l => l.StartsWith("Rls__RoleEnforcement:") && l != "Rls__RoleEnforcement: Enforce");
+        LoginOf(lines, "ConnectionStrings__NotrelixDb:").Should().Be("notrelix_app");
+        LoginOf(lines, "ConnectionStrings__NotrelixWorkerDb:").Should().Be("notrelix_worker");
+    }
+
+    private static string LoginOf(List<string> lines, string key)
+    {
+        var at = lines.FindIndex(l => l.StartsWith(key));
+        var text = string.Join(' ', lines.Skip(at).Take(2));
+        return System.Text.RegularExpressions.Regex.Match(text, "Username=([^;]+);").Groups[1].Value;
+    }
 }
