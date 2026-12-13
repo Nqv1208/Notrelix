@@ -2,7 +2,10 @@ import { useId, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, Plus, TriangleAlert, X } from "lucide-react";
 import {
   MAX_AUTOMATION_ACTIONS,
+  defaultSchedule,
+  isScheduleReady,
   type AutomationActionInput,
+  type AutomationScheduleInput,
   type AutomationActionType,
   type AutomationConditionInput,
   type AutomationFieldValueType,
@@ -31,13 +34,21 @@ import type {
   WorkspaceRuleField,
   WorkspaceRulesPanelProps,
 } from "./board-settings-types";
+import { WorkspaceRuleSchedule } from "./workspace-rule-schedule";
 import type { WorkspaceRulesCopy } from "./workspace-rules.copy";
 
 const TRIGGERS: readonly WorkspaceAutomationTrigger[] = [
   "ItemMovedToGroup",
   "ItemCreated",
   "ItemAssigned",
+  "ScheduleTrigger",
 ];
+
+/** The zone a new schedule starts in: the one this browser is in (the runtime names Hanoi by its old name). */
+function startZone(): string {
+  const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return !zone || zone === "Asia/Saigon" ? "Asia/Ho_Chi_Minh" : zone;
+}
 
 const ACTION_TYPES: readonly AutomationActionType[] = [
   "MoveItem",
@@ -470,6 +481,9 @@ export function WorkspaceRuleEditor({
   const [triggerGroupId, setTriggerGroupId] = useState(
     rule?.triggerGroupId ?? "",
   );
+  const [schedule, setSchedule] = useState<AutomationScheduleInput>(
+    () => rule?.schedule ?? defaultSchedule(startZone()),
+  );
   const [conditions, setConditions] = useState<
     readonly Keyed<AutomationConditionInput>[]
   >((rule?.conditions ?? []).map(keyed));
@@ -485,9 +499,11 @@ export function WorkspaceRuleEditor({
     useState<WorkspaceRuleInvalidArea | null>(null);
 
   const needsTriggerGroup = trigger === "ItemMovedToGroup";
+  const scheduled = trigger === "ScheduleTrigger";
   const ready =
     name.trim() !== "" &&
     (!needsTriggerGroup || triggerGroupId !== "") &&
+    (!scheduled || isScheduleReady(schedule)) &&
     actions.length > 0 &&
     actions.every((entry) => actionReady(entry.value)) &&
     conditions.every((entry) => conditionReady(entry.value));
@@ -514,6 +530,7 @@ export function WorkspaceRuleEditor({
       name: name.trim(),
       trigger,
       ...(needsTriggerGroup ? { triggerGroupId } : {}),
+      ...(scheduled ? { schedule } : {}),
       conditions: conditions.map((entry) => entry.value),
       actions: actions.map((entry) => entry.value),
     };
@@ -567,11 +584,14 @@ export function WorkspaceRuleEditor({
           label={t.trigger}
           htmlFor={`${id}-trigger`}
           error={
-            invalidArea === "trigger"
-              ? t.errors.trigger
-              : invalidArea === "trigger-unavailable"
-                ? t.errors.triggerUnavailable
-                : undefined
+            // A refused schedule is told inside the schedule group, not on the trigger choice.
+            scheduled
+              ? undefined
+              : invalidArea === "trigger"
+                ? t.errors.trigger
+                : invalidArea === "trigger-unavailable"
+                  ? t.errors.triggerUnavailable
+                  : undefined
           }
         >
           <Select
@@ -603,6 +623,19 @@ export function WorkspaceRuleEditor({
           />
         ) : null}
       </div>
+      {scheduled ? (
+        <WorkspaceRuleSchedule
+          schedule={schedule}
+          copy={copy}
+          now={panel.now ?? new Date()}
+          error={
+            invalidArea === "trigger" || invalidArea === "trigger-unavailable"
+              ? t.errors.schedule
+              : undefined
+          }
+          onChange={setSchedule}
+        />
+      ) : null}
 
       <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
         <legend className="mb-1.5 p-0 text-item-small font-semibold">
