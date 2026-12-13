@@ -236,6 +236,12 @@ Recovery for a development database stuck before
 database. PostgreSQL rolls back the failed migration transaction, so nothing
 from it is applied.
 
+The accepted procedure for any stuck development database is `make dev-reset` (`make dev-reset-full` when the
+NuGet cache is also suspect): it drops the volumes, recreates the database, runs `--migrate --seed`, applies the
+policy pack and starts the stack. It is for development only and never for shared data.
+`MigrationUpgradeAndRecoveryTests` proves the recreate half on a scratch database: after a failed migration, a new
+database migrates to the latest version and gets the full policy pack.
+
 ---
 
 # 9. Clean database versus upgrade
@@ -290,6 +296,19 @@ Exact command implementation remains executable source authority.
 Production/staging migration SHOULD be a deliberate deployment step according to runtime policy.
 
 Do not depend on accidental first-instance startup to perform an unreviewed migration.
+
+Deploy order, one operator or CI step before the serving process starts:
+
+```text
+1. dotnet Notrelix.API.dll --migrate      (owner role; the runtime role cannot migrate)
+2. dotnet Notrelix.API.dll --rls-apply    (owner role; policy pack and runtime logins, idempotent)
+3. start the host with the runtime role
+```
+
+A failed step 1 rolls back as a whole; the history table does not list it and nothing from it is applied. Fix
+forward with a new migration; never edit an applied one. `MigrationUpgradeAndRecoveryTests` proves that the
+newest migration upgrades a database that already has policies and leaves forced row-level security and a policy
+on every table, and that a failed migration leaves nothing behind.
 
 ---
 

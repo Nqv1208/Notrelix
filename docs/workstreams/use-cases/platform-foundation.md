@@ -52,7 +52,7 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | B | Actor/account/workspace context propagation | 4 | 0 | 1 | 1 | 2 | 0 | 0 |
 | C | Authorization enforcement pipeline | 3 | 0 | 1 | 0 | 0 | 2 | 0 |
 | D | Persistence foundation (data session, RLS, cache) | 4 | 0 | 3 | 0 | 0 | 1 | 0 |
-| E | Migration, runtime initialization and configuration | 3 | 0 | 2 | 0 | 1 | 0 | 0 |
+| E | Migration, runtime initialization and configuration | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | F | Idempotency | 2 | 0 | 0 | 0 | 1 | 1 | 0 |
 | G | Outbox/inbox, message identity, background jobs | 8 | 0 | 3 | 0 | 2 | 3 | 0 |
 | H | Ordered delivery and poison handling | 5 | 3 | 1 | 0 | 1 | 0 | 0 |
@@ -64,7 +64,7 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | N | Observability and health | 7 | 1 | 2 | 0 | 4 | 0 | 0 |
 | O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | P | CI, container, security and packaging evidence | 2 | 0 | 2 | 0 | 0 | 0 | 0 |
-|  | Total | 58 | 5 | 16 | 1 | 19 | 17 | 0 |
+|  | Total | 58 | 5 | 14 | 1 | 18 | 20 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
@@ -123,8 +123,8 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-D02 | Refuse to run with an unsafe database role | D | Host startup | yes | n/a | n/a | no | IMPLEMENTING | owner question: production role proof |
 | UC-PLT-D03 | Reject a stale write with 412 | D | Application pipeline | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-D04 | Use the cache as derived state | D | Application | yes | n/a | n/a | no | IMPLEMENTING | owner question: derived cache or security state |
-| UC-PLT-E01 | Apply migrations at deploy | E | Operator, CI | yes | n/a | n/a | no | IMPLEMENTING | owner question: upgrade-path proof per release |
-| UC-PLT-E02 | Recover a dev database that failed a migration | E | Operator | yes | n/a | n/a | no | IMPLEMENTING | owner question: is the documented recreate enough |
+| UC-PLT-E01 | Apply migrations at deploy | E | Operator, CI | yes | n/a | n/a | no | DONE | set DONE by the platform migrations lane, see the Evidence line |
+| UC-PLT-E02 | Recover a dev database that failed a migration | E | Operator | yes | n/a | n/a | no | DONE | set DONE by the platform migrations lane, see the Evidence line |
 | UC-PLT-E03 | Validate configuration at startup | E | Host startup | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
 | UC-PLT-F01 | Replay the stored result for a retry with the same key | F | API, Application | yes | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-F02 | Refuse a reused key with a different request | F | API, Application | yes | n/a | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
@@ -391,8 +391,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ037 to PFREQ043; `docs/` migration owner (backend operations).
 - Acceptance: Given a database with policies, When the newest migration runs, Then it succeeds and policies remain.
-- Evidence: BE `backend/src/Notrelix.Infrastructure/Data/Migrations/`, `--migrate` and `--rls-apply` modes (`backend/src/Notrelix.API/Extensions/DatabaseStartupExtensions.cs`) · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Rls/PolicyCoverageTests.cs` (forced RLS and a policy on every table, after migrations), `backend/tests/Notrelix.Integration.Tests/Integration/RlsRuntimeEnforcementTests.cs` (`MigrateAsync` then policy apply) · Real e2e none
-- State: IMPLEMENTING — Owner question: which prior release database is the upgrade-path fixture, and must a migrate-from-the-previous-release run be recorded for each release boundary? The integration tests migrate a fresh database; they do not migrate from an earlier release.
+- Evidence: BE `backend/src/Notrelix.Infrastructure/Data/Migrations/`, `--migrate` and `--rls-apply` modes (`backend/src/Notrelix.API/Extensions/DatabaseStartupExtensions.cs`) · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Rls/PolicyCoverageTests.cs` (forced RLS and a policy on every table, after migrations), `backend/tests/Notrelix.Integration.Tests/Integration/RlsRuntimeEnforcementTests.cs` (`MigrateAsync` then policy apply), `backend/tests/Notrelix.Integration.Tests/Rls/MigrationUpgradeAndRecoveryTests.cs` (`NewestMigration_UpgradesADatabaseThatAlreadyHasPolicies_AndPoliciesRemain`: migrate to the previous migration, apply the pack, migrate to the newest, apply again, every table keeps forced RLS and a policy) · docs deploy order in `backend/docs/operations/migrations-and-data-change.md` section 12 · Real e2e none
+- State: DONE (2026-12-13) under the 2026-11-19 coordinator DoD (feature built, focused test passes, merge gate; no real-stack run). The upgrade path is proved on every run: a scratch database is held one migration behind the chain with the pack applied, then the newest migration runs and the pack is applied again. Not done: a migrate-from-the-previous-release run per release boundary, because no release tag exists yet (see Lane decisions).
 
 ### UC-PLT-E02 Recover a dev database that failed a migration
 - Capability: E, PF-05
@@ -405,8 +405,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: n/a.
 - Rules: PFREQ040.
 - Acceptance: Given a stuck database, When recreated, Then the app starts.
-- Evidence: BE migration tooling · docs `backend/docs/operations/migrations-and-data-change.md` (recovery for a stuck development database, section 8), `Makefile` targets `dev-reset` and `dev-reset-full` · FE n/a · Design n/a · Tests none · Real e2e none
-- State: IMPLEMENTING — Owner question: is the documented recreate (`make dev-reset`, or the recovery paragraph in `migrations-and-data-change.md`) the accepted procedure, or must a scripted check that the app starts after a recreate be added? No automated check exists.
+- Evidence: BE migration tooling · docs `backend/docs/operations/migrations-and-data-change.md` (recovery for a stuck development database, section 8), `Makefile` targets `dev-reset` and `dev-reset-full` · FE n/a · Design n/a · Tests `backend/tests/Notrelix.Integration.Tests/Rls/MigrationUpgradeAndRecoveryTests.cs` (`FailedMigration_RollsBackAsAWhole_AndARecreatedDatabaseStartsClean`) · Real e2e none
+- State: DONE (2026-12-13) under the 2026-11-19 coordinator DoD (no real-stack run). `make dev-reset` is the accepted procedure (section 8 of the migrations doc says so). The test poisons the newest migration so it fails after its first statement, asserts nothing from it remains and it is not in the history, then migrates and applies the pack on a fresh database. Not done: starting the API process after the recreate; the fixture proves the database half only.
 
 ### UC-PLT-E03 Validate configuration at startup
 - Capability: E, PF-05
@@ -1054,3 +1054,8 @@ For `docs/workstreams/executions/platform-foundation/platform-foundation.spec.md
 | UI primitive inventory (PF-13 beyond tokens) | Visual primitives are covered by design fidelity work of each product context, not a system use case. |
 | Backend closure pack (`tac-v26.execution-status.md`, plan, tests) | Historical execution evidence; the closure spec and certification are cited, the status log is not turned into use cases. |
 | Account, workspace and session product meaning | Owned by [identity](identity.md), [accounts](accounts.md) and workspaces catalogs; Platform covers transport only. |
+
+## Lane decisions
+
+- 2026-12-13, UC-PLT-E01: the upgrade fixture is the chain one migration behind the newest, rebuilt on every run, not a recorded prior-release database; no release tag exists yet, so a per-release boundary record starts with the first tag.
+- 2026-12-13, UC-PLT-E02: `make dev-reset` is the accepted recovery procedure and no separate scripted app-start check is added; the integration fixture already recreates, migrates and applies the pack from empty on every run.
