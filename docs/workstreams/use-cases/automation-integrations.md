@@ -64,7 +64,7 @@ Automation (letters follow the team spec order AUT-001 to AUT-014):
 | H | AUT-008 Execution state machine | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | I | AUT-009 Business retry/failure policy | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | J | AUT-010 Execution history/query | 5 | 1 | 0 | 0 | 0 | 4 | 0 |
-| K | AUT-011 Automation authoring frontend | 8 | 0 | 1 | 0 | 0 | 7 | 0 |
+| K | AUT-011 Automation authoring frontend | 8 | 0 | 0 | 0 | 0 | 8 | 0 |
 | L | AUT-012 Realtime execution status | 2 | 0 | 2 | 0 | 0 | 0 | 0 |
 | M | AUT-013 Entitlement integration | 4 | 1 | 0 | 0 | 0 | 3 | 0 |
 | N | AUT-014 Hardening/observability | 6 | 2 | 0 | 0 | 0 | 4 | 0 |
@@ -226,7 +226,7 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 | UC-AUT-K03 | Read the run log of a rule | K Automation authoring frontend | as J01 | Y | Y | Y | P | DONE | run history: status, version, steps incl. Not run, a note that it is not the audit log, error with retry; web `workspace-rules-runs`, `workspace-rules-runs-error` |
 | UC-AUT-K04 | See why a rule cannot be enabled | K Automation authoring frontend | board Manager | Y | Y | Y | N | DONE | the rules list names every archived or deleted target of a refused enable (web `workspace-rules-broken`, en and vi); the board editor (Final-Automation island) keeps its own list |
 | UC-AUT-K05 | A non-manager sees a denied state | K Automation authoring frontend | Member, Guest, Viewer | Y | P | Y | N | DONE | web `workspace-rules-forbidden`, `board-settings-surface.interaction.component.test.tsx` (denied card); Application `AutomationPermissionMarkerTests`; Integration member and guest denied |
-| UC-AUT-K06 | Phone: read rules, switch them, read the run log | K Automation authoring frontend | board Manager | Y | P | Y | N | IMPLEMENTING | the screen is a placeholder |
+| UC-AUT-K06 | Phone: read rules, switch them, read the run log | K Automation authoring frontend | board Manager | Y | Y | Y | N | DONE |  |
 | UC-AUT-K07 | Workspace automation page | K Automation authoring frontend | Owner and Admin | Y | Y | Y | N | DONE | the workspace Automation page under workspace setup, for Owner and Admin |
 | UC-AUT-K08 | Edit a schedule | K Automation authoring frontend | board Manager | N | P | Y | N | DONE | the board settings Automation section edits a daily or weekly schedule (time, zone, days, missed-run choice) and shows the next run before and after saving; a board-scoped schedule is accepted by the server (B05 decision) |
 | UC-AUT-L01 | Watch a run progress live | L Realtime execution status | as J01 | N | P | N | N | IMPLEMENTING | no backend producer |
@@ -1237,8 +1237,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: loading, empty, error, offline read-only.
 - Rules: owner decisions 44 (OD10), 47; AIREQ096.
 - Acceptance: Given a phone, Then a Manager can disable a rule and read its log.
-- Evidence: BE as A03, E02, J01 · FE `frontend/packages/product/automation/mobile/src/components/mobile-automation-screen.tsx` (placeholder) · Design `Final-M-Automation` · Tests `automation-mobile-contract.mobile.test.ts` · Real e2e none
-- State: IMPLEMENTING — the screen is a placeholder.
+- Evidence: BE as A03, E02, J01 (`Automation.Rules.List`, `Automation.Rules.SetEnabled`, `Automation.Executions.List`; no new endpoint) · FE `frontend/packages/product/work-management/mobile/src/automation/automation-screen.tsx` (rules in Running and Paused sections with a switch each, the rule as a sentence, its recent runs with the Tất cả, Lỗi and Bỏ qua filter, one run with its steps, the turn-off sheet), `model.ts` (sections, run results, filters, words for failures, skips and platform stops), `copy.ts`; route `frontend/apps/mobile/app/(app)/automation/[boardId].tsx`, reached from the board's options; the former placeholder is removed · Design `Final-M-Automation` (states danh-sach, chi-tiet, nhat-ky, lan-chay-loi, tat-quy-tac) · Tests `frontend/packages/product/work-management/mobile/src/__tests__/automation-screen.mobile.test.tsx` · Real e2e none
+- State: DONE — Line 2: mobile `automation-screen.mobile.test.tsx` (8: the two sections and the stopped rule's reason with its switch held off; turning a rule off asks first and sends the version the screen read, Cancel changes nothing; a rule edited elsewhere is said so; a rule opens as a sentence with its runs newest first, the failed filter and a failed run's steps in words with no provider text; a skipped run says its conditions were not met; offline keeps the rules readable and turns the switches off; a person who does not manage the board is told so and sees no rule; editing opens the web). Decision: the phone reads the rules and the log of one board (the list the API serves per rule); there is no workspace-wide run feed (J03 note), so the Final-M `nhat-ky` board's all-rules log is one rule's log here, and the compose state `soan` stays on the web as the use case says. The runner's name and the item that triggered a run are not shown, because the list does not carry them. Not run in this lane: the screen on a simulator or device, screenshot review at 390, a 1 px box-tree diff, real e2e.
 
 ### UC-AUT-K07 Workspace automation page
 - Capability: AUT-011 Automation authoring frontend
@@ -2370,3 +2370,6 @@ For `docs/product/integrations.md`:
 - 2026-12-13 UC-AUT-K08: the next-run preview is computed in the browser with the server's rules for the next occurrence (a new schedule would otherwise need a preview endpoint and a round trip on every keystroke), and it is a preview: the scheduler decides when the rule really runs.
 - 2026-12-13 UC-AUT-K08: a new schedule starts at 09:00 every day in the browser's time zone with the missed run catching up once (the server default); Hanoi and Singapore are named first in the zone list.
 - 2026-12-13 UC-AUT-J05: rule changes are read on the workspace Audit log (the Governance list), not on a separate rule activity list, because that list already reads `audit.audit_logs` for the workspace under the Owner and Admin policy and needs no schema or RLS change.
+- 2026-12-13 UC-AUT-K06: the phone screens live in the Work Management mobile package next to the host and services they read, and the placeholder in the Automation mobile package is removed, because a separate package would need the whole host for one screen.
+- 2026-12-13 UC-AUT-K06: the phone shows a run's failure in words from its stable class and never the text the provider returned, because a stored error can name a target or a token-bearing URL and the phone has no reason to show it.
+- 2026-12-13 UC-AUT-K06: turning a rule off asks first (the drawn sheet) and turning it on does not, and a rule the platform stopped keeps its switch off with the reason, because the cause has to be fixed on the web before it can run.

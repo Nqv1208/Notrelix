@@ -33,6 +33,7 @@ const WEEKS = [4, 8, 12, 26];
 const NAME_MAX = 120;
 const DAY_MS = 86_400_000;
 const OVERDUE_SHOWN = 20;
+const ITEMS_SHOWN = 50;
 
 type Ids = { workspaceId: string; dashboardId: string };
 type WidgetIds = Ids & { widgetId: string };
@@ -129,13 +130,12 @@ function readableBoards(store: MockStore, workspaceId: string) {
   return store.getBoards(workspaceId).filter((board) => !board.isArchived);
 }
 
-/** The widget's figures, counted over the boards the viewer may read. */
-function figuresOf(
+/** The boards a widget covers for the viewer: what it names that the viewer may read, and whether some were left out. */
+function coveredOf(
   store: MockStore,
   workspaceId: string,
   widget: MockDashboardWidget,
 ) {
-  const nowMs = store.getClock().now().getTime();
   const readable = readableBoards(store, workspaceId);
   const { boardIds, spaceIds } = widget.config.scope;
   const wide = !boardIds?.length && !spaceIds?.length;
@@ -152,6 +152,21 @@ function figuresOf(
       if (board.spaceId && spaceIds?.includes(board.spaceId))
         covered.add(board.id);
   }
+  return { covered, wide, someBoardsHidden };
+}
+
+/** The widget's figures, counted over the boards the viewer may read. */
+function figuresOf(
+  store: MockStore,
+  workspaceId: string,
+  widget: MockDashboardWidget,
+) {
+  const nowMs = store.getClock().now().getTime();
+  const { covered, wide, someBoardsHidden } = coveredOf(
+    store,
+    workspaceId,
+    widget,
+  );
   const generatedAt = isoOfMs(nowMs);
   if (covered.size === 0 && !wide)
     return {
@@ -518,6 +533,77 @@ export const dashboardsOperations = [
       Object.assign(widget, { x, y, w, h });
       touch(store, row);
       return noContent();
+    },
+  }),
+
+  defineMockOperation<WidgetIds, never, unknown>({
+    id: "analytics.dashboards.widgets.items",
+    contract: kind("Analytics.Dashboards.GetDashboardWidgetItems"),
+    method: "GET",
+    route:
+      "/workspaces/:workspaceId/dashboards/:dashboardId/widgets/:widgetId/items",
+    async handle({ params, query, store }) {
+      if (!store.getCurrentMemberRole(params.workspaceId)) return forbidden();
+      const row = store.dashboards.get(params.dashboardId);
+      const widget = row?.widgets.find((w) => w.id === params.widgetId);
+      if (
+        !row ||
+        !openableBy(row, viewerOf(store)) ||
+        widget?.type !== "OpenItemsPerAssignee"
+      )
+        return notFound();
+      const assigneeId = query.assigneeId ? String(query.assigneeId) : null;
+      const unassigned = query.unassigned === "true";
+      if ((assigneeId !== null) === unassigned)
+        return validationError({
+          Assignee: ["Give an assignee or unassigned, not both."],
+        });
+      const nowMs = store.getClock().now().getTime();
+      const generatedAt = isoOfMs(nowMs);
+      const { covered, wide, someBoardsHidden } = coveredOf(
+        store,
+        params.workspaceId,
+        widget,
+      );
+      const assignee = assigneeId ? store.getUser(assigneeId) : null;
+      if (covered.size === 0 && !wide)
+        return ok({
+          state: "NoReadableBoards",
+          someBoardsHidden,
+          generatedAt,
+          assigneeId,
+          assigneeName: assignee?.name ?? null,
+          total: 0,
+          items: [],
+        });
+      const open = [...covered]
+        .flatMap((id) => boardItems(store, id))
+        .filter(
+          (item) =>
+            item.completedAt === null &&
+            (assigneeId ? item.assigneeId === assigneeId : !item.assigneeId),
+        )
+        .sort(
+          (a, b) =>
+            (a.dueAt ? Date.parse(a.dueAt) : Infinity) -
+            (b.dueAt ? Date.parse(b.dueAt) : Infinity),
+        );
+      return ok({
+        state: "Ready",
+        someBoardsHidden,
+        generatedAt,
+        assigneeId,
+        assigneeName: assignee?.name ?? null,
+        total: open.length,
+        items: open.slice(0, ITEMS_SHOWN).map((item) => ({
+          itemId: item.id,
+          boardId: item.boardId,
+          boardTitle: item.boardName,
+          itemKey: item.key,
+          name: item.title,
+          dueAt: item.dueAt,
+        })),
+      });
     },
   }),
 
