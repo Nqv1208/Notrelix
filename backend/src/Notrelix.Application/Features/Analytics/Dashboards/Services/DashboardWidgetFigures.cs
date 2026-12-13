@@ -40,18 +40,48 @@ public sealed class DashboardWidgetFigures
     public const string Ready = "Ready";
     public const string NoReadableBoards = "NoReadableBoards";
 
+    /// <summary>The source could not be read just now: no figure is drawn, and never a zero.</summary>
+    public const string Unavailable = "Unavailable";
+
     private readonly IWorkReportFacts _facts;
     private readonly ISpaceSubtreeFacts _spaces;
     private readonly IActorLookupService _actors;
+    private readonly ILogger<DashboardWidgetFigures> _logger;
 
-    public DashboardWidgetFigures(IWorkReportFacts facts, ISpaceSubtreeFacts spaces, IActorLookupService actors)
+    public DashboardWidgetFigures(
+        IWorkReportFacts facts, ISpaceSubtreeFacts spaces, IActorLookupService actors, ILogger<DashboardWidgetFigures> logger)
     {
         _facts = facts;
         _spaces = spaces;
         _actors = actors;
+        _logger = logger;
     }
 
+    /// <summary>
+    /// A widget's figures for the viewer. When the source cannot be read the widget answers <see cref="Unavailable"/> with no
+    /// figure instead of failing the whole dashboard or showing a zero; the other widgets still draw.
+    /// </summary>
     public async Task<WidgetFiguresDto> ComputeAsync(
+        WidgetType type,
+        DashboardWidgetScope scope,
+        Guid workspaceId,
+        IReadOnlyCollection<Guid> visibleBoardIds,
+        IReadOnlyCollection<Guid> visibleSpaceIds,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ComputeReadyAsync(type, scope, workspaceId, visibleBoardIds, visibleSpaceIds, now, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Widget figures of type {WidgetType} are unavailable for workspace {WorkspaceId}", type, workspaceId);
+            return new WidgetFiguresDto(Unavailable, false, 0, now, null, null, null, null, null, null, null);
+        }
+    }
+
+    private async Task<WidgetFiguresDto> ComputeReadyAsync(
         WidgetType type,
         DashboardWidgetScope scope,
         Guid workspaceId,
