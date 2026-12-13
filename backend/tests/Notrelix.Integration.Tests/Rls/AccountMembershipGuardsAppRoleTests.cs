@@ -190,6 +190,42 @@ public sealed class AccountMembershipGuardsAppRoleTests : IAsyncLifetime
         (await GrantOfAsync(_a.AccountId, _owner2)).Should().StartWith("Admin/Active");
     }
 
+    // ---- ops.step_down_account_owner (045) ----------------------------------------------------------------------------
+
+    private Task<string?> StepDownAsync(User caller, Guid scopeAccount, Guid account, string role) =>
+        AsAppAsync(caller.Id, scopeAccount, "SELECT ops.step_down_account_owner(@a, @r, now())", "app", ("a", account), ("r", role));
+
+    [Fact]
+    public async Task StepDown_AnOwner_WithAnotherOwnerGrant_LowersOnlyTheirOwnGrant()
+    {
+        (await StepDownAsync(_a.User, _a.AccountId, _a.AccountId, "Admin")).Should().BeNull();
+
+        (await GrantOfAsync(_a.AccountId, _a.User)).Should().StartWith("Admin/Active/-");
+        (await GrantOfAsync(_a.AccountId, _owner2)).Should().StartWith("Owner/Active/-", "nobody else's grant is touched");
+        (await GrantOfAsync(_a.AccountId, _admin)).Should().StartWith("Admin/Active/-");
+    }
+
+    [Fact]
+    public async Task StepDown_TheLastActiveOwner_IsRefused()
+    {
+        (await StepDownAsync(_b.User, _b.AccountId, _b.AccountId, "Admin")).Should().Contain("last active Owner");
+        (await GrantOfAsync(_b.AccountId, _b.User)).Should().Be("Owner/Active/-");
+    }
+
+    [Fact]
+    public async Task StepDown_ANonOwner_OrAnotherAccountsScope_OrAnOwnerRole_IsRefused()
+    {
+        (await StepDownAsync(_admin, _a.AccountId, _a.AccountId, "Member")).Should().Contain("only an active Owner");
+        (await StepDownAsync(_a.User, _a.AccountId, _b.AccountId, "Admin")).Should().Contain("denied for the current scope");
+        (await StepDownAsync(_a.User, _a.AccountId, _a.AccountId, "Owner")).Should().Contain("denied for the current scope");
+        (await StepDownAsync(_a.User, _a.AccountId, _a.AccountId, "Nonsense")).Should().Contain("denied for the current scope");
+        (await AsAppAsync(_a.User.Id, _a.AccountId, "SELECT ops.step_down_account_owner(@a, 'Admin', now())", "system", ("a", _a.AccountId)))
+            .Should().Contain("denied for the current scope");
+
+        (await GrantOfAsync(_a.AccountId, _a.User)).Should().StartWith("Owner/Active/-");
+        (await GrantOfAsync(_a.AccountId, _admin)).Should().StartWith("Admin/Active/-");
+    }
+
     [Fact]
     public async Task SetGrant_TheOrdinaryAdministrationWrites_StillWork()
     {

@@ -48,10 +48,10 @@ Letters follow the Accounts list in the team spec (section 4).
 | E | Account-context resolution | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | F | Account switch / transition behavior | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | G | Account-scoped frontend state isolation | 3 | 1 | 0 | 0 | 0 | 2 | 0 |
-| H | Account-level administration integration | 20 | 2 | 0 | 0 | 0 | 16 | 2 |
-| | Total | 42 | 10 | 0 | 0 | 0 | 30 | 2 |
+| H | Account-level administration integration | 20 | 1 | 0 | 0 | 0 | 17 | 2 |
+| | Total | 42 | 9 | 0 | 0 | 0 | 31 | 2 |
 
-30 of the 42 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the Accounts list and plan label (B02, B03), the legal name (C02), deletion (D05), the switcher (F01, G03), ownership transfer (H09) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
+31 of the 42 use cases are DONE (the index below is the source; the table above is recounted from it). The ones still DEFINED are the self-serve Account (A02, A03), the Accounts list and plan label (B02, B03), the legal name (C02), deletion (D05), the switcher (F01, G03) and the entitlement message (H20); H15 and H16 (SCIM) are BLOCKED by the owner decision of 2026-12-11.
 
 How "IMPLEMENTING" is used here: for lifecycle, member, invitation, SCIM, region and route use cases the Domain aggregate and its tests exist, but no Application command, query or endpoint exists. They cannot run at all.
 
@@ -144,7 +144,7 @@ Column values: BE and FE say `yes`, `partial`, `domain only` (aggregate and test
 | UC-ACC-H06 | Revoke or expire an invitation | H | Owner, Admin, system | yes | yes | none | none | DONE | Revoke and expiry sweep proven; revoked token is the generic answer |
 | UC-ACC-H07 | Change a member's Account role | H | Owner, Admin | yes | yes | none | none | DONE | Role change with owner lock and Admin limits; parallel demotion leaves an Owner |
 | UC-ACC-H08 | Suspend, reactivate or remove a member | H | Owner, Admin | yes | yes | none | none | DONE | Suspend, reactivate, remove with lock and grant end; access lost at the next check |
-| UC-ACC-H09 | Transfer Account ownership (enterprise baseline) | H | Account Owner | no | no | none | none | DEFINED | Operation, step-up, screen |
+| UC-ACC-H09 | Transfer Account ownership (enterprise baseline) | H | Account Owner | yes | yes | none | none | DONE | Promote first, optional step-down, step-up and version; the Account holds an Owner at every moment; emails to both people are a follow-up with the invitation email |
 | UC-ACC-H10 | Add and verify an organization domain (enterprise baseline) | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | built 2026-11-21, see the Evidence line (no Reject command, no retry job, no entitlement) |
 | UC-ACC-H11 | Publish the primary verified domain to consumers | H | Workspaces (consumer) | yes | n/a | none | none | DONE | none |
 | UC-ACC-H12 | Turn domain auto-join on or off | H | Owner, SecurityAdmin | yes | yes | none | none | DONE | Switch plus sign-in hook; never blocks sign-in, Member only, proven on the application login |
@@ -612,8 +612,8 @@ Unless a block says otherwise, every Account admin write follows the Part 5 rule
 - UI states: destructive confirmation, validation error, conflict, pending.
 - Rules: accounts sections 25, 26, ACC-015; Part 5 R-ACC-OWNER.
 - Acceptance: Given Owner A and Member B, When A transfers to B and demotes themselves, Then B is Owner, A is Admin, and the Account still has one Owner at every moment.
-- Evidence: BE `AccountMember.ChangeRole` only; no transfer operation · FE none · Design none · Tests `AccountMemberTests` · Real e2e none
-- State: DEFINED — command, step-up, screen. Reference product: Slack primary owner (Part 1).
+- Evidence: BE `POST /api/v1/accounts/members/{memberId}/transfer-ownership` (`TransferAccountOwnershipCommand`: `ManageAccountLifecycle`, the target member's `expectedVersion`, a single-use `ManageAccountLifecycle` step-up proof; the owner lock; `ChangeRole` promotes the target through `ops.set_account_member_grant`, then `AccountMember.StepDownFromOwner` and `ops.step_down_account_owner` (045) lower the caller; audit `OwnershipTransferred`) · FE People section: "Make owner" on every other active member for an Owner, a confirmation with the keep-Owner choice and the password or authenticator proof (`TransferOwnershipPanel`) · Design none · Tests Application `AccountOwnershipTransferTests` (7), Domain `AccountMemberTests` (+3), Integration `AccountMembershipGuardsAppRoleTests` (3 step-down tests on the application login), web `account-people.interaction.component.test.tsx`, service unit test · Real e2e none
+- State: DONE — an Owner makes another active member an Owner and, unless they keep the role, becomes an Admin. The target is promoted first and the caller steps down second, in one transaction under the owner lock, so the Account never has fewer than one Owner; the database function that lowers the caller's own grant refuses unless another active Owner grant already exists, touches nobody else, and leaves `ops.set_account_member_grant` (nobody changes their own grant) untouched. A target who is already an Owner is a no-op; the caller, a suspended member and a stale version are refused; an Admin is refused; a missing or invalid proof changes nothing and a stale version spends no proof. Not built: the emails to both people (the Accounts context has no email port yet; same follow-up as the invitation email of H03). Reference product: Slack primary owner (Part 1).
 
 ### UC-ACC-H10 Add and verify an organization domain (enterprise baseline)
 - Capability: H Account-level administration integration
@@ -855,3 +855,4 @@ Text for `docs/product/accounts.md` (and Governance where noted) to absorb.
 ## Lane decisions
 
 - 2026-12-13 UC-ACC-H02: the list is filtered and paged on the server over the Account directory, with an offset cursor; a keyset cursor is not worth it for a list that changes by a few people a day. Removed people are never listed, so the status filter offers Active and Suspended only.
+- 2026-12-13 UC-ACC-H09: the emails to the new and the previous Owner are not sent in this change: the Accounts context has no email port yet (the invitation email of H03 waits for the same one), and the transfer itself is audited with both people named. Keeping Owner is an explicit choice in the confirmation and is off by default, so the default outcome is the one the use case names (one new Owner, the caller becomes Admin).

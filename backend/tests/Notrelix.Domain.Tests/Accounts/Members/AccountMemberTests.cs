@@ -335,4 +335,37 @@ public class AccountMemberTests
         var act = () => member.Suspend(Guid.NewGuid(), DateTimeOffset.UtcNow, 2);
         act.Should().Throw<BusinessRuleException>();
     }
+
+    [Fact]
+    public void StepDownFromOwner_WithAnotherOwner_LowersOwnRole()
+    {
+        var member = AccountMember.Create(_accountId, _userId, AccountRole.Owner, _actorId, _now);
+        ((IHasDomainEvents)member).ClearDomainEvents();
+
+        member.StepDownFromOwner(AccountRole.Admin, 2, _now);
+
+        member.Role.Should().Be(AccountRole.Admin);
+        member.DomainEvents.Should().ContainSingle(e => e is AccountMemberRoleChangedDomainEvent);
+    }
+
+    [Fact]
+    public void StepDownFromOwner_AsTheOnlyOwner_ShouldThrow()
+    {
+        var member = AccountMember.Create(_accountId, _userId, AccountRole.Owner, _actorId, _now);
+
+        var act = () => member.StepDownFromOwner(AccountRole.Admin, 1, _now);
+
+        act.Should().Throw<BusinessRuleException>();
+        member.Role.Should().Be(AccountRole.Owner);
+    }
+
+    [Fact]
+    public void StepDownFromOwner_ByANonOwner_OrToOwner_ShouldThrow()
+    {
+        var admin = AccountMember.Create(_accountId, _userId, AccountRole.Admin, _actorId, _now);
+        var owner = AccountMember.Create(_accountId, Guid.NewGuid(), AccountRole.Owner, _actorId, _now);
+
+        ((Action)(() => admin.StepDownFromOwner(AccountRole.Member, 2, _now))).Should().Throw<BusinessRuleException>();
+        ((Action)(() => owner.StepDownFromOwner(AccountRole.Owner, 2, _now))).Should().Throw<BusinessRuleException>();
+    }
 }

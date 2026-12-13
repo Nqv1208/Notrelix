@@ -135,6 +135,33 @@ public sealed class AccessGrantProjectionService
             now);
     }
 
+    /// <summary>
+    /// Lowers the signed-in Owner's own Account grant after an ownership transfer. On PostgreSQL through
+    /// <c>ops.step_down_account_owner</c> (045), which touches nobody but the caller and refuses unless another active Owner
+    /// grant already exists; elsewhere the tracked row is written directly.
+    /// </summary>
+    public async Task StepDownAccountOwnerGrantAsync(
+        Guid accountId, Guid userId, AccountRole role, DateTimeOffset now, CancellationToken ct)
+    {
+        if (UsesBoundedGrantWrite)
+        {
+            var at = now.ToUniversalTime();
+            await _context.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT ops.step_down_account_owner({accountId}, {role.ToString()}, {at})", ct);
+            return;
+        }
+
+        var grant = await _context.AccessGrants.FirstOrDefaultAsync(
+            g => g.AccountId == accountId && g.UserId == userId && g.WorkspaceId == null, ct);
+        grant?.Activate(
+            MembershipActive,
+            AccessGrantProjectionMapping.RoleCodes(role),
+            [],
+            AccessGrantProjectionMapping.IsAccountAdmin(role),
+            false,
+            now);
+    }
+
     public async Task SyncWorkspaceMemberGrantAsync(
         Guid accountId,
         Guid workspaceId,
