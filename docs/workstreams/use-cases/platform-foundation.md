@@ -59,12 +59,12 @@ Letters follow the capability lanes of the team spec (section 6): PF-01 is A, PF
 | I | Realtime connection and recovery | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | J | API, OpenAPI and generated contracts | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | K | Frontend query/server-state foundation | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| L | Frontend runtime and host composition | 4 | 0 | 1 | 0 | 0 | 3 | 0 |
+| L | Frontend runtime and host composition | 4 | 0 | 0 | 0 | 0 | 4 | 0 |
 | M | UI tokens and primitive foundation | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | N | Observability and health | 7 | 0 | 0 | 0 | 0 | 7 | 0 |
 | O | Architecture/dependency enforcement | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
 | P | CI, container, security and packaging evidence | 2 | 0 | 0 | 0 | 0 | 2 | 0 |
-|  | Total | 58 | 1 | 4 | 0 | 0 | 53 | 0 |
+|  | Total | 58 | 1 | 3 | 0 | 0 | 54 | 0 |
 
 Seventeen use cases are DONE (A01 to A03, C01, C02, D03, F01, G01, G02, G08, I01 to I04, K01 to K03), set by the 0.1.0 foundation lane pull request on 2026-11-03 under the four lines of DEL-003: their Evidence lines name the backend tests, the real e2e journeys and the reason a design line does not apply. Design fidelity does not apply to most system use cases. State rules used here: HARDENING means a `frontend/e2e/real` spec exercises the mechanism, directly or because every real spec signs in (so sign-in, CSRF, context, authorization, idempotent writes and the outbox are exercised by all of them); IMPLEMENTING means the mechanism exists with its own unit, integration or architecture tests but no real spec shows it from outside, including tooling gates that are not browser subjects; INTEGRATING means backend and frontend both exist but end-to-end proof or a state is missing. Design columns are "n/a" for mechanisms without a screen. The platform hardening lane then set the 14 use cases that were HARDENING or INTEGRATING (B01, B03, B04, E03, F02, G04, G07, H01, I05, N01 to N04, O01) to DONE under the 2026-11-19 coordinator DoD; each State line names its evidence, and the counts come from `make uc-counts`.
 
@@ -160,7 +160,7 @@ Searched 2026-10-30. The search returned no usable vendor platform pages, so the
 | UC-PLT-K03 | Ignore a late response from a previous scope | K | Frontend runtime | n/a | yes | n/a | yes | DONE | set DONE by the foundation lane pull request, see the Evidence line |
 | UC-PLT-L01 | Bootstrap the session and providers | L | Frontend runtime | yes | yes | Final-Auth | yes | DONE | set DONE by the platform web lane; verifying screen is the shared primitive, axe clean |
 | UC-PLT-L02 | Behave sensibly offline (enterprise baseline) | L | Frontend runtime | n/a | yes | Final-States | no | DONE | set DONE by the platform web lane; banner, not-saved notice and retry; no queue |
-| UC-PLT-L03 | Run the mobile runtime with bearer tokens | L | Mobile runtime | yes | partial | Final-M-Auth | no | IMPLEMENTING | owner question: which mobile host ships this runtime |
+| UC-PLT-L03 | Run the mobile runtime with bearer tokens | L | Mobile runtime | yes | partial | Final-M-Auth | no | DONE | the host is `frontend/apps/mobile` |
 | UC-PLT-L04 | Show a recoverable error instead of a blank screen | L | Frontend runtime | n/a | yes | Final-States | no | DONE | set DONE by the platform web lane; one mounted boundary, localized, retry remounts |
 | UC-PLT-M01 | Serve design tokens from one package | M | Frontend build | n/a | yes | Themes | no | DONE | set DONE by the platform web lane, see the State line |
 | UC-PLT-N01 | Carry a correlation id on every request and log | N | API middleware | yes | yes | n/a | no | DONE | set DONE by the platform hardening lane, see the Evidence line |
@@ -845,8 +845,8 @@ Common evidence. Backend: `backend/src/Notrelix.API/Middleware/`, `backend/src/N
 - UI states: signed out, offline read cache.
 - Rules: PFREQ086; owner decision 47.
 - Acceptance: Given a refresh, When used twice, Then the second is refused.
-- Evidence: BE Identity token endpoints · FE `frontend/packages/runtimes/mobile/src/runtime/mobile-workspace-lifecycle.ts` · Design Final-M-Auth · Tests `mobile-runtime.mobile.test.ts` · Real e2e none
-- State: IMPLEMENTING — Owner question: which mobile host app ships the runtime in this repo (bearer token, Keychain or Keystore storage, refresh rotation), and when? The runtime package and its tests exist; no host app is in the repo. This is outside the repo, so the state stays IMPLEMENTING.
+- Evidence: BE `RefreshTokenEndpoint.cs`, `NativeExchangeEndpoint.cs`, `NativeClientRequest.cs`, `RefreshTokenCommandHandler` · FE `frontend/packages/runtimes/mobile/src/runtime/mobile-runtime.ts`, `mobile-workspace-lifecycle.ts`, session store `frontend/packages/foundation/platform/src/session/session-store.ts`, host `frontend/apps/mobile/src/providers/mobile-app-providers.tsx`, Keychain vault `frontend/apps/mobile/src/session/native-session-ports.ts` · Design Final-M-Auth · Tests `backend/tests/Notrelix.API.Tests/Identity/Auth/MobileTokenTransportTests.cs`, `MobileBearerAuthTests.cs`, `NativeProviderSignInTests.cs`, `backend/tests/Notrelix.Integration.Tests/Auth/MobileTokenTransportHttpFlowTests.cs`, `backend/tests/Notrelix.Application.Tests/Features/Identity/Auth/Commands/RefreshTokenTests.cs`, `NativeAuthExchangeTests.cs`, `frontend/packages/runtimes/mobile/src/__tests__/mobile-runtime.mobile.test.ts`, `session-http.mobile.test.ts`, `frontend/packages/foundation/platform/src/__tests__/session-store.unit.test.ts`, `frontend/apps/mobile/src/auth/__tests__/native-sign-in.mobile.test.ts`, `sign-in-gateway.mobile.test.ts` · Real e2e none
+- State: DONE — Lane 2026-12-13 (branch feat/platform-mobile-bearer). The owner question was stale: the host app is `frontend/apps/mobile` (Expo), which builds the runtime with the Keychain vault (`expo-secure-store`, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`) and sends `X-Notrelix-Client: mobile`. Proved without new code: a refresh used twice is refused (a replay past the 10 second grace gets 401 and ends the session for both holders, `MobileRefresh_RotatesByBody_AndAReplayedTokenEndsTheSessionForBothHolders`; handler `RefreshTokenTests`; API `MobileRefresh_OfAReplayedToken_IsRefusedWith401`); a bearer is validated as the cookie is (revoked session, expired, wrong audience and wrong key all 401, `MobileBearerAuthTests`; a browser header with a cookie is still CSRF checked); the native sign-in exchanges the code with the PKCE verifier once (`native-sign-in.mobile.test.ts`, `NativeAuthExchangeTests`); the session store rotates, keeps one refresh in flight for concurrent callers and writes the new token to the vault before use (`session-store.unit.test.ts`, 14 passed); a workspace switch clears the query cache and the socket (`mobile-runtime.mobile.test.ts`). Runs this lane: mobile runtime and app tests 131 passed, session store 14 passed, API tests 55 passed, Application tests 27 passed. Not built: the offline read cache is the in-memory query cache with the online and focus managers bound to the network and app state (`bindAppLifecycle`), so reads stay on cached data while offline but are not persisted across a cold launch; no real-device run.
 
 ### UC-PLT-L04 Show a recoverable error instead of a blank screen
 - Capability: L, PF-12
@@ -1063,6 +1063,7 @@ For `docs/workstreams/executions/platform-foundation/platform-foundation.spec.md
 
 ## Lane decisions
 
+- 2026-12-13, UC-PLT-L03: DONE although no device run exists, because the host app, Keychain vault, rotation and reuse refusal are all in the repo and tested at every layer; a persisted offline cache is a separate product choice.
 - 2026-12-13, UC-PLT-B02: the principal list is the closed `DatabasePrincipalKind` set (Application login for requests, one Worker login for every consumer, dispatcher, sweep and reaper, Operator login for the operator console only), with no per-consumer or per-job login, because one worker login keeps the grants auditable and the tenant bound comes from the envelope.
 - 2026-12-13, UC-PLT-C03: a consumer re-reads current authority at each attempt (a visibility read, never the envelope actor) and a failed attempt carries nothing to its retry, because BE-PLT-048 leaves the decision to the consumer and the read at delivery is the only rule that cannot turn revoked authority into permission.
 - 2026-12-13, UC-PLT-E01: the upgrade fixture is the chain one migration behind the newest, rebuilt on every run, not a recorded prior-release database; no release tag exists yet, so a per-release boundary record starts with the first tag.
