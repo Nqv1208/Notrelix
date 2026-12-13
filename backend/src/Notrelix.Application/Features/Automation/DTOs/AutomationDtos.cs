@@ -76,3 +76,12 @@ public record AutomationRuleTestDto(
     string Outcome,
     IReadOnlyList<AutomationRuleCheckItemDto> Problems,
     IReadOnlyList<AutomationRuleTestStepDto> Steps);
+
+/// <summary>UC-AUT-B06: a manual rule a person can run on an item of its board.</summary>
+public record ManualAutomationRuleDto(Guid Id, string Name);
+
+/// <summary>
+/// UC-AUT-B06: what pressing Run kept. <c>Status</c> is the execution's status name; a Skipped run carries its
+/// stable <c>Reason</c> (for example the item did not meet the rule's conditions).
+/// </summary>
+public record ManualAutomationRunDto(Guid ExecutionId, string Status, string? Reason);

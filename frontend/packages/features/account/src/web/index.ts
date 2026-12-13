@@ -25,6 +25,7 @@ export {
   createUseCreateAccount,
   createUseMyAccounts,
 } from "./query/hooks/use-my-accounts";
+export { createUseAccountPlanLabels } from "./query/hooks/use-account-plan-labels";
 export {
   useOpenAccount,
   type OpenAccountRefusal,

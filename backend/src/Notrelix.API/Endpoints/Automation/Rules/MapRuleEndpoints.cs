@@ -24,6 +24,8 @@ public static class MapRuleEndpoints
         group.MapSetAutomationRuleRunner();
         group.MapCheckAutomationRule();
         group.MapTestAutomationRule();
+        group.MapRunAutomationRuleManually();
+        group.MapGetManualAutomations();
 
         return app;
     }

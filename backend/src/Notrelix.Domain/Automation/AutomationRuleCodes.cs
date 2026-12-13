@@ -34,6 +34,11 @@ public static class AutomationRuleCodes
     // ── Test run (UC-AUT-G06) ─────────────────────────────────────────────
     public const string Automation_Test_ItemRequired = "Automation_Test_ItemRequired";
 
+    // ── Manual run (UC-AUT-B06) ───────────────────────────────────────────
+    public const string Automation_Manual_NotManual = "Automation_Manual_NotManual";
+    public const string Automation_Manual_RuleNotActive = "Automation_Manual_RuleNotActive";
+    public const string Automation_Manual_NotStarted = "Automation_Manual_NotStarted";
+
     // ── Agent ─────────────────────────────────────────────────────────────
     public const string Automation_Agent_InvalidStatusTransition = "Automation_Agent_InvalidStatusTransition";
     public const string Automation_Agent_InvalidInstructionJson = "Automation_Agent_InvalidInstructionJson";

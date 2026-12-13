@@ -509,3 +509,39 @@ describe("What the test run API sends and reads", () => {
     );
   });
 });
+
+describe("What the manual run API sends and reads", () => {
+  it("reads the manual rules of an item's board, naming the board in the query", async () => {
+    const get = vi.fn(async () => [{ id: "r-1", name: "Hand over" }]);
+    const { api } = apiOver({ get });
+    expect(await api.listManual("ws-1", "b-1", "i-1")).toEqual([
+      { id: "r-1", name: "Hand over" },
+    ]);
+    expect((get.mock.calls[0] as unknown[])[0]).toBe(
+      "/workspaces/ws-1/automations/manual/i-1?boardId=b-1",
+    );
+  });
+
+  it("presses Run with one fresh idempotency key and reads the run it kept", async () => {
+    const post = vi.fn(async () => ({
+      executionId: "run-1",
+      status: "Skipped",
+      reason: "conditions_unevaluable",
+    }));
+    const { api } = apiOver({ post });
+    const run = await api.runManual("ws-1", "r-1", "i-1");
+    expect(run).toEqual({
+      executionId: "run-1",
+      status: "skipped",
+      reason: "conditions_unevaluable",
+    });
+    const [url, body, options] = post.mock.calls[0] as unknown as [
+      string,
+      unknown,
+      { idempotencyKey: string },
+    ];
+    expect(url).toBe("/workspaces/ws-1/automations/r-1/run/i-1");
+    expect(body).toBeUndefined();
+    expect(options.idempotencyKey).toMatch(/[0-9a-f-]{36}/);
+  });
+});
