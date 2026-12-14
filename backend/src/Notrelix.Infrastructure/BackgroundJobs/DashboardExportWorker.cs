@@ -7,7 +7,6 @@ using Notrelix.Application.Features.Analytics.Dashboards.Queries.GetDashboard;
 using Notrelix.Application.Features.Analytics.Dashboards.Services;
 using Notrelix.Application.Features.Workspaces.Public.Members;
 using Notrelix.Domain.Analytics.Dashboards;
-using Notrelix.Domain.Analytics.Schedules;
 using Notrelix.Domain.Collaboration.Preferences;
 using Notrelix.Infrastructure.Data;
 using Notrelix.Infrastructure.Data.Notifications;

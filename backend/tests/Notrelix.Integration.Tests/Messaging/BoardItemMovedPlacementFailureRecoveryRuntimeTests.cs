@@ -342,7 +342,7 @@ public sealed class BoardItemMovedPlacementFailureRecoveryRuntimeTests : IAsyncL
         public DbSet<Notrelix.Domain.Analytics.Dashboards.DashboardWidget> DashboardWidgets => _inner.DashboardWidgets;
         public DbSet<Notrelix.Domain.Analytics.Dashboards.DashboardSource> DashboardSources => _inner.DashboardSources;
         public DbSet<Notrelix.Domain.Analytics.Snapshots.ReportingSnapshot> ReportingSnapshots => _inner.ReportingSnapshots;
-    public DbSet<Notrelix.Domain.Analytics.Schedules.ReportSchedule> ReportSchedules => _inner.ReportSchedules;
+        public DbSet<Notrelix.Domain.Analytics.Schedules.ReportSchedule> ReportSchedules => _inner.ReportSchedules;
 
         public DbSet<Notrelix.Application.Features.Analytics.Projections.WorkItemPlacement.WorkspaceWorkItemPlacementProjection> WorkspaceWorkItemPlacements
         {

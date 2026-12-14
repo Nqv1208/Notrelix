@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Notrelix.Domain.Analytics.Schedules;
-using Notrelix.Domain.Common.Exceptions;
 
 namespace Notrelix.Domain.Tests.Analytics;
 

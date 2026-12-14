@@ -9,7 +9,6 @@ using Notrelix.Domain.Analytics.Dashboards;
 using Notrelix.Domain.Analytics.Schedules;
 using Notrelix.Infrastructure.BackgroundJobs;
 using Notrelix.Infrastructure.Data;
-using Notrelix.Infrastructure.Data.Ops;
 using Notrelix.Integration.Tests.Containers;
 using Notrelix.Integration.Tests.Workspaces.OrgTree;
 
