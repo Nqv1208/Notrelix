@@ -40,6 +40,17 @@ export interface StoredDelivery {
   readonly deliveredAt: string | null;
 }
 
+/** How a binding holds one item: the link, a provider removal, and the provider copy while it differs from Notrelix. */
+export interface StoredCalendarLink {
+  readonly itemId: string;
+  providerDeleted: boolean;
+  conflict: {
+    readonly providerTitle: string | null;
+    readonly providerDueDate: string | null;
+    readonly detectedAt: string;
+  } | null;
+}
+
 /** A calendar binding as `Integrations.Calendar.List` serves it. */
 export interface StoredCalendarBinding {
   readonly id: string;
@@ -51,6 +62,8 @@ export interface StoredCalendarBinding {
   lastSyncedAt: string | null;
   linkedEventCount: number;
   version: number;
+  /** The items the binding holds; a sync makes them, a test or a story seeds them. */
+  links: StoredCalendarLink[];
 }
 
 export const INTEGRATION_CATALOG = [
@@ -117,9 +130,30 @@ export class MockIntegrations {
       lastSyncedAt: null,
       linkedEventCount: 0,
       version: 1,
+      links: [],
     };
     this.bindings.push(binding);
     return binding;
+  }
+
+  /** The binding holds the item (a sync made the link); a repeat keeps the link and replaces what the provider copy holds. */
+  holdItem(
+    bindingId: string,
+    itemId: string,
+    conflict: StoredCalendarLink["conflict"] = null,
+  ): StoredCalendarLink | undefined {
+    const binding = this.findBinding(bindingId);
+    if (!binding) return undefined;
+    let link = binding.links.find((entry) => entry.itemId === itemId);
+    if (!link) {
+      link = { itemId, providerDeleted: false, conflict: null };
+      binding.links.push(link);
+      binding.linkedEventCount = binding.links.filter(
+        (entry) => !entry.providerDeleted,
+      ).length;
+    }
+    link.conflict = conflict;
+    return link;
   }
 
   /** Unlinking the last binding of a connection revokes the connection, as the producer does. */

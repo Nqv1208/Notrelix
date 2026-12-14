@@ -5378,6 +5378,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/calendar/items/{itemId}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the workspace's calendar bindings hold one item: the link, a provider removal and a sync conflict */
+        get: operations["Integrations.Calendar.ListItemLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/calendar/connections/{connectionId}/calendars": {
         parameters: {
             query?: never;
@@ -13670,6 +13687,15 @@ export interface components {
             conflicts?: components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarConflictDto"][] | null;
             /** Format: int64 */
             version?: number;
+        };
+        "Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarItemLinkDto": {
+            /** Format: uuid */
+            integrationId?: string;
+            provider?: string | null;
+            calendarId?: string | null;
+            syncDirection?: string | null;
+            providerDeleted?: boolean;
+            conflict?: components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarConflictDto"];
         };
         "Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarSyncRunDto": {
             /** Format: uuid */
@@ -29583,6 +29609,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarIntegrationDto"][];
+                };
+            };
+        };
+    };
+    "Integrations.Calendar.ListItemLinks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarItemLinkDto"][];
                 };
             };
         };

@@ -23491,6 +23491,58 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspaceId}/calendar/items/{itemId}/links": {
+      "get": {
+        "tags": [
+          "Integrations.Calendar"
+        ],
+        "summary": "How the workspace's calendar bindings hold one item: the link, a provider removal and a sync conflict",
+        "operationId": "Integrations.Calendar.ListItemLinks",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarItemLinkDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          },
+          {
+            "Cookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/calendar/connections/{connectionId}/calendars": {
       "get": {
         "tags": [
@@ -55686,6 +55738,34 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarItemLinkDto": {
+        "type": "object",
+        "properties": {
+          "integrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true
+          },
+          "calendarId": {
+            "type": "string",
+            "nullable": true
+          },
+          "syncDirection": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerDeleted": {
+            "type": "boolean"
+          },
+          "conflict": {
+            "$ref": "#/components/schemas/Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarConflictDto"
           }
         },
         "additionalProperties": false

@@ -39,6 +39,7 @@ import {
   useCardFiles,
   useChecklistWrites,
   useItemApprovals,
+  useItemCalendarLinks,
   useItemLinks,
   usePeopleDirectory,
   useAddFieldOption,
@@ -1862,6 +1863,7 @@ function KanbanSelectedItemReady({
   const setUpdateResolved = useSetCardUpdateResolved(card.id, card.workspaceId);
   const itemLinks = useItemLinks(card.id, card.workspaceId, card.boardId);
   const approvals = useItemApprovals(card.id, card.workspaceId);
+  const calendarLinks = useItemCalendarLinks(card.id, card.workspaceId);
   const extras = useItemSheetExtras(card);
   // "Add with details" in the sub-items: the full create dialog with this item as the fixed parent.
   const [subItemOpen, setSubItemOpen] = useState(false);
@@ -1925,6 +1927,7 @@ function KanbanSelectedItemReady({
           linkCandidates,
           linksCopy,
           viewerUserId,
+          calendarLinks,
           approvals: approvals.approvals?.map((approval) => ({
             id: approval.id,
             status: approval.status,

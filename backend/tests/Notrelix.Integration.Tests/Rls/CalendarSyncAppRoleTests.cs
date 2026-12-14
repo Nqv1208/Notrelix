@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Notrelix.Application.Events.Integrations;
 using Notrelix.Application.Features.Integrations.Abstractions;
 using Notrelix.Application.Features.Integrations.Calendar.Processing;
+using Notrelix.Application.Features.Integrations.Calendar.Queries.ListItemCalendarLinks;
 using Notrelix.Application.Features.Integrations.Connections;
 using Notrelix.Application.Features.Integrations.Public.Secrets;
 using Notrelix.Domain.Integrations;
@@ -314,6 +315,38 @@ public sealed class CalendarSyncAppRoleTests : IAsyncLifetime
         (await db.CalendarEventLinks.AsNoTracking().AnyAsync()).Should().BeFalse();
         (await db.CalendarEvents.AsNoTracking().AnyAsync()).Should().BeFalse();
         (await db.IntegrationSyncCursors.AsNoTracking().AnyAsync()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TheItemLinkRead_ShowsTheLinkAndItsConflictToTheOwnWorkspaceOnly()
+    {
+        var (id, run) = await SeedBindingAsync(CalendarSyncDirection.Both);
+        var item = Guid.NewGuid();
+        await RunAsync(id, run, new FakeProvider(new Page([Ev("e1", item, "1", "Close books")], null, "s1")), new IntegrationEventCollector());
+        var run2 = Guid.NewGuid();
+        await StartRunAsync(id, run2);
+        await RunAsync(id, run2, new FakeProvider(new Page([Ev("e1", item, "2", "Renamed at the provider")], null, "s2")), new IntegrationEventCollector());
+
+        async Task<IReadOnlyList<Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarItemLinkDto>> ReadAsync(AppRoleTenant who, Guid workspaceId, Guid itemId)
+        {
+            var tenant = Tenant(who);
+            await using var db = _fixture.CreateAppContext(tenant);
+            var rls = new RlsSessionContext(db, Options.Create(new RlsOptions { SetSessionContext = true }), tenant);
+            await using var tx = await db.Database.BeginTransactionAsync();
+            await rls.ApplyAsync(default);
+            var handler = new ListItemCalendarLinksQueryHandler(db);
+            return (await handler.Handle(new ListItemCalendarLinksQuery(workspaceId, itemId), default)).Data!;
+        }
+
+        var own = await ReadAsync(_a, _a.WorkspaceId, item);
+        var link = own.Should().ContainSingle().Subject;
+        link.IntegrationId.Should().Be(id);
+        link.ProviderDeleted.Should().BeFalse();
+        link.Conflict!.ProviderTitle.Should().Be("Renamed at the provider");
+
+        (await ReadAsync(_a, _a.WorkspaceId, Guid.NewGuid())).Should().BeEmpty("an item no binding holds has no link");
+        (await ReadAsync(_b, _b.WorkspaceId, item)).Should().BeEmpty("another workspace sees nothing, even when it names the item");
+        (await ReadAsync(_b, _a.WorkspaceId, item)).Should().BeEmpty("a workspace id that is not the caller's still reads nothing under row-level security");
     }
 
     private sealed record Page(IReadOnlyList<ProviderCalendarEvent> Events, string? NextPage, string? NextSync)

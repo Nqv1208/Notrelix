@@ -15359,6 +15359,42 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto {
+        #[serde(
+            rename = "calendarId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub calendar_id: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub conflict: ::std::option::Option<
+            NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto,
+        >,
+        #[serde(
+            rename = "integrationId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub integration_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub provider: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "providerDeleted",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub provider_deleted: ::std::option::Option<bool>,
+        #[serde(
+            rename = "syncDirection",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub sync_direction: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -85171,6 +85207,166 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto {
+            calendar_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            conflict: ::std::result::Result<
+                ::std::option::Option<
+                    super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto,
+                >,
+                ::std::string::String,
+            >,
+            integration_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            provider: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            provider_deleted: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            sync_direction: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto {
+            fn default() -> Self {
+                Self {
+                    calendar_id: Ok(Default::default()),
+                    conflict: Ok(Default::default()),
+                    integration_id: Ok(Default::default()),
+                    provider: Ok(Default::default()),
+                    provider_deleted: Ok(Default::default()),
+                    sync_direction: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto {
+            pub fn calendar_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.calendar_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for calendar_id: {e}")
+                    });
+                self
+            }
+            pub fn conflict<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarConflictDto,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.conflict = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for conflict: {e}")
+                    });
+                self
+            }
+            pub fn integration_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.integration_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for integration_id: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn provider<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.provider = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for provider: {e}")
+                    });
+                self
+            }
+            pub fn provider_deleted<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.provider_deleted = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for provider_deleted: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn sync_direction<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.sync_direction = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for sync_direction: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto,
+        >
+        for super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    calendar_id: value.calendar_id?,
+                    conflict: value.conflict?,
+                    integration_id: value.integration_id?,
+                    provider: value.provider?,
+                    provider_deleted: value.provider_deleted?,
+                    sync_direction: value.sync_direction?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto,
+        > for NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto,
+            ) -> Self {
+                Self {
+                    calendar_id: Ok(value.calendar_id),
+                    conflict: Ok(value.conflict),
+                    integration_id: Ok(value.integration_id),
+                    provider: Ok(value.provider),
+                    provider_deleted: Ok(value.provider_deleted),
+                    sync_direction: Ok(value.sync_direction),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarSyncRunDto {
             integration_id: ::std::result::Result<
                 ::std::option::Option<::uuid::Uuid>,
@@ -120820,6 +121016,22 @@ let response = client.integrations_calendar_list()
 ```*/
     pub fn integrations_calendar_list(&self) -> builder::IntegrationsCalendarList<'_> {
         builder::IntegrationsCalendarList::new(self)
+    }
+    /**How the workspace's calendar bindings hold one item: the link, a provider removal and a sync conflict
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/calendar/items/{itemId}/links`
+
+```ignore
+let response = client.integrations_calendar_list_item_links()
+    .workspace_id(workspace_id)
+    .item_id(item_id)
+    .send()
+    .await;
+```*/
+    pub fn integrations_calendar_list_item_links(
+        &self,
+    ) -> builder::IntegrationsCalendarListItemLinks<'_> {
+        builder::IntegrationsCalendarListItemLinks::new(self)
     }
     /**Answer a ringing call
 
@@ -166910,6 +167122,95 @@ pub mod builder {
                 .build()?;
             let info = OperationInfo {
                 operation_id: "integrations_calendar_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::integrations_calendar_list_item_links`]
+
+[`Client::integrations_calendar_list_item_links`]: super::Client::integrations_calendar_list_item_links*/
+    #[derive(Debug, Clone)]
+    pub struct IntegrationsCalendarListItemLinks<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        item_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> IntegrationsCalendarListItemLinks<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                item_id: Err("item_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn item_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.item_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for item_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/calendar/items/{itemId}/links`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                ::std::vec::Vec<
+                    types::NotrelixApplicationFeaturesIntegrationsCalendarDtOsCalendarItemLinkDto,
+                >,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, item_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let item_id = item_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/calendar/items/{}/links", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& item_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "integrations_calendar_list_item_links",
             };
             client.pre(&mut request, &info).await?;
             let result = client.exec(request, &info).await;

@@ -45,6 +45,49 @@ export function toLinkedPages(
   };
 }
 
+/** How one calendar binding holds the item; the conflict is what the provider copy holds while it differs from Notrelix. */
+export interface ItemCalendarLinkDto {
+  readonly integrationId: string;
+  readonly direction: "Push" | "Pull" | "Both";
+  /** The provider removed the event; the item and the link stay. */
+  readonly providerDeleted: boolean;
+  readonly conflict: {
+    readonly providerTitle: string | null;
+    readonly providerDueDate: string | null;
+    readonly detectedAt: string;
+  } | null;
+}
+
+type CalendarLinksResponse =
+  OperationResponse<"Integrations.Calendar.ListItemLinks">;
+
+/** The links as the item shows them. A wire row without a binding id is dropped. */
+export function toItemCalendarLinks(
+  dto: CalendarLinksResponse | null | undefined,
+): ItemCalendarLinkDto[] {
+  return (dto ?? []).flatMap((wire): ItemCalendarLinkDto[] =>
+    wire.integrationId
+      ? [
+          {
+            integrationId: wire.integrationId,
+            direction:
+              wire.syncDirection === "Push" || wire.syncDirection === "Pull"
+                ? wire.syncDirection
+                : "Both",
+            providerDeleted: wire.providerDeleted === true,
+            conflict: wire.conflict?.detectedAt
+              ? {
+                  providerTitle: wire.conflict.providerTitle ?? null,
+                  providerDueDate: wire.conflict.providerDueDate ?? null,
+                  detectedAt: wire.conflict.detectedAt,
+                }
+              : null,
+          },
+        ]
+      : [],
+  );
+}
+
 /** What a reminder reached: who, how many, and when the next one is possible. */
 export interface RemindResultDto {
   readonly recipients: number;
@@ -874,6 +917,26 @@ export function createItemExtrasApi(
           { idempotencyKey: key(), ...quiet },
         ),
       );
+    },
+    /**
+     * `Integrations.Calendar.ListItemLinks`: the calendar bindings that hold the item. Asked for Owner and Admin only
+     * (the server asks the permission of the Calendar page), so a refusal reads as "no link", never as an error.
+     */
+    async getCalendarLinks(
+      workspaceId: string,
+      itemId: string,
+    ): Promise<ItemCalendarLinkDto[]> {
+      try {
+        return toItemCalendarLinks(
+          await api.get<CalendarLinksResponse | null>(
+            endpoints.calendarItems.links(workspaceId, itemId),
+            quiet,
+          ),
+        );
+      } catch (error) {
+        if (isRefusedRead(error)) return [];
+        throw error;
+      }
     },
     /** `WorkManagement.BoardItems.ListLinkedPages`: pages the caller may open, plus how many are hidden. */
     async getLinkedPages(itemId: string): Promise<LinkedPagesDto> {
