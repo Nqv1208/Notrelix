@@ -20,7 +20,7 @@ function setup() {
     baseUrl: "http://localhost:8000/api/v1",
     fetchImpl: createMockFetch(store),
   });
-  return { api: client.api, connection };
+  return { api: client.api, connection, store };
 }
 
 type Binding = {
@@ -85,5 +85,46 @@ describe("Integrations in the mock world: the calendar link", () => {
         calendarId: "ketoan@minhan.vn",
       }),
     ).rejects.toMatchObject({ status: 422 });
+  });
+
+  it("tells an item's links, with the provider copy as the conflict, and lists the same conflict on the Calendar page", async () => {
+    const { api, connection, store } = setup();
+    const id = await api.post<string>(`${calendar}/connections`, {
+      connectionId: connection.id,
+      calendarId: "ketoan@minhan.vn",
+      syncDirection: "Both",
+    });
+    const item = "00000000-0000-7000-8000-0000000000aa";
+    expect(await api.get<unknown[]>(`${calendar}/items/${item}/links`)).toEqual(
+      [],
+    );
+
+    store.integrations.holdItem(id, item, {
+      providerTitle: "Renamed at the provider",
+      providerDueDate: "2026-12-01T00:00:00Z",
+      detectedAt: "2026-12-14T03:00:00Z",
+    });
+    const links = await api.get<
+      { integrationId: string; conflict: { providerTitle: string } | null }[]
+    >(`${calendar}/items/${item}/links`);
+    expect(links).toHaveLength(1);
+    expect(links[0]).toMatchObject({
+      integrationId: id,
+      providerDeleted: false,
+      conflict: { providerTitle: "Renamed at the provider" },
+    });
+    const listed = await api.get<{ conflicts: { itemId: string }[] }[]>(
+      `${calendar}/integrations`,
+    );
+    expect(listed[0]!.conflicts.map((c) => c.itemId)).toEqual([item]);
+
+    store.integrations.holdItem(id, item, null);
+    expect(
+      (
+        await api.get<{ conflict: unknown }[]>(
+          `${calendar}/items/${item}/links`,
+        )
+      )[0]!.conflict,
+    ).toBeNull();
   });
 });

@@ -4793,6 +4793,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
   {
     context: "Integrations",
     classification: "CANONICAL_MOCKED",
+    consumerSymbol: "useItemCalendarLinks",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/item-extras.api.ts",
+    capability: "Integrations.Calendar.ListItemLinks",
+    operationId: "Integrations.Calendar.ListItemLinks",
+    mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
     consumerSymbol: "createIntegrationsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",

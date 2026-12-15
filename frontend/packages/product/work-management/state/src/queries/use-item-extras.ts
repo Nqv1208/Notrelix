@@ -103,6 +103,23 @@ export function useItemFollowing(itemId: string, workspaceId: string) {
   };
 }
 
+/** How the workspace's calendar bindings hold the item: empty unless the person manages integrations and one does. */
+export function useItemCalendarLinks(itemId: string, workspaceId: string) {
+  const { itemExtras } = useWorkManagementServices();
+  const query = useQuery({
+    queryKey: workspaceQueryKey(
+      workspaceId,
+      "work-management",
+      "item-calendar-links",
+      itemId,
+    ),
+    queryFn: () => itemExtras.getCalendarLinks(workspaceId, itemId),
+    enabled: Boolean(itemId),
+    staleTime: 30_000,
+  });
+  return query.data ?? [];
+}
+
 const approvalsKey = (workspaceId: string, itemId: string) =>
   workspaceQueryKey(workspaceId, "work-management", "item-approvals", itemId);
 

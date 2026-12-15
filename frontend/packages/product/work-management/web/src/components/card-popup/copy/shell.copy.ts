@@ -189,6 +189,10 @@ export const en = {
     keepMine: "Keep my value",
     titleField: "the title",
   },
+  calendarConflict: {
+    title: "The calendar copy of this item says {{what}}",
+    body: "Notrelix keeps the title and date shown here. The calendar copy does not replace them.",
+  },
 };
 export type ShellCopy = typeof en;
 export const vi: ShellCopy = {
@@ -375,5 +379,9 @@ export const vi: ShellCopy = {
     takeTheirs: "Dùng giá trị mới",
     keepMine: "Giữ giá trị của tôi",
     titleField: "tên thẻ",
+  },
+  calendarConflict: {
+    title: "Bản trên lịch ghi {{what}}",
+    body: "Notrelix giữ tên và ngày đang hiện ở đây. Bản trên lịch không thay thế chúng.",
   },
 };

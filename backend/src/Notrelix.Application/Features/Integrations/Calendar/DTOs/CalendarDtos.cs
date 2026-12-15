@@ -38,6 +38,19 @@ public record CalendarIntegrationDto(
     long Version
 );
 
+/// <summary>
+/// How one binding holds an item: the link is kept after the provider removes the event (`ProviderDeleted`), and the conflict is
+/// present while the provider copy differs from what Notrelix holds. Read by those who manage integrations.
+/// </summary>
+public record CalendarItemLinkDto(
+    Guid IntegrationId,
+    string Provider,
+    string? CalendarId,
+    string SyncDirection,
+    bool ProviderDeleted,
+    CalendarConflictDto? Conflict
+);
+
 /// <summary>What starting a sync answers: the run that holds the binding (a repeat press answers the same run).</summary>
 public record CalendarSyncRunDto(Guid IntegrationId, Guid? RunId, string SyncStatus, DateTimeOffset? StartedAt);
 
@@ -60,6 +73,10 @@ public static class CalendarIntegrationMapper
         _ => "idle",
     };
 
+    public static CalendarConflictDto ConflictOf(CalendarEventLink l) => new(
+        l.Id, l.InternalEventId, "work-management.board-item", l.ExternalEventId,
+        l.ConflictProviderTitle, l.ConflictProviderDueDate, l.ConflictDetectedAt!.Value);
+
     public static CalendarIntegrationDto ToDto(CalendarIntegration integration, DateTimeOffset now) => new(
         integration.Id,
         integration.ConnectionId,
@@ -75,9 +92,7 @@ public static class CalendarIntegrationMapper
         integration.EventLinks
             .Where(l => l.ConflictDetectedAt is not null)
             .OrderBy(l => l.ConflictDetectedAt)
-            .Select(l => new CalendarConflictDto(
-                l.Id, l.InternalEventId, "work-management.board-item", l.ExternalEventId,
-                l.ConflictProviderTitle, l.ConflictProviderDueDate, l.ConflictDetectedAt!.Value))
+            .Select(ConflictOf)
             .ToList(),
         integration.Version);
 }
