@@ -3,6 +3,7 @@
  *
  *   Analytics.Reports.GetBoardReport     — GET /boards/:boardId/report
  *   Analytics.Reports.GetWorkspaceReport — GET /workspaces/:workspaceId/work-report
+ *   Analytics.Reports.GetAutomationRunReport — GET /workspaces/:workspaceId/automation-report (owner and admin)
  *
  * Both count the live items of the boards: by status, by assignee, overdue, finished per week for the last
  * the weeks asked for, eight by default and at most 26 (weeks start on Monday, UTC) and the mean time from creation to completion.
@@ -227,6 +228,67 @@ export const workReportOperations = [
           weeks,
           query.assigneeId ?? null,
         ),
+      });
+    },
+  }),
+
+  defineMockOperation<WorkspaceParams, never, unknown>({
+    id: "analytics.automationReport",
+    contract: {
+      kind: "openapi",
+      operationId: "Analytics.Reports.GetAutomationRunReport",
+    },
+    method: "GET",
+    route: "/workspaces/:workspaceId/automation-report",
+    async handle({ params, query, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
+      const role = store.getCurrentMemberRole(params.workspaceId);
+      if (role !== "owner" && role !== "admin") return forbidden();
+      const weeks = weeksOf(query.weeks);
+      if (weeks === null) return validationError({ Weeks: ["Out of range."] });
+      const now = store.getClock().now();
+      const day = Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+      );
+      const monday = day - ((new Date(day).getUTCDay() + 6) % 7) * DAY_MS;
+      const since = monday - 7 * (weeks - 1) * DAY_MS;
+      const ruleId = query.ruleId ?? null;
+      const runs = store.workspaceAutomations
+        .list(params.workspaceId)
+        .filter((rule) => ruleId === null || rule.id === ruleId)
+        .flatMap((rule) => store.workspaceAutomations.executions(rule.id))
+        .filter((run) => Date.parse(run.createdAt) >= since);
+      const count = (status: string) =>
+        runs.filter((run) => run.status === status).length;
+      const succeeded = count("Succeeded");
+      const failed = count("Failed");
+      const categories = new Map<string, number>();
+      for (const run of runs.filter((r) => r.status === "Failed"))
+        categories.set(
+          run.failureClass ?? "Unclassified",
+          (categories.get(run.failureClass ?? "Unclassified") ?? 0) + 1,
+        );
+      return ok({
+        generatedAt: now.toISOString(),
+        since: isoOfMs(since),
+        weeks,
+        ruleId,
+        runs: succeeded + failed + count("Cancelled"),
+        succeeded,
+        failed,
+        cancelled: count("Cancelled"),
+        failureRatePercent:
+          succeeded + failed === 0
+            ? null
+            : Math.round((100 * failed) / (succeeded + failed)),
+        failuresByCategory: [...categories]
+          .map(([category, n]) => ({ category, runs: n }))
+          .sort(
+            (a, b) => b.runs - a.runs || a.category.localeCompare(b.category),
+          ),
       });
     },
   }),

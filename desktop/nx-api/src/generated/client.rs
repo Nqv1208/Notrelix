@@ -10115,6 +10115,68 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub category: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub runs: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub cancelled: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub failed: ::std::option::Option<i32>,
+        #[serde(
+            rename = "failureRatePercent",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub failure_rate_percent: ::std::option::Option<i32>,
+        #[serde(
+            rename = "failuresByCategory",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub failures_by_category: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto,
+            >,
+        >,
+        #[serde(
+            rename = "generatedAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub generated_at: ::std::option::Option<
+            ::chrono::DateTime<::chrono::offset::Utc>,
+        >,
+        #[serde(
+            rename = "ruleId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub rule_id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub runs: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub since: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub succeeded: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub weeks: ::std::option::Option<i32>,
+    }
+    impl NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesAnalyticsReportsReportAssigneeDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -61641,6 +61703,322 @@ pub mod types {
                     board_id: Ok(value.board_id),
                     generated_at: Ok(value.generated_at),
                     report: Ok(value.report),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto {
+            category: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            runs: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto {
+            fn default() -> Self {
+                Self {
+                    category: Ok(Default::default()),
+                    runs: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto {
+            pub fn category<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.category = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for category: {e}")
+                    });
+                self
+            }
+            pub fn runs<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.runs = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for runs: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    category: value.category?,
+                    runs: value.runs?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto,
+            ) -> Self {
+                Self {
+                    category: Ok(value.category),
+                    runs: Ok(value.runs),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto {
+            cancelled: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            failed: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            failure_rate_percent: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            failures_by_category: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+            generated_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            rule_id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            runs: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            since: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            succeeded: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            weeks: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto {
+            fn default() -> Self {
+                Self {
+                    cancelled: Ok(Default::default()),
+                    failed: Ok(Default::default()),
+                    failure_rate_percent: Ok(Default::default()),
+                    failures_by_category: Ok(Default::default()),
+                    generated_at: Ok(Default::default()),
+                    rule_id: Ok(Default::default()),
+                    runs: Ok(Default::default()),
+                    since: Ok(Default::default()),
+                    succeeded: Ok(Default::default()),
+                    weeks: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto {
+            pub fn cancelled<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.cancelled = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for cancelled: {e}")
+                    });
+                self
+            }
+            pub fn failed<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failed = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for failed: {e}")
+                    });
+                self
+            }
+            pub fn failure_rate_percent<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failure_rate_percent = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for failure_rate_percent: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn failures_by_category<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationFailureCategoryDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failures_by_category = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for failures_by_category: {e}"
+                        )
+                    });
+                self
+            }
+            pub fn generated_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.generated_at = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for generated_at: {e}")
+                    });
+                self
+            }
+            pub fn rule_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rule_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for rule_id: {e}")
+                    });
+                self
+            }
+            pub fn runs<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.runs = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for runs: {e}")
+                    });
+                self
+            }
+            pub fn since<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.since = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for since: {e}")
+                    });
+                self
+            }
+            pub fn succeeded<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.succeeded = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for succeeded: {e}")
+                    });
+                self
+            }
+            pub fn weeks<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.weeks = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for weeks: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto,
+        >
+        for super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    cancelled: value.cancelled?,
+                    failed: value.failed?,
+                    failure_rate_percent: value.failure_rate_percent?,
+                    failures_by_category: value.failures_by_category?,
+                    generated_at: value.generated_at?,
+                    rule_id: value.rule_id?,
+                    runs: value.runs?,
+                    since: value.since?,
+                    succeeded: value.succeeded?,
+                    weeks: value.weeks?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto,
+        >
+        for NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto,
+            ) -> Self {
+                Self {
+                    cancelled: Ok(value.cancelled),
+                    failed: Ok(value.failed),
+                    failure_rate_percent: Ok(value.failure_rate_percent),
+                    failures_by_category: Ok(value.failures_by_category),
+                    generated_at: Ok(value.generated_at),
+                    rule_id: Ok(value.rule_id),
+                    runs: Ok(value.runs),
+                    since: Ok(value.since),
+                    succeeded: Ok(value.succeeded),
+                    weeks: Ok(value.weeks),
                 }
             }
         }
@@ -120278,6 +120656,25 @@ let response = client.governance_audit_log_export()
     pub fn governance_audit_log_export(&self) -> builder::GovernanceAuditLogExport<'_> {
         builder::GovernanceAuditLogExport::new(self)
     }
+    /**Get how many automation runs succeeded, failed or were cancelled over the last weeks, and why the failed ones failed
+
+Owner and Admin (ManageAutomation). Counts only, no payload or error text. failureRatePercent is failed against succeeded plus failed, null when no run finished. Optionally for one rule.
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automation-report`
+
+```ignore
+let response = client.analytics_reports_get_automation_run_report()
+    .workspace_id(workspace_id)
+    .rule_id(rule_id)
+    .weeks(weeks)
+    .send()
+    .await;
+```*/
+    pub fn analytics_reports_get_automation_run_report(
+        &self,
+    ) -> builder::AnalyticsReportsGetAutomationRunReport<'_> {
+        builder::AnalyticsReportsGetAutomationRunReport::new(self)
+    }
     /**Get workspace automation rules (deleted=true lists the rules deleted within the restore window)
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automations`
@@ -163588,6 +163985,108 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => Ok(ResponseValue::stream(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::analytics_reports_get_automation_run_report`]
+
+[`Client::analytics_reports_get_automation_run_report`]: super::Client::analytics_reports_get_automation_run_report*/
+    #[derive(Debug, Clone)]
+    pub struct AnalyticsReportsGetAutomationRunReport<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        rule_id: Result<Option<::uuid::Uuid>, String>,
+        weeks: Result<Option<i32>, String>,
+    }
+    impl<'a> AnalyticsReportsGetAutomationRunReport<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                rule_id: Ok(None),
+                weeks: Ok(None),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn rule_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.rule_id = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for rule_id failed".to_string()
+                });
+            self
+        }
+        pub fn weeks<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i32>,
+        {
+            self.weeks = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i32` for weeks failed".to_string());
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/automation-report`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesAnalyticsReportsQueriesGetAutomationRunReportAutomationRunReportDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, rule_id, weeks } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let rule_id = rule_id.map_err(Error::InvalidRequest)?;
+            let weeks = weeks.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/automation-report", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&QueryParam::new("ruleId", &rule_id))
+                .query(&QueryParam::new("weeks", &weeks))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "analytics_reports_get_automation_run_report",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

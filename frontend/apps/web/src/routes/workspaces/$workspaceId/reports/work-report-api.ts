@@ -17,6 +17,22 @@ type BoardReport = NonNullable<
 type WorkspaceReport = NonNullable<
   OperationResponse<"Analytics.Reports.GetWorkspaceReport">
 >;
+type AutomationReport = NonNullable<
+  OperationResponse<"Analytics.Reports.GetAutomationRunReport">
+>;
+
+/** How a workspace's automation did over the last weeks: counts only, no payload or error text. */
+export interface AutomationRunReportDto {
+  runs: number;
+  succeeded: number;
+  failed: number;
+  cancelled: number;
+  /** Failed against succeeded plus failed, whole percent; null when no run finished. */
+  failureRatePercent: number | null;
+  failuresByCategory: { category: string; runs: number }[];
+  generatedAt: string | null;
+}
+
 type Report =
   NonNullable<BoardReport["report"]> | NonNullable<WorkspaceReport["report"]>;
 
@@ -97,6 +113,31 @@ export function createWorkReportApi(api: WorkReportApiClient) {
         QUIET,
       );
       return toReport(row.report, row.generatedAt ?? null);
+    },
+    /** The automation run outcomes of the workspace (owner and admin), optionally for one rule. */
+    async automationRuns(
+      workspaceId: string,
+      weeks: number,
+      ruleId: string | null = null,
+    ): Promise<AutomationRunReportDto> {
+      const row = await api.get<AutomationReport>(
+        `${root(workspaceId)}/automation-report?weeks=${weeks}${
+          ruleId ? `&ruleId=${encodeURIComponent(ruleId)}` : ""
+        }`,
+        QUIET,
+      );
+      return {
+        runs: row.runs ?? 0,
+        succeeded: row.succeeded ?? 0,
+        failed: row.failed ?? 0,
+        cancelled: row.cancelled ?? 0,
+        failureRatePercent: row.failureRatePercent ?? null,
+        failuresByCategory: (row.failuresByCategory ?? []).map((c) => ({
+          category: c.category ?? "",
+          runs: c.runs ?? 0,
+        })),
+        generatedAt: row.generatedAt ?? null,
+      };
     },
     /** The boards the caller can read, for the board picker. */
     async boards(workspaceId: string): Promise<ReportBoardOption[]> {

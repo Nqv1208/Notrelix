@@ -18,6 +18,11 @@ public static class AnalyticsEndpointMappings
             .WithOpenApi()
             .MapGetBoardReport();
 
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/automation-report")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapGetAutomationRunReport();
+
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/work-report")
             .WithTags("Analytics")
             .WithOpenApi()

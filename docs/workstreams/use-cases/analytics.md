@@ -47,7 +47,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | G | Account/workspace metrics | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | H | WorkManagement analytics | 5 | 0 | 0 | 0 | 0 | 5 | 0 |
 | I | Documents/Collaboration analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| J | Automation/Integrations analytics | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| J | Automation/Integrations analytics | 2 | 1 | 0 | 0 | 0 | 1 | 0 |
 | K | Billing/usage analytics | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | L | Cross-context report composition | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | M | Report/query API (dashboard lifecycle) | 10 | 0 | 0 | 0 | 0 | 10 | 0 |
@@ -62,7 +62,7 @@ Letters follow the capability list of the team spec (section 5), in order: ANA-0
 | V | Data quality/reconciliation | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | W | Migration/versioning | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
 | X | Hardening | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-|  | Total | 61 | 15 | 5 | 0 | 0 | 41 | 0 |
+|  | Total | 61 | 14 | 5 | 0 | 0 | 42 | 0 |
 
 The work report use cases (H01 to H04, N01, N04, O01, P01, R01, R03) and the placement read (C02) are DONE as of 2026-12-06; the index is the source of the counts (`make uc-counts`). The dashboard API use cases (M01 to M09) are backend-built and tested with the widget contract decided (Part 4); the real-backend dashboard screens are the next pull request. IMPLEMENTING is used for code that cannot run end to end: the Dashboard, Widget and Snapshot aggregates (Domain and EF only), the placement projection (consumers and rebuild, no HTTP), and the report builder UI that runs only on the mock backend (`backendCapabilities.reports` is `mockApi`).
 
@@ -129,7 +129,7 @@ Table-stakes use cases the product docs do not list, added as "(enterprise basel
 | UC-ANA-H05 | Count work items by placement (work-item-count v1) | H | Workspace member | yes | n/a | Final-Reports | no | DONE | DONE (this PR): `work-item-count:v1` is released in the catalog and read by route, readable Boards only, unavailable when the projection is empty; no screen by decision |
 | UC-ANA-I01 | Documents activity report | I | Workspace member | no | no | none | no | DEFINED | no projection |
 | UC-ANA-I02 | Collaboration activity report | I | Workspace member | no | no | none | no | DEFINED | no projection |
-| UC-ANA-J01 | Automation run outcome report | J | Workspace admin | no | no | none | no | DEFINED | no projection |
+| UC-ANA-J01 | Automation run outcome report | J | Workspace admin | yes | n/a | none | no | DONE | DONE (this PR): counts of finished runs by outcome and failure class over the last weeks, read live through a published Automation fact, Owner and Admin only; the screen waits for a drawn board |
 | UC-ANA-J02 | Integration sync health report | J | Workspace admin | no | no | none | no | DEFINED | no projection |
 | UC-ANA-K01 | Seat and usage report from Billing facts | K | Workspace owner | no | no | none | no | DEFINED | no source contract |
 | UC-ANA-L01 | Compose a multi-source report with completeness | L | Workspace member | no | no | none | no | DEFINED | no composer |
@@ -459,8 +459,8 @@ Shared evidence. Report routes: `GET /api/v1/boards/{boardId}/report` (`GetBoard
 - UI states: loading, empty, success, stale.
 - Rules: product section 59, section 106.
 - Acceptance: Given comments on a hidden board, When the report opens, Then they are excluded.
-- Evidence: BE none · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED. Build order (2026-12-13): Collaboration publishes comment and mention counts per week over the channels and pages the caller may read, then a board is drawn.
+- Evidence: BE `GET /api/v1/workspaces/{workspaceId}/automation-report?weeks=&ruleId=` (`GetAutomationRunReportEndpoint.cs`, `GetAutomationRunReportQuery`, permission `ManageAutomation`), the published fact `IAutomationRunFacts` (`Features/Automation/Public/RunOutcomes`) and its Automation-owned implementation `AutomationRunFactsService` (two GROUP BY reads over the Workspace's executions) · FE `work-report-api.ts` `automationRuns`, mock handler on the mock clock; no screen (see Lane decisions) · Design none · Tests `GetAutomationRunReportTests` (two failed and eight successful runs read 20 percent, no finished run has no rate, rounding, Monday window, a rule narrows it, permission and period bounds), Integration `Rls/AutomationRunReportAppRoleTests.cs` (application role: 8 and 2 runs read 20 percent with the failed ones grouped by class; a queued run, a skipped run and a run older than the window are not counted; a rule narrows it; weeks 27 is refused; a Member is refused; another workspace's runs never show and its Owner cannot read this workspace), mock `work-report.unit.test.ts` · Real e2e none
+- State: DONE (2026-12-14). Owner and Admin read how many runs of the Workspace finished in the last 1 to 26 weeks (Monday 00:00 UTC), as succeeded, failed or cancelled, the failure rate (failed against succeeded plus failed, whole percent, null when no run finished) and the failed runs by the stable failure class. A skipped execution is not a run and one still queued or running is not counted yet. The report carries counts only: no payload, no error text, no response and no secret. Automation stays the owner of the run truth and the report never retries or changes a run. The screen waits for a drawn Final-Reports board.
 
 ## Capability J: Automation/Integrations analytics
 
@@ -1188,3 +1188,5 @@ Decisions the Analytics lane made under the lead's delegation. One line each: da
 - 2026-12-14 · UC-ANA-S03 · A privacy request reaches snapshots through workspace deletion, not through a per-snapshot trigger. · The deleted-workspace purge already deletes every table keyed by `workspace_id`, so a second path would only duplicate it.
 - 2026-12-14 · UC-ANA-H05 · `work-item-count:v1` is a fifth catalog Metric with no widget kind and no screen; it is read by `GET .../metrics/work-item-count` from the placement projection. The Metric catalog is no longer only "one per widget kind" (B01). · Placement counts need no dashboard widget today, and the lead decision of 2026-12-06 keeps the placement read without a screen, so a route and a catalog entry close the use case without drawing a board.
 - 2026-12-14 · UC-ANA-H05 · A workspace whose placement projection holds no row answers `Unavailable` with no counts; once it holds rows, an empty readable set is a real 0. A date range (`from`, `to`) and an unknown archive state or grouping are validation errors. Rows carry board and group ids, not names. · The projection has no "built" marker, so an empty projection is the one signal that cannot be told from a never-built one and must not read as 0 (P02); names would need a Work Management read the placement list does not make either.
+- 2026-12-14 · UC-ANA-J01 · The report counts live from the Workspace's automation executions through a published Automation fact, not from a projection: Automation owns the implementation, Analytics holds the question and the percentage. Only a finished run counts (succeeded, failed, cancelled); a skipped or in-flight execution does not; the failure rate is failed against succeeded plus failed, null when none finished; failure reasons are the stable failure class names (`Unclassified` for a run before classes were recorded), never error text; the window is the last 1 to 26 weeks from Monday 00:00 UTC, eight by default. · Every fact already exists on the execution row, so a projection and its consumer would copy a row Automation already keeps; a class name is safe to show while an error line could carry a payload.
+- 2026-12-14 · UC-ANA-J01 · The report needs `ManageAutomation` (Owner and Admin), the permission that opens the rules and their runs, and no screen is built; the route, client function and mock handler exist and a screen waits for a drawn Final-Reports board. · It is the permission an admin already needs to see these runs, so the report can never show more than the runs list, and the owner rule is that a screen matches a drawn board.
