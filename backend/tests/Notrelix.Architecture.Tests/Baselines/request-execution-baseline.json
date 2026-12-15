@@ -8200,6 +8200,31 @@
     ]
   },
   {
+    "requestType": "Notrelix.Application.Features.Integrations.Calendar.Queries.ListItemCalendarLinks.ListItemCalendarLinksQuery",
+    "kind": "Query",
+    "principalMarkers": [
+      "IAuthenticatedRequest"
+    ],
+    "scopeMarkers": [
+      "IWorkspaceRequest"
+    ],
+    "dataMarkers": [
+      "IReadRequest"
+    ],
+    "requiresPermission": true,
+    "requiresVerifiedEmail": false,
+    "requiresSubscription": false,
+    "requiresFeature": false,
+    "expectedVersion": false,
+    "idempotent": false,
+    "realtime": false,
+    "authorizedCache": false,
+    "publicCache": false,
+    "handlerTypes": [
+      "Notrelix.Application.Features.Integrations.Calendar.Queries.ListItemCalendarLinks.ListItemCalendarLinksQueryHandler"
+    ]
+  },
+  {
     "requestType": "Notrelix.Application.Features.Integrations.Calendar.Queries.ListProviderCalendars.ListProviderCalendarsQuery",
     "kind": "Query",
     "principalMarkers": [

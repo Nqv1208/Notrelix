@@ -13,6 +13,7 @@ using Notrelix.Application.Features.Integrations.Calendar.Commands.HandleCalenda
 using Notrelix.Application.Features.Integrations.Calendar.Commands.TriggerCalendarSync;
 using Notrelix.Application.Features.Integrations.Calendar.DTOs;
 using Notrelix.Application.Features.Integrations.Calendar.Queries.ListCalendarIntegrations;
+using Notrelix.Application.Features.Integrations.Calendar.Queries.ListItemCalendarLinks;
 using Notrelix.Application.Features.Integrations.Calendar.Queries.ListProviderCalendars;
 
 namespace Notrelix.API.Endpoints.Integrations.Calendar;
@@ -53,6 +54,11 @@ public static class CalendarEndpoints
             .WithName("Integrations.Calendar.List")
             .WithSummary("The workspace's calendar bindings with their sync health and conflicts")
             .Produces<IReadOnlyList<CalendarIntegrationDto>>();
+
+        workspaceGroup.MapWorkspaceGet("/items/{itemId:guid}/links", ListItemLinksAsync)
+            .WithName("Integrations.Calendar.ListItemLinks")
+            .WithSummary("How the workspace's calendar bindings hold one item: the link, a provider removal and a sync conflict")
+            .Produces<IReadOnlyList<CalendarItemLinkDto>>();
 
         workspaceGroup.MapWorkspaceGet("/connections/{connectionId:guid}/calendars", ListProviderCalendarsAsync)
             .WithName("Integrations.Calendar.ListProviderCalendars")
@@ -207,6 +213,9 @@ public static class CalendarEndpoints
 
     private static async Task<IResult> ListAsync(Guid workspaceId, ISender sender)
         => (await sender.Send(new ListCalendarIntegrationsQuery(workspaceId))).ToApiResult();
+
+    private static async Task<IResult> ListItemLinksAsync(Guid workspaceId, Guid itemId, ISender sender)
+        => (await sender.Send(new ListItemCalendarLinksQuery(workspaceId, itemId))).ToApiResult();
 
     private static async Task<IResult> ListProviderCalendarsAsync(Guid workspaceId, Guid connectionId, ISender sender)
         => (await sender.Send(new ListProviderCalendarsQuery(workspaceId, connectionId))).ToApiResult();
