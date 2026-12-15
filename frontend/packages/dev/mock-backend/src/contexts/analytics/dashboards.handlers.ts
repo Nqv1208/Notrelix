@@ -6,7 +6,7 @@
  * and never counted.
  */
 import type { operations } from "@notrelix/contracts";
-import { isoOfMs } from "../../state/clock";
+import { addUtcMonthsMs, isoOfMs, utcWeekdayOfMs } from "../../state/clock";
 import {
   WIDGET_TYPES,
   type MockDashboard,
@@ -400,7 +400,7 @@ function nextSlot(cadence: MockSchedule["cadence"], from: Date): string {
     cadence === "daily"
       ? day
       : cadence === "weekly"
-        ? day - ((new Date(day).getUTCDay() + 6) % 7) * DAY_MS
+        ? day - ((utcWeekdayOfMs(day) + 6) % 7) * DAY_MS
         : Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1);
   let slot = start + 6 * 3_600_000;
   while (slot <= from.getTime()) {
@@ -409,12 +409,7 @@ function nextSlot(cadence: MockSchedule["cadence"], from: Date): string {
         ? slot + DAY_MS
         : cadence === "weekly"
           ? slot + 7 * DAY_MS
-          : Date.UTC(
-              new Date(slot).getUTCFullYear(),
-              new Date(slot).getUTCMonth() + 1,
-              1,
-              6,
-            );
+          : addUtcMonthsMs(slot, 1);
   }
   return isoOfMs(slot);
 }
