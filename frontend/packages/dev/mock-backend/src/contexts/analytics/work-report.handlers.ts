@@ -253,7 +253,7 @@ export const workReportOperations = [
         now.getUTCMonth(),
         now.getUTCDate(),
       );
-      const monday = day - ((new Date(day).getUTCDay() + 6) % 7) * DAY_MS;
+      const monday = day - ((now.getUTCDay() + 6) % 7) * DAY_MS;
       const since = monday - 7 * (weeks - 1) * DAY_MS;
       const ruleId = query.ruleId ?? null;
       const runs = store.workspaceAutomations
