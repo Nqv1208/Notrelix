@@ -44,12 +44,9 @@ describe("The calendar links of an item", () => {
   });
 
   it("pushes with the binding named and answers a refusal by its rule code", async () => {
-    const post = vi
-      .fn()
-      .mockResolvedValueOnce({})
-      .mockRejectedValueOnce({
-        ruleCode: "Integrations_Calendar_ItemNeedsDate",
-      });
+    const post = vi.fn().mockResolvedValueOnce({}).mockRejectedValueOnce({
+      ruleCode: "Integrations_Calendar_ItemNeedsDate",
+    });
     const api = createItemExtrasApi({
       api: { post },
     } as unknown as NotrelixClient);
