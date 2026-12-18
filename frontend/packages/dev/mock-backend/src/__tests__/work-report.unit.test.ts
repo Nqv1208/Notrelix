@@ -83,4 +83,69 @@ describe("work reports in the mock world", () => {
     ).rejects.toMatchObject({ kind: "forbidden" });
     await expect(api.workspace(workspaceId, null, 8)).resolves.toBeDefined();
   });
+
+  it("reports how automation did: counts by outcome and failure class, 20 percent for two failed in ten, admin only", async () => {
+    const { api, store } = setup();
+    const at = new Date(
+      store.getClock().now().getTime() - 3_600_000,
+    ).toISOString();
+    const run = (n: number, status: "Succeeded" | "Failed") => ({
+      id: `mock-run-${n}`,
+      workspaceId,
+      ruleId: "mock-rule-report",
+      status,
+      attemptCount: 1,
+      payload: null,
+      error: status === "Failed" ? "boom" : null,
+      failureClass: status === "Failed" ? "TargetGone" : null,
+      createdAt: at,
+      ruleVersion: 1,
+      steps: [],
+    });
+    store.workspaceAutomations.seed(
+      [
+        {
+          id: "mock-rule-report",
+          workspaceId,
+          boardId: null,
+          name: "Report rule",
+          triggerType: "ItemMovedToGroup",
+          actionType: "Webhook",
+          configuration: "{}",
+          isEnabled: true,
+          createdAt: at,
+          updatedAt: null,
+          executorUserId: null,
+          disabledReason: null,
+          triggerConfiguration: null,
+          version: 1,
+          actions: [],
+          conditions: null,
+          removed: false,
+        },
+      ],
+      [
+        ...Array.from({ length: 8 }, (_, n) => run(n, "Succeeded")),
+        run(8, "Failed"),
+        run(9, "Failed"),
+      ],
+    );
+
+    const report = await api.automationRuns(workspaceId, 8, "mock-rule-report");
+    expect(report).toMatchObject({ runs: 10, succeeded: 8, failed: 2 });
+    expect(report.failureRatePercent).toBe(20);
+    expect(report.failuresByCategory).toEqual([
+      { category: "TargetGone", runs: 2 },
+    ]);
+    expect(
+      (await api.automationRuns(workspaceId, 8, "mock-no-rule"))
+        .failureRatePercent,
+    ).toBeNull();
+    await expect(
+      setup("member").api.automationRuns(workspaceId, 8),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(api.automationRuns(workspaceId, 27)).rejects.toMatchObject({
+      status: 422,
+    });
+  });
 });
