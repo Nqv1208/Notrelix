@@ -1251,8 +1251,8 @@ Column values: BE, FE, Design and Real e2e use Y (present), P (partial) or N (no
 - UI states: loading, empty, error, denied.
 - Rules: automation.md §8; AIREQ016. (enterprise baseline)
 - Acceptance: Given three boards with rules, Then the page lists all.
-- Evidence: BE `GetWorkspaceAutomationsQuery` without a board · FE none · Design none · Tests none · Real e2e none
-- State: DEFINED — (enterprise baseline).
+- Evidence: BE `GetWorkspaceAutomationsQuery` without a board (`ManageAutomation`), `GET /api/v1/workspaces/{id}/automations` · FE `frontend/packages/product/work-management/web/src/components/workspace-automations/workspace-automations-page.tsx` · Design `Final-Automation` · Tests `workspace-automations-page.interaction.component.test.tsx` · Real e2e none
+- State: DONE — the workspace Automation page (`workspace-automations-page.tsx`, under workspace setup, Owner and Admin) lists the rules of every board and of no board from `GET /api/v1/workspaces/{id}/automations` without `boardId`, with a board filter and a status filter, and draws loading, error with a retry, forbidden and empty. Component tests `workspace-automations-page.interaction.component.test.tsx` (lists the rules of every board and of no board, draws loading, error with a retry and denied, says so when the workspace has no rule, filters by board and by status).
 
 ### UC-AUT-K08 Edit a schedule
 - Capability: AUT-011 Automation authoring frontend
