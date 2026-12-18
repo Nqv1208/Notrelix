@@ -30,6 +30,7 @@ function draw(
   data: BillingSubscriptionDto,
   options: {
     trial?: BillingTrialState;
+    checkout?: "success" | "canceled";
     onStartTrial?: (p: string) => void;
   } = {},
 ) {
@@ -39,6 +40,7 @@ function draw(
       formatters={formatters}
       state={{ status: "ready", data }}
       trial={options.trial ?? "idle"}
+      checkout={options.checkout}
       onStartTrial={options.onStartTrial ?? noop}
       onRetry={noop}
     />,
@@ -46,6 +48,24 @@ function draw(
 }
 
 describe("Billing subscription", () => {
+  it("FUI[workspace.billing-subscription:checkout-return] says it waits while the paid plan is not confirmed, then names the plan", () => {
+    const { unmount } = draw(FREE, { checkout: "success" });
+    expect(screen.getByRole("status").textContent).toBe(
+      copy.subscription.checkoutConfirming,
+    );
+    unmount();
+    draw(
+      { ...FREE, planCode: "pro", planName: "Pro" },
+      { checkout: "success" },
+    );
+    expect(screen.getByRole("status").textContent).toContain("Pro");
+  });
+
+  it("FUI[workspace.billing-subscription:checkout-return] tells a canceled checkout changed nothing", () => {
+    draw(FREE, { checkout: "canceled" });
+    expect(screen.getByText(copy.subscription.checkoutCanceled)).toBeTruthy();
+  });
+
   it("FUI[workspace.billing-subscription:free] shows the plan, status and period of a Free account and offers the trial", () => {
     draw(FREE);
     expect(screen.getByText("Free")).toBeTruthy();

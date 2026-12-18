@@ -105,6 +105,11 @@ public sealed class OperatorAccountBillingService
         if (live is not null && expectedVersion is { } seen && live.Version != seen)
             throw new ConflictException("The subscription was changed by someone else. Reload and retry.");
 
+        // The provider bills this subscription and its next event would put the plan back: the plan is changed at the provider
+        // (the customer's portal) or the subscription is terminated here.
+        if (live?.ProviderSubscriptionId is not null)
+            throw new ConflictException("This subscription is billed by the payment provider. Change the plan there, or terminate the subscription.");
+
         if (live is not null && live.PlanId == plan.Id && live.Tier == plan.Tier && live.CurrentPeriodEnd > now)
             return await GetAsync(accountId, cancellationToken);
 

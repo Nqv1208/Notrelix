@@ -9,6 +9,8 @@ export const billingSearchSchema = z.object({
   view: z.enum(["compare", "invoices", "downgrade"]).optional(),
   invoice: z.string().optional(),
   buy: z.coerce.number().int().min(1).max(500).optional(),
+  /** The way back from the provider's hosted checkout (`success` or `canceled`). */
+  checkout: z.enum(["success", "canceled"]).optional().catch(undefined),
 });
 
 export type BillingSearch = z.infer<typeof billingSearchSchema>;
