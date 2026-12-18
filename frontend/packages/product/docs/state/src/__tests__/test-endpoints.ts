@@ -42,6 +42,8 @@ export const testEndpoints: PageApiEndpoints = {
     forResource: (kind, id) => `/resources/${kind}/${id}/share-links`,
     detail: (kind, id, linkId) =>
       `/resources/${kind}/${id}/share-links/${linkId}`,
+    rotate: (kind, id, linkId) =>
+      `/resources/${kind}/${id}/share-links/${linkId}/rotate`,
   },
   publicPages: {
     detail: (token) => `/public/pages/${token}`,

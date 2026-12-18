@@ -220,6 +220,7 @@ public partial class ApplicationDbContext
     public DbSet<AutomationRule> AutomationRules => Set<AutomationRule>();
     public DbSet<AutomationExecution> AutomationExecutions => Set<AutomationExecution>();
     public DbSet<ScheduledJob> ScheduledJobs => Set<ScheduledJob>();
+    public DbSet<Notrelix.Domain.Automation.Switch.WorkspaceAutomationSwitch> WorkspaceAutomationSwitches => Set<Notrelix.Domain.Automation.Switch.WorkspaceAutomationSwitch>();
     public DbSet<AutomationTemplate> AutomationTemplates => Set<AutomationTemplate>();
     public DbSet<AiAgent> AiAgents => Set<AiAgent>();
     public DbSet<AiAgentRun> AiAgentRuns => Set<AiAgentRun>();
@@ -310,6 +311,9 @@ public partial class ApplicationDbContext
     public DbSet<MessagingOutboxMessage> MessagingOutboxMessages => Set<MessagingOutboxMessage>();
     public DbSet<OutboxDeliveryAttempt> OutboxDeliveryAttempts => Set<OutboxDeliveryAttempt>();
     public DbSet<MessagingProcessedEvent> MessagingProcessedEvents => Set<MessagingProcessedEvent>();
+    public DbSet<MessagingStreamSequence> MessagingStreamSequences => Set<MessagingStreamSequence>();
+    public DbSet<MessagingStreamCursor> MessagingStreamCursors => Set<MessagingStreamCursor>();
+    public DbSet<MessagingParkedEvent> MessagingParkedEvents => Set<MessagingParkedEvent>();
 
     // Enterprise notifications
     public DbSet<EmailOutboxMessage> EmailOutboxMessages => Set<EmailOutboxMessage>();

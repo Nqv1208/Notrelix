@@ -10,6 +10,8 @@ export interface AuditViewRow {
   readonly action: string;
   /** What the row is about, for example "Workspace member"; `null` leaves it out. */
   readonly target: string | null;
+  /** A second line under the action, for example the rule's name and the reason the platform stopped it; `null` leaves it out. */
+  readonly detail?: string | null;
   readonly outcome: "succeeded" | "denied" | "other";
   /** The producer's outcome word, drawn when it is neither of the two known ones. */
   readonly outcomeText: string;

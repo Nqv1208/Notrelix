@@ -16,7 +16,7 @@ public sealed record SalesRequestDto(DateTimeOffset RequestedAt, bool AlreadyReq
 public record RequestEnterpriseContactCommand(Guid WorkspaceId)
     : ICommand<Result<SalesRequestDto>>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission, IIdempotentRequest
 {
-    public PermissionAction Action => PermissionAction.ViewBilling;
+    public PermissionAction Action => PermissionAction.ManageBilling;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("billing.plan"), WorkspaceId, WorkspaceId);
 }
 

@@ -95,6 +95,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createAccountService",
     consumerFile:
       "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Accounts.ListMyAccounts",
+    operationId: "Accounts.ListMyAccounts",
+    mutation: false,
+  },
+  {
+    context: "Billing",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Billing.AccountPlanLabel.Get",
+    operationId: "Billing.AccountPlanLabel.Get",
+    mutation: false,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Accounts.CreateAccount",
+    operationId: "Accounts.CreateAccount",
+    mutation: true,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
     capability: "Workspaces.Workspaces.GetAccountWorkspaces",
     operationId: "Workspaces.Workspaces.GetAccountWorkspaces",
     mutation: false,
@@ -1031,6 +1061,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createWorkspaceSettingsService",
     consumerFile:
       "frontend/packages/features/workspace/src/core/api/workspace.service.ts",
+    capability: "Workspaces.Settings.UpdateApiTokenPolicy",
+    operationId: "Workspaces.Settings.UpdateApiTokenPolicy",
+    mutation: true,
+  },
+  {
+    context: "Workspace",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceSettingsService",
+    consumerFile:
+      "frontend/packages/features/workspace/src/core/api/workspace.service.ts",
     capability: "Workspaces.Workspaces.ArchiveWorkspace",
     operationId: "Workspaces.Workspaces.ArchiveWorkspace",
     mutation: true,
@@ -1427,6 +1467,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/packages/product/docs/state/src/query/hooks/use-public-links.ts",
     capability: "Turn a public link of a page off",
     operationId: "Governance.ShareLinks.Disable",
+    mutation: true,
+  },
+  {
+    context: "Documents",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createUsePublicLinkMutations",
+    consumerFile:
+      "frontend/packages/product/docs/state/src/query/hooks/use-public-links.ts",
+    capability: "Rotate the token of a public link of a page",
+    operationId: "Governance.ShareLinks.Rotate",
     mutation: true,
   },
   {
@@ -3982,6 +4032,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createWorkspaceAutomationsApi",
     consumerFile:
       "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Switch.Get",
+    operationId: "Automation.Switch.Get",
+    mutation: false,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Switch.Pause",
+    operationId: "Automation.Switch.Pause",
+    mutation: true,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Switch.Resume",
+    operationId: "Automation.Switch.Resume",
+    mutation: true,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
     capability: "Automation.Rules.SetEnabled",
     operationId: "Automation.Rules.SetEnabled",
     mutation: true,
@@ -4044,6 +4124,36 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
     capability: "Automation.Rules.Restore",
     operationId: "Automation.Rules.Restore",
+    mutation: true,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Rules.Test",
+    operationId: "Automation.Rules.Test",
+    mutation: false,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Rules.ListManual",
+    operationId: "Automation.Rules.ListManual",
+    mutation: false,
+  },
+  {
+    context: "Automation",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createWorkspaceAutomationsApi",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/workspace-automations.api.ts",
+    capability: "Automation.Rules.RunManually",
+    operationId: "Automation.Rules.RunManually",
     mutation: true,
   },
   {
@@ -4319,6 +4429,18 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     mutation: false,
   },
   {
+    // No screen reads it by decision (the figure is a platform Metric, like the placement list); the mock handler is its only consumer.
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "metricsOperations",
+    consumerFile:
+      "frontend/packages/dev/mock-backend/src/contexts/analytics/metrics.handlers.ts",
+    capability: "Analytics.Metrics.GetWorkItemCount",
+    operationId: "Analytics.Metrics.GetWorkItemCount",
+    mockOperationId: "analytics.getWorkItemCount",
+    mutation: false,
+  },
+  {
     context: "Analytics",
     classification: "CANONICAL_MOCKED",
     consumerSymbol: "createDashboardsApi",
@@ -4344,8 +4466,58 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createDashboardsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.StartExport",
+    operationId: "Analytics.Dashboards.StartExport",
+    mutation: true,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.DuplicateDashboard",
+    operationId: "Analytics.Dashboards.DuplicateDashboard",
+    mutation: true,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.GetExport",
+    operationId: "Analytics.Dashboards.GetExport",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.GetExportContent",
+    operationId: "Analytics.Dashboards.GetExportContent",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
     capability: "Analytics.Dashboards.GetDashboard",
     operationId: "Analytics.Dashboards.GetDashboard",
+    mutation: false,
+  },
+  {
+    context: "Analytics",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createDashboardsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/reports/dashboards-api.ts",
+    capability: "Analytics.Dashboards.GetDashboardWidgetItems",
+    operationId: "Analytics.Dashboards.GetDashboardWidgetItems",
     mutation: false,
   },
   {
@@ -4524,6 +4696,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createIntegrationsApi",
     consumerFile:
       "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Webhooks.ChangeAddress",
+    operationId: "Integrations.Webhooks.ChangeAddress",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
     capability: "Integrations.Connections.Get",
     operationId: "Integrations.Connections.Get",
     mutation: false,
@@ -4567,6 +4749,66 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     capability: "Integrations.Connections.DisconnectImpact",
     operationId: "Integrations.Connections.DisconnectImpact",
     mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.List",
+    operationId: "Integrations.Calendar.List",
+    mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "useItemCalendarLinks",
+    consumerFile:
+      "frontend/packages/product/work-management/state/src/api/item-extras.api.ts",
+    capability: "Integrations.Calendar.ListItemLinks",
+    operationId: "Integrations.Calendar.ListItemLinks",
+    mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.ListProviderCalendars",
+    operationId: "Integrations.Calendar.ListProviderCalendars",
+    mutation: false,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.Connect",
+    operationId: "Integrations.Calendar.Connect",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.TriggerSync",
+    operationId: "Integrations.Calendar.TriggerSync",
+    mutation: true,
+  },
+  {
+    context: "Integrations",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createIntegrationsApi",
+    consumerFile:
+      "frontend/apps/web/src/routes/workspaces/$workspaceId/integrations/integrations-api.ts",
+    capability: "Integrations.Calendar.Disconnect",
+    operationId: "Integrations.Calendar.Disconnect",
+    mutation: true,
   },
   {
     context: "Billing",
@@ -5807,6 +6049,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
     consumerSymbol: "createAccountService",
     consumerFile:
       "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Set or clear the Account's legal name",
+    operationId: "Accounts.SetLegalName",
+    mutation: true,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
     capability: "List the Account's members",
     operationId: "Accounts.ListMembers",
     mutation: false,
@@ -5889,6 +6141,16 @@ export const ENABLED_CONSUMERS: ConsumerSurfaceRow[] = [
       "frontend/packages/features/account/src/core/api/account.service.ts",
     capability: "Close the Account",
     operationId: "Accounts.Close",
+    mutation: true,
+  },
+  {
+    context: "Account",
+    classification: "CANONICAL_MOCKED",
+    consumerSymbol: "createAccountService",
+    consumerFile:
+      "frontend/packages/features/account/src/core/api/account.service.ts",
+    capability: "Hand the Account to another Owner",
+    operationId: "Accounts.TransferOwnership",
     mutation: true,
   },
   {

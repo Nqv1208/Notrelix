@@ -251,6 +251,7 @@ export interface AccountAdminOverview {
 /** The kinds of `account.account_admin_changes` (`Accounts.Audit.List`). */
 export type AccountAdminChangeKind =
   | "AccountRenamed"
+  | "AccountLegalNameChanged"
   | "MfaRequirementChanged"
   | "SsoRequirementChanged"
   | "SsoProviderSaved"

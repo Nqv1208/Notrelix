@@ -4,6 +4,30 @@
  */
 
 export interface paths {
+    "/api/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the Accounts you are an active member of, with your role in each
+         * @description Only the caller's own active memberships, ordered by name, 50 a page (at most 100) with an offset cursor. An Account that is suspended or closed is listed with its status so it can be shown as unavailable.
+         */
+        get: operations["Accounts.ListMyAccounts"];
+        put?: never;
+        /**
+         * Create an additional Team Account; the caller becomes its only Owner
+         * @description Needs a confirmed email. At most 10 owned Accounts per person (409 accounts.account.limit-reached). A slug already taken answers 409 accounts.account.slug-taken and names only the slug; a slug left out is made from the name. A retry under the same Idempotency-Key returns the first Account.
+         */
+        post: operations["Accounts.CreateAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/current": {
         parameters: {
             query?: never;
@@ -51,6 +75,23 @@ export interface paths {
         get?: never;
         /** Rename the current account */
         put: operations["Accounts.RenameAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/legal-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or clear the legal name of the current account */
+        put: operations["Accounts.SetLegalName"];
         post?: never;
         delete?: never;
         options?: never;
@@ -240,6 +281,23 @@ export interface paths {
         /** Suspend, reactivate or remove a member */
         put: operations["Accounts.SetMemberStatus"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/members/{memberId}/transfer-ownership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make another active member an Owner and optionally step down (Owner only, step-up) */
+        post: operations["Accounts.TransferOwnership"];
         delete?: never;
         options?: never;
         head?: never;
@@ -538,6 +596,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/metrics/work-item-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count work items by placement (work-item-count v1) on the Boards the caller can read
+         * @description archive is active, archived or all (default all); groupBy is none, board or group (default none). State is Unavailable, with no counts, when the placement projection holds nothing for the workspace. A from or to parameter is refused: the Metric has no time basis.
+         */
+        get: operations["Analytics.Metrics.GetWorkItemCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/work-placements": {
         parameters: {
             query?: never;
@@ -618,6 +696,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a dashboard as a CSV file with the figures the caller sees on screen */
+        get: operations["Analytics.Dashboards.Export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a dashboard the caller may open into a new private dashboard the caller owns */
+        post: operations["Analytics.Dashboards.DuplicateDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/visibility": {
         parameters: {
             query?: never;
@@ -666,6 +778,66 @@ export interface paths {
         put?: never;
         /** Restore an archived dashboard the caller owns to Active */
         post: operations["Analytics.Dashboards.RestoreDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start building a file of a dashboard in the background
+         * @description Any member who may open the dashboard may ask. The file is built for the person who asked, with the figures their screen shows. Poll Analytics.Dashboards.GetExport. A retry under the same Idempotency-Key returns the first job.
+         */
+        post: operations["Analytics.Dashboards.StartExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/exports/{exportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the state of a dashboard export
+         * @description queued, running, completed, failed (failureCode) or expired. Only the person who asked reads it; anyone else's job is 404. downloadPath is present while the file can be downloaded.
+         */
+        get: operations["Analytics.Dashboards.GetExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/exports/{exportId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a completed dashboard export (authorised, streamed)
+         * @description Permission checked on every request: only the person who asked, while they may still open the dashboard, for 24 hours. There is no public URL. An export that is not completed, not yours or expired is 404. Never cacheable.
+         */
+        get: operations["Analytics.Dashboards.GetExportContent"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -721,6 +893,23 @@ export interface paths {
         post?: never;
         /** Remove a widget from a dashboard the caller owns (its source is untouched) */
         delete: operations["Analytics.Dashboards.RemoveDashboardWidget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/dashboards/{dashboardId}/widgets/{widgetId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the open items behind one row of a workload widget (only items the caller may read) */
+        get: operations["Analytics.Dashboards.GetDashboardWidgetItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -884,6 +1073,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/automations/{automationId}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Test-run an automation rule for a sample item: which steps would run, with nothing run and nothing written */
+        get: operations["Automation.Rules.Test"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/automations/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether all automation of the workspace is paused, with the version to quote when changing it */
+        get: operations["Automation.Switch.Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/automations/switch/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause all automation of the workspace: no rule starts an execution until it is resumed; running ones finish */
+        post: operations["Automation.Switch.Pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/automations/switch/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume the automation of the workspace */
+        post: operations["Automation.Switch.Resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/automations/{automationId}/run/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a manual automation rule on an item as the person who pressed Run; the rule's runner is unchanged */
+        post: operations["Automation.Rules.RunManually"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/automations/manual/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the active manual rules a person can run on an item (id and name only) */
+        get: operations["Automation.Rules.ListManual"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/billing/capabilities": {
         parameters: {
             query?: never;
@@ -1014,6 +1305,26 @@ export interface paths {
         put?: never;
         /** Start the 14-day trial of a paid plan for the account; a repeat returns the running trial */
         post: operations["Billing.Trial.Start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{accountId}/billing/plan-label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the name of the plan an Account is on, for an Account Owner or Admin
+         * @description The plan the Billing resolution gives the Account; no price, limit or subscription state. Any other member is refused.
+         */
+        get: operations["Billing.AccountPlanLabel.Get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3749,6 +4060,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resources/{resourceType}/{resourceId}/share-links/{shareLinkId}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate a share link
+         * @description Authorized on the shared resource named by the route with the action that creating a link there needs. The old token stops working at once and answers the same NotFound as an unknown link; the new raw token is returned once and never again. A link that does not belong to that resource, is turned off or has expired answers NotFound. The expiry does not change.
+         */
+        post: operations["Governance.ShareLinks.Rotate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -3775,6 +4106,23 @@ export interface paths {
         };
         /** Liveness probe */
         get: operations["LivenessProbe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health/startup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Startup probe, 503 until option validation and the database role guard have passed, then 200 */
+        get: operations["StartupProbe"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4979,6 +5327,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/integrations/{connectionId}/webhook-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the address of an outgoing webhook after the same address check as connecting; the signing secret is unchanged */
+        put: operations["Integrations.Webhooks.ChangeAddress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/calendar/connections": {
         parameters: {
             query?: never;
@@ -4988,8 +5353,76 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Connect a calendar provider to the workspace */
+        /** Bind a provider calendar to an Active connection of the workspace (the connection's grant stays behind its secret reference) */
         post: operations["Integrations.Calendar.Connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/calendar/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspace's calendar bindings with their sync health and conflicts */
+        get: operations["Integrations.Calendar.List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/calendar/items/{itemId}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the workspace's calendar bindings hold one item: the link, a provider removal and a sync conflict */
+        get: operations["Integrations.Calendar.ListItemLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/calendar/connections/{connectionId}/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The calendars of the provider account behind a connection, for the calendar picker */
+        get: operations["Integrations.Calendar.ListProviderCalendars"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-integrations/{integrationId}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync now: queue one sync run on the binding; a press while one runs answers that run */
+        post: operations["Integrations.Calendar.TriggerSync"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5297,6 +5730,57 @@ export interface paths {
         put?: never;
         /** Archive a plan revision */
         post: operations["Operator.Billing.Plans.Archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operator/v1/outbox/dead-letters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dead-lettered outbox messages, oldest first (metadata only, never a payload) */
+        get: operations["Operator.Outbox.DeadLetters.List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operator/v1/outbox/dead-letters/{id}/requeue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a dead letter a fresh retry budget; it keeps its event id */
+        post: operations["Operator.Outbox.DeadLetters.Requeue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operator/v1/outbox/dead-letters/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Settle a dead letter without delivering it; the row stays as evidence */
+        post: operations["Operator.Outbox.DeadLetters.Discard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9583,6 +10067,11 @@ export interface components {
             expectedVersion?: number;
             stepUpToken?: string | null;
         };
+        "Notrelix.API.Contracts.Accounts.Requests.CreateAccountRequest": {
+            name?: string | null;
+            slug?: string | null;
+            legalName?: string | null;
+        };
         "Notrelix.API.Contracts.Accounts.Requests.CreateAccountRouteRequest": {
             slug?: string | null;
             /** Format: uuid */
@@ -9629,6 +10118,11 @@ export interface components {
             /** Format: int64 */
             expectedVersion?: number;
         };
+        "Notrelix.API.Contracts.Accounts.Requests.SetAccountLegalNameRequest": {
+            legalName?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number;
+        };
         "Notrelix.API.Contracts.Accounts.Requests.SetAccountMemberStatusRequest": {
             action?: string | null;
             /** Format: int64 */
@@ -9639,6 +10133,12 @@ export interface components {
         };
         "Notrelix.API.Contracts.Accounts.Requests.SetSsoRequiredRequest": {
             required?: boolean;
+        };
+        "Notrelix.API.Contracts.Accounts.Requests.TransferAccountOwnershipRequest": {
+            keepOwnerRole?: boolean;
+            /** Format: int64 */
+            expectedVersion?: number;
+            stepUpToken?: string | null;
         };
         "Notrelix.API.Contracts.Analytics.Dashboards.Requests.AddDashboardWidgetRequest": {
             title?: string | null;
@@ -9667,6 +10167,9 @@ export interface components {
             /** Format: int64 */
             expectedVersion?: number;
         };
+        "Notrelix.API.Contracts.Analytics.Dashboards.Requests.DuplicateDashboardRequest": {
+            name?: string | null;
+        };
         "Notrelix.API.Contracts.Analytics.Dashboards.Requests.MoveDashboardWidgetRequest": {
             /** Format: int32 */
             x?: number;
@@ -9683,6 +10186,9 @@ export interface components {
             name?: string | null;
             /** Format: int64 */
             expectedVersion?: number;
+        };
+        "Notrelix.API.Contracts.Analytics.Dashboards.Requests.StartDashboardExportRequest": {
+            format?: string | null;
         };
         "Notrelix.API.Contracts.Automation.Rules.Requests.AutomationActionRequest": {
             type?: string | null;
@@ -9724,6 +10230,10 @@ export interface components {
             boardId?: string | null;
             /** Format: int64 */
             expectedVersion?: number | null;
+        };
+        "Notrelix.API.Contracts.Automation.Rules.Requests.WorkspaceAutomationSwitchRequest": {
+            /** Format: int64 */
+            expectedVersion?: number;
         };
         "Notrelix.API.Contracts.Automation.Rules.Responses.AutomationBrokenReferenceResponse": {
             kind?: string | null;
@@ -10197,11 +10707,15 @@ export interface components {
             file: string | null;
         };
         "Notrelix.API.Contracts.Integrations.Calendar.Requests.ConnectCalendarRequest": {
-            provider?: string | null;
-            accessToken?: string | null;
             /** Format: uuid */
-            providerAccountId?: string | null;
+            connectionId?: string;
+            calendarId?: string | null;
             syncDirection?: string | null;
+        };
+        "Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest": {
+            url?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number;
         };
         "Notrelix.API.Contracts.Integrations.Connections.ConnectWebhookRequest": {
             url?: string | null;
@@ -10219,6 +10733,9 @@ export interface components {
             reason?: string | null;
             /** Format: int64 */
             expectedVersion?: number | null;
+        };
+        "Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest": {
+            reason?: string | null;
         };
         "Notrelix.API.Contracts.Operator.OperatorGrantOverrideRequest": {
             featureCode?: string | null;
@@ -11316,6 +11833,19 @@ export interface components {
             /** Format: int32 */
             people?: number;
         };
+        "Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            slug?: string | null;
+            type?: string | null;
+            status?: string | null;
+            myRole?: string | null;
+        };
+        "Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountPageDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountDto"][] | null;
+            nextCursor?: string | null;
+        };
         "Notrelix.Application.Features.Accounts.Audit.Queries.ListAccountAudit.AccountAuditEntryDto": {
             /** Format: uuid */
             id?: string;
@@ -11426,6 +11956,29 @@ export interface components {
             overdueTotal?: number | null;
             overdue?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetOverdueItemDto"][] | null;
         };
+        "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemDto": {
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: uuid */
+            boardId?: string;
+            boardTitle?: string | null;
+            itemKey?: string | null;
+            name?: string | null;
+            /** Format: date-time */
+            dueAt?: string | null;
+        };
+        "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemsDto": {
+            state?: string | null;
+            someBoardsHidden?: boolean;
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: uuid */
+            assigneeId?: string | null;
+            assigneeName?: string | null;
+            /** Format: int32 */
+            total?: number;
+            items?: components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemDto"][] | null;
+        };
         "Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetMetricDto": {
             id?: string | null;
             /** Format: int32 */
@@ -11451,6 +12004,51 @@ export interface components {
             completed?: number;
             /** Format: int32 */
             created?: number;
+        };
+        "Notrelix.Application.Features.Analytics.Dashboards.Exports.DashboardExportDto": {
+            /** Format: uuid */
+            id?: string;
+            format?: string | null;
+            status?: string | null;
+            fileName?: string | null;
+            /** Format: int64 */
+            sizeBytes?: number;
+            failureCode?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            downloadPath?: string | null;
+        };
+        "Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountDto": {
+            metricId?: string | null;
+            /** Format: int32 */
+            metricVersion?: number;
+            state?: string | null;
+            freshness?: string | null;
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: date-time */
+            projectedThrough?: string | null;
+            archive?: string | null;
+            groupBy?: string | null;
+            /** Format: int32 */
+            active?: number | null;
+            /** Format: int32 */
+            archived?: number | null;
+            rows?: components["schemas"]["Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountRowDto"][] | null;
+        };
+        "Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountRowDto": {
+            /** Format: uuid */
+            boardId?: string | null;
+            /** Format: uuid */
+            groupId?: string | null;
+            /** Format: int32 */
+            active?: number | null;
+            /** Format: int32 */
+            archived?: number | null;
         };
         "Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.MetricCatalogDto": {
             metrics?: components["schemas"]["Notrelix.Application.Features.Analytics.Metrics.Queries.ListMetrics.MetricDto"][] | null;
@@ -11614,6 +12212,37 @@ export interface components {
             conditions?: string | null;
             invalidCode?: string | null;
         };
+        "Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestDto": {
+            outcome?: string | null;
+            problems?: components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleCheckItemDto"][] | null;
+            steps?: components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestStepDto"][] | null;
+        };
+        "Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestStepDto": {
+            /** Format: int32 */
+            index?: number;
+            type?: string | null;
+            outcome?: string | null;
+        };
+        "Notrelix.Application.Features.Automation.DTOs.ManualAutomationRuleDto": {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+        };
+        "Notrelix.Application.Features.Automation.DTOs.ManualAutomationRunDto": {
+            /** Format: uuid */
+            executionId?: string;
+            status?: string | null;
+            reason?: string | null;
+        };
+        "Notrelix.Application.Features.Automation.Switch.WorkspaceAutomationSwitchDto": {
+            paused?: boolean;
+            /** Format: int64 */
+            version?: number;
+            /** Format: date-time */
+            pausedAt?: string | null;
+            /** Format: uuid */
+            pausedBy?: string | null;
+        };
         "Notrelix.Application.Features.Billing.Entitlements.Queries.GetWorkspaceBillingCapabilities.BillingCapabilityDto": {
             code?: string | null;
             isGranted?: boolean;
@@ -11730,6 +12359,11 @@ export interface components {
             version?: number;
             /** Format: date-time */
             currentPeriodEnd?: string;
+        };
+        "Notrelix.Application.Features.Billing.Plans.Queries.GetAccountPlanLabel.AccountPlanLabelDto": {
+            code?: string | null;
+            name?: string | null;
+            tier?: string | null;
         };
         "Notrelix.Application.Features.Billing.Plans.Queries.GetWorkspaceBillingPlan.BillingPlanDto": {
             code?: string | null;
@@ -13020,6 +13654,63 @@ export interface components {
             /** Format: date-time */
             occurredAt?: string;
         };
+        "Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarConflictDto": {
+            /** Format: uuid */
+            linkId?: string;
+            /** Format: uuid */
+            itemId?: string;
+            itemKind?: string | null;
+            externalEventId?: string | null;
+            providerTitle?: string | null;
+            /** Format: date-time */
+            providerDueDate?: string | null;
+            /** Format: date-time */
+            detectedAt?: string;
+        };
+        "Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarIntegrationDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            connectionId?: string;
+            provider?: string | null;
+            calendarId?: string | null;
+            syncDirection?: string | null;
+            isActive?: boolean;
+            syncStatus?: string | null;
+            /** Format: date-time */
+            lastSyncedAt?: string | null;
+            /** Format: int32 */
+            linkedEventCount?: number;
+            syncErrorCode?: string | null;
+            /** Format: date-time */
+            retryAfter?: string | null;
+            conflicts?: components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarConflictDto"][] | null;
+            /** Format: int64 */
+            version?: number;
+        };
+        "Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarItemLinkDto": {
+            /** Format: uuid */
+            integrationId?: string;
+            provider?: string | null;
+            calendarId?: string | null;
+            syncDirection?: string | null;
+            providerDeleted?: boolean;
+            conflict?: components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarConflictDto"];
+        };
+        "Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarSyncRunDto": {
+            /** Format: uuid */
+            integrationId?: string;
+            /** Format: uuid */
+            runId?: string | null;
+            syncStatus?: string | null;
+            /** Format: date-time */
+            startedAt?: string | null;
+        };
+        "Notrelix.Application.Features.Integrations.Calendar.DTOs.ProviderCalendarDto": {
+            id?: string | null;
+            name?: string | null;
+            primary?: boolean;
+        };
         "Notrelix.Application.Features.Integrations.Connections.Commands.RegenerateWebhookSecret.RegeneratedWebhookSecretDto": {
             connection?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"];
             signingSecret?: string | null;
@@ -13034,6 +13725,7 @@ export interface components {
         "Notrelix.Application.Features.Integrations.Connections.IntegrationCatalogEntryDto": {
             provider?: string | null;
             configured?: boolean;
+            comingSoon?: boolean;
         };
         "Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDetailDto": {
             connection?: components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"];
@@ -13141,6 +13833,28 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
             operator?: components["schemas"]["Notrelix.Application.Features.Operators.Auth.OperatorProfileDto"];
+        };
+        "Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            eventId?: string;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            workspaceId?: string | null;
+            messageName?: string | null;
+            sourceContext?: string | null;
+            /** Format: int32 */
+            retryCount?: number;
+            /** Format: int32 */
+            maxRetries?: number;
+            errorCode?: string | null;
+            error?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string | null;
         };
         "Notrelix.Application.Features.WorkManagement.Approvals.Commands.RequestItemApproval.ApprovalRequestIdDto": {
             /** Format: uuid */
@@ -14983,6 +15697,103 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "Accounts.ListMyAccounts": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountPageDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Accounts.CreateAccount": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.CreateAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Accounts.Accounts.Queries.ListMyAccounts.MyAccountDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
     "Accounts.GetCurrentAccount": {
         parameters: {
             query?: never;
@@ -15040,6 +15851,28 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.RenameAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Accounts.SetLegalName": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.SetAccountLegalNameRequest"];
             };
         };
         responses: {
@@ -15236,7 +16069,13 @@ export interface operations {
     };
     "Accounts.ListMembers": {
         parameters: {
-            query?: never;
+            query?: {
+                search?: string;
+                role?: string;
+                status?: string;
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -15288,6 +16127,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.SetAccountMemberStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Accounts.TransferOwnership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Accounts.Requests.TransferAccountOwnershipRequest"];
             };
         };
         responses: {
@@ -15737,6 +16600,31 @@ export interface operations {
             };
         };
     };
+    "Analytics.Metrics.GetWorkItemCount": {
+        parameters: {
+            query?: {
+                archive?: string;
+                groupBy?: string;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Metrics.Queries.GetWorkItemCount.WorkItemCountDto"];
+                };
+            };
+        };
+    };
     "Analytics.Placements.ListWorkspacePlacements": {
         parameters: {
             query?: {
@@ -15993,6 +16881,117 @@ export interface operations {
             };
         };
     };
+    "Analytics.Dashboards.Export": {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Dashboards.DuplicateDashboard": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Analytics.Dashboards.Requests.DuplicateDashboardRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
     "Analytics.Dashboards.ChangeDashboardVisibility": {
         parameters: {
             query?: never;
@@ -16065,6 +17064,167 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "Analytics.Dashboards.StartExport": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Analytics.Dashboards.Requests.StartDashboardExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.Exports.DashboardExportDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Dashboards.GetExport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+                exportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.Exports.DashboardExportDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Dashboards.GetExportContent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+                exportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": components["schemas"]["System.Void"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -16182,6 +17342,60 @@ export interface operations {
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Analytics.Dashboards.GetDashboardWidgetItems": {
+        parameters: {
+            query?: {
+                assigneeId?: string;
+                unassigned?: boolean;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+                dashboardId: string;
+                widgetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Analytics.Dashboards.DTOs.WidgetItemsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16666,6 +17880,178 @@ export interface operations {
             };
         };
     };
+    "Automation.Rules.Test": {
+        parameters: {
+            query?: {
+                itemId?: string;
+                boardId?: string;
+            };
+            header?: never;
+            path: {
+                automationId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.DTOs.AutomationRuleTestDto"];
+                };
+            };
+        };
+    };
+    "Automation.Switch.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.Switch.WorkspaceAutomationSwitchDto"];
+                };
+            };
+        };
+    };
+    "Automation.Switch.Pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Automation.Rules.Requests.WorkspaceAutomationSwitchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.Switch.WorkspaceAutomationSwitchDto"];
+                };
+            };
+        };
+    };
+    "Automation.Switch.Resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Automation.Rules.Requests.WorkspaceAutomationSwitchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.Switch.WorkspaceAutomationSwitchDto"];
+                };
+            };
+        };
+    };
+    "Automation.Rules.RunManually": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                automationId: string;
+                itemId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.DTOs.ManualAutomationRunDto"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Automation.Rules.ListManual": {
+        parameters: {
+            query: {
+                boardId: string;
+            };
+            header?: never;
+            path: {
+                itemId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Automation.DTOs.ManualAutomationRuleDto"][];
+                };
+            };
+        };
+    };
     "Billing.Capabilities.List": {
         parameters: {
             query?: never;
@@ -16892,6 +18278,37 @@ export interface operations {
             };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Billing.AccountPlanLabel.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Plans.Queries.GetAccountPlanLabel.AccountPlanLabelDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25119,6 +26536,30 @@ export interface operations {
             };
         };
     };
+    "Governance.ShareLinks.Rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resourceType: string;
+                resourceId: string;
+                shareLinkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["System.Void"];
+                };
+            };
+        };
+    };
     GetHealth: {
         parameters: {
             query?: never;
@@ -25140,6 +26581,24 @@ export interface operations {
         };
     };
     LivenessProbe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StartupProbe: {
         parameters: {
             query?: never;
             header?: never;
@@ -28056,10 +29515,40 @@ export interface operations {
             };
         };
     };
-    "Integrations.Calendar.Connect": {
+    "Integrations.Webhooks.ChangeAddress": {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                workspaceId: string;
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Integrations.Connections.ChangeConnectionAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionDto"];
+                };
+            };
+        };
+    };
+    "Integrations.Calendar.Connect": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
             path: {
                 workspaceId: string;
             };
@@ -28074,10 +29563,143 @@ export interface operations {
             /** @description Created */
             201: {
                 headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+        };
+    };
+    "Integrations.Calendar.List": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarIntegrationDto"][];
+                };
+            };
+        };
+    };
+    "Integrations.Calendar.ListItemLinks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarItemLinkDto"][];
+                };
+            };
+        };
+    };
+    "Integrations.Calendar.ListProviderCalendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.ProviderCalendarDto"][];
+                };
+            };
+        };
+    };
+    "Integrations.Calendar.TriggerSync": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                integrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Integrations.Calendar.DTOs.CalendarSyncRunDto"];
+                };
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
         };
@@ -28085,7 +29707,10 @@ export interface operations {
     "Integrations.Calendar.Disconnect": {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
             path: {
                 integrationId: string;
             };
@@ -28096,9 +29721,29 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    /** @description true when this response is a replay of a stored result */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Idempotency key reused with a different payload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Operation still being processed; retry after the indicated delay */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
             };
         };
     };
@@ -28538,6 +30183,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operator.OperatorPlanDto"];
+                };
+            };
+        };
+    };
+    "Operator.Outbox.DeadLetters.List": {
+        parameters: {
+            query?: {
+                take?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"][];
+                };
+            };
+        };
+    };
+    "Operator.Outbox.DeadLetters.Requeue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"];
+                };
+            };
+        };
+    };
+    "Operator.Outbox.DeadLetters.Discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.API.Contracts.Operator.OperatorDeadLetterReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Operators.Public.DeadLetters.OperatorDeadLetterDto"];
                 };
             };
         };

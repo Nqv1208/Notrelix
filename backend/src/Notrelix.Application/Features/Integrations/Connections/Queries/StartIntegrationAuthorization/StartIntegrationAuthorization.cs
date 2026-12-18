@@ -45,6 +45,12 @@ public class StartIntegrationAuthorizationQueryHandler
     public Task<Result<IntegrationAuthorizationDto>> Handle(
         StartIntegrationAuthorizationQuery request, CancellationToken cancellationToken)
     {
+        if (IntegrationCatalog.IsComingSoon(request.Provider))
+        {
+            return Task.FromResult(Result<IntegrationAuthorizationDto>.Failure(new ApplicationError(
+                "integrations.provider.coming-soon", "The provider is not available yet.", ApplicationErrorType.BusinessRule)));
+        }
+
         var entry = IntegrationCatalog.Find(request.Provider);
         if (entry is null || entry.Method != IntegrationConnectMethod.OAuth)
         {

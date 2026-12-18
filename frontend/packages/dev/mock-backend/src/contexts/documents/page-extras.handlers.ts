@@ -48,6 +48,8 @@ interface MockShareLink {
   readonly createdAt: string;
   readonly expiresAt: string;
   enabled: boolean;
+  /** Counts the tokens issued for this link; the server keeps only the newest digest. */
+  tokenSerial: number;
 }
 
 const shareLinks = new WeakMap<object, MockShareLink[]>();
@@ -309,11 +311,46 @@ export const pageExtrasOperations = [
         createdAt: now.toISOString(),
         expiresAt: isoOfMs(expiresAt),
         enabled: true,
+        tokenSerial: 1,
       };
       shareLinksOf(store).push(link);
       return created({
         shareLink: toShareLinkDto(link),
-        rawToken: `mock-link-token-${link.id}`,
+        rawToken: `mock-link-token-${link.id}-${link.tokenSerial}`,
+      });
+    },
+  }),
+
+  // `Governance.ShareLinks.Rotate`: replaces the token of an open link of this page (the old one dies at once, the expiry stays); a link that is off, past its expiry or another page's is NotFound.
+  defineMockOperation<
+    { resourceType: string; resourceId: string; shareLinkId: string },
+    never,
+    unknown
+  >({
+    id: "docs.pages.shareLinks.rotate",
+    contract: {
+      kind: "openapi",
+      operationId: "Governance.ShareLinks.Rotate",
+    },
+    method: "POST",
+    route:
+      "/resources/:resourceType/:resourceId/share-links/:shareLinkId/rotate",
+    async handle({ params, store }) {
+      const { page, refusal } = sharablePage(store, params);
+      if (!page) return refusal;
+      const link = shareLinksOf(store).find(
+        (item) => item.id === params.shareLinkId && item.pageId === page.id,
+      );
+      if (
+        !link ||
+        !link.enabled ||
+        Date.parse(link.expiresAt) <= store.getClock().now().getTime()
+      )
+        return notFound("Share link not found");
+      link.tokenSerial += 1;
+      return ok({
+        shareLink: toShareLinkDto(link),
+        rawToken: `mock-link-token-${link.id}-${link.tokenSerial}`,
       });
     },
   }),

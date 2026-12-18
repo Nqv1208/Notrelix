@@ -514,7 +514,7 @@ public sealed class RlsRuntimeEnforcementTests : IAsyncLifetime
         clock.Setup(c => c.UtcNow).Returns(FixedTime);
 
         var handler = new CreateWorkspaceCommandHandler(
-            context, requestContext.Object, clock.Object, new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
+            context, requestContext.Object, clock.Object, new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context)), Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts());
 
         var result = await handler.Handle(new CreateWorkspaceCommand("Runtime Grant Workspace", null, false), default);
         result.Succeeded.Should().BeTrue();
@@ -568,7 +568,7 @@ public sealed class RlsRuntimeEnforcementTests : IAsyncLifetime
         var projection = new WorkspaceGrantProjectionServiceAdapter(new AccessGrantProjectionService(context));
 
         var createHandler = new CreateWorkspaceCommandHandler(
-            context, requestContext.Object, clock.Object, projection, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context));
+            context, requestContext.Object, clock.Object, projection, Notrelix.Integration.Tests.Auditing.TestAuditService.For(context), new Notrelix.Testing.Application.Fakes.FakeBillingCapabilityFacts());
         var created = await createHandler.Handle(new CreateWorkspaceCommand("Runtime Revocation Workspace", null, false), default);
         created.Succeeded.Should().BeTrue();
         await context.SaveChangesAsync();

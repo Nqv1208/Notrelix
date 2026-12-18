@@ -743,7 +743,7 @@ describe.each([
     );
   }, 20_000);
 
-  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-triggers", locale)}offers the three triggers the runtime fires on and no other (${locale})`, () => {
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-triggers", locale)}offers the triggers the runtime fires on (three facts and a schedule) and no other (${locale})`, () => {
     renderRules(copy);
     fireEvent.click(screen.getByRole("button", { name: t.create }));
     const form = screen.getByRole("form", { name: t.form.title });
@@ -756,7 +756,27 @@ describe.each([
       t.triggers.ItemMovedToGroup,
       t.triggers.ItemCreated,
       t.triggers.ItemAssigned,
+      t.triggers.ScheduleTrigger,
+      t.triggers.Manual,
     ]);
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-manual-trigger", locale)}saves a manual rule with no trigger filter and reads as "a person runs it on an item" (${locale})`, async () => {
+    const onCreate = vi.fn().mockResolvedValue({ ok: true });
+    renderRules(copy, { onCreate });
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    fireEvent.change(within(form).getByLabelText(t.form.name), {
+      target: { value: "Hand over" },
+    });
+    choose(within(form).getByLabelText(t.form.trigger), t.triggers.Manual);
+    choose(within(form).getByLabelText(t.form.group), "Hoàn thành");
+    fireEvent.click(within(form).getByRole("button", { name: t.form.submit }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0]?.[0]).toMatchObject({
+      name: "Hand over",
+      trigger: "Manual",
+    });
   });
 
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-skip-reasons", locale)}says why a skipped run did not run, by its conditions or by the reason the system kept, and names the version each run started on (${locale})`, () => {
@@ -900,6 +920,67 @@ describe.each([
     expect(onSetRunner).toHaveBeenCalledTimes(4);
   });
 
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-test-run", locale)}test-runs a rule on a chosen card: the steps that would run, a stop with its reason, and an error that is told (${locale})`, async () => {
+    const onTestRun = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        outcome: "would-run",
+        problems: [],
+        steps: [
+          { index: 0, type: "ChangeStatus", outcome: "would-run" },
+          { index: 1, type: "AssignPerson", outcome: "would-run" },
+        ],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        outcome: "blocked",
+        problems: [
+          {
+            code: "runner-lost-access",
+            severity: "blocking",
+            kind: null,
+            id: null,
+            field: null,
+          },
+        ],
+        steps: [{ index: 0, type: "ChangeStatus", outcome: "not-run" }],
+      })
+      .mockResolvedValueOnce({ ok: false, reason: "failed" });
+    renderRules(copy, { onTestRun });
+    const name = "Báo khi giao việc";
+    fireEvent.click(
+      screen.getByRole("button", { name: fillCopy(t.testRun.name, { name }) }),
+    );
+    const panel = screen.getByRole("group", {
+      name: fillCopy(t.testRun.name, { name }),
+    });
+    const run = within(panel).getByRole("button", { name: t.testRun.run });
+    expect(run.hasAttribute("disabled")).toBe(true);
+    choose(within(panel).getByLabelText(t.testRun.item), "Soạn hợp đồng");
+    fireEvent.click(run);
+    const steps = await within(panel).findByTestId("test-steps");
+    expect(onTestRun).toHaveBeenCalledWith("r-2", "i-1");
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(panel).getByText(t.testRun.outcomes["would-run"]),
+    ).toBeTruthy();
+    expect(within(panel).getByText(t.testRun.nothingChanged)).toBeTruthy();
+
+    fireEvent.click(run);
+    expect(
+      await within(panel).findByText(t.testRun.outcomes.blocked),
+    ).toBeTruthy();
+    expect(
+      within(panel).getByText(t.check.items["runner-lost-access"]),
+    ).toBeTruthy();
+
+    fireEvent.click(run);
+    expect((await within(panel).findByRole("alert")).textContent).toBe(
+      t.testRun.errors.failed,
+    );
+  });
+
   it(`${fui("wm.board-settings.workspace-rules:workspace-rules-check", locale)}checks a rule before it is turned on: loading, every blocking finding, all clear, and an error that can be retried (${locale})`, async () => {
     const onCheck = vi
       .fn()
@@ -974,4 +1055,231 @@ describe.each([
         .hasAttribute("disabled"),
     ).toBe(true);
   });
+
+  // UC-AUT-K08: the schedule editor and its next-run preview. 2026-10-11 is a Sunday; 01:00 UTC is 08:00 in Hanoi.
+  const NOW = new Date("2026-10-11T01:00:00Z");
+  const sch = copy.automations.rules.form.schedule;
+  const openScheduleForm = (rules: Partial<WorkspaceRulesPanelProps> = {}) => {
+    renderRules(copy, { now: NOW, ...rules });
+    fireEvent.click(screen.getByRole("button", { name: t.create }));
+    const form = screen.getByRole("form", { name: t.form.title });
+    fireEvent.change(within(form).getByLabelText(t.form.name), {
+      target: { value: "Quét sáng" },
+    });
+    choose(
+      within(form).getByLabelText(t.form.trigger),
+      t.triggers.ScheduleTrigger,
+    );
+    return form;
+  };
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-schedule", locale)}grows a daily schedule under the trigger, shows the next 09:00 in the zone, and saves it (${locale})`, async () => {
+    const onCreate = vi.fn().mockResolvedValue({ ok: true });
+    const form = openScheduleForm({ onCreate });
+    const group = within(form).getByRole("group", { name: sch.group });
+    choose(
+      within(group).getByLabelText(sch.zone),
+      sch.zoneNames["Asia/Ho_Chi_Minh"]!,
+    );
+    expect(within(group).getByLabelText(sch.time)).toHaveProperty(
+      "value",
+      "09:00",
+    );
+    expect(within(group).queryByRole("group", { name: sch.days })).toBeNull();
+    expect(within(group).getByTestId("schedule-next-run").textContent).toBe(
+      fillCopy(sch.nextRun, {
+        when: `${sch.dayLong.sun} 11/10 09:00 (Asia/Ho_Chi_Minh)`,
+      }),
+    );
+    choose(within(form).getByLabelText(t.form.group), "Hoàn thành");
+    fireEvent.click(within(form).getByRole("button", { name: t.form.submit }));
+    await waitFor(() =>
+      expect(onCreate).toHaveBeenCalledWith({
+        name: "Quét sáng",
+        trigger: "ScheduleTrigger",
+        boardId: "b-1",
+        schedule: {
+          repeat: "daily",
+          time: "09:00",
+          timeZone: "Asia/Ho_Chi_Minh",
+          days: [],
+          missed: "catch-up",
+        },
+        conditions: [],
+        actions: [{ type: "MoveItem", groupId: "g-done" }],
+      }),
+    );
+  }, 20_000);
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-schedule-weekly", locale)}asks for a day on a weekly schedule, previews the next chosen day and saves the missed-run choice (${locale})`, async () => {
+    const onCreate = vi.fn().mockResolvedValue({ ok: true });
+    const form = openScheduleForm({ onCreate });
+    const group = within(form).getByRole("group", { name: sch.group });
+    choose(
+      within(group).getByLabelText(sch.zone),
+      sch.zoneNames["Asia/Ho_Chi_Minh"]!,
+    );
+    choose(within(form).getByLabelText(t.form.group), "Hoàn thành");
+    fireEvent.click(within(group).getByRole("button", { name: sch.weekly }));
+    const submit = within(form).getByRole("button", { name: t.form.submit });
+    expect(within(group).getByText(sch.daysNone)).toBeTruthy();
+    expect(submit.hasAttribute("disabled")).toBe(true);
+    expect(
+      within(group).getByTestId("schedule-next-run").textContent,
+    ).toContain(sch.nextRunNone);
+    fireEvent.click(
+      within(group).getByRole("button", { name: sch.dayLong.mon }),
+    );
+    fireEvent.click(
+      within(group).getByRole("button", { name: sch.dayLong.wed }),
+    );
+    fireEvent.click(
+      within(group).getByRole("radio", { name: new RegExp(sch.skip) }),
+    );
+    // From Sunday 08:00 in Hanoi, the next chosen day is Monday the 12th.
+    expect(
+      within(group).getByTestId("schedule-next-run").textContent,
+    ).toContain(`${sch.dayLong.mon} 12/10 09:00`);
+    expect(submit.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          schedule: {
+            repeat: "weekly",
+            time: "09:00",
+            timeZone: "Asia/Ho_Chi_Minh",
+            days: [1, 3],
+            missed: "skip",
+          },
+        }),
+      ),
+    );
+  }, 20_000);
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-schedule-invalid", locale)}refuses a time that is not hours and minutes and keeps the save locked until it is (${locale})`, () => {
+    const form = openScheduleForm();
+    choose(within(form).getByLabelText(t.form.group), "Hoàn thành");
+    const group = within(form).getByRole("group", { name: sch.group });
+    const time = within(group).getByLabelText(sch.time);
+    fireEvent.change(time, { target: { value: "9h" } });
+    expect(within(group).getByText(sch.timeInvalid)).toBeTruthy();
+    expect(time.getAttribute("aria-invalid")).toBe("true");
+    expect(
+      within(form)
+        .getByRole("button", { name: t.form.submit })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    fireEvent.change(time, { target: { value: "18:30" } });
+    expect(within(group).queryByText(sch.timeInvalid)).toBeNull();
+    expect(
+      within(form)
+        .getByRole("button", { name: t.form.submit })
+        .hasAttribute("disabled"),
+    ).toBe(false);
+  });
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-schedule-refused", locale)}tells a refused schedule inside the schedule and keeps what was typed (${locale})`, async () => {
+    const onCreate = vi.fn().mockResolvedValue({
+      ok: false,
+      reason: "invalid",
+      invalidArea: "trigger-unavailable",
+    });
+    const form = openScheduleForm({ onCreate });
+    choose(within(form).getByLabelText(t.form.group), "Hoàn thành");
+    const group = within(form).getByRole("group", { name: sch.group });
+    fireEvent.change(within(group).getByLabelText(sch.time), {
+      target: { value: "07:45" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: t.form.submit }));
+    expect(await within(group).findByText(t.form.errors.schedule)).toBeTruthy();
+    expect(
+      within(form).queryByText(t.form.errors.triggerUnavailable),
+    ).toBeNull();
+    expect(within(group).getByLabelText(sch.time)).toHaveProperty(
+      "value",
+      "07:45",
+    );
+  }, 20_000);
+
+  it(`${fui("wm.board-settings.workspace-rules:workspace-rules-schedule-edit", locale)}names a saved schedule in the rule's sentence with its next run, and opens it filled in for an edit (${locale})`, async () => {
+    const onUpdate = vi.fn().mockResolvedValue({ ok: true });
+    const [first] = workspaceRulesPanel().rules;
+    const scheduled = {
+      ...first!,
+      id: "r-sch",
+      name: "Quét sáng",
+      trigger: "ScheduleTrigger",
+      triggerGroupId: null,
+      conditions: [],
+      actions: [{ type: "ChangeStatus" as const, optionId: "s-review" }],
+      schedule: {
+        repeat: "weekly" as const,
+        time: "09:00",
+        timeZone: "Asia/Ho_Chi_Minh",
+        days: [1, 3],
+        missed: "skip" as const,
+      },
+    };
+    renderRules(copy, { now: NOW, rules: [scheduled], onUpdate });
+    expect(
+      screen.getByText(
+        fillCopy(t.line, {
+          trigger: fillCopy(t.triggerScheduleWeekly, {
+            time: "09:00",
+            days: `${sch.dayShort.mon}, ${sch.dayShort.wed}`,
+            zone: "Asia/Ho_Chi_Minh",
+          }),
+          conditions: "",
+          actions: fillCopy(t.actionLabels.ChangeStatus, {
+            status: "“Chờ duyệt”",
+          }),
+        }),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTestId("rule-next-run").textContent).toBe(
+      fillCopy(t.nextRun, {
+        when: `${sch.dayLong.mon} 12/10 09:00 (Asia/Ho_Chi_Minh)`,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: fillCopy(t.editName, { name: "Quét sáng" }),
+      }),
+    );
+    const form = screen.getByRole("form", { name: t.form.editTitle });
+    const group = within(form).getByRole("group", { name: sch.group });
+    expect(within(group).getByLabelText(sch.time)).toHaveProperty(
+      "value",
+      "09:00",
+    );
+    expect(
+      within(group)
+        .getByRole("button", { name: sch.dayLong.mon })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      within(group)
+        .getByRole("button", { name: sch.dayLong.tue })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+    fireEvent.change(within(group).getByLabelText(sch.time), {
+      target: { value: "10:15" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: t.form.save }));
+    await waitFor(() =>
+      expect(onUpdate).toHaveBeenCalledWith(
+        "r-sch",
+        expect.objectContaining({
+          trigger: "ScheduleTrigger",
+          schedule: expect.objectContaining({
+            time: "10:15",
+            days: [1, 3],
+            missed: "skip",
+          }),
+        }),
+        3,
+      ),
+    );
+  }, 20_000);
 });

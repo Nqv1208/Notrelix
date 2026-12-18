@@ -117,6 +117,35 @@ public sealed class WorkReportFactsService : IWorkReportFacts
             worst);
     }
 
+    public async Task<WorkReportOpenItemsFact> OpenItemsAsync(
+        Guid workspaceId,
+        IReadOnlyCollection<Guid> boardIds,
+        Guid? assigneeId,
+        CancellationToken cancellationToken)
+    {
+        if (boardIds.Count == 0)
+            return new WorkReportOpenItemsFact(0, []);
+
+        var open = ReportItems(workspaceId, boardIds).Where(i => i.CompletedAt == null);
+        open = assigneeId is { } person
+            ? open.Where(i => _context.BoardItemMembers.Any(m => m.ItemId == i.Id && m.UserId == person))
+            : open.Where(i => !_context.BoardItemMembers.Any(m => m.ItemId == i.Id));
+
+        var total = await open.CountAsync(cancellationToken);
+        if (total == 0)
+            return new WorkReportOpenItemsFact(0, []);
+
+        // A missing due time sorts last (PostgreSQL puts NULL after every value in ascending order).
+        var items = await (
+            from i in open
+            join b in _context.Boards.AsNoTracking() on i.BoardId equals b.Id
+            orderby i.DueAt, i.Id
+            select new WorkReportOpenItemFact(i.Id, i.BoardId, b.Title, i.ItemKey, i.Name, i.DueAt))
+            .Take(WorkReportOpenItemsFact.Limit)
+            .ToListAsync(cancellationToken);
+        return new WorkReportOpenItemsFact(total, items);
+    }
+
     private IQueryable<BoardItem> ReportItems(Guid workspaceId, IReadOnlyCollection<Guid> boardIds)
     {
         var ids = boardIds.ToArray();

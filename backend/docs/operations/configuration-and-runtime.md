@@ -160,6 +160,19 @@ ConsecutiveFailureLimit  5    most recent finished executions that must all fail
 
 These are technical safety limits owned by Automation (AUT-022); they never change what a Rule means.
 
+## Reporting snapshot retention
+
+Section `Analytics:Snapshots:Retention` (validated on start; hosted sweep, `ReportingSnapshotRetentionOptions`):
+
+```text
+Enabled     true   when false the sweep deletes nothing (the operator's hold)
+Retention   400d   how long a snapshot is kept, from capture (at least 30 days)
+Interval    6h     time between sweeps (10 seconds to 1 day)
+BatchSize   1000   most snapshots deleted per transaction (1..10000)
+```
+
+The sweep deletes `reporting.reporting_snapshots` rows captured before the cutoff, in every workspace, and nothing else: dashboards, projections and the source contexts are untouched. It runs over the worker connection under the system context with `FOR UPDATE SKIP LOCKED`, so several instances can sweep at once and a second pass finds nothing (UC-ANA-S03).
+
 ## Automation history retention
 
 Section `Automation:History:Retention` (validated on start; hosted sweep, `AutomationHistoryRetentionOptions`):
@@ -2123,6 +2136,7 @@ BE-OPS-CFG-051: a role is a deployment decision, not a product one. The same end
 | Probe | Path | Meaning | Checks |
 |---|---|---|---|
 | Liveness | `/health/live` | the process is up and serving HTTP | none (never calls a dependency) |
+| Startup | `/health/startup` | the process has finished starting: option validation passed (it runs while the host builds) and the database role guard (`RuntimeDatabaseRoleGuard`) has finished | none (public, names no dependency); 503 `starting` until then, 200 `started` after |
 | Readiness | `/health/ready` | the process can take traffic for the roles it runs | the checks tagged `ready` whose role tag matches a running role |
 | Full status | `/health` | every registered check, for operators | all checks; 503 only when a check is Unhealthy |
 
@@ -2136,6 +2150,8 @@ Checks and the roles that need them (tags `role:api`, `role:realtime`, `role:wor
 | `broker` | `ready`, `role:worker` | the worker role runs and `Messaging:Transport=RabbitMQ` | a TCP connect to `Messaging:RabbitMQ:Host`:`Port` fails within 2 s (reachability only; MassTransit reconnects by itself) |
 
 Readiness is role-aware on purpose: an api process does not go unready because the worker's outbox is behind. Readiness with every role running keeps the earlier set plus the broker probe on RabbitMQ.
+
+`/health/startup` is the deploy proof of the database role setup (UC-PLT-D01, D02): in Enforce mode a guard that finds an owner, superuser, BYPASSRLS or worker-fallback login stops the host, so a process that answers 200 has had its application, background and operator logins read back and constrained; the same step logs their role names once (`Runtime database roles are constrained by row-level security`). A startup probe gives a slow start time before the liveness probe may restart it.
 
 The backend image's `HEALTHCHECK` calls `/health/live`. Compose does not gate `depends_on` on readiness for the backend services; nginx starts after them and returns 502 until the upstream answers. The `/health/` prefix is routed to `backend-api` at the edge in both gateways.
 

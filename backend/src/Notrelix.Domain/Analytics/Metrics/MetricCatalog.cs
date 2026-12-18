@@ -2,7 +2,10 @@ using Notrelix.Domain.Analytics.Widgets;
 
 namespace Notrelix.Domain.Analytics.Metrics;
 
-/// <summary>The Metrics Notrelix releases. One entry per dashboard widget kind, all over Work Management facts.</summary>
+/// <summary>
+/// The Metrics Notrelix releases, all over Work Management facts: one per dashboard widget kind, plus
+/// <c>work-item-count</c>, which is read from the placement projection and has no widget kind.
+/// </summary>
 public static class MetricCatalog
 {
     private const string Owner = "analytics";
@@ -10,6 +13,8 @@ public static class MetricCatalog
     private const string WorkZero =
         "0 is shown only when the boards are readable and hold no matching item; an unreadable or unavailable source is never 0";
     private const string WorkAuthorization = "Only boards the viewer may read are counted; others are absent, not zero";
+
+    public const string WorkItemCountId = "work-item-count";
 
     public static readonly MetricRegistry Registry = Build();
 
@@ -42,6 +47,13 @@ public static class MetricCatalog
             "overdue-items", "Overdue items",
             "Open Items past their due time, the longest overdue first.",
             "count", "count and list of open Items past the due time", ["board", "space"], "due time", MetricFreshness.Live));
+        registry.Register(new MetricDefinition(
+            WorkItemCountId, 1, Owner, "Work item count",
+            "How many Items sit on each Board and Group, active and archived, from the placement projection.",
+            "count", MetricSource.WorkManagement, WorkScope, "count of Items grouped by Board and Group, active or archived",
+            ["archive", "board", "group"], "none", "UTC", MetricFreshness.Projected,
+            "0 is shown only when the projection has been built for the workspace; an unbuilt, unreadable or unavailable projection is unavailable, never 0",
+            WorkAuthorization));
         return registry;
     }
 

@@ -312,15 +312,17 @@ public class IntegrationConnectionAuditTests : IDisposable
     // ── calendar: connect and disconnect ─────────────────────────────────────
 
     [Fact]
-    public async Task ConnectCalendar_NewConnection_WritesAConnectedRow_WithoutTheAccessToken()
+    public async Task ConnectCalendar_BindingAnActiveConnection_WritesACalendarLinkedRow_WithoutAnySecret()
     {
-        var result = await new ConnectCalendarCommandHandler(_context, _secrets.Object, _request, Clock(), _audit.Object)
-            .Handle(new ConnectCalendarCommand("Google", RawAccessToken, WorkspaceId, null, "Pull"), default);
+        var connection = SeedProvider(IntegrationProvider.Google, "google-account-1");
+
+        var result = await new ConnectCalendarCommandHandler(_context, _request, Clock(), _audit.Object)
+            .Handle(new ConnectCalendarCommand(WorkspaceId, connection.Id, "primary", "Pull"), default);
 
         result.Succeeded.Should().BeTrue();
-        var connection = _context.IntegrationConnections.Local.Single();
-        AssertRowNamesOnlyTheConnection(IntegrationConnectionAudit.Connected, connection, "Google");
+        AssertRowNamesOnlyTheConnection(IntegrationConnectionAudit.CalendarLinked, connection, "Google");
         AssertNoSecretInAnyRow(RawAccessToken);
+        _secrets.Verify(s => s.StoreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

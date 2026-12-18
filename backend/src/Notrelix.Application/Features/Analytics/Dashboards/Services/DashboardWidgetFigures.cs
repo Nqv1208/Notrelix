@@ -40,18 +40,48 @@ public sealed class DashboardWidgetFigures
     public const string Ready = "Ready";
     public const string NoReadableBoards = "NoReadableBoards";
 
+    /// <summary>The source could not be read just now: no figure is drawn, and never a zero.</summary>
+    public const string Unavailable = "Unavailable";
+
     private readonly IWorkReportFacts _facts;
     private readonly ISpaceSubtreeFacts _spaces;
     private readonly IActorLookupService _actors;
+    private readonly ILogger<DashboardWidgetFigures> _logger;
 
-    public DashboardWidgetFigures(IWorkReportFacts facts, ISpaceSubtreeFacts spaces, IActorLookupService actors)
+    public DashboardWidgetFigures(
+        IWorkReportFacts facts, ISpaceSubtreeFacts spaces, IActorLookupService actors, ILogger<DashboardWidgetFigures> logger)
     {
         _facts = facts;
         _spaces = spaces;
         _actors = actors;
+        _logger = logger;
     }
 
+    /// <summary>
+    /// A widget's figures for the viewer. When the source cannot be read the widget answers <see cref="Unavailable"/> with no
+    /// figure instead of failing the whole dashboard or showing a zero; the other widgets still draw.
+    /// </summary>
     public async Task<WidgetFiguresDto> ComputeAsync(
+        WidgetType type,
+        DashboardWidgetScope scope,
+        Guid workspaceId,
+        IReadOnlyCollection<Guid> visibleBoardIds,
+        IReadOnlyCollection<Guid> visibleSpaceIds,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ComputeReadyAsync(type, scope, workspaceId, visibleBoardIds, visibleSpaceIds, now, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Widget figures of type {WidgetType} are unavailable for workspace {WorkspaceId}", type, workspaceId);
+            return new WidgetFiguresDto(Unavailable, false, 0, now, null, null, null, null, null, null, null);
+        }
+    }
+
+    private async Task<WidgetFiguresDto> ComputeReadyAsync(
         WidgetType type,
         DashboardWidgetScope scope,
         Guid workspaceId,
@@ -100,6 +130,38 @@ public sealed class DashboardWidgetFigures
             default:
                 throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown widget type.");
         }
+    }
+
+    /// <summary>
+    /// The open Items behind one workload row (a person, or the Items nobody is assigned to), over the same boards the widget
+    /// counts for this viewer. An Item on a board the viewer cannot read is never listed, so the list can never show more than
+    /// the figure it opens from.
+    /// </summary>
+    public async Task<WidgetItemsDto> ItemsOfAsync(
+        DashboardWidgetScope scope,
+        Guid workspaceId,
+        IReadOnlyCollection<Guid> visibleBoardIds,
+        IReadOnlyCollection<Guid> visibleSpaceIds,
+        Guid? assigneeId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var (boards, someHidden) = await CoveredBoardsAsync(scope, workspaceId, visibleBoardIds, visibleSpaceIds, cancellationToken);
+        if (boards.Count == 0 && !scope.IsWorkspaceWide)
+            return new WidgetItemsDto(NoReadableBoards, someHidden, now, assigneeId, null, 0, []);
+
+        var fact = await _facts.OpenItemsAsync(workspaceId, boards, assigneeId, cancellationToken);
+        var name = assigneeId is { } id
+            ? (await _actors.FindManyAsync([id], cancellationToken)).FirstOrDefault()?.Name
+            : null;
+        return new WidgetItemsDto(
+            Ready,
+            someHidden,
+            now,
+            assigneeId,
+            name,
+            fact.Total,
+            fact.Items.Select(i => new WidgetItemDto(i.ItemId, i.BoardId, i.BoardTitle, i.ItemKey, i.Name, i.DueAt)).ToList());
     }
 
     /// <summary>The widget's config with only what the viewer may read left in its scope; the rest is never sent.</summary>

@@ -54,6 +54,9 @@ public sealed class BillingUsageReader : IBillingUsageReader
         await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken);
     }
 
+    public Task<int> CountWorkspacesAsync(Guid accountId, CancellationToken cancellationToken)
+        => _context.Workspaces.AsNoTracking().CountAsync(w => w.AccountId == accountId && w.DeletedAt == null, cancellationToken);
+
     public Task<bool> IsAccountOwnerAsync(Guid accountId, Guid userId, CancellationToken cancellationToken)
         => _context.AccountMembers.AsNoTracking().AnyAsync(m =>
             m.AccountId == accountId

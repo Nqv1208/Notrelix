@@ -4443,6 +4443,10 @@
           "testFile": "src/web/reports/__tests__/reports.interaction.component.test.tsx"
         },
         {
+          "id": "drill-widget",
+          "testFile": "src/web/reports/__tests__/reports.interaction.component.test.tsx"
+        },
+        {
           "id": "drill-state",
           "testFile": "src/web/reports/__tests__/reports.interaction.component.test.tsx"
         },
@@ -5340,6 +5344,110 @@
         {
           "id": "read-only",
           "testFile": "src/web/audit/__tests__/workspace-audit.interaction.component.test.tsx"
+        }
+      ]
+    },
+    {
+      "surfaceId": "workspace.token-policy",
+      "owner": "@notrelix/features-workspace",
+      "surfaceKind": "form",
+      "pureEntry": "src/web/token-policy/workspace-token-policy-surface.tsx",
+      "coveredSources": [],
+      "stories": [
+        {
+          "id": "workspace-token-policy--default",
+          "state": "Default",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-token-policy--loading",
+          "state": "Loading",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-token-policy--error-state",
+          "state": "Error",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-token-policy--admin-read-only",
+          "state": "ReadOnly",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-token-policy--conflict",
+          "state": "Error",
+          "visualTargets": []
+        },
+        {
+          "id": "workspace-token-policy--saving",
+          "state": "Default",
+          "visualTargets": []
+        }
+      ],
+      "stateCoverage": {
+        "required": ["Default", "Loading", "Error", "ReadOnly"],
+        "delegated": [],
+        "notApplicable": [
+          {
+            "state": "Empty",
+            "reason": "The page always shows the cap; nothing to list.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "Success",
+            "reason": "A saved cap shows a short confirmation line beside the control.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "EdgeData",
+            "reason": "One control; nothing grows with the data.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "HighDensity",
+            "reason": "One control; nothing grows with the data.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "PermissionLimited",
+            "reason": "An Admin sees the page read-only, which is the ReadOnly state.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          },
+          {
+            "state": "Unavailable",
+            "reason": "The cap needs no plan feature.",
+            "authority": "docs/workstreams/use-cases/governance.md"
+          }
+        ]
+      },
+      "responsive": true,
+      "themeAware": true,
+      "checks": ["interaction", "a11y", "purity"],
+      "interactionCases": [
+        {
+          "id": "render",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
+        },
+        {
+          "id": "read-only",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
+        },
+        {
+          "id": "conflict",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
+        },
+        {
+          "id": "saving",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
+        },
+        {
+          "id": "loading",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
+        },
+        {
+          "id": "error",
+          "testFile": "src/web/token-policy/__tests__/workspace-token-policy.interaction.component.test.tsx"
         }
       ]
     }

@@ -23,6 +23,8 @@ export type SetupSection =
   | "departments"
   | "access"
   | "sharing"
+  | "roles"
+  | "tokens"
   | "integrations"
   | "automations"
   | "audit"
@@ -40,14 +42,21 @@ export interface SetupFrameProps {
   /** Counts beside the sections; `null` leaves a count out. */
   readonly counts: Partial<Record<SetupSection, number | null>>;
   /**
-   * Where each section lives; `null` = no page yet, drawn inert. `automations` and `audit` are for owners and admins
-   * only, so a frame without them leaves the section out of the menu.
+   * On a phone only the read-only subset of the console (members and the audit log) is offered; the other
+   * sections stay in the menu from tablet width up (owner decision 2026-12-11, AD-1). The open section is always shown.
+   */
+  readonly mobileSubset?: boolean;
+  /**
+   * Where each section lives; `null` = no page yet, drawn inert. `automations`, `roles`, `tokens` and `audit` are for owners
+   * and admins only, so a frame without them leaves the section out of the menu.
    */
   readonly links: Record<
-    Exclude<SetupSection, "automations" | "audit">,
+    Exclude<SetupSection, "automations" | "roles" | "tokens" | "audit">,
     SetupFrameLink | null
   > & {
     readonly automations?: SetupFrameLink | null;
+    readonly roles?: SetupFrameLink | null;
+    readonly tokens?: SetupFrameLink | null;
     readonly audit?: SetupFrameLink | null;
   };
 }
@@ -59,6 +68,8 @@ const ICONS: Record<SetupSection, GlyphName> = {
   departments: "grid",
   access: "shieldCheck",
   sharing: "shield",
+  roles: "member",
+  tokens: "lock",
   integrations: "plug",
   automations: "bolt",
   audit: "docLines",
@@ -67,8 +78,19 @@ const ICONS: Record<SetupSection, GlyphName> = {
 
 const GROUPS: readonly (readonly SetupSection[])[] = [
   ["general", "members", "teams", "departments", "access"],
-  ["sharing", "integrations", "automations", "audit", "billing"],
+  [
+    "sharing",
+    "roles",
+    "tokens",
+    "integrations",
+    "automations",
+    "audit",
+    "billing",
+  ],
 ];
+
+/** What a phone keeps of the console (members and the audit log, read-only). */
+const MOBILE_SECTIONS: ReadonlySet<string> = new Set(["members", "audit"]);
 
 export function WorkspaceSetupFrame({
   copy,
@@ -158,6 +180,10 @@ export function WorkspaceSetupFrame({
                       on &&
                         "bg-popover font-semibold text-foreground ring-1 ring-line hover:bg-popover dark:bg-card dark:hover:bg-card",
                       FOCUS,
+                      frame.mobileSubset &&
+                        !on &&
+                        !MOBILE_SECTIONS.has(section) &&
+                        "max-md:hidden",
                     );
                     const body = (
                       <>

@@ -31,6 +31,13 @@ public sealed class GetBillingOperationQueryHandler(
         return operation is null
             ? Result<BillingOperationDto>.Failure(new ApplicationError(
                 "billing.operation.not-found", "The operation was not found.", ApplicationErrorType.NotFound))
-            : Result<BillingOperationDto>.Success(BillingOperationDto.From(operation, clock.UtcNow));
+            : Result<BillingOperationDto>.Success(Shown(BillingOperationDto.From(operation, clock.UtcNow), operation.RequestedBy, requestContext.UserId));
     }
+
+    /// <summary>
+    /// The hosted checkout or portal link opens the provider's page in the name of the account, so only the person who asked for
+    /// the operation is handed it; another reader of billing sees the status but never the address.
+    /// </summary>
+    private static BillingOperationDto Shown(BillingOperationDto dto, Guid requestedBy, Guid caller) =>
+        requestedBy == caller ? dto : dto with { Url = null, ExpiresAt = null };
 }

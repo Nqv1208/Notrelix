@@ -14,7 +14,10 @@ public static class IntegrationConnectionAudit
     public const string Reauthorized = "IntegrationReauthorized";
     public const string Paused = "IntegrationPaused";
     public const string Resumed = "IntegrationResumed";
+    /// <summary>The row names the connection only: an address can carry a token in its query, so it is never recorded.</summary>
+    public const string AddressChanged = "IntegrationAddressChanged";
     public const string Disconnected = "IntegrationDisconnected";
+    public const string CalendarLinked = "IntegrationCalendarLinked";
 
     /// <summary>The provider refused the refresh token, so the grant is over and the connection needs reauthorization.</summary>
     public const string GrantEnded = "IntegrationGrantEnded";

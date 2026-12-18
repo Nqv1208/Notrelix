@@ -86,6 +86,7 @@ const CATALOG: readonly (readonly [string, string, Cell, Cell, Cell, Cell])[] =
     ["ReadAudit", "audit", A, A, D, D],
     ["ManageAutomation", "automation", A, A, D, D],
     ["ViewBilling", "billing", A, D, D, D],
+    ["ManageBilling", "billing", A, D, D, D],
     ["AssignItem", "boards", A, L, L, L],
     ["CreateBoard", "boards", A, A, A, D],
     ["CreateBoardView", "boards", A, L, L, L],

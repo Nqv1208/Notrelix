@@ -13,7 +13,7 @@ public enum IntegrationConnectMethod
 /// <summary>One provider the workspace can connect.</summary>
 public sealed record IntegrationCatalogEntry(string Key, IntegrationProvider Provider, IntegrationConnectMethod Method);
 
-/// <summary>The providers a workspace can connect: Google Calendar, Slack and an outgoing webhook.</summary>
+/// <summary>The providers a workspace can connect (Google Calendar, Slack, an outgoing webhook) and the ones announced as coming soon.</summary>
 public static class IntegrationCatalog
 {
     public const string GoogleCalendar = "google-calendar";
@@ -27,6 +27,19 @@ public static class IntegrationCatalog
         new(Webhook, IntegrationProvider.Webhook, IntegrationConnectMethod.Webhook),
     ];
 
+    public const string MicrosoftOneDriveSharePoint = "microsoft-onedrive-sharepoint";
+    public const string MicrosoftTeams = "microsoft-teams";
+    public const string PowerBi = "power-bi";
+
+    /// <summary>
+    /// UC-INT-A02: providers the catalog announces and cannot connect yet. They have no adapter, so they are not in
+    /// <see cref="All"/>: nothing can be authorized, connected or stored for them.
+    /// </summary>
+    public static IReadOnlyList<string> ComingSoon { get; } = [MicrosoftOneDriveSharePoint, MicrosoftTeams, PowerBi];
+
+    public static bool IsComingSoon(string? key)
+        => ComingSoon.Contains(key ?? string.Empty, StringComparer.OrdinalIgnoreCase);
+
     public static IntegrationCatalogEntry? Find(string? key)
         => All.FirstOrDefault(entry => string.Equals(entry.Key, key, StringComparison.OrdinalIgnoreCase));
 
@@ -34,7 +47,8 @@ public static class IntegrationCatalog
         => All.FirstOrDefault(entry => entry.Provider == provider)?.Key ?? provider.ToString().ToLowerInvariant();
 }
 
-public sealed record IntegrationCatalogEntryDto(string Provider, bool Configured);
+/// <summary>One catalog card. A provider that is <see cref="ComingSoon"/> is announced only: it is never configured and has no Connect.</summary>
+public sealed record IntegrationCatalogEntryDto(string Provider, bool Configured, bool ComingSoon = false);
 
 public sealed record IntegrationConnectionDto(
     Guid Id,

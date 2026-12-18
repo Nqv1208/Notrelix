@@ -11,7 +11,12 @@ import type {
 } from "@notrelix/features-workspace/web";
 import { formatCopy } from "@notrelix/features-workspace/web";
 import type {
+  CalendarBindingView,
+  CalendarDirection,
+} from "@notrelix/features-workspace/web";
+import type {
   ActivityEntry,
+  CalendarBinding,
   DeliveryEntry,
   DisconnectImpactDto,
   IntegrationConnection,
@@ -46,6 +51,8 @@ const ACTIVITY_LABELS: Record<string, keyof IntegrationsCopy["real"]["live"]> =
     IntegrationResumed: "resumed",
     IntegrationDisconnected: "disconnected",
     RegenerateWebhookSecret: "secretRegenerated",
+    IntegrationAddressChanged: "addressChanged",
+    IntegrationCalendarLinked: "calendarLinked",
   };
 
 function activityRows(
@@ -133,6 +140,18 @@ type ProviderKey = (typeof PROVIDERS)[number];
 
 const isProvider = (value: string | null | undefined): value is ProviderKey =>
   PROVIDERS.includes(value as ProviderKey);
+
+/** The providers the catalog announces and cannot connect yet (UC-INT-A02). */
+const COMING_SOON = [
+  "microsoft-onedrive-sharepoint",
+  "microsoft-teams",
+  "power-bi",
+] as const;
+type ComingSoonKey = (typeof COMING_SOON)[number];
+
+const isComingSoon = (
+  value: string | null | undefined,
+): value is ComingSoonKey => COMING_SOON.includes(value as ComingSoonKey);
 
 /** Time labels are Hanoi time, the way the rest of the page shows them. */
 function timeLabel(iso: string | null | undefined, locale: string): string {
@@ -264,9 +283,29 @@ function rowOf(
 }
 
 function catalogOf(
-  entry: { provider?: string | null; configured?: boolean },
+  entry: {
+    provider?: string | null;
+    configured?: boolean;
+    comingSoon?: boolean;
+  },
   copy: IntegrationsCopy,
 ): IntegrationCatalogDto | null {
+  if (entry.comingSoon === true && isComingSoon(entry.provider)) {
+    const text = copy.real.providers[entry.provider];
+    return {
+      key: entry.provider,
+      mono: text.mono,
+      name: text.name,
+      desc: text.desc,
+      enterprise: false,
+      provider: text.name,
+      will: [],
+      wont: [],
+      gate: null,
+      configured: false,
+      comingSoon: true,
+    };
+  }
   if (!isProvider(entry.provider)) return null;
   const text = copy.real.providers[entry.provider];
   return {
@@ -556,5 +595,47 @@ export function detailOf(
               : [],
         }
       : undefined,
+  };
+}
+
+const DIRECTIONS: readonly CalendarDirection[] = ["Push", "Pull", "Both"];
+
+/**
+ * One calendar binding as the section shows it: the sync status, the failure or the wait as a time, the last sync and the
+ * conflicts the calendar copy raised. Times are in the workspace's zone; the producer's short failure code maps to words in the copy.
+ */
+export function calendarBindingOf(
+  binding: CalendarBinding,
+  locale: string,
+): CalendarBindingView {
+  const status = binding.syncStatus;
+  const known =
+    status === "syncing" || status === "failed" || status === "rate-limited"
+      ? status
+      : "idle";
+  const direction = DIRECTIONS.find((d) => d === binding.syncDirection);
+  return {
+    calendarId: binding.calendarId ?? null,
+    direction: direction ?? "Both",
+    status: known,
+    lastSyncedAt: binding.lastSyncedAt
+      ? timeLabel(binding.lastSyncedAt, locale)
+      : null,
+    linkedCount: binding.linkedEventCount ?? 0,
+    errorCode: binding.syncErrorCode ?? null,
+    time:
+      known === "rate-limited" ? timeLabel(binding.retryAfter, locale) : null,
+    conflicts: (binding.conflicts ?? []).map((conflict) => ({
+      linkId: conflict.linkId ?? "",
+      providerTitle: conflict.providerTitle ?? null,
+      providerDueDate: conflict.providerDueDate
+        ? new Intl.DateTimeFormat(locale, {
+            timeZone: "UTC",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          }).format(new Date(conflict.providerDueDate))
+        : null,
+    })),
   };
 }
