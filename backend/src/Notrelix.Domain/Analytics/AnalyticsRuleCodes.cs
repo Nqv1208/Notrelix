@@ -17,9 +17,17 @@ public static class AnalyticsRuleCodes
     public const string Analytics_Widget_DimensionsMustBePositive = "Analytics_Widget_DimensionsMustBePositive";
     public const string Analytics_Widget_ExceedsGridWidth = "Analytics_Widget_ExceedsGridWidth";
 
+    // ── Schedule ──────────────────────────────────────────────────────────
+    public const string Analytics_Schedule_CadenceInvalid = "Analytics_Schedule_CadenceInvalid";
+    public const string Analytics_Schedule_RecipientCount = "Analytics_Schedule_RecipientCount";
+    public const string Analytics_Schedule_RecipientNotMember = "Analytics_Schedule_RecipientNotMember";
+    public const string Analytics_Schedule_RecipientCannotOpen = "Analytics_Schedule_RecipientCannotOpen";
+    public const string Analytics_Schedule_LimitExceeded = "Analytics_Schedule_LimitExceeded";
+
     // ── Snapshot ──────────────────────────────────────────────────────────
     public const string Analytics_Snapshot_DataMustBeJsonObject = "Analytics_Snapshot_DataMustBeJsonObject";
     public const string Analytics_Snapshot_InvalidDataJson = "Analytics_Snapshot_InvalidDataJson";
     public const string Analytics_Snapshot_CapturedAtDefault = "Analytics_Snapshot_CapturedAtDefault";
     public const string Analytics_Snapshot_SchemaVersionMustBePositive = "Analytics_Snapshot_SchemaVersionMustBePositive";
+    public const string Analytics_Snapshot_LineageInvalid = "Analytics_Snapshot_LineageInvalid";
 }

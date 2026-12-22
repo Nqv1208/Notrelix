@@ -211,6 +211,12 @@ export const en = {
       "You can't create a workspace in this account. Ask an account owner.",
     errorEmailNotConfirmed:
       "Confirm your email first. We sent you a link when you signed up; open it, then try again.",
+    planLimitTitle: "Your plan has no room for another workspace.",
+    planLimitDescription:
+      "Each plan caps the workspaces an account holds. Upgrade the plan, or delete a workspace you no longer use to free its place.",
+    planLimitAction: "See plans",
+    errorBillingUnavailable:
+      "We couldn't check your plan's workspace limit, so nothing was created. Try again shortly.",
   },
   landing: {
     loadingTitle: "Loading your workspaces",
@@ -429,6 +435,12 @@ export const vi: WorkspaceShellCopy = {
       "Bạn không thể tạo không gian làm việc trong tài khoản này. Hãy nhờ chủ tài khoản.",
     errorEmailNotConfirmed:
       "Hãy xác nhận email trước. Chúng tôi đã gửi liên kết khi bạn đăng ký; mở nó rồi thử lại.",
+    planLimitTitle: "Gói của bạn không còn chỗ cho thêm không gian làm việc.",
+    planLimitDescription:
+      "Mỗi gói giới hạn số không gian làm việc của một tài khoản. Hãy nâng cấp gói, hoặc xóa một không gian không còn dùng để lấy lại chỗ.",
+    planLimitAction: "Xem các gói",
+    errorBillingUnavailable:
+      "Không kiểm tra được giới hạn không gian làm việc của gói, nên chưa tạo gì. Hãy thử lại sau ít phút.",
   },
   landing: {
     loadingTitle: "Đang tải các không gian làm việc",

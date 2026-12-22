@@ -28,8 +28,13 @@ export const workspaceRulesEn = {
     ItemCreated: "an item is created",
     ItemAssigned: "a person is assigned to an item",
     ItemMovedToGroup: "an item is moved to a group",
+    ScheduleTrigger: "a schedule is due",
+    Manual: "a person runs it on an item",
   },
   triggerMovedTo: "an item is moved to {{group}}",
+  triggerScheduleDaily: "it is {{time}} every day ({{zone}})",
+  triggerScheduleWeekly: "it is {{time}} on {{days}} ({{zone}})",
+  nextRun: "Next run: {{when}}",
   conditionLabels: {
     group: "the item is in {{group}}",
     status: "its status is {{status}}",
@@ -88,6 +93,50 @@ export const workspaceRulesEn = {
     namePlaceholder: "For example: Hand a done task to the reviewer",
     trigger: "When",
     triggerGroup: "Moved to the group",
+    schedule: {
+      group: "Schedule",
+      time: "Time (24-hour)",
+      timeInvalid: "Write the time as hours and minutes, for example 09:00.",
+      zone: "Time zone",
+      zoneNames: {
+        "Asia/Ho_Chi_Minh": "(GMT+7) Hanoi",
+        "Asia/Singapore": "(GMT+8) Singapore",
+      } as Readonly<Record<string, string>>,
+      seasons:
+        "The time follows the zone's own clock, daylight saving included.",
+      repeat: "Repeat",
+      daily: "Every day",
+      weekly: "Every week",
+      days: "Days that run",
+      daysNone: "Choose at least one day.",
+      dayShort: {
+        mon: "Mo",
+        tue: "Tu",
+        wed: "We",
+        thu: "Th",
+        fri: "Fr",
+        sat: "Sa",
+        sun: "Su",
+      },
+      dayLong: {
+        mon: "Monday",
+        tue: "Tuesday",
+        wed: "Wednesday",
+        thu: "Thursday",
+        fri: "Friday",
+        sat: "Saturday",
+        sun: "Sunday",
+      },
+      missed: "If the hour is missed",
+      catchUp: "Run once to catch up",
+      catchUpHint:
+        "Runs once when the system is back, never once per missed run.",
+      skip: "Skip that run",
+      skipHint: "Waits until the next scheduled time.",
+      nextRun: "Next run: {{when}}",
+      nextRunNone:
+        "The next run shows here once the time and days are complete.",
+    },
     conditionsTitle: "Only if (all must hold)",
     conditionsNone: "No condition: the rule runs every time.",
     addCondition: "Add condition",
@@ -105,6 +154,8 @@ export const workspaceRulesEn = {
         "The server did not accept the trigger. Choose the trigger again.",
       triggerUnavailable:
         "This trigger cannot run yet, so the rule was not saved. Choose another trigger.",
+      schedule:
+        "The server did not accept this schedule, so the rule was not saved. Check the time, the zone and the days, then save again.",
       actionUnavailable:
         "One of these actions cannot run yet, so the rule was not saved. Remove it or choose another action.",
       conditions:
@@ -189,6 +240,8 @@ export const workspaceRulesEn = {
         "A chain of rules stopped here so that rules cannot trigger each other without end.",
       "automation.rate-limited":
         "This rule started too many runs in a short time, so it paused new runs for a moment.",
+      "automation.workspace-paused":
+        "Automation of this workspace was paused, so this run did not start.",
     },
     rerun: "Rerun the failed step",
     rerunning: "Rerunning",
@@ -259,6 +312,35 @@ export const workspaceRulesEn = {
         "The person it runs as can no longer do what an action needs. Change who it runs as.",
     },
   },
+  testRun: {
+    open: "Test run",
+    name: "Test run the rule {{name}} on a card",
+    intro:
+      "Pick a card to see which steps would run as if the rule's trigger fired for it. Nothing runs and nothing changes.",
+    item: "Sample card",
+    choose: "Choose a card",
+    run: "Test",
+    close: "Close",
+    loading: "Testing the rule",
+    outcomes: {
+      "would-run": "These steps would run:",
+      "conditions-not-met":
+        "No step would run: this card does not meet the rule's conditions.",
+      "conditions-unevaluable":
+        "No step would run: the card cannot be read as the person the rule runs as.",
+      blocked: "No step would run: something stops this rule.",
+    },
+    step: "{{type}}: {{outcome}}",
+    stepOutcomes: { "would-run": "would run", "not-run": "would not run" },
+    nothingChanged:
+      "This was a test: no run was created and nothing was written.",
+    errors: {
+      forbidden: "You cannot test this rule.",
+      "not-found": "This rule or card no longer exists.",
+      "item-required": "Choose a card to test the rule on.",
+      failed: "The test could not be read. Try again.",
+    },
+  },
   broken: {
     title:
       "The rule cannot be turned on: something it points at is archived or deleted.",
@@ -278,7 +360,7 @@ export const workspaceRulesEn = {
   page: {
     title: "Automations",
     intro:
-      "Every rule of this workspace: the rules of its boards and the rules that belong to no board. A rule of the whole workspace reacts to items of any board and can call an n8n webhook.",
+      "Every rule of this workspace: the rules of its boards and the rules that belong to no board. A rule of the whole workspace reacts to items of any board and can call an n8n webhook or post a Slack message.",
     create: "New workspace rule",
     boardFilter: "Board",
     statusFilter: "Status",
@@ -293,6 +375,25 @@ export const workspaceRulesEn = {
     loading: "Loading the rules",
     error: "The rules could not be loaded.",
     retry: "Try again",
+    pause: {
+      open: "Pause all automation",
+      confirmTitle: "Pause all automation of this workspace?",
+      confirmBody:
+        "No rule starts a run until you resume. Runs that already started finish, and every rule keeps its own on or off state.",
+      confirm: "Pause automation",
+      cancel: "Cancel",
+      pausing: "Pausing",
+      bannerTitle: "Automation is paused",
+      bannerBody:
+        "No rule of this workspace starts a run. Runs that already started finish, and every rule keeps its own on or off state. Facts that arrive meanwhile are kept in the run history as skipped.",
+      since: "Paused since {{since}}.",
+      resume: "Resume automation",
+      resuming: "Resuming",
+      conflict:
+        "Someone else paused or resumed automation first. The page was reloaded; check it and try again.",
+      failed: "That did not work. Nothing changed.",
+      forbidden: "Only workspace owners and admins can pause automation.",
+    },
     forbidden: {
       title: "Only workspace owners and admins manage automations",
       body: "Ask an owner or an admin of this workspace to create or change a workspace rule.",
@@ -311,12 +412,44 @@ export const workspaceRulesEn = {
         "Use one or more parts of letters, digits, - or _ (up to 64 characters each), separated by /.",
       nameRequired: "Give the rule a name.",
       created: "The rule was created and is off. Turn it on when it is ready.",
+      action: "Then",
+      actionWebhook: "Call an n8n webhook",
+      actionSlack: "Send a Slack message",
+      slackConnection: "Slack connection",
+      chooseConnection: "Choose a connection",
+      connectionsLoading: "Loading the Slack connections",
+      connectionsError: "The Slack connections could not be loaded.",
+      noConnection:
+        "No Slack connection can post right now. Connect Slack, or reconnect it, in Integrations.",
+      openIntegrations: "Open Integrations",
+      connectionRequired: "Choose the Slack connection to post with.",
+      slackChannel: "Channel",
+      slackChannelHint:
+        "A channel name such as #general, or its ID. The connection's Slack app must be in the channel.",
+      slackChannelInvalid:
+        "Use a channel ID or a name of lowercase letters, digits, . - or _ (up to 80 characters), with an optional #.",
+      slackText: "Message",
+      slackTextHint:
+        "Sent as written; @channel, @here, mentions and links in it are not active. A rule never holds a password, token or key.",
+      slackTextRequired: "Write the message.",
+      slackTextTooLong: "A message is at most {{max}} characters.",
+      slackMessageRefused:
+        "The server did not accept the channel or the message. Check both and try again.",
+      slackNotFound:
+        "That connection is not in this workspace any more. Choose another.",
+      slackNotActive:
+        "That connection is not active. Reconnect it in Integrations or choose another.",
+      slackExpired:
+        "That connection has expired. Reconnect it in Integrations or choose another.",
+      slackNotGranted:
+        "That connection was not granted permission to post messages. Reconnect it in Integrations to grant it.",
     },
     triggers: {
       ItemCreated: "An item is created on any board",
       ItemAssigned: "A person is assigned to an item on any board",
     },
     actionWebhook: "call the n8n webhook “{{path}}”",
+    actionSlack: "post a Slack message to {{channel}}",
     sentence: "{{trigger}}, {{action}}",
     otherTrigger: "A rule trigger",
   },
@@ -375,8 +508,13 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     ItemCreated: "một việc được tạo",
     ItemAssigned: "một người được giao việc",
     ItemMovedToGroup: "một việc được chuyển sang nhóm khác",
+    ScheduleTrigger: "đến lịch chạy",
+    Manual: "một người chạy nó trên một việc",
   },
   triggerMovedTo: "một việc được chuyển sang {{group}}",
+  triggerScheduleDaily: "đến {{time}} hằng ngày ({{zone}})",
+  triggerScheduleWeekly: "đến {{time}} vào {{days}} ({{zone}})",
+  nextRun: "Lần chạy tới: {{when}}",
   conditionLabels: {
     group: "việc đang ở {{group}}",
     status: "trạng thái là {{status}}",
@@ -435,6 +573,48 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     namePlaceholder: "Ví dụ: Chuyển việc xong cho người duyệt",
     trigger: "Khi",
     triggerGroup: "Được chuyển sang nhóm",
+    schedule: {
+      group: "Lịch chạy",
+      time: "Giờ (24 giờ)",
+      timeInvalid: "Viết giờ và phút, ví dụ 09:00.",
+      zone: "Múi giờ",
+      zoneNames: {
+        "Asia/Ho_Chi_Minh": "(GMT+7) Hà Nội",
+        "Asia/Singapore": "(GMT+8) Singapore",
+      },
+      seasons: "Giờ chạy theo đồng hồ của múi giờ, kể cả khi đổi giờ mùa hè.",
+      repeat: "Lặp lại",
+      daily: "Hằng ngày",
+      weekly: "Hằng tuần",
+      days: "Các ngày chạy",
+      daysNone: "Chọn ít nhất một ngày.",
+      dayShort: {
+        mon: "T2",
+        tue: "T3",
+        wed: "T4",
+        thu: "T5",
+        fri: "T6",
+        sat: "T7",
+        sun: "CN",
+      },
+      dayLong: {
+        mon: "Thứ Hai",
+        tue: "Thứ Ba",
+        wed: "Thứ Tư",
+        thu: "Thứ Năm",
+        fri: "Thứ Sáu",
+        sat: "Thứ Bảy",
+        sun: "Chủ nhật",
+      },
+      missed: "Nếu lỡ giờ chạy",
+      catchUp: "Chạy bù một lần",
+      catchUpHint:
+        "Chạy một lần khi hệ thống hoạt động lại, không chạy bù từng lần đã lỡ.",
+      skip: "Bỏ qua lần đó",
+      skipHint: "Đợi tới lần chạy theo lịch kế tiếp.",
+      nextRun: "Lần chạy tới: {{when}}",
+      nextRunNone: "Lần chạy tới hiện ở đây khi giờ và các ngày đã đủ.",
+    },
     conditionsTitle: "Chỉ khi (tất cả đều đúng)",
     conditionsNone: "Không có điều kiện: quy tắc chạy mọi lần.",
     addCondition: "Thêm điều kiện",
@@ -451,6 +631,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
       trigger: "Máy chủ không nhận điều kiện kích hoạt. Hãy chọn lại.",
       triggerUnavailable:
         "Điều kiện kích hoạt này chưa chạy được nên quy tắc chưa được lưu. Hãy chọn điều kiện khác.",
+      schedule:
+        "Máy chủ không nhận lịch chạy này nên quy tắc chưa được lưu. Hãy kiểm tra giờ, múi giờ và các ngày rồi lưu lại.",
       actionUnavailable:
         "Một trong các hành động này chưa chạy được nên quy tắc chưa được lưu. Hãy bỏ nó hoặc chọn hành động khác.",
       conditions:
@@ -535,6 +717,8 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
         "Chuỗi quy tắc dừng ở đây để các quy tắc không kích hoạt nhau mãi.",
       "automation.rate-limited":
         "Quy tắc này bắt đầu quá nhiều lần chạy trong thời gian ngắn nên tạm dừng các lần chạy mới.",
+      "automation.workspace-paused":
+        "Tự động hoá của workspace đang tạm dừng nên lần chạy này không bắt đầu.",
     },
     rerun: "Chạy lại bước lỗi",
     rerunning: "Đang chạy lại",
@@ -605,6 +789,35 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
         "Người chạy quy tắc không còn làm được việc một hành động cần. Hãy đổi người chạy.",
     },
   },
+  testRun: {
+    open: "Chạy thử",
+    name: "Chạy thử quy tắc {{name}} trên một thẻ",
+    intro:
+      "Chọn một thẻ để xem những bước nào sẽ chạy như thể điều kiện kích hoạt xảy ra với thẻ đó. Không có gì chạy và không có gì thay đổi.",
+    item: "Thẻ mẫu",
+    choose: "Chọn một thẻ",
+    run: "Chạy thử",
+    close: "Đóng",
+    loading: "Đang chạy thử quy tắc",
+    outcomes: {
+      "would-run": "Những bước này sẽ chạy:",
+      "conditions-not-met":
+        "Không bước nào chạy: thẻ này chưa đáp ứng điều kiện của quy tắc.",
+      "conditions-unevaluable":
+        "Không bước nào chạy: không đọc được thẻ dưới tư cách người chạy quy tắc.",
+      blocked: "Không bước nào chạy: có thứ đang cản quy tắc này.",
+    },
+    step: "{{type}}: {{outcome}}",
+    stepOutcomes: { "would-run": "sẽ chạy", "not-run": "sẽ không chạy" },
+    nothingChanged:
+      "Đây chỉ là chạy thử: không có lượt chạy nào được tạo và không có gì được ghi.",
+    errors: {
+      forbidden: "Bạn không chạy thử được quy tắc này.",
+      "not-found": "Quy tắc hoặc thẻ này không còn nữa.",
+      "item-required": "Hãy chọn một thẻ để chạy thử quy tắc.",
+      failed: "Chưa đọc được kết quả chạy thử. Hãy thử lại.",
+    },
+  },
   broken: {
     title: "Chưa bật được quy tắc: có thứ nó trỏ tới đã bị lưu trữ hoặc xoá.",
     item: "{{where}} trỏ tới {{kind}} đã bị lưu trữ hoặc xoá.",
@@ -623,7 +836,7 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
   page: {
     title: "Tự động hoá",
     intro:
-      "Mọi quy tắc của workspace: quy tắc của các bảng và quy tắc không thuộc bảng nào. Quy tắc của cả workspace phản ứng với việc ở bất kỳ bảng nào và có thể gọi một webhook n8n.",
+      "Mọi quy tắc của workspace: quy tắc của các bảng và quy tắc không thuộc bảng nào. Quy tắc của cả workspace phản ứng với việc ở bất kỳ bảng nào và có thể gọi một webhook n8n hoặc gửi một tin nhắn Slack.",
     create: "Quy tắc mới cho workspace",
     boardFilter: "Bảng",
     statusFilter: "Trạng thái",
@@ -638,6 +851,26 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
     loading: "Đang tải các quy tắc",
     error: "Không tải được các quy tắc.",
     retry: "Thử lại",
+    pause: {
+      open: "Tạm dừng toàn bộ tự động hoá",
+      confirmTitle: "Tạm dừng toàn bộ tự động hoá của workspace này?",
+      confirmBody:
+        "Không quy tắc nào bắt đầu lần chạy mới cho đến khi bạn tiếp tục. Các lần chạy đã bắt đầu vẫn chạy xong, và mỗi quy tắc giữ nguyên trạng thái bật hoặc tắt của nó.",
+      confirm: "Tạm dừng tự động hoá",
+      cancel: "Huỷ",
+      pausing: "Đang tạm dừng",
+      bannerTitle: "Tự động hoá đang tạm dừng",
+      bannerBody:
+        "Không quy tắc nào của workspace bắt đầu lần chạy mới. Các lần chạy đã bắt đầu vẫn chạy xong, và mỗi quy tắc giữ nguyên trạng thái bật hoặc tắt. Sự kiện đến trong lúc này được ghi vào lịch sử chạy là đã bỏ qua.",
+      since: "Tạm dừng từ {{since}}.",
+      resume: "Tiếp tục tự động hoá",
+      resuming: "Đang tiếp tục",
+      conflict:
+        "Người khác đã tạm dừng hoặc tiếp tục tự động hoá trước bạn. Trang đã được tải lại; hãy kiểm tra rồi thử lại.",
+      failed: "Chưa làm được. Chưa có gì thay đổi.",
+      forbidden:
+        "Chỉ chủ sở hữu và quản trị workspace mới tạm dừng được tự động hoá.",
+    },
     forbidden: {
       title: "Chỉ chủ và quản trị workspace quản lý tự động hoá",
       body: "Hãy nhờ chủ hoặc quản trị viên của workspace tạo hoặc sửa quy tắc cấp workspace.",
@@ -656,12 +889,44 @@ export const workspaceRulesVi: WorkspaceRulesCopy = {
         "Dùng một hoặc nhiều phần gồm chữ, số, - hoặc _ (tối đa 64 ký tự mỗi phần), ngăn cách bằng /.",
       nameRequired: "Hãy đặt tên cho quy tắc.",
       created: "Đã tạo quy tắc và đang tắt. Hãy bật khi đã sẵn sàng.",
+      action: "Thì",
+      actionWebhook: "Gọi một webhook n8n",
+      actionSlack: "Gửi một tin nhắn Slack",
+      slackConnection: "Kết nối Slack",
+      chooseConnection: "Chọn một kết nối",
+      connectionsLoading: "Đang tải các kết nối Slack",
+      connectionsError: "Không tải được các kết nối Slack.",
+      noConnection:
+        "Hiện chưa có kết nối Slack nào gửi được tin. Hãy kết nối Slack, hoặc kết nối lại, trong Tích hợp.",
+      openIntegrations: "Mở Tích hợp",
+      connectionRequired: "Hãy chọn kết nối Slack để gửi tin.",
+      slackChannel: "Kênh",
+      slackChannelHint:
+        "Tên kênh như #general, hoặc ID của kênh. Ứng dụng Slack của kết nối phải có trong kênh.",
+      slackChannelInvalid:
+        "Dùng ID kênh hoặc tên gồm chữ thường, số, . - hoặc _ (tối đa 80 ký tự), có thể có # ở đầu.",
+      slackText: "Tin nhắn",
+      slackTextHint:
+        "Gửi đúng như đã viết; @channel, @here, nhắc tên và liên kết trong đó không có tác dụng. Quy tắc không bao giờ chứa mật khẩu, token hay khoá.",
+      slackTextRequired: "Hãy viết tin nhắn.",
+      slackTextTooLong: "Một tin nhắn dài tối đa {{max}} ký tự.",
+      slackMessageRefused:
+        "Máy chủ không nhận kênh hoặc tin nhắn. Hãy kiểm tra cả hai rồi thử lại.",
+      slackNotFound:
+        "Kết nối này không còn trong workspace. Hãy chọn kết nối khác.",
+      slackNotActive:
+        "Kết nối này không hoạt động. Hãy kết nối lại trong Tích hợp hoặc chọn kết nối khác.",
+      slackExpired:
+        "Kết nối này đã hết hạn. Hãy kết nối lại trong Tích hợp hoặc chọn kết nối khác.",
+      slackNotGranted:
+        "Kết nối này chưa được cấp quyền gửi tin. Hãy kết nối lại trong Tích hợp để cấp quyền.",
     },
     triggers: {
       ItemCreated: "Một việc được tạo ở bất kỳ bảng nào",
       ItemAssigned: "Một người được giao một việc ở bất kỳ bảng nào",
     },
     actionWebhook: "gọi webhook n8n “{{path}}”",
+    actionSlack: "gửi tin nhắn Slack tới {{channel}}",
     sentence: "{{trigger}}, {{action}}",
     otherTrigger: "Một điều kiện kích hoạt",
   },

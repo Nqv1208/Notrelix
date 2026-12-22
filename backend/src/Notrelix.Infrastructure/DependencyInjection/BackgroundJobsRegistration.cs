@@ -33,6 +33,9 @@ public static class BackgroundJobsRegistration
         services.AddSingleton<IValidateOptions<OutboxDispatchOptions>, OutboxDispatchOptionsValidator>();
         AddWorker<OutboxDispatcher>();
 
+        // Ordered delivery: parked events whose predecessor never came are dead-lettered after the gap timeout (options: AddMessaging).
+        AddWorker<OrderedStreamGapSweeper>();
+
         // Billing: stored provider events are applied to subscription state, one event at a time, off the webhook request.
         services.AddOptions<BillingEventProcessingOptions>()
             .Bind(configuration.GetSection(BillingEventProcessingOptions.SectionName))
@@ -81,6 +84,14 @@ public static class BackgroundJobsRegistration
         services.AddSingleton<IValidateOptions<SecurityActivityRetentionOptions>, SecurityActivityRetentionOptionsValidator>();
         services.AddScoped<SecurityActivityRetentionSweeper>();
         AddWorker<SecurityActivityRetentionService>();
+
+        // Reporting snapshots: delete snapshots past the retention (default 400 days); the operator disables or tunes it.
+        services.AddOptions<ReportingSnapshotRetentionOptions>()
+            .Bind(configuration.GetSection(ReportingSnapshotRetentionOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<ReportingSnapshotRetentionOptions>, ReportingSnapshotRetentionOptionsValidator>();
+        services.AddScoped<ReportingSnapshotRetentionSweeper>();
+        AddWorker<ReportingSnapshotRetentionService>();
 
         // Automation run history: finished runs of a live rule after 400 days, of a deleted rule after 90 days.
         services.AddOptions<AutomationHistoryRetentionOptions>()
@@ -205,6 +216,10 @@ public static class BackgroundJobsRegistration
         // Work Management: run queued board file imports and exports, and remove expired export files.
         services.AddScoped<BoardTransferRunner>();
         AddWorker<BoardTransferService>();
+
+        // Analytics: build the queued dashboard file exports and remove expired export files.
+        services.AddScoped<DashboardExportRunner>();
+        AddWorker<DashboardExportService>();
 
         // Chat: apply each Workspace's retention rule (Chat.Retention.Apply) and build the exports of a person's chat data.
         services.AddOptions<ChatRetentionOptions>()

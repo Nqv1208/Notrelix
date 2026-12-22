@@ -3247,7 +3247,8 @@
       "pureEntry": "src/components/board-settings/workspace-rules-section.tsx",
       "coveredSources": [
         "src/components/board-settings/workspace-rule-editor.tsx",
-        "src/components/board-settings/workspace-rule-runs.tsx"
+        "src/components/board-settings/workspace-rule-runs.tsx",
+        "src/components/board-settings/workspace-rule-schedule.tsx"
       ],
       "stories": [
         {
@@ -3293,6 +3294,34 @@
       "interactionCases": [
         {
           "id": "workspace-rules",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule-weekly",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule-invalid",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule-refused",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-schedule-edit",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-test-run",
+          "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
+        },
+        {
+          "id": "workspace-rules-manual-trigger",
           "testFile": "src/components/board-settings/__tests__/workspace-rules.interaction.component.test.tsx"
         },
         {

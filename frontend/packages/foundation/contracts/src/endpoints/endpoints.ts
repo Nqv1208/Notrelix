@@ -333,6 +333,11 @@ export const endpoints = {
     // Workspaces.Workspaces.GetDeletedWorkspaces: the "Recently deleted" list of the Owner.
     deletedWorkspaces: (accountId: string) =>
       `/accounts/${accountId}/workspaces/deleted`,
+    // Accounts.ListMyAccounts: the Accounts the caller is an active member of.
+    list: "/accounts",
+    // Billing.AccountPlanLabel.Get: the plan name of an Account, for its Owner and Admin.
+    planLabel: (accountId: string) =>
+      `/accounts/${accountId}/billing/plan-label`,
     // Accounts.GetCurrentAccount: the current Account, the caller's Account role and its people.
     current: "/accounts/current",
     // Governance.Roles.List and Governance.Roles.Activity: custom roles and their changes.
@@ -361,9 +366,12 @@ export const endpoints = {
       `/accounts/security-policy/sso/domains/${domainId}/auto-join`,
     // Accounts.Rename / Members / Invitations / Lifecycle / Region / Routes: the Account administration writes.
     rename: "/accounts/rename",
+    legalName: "/accounts/legal-name",
     members: "/accounts/members",
     memberRole: (memberId: string) => `/accounts/members/${memberId}/role`,
     memberStatus: (memberId: string) => `/accounts/members/${memberId}/status`,
+    memberTransfer: (memberId: string) =>
+      `/accounts/members/${memberId}/transfer-ownership`,
     invitations: "/accounts/invitations",
     invitationRevoke: (invitationId: string) =>
       `/accounts/invitations/${invitationId}/revoke`,
@@ -429,6 +437,8 @@ export const endpoints = {
       `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links`,
     detail: (resourceKind: string, resourceId: string, linkId: string) =>
       `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links/${linkId}`,
+    rotate: (resourceKind: string, resourceId: string, linkId: string) =>
+      `/resources/${encodeURIComponent(resourceKind)}/${resourceId}/share-links/${linkId}/rotate`,
   },
   // Documents.PublicPages.Get: a page read through its public link token, with no sign-in.
   publicPages: {
@@ -607,6 +617,11 @@ export const endpoints = {
     move: (groupId: string) => `/board-groups/${groupId}/move`,
     archive: (groupId: string) => `/board-groups/${groupId}/archive`,
     unarchive: (groupId: string) => `/board-groups/${groupId}/unarchive`,
+  },
+  // Integrations.Calendar.ListItemLinks: how the workspace's calendar bindings hold one item (the link and its conflict).
+  calendarItems: {
+    links: (workspaceId: string, itemId: string) =>
+      `/workspaces/${encodeURIComponent(workspaceId)}/calendar/items/${encodeURIComponent(itemId)}/links`,
   },
   // WorkManagement.Approvals.Decide / Cancel: answering and withdrawing an approval request.
   approvals: {

@@ -36,6 +36,7 @@ public sealed class AccountAdminChange : Entity, IAccountScoped
 public static class AccountAdminChangeKinds
 {
     public const string AccountRenamed = "AccountRenamed";
+    public const string AccountLegalNameChanged = "AccountLegalNameChanged";
     public const string MfaRequirementChanged = "MfaRequirementChanged";
     public const string SsoRequirementChanged = "SsoRequirementChanged";
     public const string SsoProviderSaved = "SsoProviderSaved";
@@ -44,6 +45,7 @@ public static class AccountAdminChangeKinds
     public const string SsoDomainVerified = "SsoDomainVerified";
     public const string SsoDomainRemoved = "SsoDomainRemoved";
     public const string MemberRoleChanged = "MemberRoleChanged";
+    public const string OwnershipTransferred = "OwnershipTransferred";
     public const string MemberSuspended = "MemberSuspended";
     public const string MemberReactivated = "MemberReactivated";
     public const string MemberRemoved = "MemberRemoved";
@@ -62,9 +64,9 @@ public static class AccountAdminChangeKinds
 
     public static readonly IReadOnlyList<string> All =
     [
-        AccountRenamed, MfaRequirementChanged, SsoRequirementChanged, SsoProviderSaved, SsoProviderRemoved,
+        AccountRenamed, AccountLegalNameChanged, MfaRequirementChanged, SsoRequirementChanged, SsoProviderSaved, SsoProviderRemoved,
         SsoDomainAdded, SsoDomainVerified, SsoDomainRemoved,
-        MemberRoleChanged, MemberSuspended, MemberReactivated, MemberRemoved, InvitationCreated, InvitationRevoked, InvitationAccepted, InvitationsExpired, AccountClosed, AccountReopened, DefaultRegionChanged, RouteChanged, DomainAutoJoinChanged, MemberAutoJoined, BillingCustomerCreated, BillingSubscriptionChanged,
+        MemberRoleChanged, OwnershipTransferred, MemberSuspended, MemberReactivated, MemberRemoved, InvitationCreated, InvitationRevoked, InvitationAccepted, InvitationsExpired, AccountClosed, AccountReopened, DefaultRegionChanged, RouteChanged, DomainAutoJoinChanged, MemberAutoJoined, BillingCustomerCreated, BillingSubscriptionChanged,
     ];
 
     public static bool IsKnown(string kind) => All.Contains(kind, StringComparer.Ordinal);

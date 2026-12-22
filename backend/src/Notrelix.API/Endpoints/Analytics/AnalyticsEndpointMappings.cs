@@ -1,5 +1,7 @@
 using Notrelix.API.Endpoints.Analytics.Dashboards.Commands;
+using Notrelix.API.Endpoints.Analytics.Dashboards.Exports;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Queries;
+using Notrelix.API.Endpoints.Analytics.Dashboards.Schedules;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Widgets;
 using Notrelix.API.Endpoints.Analytics.Metrics;
 using Notrelix.API.Endpoints.Analytics.Placements.Commands;
@@ -25,7 +27,8 @@ public static class AnalyticsEndpointMappings
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/metrics")
             .WithTags("Analytics")
             .WithOpenApi()
-            .MapListMetrics();
+            .MapListMetrics()
+            .MapGetWorkItemCount();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/work-placements")
             .WithTags("Analytics")
@@ -43,11 +46,23 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapGetDashboard()
+            .MapExportDashboard()
+            .MapDuplicateDashboard()
             .MapRenameDashboard()
             .MapChangeDashboardVisibility()
             .MapArchiveDashboard()
             .MapRestoreDashboard()
             .MapDeleteDashboard();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/exports")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapDashboardExportJobs();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/schedules")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapReportSchedules();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/widgets")
             .WithTags("Analytics")
@@ -58,7 +73,8 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapMoveDashboardWidget()
-            .MapRemoveDashboardWidget();
+            .MapRemoveDashboardWidget()
+            .MapGetDashboardWidgetItems();
 
         return app;
     }

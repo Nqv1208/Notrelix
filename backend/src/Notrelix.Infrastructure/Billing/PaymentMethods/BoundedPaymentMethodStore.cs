@@ -4,7 +4,7 @@ using Notrelix.Infrastructure.Data;
 namespace Notrelix.Infrastructure.Billing.PaymentMethods;
 
 /// <summary>
-/// Reads and writes payment methods through the owner-defined functions of migration 045, on the application connection. Each
+/// Reads and writes payment methods through the owner-defined functions of migration 050, on the application connection. Each
 /// call runs with the request's session context applied first, so the function sees the account and person of the request and
 /// refuses any other. The application login has no write on the table. Inside the request's transaction the call joins it;
 /// outside one it runs in its own short transaction.

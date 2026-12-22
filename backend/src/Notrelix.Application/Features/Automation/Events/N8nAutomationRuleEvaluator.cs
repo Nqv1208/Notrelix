@@ -74,19 +74,67 @@ public sealed class N8nAutomationRuleEvaluator
         _logger = logger ?? NullLogger<N8nAutomationRuleEvaluator>.Instance;
     }
 
-    private bool? _accountOperating;
+    // One evaluator instance can evaluate rules of several accounts and workspaces (a sweeper), so each answer is kept per id.
+    private readonly Dictionary<Guid, bool> _accountOperating = [];
 
     private async Task<bool> AccountIsOperatingAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        // Read once per evaluation. Without the port (a host that does not register Accounts) nothing is blocked.
+        // Read once per account per evaluator. Without the port (a host that does not register Accounts) nothing is blocked.
         if (_accountStatus is null) return true;
-        return _accountOperating ??= (await _accountStatus.GetAsync(accountId, cancellationToken)).IsOperating();
+        if (!_accountOperating.TryGetValue(accountId, out var operating))
+        {
+            operating = (await _accountStatus.GetAsync(accountId, cancellationToken)).IsOperating();
+            _accountOperating[accountId] = operating;
+        }
+
+        return operating;
+    }
+
+    private readonly Dictionary<Guid, bool> _workspacePaused = [];
+
+    /// <summary>UC-AUT-N06: the workspace's pause-all switch, read once per workspace per evaluator. A workspace never paused has no row.</summary>
+    private async Task<bool> WorkspaceIsPausedAsync(Guid workspaceId, CancellationToken cancellationToken)
+    {
+        if (!_workspacePaused.TryGetValue(workspaceId, out var paused))
+        {
+            paused = await _context.WorkspaceAutomationSwitches
+                .AsNoTracking()
+                .AnyAsync(s => s.WorkspaceId == workspaceId && s.IsPaused, cancellationToken);
+            _workspacePaused[workspaceId] = paused;
+        }
+
+        return paused;
     }
 
     public Task ExecuteAsync(
         AutomationTriggerContext trigger,
         CancellationToken cancellationToken) =>
         EvaluateAsync(trigger, onlyRuleId: null, cancellationToken);
+
+    /// <summary>
+    /// UC-AUT-B06: a person pressed Run on an item for a manual rule. Only that rule is evaluated, with the item as the
+    /// triggering item and the person as the trigger actor, through the same checks an event-triggered run gets
+    /// (runner permission, conditions, account state, rate limit). Each press is its own trigger, so the caller's
+    /// idempotency key is what makes a repeated request one execution. Returns the execution the press created, or
+    /// null when nothing was kept (the rule is not active, or the press was rate limited and already told).
+    /// </summary>
+    public async Task<AutomationExecution?> ExecuteManualAsync(
+        Guid ruleId,
+        Guid accountId,
+        Guid workspaceId,
+        Guid boardId,
+        Guid itemId,
+        Guid actorUserId,
+        CancellationToken cancellationToken)
+    {
+        var triggerId = Guid.CreateVersion7();
+        await EvaluateAsync(
+            new AutomationTriggerContext(
+                accountId, workspaceId, "Manual", triggerId, actorUserId, triggerId, null, _clock.UtcNow, boardId, itemId),
+            ruleId,
+            cancellationToken);
+        return _context.AutomationExecutions.Local.FirstOrDefault(e => e.RuleId == ruleId && e.TriggerId == triggerId);
+    }
 
     /// <summary>
     /// UC-AUT-B05: one occurrence of a scheduled rule. Only that rule is evaluated, on the occurrence's stable
@@ -126,6 +174,21 @@ public sealed class N8nAutomationRuleEvaluator
             r.Id == ruleId && r.AccountId == accountId && r.WorkspaceId == workspaceId
             && r.Status == AutomationRuleStatus.Active, cancellationToken);
         if (rule is null || rule.BoardId is not { } boardId || !rule.HasExecutor || _workActions is null) return;
+
+        // UC-AUT-N06: a paused workspace runs nothing, and one record says so for the occurrence instead of one per item.
+        if (await WorkspaceIsPausedAsync(workspaceId, cancellationToken))
+        {
+            var pausedTriggerId = ScheduledPausedTriggerId(occurrenceId);
+            if (!await _context.AutomationExecutions.AsNoTracking()
+                    .AnyAsync(e => e.RuleId == rule.Id && e.TriggerId == pausedTriggerId, cancellationToken))
+            {
+                _context.AutomationExecutions.Add(AutomationExecution.CreateSkipped(
+                    accountId, workspaceId, rule.Id, pausedTriggerId, occurredAt, rule.ConfigurationVersion,
+                    AutomationRuleSnapshot.From(rule).Serialize(), _clock.UtcNow, AutomationSkipReasons.WorkspacePaused));
+            }
+
+            return;
+        }
 
         var principal = new AutomationPrincipal(accountId, rule.ExecutorUserId!.Value, workspaceId);
         var toRun = new List<Guid>();
@@ -205,6 +268,11 @@ public sealed class N8nAutomationRuleEvaluator
         new(System.Security.Cryptography.MD5.HashData(
             System.Text.Encoding.UTF8.GetBytes($"scheduled-occurrence-item:{occurrenceId:N}:{itemId:N}")));
 
+    /// <summary>The stable trigger id of the one paused record of a board occurrence.</summary>
+    public static Guid ScheduledPausedTriggerId(Guid occurrenceId) =>
+        new(System.Security.Cryptography.MD5.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"scheduled-occurrence-paused:{occurrenceId:N}")));
+
     /// <summary>The stable trigger id of the one item-cap record of an occurrence.</summary>
     public static Guid ScheduledCapTriggerId(Guid occurrenceId) =>
         new(System.Security.Cryptography.MD5.HashData(
@@ -272,6 +340,14 @@ public sealed class N8nAutomationRuleEvaluator
                     cancellationToken);
 
             if (exists) continue;
+
+            // UC-AUT-N06: a paused workspace starts nothing. The fact is kept as a Skipped execution with the reason, once per
+            // fact (the check above); the rule itself is not touched, so a resume lets the next fact run it.
+            if (await WorkspaceIsPausedAsync(workspaceId, cancellationToken))
+            {
+                AddSkipped(rule, trigger, AutomationSkipReasons.WorkspacePaused);
+                continue;
+            }
 
             // Fire-time check (AUT-020, UC-AUT-B05): a runner who lost the permission the rule's actions need does not
             // get an execution; the rule is switched off on the rule itself, with the reason a person sees.

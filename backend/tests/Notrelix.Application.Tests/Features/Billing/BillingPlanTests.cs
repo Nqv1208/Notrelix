@@ -308,11 +308,11 @@ public class BillingPlanTests
     }
 
     [Fact]
-    public void Only_who_may_read_billing_may_ask_sales()
+    public void Only_who_may_manage_billing_may_ask_sales()
     {
         var command = new RequestEnterpriseContactCommand(WorkspaceId);
 
-        Assert.Equal(PermissionAction.ViewBilling, command.Action);
+        Assert.Equal(PermissionAction.ManageBilling, command.Action);
         Assert.Equal(WorkspaceId, command.Resource.WorkspaceId);
     }
 

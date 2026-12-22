@@ -8,6 +8,7 @@ import { AccountEmailPage } from "../../routes/workspaces/$workspaceId/account/e
 import { AccountTokensPage } from "../../routes/workspaces/$workspaceId/account/tokens";
 import { AccountAppearancePage } from "../../routes/workspaces/$workspaceId/account/appearance";
 import { AccountNotificationsPage } from "../../routes/workspaces/$workspaceId/account/notifications";
+import { AccountAccountsPage } from "../../routes/workspaces/$workspaceId/account/accounts";
 import { AccountOutsideWorkspacePage } from "../../routes/account/workspaces";
 import { AccountWorkspacesPage } from "../../routes/workspaces/$workspaceId/account/workspaces";
 
@@ -112,6 +113,12 @@ export const accountWorkspacesRoute = createRoute({
   getParentRoute: () => accountRoute,
   path: "/workspaces",
   component: AccountWorkspacesPage,
+});
+
+export const accountAccountsRoute = createRoute({
+  getParentRoute: () => accountRoute,
+  path: "/accounts",
+  component: AccountAccountsPage,
 });
 
 /** The same page outside a workspace, for a person who has none left. */

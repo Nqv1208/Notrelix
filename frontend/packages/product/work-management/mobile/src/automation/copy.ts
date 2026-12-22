@@ -1,0 +1,121 @@
+/** Words of the phone's Automation screens (Final-M-Automation). */
+export const automationCopy = {
+  title: "Tự động hoá",
+  subtitle: "Quy tắc chạy sau khi thay đổi được lưu",
+  back: "Quay lại",
+  backToRules: "Tự động hoá",
+  backToRule: "Quy tắc",
+  running: "Đang chạy",
+  paused: "Tạm dừng",
+  noRules: "Board này chưa có quy tắc nào.",
+  noRulesBody: "Tạo và sửa quy tắc trên web; ở đây bạn xem và bật tắt chúng.",
+  forbidden: "Chỉ người quản lý board mới xem được quy tắc.",
+  loadError: "Không tải được các quy tắc.",
+  retry: "Thử lại",
+  offline: "Đang xem bản đã lưu. Bật, tắt quy tắc cần có mạng.",
+  switchOn: "Quy tắc {{name}} đang bật",
+  switchOff: "Quy tắc {{name}} đang tạm dừng",
+  switchBlocked:
+    "Quy tắc {{name}} đang tạm dừng, xử lý nguyên nhân rồi mới bật được",
+  turnOn: "Bật",
+  turnOff: "Tắt",
+  editOnWeb: "Sửa trên web",
+  when: "Khi",
+  then: "Thì",
+  version: "Phiên bản",
+  recentRuns: "Lần chạy gần đây",
+  noRuns: "Quy tắc này chưa chạy lần nào.",
+  runsError: "Không tải được các lần chạy.",
+  runsFilter: "Lọc lần chạy",
+  filterAll: "Tất cả",
+  filterFailed: "Lỗi",
+  filterSkipped: "Bỏ qua",
+  noMatch: "Không có lần chạy nào khớp.",
+  lastRun: "Lần chạy gần nhất: {{result}}, {{time}}",
+  neverRun: "Chưa chạy",
+  runVersion: "phiên bản {{version}}",
+  steps: "Các bước",
+  stepNumber: "Bước {{n}} · {{what}}",
+  stepOk: "Thành công",
+  stepFailed: "Thất bại",
+  stepNotRun: "Chưa chạy",
+  attempts: "Số lần thử",
+  offSheetTitle: "Tắt quy tắc {{name}}?",
+  offSheetKept: "Các lần chạy đã có vẫn được giữ trong nhật ký.",
+  offSheetStops: "Quy tắc sẽ không chạy nữa cho đến khi bạn bật lại.",
+  cancel: "Huỷ",
+  closeSheet: "Đóng",
+  disable: "Tắt quy tắc",
+  writeFailed: "Không đổi được trạng thái quy tắc. Thử lại sau.",
+  writeConflict: "Quy tắc vừa được sửa ở nơi khác; đã tải lại bản mới.",
+  writeInvalid: "Quy tắc này chưa đủ điều kiện để bật; sửa nó trên web.",
+  writeLimit: "Gói hiện tại đã đủ số quy tắc đang bật.",
+  writeForbidden: "Bạn không có quyền đổi quy tắc này.",
+  result: {
+    succeeded: "Thành công",
+    failed: "Lỗi",
+    partial: "Lỗi một phần",
+    skipped: "Bỏ qua",
+    running: "Đang chạy",
+    cancelled: "Đã huỷ",
+  },
+  triggers: {
+    ItemCreated: "một việc được tạo",
+    ItemAssigned: "một người được giao việc",
+    ItemMovedToGroup: "một việc được chuyển sang nhóm khác",
+    ScheduleTrigger: "đến giờ đã hẹn",
+    WebhookTrigger: "nhận được một lời gọi từ n8n",
+  } as Readonly<Record<string, string>>,
+  triggerOther: "một sự kiện xảy ra",
+  actions: {
+    MoveItem: "Chuyển việc sang nhóm khác",
+    ChangeStatus: "Đổi trạng thái của việc",
+    AssignPerson: "Giao việc cho một người",
+    UpdateField: "Đặt giá trị một trường",
+    NotifyMember: "Gửi thông báo cho một người",
+    SendEmail: "Gửi email cho một người",
+    Webhook: "Gọi webhook n8n",
+  } as Readonly<Record<string, string>>,
+  actionOther: "Một hành động",
+  failureClass: {
+    target_gone: "Thất bại: mục mà quy tắc trỏ tới không còn tồn tại.",
+    permission_revoked:
+      "Thất bại: người mà quy tắc chạy thay không còn quyền cần thiết. Quy tắc đã bị tắt.",
+    invalid_configuration:
+      "Thất bại: quy tắc hoặc sự kiện không chạy được như đã viết.",
+    rule_inactive: "Thất bại: quy tắc đang tắt khi lần chạy này bắt đầu.",
+    target_rejected: "Thất bại: đích hoặc nhà cung cấp từ chối hành động.",
+    outcome_unknown:
+      "Đang giữ: chưa rõ nhà cung cấp đã nhận hành động hay chưa nên không gửi lại.",
+    transient: "Sự cố tạm thời; hệ thống sẽ thử lại.",
+  } as Readonly<Record<string, string>>,
+  failedGeneric: "Thất bại. Xem chi tiết trên web.",
+  skipReason: {
+    conditions: "Điều kiện không đạt.",
+    "account.suspended": "Tài khoản đang bị tạm ngưng nên không có gì chạy.",
+    "automation.conditions-unevaluable":
+      "Không kiểm tra được điều kiện: việc đã mất hoặc người mà quy tắc chạy thay không còn thấy việc đó.",
+    "automation.chain-stopped":
+      "Chuỗi quy tắc dừng ở đây để các quy tắc không kích hoạt nhau mãi.",
+    "automation.rate-limited":
+      "Quy tắc này bắt đầu quá nhiều lần chạy trong thời gian ngắn nên tạm dừng các lần chạy mới.",
+    "automation.workspace-paused":
+      "Tự động hoá của workspace đang tạm dừng nên lần chạy này không bắt đầu.",
+  } as Readonly<Record<string, string>>,
+  disabledReasons: {
+    "The rule's executor was removed from the workspace.":
+      "Người chạy quy tắc đã rời workspace.",
+    "The rule's executor was suspended in the workspace.":
+      "Người chạy quy tắc đang bị tạm ngưng.",
+    "The rule's executor was demoted in the workspace.":
+      "Người chạy quy tắc không còn đủ quyền.",
+    "The rule's executor no longer has permission to perform the action.":
+      "Người chạy quy tắc không còn quyền làm hành động này.",
+    "The rule's target no longer exists or is not visible to its executor.":
+      "Mục mà quy tắc trỏ tới không còn hoặc người chạy không thấy được.",
+    "The rule has no executor and cannot run; recreate it.":
+      "Quy tắc không có người chạy; tạo lại trên web.",
+    "The rule's board was archived.": "Board đã được lưu trữ.",
+  } as Readonly<Record<string, string>>,
+  disabledRepeated: "Tạm dừng sau {{count}} lần chạy lỗi liên tiếp.",
+} as const;

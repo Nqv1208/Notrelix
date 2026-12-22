@@ -33,6 +33,10 @@ export const en = {
     admin: "Administration",
     adminItem: "Account administration",
     adminNote: "{{account}} · workspaces, roles and permissions, plan, log",
+    accounts: "Switch account",
+    accountsMenu: "Switch account",
+    accountInUse: "{{name}}, in use",
+    accountsAll: "See all accounts",
   },
   pin: {
     label: "Keep the Notrelix system rail open",
@@ -70,6 +74,10 @@ export const vi: NotrelixSystemRailCopy = {
     admin: "Quản trị",
     adminItem: "Quản trị tài khoản",
     adminNote: "{{account}} · workspace, vai trò và quyền, gói, nhật ký",
+    accounts: "Chuyển tài khoản",
+    accountsMenu: "Chuyển tài khoản",
+    accountInUse: "{{name}}, đang dùng",
+    accountsAll: "Xem tất cả tài khoản",
   },
   pin: {
     label: "Giữ thanh hệ thống Notrelix luôn mở",

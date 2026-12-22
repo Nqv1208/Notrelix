@@ -2,7 +2,9 @@ using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Billing.Events;
 using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Billing.BillingEvents;
+using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Billing.Subscriptions;
+using Notrelix.Infrastructure.Billing.Stripe;
 using Notrelix.Infrastructure.Data;
 
 namespace Notrelix.Infrastructure.BackgroundJobs;
@@ -17,6 +19,7 @@ internal sealed class BillingEventStore(
     ApplicationDbContext context,
     ICurrentTenantContext tenant,
     IRlsSessionContext rls,
+    IOptionsMonitor<StripeBillingOptions> stripe,
     IDateTimeProvider clock,
     ILogger<BillingEventStore> logger) : IBillingEventStore
 {
@@ -89,10 +92,20 @@ internal sealed class BillingEventStore(
                     var cancel = decision.CancelAtPeriodEnd ?? row.CancelAtPeriodEnd;
                     var changed = row.ApplyProviderState(decision.TargetStatus ?? row.Status, decision.Period, cancel, null, now);
                     row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now);
+                    var planChanged = await ApplyPlanFromPriceAsync(row, facts, now, cancellationToken);
                     receipt.MarkProcessed(null, now);
                     await TrackDeclineAsync(receipt.Type, row.AccountId, now, cancellationToken);
 
-                    if (changed)
+                    if (planChanged)
+                    {
+                        context.AccountAdminChanges.Add(AccountAdminChange.Record(
+                            row.AccountId,
+                            AccountAdminChangeKinds.BillingSubscriptionChanged,
+                            null,
+                            "A provider update moved the subscription to another plan.",
+                            now));
+                    }
+                    else if (changed)
                     {
                         context.AccountAdminChanges.Add(AccountAdminChange.Record(
                             row.AccountId,
@@ -152,6 +165,33 @@ internal sealed class BillingEventStore(
                  WHERE account_id = {accountId} AND declined_at IS NOT NULL
                 """, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// A subscription the provider now bills at a mapped price is on that price's plan family: a checkout that settled moves
+    /// a Free row to the paid plan. The plan widens only while the subscription is Active or Trialing, so an unpaid or
+    /// incomplete checkout gives nothing; a price with no mapping leaves the plan alone. A row already on a revision of the
+    /// family keeps its revision (an older price is never replaced silently); a new family gets the newest active revision.
+    /// </summary>
+    private async Task<bool> ApplyPlanFromPriceAsync(
+        Subscription row, ProviderEventFacts facts, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (facts.PriceId is not { } priceId || row.Status is not (SubscriptionStatus.Active or SubscriptionStatus.Trialing))
+            return false;
+        var family = stripe.CurrentValue.Prices
+            .Where(p => string.Equals(p.Value, priceId, StringComparison.Ordinal))
+            .Select(p => p.Key.Trim().ToLowerInvariant())
+            .FirstOrDefault();
+        if (family is null) return false;
+
+        var current = await context.Plans.AsNoTracking().FirstOrDefaultAsync(p => p.Id == row.PlanId, cancellationToken);
+        if (current is not null && current.FamilyKey == family) return false;
+
+        var target = await context.Plans.AsNoTracking()
+            .Where(p => p.FamilyKey == family && p.Status == PlanStatus.Active)
+            .OrderByDescending(p => p.Revision)
+            .FirstOrDefaultAsync(cancellationToken);
+        return target is not null && row.ApplyProviderPlan(target.Id, target.Tier, now);
     }
 
     public async Task FailAsync(Guid eventId, string reason, CancellationToken cancellationToken)

@@ -133,6 +133,8 @@ export {
   NotrelixSystemRailSurface,
   type NotrelixSystemRailSurfaceProps,
   type SystemRailPresentation,
+  type SystemRailAccount,
+  type SystemRailAccountSwitcher,
   type SystemRailWorkspace,
 } from "./shell/notrelix-system-rail-surface";
 
@@ -533,6 +535,7 @@ export {
 } from "./integrations/integrations.copy";
 export { useIntegrationsCopy } from "./integrations/use-integrations-copy";
 export * from "./integrations/integrations-models";
+export * from "./integrations/calendar-link-section";
 export {
   IntegrationConnectDialog,
   IntegrationDetailSurface,

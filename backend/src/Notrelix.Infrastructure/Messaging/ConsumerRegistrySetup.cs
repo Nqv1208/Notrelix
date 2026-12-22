@@ -101,6 +101,16 @@ public static class ConsumerRegistrySetup
             },
             new ConsumerDefinition
             {
+                ConsumerName = "AttachmentAddedUsageConsumer",
+                EventName = "attachment.added",
+                EventVersion = 1,
+                EndpointName = "notrelix-analytics-usage-attachment-added-v1",
+                BoundedContext = "Analytics",
+                Description = "Adds one to the daily attachment count and the attachment feature usage of the workspace",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "WorkspaceMemberAddedConsumer",
                 EventName = "workspace.member.added",
                 EventVersion = 1,
@@ -589,6 +599,17 @@ public static class ConsumerRegistrySetup
                 Maturity = ConsumerMaturity.Implemented
             },
 
+            new ConsumerDefinition
+            {
+                ConsumerName = "IntegrationConnectionExpiredNoticeConsumer",
+                EventName = "integrations.integration-connection-expired",
+                EventVersion = 1,
+                EndpointName = "notrelix-collab-connection-expired-notice-v1",
+                BoundedContext = "Collaboration",
+                Description = "Tells the workspace admins and the connector owner once that a connection needs authorizing again",
+                Maturity = ConsumerMaturity.Implemented
+            },
+
             // ── Billing (1) ──────────────────────────────────────────────
             new ConsumerDefinition
             {
@@ -963,6 +984,7 @@ public static class ConsumerRegistrySetup
                 EndpointName = "notrelix-chat-call-participant-permission-changed-v1",
                 BoundedContext = "Chat",
                 Description = "Applies a changed right to publish to a person's live media connection through the media gateway; retried until it succeeds",
+                OrderingRequired = true,
                 Maturity = ConsumerMaturity.Implemented
             },
             new ConsumerDefinition
@@ -1067,6 +1089,16 @@ public static class ConsumerRegistrySetup
             },
             new ConsumerDefinition
             {
+                ConsumerName = "AutomationExecutionRealtimeConsumer",
+                EventName = "automation.execution-changed",
+                EventVersion = 1,
+                EndpointName = "notrelix-automation-execution-realtime-v1",
+                BoundedContext = "Automation",
+                Description = "Publishes a run's state change to the realtime gateway (notify-only frame on the rule's Board stream; viewers refetch the run log)",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "WorkspaceMemberRemovedAutomationConsumer",
                 EventName = "workspace.member.removed",
                 EventVersion = 1,
@@ -1107,12 +1139,32 @@ public static class ConsumerRegistrySetup
             },
             new ConsumerDefinition
             {
+                ConsumerName = "CalendarEventChangedConsumer",
+                EventName = "integrations.calendar-event-changed",
+                EventVersion = 1,
+                EndpointName = "notrelix-work-calendar-event-changed-v1",
+                BoundedContext = "WorkManagement",
+                Description = "Applies the provider's title and date to the linked item",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
                 ConsumerName = "CalendarWebhookProcessingRequestedConsumer",
                 EventName = "integrations.calendar-webhook-processing-requested",
                 EventVersion = 1,
                 EndpointName = "notrelix-integrations-calendar-webhook-processing-requested-v1",
                 BoundedContext = "Integrations",
                 Description = "Executes the provider-neutral calendar webhook processing seam under the derived tenant (Wave E)",
+                Maturity = ConsumerMaturity.Implemented
+            },
+            new ConsumerDefinition
+            {
+                ConsumerName = "CalendarSyncRequestedConsumer",
+                EventName = "integrations.calendar-sync-requested",
+                EventVersion = 1,
+                EndpointName = "notrelix-integrations-calendar-sync-requested-v1",
+                BoundedContext = "Integrations",
+                Description = "Runs one calendar sync: reads the provider changes and reconciles them page by page",
                 Maturity = ConsumerMaturity.Implemented
             },
 

@@ -1,4 +1,5 @@
 using Notrelix.Domain.Integrations.Connections.Events;
+using Notrelix.Domain.Integrations.Rules;
 using static Notrelix.Domain.Integrations.IntegrationRuleCodes;
 
 namespace Notrelix.Domain.Integrations.Connections;
@@ -130,7 +131,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
             Provider = provider,
             Status = IntegrationConnectionStatus.Active,
             ProviderAccountId = normalizedProviderAccountId,
-            ProviderAccountName = NormalizeProviderAccountId(providerAccountName),
+            ProviderAccountName = ProviderText.Plain(providerAccountName, 256).Text,
             ConfigurationKind = IntegrationConfigurationSchema.KindOf(provider),
             ConfigurationVersion = IntegrationConfigurationSchema.KindOf(provider) is { } kind ? IntegrationConfigurationSchema.Current(kind) : 0,
             ExpiresAt = expiresAt,
@@ -179,6 +180,29 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
 
         var pending = PrepareAuditUpdate(updatedBy, occurredAt);
         Status = IntegrationConnectionStatus.Active;
+        ApplyAuditUpdate(pending);
+        IncrementVersion();
+    }
+
+    /// <summary>
+    /// Points an outgoing webhook at another address. The caller has already checked the address; the signing secret does not change.
+    /// The same address is a no-op. A rate-limit wait belonged to the old receiver, so it ends with the old address.
+    /// </summary>
+    public void ChangeTargetUrl(string targetUrl, Guid updatedBy, DateTimeOffset occurredAt)
+    {
+        EnsureNotDeleted();
+        Guard.NotNullOrWhiteSpace(targetUrl);
+        if (Provider != IntegrationProvider.Webhook || Status is not (IntegrationConnectionStatus.Active or IntegrationConnectionStatus.Paused))
+        {
+            throw new BusinessRuleException(Integrations_Connection_NotUsable, "Only an active or paused outgoing webhook has an address to change.");
+        }
+
+        var trimmed = targetUrl.Trim();
+        if (string.Equals(TargetUrl, trimmed, StringComparison.Ordinal)) return;
+
+        var pending = PrepareAuditUpdate(updatedBy, occurredAt);
+        TargetUrl = trimmed;
+        RateLimitedUntil = null;
         ApplyAuditUpdate(pending);
         IncrementVersion();
     }
@@ -239,7 +263,7 @@ public class IntegrationConnection : SoftDeletableAggregateRoot, IWorkspaceScope
         }
 
         var normalizedProviderAccountId = NormalizeProviderAccountId(providerAccountId);
-        var normalizedProviderAccountName = NormalizeProviderAccountId(providerAccountName);
+        var normalizedProviderAccountName = ProviderText.Plain(providerAccountName, 256).Text;
 
         // No-op detection: already Active with same values and no pending error
         if (Status == IntegrationConnectionStatus.Active &&

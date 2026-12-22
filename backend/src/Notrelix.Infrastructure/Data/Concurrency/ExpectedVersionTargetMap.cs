@@ -20,6 +20,7 @@ using Notrelix.Application.Features.Chat.Permissions.Commands.ClearChannelPermis
 using Notrelix.Application.Features.Chat.Permissions.Commands.SetChannelPermissions;
 using Notrelix.Application.Features.Chat.Retention.Commands.SetRetentionPolicy;
 using Notrelix.Application.Features.Accounts.Accounts.Commands.RenameAccount;
+using Notrelix.Application.Features.Accounts.Accounts.Commands.SetAccountLegalName;
 using Notrelix.Application.Features.Analytics.Dashboards.Commands.AddDashboardWidget;
 using Notrelix.Application.Features.Accounts.Admin;
 using Notrelix.Application.Features.Analytics.Dashboards.Commands.ArchiveDashboard;
@@ -123,6 +124,7 @@ using Notrelix.Application.Features.WorkManagement.Views.Commands.UpdateSavedFil
 using Notrelix.Application.Features.WorkManagement.Views.Commands.UpdateSavedFilterVisibility;
 using Notrelix.Domain.WorkManagement.Items;
 using Notrelix.Domain.Workspaces.Workspaces;
+using Notrelix.Application.Features.Integrations.Connections.Commands.ChangeConnectionAddress;
 using Notrelix.Application.Features.Integrations.Connections.Commands.RegenerateWebhookSecret;
 using Notrelix.Application.Features.Workspaces.Settings.Commands.UpdateApiTokenPolicy;
 using Notrelix.Application.Features.Workspaces.Settings.Commands.UpdateWorkspaceSettings;
@@ -384,6 +386,7 @@ public sealed class ExpectedVersionTargetMap
         [typeof(UpdateApiTokenPolicyCommand)] = new(WorkspaceKind, typeof(Workspace)),
         // Integrations — regenerating a webhook secret is protected by the connection's version
         [typeof(RegenerateWebhookSecretCommand)] = new(IntegrationConnectionKind, typeof(IntegrationConnection)),
+        [typeof(ChangeConnectionAddressCommand)] = new(IntegrationConnectionKind, typeof(IntegrationConnection)),
 
         // Collaboration — comment edit and delete quote the comment version the reader saw (UC-COL-A05, A06, C01)
         [typeof(UpdateCommentCommand)] = new(CommentKind, typeof(Comment)),
@@ -430,6 +433,7 @@ public sealed class ExpectedVersionTargetMap
 
         // Accounts — Account rename quotes the Account version the settings screen read (UC-ACC-C01)
         [typeof(RenameAccountCommand)] = new(AccountKind, typeof(Account)),
+        [typeof(SetAccountLegalNameCommand)] = new(AccountKind, typeof(Account)),
         [typeof(CloseAccountCommand)] = new(AccountKind, typeof(Account)),
         [typeof(ReopenAccountCommand)] = new(AccountKind, typeof(Account)),
         [typeof(SetAccountDefaultRegionCommand)] = new(AccountKind, typeof(Account)),

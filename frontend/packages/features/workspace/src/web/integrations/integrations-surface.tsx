@@ -4,6 +4,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  ScrollTabs,
   cn,
   useIsMobile,
 } from "@notrelix/ui-web";
@@ -307,12 +308,12 @@ function IntegrationsPhoneList(
                     {item.desc}
                   </div>
                 </div>
-                {item.configured === false ? (
+                {item.comingSoon || item.configured === false ? (
                   <span
-                    data-f="not-configured"
+                    data-f={item.comingSoon ? "coming-soon" : "not-configured"}
                     className="inline-flex h-11 items-center rounded-[12px] bg-state-hover-strong px-3.5 text-(length:--type-scale-15) font-semibold whitespace-nowrap text-meta-foreground"
                   >
-                    {copy.notConfigured}
+                    {item.comingSoon ? copy.comingSoon : copy.notConfigured}
                   </span>
                 ) : (
                   <button
@@ -521,12 +522,12 @@ export function IntegrationsListSurface(props: IntegrationsListProps) {
                     {item.desc}
                   </small>
                 </span>
-                {item.configured === false ? (
+                {item.comingSoon || item.configured === false ? (
                   <span
-                    data-f="not-configured"
+                    data-f={item.comingSoon ? "coming-soon" : "not-configured"}
                     className="inline-flex h-8 items-center rounded-[7px] bg-state-hover-strong px-3 text-compact leading-[1.45] font-semibold whitespace-nowrap text-meta-foreground"
                   >
-                    {copy.notConfigured}
+                    {item.comingSoon ? copy.comingSoon : copy.notConfigured}
                   </span>
                 ) : (
                   <button
@@ -555,6 +556,124 @@ export function IntegrationsListSurface(props: IntegrationsListProps) {
 
 // ── Detail ──────────────────────────────────────────────────────────────
 
+/**
+ * The receiving address of a webhook. "Change" grows the row in place into an input with Save and Cancel; a refusal
+ * stays under the input, and a saved address closes the editor on the new value.
+ */
+function AddressEditor(props: {
+  readonly copy: IntegrationsCopy;
+  readonly url: string;
+  readonly onSave: ((url: string) => Promise<string | null>) | undefined;
+}) {
+  const { copy, url, onSave } = props;
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState(url);
+  const [error, setError] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const changeRef = React.useRef<HTMLButtonElement>(null);
+  const hintId = React.useId();
+
+  React.useEffect(() => {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
+
+  const shown = (
+    <span className={cn(MONO, "text-crumb [overflow-wrap:anywhere]")}>
+      {url}
+    </span>
+  );
+  if (!onSave) return shown;
+
+  const close = () => {
+    setEditing(false);
+    setError(null);
+    requestAnimationFrame(() => changeRef.current?.focus());
+  };
+  const save = async () => {
+    setSaving(true);
+    const refusal = await onSave(draft.trim());
+    setSaving(false);
+    if (refusal === null) close();
+    else setError(refusal);
+  };
+
+  if (!editing) {
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        {shown}
+        <button
+          ref={changeRef}
+          type="button"
+          onClick={() => {
+            setDraft(url);
+            setEditing(true);
+          }}
+          className={BILLING_BTN_SM}
+        >
+          {copy.changeAddress.open}
+        </button>
+      </span>
+    );
+  }
+  return (
+    <form
+      className="flex flex-col gap-1.5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <input
+        ref={inputRef}
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+        spellCheck={false}
+        aria-label={copy.url}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={hintId}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") close();
+        }}
+        className={cn(
+          "h-9 rounded-[7px] border border-line-strong bg-background px-3 text-nav outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+          error && "border-destructive",
+        )}
+      />
+      <span
+        id={hintId}
+        role={error ? "alert" : undefined}
+        className={cn(
+          "text-caption tracking-normal leading-[1.5]",
+          error ? "text-danger-text" : "text-meta-foreground",
+        )}
+      >
+        {error ?? copy.changeAddress.hint}
+      </span>
+      <span className="flex items-center gap-2">
+        <button
+          type="submit"
+          disabled={saving || draft.trim() === "" || draft.trim() === url}
+          className={BILLING_BTN_PRIMARY}
+        >
+          {copy.changeAddress.save}
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={close}
+          className={BILLING_BTN}
+        >
+          {copy.changeAddress.cancel}
+        </button>
+      </span>
+    </form>
+  );
+}
+
 export interface IntegrationDetailProps extends Shared {
   readonly state: SectionState<IntegrationDetailDto>;
   readonly busy: boolean;
@@ -564,9 +683,18 @@ export interface IntegrationDetailProps extends Shared {
   readonly onTest: () => void;
   readonly onPause: (paused: boolean) => void;
   readonly onRegenerate: () => void;
+  /**
+   * Changes the receiving address of an outgoing webhook; answers the refusal to show, or null once it is saved.
+   * Absent where the actor or the connection state cannot change it.
+   */
+  readonly onChangeAddress?: (url: string) => Promise<string | null>;
   /** The live delivery log: read it again after a failure, or read older rows. */
   readonly onReloadDeliveries?: () => void;
   readonly onMoreDeliveries?: () => void;
+  /** The calendar link of a Google connection, shown under the health strip (board Int-Calendar). */
+  readonly calendar?: React.ReactNode;
+  /** An action of the page header that belongs to the connection's capability, beside Disconnect. */
+  readonly headerExtra?: React.ReactNode;
 }
 
 const LIST_T =
@@ -622,8 +750,13 @@ function PermList({
   );
 }
 
+const DETAIL_TABS = ["status", "activity", "permissions", "usedBy"] as const;
+type DetailTab = (typeof DETAIL_TABS)[number];
+
 export function IntegrationDetailSurface(props: IntegrationDetailProps) {
   const { copy, links, state } = props;
+  const [tab, setTab] = React.useState<DetailTab>("status");
+  const tabId = React.useId();
   const back = (
     <BackLink href={links.list.href} onNavigate={links.list.onNavigate}>
       {copy.back}
@@ -696,6 +829,7 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               {d.actions.paused ? copy.resume : copy.pause}
             </button>
           ) : null}
+          {props.headerExtra}
           {d.actions.disconnect ? (
             <button
               type="button"
@@ -711,45 +845,66 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
           ) : null}
         </div>
       </div>
-      <div
-        role="group"
-        aria-label={formatCopy(copy.healthLabel, { name: d.name })}
-        data-f="health"
-        className={cn(
-          CARD,
-          "flex flex-wrap items-center gap-6 px-4 py-3 text-crumb leading-[1.45]",
-        )}
-      >
-        {[
-          [copy.conn, d.health.conn],
-          [copy.sync, d.health.sync],
-        ].map(([label, status], index) => (
-          <React.Fragment key={String(label)}>
-            {index === 1 ? (
-              <span aria-hidden="true" className="h-5 w-px bg-line" />
-            ) : null}
-            <span>
-              <span className="mr-2 text-meta-foreground">
-                {label as string}
-              </span>
-              <Ind status={status as IntegrationStatus} />
-              {(status as IntegrationStatus).note ? (
-                <span className="ml-1.5 text-caption tracking-normal text-meta-foreground">
-                  {(status as IntegrationStatus).note}
+      <ScrollTabs
+        aria-label={copy.tabs.label}
+        value={tab}
+        onValueChange={(id) => setTab(id as DetailTab)}
+        items={DETAIL_TABS.map((id) => ({
+          id,
+          label: copy.tabs[id],
+          controls: `${tabId}-${id}`,
+        }))}
+        className="border-b border-line"
+      />
+      {tab === "status" ? (
+        <div
+          role="tabpanel"
+          id={`${tabId}-status`}
+          aria-label={copy.tabs.status}
+          tabIndex={0}
+          className="flex min-h-[26rem] min-w-0 flex-col gap-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring max-md:min-h-[20rem]"
+        >
+          <div
+            role="group"
+            aria-label={formatCopy(copy.healthLabel, { name: d.name })}
+            data-f="health"
+            className={cn(
+              CARD,
+              "flex flex-wrap items-center gap-6 px-4 py-3 text-crumb leading-[1.45]",
+            )}
+          >
+            {[
+              [copy.conn, d.health.conn],
+              [copy.sync, d.health.sync],
+            ].map(([label, status], index) => (
+              <React.Fragment key={String(label)}>
+                {index === 1 ? (
+                  <span aria-hidden="true" className="h-5 w-px bg-line" />
+                ) : null}
+                <span>
+                  <span className="mr-2 text-meta-foreground">
+                    {label as string}
+                  </span>
+                  <Ind status={status as IntegrationStatus} />
+                  {(status as IntegrationStatus).note ? (
+                    <span className="ml-1.5 text-caption tracking-normal text-meta-foreground">
+                      {(status as IntegrationStatus).note}
+                    </span>
+                  ) : null}
                 </span>
-              ) : null}
+              </React.Fragment>
+            ))}
+            <span className="ml-auto flex items-center gap-2 text-caption tracking-normal text-meta-foreground">
+              {formatCopy(copy.updated, { time: d.updatedAt }).replace(
+                / · $/,
+                "",
+              )}
+              <button type="button" onClick={props.onReload} className={LNKB}>
+                {copy.reload}
+              </button>
             </span>
-          </React.Fragment>
-        ))}
-        <span className="ml-auto flex items-center gap-2 text-caption tracking-normal text-meta-foreground">
-          {formatCopy(copy.updated, { time: d.updatedAt }).replace(/ · $/, "")}
-          <button type="button" onClick={props.onReload} className={LNKB}>
-            {copy.reload}
-          </button>
-        </span>
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-5 max-md:grid-cols-1">
-        <div className="flex min-w-0 flex-col gap-4">
+          </div>
+          {props.calendar}
           {C ? (
             <div
               role="status"
@@ -836,6 +991,69 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
                   </span>
                 </div>
               ))}
+            </section>
+          ) : null}
+          {d.config ? (
+            <section data-f="box" aria-labelledby="cf-t" className={BOX}>
+              <h3 id="cf-t" className={BOX_TITLE}>
+                {copy.configTitle}
+              </h3>
+              {[
+                [
+                  copy.url,
+                  <AddressEditor
+                    key="u"
+                    copy={copy}
+                    url={d.config.url}
+                    onSave={props.onChangeAddress}
+                  />,
+                ],
+                [
+                  copy.event,
+                  <span key="e" className="text-compact">
+                    {d.config.event}
+                  </span>,
+                ],
+                [
+                  copy.scope,
+                  <span
+                    key="s"
+                    className="inline-flex min-h-[22px] items-center rounded-[5px] bg-state-hover-strong px-[7px] text-caption tracking-normal text-muted-foreground"
+                  >
+                    {d.config.scope}
+                  </span>,
+                ],
+              ].map(([label, node]) => (
+                <div key={String(label)} className="flex flex-col gap-1.5">
+                  <span className="text-crumb leading-[1.45] font-semibold text-muted-foreground">
+                    {label}
+                  </span>
+                  {node}
+                </div>
+              ))}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-crumb leading-[1.45] font-semibold text-muted-foreground">
+                  {copy.secret}
+                </span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <BillingGlyph
+                    name="lock"
+                    className="size-3.5 text-meta-foreground"
+                  />
+                  <span className="text-compact">{d.config.secret}</span>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={props.onRegenerate}
+                    className={BILLING_BTN_SM}
+                  >
+                    {copy.regenerate}
+                  </button>
+                </span>
+                <span className="text-caption tracking-normal leading-[1.5] text-meta-foreground">
+                  {copy.secretNote}
+                </span>
+              </div>
             </section>
           ) : null}
           {d.deliveries ? (
@@ -1008,45 +1226,91 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               ) : null}
             </section>
           ) : null}
-          {d.live || d.activity.length > 0 ? (
-            <section data-f="list" aria-labelledby="act-t" className={CARD}>
-              <div className={LIST_T}>
-                <span id="act-t">{copy.activity}</span>
-              </div>
-              {d.live && d.live.activity !== "ready" ? (
-                <LiveNote
-                  text={liveText(
-                    d.live.activity,
-                    copy,
-                    copy.real.live.activityEmpty,
-                  )}
-                />
-              ) : d.live && d.activity.length === 0 ? (
-                <LiveNote text={copy.real.live.activityEmpty} />
-              ) : null}
-              {d.activity.map((a) => (
-                <div
-                  key={a.t + a.text}
-                  className="grid grid-cols-[118px_minmax(0,1fr)] gap-3 max-md:grid-cols-1 max-md:gap-0.5 border-t border-line px-3.5 py-[11px] text-compact leading-[1.45] first-of-type:border-t-0"
-                >
-                  <span className="text-crumb text-meta-foreground">{a.t}</span>
-                  <span>
-                    {a.text}
-                    {a.ref ? (
-                      <>
-                        {" · "}
-                        <span className="font-semibold text-brand-ink">
-                          {a.ref}
-                        </span>
-                      </>
-                    ) : null}
-                  </span>
-                </div>
+          {d.dedupe.length > 0 ? (
+            <section data-f="box" aria-labelledby="dd-t" className={BOX}>
+              <h3 id="dd-t" className={BOX_TITLE}>
+                {copy.dedupe}
+              </h3>
+              {d.dedupe.map((line) => (
+                <p key={line} className={BOX_TEXT}>
+                  {line}
+                </p>
               ))}
             </section>
           ) : null}
         </div>
-        <div className="flex flex-col gap-3.5">
+      ) : null}
+      {tab === "activity" ? (
+        <div
+          role="tabpanel"
+          id={`${tabId}-activity`}
+          aria-label={copy.tabs.activity}
+          tabIndex={0}
+          className="flex min-h-[26rem] min-w-0 flex-col gap-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring max-md:min-h-[20rem]"
+        >
+          <section data-f="list" aria-labelledby="act-t" className={CARD}>
+            <div className={LIST_T}>
+              <span id="act-t">{copy.activity}</span>
+            </div>
+            {d.live && d.live.activity !== "ready" ? (
+              <LiveNote
+                text={liveText(
+                  d.live.activity,
+                  copy,
+                  copy.real.live.activityEmpty,
+                )}
+              />
+            ) : d.activity.length === 0 ? (
+              <LiveNote text={copy.real.live.activityEmpty} />
+            ) : null}
+            {d.activity.map((a) => (
+              <div
+                key={a.t + a.text}
+                className="grid grid-cols-[118px_minmax(0,1fr)] gap-3 max-md:grid-cols-1 max-md:gap-0.5 border-t border-line px-3.5 py-[11px] text-compact leading-[1.45] first-of-type:border-t-0"
+              >
+                <span className="text-crumb text-meta-foreground">{a.t}</span>
+                <span>
+                  {a.text}
+                  {a.ref ? (
+                    <>
+                      {" · "}
+                      <span className="font-semibold text-brand-ink">
+                        {a.ref}
+                      </span>
+                    </>
+                  ) : null}
+                </span>
+              </div>
+            ))}
+          </section>
+        </div>
+      ) : null}
+      {tab === "permissions" ? (
+        <div
+          role="tabpanel"
+          id={`${tabId}-permissions`}
+          aria-label={copy.tabs.permissions}
+          tabIndex={0}
+          className="flex min-h-[26rem] min-w-0 flex-col gap-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring max-md:min-h-[20rem]"
+        >
+          {d.perms.length > 0 ? (
+            <section data-f="box" aria-labelledby="pm-t" className={BOX}>
+              <h3 id="pm-t" className={BOX_TITLE}>
+                {formatCopy(copy.granted, { provider })}
+              </h3>
+              <PermList items={d.perms} />
+              {d.permNote ? <p className={BOX_TEXT}>{d.permNote}</p> : null}
+            </section>
+          ) : null}
+          {d.nots.length > 0 ? (
+            <section data-f="box" aria-labelledby="no-t" className={BOX}>
+              <h3 id="no-t" className={BOX_TITLE}>
+                {copy.cannot}
+              </h3>
+              <PermList items={d.nots} no />
+              {d.notNote ? <p className={BOX_TEXT}>{d.notNote}</p> : null}
+            </section>
+          ) : null}
           {d.who ? (
             <section data-f="box" aria-labelledby="who-t" className={BOX}>
               <h3 id="who-t" className={BOX_TITLE}>
@@ -1057,41 +1321,54 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               </p>
             </section>
           ) : null}
-          {d.live || d.usedIn.length > 0 ? (
-            <section data-f="box" aria-labelledby="use-t" className={BOX}>
-              <h3 id="use-t" className={BOX_TITLE}>
-                {copy.usedIn}
-              </h3>
-              {d.live && d.live.usedBy !== "ready" ? (
-                <p className={BOX_TEXT}>
-                  {liveText(d.live.usedBy, copy, copy.real.live.usedByEmpty)}
-                </p>
-              ) : d.live && d.usedIn.length === 0 ? (
-                <p className={BOX_TEXT}>{copy.real.live.usedByEmpty}</p>
-              ) : null}
-              {d.usedIn.map((u, i) => (
-                <div
-                  key={u.title}
-                  className="-mx-2 flex items-center gap-2.5 rounded-[8px] p-2"
-                >
-                  <Pv
-                    mono={i === 0 ? "⚡" : "#"}
-                    className="size-7 rounded-[8px]"
-                  />
-                  <span>
-                    <b className="block text-nav leading-[1.45] font-semibold">
-                      {u.title}
-                    </b>
-                    <small className={SMALL}>{u.sub}</small>
-                  </span>
-                  <BillingGlyph
-                    name="go"
-                    className="ml-auto text-meta-foreground"
-                  />
-                </div>
-              ))}
-            </section>
+          {d.perms.length === 0 && d.nots.length === 0 && !d.who ? (
+            <p className="m-0 text-compact text-meta-foreground">
+              {copy.tabs.permsEmpty}
+            </p>
           ) : null}
+        </div>
+      ) : null}
+      {tab === "usedBy" ? (
+        <div
+          role="tabpanel"
+          id={`${tabId}-usedBy`}
+          aria-label={copy.tabs.usedBy}
+          tabIndex={0}
+          className="flex min-h-[26rem] min-w-0 flex-col gap-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring max-md:min-h-[20rem]"
+        >
+          <section data-f="box" aria-labelledby="use-t" className={BOX}>
+            <h3 id="use-t" className={BOX_TITLE}>
+              {copy.usedIn}
+            </h3>
+            {d.live && d.live.usedBy !== "ready" ? (
+              <p className={BOX_TEXT}>
+                {liveText(d.live.usedBy, copy, copy.real.live.usedByEmpty)}
+              </p>
+            ) : d.usedIn.length === 0 ? (
+              <p className={BOX_TEXT}>{copy.real.live.usedByEmpty}</p>
+            ) : null}
+            {d.usedIn.map((u, i) => (
+              <div
+                key={u.title}
+                className="-mx-2 flex items-center gap-2.5 rounded-[8px] p-2"
+              >
+                <Pv
+                  mono={i === 0 ? "⚡" : "#"}
+                  className="size-7 rounded-[8px]"
+                />
+                <span>
+                  <b className="block text-nav leading-[1.45] font-semibold">
+                    {u.title}
+                  </b>
+                  <small className={SMALL}>{u.sub}</small>
+                </span>
+                <BillingGlyph
+                  name="go"
+                  className="ml-auto text-meta-foreground"
+                />
+              </div>
+            ))}
+          </section>
           {d.live ? (
             <section data-f="box" aria-labelledby="runs-t" className={BOX}>
               <h3 id="runs-t" className={BOX_TITLE}>
@@ -1114,101 +1391,8 @@ export function IntegrationDetailSurface(props: IntegrationDetailProps) {
               )}
             </section>
           ) : null}
-          {d.config ? (
-            <section data-f="box" aria-labelledby="cf-t" className={BOX}>
-              <h3 id="cf-t" className={BOX_TITLE}>
-                {copy.configTitle}
-              </h3>
-              {[
-                [
-                  copy.url,
-                  <span
-                    key="u"
-                    className={cn(MONO, "text-crumb [overflow-wrap:anywhere]")}
-                  >
-                    {d.config.url}
-                  </span>,
-                ],
-                [
-                  copy.event,
-                  <span key="e" className="text-compact">
-                    {d.config.event}
-                  </span>,
-                ],
-                [
-                  copy.scope,
-                  <span
-                    key="s"
-                    className="inline-flex min-h-[22px] items-center rounded-[5px] bg-state-hover-strong px-[7px] text-caption tracking-normal text-muted-foreground"
-                  >
-                    {d.config.scope}
-                  </span>,
-                ],
-              ].map(([label, node]) => (
-                <div key={String(label)} className="flex flex-col gap-1.5">
-                  <span className="text-crumb leading-[1.45] font-semibold text-muted-foreground">
-                    {label}
-                  </span>
-                  {node}
-                </div>
-              ))}
-              <div className="flex flex-col gap-1.5">
-                <span className="text-crumb leading-[1.45] font-semibold text-muted-foreground">
-                  {copy.secret}
-                </span>
-                <span className="flex flex-wrap items-center gap-2">
-                  <BillingGlyph
-                    name="lock"
-                    className="size-3.5 text-meta-foreground"
-                  />
-                  <span className="text-compact">{d.config.secret}</span>
-                  <button
-                    type="button"
-                    aria-haspopup="dialog"
-                    onClick={props.onRegenerate}
-                    className={BILLING_BTN_SM}
-                  >
-                    {copy.regenerate}
-                  </button>
-                </span>
-                <span className="text-caption tracking-normal leading-[1.5] text-meta-foreground">
-                  {copy.secretNote}
-                </span>
-              </div>
-            </section>
-          ) : null}
-          {d.dedupe.length > 0 ? (
-            <section data-f="box" aria-labelledby="dd-t" className={BOX}>
-              <h3 id="dd-t" className={BOX_TITLE}>
-                {copy.dedupe}
-              </h3>
-              {d.dedupe.map((line) => (
-                <p key={line} className={BOX_TEXT}>
-                  {line}
-                </p>
-              ))}
-            </section>
-          ) : null}
-          {d.perms.length > 0 ? (
-            <section data-f="box" aria-labelledby="pm-t" className={BOX}>
-              <h3 id="pm-t" className={BOX_TITLE}>
-                {formatCopy(copy.granted, { provider })}
-              </h3>
-              <PermList items={d.perms} />
-              {d.permNote ? <p className={BOX_TEXT}>{d.permNote}</p> : null}
-            </section>
-          ) : null}
-          {d.nots.length > 0 ? (
-            <section data-f="box" aria-labelledby="no-t" className={BOX}>
-              <h3 id="no-t" className={BOX_TITLE}>
-                {copy.cannot}
-              </h3>
-              <PermList items={d.nots} no />
-              {d.notNote ? <p className={BOX_TEXT}>{d.notNote}</p> : null}
-            </section>
-          ) : null}
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

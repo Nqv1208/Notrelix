@@ -36,6 +36,17 @@ public interface IWorkReportFacts
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// The open Items behind one workload row: those assigned to <paramref name="assigneeId"/>, or those nobody is
+    /// assigned to when it is null. Same Boards-only, no-widening contract as <see cref="ReportAsync"/>; the list holds at
+    /// most <see cref="WorkReportOpenItemsFact.Limit"/> Items, the earliest due first, Items with no due time last.
+    /// </summary>
+    Task<WorkReportOpenItemsFact> OpenItemsAsync(
+        Guid workspaceId,
+        IReadOnlyCollection<Guid> boardIds,
+        Guid? assigneeId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// The Boards among <paramref name="boardIds"/> that are placed in one of the given Spaces. Never adds a
     /// Board the caller did not pass.
     /// </summary>
@@ -96,4 +107,13 @@ public sealed record WorkReportWidgetFact(
     IReadOnlyList<WorkReportOverdueItemFact> OverdueItems)
 {
     public const int Limit = 20;
+}
+
+/// <summary>An open Item with the Board it sits on.</summary>
+public sealed record WorkReportOpenItemFact(Guid ItemId, Guid BoardId, string BoardTitle, string? ItemKey, string Name, DateTimeOffset? DueAt);
+
+/// <param name="Total">Every open Item of the row; <paramref name="Items"/> lists at most <see cref="Limit"/> of them.</param>
+public sealed record WorkReportOpenItemsFact(int Total, IReadOnlyList<WorkReportOpenItemFact> Items)
+{
+    public const int Limit = 50;
 }

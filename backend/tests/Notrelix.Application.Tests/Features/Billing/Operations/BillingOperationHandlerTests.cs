@@ -93,10 +93,10 @@ public class BillingOperationHandlerTests
     }
 
     [Fact]
-    public void Only_who_may_read_billing_may_start_a_checkout_open_the_portal_or_read_an_operation()
+    public void Only_who_may_manage_billing_may_start_a_checkout_or_open_the_portal_and_who_may_read_billing_reads_an_operation()
     {
-        Assert.Equal(PermissionAction.ViewBilling, new StartBillingCheckoutCommand(WorkspaceId, OperationId, "Pro").Action);
-        Assert.Equal(PermissionAction.ViewBilling, new OpenBillingPortalCommand(WorkspaceId, OperationId).Action);
+        Assert.Equal(PermissionAction.ManageBilling, new StartBillingCheckoutCommand(WorkspaceId, OperationId, "Pro").Action);
+        Assert.Equal(PermissionAction.ManageBilling, new OpenBillingPortalCommand(WorkspaceId, OperationId).Action);
         Assert.Equal(PermissionAction.ViewBilling, new GetBillingOperationQuery(WorkspaceId, OperationId).Action);
     }
 
@@ -135,6 +135,22 @@ public class BillingOperationHandlerTests
         _clock.Setup(c => c.UtcNow).Returns(Now + BillingOperation.LinkLifetime);
         var stale = await Reader([operation]).Handle(new GetBillingOperationQuery(WorkspaceId, OperationId), CancellationToken.None);
         Assert.Null(stale.Data!.Url);
+    }
+
+    [Fact]
+    public async Task Another_reader_of_billing_sees_the_status_but_never_the_hosted_link()
+    {
+        var operation = Pending(AccountId);
+        operation.TryClaim(Now);
+        operation.MarkSucceeded("https://billing.stripe.com/p/session/test_1", Now);
+        var otherReader = Guid.CreateVersion7();
+        _requestContext.Setup(c => c.UserId).Returns(otherReader);
+
+        var seen = await Reader([operation]).Handle(new GetBillingOperationQuery(WorkspaceId, OperationId), CancellationToken.None);
+
+        Assert.Equal("Succeeded", seen.Data!.Status);
+        Assert.Null(seen.Data.Url);
+        Assert.Null(seen.Data.ExpiresAt);
     }
 
     [Fact]

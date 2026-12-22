@@ -169,7 +169,7 @@ describe("dashboard list states", () => {
 });
 
 describe("dashboard states", () => {
-  it("shows the kinds the server has, and no filter, export or reload", () => {
+  it("shows the kinds the server has, the export and a reload, with no filter bar", () => {
     const flow: ReportWidgetDto = {
       ...widgetBase,
       title: "Hoàn thành so với tạo mới",
@@ -191,8 +191,114 @@ describe("dashboard states", () => {
     expect(screen.getByRole("img").getAttribute("aria-label")).toContain(
       "hoàn thành 2, tạo mới 3",
     );
-    for (const name of ["Xuất", "Bộ lọc", "Tải lại"])
+    expect(screen.getByRole("button", { name: "Xuất" })).toBeTruthy();
+    for (const name of ["Bộ lọc"])
       expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.getByRole("button", { name: "Tải lại" })).toBeTruthy();
+  });
+
+  it("names the UTC week start beside the weekly chart", () => {
+    const flow: ReportWidgetDto = {
+      ...widgetBase,
+      title: "Hoàn thành so với tạo mới",
+      kind: "flow",
+      weeks: [{ from: "2026-10-05", completed: 2, created: 3 }],
+      max: 3,
+    };
+    renderPureUi(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          report: dash({ widgets: [flow] }),
+          capabilities: real,
+        })}
+      />,
+    );
+    expect(screen.getByText(/tuần bắt đầu Thứ Hai 00:00 UTC/)).toBeTruthy();
+  });
+
+  it("offers csv alone in the export dialog, chosen from the start, with no promise of a 7-day or Inbox link", () => {
+    const job = {
+      id: "j",
+      format: "csv" as const,
+      status: "done" as const,
+      startedAt: "2026-10-12T03:41:00.000Z",
+      filename: "tong-quan.csv",
+      downloadUrl: "blob:x",
+      expiresAt: null,
+    };
+    const { rerender } = renderPureUi(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          report: dash({ widgets: [] }),
+          capabilities: real,
+          exportOpen: true,
+        })}
+      />,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Xuất báo cáo" });
+    expect(within(dialog).queryByRole("radio", { name: /PDF/ })).toBeNull();
+    expect(
+      within(dialog)
+        .getByRole("radio", { name: /CSV/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    rerender(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          report: dash({ widgets: [] }),
+          capabilities: real,
+          exportOpen: true,
+          exportJob: job,
+        })}
+      />,
+    );
+    expect(dialog.textContent).toContain("xoá sau 24 giờ");
+    expect(dialog.textContent).not.toContain("7 ngày");
+    expect(dialog.textContent).not.toContain("Hộp thư");
+    expect(
+      within(dialog).getByRole("link", { name: /Tải xuống tong-quan.csv/ }),
+    ).toBeTruthy();
+  });
+
+  it("shows a queued export as in progress and lets a failed or expired one be asked for again", () => {
+    const job = (status: "queued" | "failed" | "expired") => ({
+      id: "d:e",
+      format: "csv" as const,
+      status,
+      startedAt: "2026-10-12T03:41:00.000Z",
+      filename: "tong-quan.csv",
+      downloadUrl: null,
+      expiresAt: null,
+    });
+    const open = (status: "queued" | "failed" | "expired") =>
+      dashboardScenario({
+        report: dash({ widgets: [] }),
+        capabilities: real,
+        exportOpen: true,
+        exportJob: job(status),
+      });
+    const { rerender } = renderPureUi(
+      <ReportDashboardSurface {...open("queued")} />,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Xuất báo cáo" });
+    expect(dialog.textContent).toContain(copy.export.generating);
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+
+    rerender(<ReportDashboardSurface {...open("failed")} />);
+    expect(within(dialog).getByRole("alert").textContent).toBe(
+      copy.export.failed,
+    );
+    expect(
+      within(dialog).getByRole("button", { name: copy.export.start }),
+    ).toBeTruthy();
+
+    rerender(<ReportDashboardSurface {...open("expired")} />);
+    expect(within(dialog).getByRole("alert").textContent).toBe(
+      copy.export.expired,
+    );
+    expect(
+      within(dialog).getByRole("button", { name: copy.export.start }),
+    ).toBeTruthy();
   });
 
   it("draws no figure for a widget whose boards the viewer may not read", () => {
@@ -215,6 +321,24 @@ describe("dashboard states", () => {
     expect(screen.getByText(copy.dash.hiddenPage).textContent).not.toMatch(
       /\d/,
     );
+  });
+
+  it("says a source that could not be read is unavailable, in words that are not a zero and not the denied text", () => {
+    const failed: ReportWidgetDto = {
+      ...widgetBase,
+      kind: "unavailable",
+      reason: "failed",
+    };
+    renderPureUi(
+      <ReportDashboardSurface
+        {...dashboardScenario({
+          report: dash({ widgets: [failed] }),
+          capabilities: real,
+        })}
+      />,
+    );
+    expect(screen.getAllByText(copy.widget.unavailableFailed).length).toBe(1);
+    expect(screen.queryByText(copy.widget.unavailable)).toBeNull();
   });
 
   it("shows the Metric version beside a figure and says an older one is not comparable with a newer release", () => {
@@ -384,16 +508,29 @@ describe("dashboard states", () => {
     expect(within(dialog).getByText(copy.dash.share.needsManager)).toBeTruthy();
   });
 
-  it("starts an empty dashboard from its widgets, with no starting layouts", () => {
+  it("starts an empty dashboard from a layout of its four kinds, or from one widget at a time", async () => {
+    const onApplyLayout = vi.fn(() => Promise.resolve(true));
+    const onOpenAdd = vi.fn();
     renderPureUi(
       <ReportDashboardSurface
         {...dashboardScenario({
           report: emptyReport(),
           capabilities: real,
+          onApplyLayout,
+          onOpenAdd,
         })}
       />,
     );
     expect(screen.getByText(copy.dash.startTitle)).toBeTruthy();
-    expect(screen.queryByText(copy.start.layouts.project.title)).toBeNull();
+    expect(screen.getByText(copy.dash.layouts.team.body)).toBeTruthy();
+    expect(screen.queryByText(copy.start.layouts.project.body)).toBeNull();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: copy.start.use })[1]!,
+    );
+    await vi.waitFor(() => expect(onApplyLayout).toHaveBeenCalledWith("team"));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: copy.dash.add.title }).at(-1)!,
+    );
+    expect(onOpenAdd).toHaveBeenCalled();
   });
 });

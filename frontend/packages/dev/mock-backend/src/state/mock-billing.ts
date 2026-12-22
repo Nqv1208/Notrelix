@@ -171,6 +171,7 @@ export const BILLING_PLAN_CATALOG = [
       MEMBER_SEAT: 10,
       STORAGE_GB: 2,
       GUEST_SEAT: 5,
+      WORKSPACE_COUNT: 1,
     },
   },
   {
@@ -185,6 +186,7 @@ export const BILLING_PLAN_CATALOG = [
       MEMBER_SEAT: 500,
       STORAGE_GB: 100,
       GUEST_SEAT: 200,
+      WORKSPACE_COUNT: 5,
     },
   },
   {
@@ -199,6 +201,7 @@ export const BILLING_PLAN_CATALOG = [
       MEMBER_SEAT: null,
       STORAGE_GB: 1000,
       GUEST_SEAT: null,
+      WORKSPACE_COUNT: null,
     },
   },
 ] as const;

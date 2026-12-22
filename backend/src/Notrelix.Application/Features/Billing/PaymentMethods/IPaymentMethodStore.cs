@@ -20,7 +20,7 @@ public sealed record PaymentMethodRemoveResult(
     PaymentMethodRemoveOutcome Outcome, string? ProviderMethodId, string? NewDefaultProviderMethodId);
 
 /// <summary>
-/// Reads and writes the account's payment methods through the owner-defined functions of migration 045, on the application
+/// Reads and writes the account's payment methods through the owner-defined functions of migration 050, on the application
 /// connection and in the request's scope. The application login has no write on the table.
 /// </summary>
 public interface IPaymentMethodStore

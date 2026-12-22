@@ -566,6 +566,26 @@ export const billingOperations = [
     },
   }),
 
+  defineMockOperation<{ accountId: string }, never, unknown>({
+    id: "billing.account-plan-label",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.AccountPlanLabel.Get",
+    },
+    method: "GET",
+    route: "/accounts/:accountId/billing/plan-label",
+    async handle({ params, store }) {
+      // Only the Owner or Admin of the person's own Account reads it; any other Account is refused alike.
+      if (
+        params.accountId !== `account-${store.getCurrentUser().id}` ||
+        !store.auth.accountOwner
+      )
+        return forbidden();
+      const { code, name, tier } = planDto(planOf(store.billing.planCode));
+      return ok({ code, name, tier });
+    },
+  }),
+
   defineMockOperation<Ws, never, unknown>({
     id: "billing.overview",
     contract: gap,

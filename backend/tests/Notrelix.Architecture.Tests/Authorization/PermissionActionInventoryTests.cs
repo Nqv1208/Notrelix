@@ -161,6 +161,7 @@ public class PermissionActionInventoryTests
         "ManageAutomation",
         "ReadAudit",
         "ViewBilling",
+        "ManageBilling",
         "ChatChannelCreate",
         "ChatChannelManage",
         "ChatGroupManage",

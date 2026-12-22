@@ -13,7 +13,7 @@ using Npgsql;
 namespace Notrelix.Integration.Tests.Rls;
 
 /// <summary>
-/// The payment method functions (migration 045) on the real application login, and the notice worker on the worker login.
+/// The payment method functions (migration 050) on the real application login, and the notice worker on the worker login.
 /// The login cannot write the table; the functions store a method once, keep exactly one default (also under concurrent
 /// changes), refuse to remove the last method of a paid plan, refuse another account's or person's scope, and keep a removed
 /// row as history. The worker warns the Owner of the card's workspace once per period.

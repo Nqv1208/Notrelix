@@ -27,6 +27,8 @@ import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
 import { useBillingOperation } from "./use-billing-operation";
 
 const ROUTE = "/workspaces/$workspaceId/billing";
+const CHECKOUT_POLL_MS = 3000;
+const CHECKOUT_WAIT_MS = 120_000;
 
 function isForbidden(error: unknown): boolean {
   return (
@@ -72,10 +74,16 @@ export function BillingCapabilitiesPage() {
   const queryClient = useQueryClient();
   const search: BillingSearch = useSearch({ from: ROUTE });
 
+  // Back from the provider's checkout the payment is confirmed by the provider's own message, a moment after the redirect:
+  // the page reads again every few seconds until the plan is paid, for two minutes at most.
+  const [waitingForPlan, setWaitingForPlan] = useState(
+    search.checkout === "success",
+  );
   const capabilities = useQuery({
     queryKey: billingKeys.capabilities(workspaceId),
     queryFn: () => api.capabilities(workspaceId),
     retry: false,
+    refetchInterval: waitingForPlan ? CHECKOUT_POLL_MS : false,
   });
   const plan = useQuery({
     queryKey: billingKeys.plan(workspaceId),
@@ -86,7 +94,22 @@ export function BillingCapabilitiesPage() {
     queryKey: billingKeys.subscription(workspaceId),
     queryFn: () => api.subscription(workspaceId),
     retry: false,
+    refetchInterval: waitingForPlan ? CHECKOUT_POLL_MS : false,
   });
+  const paid =
+    subscription.data !== undefined && subscription.data.planCode !== "free";
+  useEffect(() => {
+    if (!waitingForPlan) return;
+    if (paid) {
+      setWaitingForPlan(false);
+      void queryClient.invalidateQueries({
+        queryKey: billingKeys.all(workspaceId),
+      });
+      return;
+    }
+    const stop = setTimeout(() => setWaitingForPlan(false), CHECKOUT_WAIT_MS);
+    return () => clearTimeout(stop);
+  }, [waitingForPlan, paid, queryClient, workspaceId]);
   // One key per attempt: a retry after a lost answer returns the trial that already started.
   const attempt = useRef<string | null>(null);
   const [trial, setTrial] = useState<BillingTrialState>("idle");
@@ -275,6 +298,7 @@ export function BillingCapabilitiesPage() {
                       : { status: "loading" }
                 }
                 trial={trial}
+                checkout={search.checkout}
                 onStartTrial={(planCode) => startTrial.mutate(planCode)}
                 onRetry={() => void subscription.refetch()}
               />

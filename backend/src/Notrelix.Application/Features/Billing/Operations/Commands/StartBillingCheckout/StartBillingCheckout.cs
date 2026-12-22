@@ -15,7 +15,7 @@ namespace Notrelix.Application.Features.Billing.Operations.Commands.StartBilling
 public record StartBillingCheckoutCommand(Guid WorkspaceId, Guid OperationId, string? PlanCode)
     : ICommand<Result<BillingOperationDto>>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission
 {
-    public PermissionAction Action => PermissionAction.ViewBilling;
+    public PermissionAction Action => PermissionAction.ManageBilling;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("billing.plan"), WorkspaceId, WorkspaceId);
 }
 

@@ -15,6 +15,10 @@ public class RawSqlArchitectureTests
         // semantics that EF cannot express)
         "src/Notrelix.Infrastructure/Data/ApplicationDbContext.BillingCapacity.cs",
 
+        // Reason: the daily usage rollup adds to a stored count with INSERT ... ON CONFLICT DO UPDATE, one atomic
+        // statement per table, so two consumers on the same workspace day cannot lose an update
+        "src/Notrelix.Infrastructure/Data/Analytics/UsageRollupWriter.cs",
+
         // Reason: Account administration calls the owner-defined functions of 039_account_membership_entry.sql (member
         // directory, invitation claim, domain auto-join) and takes the Account owner-set row lock (SELECT ... FOR UPDATE)
         "src/Notrelix.Infrastructure/Accounts/Admin/AccountAdminStore.cs",
@@ -88,6 +92,9 @@ public class RawSqlArchitectureTests
         // Security activity retention: bounded DELETE ... FOR UPDATE SKIP LOCKED sweep of
         // identity.user_security_activity under the system context.
         "src/Notrelix.Infrastructure/BackgroundJobs/SecurityActivityRetention.cs",
+        // Reporting snapshot retention: bounded DELETE ... FOR UPDATE SKIP LOCKED of old
+        // reporting.reporting_snapshots under the system context, all parameters.
+        "src/Notrelix.Infrastructure/BackgroundJobs/ReportingSnapshotRetention.cs",
         // Automation run history retention: bounded DELETE ... FOR UPDATE SKIP LOCKED of finished
         // automation.automation_executions (and their steps) under the system context, all parameters.
         "src/Notrelix.Infrastructure/BackgroundJobs/AutomationHistoryRetention.cs",
@@ -129,6 +136,12 @@ public class RawSqlArchitectureTests
         // Chat read boundaries (CHT-009): one UPDATE per request on the caller's membership rows, with GREATEST so a
         // boundary never moves backwards under concurrent requests. The row lock of the UPDATE serializes them.
         "src/Notrelix.Infrastructure/Data/Chat/ChatReadStateStore.cs",
+        // Ordered delivery: the per-consumer stream cursor is a conditional upsert (GREATEST on conflict), a parked event an
+        // insert that must not fail on a duplicate, and the gap timeout one UPDATE; all parameterised, worker login only.
+        "src/Notrelix.Infrastructure/Data/Messaging/PostgresOrderedStreamStore.cs",
+        // Ordered streams: one call to the owner-defined ops.next_stream_versions per stream and save (the application role has no
+        // access to messaging.stream_sequences), inside the producing transaction.
+        "src/Notrelix.Infrastructure/Data/Messaging/StreamVersionAllocator.cs",
     };
 
     [Fact]

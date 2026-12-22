@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Accounts.Abstractions;
+using Notrelix.Infrastructure.Observability;
 using Notrelix.Infrastructure.Identity.Profiles;
 using Notrelix.Application.Features.Accounts.Members;
 using Notrelix.Application.Features.Identity.Abstractions;
@@ -87,6 +88,7 @@ public static class PersistenceRegistration
         services.AddScoped<OwnerDbContextProvider>();
 
         // Refuses (or warns about) a serving connection that row-level security cannot constrain.
+        services.AddSingleton<StartupProgress>();
         services.AddHostedService<RuntimeDatabaseRoleGuard>();
 
         // Provider-independent data session (transaction/RLS/SaveChanges mechanics)
@@ -207,6 +209,8 @@ public static class PersistenceRegistration
             global::Notrelix.Infrastructure.CrossContext.Workspaces.WorkManagement.FirstWorkItemFactsAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.WorkManagement.Public.ItemNotifications.IWorkItemNotificationFacts,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.WorkManagement.WorkItemNotificationFactsAdapter>();
+        services.AddScoped<global::Notrelix.Application.Features.Integrations.Public.Notices.IIntegrationConnectionNoticeFacts,
+            global::Notrelix.Application.Features.Integrations.Connections.IntegrationConnectionNoticeFacts>();
         services.AddScoped<global::Notrelix.Application.Features.WorkManagement.Public.FormNotifications.IFormNotificationFacts,
             global::Notrelix.Infrastructure.CrossContext.Collaboration.WorkManagement.FormNotificationFactsAdapter>();
         services.AddScoped<global::Notrelix.Application.Features.WorkManagement.Public.ItemActivity.IWorkItemActivityFacts,
@@ -238,6 +242,7 @@ public static class PersistenceRegistration
         services.AddScoped<Notrelix.Application.Features.Collaboration.Abstractions.IWatcherWriteLock,
             Notrelix.Infrastructure.Data.Collaboration.PostgresWatcherWriteLock>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.Transfer.IBoardTransferJobs, Notrelix.Infrastructure.Data.Ops.BoardTransferJobs>();
+        services.AddScoped<Notrelix.Application.Features.Analytics.Abstractions.IDashboardExportJobs, Notrelix.Infrastructure.Data.Ops.DashboardExportJobs>();
         services.AddSingleton<Notrelix.Application.Features.WorkManagement.Transfer.ITransferProgress, Notrelix.Infrastructure.Data.Ops.TransferProgress>();
         services.AddScoped<Notrelix.Application.Features.WorkManagement.BoardItems.Services.IBoardItemKeyAllocator,
             Notrelix.Infrastructure.Data.WorkManagement.PostgresBoardItemKeyAllocator>();
@@ -301,6 +306,7 @@ public static class PersistenceRegistration
         // Analytics-owned placement projection maintenance
         services.AddScoped<
             Notrelix.Application.Features.Analytics.Placements.Services.WorkspaceWorkItemPlacementService>();
+        services.AddScoped<Notrelix.Application.Features.Analytics.Abstractions.IUsageRollupWriter, Notrelix.Infrastructure.Data.Analytics.UsageRollupWriter>();
 
         // Outbox persistence infrastructure.
         services.AddSingleton<IEventTypeRegistry, Notrelix.Infrastructure.Messaging.EventTypeRegistry>();
