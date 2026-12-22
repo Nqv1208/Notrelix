@@ -40,18 +40,24 @@ function draw(
     onAdd?: () => void;
     onSetDefault?: (m: BillingPaymentMethodDto) => void;
     onRemove?: (m: BillingPaymentMethodDto) => void;
+    onRetrySave?: () => void;
+    canManage?: boolean;
   } = {},
 ) {
   return renderPureUi(
     <BillingPaymentMethodsSurface
       copy={copy.paymentMethods}
-      state={{ status: "ready", data: items }}
+      state={{
+        status: "ready",
+        data: { items, canManage: options.canManage ?? true },
+      }}
       busy={options.busy ?? null}
       notice={options.notice ?? null}
       onAdd={options.onAdd ?? noop}
       onSetDefault={options.onSetDefault ?? noop}
       onRemove={options.onRemove ?? noop}
       onRetry={noop}
+      onRetrySave={options.onRetrySave}
     />,
   );
 }
@@ -136,5 +142,21 @@ describe("Billing payment methods", () => {
     draw([VISA, MASTERCARD], { busy: { kind: "default", id: "pm-2" } });
     for (const button of screen.getAllByRole("button"))
       expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("FUI[workspace.billing-payment-methods:read-only] shows the cards without any action to a person who may only read billing", () => {
+    draw([VISA, { ...MASTERCARD, warning: "Declined" }], { canManage: false });
+    expect(screen.getByText("Visa •••• 4821")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText(copy.paymentMethods.readOnly)).toBeTruthy();
+  });
+
+  it("FUI[workspace.billing-payment-methods:save-again] offers to save a card that was entered but not stored", () => {
+    const onRetrySave = vi.fn();
+    draw([VISA], { notice: "notSaved", onRetrySave });
+    fireEvent.click(
+      screen.getByRole("button", { name: copy.paymentMethods.saveAgain }),
+    );
+    expect(onRetrySave).toHaveBeenCalledTimes(1);
   });
 });

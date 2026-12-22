@@ -599,5 +599,6 @@ export {
   type BillingPaymentMethodBusy,
   type BillingPaymentMethodDto,
   type BillingPaymentMethodNotice,
+  type BillingPaymentMethodsDto,
   type BillingPaymentMethodsSurfaceProps,
 } from "./billing/billing-payment-methods-surface";

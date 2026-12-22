@@ -106,7 +106,8 @@ describe("billing plan and limits in the mock world", () => {
 describe("payment methods in the mock world", () => {
   it("lists the seeded Visa as the default and adds a confirmed card once", async () => {
     const { api } = setup();
-    const first = await api.paymentMethods(workspaceId);
+    const { items: first, canManage } = await api.paymentMethods(workspaceId);
+    expect(canManage).toBe(true);
     expect(first).toHaveLength(1);
     expect(first[0]).toMatchObject({
       brand: "visa",
@@ -117,10 +118,13 @@ describe("payment methods in the mock world", () => {
 
     const { url } = await api.startPaymentMethodSetup(workspaceId);
     const setupId = new URL(url, "http://localhost").searchParams.get("setup")!;
-    const added = await api.confirmPaymentMethodSetup(workspaceId, setupId);
+    const { items: added } = await api.confirmPaymentMethodSetup(
+      workspaceId,
+      setupId,
+    );
     const again = await api.confirmPaymentMethodSetup(workspaceId, setupId);
     expect(added).toHaveLength(2);
-    expect(again).toEqual(added);
+    expect(again.items).toEqual(added);
     expect(added.filter((m) => m.isDefault)).toHaveLength(1);
   });
 
@@ -128,14 +132,13 @@ describe("payment methods in the mock world", () => {
     const { api, store } = setup();
     const { url } = await api.startPaymentMethodSetup(workspaceId);
     const setupId = new URL(url, "http://localhost").searchParams.get("setup")!;
-    const [visa, card] = await api.confirmPaymentMethodSetup(
-      workspaceId,
-      setupId,
-    );
+    const {
+      items: [visa, card],
+    } = await api.confirmPaymentMethodSetup(workspaceId, setupId);
 
     await api.setDefaultPaymentMethod(workspaceId, card!.id, card!.version);
     const after = await api.paymentMethods(workspaceId);
-    expect(after.filter((m) => m.isDefault).map((m) => m.id)).toEqual([
+    expect(after.items.filter((m) => m.isDefault).map((m) => m.id)).toEqual([
       card!.id,
     ]);
     await expect(
@@ -149,7 +152,7 @@ describe("payment methods in the mock world", () => {
 
     store.billing.planCode = "free";
     await api.removePaymentMethod(workspaceId, card!.id);
-    expect(await api.paymentMethods(workspaceId)).toEqual([]);
+    expect((await api.paymentMethods(workspaceId)).items).toEqual([]);
   });
 
   it("warns when the default card expires next month, and closes the list to a non-Owner", async () => {
@@ -160,7 +163,9 @@ describe("payment methods in the mock world", () => {
       expiryYear: 2026,
     };
     // The mock clock stands at 2026-10-12; the card expires next month.
-    const [method] = await api.paymentMethods(workspaceId);
+    const {
+      items: [method],
+    } = await api.paymentMethods(workspaceId);
     expect(method!.warning).toBe("ExpiringSoon");
 
     const { api: adminApi } = setup("admin");

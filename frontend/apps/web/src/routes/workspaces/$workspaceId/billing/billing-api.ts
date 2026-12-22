@@ -9,6 +9,7 @@ import type {
   BillingInvoicesDto,
   BillingOverviewDto,
   BillingPaymentMethodDto,
+  BillingPaymentMethodsDto,
   BillingPlansDto,
   BillingPurchaseDto,
   BillingSeatQuoteDto,
@@ -166,8 +167,8 @@ type PaymentMethodsRow = NonNullable<
   OperationResponse<"Billing.PaymentMethods.List">
 >;
 
-function toPaymentMethods(row: PaymentMethodsRow): BillingPaymentMethodDto[] {
-  return (row.items ?? []).map((item) => ({
+function toPaymentMethods(row: PaymentMethodsRow): BillingPaymentMethodsDto {
+  const items = (row.items ?? []).map((item) => ({
     id: item.id ?? "",
     brand: item.brand ?? "",
     last4: item.last4 ?? "",
@@ -177,6 +178,7 @@ function toPaymentMethods(row: PaymentMethodsRow): BillingPaymentMethodDto[] {
     warning: (item.warning as BillingPaymentMethodDto["warning"]) ?? "None",
     version: item.version ?? 0,
   }));
+  return { items, canManage: row.canManage === true };
 }
 
 export function createBillingApi(api: BillingApiClient) {
@@ -327,7 +329,7 @@ export function createBillingApi(api: BillingApiClient) {
     /** The cards the account has on file, default first. A card is entered only on the provider's hosted page. */
     async paymentMethods(
       workspaceId: string,
-    ): Promise<BillingPaymentMethodDto[]> {
+    ): Promise<BillingPaymentMethodsDto> {
       return toPaymentMethods(
         await api.get<PaymentMethodsRow>(
           `${billing(workspaceId)}/payment-methods`,
@@ -335,24 +337,24 @@ export function createBillingApi(api: BillingApiClient) {
         ),
       );
     },
-    /** The address of the provider's hosted page where a card is entered. */
+    /** The address of the provider's hosted page where a card is entered. It is for this person only and is kept nowhere. */
     startPaymentMethodSetup(workspaceId: string) {
       return api.post<{ url: string }>(
         `${billing(workspaceId)}/payment-methods/setups`,
         {},
-        { ...QUIET, idempotencyKey: crypto.randomUUID() },
+        QUIET,
       );
     },
-    /** Records the card of the setup the person returned from; the answer is the new list. */
+    /** Records the card of the setup the person returned from; the answer is the new list. The same setup again adds nothing. */
     async confirmPaymentMethodSetup(
       workspaceId: string,
       setupId: string,
-    ): Promise<BillingPaymentMethodDto[]> {
+    ): Promise<BillingPaymentMethodsDto> {
       return toPaymentMethods(
         await api.post<PaymentMethodsRow>(
           `${billing(workspaceId)}/payment-methods/setups/confirm`,
           { setupId },
-          { ...QUIET, idempotencyKey: `confirm-${setupId}` },
+          QUIET,
         ),
       );
     },

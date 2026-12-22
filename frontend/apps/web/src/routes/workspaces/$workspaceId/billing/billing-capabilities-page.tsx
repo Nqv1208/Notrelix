@@ -15,9 +15,6 @@ import {
   type SectionState,
   type BillingCatalogDto,
   type BillingTrialState,
-  type BillingPaymentMethodBusy,
-  type BillingPaymentMethodDto,
-  type BillingPaymentMethodNotice,
 } from "@notrelix/features-workspace/web";
 import { useFormatters } from "@notrelix/i18n";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
@@ -25,6 +22,7 @@ import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import type { BillingSearch } from "../../../../router/schemas/billing-search-schema";
 import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
 import { useBillingOperation } from "./use-billing-operation";
+import { usePaymentMethods } from "./use-payment-methods";
 
 const ROUTE = "/workspaces/$workspaceId/billing";
 const CHECKOUT_POLL_MS = 3000;
@@ -37,23 +35,6 @@ function isForbidden(error: unknown): boolean {
     "kind" in error &&
     error.kind === "forbidden"
   );
-}
-
-/** What a refused payment method call is called to the person; anything unnamed is "failed". */
-function noticeOf(failure: unknown): BillingPaymentMethodNotice {
-  const code = (failure as { ruleCode?: unknown } | null)?.ruleCode;
-  switch (code) {
-    case "billing.payments.not-configured":
-      return "notConfigured";
-    case "billing.payment-methods.last-paid":
-      return "lastPaid";
-    case "billing.payment-methods.conflict":
-      return "conflict";
-    case "billing.payment-methods.setup-incomplete":
-      return "incomplete";
-    default:
-      return "failed";
-  }
 }
 
 /**
@@ -153,92 +134,18 @@ export function BillingCapabilitiesPage() {
   const checkout = useBillingOperation(api, workspaceId, "checkout");
   const portal = useBillingOperation(api, workspaceId, "portal");
   const navigate = useNavigate();
-  const methods = useQuery({
-    queryKey: billingKeys.paymentMethods(workspaceId),
-    queryFn: () => api.paymentMethods(workspaceId),
-    retry: false,
-  });
-  const [busy, setBusy] = useState<BillingPaymentMethodBusy | null>(null);
-  const [notice, setNotice] = useState<BillingPaymentMethodNotice | null>(null);
-  const reloadMethods = () =>
-    queryClient.invalidateQueries({
-      queryKey: billingKeys.paymentMethods(workspaceId),
-    });
-  const startSetup = useMutation({
-    mutationFn: () => api.startPaymentMethodSetup(workspaceId),
-    onMutate: () => {
-      setNotice(null);
-      setBusy({ kind: "adding" });
-    },
-    // The person leaves for the provider's page; the busy state stays until the browser has gone.
-    onSuccess: ({ url }) => window.location.assign(url),
-    onError: (failure) => {
-      setBusy(null);
-      setNotice(noticeOf(failure));
-    },
-  });
-  const confirmSetup = useMutation({
-    mutationFn: (setupId: string) =>
-      api.confirmPaymentMethodSetup(workspaceId, setupId),
-    onMutate: () => setBusy({ kind: "confirming" }),
-    onSuccess: (items) => {
-      setBusy(null);
-      setNotice("added");
-      queryClient.setQueryData(billingKeys.paymentMethods(workspaceId), items);
-    },
-    onError: (failure) => {
-      setBusy(null);
-      setNotice(noticeOf(failure));
-    },
-  });
-  const makeDefault = useMutation({
-    mutationFn: (method: BillingPaymentMethodDto) =>
-      api.setDefaultPaymentMethod(workspaceId, method.id, method.version),
-    onMutate: (method) => {
-      setNotice(null);
-      setBusy({ kind: "default", id: method.id });
-    },
-    onError: (failure) => setNotice(noticeOf(failure)),
-    onSettled: async () => {
-      await reloadMethods();
-      setBusy(null);
-    },
-  });
-  const removeMethod = useMutation({
-    mutationFn: (method: BillingPaymentMethodDto) =>
-      api.removePaymentMethod(workspaceId, method.id),
-    onMutate: (method) => {
-      setNotice(null);
-      setBusy({ kind: "remove", id: method.id });
-    },
-    onError: (failure) => setNotice(noticeOf(failure)),
-    onSettled: async () => {
-      await reloadMethods();
-      setBusy(null);
-    },
-  });
-  // The provider's hosted page returns here with how it ended: confirm a finished setup once, then clean the address.
-  const returned = useRef(false);
-  const outcome = search["payment-method"];
-  const setupId = search.setup;
-  useEffect(() => {
-    if (!outcome || returned.current) return;
-    returned.current = true;
-    if (outcome === "success" && setupId) confirmSetup.mutate(setupId);
-    else setNotice("canceled");
-    void navigate({
-      to: ROUTE,
-      params: { workspaceId },
-      search: {},
-      replace: true,
-    } as never);
-  }, [outcome, setupId]);
-  const methodsState: SectionState<readonly BillingPaymentMethodDto[]> =
-    methods.data
-      ? { status: "ready", data: methods.data }
-      : methods.isError
-        ? { status: "error" }
-        : { status: "loading" };
+  const paymentMethods = usePaymentMethods(
+    api,
+    workspaceId,
+    { outcome: search["payment-method"], setupId: search.setup },
+    () =>
+      void navigate({
+        to: ROUTE,
+        params: { workspaceId },
+        search: {},
+        replace: true,
+      } as never),
+  );
   const contact = useMutation({
     mutationFn: () => api.contactSales(workspaceId),
     onSuccess: () =>
@@ -317,13 +224,7 @@ export function BillingCapabilitiesPage() {
           {state.status === "ready" ? (
             <BillingPaymentMethodsSurface
               copy={billingCopy.paymentMethods}
-              state={methodsState}
-              busy={busy}
-              notice={notice}
-              onAdd={() => startSetup.mutate()}
-              onSetDefault={(method) => makeDefault.mutate(method)}
-              onRemove={(method) => removeMethod.mutate(method)}
-              onRetry={() => void methods.refetch()}
+              {...paymentMethods}
             />
           ) : null}
         </>

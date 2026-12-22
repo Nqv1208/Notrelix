@@ -359,6 +359,8 @@ const paymentMethodList = (store: MockStore) => {
         ),
         version: m.version,
       })),
+    // Only the Owner reaches this list in the mock world, and the Owner may change the cards.
+    canManage: true,
   };
 };
 

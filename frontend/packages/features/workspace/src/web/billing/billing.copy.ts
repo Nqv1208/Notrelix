@@ -437,6 +437,8 @@ export const en = {
     confirming: "Saving the card",
     addNote:
       "You enter the card on the payment provider's page. Notrelix keeps only the brand, the last four digits and the expiry.",
+    readOnly: "You can see the cards. Only Owners can change them.",
+    saveAgain: "Save the card again",
     warnExpiringTitle: "{{card}} expires {{month}}/{{year}}",
     warnExpiringBody:
       "Add a new card before then so billing can continue. Owners of this workspace can do it here.",
@@ -450,6 +452,10 @@ export const en = {
       added: "The card was added.",
       canceled: "No card was added.",
       failed: "That did not work. Nothing changed.",
+      unavailable:
+        "The payment provider is busy. Nothing changed. Try again in a moment.",
+      forbidden: "You can see the cards but not change them.",
+      notSaved: "You entered the card, but it is not saved here yet.",
       notConfigured: "Payments are not set up for this environment.",
       lastPaid:
         "The only card of a paid plan cannot be removed. Add another card first.",
@@ -894,6 +900,8 @@ export const vi: BillingCopy = {
     confirming: "Đang lưu thẻ",
     addNote:
       "Bạn nhập thẻ trên trang của cổng thanh toán. Notrelix chỉ lưu loại thẻ, 4 số cuối và ngày hết hạn.",
+    readOnly: "Bạn xem được thẻ. Chỉ Chủ sở hữu mới thay đổi được.",
+    saveAgain: "Lưu lại thẻ",
     warnExpiringTitle: "{{card}} hết hạn {{month}}/{{year}}",
     warnExpiringBody:
       "Hãy thêm thẻ mới trước thời điểm đó để việc thanh toán không bị gián đoạn. Chủ sở hữu không gian làm việc có thể làm việc này tại đây.",
@@ -907,6 +915,10 @@ export const vi: BillingCopy = {
       added: "Đã thêm thẻ.",
       canceled: "Không có thẻ nào được thêm.",
       failed: "Chưa thực hiện được. Không có gì thay đổi.",
+      unavailable:
+        "Cổng thanh toán đang bận. Không có gì thay đổi. Hãy thử lại sau giây lát.",
+      forbidden: "Bạn xem được thẻ nhưng không thay đổi được.",
+      notSaved: "Bạn đã nhập thẻ, nhưng thẻ chưa được lưu tại đây.",
       notConfigured: "Môi trường này chưa thiết lập thanh toán.",
       lastPaid:
         "Không thể xoá thẻ duy nhất của gói trả phí. Hãy thêm thẻ khác trước.",

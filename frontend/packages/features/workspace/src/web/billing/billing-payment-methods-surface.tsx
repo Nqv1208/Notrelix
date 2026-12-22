@@ -28,6 +28,12 @@ export interface BillingPaymentMethodDto {
   readonly version: number;
 }
 
+/** The cards on file, and whether the person may change them (a reader of billing may not). */
+export interface BillingPaymentMethodsDto {
+  readonly items: readonly BillingPaymentMethodDto[];
+  readonly canManage: boolean;
+}
+
 /** What the person is waiting for, when something is in flight. `id` names the card of a default change or a removal. */
 export type BillingPaymentMethodBusy =
   | { readonly kind: "adding" }
@@ -41,13 +47,15 @@ export type BillingPaymentMethodNotice =
 
 export interface BillingPaymentMethodsSurfaceProps {
   readonly copy: BillingCopy["paymentMethods"];
-  readonly state: SectionState<readonly BillingPaymentMethodDto[]>;
+  readonly state: SectionState<BillingPaymentMethodsDto>;
   readonly busy: BillingPaymentMethodBusy | null;
   readonly notice: BillingPaymentMethodNotice | null;
   readonly onAdd: () => void;
   readonly onSetDefault: (method: BillingPaymentMethodDto) => void;
   readonly onRemove: (method: BillingPaymentMethodDto) => void;
   readonly onRetry: () => void;
+  /** Set while a card the person entered is not saved yet: saves the same card again. */
+  readonly onRetrySave?: (() => void) | undefined;
 }
 
 const two = (value: number) => String(value).padStart(2, "0");
@@ -106,12 +114,14 @@ function Warning({
 function Row({
   copy,
   method,
+  canManage,
   busy,
   onSetDefault,
   onRemove,
 }: {
   copy: BillingCopy["paymentMethods"];
   method: BillingPaymentMethodDto;
+  canManage: boolean;
   busy: BillingPaymentMethodBusy | null;
   onSetDefault: (method: BillingPaymentMethodDto) => void;
   onRemove: (method: BillingPaymentMethodDto) => void;
@@ -151,7 +161,7 @@ function Row({
         {method.isDefault ? <Tag tone="acc">{copy.isDefault}</Tag> : null}
         {tag ? <Tag tone="warn">{tag}</Tag> : null}
         <span className="grow" />
-        {!method.isDefault ? (
+        {canManage && !method.isDefault ? (
           <button
             type="button"
             disabled={working}
@@ -162,18 +172,20 @@ function Row({
             {makingDefault ? copy.settingDefault : copy.setDefault}
           </button>
         ) : null}
-        <button
-          type="button"
-          disabled={working || confirming}
-          onClick={() => setConfirming(true)}
-          aria-label={`${copy.remove}: ${label}`}
-          aria-expanded={confirming}
-          className={LNKB}
-        >
-          {copy.remove}
-        </button>
+        {canManage ? (
+          <button
+            type="button"
+            disabled={working || confirming}
+            onClick={() => setConfirming(true)}
+            aria-label={`${copy.remove}: ${label}`}
+            aria-expanded={confirming}
+            className={LNKB}
+          >
+            {copy.remove}
+          </button>
+        ) : null}
       </div>
-      {confirming ? (
+      {canManage && confirming ? (
         <div className="flex flex-col gap-2 rounded-[8px] border border-line bg-background px-3 py-2.5">
           <p className="m-0 text-compact leading-[1.45] font-semibold text-foreground">
             {formatCopy(copy.removeTitle, { card: label })}
@@ -207,7 +219,7 @@ function Row({
 /**
  * The cards the account has on file (Final-Billing `Thanh toán` box). A card is entered only on the payment provider's page:
  * "Add" leaves for it and the page confirms the return. The warning banner names the card that expires, has expired or was
- * declined, and says who can fix it.
+ * declined, and says who can fix it. A person who may only read billing sees the cards without any action.
  */
 export function BillingPaymentMethodsSurface({
   copy,
@@ -218,8 +230,10 @@ export function BillingPaymentMethodsSurface({
   onSetDefault,
   onRemove,
   onRetry,
+  onRetrySave,
 }: BillingPaymentMethodsSurfaceProps) {
-  const methods = state.status === "ready" ? state.data : [];
+  const methods = state.status === "ready" ? state.data.items : [];
+  const canManage = state.status === "ready" && state.data.canManage;
   const warned = methods.find((m) => m.isDefault && m.warning !== "None");
   const waiting = busy?.kind === "adding" || busy?.kind === "confirming";
   return (
@@ -256,6 +270,7 @@ export function BillingPaymentMethodsSurface({
                 key={method.id}
                 copy={copy}
                 method={method}
+                canManage={canManage}
                 busy={busy}
                 onSetDefault={onSetDefault}
                 onRemove={onRemove}
@@ -263,7 +278,7 @@ export function BillingPaymentMethodsSurface({
             ))}
           </ul>
         )}
-        {state.status === "ready" ? (
+        {canManage ? (
           <button
             type="button"
             disabled={busy !== null}
@@ -280,7 +295,7 @@ export function BillingPaymentMethodsSurface({
           </button>
         ) : null}
         {state.status === "ready" && !waiting ? (
-          <p className={BOX_TEXT}>{copy.addNote}</p>
+          <p className={BOX_TEXT}>{canManage ? copy.addNote : copy.readOnly}</p>
         ) : null}
         {notice ? (
           <p
@@ -291,6 +306,16 @@ export function BillingPaymentMethodsSurface({
           >
             {copy.notices[notice]}
           </p>
+        ) : null}
+        {onRetrySave ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={onRetrySave}
+            className={cn(BILLING_BTN, "self-start")}
+          >
+            {copy.saveAgain}
+          </button>
         ) : null}
       </div>
     </section>
