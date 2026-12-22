@@ -265,4 +265,29 @@ describe("dashboards in the mock world", () => {
       api.duplicate(ws, DASHBOARD_IDS.mine, "Nope"),
     ).rejects.toMatchObject({ status: 404 });
   });
+
+  it("schedules a dashboard for its owner: the next slot is on the mock clock, a private dashboard goes to its owner alone, and anyone else is answered like a made-up id", async () => {
+    const api = setup();
+    const created = await api.createSchedule(ws, DASHBOARD_IDS.mine, "weekly", [
+      mockIds.users.owner,
+    ]);
+    expect(created.cadence).toBe("weekly");
+    expect(new Date(created.nextRunAt).getUTCDay()).toBe(1);
+    expect(new Date(created.nextRunAt).getUTCHours()).toBe(6);
+    expect(await api.listSchedules(ws, DASHBOARD_IDS.mine)).toHaveLength(1);
+    await expect(
+      api.createSchedule(ws, DASHBOARD_IDS.mine, "daily", ["someone-else"]),
+    ).rejects.toMatchObject({ status: 422 });
+    await expect(
+      api.createSchedule(ws, DASHBOARD_IDS.mine, "weekly", []),
+    ).rejects.toMatchObject({ status: 422 });
+    await expect(
+      setup("member").listSchedules(ws, DASHBOARD_IDS.mine),
+    ).rejects.toMatchObject({ status: 404 });
+    await api.deleteSchedule(ws, DASHBOARD_IDS.mine, created.id);
+    expect(await api.listSchedules(ws, DASHBOARD_IDS.mine)).toHaveLength(0);
+    await expect(
+      api.deleteSchedule(ws, DASHBOARD_IDS.mine, created.id),
+    ).rejects.toMatchObject({ status: 404 });
+  });
 });

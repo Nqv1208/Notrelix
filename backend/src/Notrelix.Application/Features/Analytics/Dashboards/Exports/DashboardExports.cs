@@ -38,6 +38,14 @@ public static class DashboardExports
     public const string ErrorFailure = "error";
     public static readonly TimeSpan FileLife = TimeSpan.FromHours(24);
 
+    /// <summary>The id of the file a schedule queues for one recipient at one slot: the same slot never queues a second one (the retry key).</summary>
+    public static Guid ScheduledJobId(Guid scheduleId, DateTimeOffset slot, Guid recipient)
+    {
+        var hash = System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"report-schedule:{scheduleId:N}:{slot.UtcTicks}:{recipient:N}"));
+        return new Guid(hash.AsSpan(0, 16));
+    }
+
     public static string PathOf(DashboardExportJob job) =>
         $"/api/v1/workspaces/{job.WorkspaceId}/dashboards/{job.DashboardId}/exports/{job.Id}/content";
 

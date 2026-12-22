@@ -1,6 +1,7 @@
 using Notrelix.API.Endpoints.Analytics.Dashboards.Commands;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Exports;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Queries;
+using Notrelix.API.Endpoints.Analytics.Dashboards.Schedules;
 using Notrelix.API.Endpoints.Analytics.Dashboards.Widgets;
 using Notrelix.API.Endpoints.Analytics.Metrics;
 using Notrelix.API.Endpoints.Analytics.Placements.Commands;
@@ -57,6 +58,11 @@ public static class AnalyticsEndpointMappings
             .WithTags("Analytics")
             .WithOpenApi()
             .MapDashboardExportJobs();
+
+        app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/schedules")
+            .WithTags("Analytics")
+            .WithOpenApi()
+            .MapReportSchedules();
 
         app.MapGroup("/api/v1/workspaces/{workspaceId:guid}/dashboards/{dashboardId:guid}/widgets")
             .WithTags("Analytics")
