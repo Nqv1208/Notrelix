@@ -12,6 +12,8 @@ public static class BillingEventTypeMap
         "customer.subscription.deleted" => BillingEventType.SubscriptionDeleted,
         "invoice.paid" => BillingEventType.InvoicePaid,
         "invoice.payment_failed" => BillingEventType.InvoicePaymentFailed,
+        "payment_method.attached" or "payment_method.detached" or "payment_method.updated"
+            or "payment_method.automatically_updated" or "customer.updated" => BillingEventType.PaymentMethodsChanged,
         _ => null,
     };
 }

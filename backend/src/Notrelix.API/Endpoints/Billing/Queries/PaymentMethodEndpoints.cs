@@ -23,32 +23,32 @@ public static class PaymentMethodEndpoints
             .Produces<PaymentMethodsDto>();
 
         group.MapWorkspacePost("/payment-methods/setups", StartSetupAsync)
-            .WithIdempotencyKey()
             .WithName("Billing.PaymentMethods.StartSetup")
             .WithTags("Billing")
-            .WithSummary("Get the provider's hosted page where a card is entered")
-            .Produces<PaymentMethodSetupDto>();
+            .WithSummary("Get the provider's hosted page where a card is entered; the address goes to the caller only and is not stored")
+            .Produces<PaymentMethodSetupDto>()
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests);
 
         group.MapWorkspacePost("/payment-methods/setups/confirm", ConfirmSetupAsync)
-            .WithIdempotencyKey()
             .WithName("Billing.PaymentMethods.ConfirmSetup")
             .WithTags("Billing")
             .WithSummary("Record the card of a finished hosted setup; only the brand, last four digits and expiry are kept")
-            .Produces<PaymentMethodsDto>();
+            .Produces<PaymentMethodsDto>()
+            .ProducesProblems(StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
         group.MapWorkspacePut("/payment-methods/{methodId:guid}/default", SetDefaultAsync)
             .WithName("Billing.PaymentMethods.SetDefault")
             .WithTags("Billing")
             .WithSummary("Make one card the account's default; the same default again changes nothing")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblems(StatusCodes.Status404NotFound, StatusCodes.Status409Conflict);
+            .ProducesProblems(StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
         group.MapWorkspaceDelete("/payment-methods/{methodId:guid}", RemoveAsync)
             .WithName("Billing.PaymentMethods.Remove")
             .WithTags("Billing")
             .WithSummary("Remove a card; the only card of an account on a paid plan is refused")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound);
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound, StatusCodes.Status429TooManyRequests);
 
         return group;
     }

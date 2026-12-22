@@ -36,4 +36,7 @@ public interface IPaymentMethodStore
 
     Task<PaymentMethodRemoveResult> RemoveAsync(
         Guid accountId, Guid workspaceId, Guid userId, Guid methodId, DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>The provider's id of the account subscription it still charges, or null when the provider bills nothing.</summary>
+    Task<string?> FindChargedSubscriptionAsync(Guid accountId, CancellationToken cancellationToken);
 }

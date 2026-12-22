@@ -1,4 +1,5 @@
 using Notrelix.Application.Features.Billing.PaymentMethods;
+using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Infrastructure.Data;
 
 namespace Notrelix.Infrastructure.Billing.PaymentMethods;
@@ -73,6 +74,20 @@ internal sealed class BoundedPaymentMethodStore(ApplicationDbContext context, IR
             .SingleAsync(ct), cancellationToken);
         return new PaymentMethodRemoveResult(Enum.Parse<PaymentMethodRemoveOutcome>(row.Outcome), row.ProviderMethodId, row.NewDefaultProviderMethodId);
     }
+
+    /// <summary>
+    /// The statuses in which the provider still takes a payment and accepts a card change. An Incomplete subscription refuses it.
+    /// </summary>
+    internal static readonly SubscriptionStatus[] ChargedStatuses =
+        [SubscriptionStatus.Trialing, SubscriptionStatus.Active, SubscriptionStatus.PastDue, SubscriptionStatus.Unpaid];
+
+    public Task<string?> FindChargedSubscriptionAsync(Guid accountId, CancellationToken cancellationToken) =>
+        InScopeAsync(ct => context.Subscriptions.AsNoTracking()
+            .Where(s => s.AccountId == accountId && s.WorkspaceId == null
+                && s.ProviderSubscriptionId != null && ChargedStatuses.Contains(s.Status))
+            .OrderByDescending(s => s.CreatedAt)
+            .Select(s => s.ProviderSubscriptionId)
+            .FirstOrDefaultAsync(ct), cancellationToken);
 
     private async Task<T> InScopeAsync<T>(Func<CancellationToken, Task<T>> call, CancellationToken cancellationToken)
     {

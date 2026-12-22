@@ -17,11 +17,22 @@ public interface IPaymentMethodProvider
     /// <summary>Reads how a hosted setup ended: whom it was for and, when it succeeded, the card that was attached.</summary>
     Task<BillingProviderResult<ProviderSetupOutcome>> ReadSetupAsync(string setupSessionId, CancellationToken cancellationToken);
 
-    /// <summary>Makes the method the customer's default for future charges.</summary>
+    /// <summary>
+    /// Reads every card the provider keeps for the customer and which of them it charges: the subscription's own card when a
+    /// subscription is given and has one, else the customer's default, else none.
+    /// </summary>
+    Task<BillingProviderResult<ProviderCards>> ReadCardsAsync(
+        string providerCustomerId, string? providerSubscriptionId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes the method what future charges use: the customer's default and, when there is one, the subscription's own card. The
+    /// provider charges a subscription's own card before the customer's default, and a hosted checkout sets one, so the
+    /// customer's default alone would change nothing. Setting the same method again changes nothing.
+    /// </summary>
     Task<BillingProviderResult<ProviderDone>> SetDefaultAsync(SetProviderDefaultMethod request, CancellationToken cancellationToken);
 
     /// <summary>Detaches the method from the customer. A method that is already gone counts as detached.</summary>
-    Task<BillingProviderResult<ProviderDone>> DetachAsync(DetachProviderMethod request, CancellationToken cancellationToken);
+    Task<BillingProviderResult<ProviderDone>> DetachAsync(string methodId, CancellationToken cancellationToken);
 }
 
 /// <summary>The hosted page of the provider. The URL is short-lived and is never logged.</summary>
@@ -36,12 +47,13 @@ public sealed record CreateProviderSetupSession(string IdempotencyKey, Guid Acco
 /// <summary>A card kept on file, as the provider reports it: its reference and the safe facts only.</summary>
 public sealed record ProviderCard(string MethodId, string Brand, string Last4, int ExpiryMonth, int ExpiryYear);
 
+/// <summary>The cards of a customer. <see cref="DefaultMethodId"/> may name a method that is not a card, or be null.</summary>
+public sealed record ProviderCards(IReadOnlyList<ProviderCard> Cards, string? DefaultMethodId);
+
 /// <summary>How a hosted setup ended. <see cref="Card"/> is set only when it <see cref="Completed"/>.</summary>
 public sealed record ProviderSetupOutcome(string? CustomerId, bool Completed, ProviderCard? Card);
 
-public sealed record SetProviderDefaultMethod(string IdempotencyKey, string ProviderCustomerId, string MethodId);
-
-public sealed record DetachProviderMethod(string IdempotencyKey, string MethodId);
+public sealed record SetProviderDefaultMethod(string ProviderCustomerId, string? ProviderSubscriptionId, string MethodId);
 
 /// <summary>A provider call that returns nothing but its success.</summary>
 public sealed record ProviderDone

@@ -1375,7 +1375,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Get the provider's hosted page where a card is entered */
+        /** Get the provider's hosted page where a card is entered; the address goes to the caller only and is not stored */
         post: operations["Billing.PaymentMethods.StartSetup"];
         delete?: never;
         options?: never;
@@ -12527,6 +12527,7 @@ export interface components {
         };
         "Notrelix.Application.Features.Billing.PaymentMethods.PaymentMethodsDto": {
             items?: components["schemas"]["Notrelix.Application.Features.Billing.PaymentMethods.PaymentMethodDto"][] | null;
+            canManage?: boolean;
         };
         "Notrelix.Application.Features.Billing.Plans.Queries.GetAccountPlanLabel.AccountPlanLabelDto": {
             code?: string | null;
@@ -18638,10 +18639,7 @@ export interface operations {
     "Billing.PaymentMethods.StartSetup": {
         parameters: {
             query?: never;
-            header: {
-                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
-                "Idempotency-Key": string;
-            };
+            header?: never;
             path: {
                 workspaceId: string;
             };
@@ -18652,16 +18650,14 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description true when this response is a replay of a stored result */
-                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.PaymentMethods.PaymentMethodSetupDto"];
                 };
             };
-            /** @description Idempotency key reused with a different payload */
-            409: {
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18669,8 +18665,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
-            /** @description Operation still being processed; retry after the indicated delay */
-            503: {
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18683,10 +18679,7 @@ export interface operations {
     "Billing.PaymentMethods.ConfirmSetup": {
         parameters: {
             query?: never;
-            header: {
-                /** @description Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409. */
-                "Idempotency-Key": string;
-            };
+            header?: never;
             path: {
                 workspaceId: string;
             };
@@ -18701,15 +18694,22 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description true when this response is a replay of a stored result */
-                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Notrelix.Application.Features.Billing.PaymentMethods.PaymentMethodsDto"];
                 };
             };
-            /** @description Idempotency key reused with a different payload */
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18718,8 +18718,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
-            /** @description Operation still being processed; retry after the indicated delay */
-            503: {
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18770,6 +18770,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
         };
     };
     "Billing.PaymentMethods.Remove": {
@@ -18802,6 +18811,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

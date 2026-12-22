@@ -159,11 +159,74 @@ public class StripePaymentMethodProviderTests
     {
         var (provider, transport) = Build(_ => Json(HttpStatusCode.OK, "{\"id\":\"cus_test_1\"}"));
 
-        var result = await provider.SetDefaultAsync(new SetProviderDefaultMethod("k", "cus_test_1", "pm_test_visa"), CancellationToken.None);
+        var result = await provider.SetDefaultAsync(new SetProviderDefaultMethod("cus_test_1", null, "pm_test_visa"), CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
         transport.Requests.Single().RequestUri!.AbsolutePath.Should().Be("/v1/customers/cus_test_1");
         Uri.UnescapeDataString(transport.Bodies.Single()).Should().Be("invoice_settings[default_payment_method]=pm_test_visa");
+    }
+
+    [Fact]
+    public async Task ADefaultWithASubscription_ChangesTheSubscriptionsOwnCardFirst_BecauseThatIsTheOneCharged()
+    {
+        var (provider, transport) = Build(_ => Json(HttpStatusCode.OK, "{\"id\":\"x\"}"));
+
+        var result = await provider.SetDefaultAsync(new SetProviderDefaultMethod("cus_test_1", "sub_test_1", "pm_test_visa"), CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        transport.Requests.Select(r => r.RequestUri!.AbsolutePath).Should().Equal("/v1/subscriptions/sub_test_1", "/v1/customers/cus_test_1");
+        transport.Bodies[0].Should().Be("default_payment_method=pm_test_visa");
+        transport.Requests.Should().OnlyContain(r => !r.Headers.Contains("Idempotency-Key"), "a stored provider failure would answer every retry");
+    }
+
+    [Fact]
+    public async Task ASubscriptionTheProviderRefusesToChange_FailsTheChange_AndLeavesTheCustomerAlone()
+    {
+        var (provider, transport) = Build(_ => Json(HttpStatusCode.BadRequest, "{}"));
+
+        var result = await provider.SetDefaultAsync(new SetProviderDefaultMethod("cus_test_1", "sub_test_1", "pm_test_visa"), CancellationToken.None);
+
+        result.ErrorCode.Should().Be(BillingProviderErrors.Rejected);
+        transport.Requests.Should().ContainSingle();
+    }
+
+    private const string TwoCards = """
+        {"object":"list","has_more":false,"data":[
+          {"id":"pm_test_visa","type":"card","billing_details":{"email":"lan@example.com"},
+           "card":{"brand":"visa","last4":"4821","exp_month":8,"exp_year":2028}},
+          {"id":"pm_test_mc","type":"card","card":{"brand":"mastercard","last4":"4444","exp_month":1,"exp_year":2027}}]}
+        """;
+
+    [Theory]
+    [InlineData("sub_test_1", "\"pm_test_mc\"", "pm_test_mc")]
+    [InlineData("sub_test_1", "null", "pm_test_visa")]
+    [InlineData(null, "null", "pm_test_visa")]
+    public async Task ReadingTheCards_NamesTheOneThatIsCharged_TheSubscriptionsOwnBeforeTheCustomers(
+        string? subscriptionId, string subscriptionCard, string expected)
+    {
+        var (provider, _) = Build(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/v1/customers/cus_test_1/payment_methods" => Json(HttpStatusCode.OK, TwoCards),
+            "/v1/subscriptions/sub_test_1" => Json(HttpStatusCode.OK, "{\"default_payment_method\":" + subscriptionCard + "}"),
+            "/v1/customers/cus_test_1" => Json(HttpStatusCode.OK, "{\"invoice_settings\":{\"default_payment_method\":\"pm_test_visa\"}}"),
+            _ => throw new InvalidOperationException("unexpected path"),
+        });
+
+        var result = await provider.ReadCardsAsync("cus_test_1", subscriptionId, CancellationToken.None);
+
+        result.Value!.DefaultMethodId.Should().Be(expected);
+        result.Value.Cards.Should().Equal(
+            new ProviderCard("pm_test_visa", "visa", "4821", 8, 2028), new ProviderCard("pm_test_mc", "mastercard", "4444", 1, 2027));
+    }
+
+    [Fact]
+    public async Task APartialCardList_IsNotRead_BecauseTheMissingCardsWouldLookRemoved()
+    {
+        var (provider, _) = Build(_ => Json(HttpStatusCode.OK, "{\"has_more\":true,\"data\":[]}"));
+
+        var result = await provider.ReadCardsAsync("cus_test_1", null, CancellationToken.None);
+
+        result.ErrorCode.Should().Be(BillingProviderErrors.Malformed);
     }
 
     [Theory]
@@ -173,7 +236,7 @@ public class StripePaymentMethodProviderTests
     {
         var (provider, _) = Build(_ => Json(status, body));
 
-        var result = await provider.DetachAsync(new DetachProviderMethod("k", "pm_test_visa"), CancellationToken.None);
+        var result = await provider.DetachAsync("pm_test_visa", CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
     }
@@ -184,8 +247,8 @@ public class StripePaymentMethodProviderTests
         var (busy, _) = Build(_ => Json(HttpStatusCode.BadGateway, "{}"));
         var (rejected, _) = Build(_ => Json(HttpStatusCode.PaymentRequired, "{}"));
 
-        var first = await busy.DetachAsync(new DetachProviderMethod("k", "pm_test_visa"), CancellationToken.None);
-        var second = await rejected.DetachAsync(new DetachProviderMethod("k", "pm_test_visa"), CancellationToken.None);
+        var first = await busy.DetachAsync("pm_test_visa", CancellationToken.None);
+        var second = await rejected.DetachAsync("pm_test_visa", CancellationToken.None);
 
         first.Retryable.Should().BeTrue();
         second.Retryable.Should().BeFalse();

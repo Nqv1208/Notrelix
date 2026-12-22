@@ -71,6 +71,8 @@ public static class BillingRegistration
         services.AddScoped<ISalesRequestStore, BoundedSalesRequestStore>();
         services.AddScoped<IPaymentMethodProvider, StripePaymentMethodProvider>();
         services.AddScoped<IPaymentMethodStore, BoundedPaymentMethodStore>();
+        services.AddScoped<ProviderDefaultPaymentMethod>();
+        services.AddScoped<ProviderCardSync>();
         services.AddScoped<IBillingWebhookVerifier, StripeWebhookVerifier>();
         services.AddScoped<IBillingWebhookReceiptStore, BoundedBillingWebhookReceiptStore>();
         services.AddScoped<IBillingCustomerProvisioning, BillingCustomerProvisioner>();

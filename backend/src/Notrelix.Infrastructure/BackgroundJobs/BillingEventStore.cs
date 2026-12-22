@@ -20,6 +20,7 @@ internal sealed class BillingEventStore(
     ICurrentTenantContext tenant,
     IRlsSessionContext rls,
     IOptionsMonitor<StripeBillingOptions> stripe,
+    ProviderCardSync cards,
     IDateTimeProvider clock,
     ILogger<BillingEventStore> logger) : IBillingEventStore
 {
@@ -76,12 +77,19 @@ internal sealed class BillingEventStore(
         var snapshot = target is null
             ? null
             : new SubscriptionSnapshot(target.Status, target.LastAppliedProviderCreatedAt, target.LastAppliedProviderEventId);
-        var decision = BillingEventDecider.Decide(receipt.Type, facts, snapshot, receipt.ProviderCreatedAt, receipt.ProviderEventId);
+        var aboutCards = receipt.Type == BillingEventType.PaymentMethodsChanged;
+        var decision = aboutCards
+            ? await cards.ApplyAsync(facts, now, cancellationToken)
+            : BillingEventDecider.Decide(receipt.Type, facts, snapshot, receipt.ProviderCreatedAt, receipt.ProviderEventId);
 
         // The outcome reported to the runner is the one the receipt ends in: a park that reaches the cap is a failure.
         var outcome = decision.Kind;
         switch (decision.Kind)
         {
+            case BillingEventOutcomeKind.Applied when aboutCards:
+                receipt.MarkProcessed(null, now);
+                break;
+
             case BillingEventOutcomeKind.Applied:
                 {
                     var row = target!;
@@ -94,7 +102,8 @@ internal sealed class BillingEventStore(
                     row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now);
                     var planChanged = await ApplyPlanFromPriceAsync(row, facts, now, cancellationToken);
                     receipt.MarkProcessed(null, now);
-                    await TrackDeclineAsync(receipt.Type, row.AccountId, now, cancellationToken);
+                    await cards.TrackDeclineAsync(receipt.Type, row.AccountId, now, cancellationToken);
+                    await cards.FollowSubscriptionAsync(row, facts, now, cancellationToken);
 
                     if (planChanged)
                     {
@@ -126,7 +135,11 @@ internal sealed class BillingEventStore(
             case BillingEventOutcomeKind.Parked:
                 if (receipt.ParkAttempts + 1 >= BillingEventRunner.MaxParkAttempts)
                 {
-                    receipt.MarkFailed("Parked too long: the subscription was never found.", null, now);
+                    receipt.MarkFailed(
+                        aboutCards
+                            ? "Parked too long: the cards could not be read from the provider."
+                            : "Parked too long: the subscription was never found.",
+                        null, now);
                     outcome = BillingEventOutcomeKind.Failed;
                 }
                 else
@@ -141,30 +154,6 @@ internal sealed class BillingEventStore(
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return outcome;
-    }
-
-    /// <summary>
-    /// A failed payment marks the account's default card as declined (once per streak, so retries do not repeat the notice); the
-    /// next paid invoice clears it. Only an applied event gets here: a superseded or parked one changes nothing.
-    /// </summary>
-    private async Task TrackDeclineAsync(BillingEventType type, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        if (type == BillingEventType.InvoicePaymentFailed)
-        {
-            await context.Database.ExecuteSqlAsync($"""
-                UPDATE billing.payment_methods
-                   SET declined_at = {now}, updated_at = {now}, version = version + 1
-                 WHERE account_id = {accountId} AND is_default AND status = 'Active' AND declined_at IS NULL
-                """, cancellationToken);
-        }
-        else if (type == BillingEventType.InvoicePaid)
-        {
-            await context.Database.ExecuteSqlAsync($"""
-                UPDATE billing.payment_methods
-                   SET declined_at = NULL, updated_at = {now}, version = version + 1
-                 WHERE account_id = {accountId} AND declined_at IS NOT NULL
-                """, cancellationToken);
-        }
     }
 
     /// <summary>

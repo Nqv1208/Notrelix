@@ -6,13 +6,13 @@ namespace Notrelix.Application.Features.Billing.PaymentMethods.Commands.StartPay
 /// <summary>
 /// Opens the provider's hosted page where a card is entered. The account's provider customer is created first when it has
 /// none. Notrelix receives no card data: the person returns to the billing page and the setup is confirmed from there.
-/// Only who holds ViewBilling may add a card (no manage-billing permission exists before delegated managers).
+/// Needs ManageBilling. The hosted address goes to the person who asked and is stored nowhere, not even as an idempotency
+/// answer another person could replay: a repeat simply gets a new page, and a page nobody finishes leaves nothing behind.
 /// </summary>
-[IdempotencyOperation("billing.payment-methods.start-setup.v1")]
 public record StartPaymentMethodSetupCommand(Guid WorkspaceId)
-    : ICommand<Result<PaymentMethodSetupDto>>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission, IIdempotentRequest
+    : ICommand<Result<PaymentMethodSetupDto>>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission
 {
-    public PermissionAction Action => PermissionAction.ViewBilling;
+    public PermissionAction Action => PermissionAction.ManageBilling;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("billing.plan"), WorkspaceId, WorkspaceId);
 }
 
@@ -35,7 +35,6 @@ public sealed class StartPaymentMethodSetupCommandHandler(
             return Result<PaymentMethodSetupDto>.Failure(PaymentMethodMapper.FromProvider(ex.Code, ex.Retryable));
         }
 
-        // A repeat of the same request is answered by the idempotency record; a new page is a new key.
         var created = await provider.CreateSetupSessionAsync(
             new CreateProviderSetupSession(
                 "notrelix-payment-method-setup-" + Guid.NewGuid().ToString("N"), accountId, customer.ProviderCustomerId,

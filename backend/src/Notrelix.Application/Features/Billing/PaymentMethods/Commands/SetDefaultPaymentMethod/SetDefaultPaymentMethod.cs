@@ -1,24 +1,23 @@
 using Notrelix.Application.Common.Models;
-using Notrelix.Application.Features.Billing.Abstractions;
 
 namespace Notrelix.Application.Features.Billing.PaymentMethods.Commands.SetDefaultPaymentMethod;
 
 /// <summary>
 /// Makes one card the account's default: the new one is set and the old one unset in one commit, so exactly one default
-/// exists. The same default again changes nothing. A stale <c>ExpectedVersion</c> is a conflict (409); the provider's default
-/// is set after the commit, and repeating the request repeats that step.
+/// exists. The same default again changes nothing here. A stale <c>ExpectedVersion</c> is a conflict (409). The provider is told
+/// inside the same unit of work: when it refuses or cannot be reached the local change is rolled back, so the page never shows a
+/// default the provider does not charge. Needs ManageBilling.
 /// </summary>
 public record SetDefaultPaymentMethodCommand(Guid WorkspaceId, Guid MethodId, long? ExpectedVersion)
     : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission
 {
-    public PermissionAction Action => PermissionAction.ViewBilling;
+    public PermissionAction Action => PermissionAction.ManageBilling;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("billing.plan"), WorkspaceId, WorkspaceId);
 }
 
 public sealed class SetDefaultPaymentMethodCommandHandler(
     IPaymentMethodStore store,
-    IBillingCustomerStore customers,
-    IPaymentMethodProvider provider,
+    ProviderDefaultPaymentMethod providerDefault,
     ICurrentRequestContext requestContext,
     IDateTimeProvider clock)
     : IRequestHandler<SetDefaultPaymentMethodCommand, Result>
@@ -39,15 +38,7 @@ public sealed class SetDefaultPaymentMethodCommandHandler(
                     "billing.payment-methods.conflict", "The payment methods changed. Reload and try again.", ApplicationErrorType.Conflict));
         }
 
-        var lookup = await customers.FindAsync(accountId, cancellationToken);
-        if (lookup.ProviderCustomerId is not { } customerId || result.ProviderMethodId is not { } methodId)
-            return Result.Success();
-
-        var made = await provider.SetDefaultAsync(
-            new SetProviderDefaultMethod("notrelix-payment-method-default-" + Guid.NewGuid().ToString("N"), customerId, methodId),
-            cancellationToken);
-        return made.Succeeded
-            ? Result.Success()
-            : Result.Failure(PaymentMethodMapper.FromProvider(made.ErrorCode!, made.Retryable));
+        if (result.ProviderMethodId is { } methodId) await providerDefault.SetAsync(accountId, methodId, cancellationToken);
+        return Result.Success();
     }
 }

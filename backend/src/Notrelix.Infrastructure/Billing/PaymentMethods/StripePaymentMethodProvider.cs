@@ -31,6 +31,9 @@ internal sealed partial class StripePaymentMethodProvider(
     [GeneratedRegex("^cus_[A-Za-z0-9_]{1,250}$")]
     private static partial Regex CustomerIdPattern();
 
+    [GeneratedRegex("^sub_[A-Za-z0-9_]{1,250}$")]
+    private static partial Regex SubscriptionIdPattern();
+
     public Task<BillingProviderResult<ProviderSetupSession>> CreateSetupSessionAsync(
         CreateProviderSetupSession request, CancellationToken cancellationToken)
     {
@@ -71,27 +74,76 @@ internal sealed partial class StripePaymentMethodProvider(
             onNotFound: () => new ProviderSetupOutcome(null, false, null));
     }
 
-    public Task<BillingProviderResult<ProviderDone>> SetDefaultAsync(SetProviderDefaultMethod request, CancellationToken cancellationToken)
-    {
-        if (!CustomerIdPattern().IsMatch(request.ProviderCustomerId) || !MethodIdPattern().IsMatch(request.MethodId))
-            return Task.FromResult(Failure<ProviderDone>(BillingProviderErrors.Rejected));
+    private sealed record MethodReference(string? Id);
 
-        return SendAsync(
-            HttpMethod.Post, $"v1/customers/{request.ProviderCustomerId}", request.IdempotencyKey, "a default card change",
+    public async Task<BillingProviderResult<ProviderCards>> ReadCardsAsync(
+        string providerCustomerId, string? providerSubscriptionId, CancellationToken cancellationToken)
+    {
+        if (!CustomerIdPattern().IsMatch(providerCustomerId)
+            || (providerSubscriptionId is { } id && !SubscriptionIdPattern().IsMatch(id)))
+            return Failure<ProviderCards>(BillingProviderErrors.Rejected);
+
+        var cards = await SendAsync(
+            HttpMethod.Get, $"v1/customers/{providerCustomerId}/payment_methods?type=card&limit=100", idempotencyKey: null,
+            "a card list read", form: null, ReadCardList, notFoundIsFailure: true, cancellationToken);
+        if (!cards.Succeeded) return Failure<ProviderCards>(cards.ErrorCode!, cards.Retryable);
+
+        if (providerSubscriptionId is not null)
+        {
+            var charged = await SendAsync(
+                HttpMethod.Get, $"v1/subscriptions/{providerSubscriptionId}", idempotencyKey: null, "a subscription card read",
+                form: null, root => new MethodReference(StringAt(root, "default_payment_method")), notFoundIsFailure: true, cancellationToken);
+            if (!charged.Succeeded) return Failure<ProviderCards>(charged.ErrorCode!, charged.Retryable);
+            if (charged.Value!.Id is { } own)
+                return BillingProviderResult<ProviderCards>.Success(new ProviderCards(cards.Value!, own));
+        }
+
+        var customer = await SendAsync(
+            HttpMethod.Get, $"v1/customers/{providerCustomerId}", idempotencyKey: null, "a default card read", form: null,
+            root => new MethodReference(
+                root.TryGetProperty("invoice_settings", out var settings) && settings.ValueKind == JsonValueKind.Object
+                    ? StringAt(settings, "default_payment_method")
+                    : null),
+            notFoundIsFailure: true, cancellationToken);
+        return customer.Succeeded
+            ? BillingProviderResult<ProviderCards>.Success(new ProviderCards(cards.Value!, customer.Value!.Id))
+            : Failure<ProviderCards>(customer.ErrorCode!, customer.Retryable);
+    }
+
+    public async Task<BillingProviderResult<ProviderDone>> SetDefaultAsync(SetProviderDefaultMethod request, CancellationToken cancellationToken)
+    {
+        if (!CustomerIdPattern().IsMatch(request.ProviderCustomerId) || !MethodIdPattern().IsMatch(request.MethodId)
+            || (request.ProviderSubscriptionId is { } id && !SubscriptionIdPattern().IsMatch(id)))
+            return Failure<ProviderDone>(BillingProviderErrors.Rejected);
+
+        // The subscription first: its own card is the one that is charged. Both calls set a value, so a repeat changes nothing.
+        if (request.ProviderSubscriptionId is { } subscriptionId)
+        {
+            var charged = await SendAsync(
+                HttpMethod.Post, $"v1/subscriptions/{subscriptionId}", idempotencyKey: null, "a subscription card change",
+                [new("default_payment_method", request.MethodId)],
+                _ => ProviderDone.Instance,
+                notFoundIsFailure: true,
+                cancellationToken);
+            if (!charged.Succeeded) return charged;
+        }
+
+        return await SendAsync(
+            HttpMethod.Post, $"v1/customers/{request.ProviderCustomerId}", idempotencyKey: null, "a default card change",
             [new("invoice_settings[default_payment_method]", request.MethodId)],
             _ => ProviderDone.Instance,
             notFoundIsFailure: true,
             cancellationToken);
     }
 
-    public Task<BillingProviderResult<ProviderDone>> DetachAsync(DetachProviderMethod request, CancellationToken cancellationToken)
+    public Task<BillingProviderResult<ProviderDone>> DetachAsync(string methodId, CancellationToken cancellationToken)
     {
-        if (!MethodIdPattern().IsMatch(request.MethodId))
+        if (!MethodIdPattern().IsMatch(methodId))
             return Task.FromResult(Failure<ProviderDone>(BillingProviderErrors.Rejected));
 
         // A method the provider no longer has, or one that is no longer attached, is already detached.
         return SendAsync(
-            HttpMethod.Post, $"v1/payment_methods/{request.MethodId}/detach", request.IdempotencyKey, "a card removal",
+            HttpMethod.Post, $"v1/payment_methods/{methodId}/detach", idempotencyKey: null, "a card removal",
             form: [],
             _ => ProviderDone.Instance,
             notFoundIsFailure: false,
@@ -124,11 +176,38 @@ internal sealed partial class StripePaymentMethodProvider(
             || !root.TryGetProperty("setup_intent", out var intent) || intent.ValueKind != JsonValueKind.Object
             || StringAt(intent, "status") != "succeeded"
             || !intent.TryGetProperty("payment_method", out var method) || method.ValueKind != JsonValueKind.Object
-            || StringAt(method, "type") != "card"
-            || !method.TryGetProperty("card", out var card) || card.ValueKind != JsonValueKind.Object)
+            || StringAt(method, "type") != "card")
         {
             return new ProviderSetupOutcome(customer, false, null);
         }
+
+        return ReadCard(method) is { } card ? new ProviderSetupOutcome(customer, true, card) : null;
+    }
+
+    /// <summary>
+    /// Reads one page of cards. A list with a second page is not read at all: a partial list would make the cards that are
+    /// missing from it look removed.
+    /// </summary>
+    private static List<ProviderCard>? ReadCardList(JsonElement root)
+    {
+        if (!root.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array
+            || (root.TryGetProperty("has_more", out var more) && more.ValueKind == JsonValueKind.True))
+            return null;
+
+        var cards = new List<ProviderCard>(data.GetArrayLength());
+        foreach (var method in data.EnumerateArray())
+        {
+            if (method.ValueKind != JsonValueKind.Object || ReadCard(method) is not { } card) return null;
+            cards.Add(card);
+        }
+
+        return cards;
+    }
+
+    /// <summary>Reads the reference and the safe facts of a payment method that is a card; null when one of them is missing.</summary>
+    private static ProviderCard? ReadCard(JsonElement method)
+    {
+        if (!method.TryGetProperty("card", out var card) || card.ValueKind != JsonValueKind.Object) return null;
 
         var id = StringAt(method, "id");
         var brand = StringAt(card, "brand");
@@ -140,7 +219,7 @@ internal sealed partial class StripePaymentMethodProvider(
             return null;
         }
 
-        return new ProviderSetupOutcome(customer, true, new ProviderCard(id, brand, last4, expMonth, expYear));
+        return new ProviderCard(id, brand, last4, expMonth, expYear);
     }
 
     private static string? StringAt(JsonElement element, string name) =>

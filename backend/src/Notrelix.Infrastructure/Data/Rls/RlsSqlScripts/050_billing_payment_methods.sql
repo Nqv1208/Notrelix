@@ -8,7 +8,8 @@
 --
 --   ops.list_payment_methods         the account's methods that are not removed, default first
 --   ops.record_payment_method        stores a method the provider confirmed; the first method of an account becomes its default;
---                                    a repeat of the same provider method returns the stored row (created = false)
+--                                    a repeat of the same provider method returns the stored row (created = false), and makes it
+--                                    the default when the account has none (the provider's own event may have stored it first)
 --   ops.set_default_payment_method   makes one method the account's only default in one commit (Set, AlreadyDefault, NotFound,
 --                                    Conflict when the caller's expected version is stale)
 --   ops.remove_payment_method        marks a method Removed (the row stays as history); refuses the last method while a paid plan
@@ -16,8 +17,9 @@
 --
 -- Each function checks the request scope the way ops.record_sales_request does: the account and person of the call must be the
 -- scope's, and the person must reach the workspace. Another account, another person and no scope at all get the same error. All
--- are granted to the application login only (no worker grant, no PUBLIC). The notice worker writes notice_key and declined_at
--- on its own login through the worker policy.
+-- are granted to the application login only (no worker grant, no PUBLIC). The background login writes the table through the
+-- worker policy: the notice worker its notice_key, the event worker declined_at and the cards the provider reports, the latter
+-- under the same advisory lock these functions take.
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION ops.list_payment_methods(p_account uuid, p_workspace uuid)
@@ -96,19 +98,27 @@ BEGIN
     -- One change at a time per account: concurrent adds and default changes take the same advisory lock.
     PERFORM pg_advisory_xact_lock(hashtextextended('billing-payment-methods:' || p_account::text, 0));
 
-    SELECT m.id AS mid, m.is_default AS mdefault, m.account_id AS maccount INTO v_existing
+    v_default := NOT EXISTS (
+        SELECT 1 FROM billing.payment_methods m WHERE m.account_id = p_account AND m.is_default AND m.status = 'Active');
+
+    SELECT m.id AS mid, m.is_default AS mdefault, m.account_id AS maccount, m.status AS mstatus INTO v_existing
       FROM billing.payment_methods m
      WHERE m.provider = p_provider AND m.provider_method_id = p_provider_method_id;
     IF FOUND THEN
         IF v_existing.maccount IS DISTINCT FROM p_account THEN
             RAISE EXCEPTION 'Payment method access denied for the current scope' USING ERRCODE = '42501';
         END IF;
+        IF v_default AND v_existing.mstatus = 'Active' THEN
+            UPDATE billing.payment_methods m
+               SET is_default = true, updated_at = p_at, updated_by = p_user, version = m.version + 1
+             WHERE m.id = v_existing.mid;
+            RETURN QUERY SELECT v_existing.mid, false, true;
+            RETURN;
+        END IF;
         RETURN QUERY SELECT v_existing.mid, false, v_existing.mdefault;
         RETURN;
     END IF;
 
-    v_default := NOT EXISTS (
-        SELECT 1 FROM billing.payment_methods m WHERE m.account_id = p_account AND m.is_default AND m.status = 'Active');
     v_id := gen_random_uuid();
     INSERT INTO billing.payment_methods (
         id, account_id, workspace_id, provider, provider_method_id, last4, brand, expiry_month, expiry_year,
@@ -148,7 +158,7 @@ BEGIN
 
     PERFORM pg_advisory_xact_lock(hashtextextended('billing-payment-methods:' || p_account::text, 0));
 
-    SELECT m.id AS mid, m.provider_method_id AS mprov, m.is_default AS mdefault, m.version AS mversion INTO v_row
+    SELECT m.id AS mid, m.provider_method_id::text AS mprov, m.is_default AS mdefault, m.version AS mversion INTO v_row
       FROM billing.payment_methods m
      WHERE m.id = p_method AND m.account_id = p_account AND m.status = 'Active'
      FOR UPDATE;
@@ -205,7 +215,7 @@ BEGIN
 
     PERFORM pg_advisory_xact_lock(hashtextextended('billing-payment-methods:' || p_account::text, 0));
 
-    SELECT m.id AS mid, m.provider_method_id AS mprov, m.status AS mstatus, m.is_default AS mdefault INTO v_row
+    SELECT m.id AS mid, m.provider_method_id::text AS mprov, m.status AS mstatus, m.is_default AS mdefault INTO v_row
       FROM billing.payment_methods m
      WHERE m.id = p_method AND m.account_id = p_account
      FOR UPDATE;
@@ -219,7 +229,7 @@ BEGIN
         RETURN;
     END IF;
 
-    SELECT o.id AS oid, o.provider_method_id AS oprov INTO v_next
+    SELECT o.id AS oid, o.provider_method_id::text AS oprov INTO v_next
       FROM billing.payment_methods o
      WHERE o.account_id = p_account AND o.id <> p_method AND o.status = 'Active'
      ORDER BY o.created_at DESC, o.id

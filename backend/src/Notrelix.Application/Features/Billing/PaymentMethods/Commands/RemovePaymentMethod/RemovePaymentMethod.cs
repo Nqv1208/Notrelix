@@ -4,19 +4,20 @@ namespace Notrelix.Application.Features.Billing.PaymentMethods.Commands.RemovePa
 
 /// <summary>
 /// Removes a card: it is marked Removed (the row stays as history) and detached at the provider. The only card of an account on
-/// an active paid plan is refused. When the default is removed the newest remaining card becomes the default. Repeating the
-/// request repeats the detach, so a detach that failed can be retried.
+/// an active paid plan is refused. When the default is removed the newest remaining card becomes the default, at the provider
+/// first, so there is never a moment in which the provider has nothing to charge. When the provider refuses or cannot be
+/// reached the local removal is rolled back: the card stays listed and the person can try again. Needs ManageBilling.
 /// </summary>
 public record RemovePaymentMethodCommand(Guid WorkspaceId, Guid MethodId)
     : ICommand<Result>, IWriteRequest, IAuthenticatedRequest, IWorkspaceRequest, IRequirePermission
 {
-    public PermissionAction Action => PermissionAction.ViewBilling;
+    public PermissionAction Action => PermissionAction.ManageBilling;
     public ResourceRef Resource => ResourceRef.Create(ResourceKind.Create("billing.plan"), WorkspaceId, WorkspaceId);
 }
 
 public sealed class RemovePaymentMethodCommandHandler(
     IPaymentMethodStore store,
-    Abstractions.IBillingCustomerStore customers,
+    ProviderDefaultPaymentMethod providerDefault,
     IPaymentMethodProvider provider,
     ICurrentRequestContext requestContext,
     IDateTimeProvider clock)
@@ -42,20 +43,9 @@ public sealed class RemovePaymentMethodCommandHandler(
 
         if (result.ProviderMethodId is not { } methodId) return Result.Success();
 
-        var detached = await provider.DetachAsync(
-            new DetachProviderMethod("notrelix-payment-method-detach-" + methodId, methodId), cancellationToken);
-        if (!detached.Succeeded)
-            return Result.Failure(PaymentMethodMapper.FromProvider(detached.ErrorCode!, detached.Retryable));
-
-        if (result.NewDefaultProviderMethodId is { } next
-            && (await customers.FindAsync(accountId, cancellationToken)).ProviderCustomerId is { } customerId)
-        {
-            var made = await provider.SetDefaultAsync(
-                new SetProviderDefaultMethod("notrelix-payment-method-default-" + Guid.NewGuid().ToString("N"), customerId, next),
-                cancellationToken);
-            if (!made.Succeeded) return Result.Failure(PaymentMethodMapper.FromProvider(made.ErrorCode!, made.Retryable));
-        }
-
+        if (result.NewDefaultProviderMethodId is { } next) await providerDefault.SetAsync(accountId, next, cancellationToken);
+        var detached = await provider.DetachAsync(methodId, cancellationToken);
+        if (!detached.Succeeded) throw PaymentMethodMapper.RollBack(detached.ErrorCode!, detached.Retryable);
         return Result.Success();
     }
 }

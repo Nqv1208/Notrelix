@@ -1048,130 +1048,6 @@ pub mod types {
                 })
         }
     }
-    ///`BillingPaymentMethodsConfirmSetupIdempotencyKey`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct BillingPaymentMethodsConfirmSetupIdempotencyKey(::std::string::String);
-    impl ::std::ops::Deref for BillingPaymentMethodsConfirmSetupIdempotencyKey {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<BillingPaymentMethodsConfirmSetupIdempotencyKey>
-    for ::std::string::String {
-        fn from(value: BillingPaymentMethodsConfirmSetupIdempotencyKey) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for BillingPaymentMethodsConfirmSetupIdempotencyKey {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str>
-    for BillingPaymentMethodsConfirmSetupIdempotencyKey {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 128usize {
-                return Err("longer than 128 characters".into());
-            }
-            if value.chars().count() < 8usize {
-                return Err("shorter than 8 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for BillingPaymentMethodsConfirmSetupIdempotencyKey {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de>
-    for BillingPaymentMethodsConfirmSetupIdempotencyKey {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
-    ///`BillingPaymentMethodsStartSetupIdempotencyKey`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct BillingPaymentMethodsStartSetupIdempotencyKey(::std::string::String);
-    impl ::std::ops::Deref for BillingPaymentMethodsStartSetupIdempotencyKey {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<BillingPaymentMethodsStartSetupIdempotencyKey>
-    for ::std::string::String {
-        fn from(value: BillingPaymentMethodsStartSetupIdempotencyKey) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for BillingPaymentMethodsStartSetupIdempotencyKey {
-        type Err = self::error::ConversionError;
-        fn from_str(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value)
-        }
-    }
-    impl ::std::convert::TryFrom<&str>
-    for BillingPaymentMethodsStartSetupIdempotencyKey {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: &str,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 128usize {
-                return Err("longer than 128 characters".into());
-            }
-            if value.chars().count() < 8usize {
-                return Err("shorter than 8 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String>
-    for BillingPaymentMethodsStartSetupIdempotencyKey {
-        type Error = self::error::ConversionError;
-        fn try_from(
-            value: ::std::string::String,
-        ) -> ::std::result::Result<Self, self::error::ConversionError> {
-            ::std::convert::TryFrom::try_from(value.as_str())
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de>
-    for BillingPaymentMethodsStartSetupIdempotencyKey {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::convert::TryFrom::try_from(
-                    ::std::string::String::deserialize(deserializer)?,
-                )
-                .map_err(|e: self::error::ConversionError| {
-                    <D::Error as ::serde::de::Error>::custom(e.to_string())
-                })
-        }
-    }
     ///`BillingTrialStartIdempotencyKey`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -11236,6 +11112,11 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
     pub struct NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+        #[serde(
+            rename = "canManage",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_manage: ::std::option::Option<bool>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub items: ::std::option::Option<
             ::std::vec::Vec<
@@ -66424,6 +66305,10 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+            can_manage: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
             items: ::std::result::Result<
                 ::std::option::Option<
                     ::std::vec::Vec<
@@ -66437,11 +66322,24 @@ pub mod types {
         for NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
             fn default() -> Self {
                 Self {
+                    can_manage: Ok(Default::default()),
                     items: Ok(Default::default()),
                 }
             }
         }
         impl NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+            pub fn can_manage<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_manage = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_manage: {e}")
+                    });
+                self
+            }
             pub fn items<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<
@@ -66468,7 +66366,10 @@ pub mod types {
             fn try_from(
                 value: NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
-                Ok(Self { items: value.items? })
+                Ok(Self {
+                    can_manage: value.can_manage?,
+                    items: value.items?,
+                })
             }
         }
         impl ::std::convert::From<
@@ -66477,7 +66378,10 @@ pub mod types {
             fn from(
                 value: super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto,
             ) -> Self {
-                Self { items: Ok(value.items) }
+                Self {
+                    can_manage: Ok(value.can_manage),
+                    items: Ok(value.items),
+                }
             }
         }
         #[derive(Clone, Debug)]
@@ -121844,17 +121748,13 @@ let response = client.billing_payment_methods_list()
     ) -> builder::BillingPaymentMethodsList<'_> {
         builder::BillingPaymentMethodsList::new(self)
     }
-    /**Get the provider's hosted page where a card is entered
+    /**Get the provider's hosted page where a card is entered; the address goes to the caller only and is not stored
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/setups`
 
-Arguments:
-- `workspace_id`
-- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
 ```ignore
 let response = client.billing_payment_methods_start_setup()
     .workspace_id(workspace_id)
-    .idempotency_key(idempotency_key)
     .send()
     .await;
 ```*/
@@ -121867,14 +121767,9 @@ let response = client.billing_payment_methods_start_setup()
 
 Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/setups/confirm`
 
-Arguments:
-- `workspace_id`
-- `idempotency_key`: Client-generated idempotency key (8-128 characters). The same key replayed with the same payload returns the stored response; reusing the key with a different payload returns 409.
-- `body`
 ```ignore
 let response = client.billing_payment_methods_confirm_setup()
     .workspace_id(workspace_id)
-    .idempotency_key(idempotency_key)
     .body(body)
     .send()
     .await;
@@ -167300,17 +167195,12 @@ pub mod builder {
     pub struct BillingPaymentMethodsStartSetup<'a> {
         client: &'a super::Client,
         workspace_id: Result<::uuid::Uuid, String>,
-        idempotency_key: Result<
-            types::BillingPaymentMethodsStartSetupIdempotencyKey,
-            String,
-        >,
     }
     impl<'a> BillingPaymentMethodsStartSetup<'a> {
         pub fn new(client: &'a super::Client) -> Self {
             Self {
                 client: client,
                 workspace_id: Err("workspace_id was not initialized".to_string()),
-                idempotency_key: Err("idempotency_key was not initialized".to_string()),
             }
         }
         pub fn workspace_id<V>(mut self, value: V) -> Self
@@ -167324,20 +167214,6 @@ pub mod builder {
                 });
             self
         }
-        pub fn idempotency_key<V>(mut self, value: V) -> Self
-        where
-            V: std::convert::TryInto<
-                types::BillingPaymentMethodsStartSetupIdempotencyKey,
-            >,
-        {
-            self.idempotency_key = value
-                .try_into()
-                .map_err(|_| {
-                    "conversion to `BillingPaymentMethodsStartSetupIdempotencyKey` for idempotency_key failed"
-                        .to_string()
-                });
-            self
-        }
         ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/setups`
         pub async fn send(
             self,
@@ -167347,14 +167223,13 @@ pub mod builder {
             >,
             Error<()>,
         > {
-            let Self { client, workspace_id, idempotency_key } = self;
+            let Self { client, workspace_id } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
-            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
             let url = format!(
                 "{}/api/v1/workspaces/{}/billing/payment-methods/setups", client.baseurl,
                 encode_path(& workspace_id.to_string()),
             );
-            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
             header_map
                 .append(
                     ::reqwest::header::HeaderName::from_static("api-version"),
@@ -167362,8 +167237,6 @@ pub mod builder {
                         super::Client::api_version(),
                     ),
                 );
-            header_map
-                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
             #[allow(unused_mut)]
             let mut request = client
                 .client
@@ -167394,10 +167267,6 @@ pub mod builder {
     pub struct BillingPaymentMethodsConfirmSetup<'a> {
         client: &'a super::Client,
         workspace_id: Result<::uuid::Uuid, String>,
-        idempotency_key: Result<
-            types::BillingPaymentMethodsConfirmSetupIdempotencyKey,
-            String,
-        >,
         body: Result<
             types::builder::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody,
             String,
@@ -167408,7 +167277,6 @@ pub mod builder {
             Self {
                 client: client,
                 workspace_id: Err("workspace_id was not initialized".to_string()),
-                idempotency_key: Err("idempotency_key was not initialized".to_string()),
                 body: Ok(::std::default::Default::default()),
             }
         }
@@ -167420,20 +167288,6 @@ pub mod builder {
                 .try_into()
                 .map_err(|_| {
                     "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
-                });
-            self
-        }
-        pub fn idempotency_key<V>(mut self, value: V) -> Self
-        where
-            V: std::convert::TryInto<
-                types::BillingPaymentMethodsConfirmSetupIdempotencyKey,
-            >,
-        {
-            self.idempotency_key = value
-                .try_into()
-                .map_err(|_| {
-                    "conversion to `BillingPaymentMethodsConfirmSetupIdempotencyKey` for idempotency_key failed"
-                        .to_string()
                 });
             self
         }
@@ -167475,9 +167329,8 @@ pub mod builder {
             >,
             Error<()>,
         > {
-            let Self { client, workspace_id, idempotency_key, body } = self;
+            let Self { client, workspace_id, body } = self;
             let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
-            let idempotency_key = idempotency_key.map_err(Error::InvalidRequest)?;
             let body = body
                 .and_then(|v| {
                     types::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody::try_from(
@@ -167490,7 +167343,7 @@ pub mod builder {
                 "{}/api/v1/workspaces/{}/billing/payment-methods/setups/confirm", client
                 .baseurl, encode_path(& workspace_id.to_string()),
             );
-            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(2usize);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
             header_map
                 .append(
                     ::reqwest::header::HeaderName::from_static("api-version"),
@@ -167498,8 +167351,6 @@ pub mod builder {
                         super::Client::api_version(),
                     ),
                 );
-            header_map
-                .append("Idempotency-Key", idempotency_key.to_string().try_into()?);
             #[allow(unused_mut)]
             let mut request = client
                 .client
