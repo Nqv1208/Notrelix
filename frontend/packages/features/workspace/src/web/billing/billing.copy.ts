@@ -380,6 +380,11 @@ export const en = {
       "The paid term ended. The account is on the Free plan's limits. Nothing was removed.",
     pastDueBanner:
       "The last payment failed. Update the payment method to keep the plan.",
+    checkoutCanceled:
+      "Checkout was canceled. Nothing was charged and the plan is unchanged.",
+    checkoutConfirming:
+      "Payment received. The plan changes as soon as the payment provider confirms it; this page updates by itself.",
+    checkoutDone: "The {{plan}} plan is active. Its limits apply now.",
     offerTitle: "Try {{plan}} for {{days}} days",
     offerBody:
       "No card is needed. Each account can try a plan once. {{plan}} limits apply during the trial.",
@@ -776,6 +781,10 @@ export const vi: BillingCopy = {
       "Kỳ trả phí đã kết thúc. Tài khoản đang ở hạn mức của gói Free. Không có gì bị gỡ bỏ.",
     pastDueBanner:
       "Lần thanh toán gần nhất lỗi. Hãy cập nhật phương thức thanh toán để giữ gói.",
+    checkoutCanceled: "Đã huỷ thanh toán. Không bị tính phí và gói không đổi.",
+    checkoutConfirming:
+      "Đã nhận thanh toán. Gói sẽ đổi ngay khi nhà cung cấp thanh toán xác nhận; trang này tự cập nhật.",
+    checkoutDone: "Gói {{plan}} đã kích hoạt. Hạn mức mới áp dụng ngay.",
     offerTitle: "Dùng thử {{plan}} {{days}} ngày",
     offerBody:
       "Không cần thẻ. Mỗi tài khoản dùng thử một gói một lần. Hạn mức {{plan}} áp dụng trong thời gian dùng thử.",

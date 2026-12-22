@@ -31,6 +31,20 @@ public class ProviderEventFactsTests
     }
 
     [Fact]
+    public void Parse_SubscriptionEvent_ReadsThePriceOfTheFirstItem_AndAnInvoiceHasNone()
+    {
+        const string json = """
+            {"id":"evt_9","type":"customer.subscription.updated","created":1800000000,"data":{"object":
+              {"object":"subscription","id":"sub_9","customer":"cus_9","status":"active","cancel_at_period_end":false,
+               "items":{"data":[{"price":{"id":"price_pro_9"},"current_period_start":1800000000,"current_period_end":1802592000}]}}}}
+            """;
+
+        ProviderEventFacts.Parse(json).PriceId.Should().Be("price_pro_9");
+        ProviderEventFacts.Parse(SubscriptionJson).PriceId.Should().BeNull("an item without a price names none");
+        ProviderEventFacts.Parse(InvoiceJson).PriceId.Should().BeNull();
+    }
+
+    [Fact]
     public void Parse_InvoiceEvent_ReadsTheSubscriptionFromItsParent_AndHasNoPeriod()
     {
         var facts = ProviderEventFacts.Parse(InvoiceJson);

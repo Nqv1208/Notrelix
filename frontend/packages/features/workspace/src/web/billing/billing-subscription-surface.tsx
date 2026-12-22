@@ -51,6 +51,8 @@ export interface BillingSubscriptionSurfaceProps {
   readonly formatters: BillingFormatters;
   readonly state: SectionState<BillingSubscriptionDto>;
   readonly trial: BillingTrialState;
+  /** The way back from the provider's hosted checkout, when the page was opened from it. */
+  readonly checkout?: "success" | "canceled";
   readonly onStartTrial: (planCode: string) => void;
   readonly onRetry: () => void;
 }
@@ -157,6 +159,7 @@ export function BillingSubscriptionSurface({
   formatters,
   state,
   trial,
+  checkout,
   onStartTrial,
   onRetry,
 }: BillingSubscriptionSurfaceProps) {
@@ -223,6 +226,19 @@ export function BillingSubscriptionSurface({
           ) : null}
         </dl>
       </div>
+      {checkout === "canceled" ? (
+        <InfoNote>{copy.checkoutCanceled}</InfoNote>
+      ) : checkout === "success" ? (
+        // The provider confirms the payment by its own message; until the plan changes the page says it is waiting.
+        <p
+          role="status"
+          className="m-0 text-compact leading-[1.45] text-foreground"
+        >
+          {data.planCode === "free"
+            ? copy.checkoutConfirming
+            : formatCopy(copy.checkoutDone, { plan: data.planName })}
+        </p>
+      ) : null}
       {data.status === "Trialing" && data.trialEndsAt ? (
         <InfoNote>
           {formatCopy(copy.trialBanner, { date: day(data.trialEndsAt) })}
