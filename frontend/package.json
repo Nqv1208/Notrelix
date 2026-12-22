@@ -114,7 +114,9 @@
       "cross-spawn@7": "^7.1.2",
       "ws@7": "^7.5.14",
       "ws@8": "^8.23.1",
-      "node-forge@1": "^1.4.1"
+      "node-forge@1": "^1.4.1",
+      "parse5@7": "^8.1.1",
+      "plist@3": "^5.0.1"
     },
     "auditConfig": {
       "ignoreGhsas": [
