@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const scenario = process.env.VITE_MOCK_STATE ?? "default";
@@ -56,7 +57,57 @@ test("the plan comparison, the invoices and the downgrade preview open from the 
   ).toBeVisible();
   await expect(page.getByText("2.664.719 đ")).toBeVisible();
   await page.getByRole("link", { name: "HĐ-2026-0047" }).click();
-  await expect(page.getByText("Thêm 6 chỗ gói Business")).toBeVisible();
+  await expect(
+    page
+      .getByRole("table", { name: "Chi tiết tiền hoá đơn HĐ-2026-0047" })
+      .getByText("Thêm 6 chỗ gói Business"),
+  ).toBeVisible();
+});
+
+test("an invoice's document is prepared, then downloaded without leaving the page", async ({
+  page,
+}) => {
+  await page.goto(`${billing}?view=invoices`);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Tải PDF" }).click();
+  await expect(
+    page.getByRole("button", { name: "Đang chuẩn bị PDF…" }),
+  ).toBeDisabled();
+  await download;
+  await expect(page.getByRole("button", { name: "Tải PDF" })).toBeEnabled();
+  await expect(page).toHaveURL(/view=invoices/);
+});
+
+test("the invoices keep to the page at every width and have no serious accessibility fault", async ({
+  page,
+}) => {
+  test.slow();
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${billing}?view=invoices`);
+    await expect(
+      page.getByRole("heading", { level: 3, name: "HĐ-2026-0112" }),
+    ).toBeVisible({ timeout: 20_000 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+      `${width}: sideways scroll`,
+    ).toBeLessThanOrEqual(0);
+    const results = await new AxeBuilder({ page })
+      .include("[data-f=billing-invoices]")
+      .analyze();
+    expect(
+      results.violations.filter(
+        (v) => v.impact === "serious" || v.impact === "critical",
+      ),
+      `${width}: axe`,
+    ).toEqual([]);
+  }
 });
 
 test("buying seats waits for the bank, then adds them", async ({ page }) => {

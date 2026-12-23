@@ -96,6 +96,7 @@ export const en = {
       free: "Free",
       contract: "Priced by contract",
       compare: "Compare plans",
+      invoices: "Invoices",
       manage: "Manage billing",
       managing: "Opening the billing portal",
       redirecting: "Opening the secure billing page",
@@ -142,7 +143,7 @@ export const en = {
     },
     unavailableTitle: "Not available yet",
     unavailableBody:
-      "Buying a plan, invoices and payment methods are not available yet.",
+      "Buying extra seats and payment methods are not available yet.",
   },
 };
 
@@ -245,6 +246,7 @@ export const vi: FeatureAvailabilityCopy = {
       free: "Miễn phí",
       contract: "Giá theo hợp đồng",
       compare: "So sánh các gói",
+      invoices: "Hoá đơn",
       manage: "Quản lý thanh toán",
       managing: "Đang mở cổng thanh toán",
       redirecting: "Đang mở trang thanh toán an toàn",
@@ -290,8 +292,7 @@ export const vi: FeatureAvailabilityCopy = {
       note: "Gói đổi có hiệu lực khi Notrelix thiết lập cho tài khoản của bạn; không có gì bị xoá khi hạn mức thấp hơn.",
     },
     unavailableTitle: "Chưa khả dụng",
-    unavailableBody:
-      "Mua gói, hoá đơn và phương thức thanh toán chưa khả dụng.",
+    unavailableBody: "Mua thêm chỗ và phương thức thanh toán chưa khả dụng.",
   },
 };
 

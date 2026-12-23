@@ -2,6 +2,7 @@ import { createFormatters } from "@notrelix/i18n";
 import type {
   BillingDowngradeDto,
   BillingInvoiceDetailDto,
+  BillingInvoiceRowDto,
   BillingInvoiceSummaryDto,
   BillingInvoicesDto,
   BillingLinks,
@@ -254,38 +255,95 @@ export const PLANS_FIXTURE: BillingPlansDto = {
   ],
 };
 
+const PAID_INVOICE: BillingInvoiceRowDto = {
+  id: "inv-2026-0112",
+  number: "HĐ-2026-0112",
+  status: "Paid",
+  overdue: false,
+  issuedAt: "2026-09-05T02:00:00Z",
+  dueAt: null,
+  paidAt: "2026-09-05T02:00:05Z",
+  lastPaymentFailedAt: null,
+  paymentPending: false,
+  canPay: false,
+  total: 2_664_719,
+  currency: "VND",
+  description: "Thêm 4 chỗ gói Business",
+  periodStart: "2026-09-05T00:00:00Z",
+  periodEnd: "2026-12-31T00:00:00Z",
+  lineCount: 1,
+};
+
+/** An open invoice the reader may pay, before any attempt. */
+export const OPEN_INVOICE_ROW_FIXTURE: BillingInvoiceRowDto = {
+  ...PAID_INVOICE,
+  id: "inv-2026-0131",
+  number: "HĐ-2026-0131",
+  status: "Open",
+  issuedAt: "2026-09-28T02:00:00Z",
+  dueAt: "2026-10-05T02:00:00Z",
+  paidAt: null,
+  canPay: true,
+};
+
 export const INVOICES_FIXTURE: BillingInvoicesDto = {
-  email: "ketoan@minhan.vn",
-  invoices: PAID,
+  invoices: [
+    PAID_INVOICE,
+    {
+      ...PAID_INVOICE,
+      id: "inv-2026-0001",
+      number: "HĐ-2026-0001",
+      issuedAt: "2026-01-01T02:00:00Z",
+      paidAt: "2026-01-01T02:00:05Z",
+      description: "Gói Business 100 chỗ × 12 tháng",
+      periodStart: "2026-01-01T00:00:00Z",
+      lineCount: 3,
+    },
+  ],
+  hasMore: false,
 };
 
 export const INVOICE_DETAIL_FIXTURE: BillingInvoiceDetailDto = {
-  ...PAID[0]!,
-  paidAt: "2026-09-05",
-  method: { brand: "Visa", last4: "4821" },
-  buyer: {
-    company: "Công ty CP Tập đoàn Minh An",
-    taxId: "0101234567",
-    address: "12 Láng Hạ, Ba Đình, Hà Nội",
-    email: "ketoan@minhan.vn",
-  },
-  line: {
-    kind: "seats-added",
-    quantity: 4,
-    unitPrice: 159_000,
-    from: "2026-09-05",
-    to: "2026-12-31",
-    days: 118,
-    yearDays: 365,
-    months: 12,
-    amount: 2_467_332,
-  },
-  subtotal: 2_467_332,
-  vat: 197_387,
-  vatPercent: 8,
+  id: PAID_INVOICE.id,
+  number: PAID_INVOICE.number,
+  status: "Paid",
+  overdue: false,
+  issuedAt: PAID_INVOICE.issuedAt,
+  dueAt: null,
+  paidAt: PAID_INVOICE.paidAt,
+  lastPaymentFailedAt: null,
+  paymentPending: false,
+  canPay: false,
+  currency: "VND",
   total: 2_664_719,
-  emailedTo: "ketoan@minhan.vn",
-  emailedAt: "2026-09-05",
+  amountDue: 2_664_719,
+  subtotal: 2_467_332,
+  discount: null,
+  tax: 197_387,
+  buyerName: "Công ty CP Tập đoàn Minh An",
+  buyerTaxId: "0101234567",
+  lines: [
+    {
+      description: "Thêm 4 chỗ gói Business",
+      quantity: 4,
+      unitAmount: 616_833,
+      amount: 2_467_332,
+      periodStart: "2026-09-05T00:00:00Z",
+      periodEnd: "2026-12-31T00:00:00Z",
+    },
+  ],
+  linesTruncated: false,
+};
+
+export const OPEN_INVOICE_DETAIL_FIXTURE: BillingInvoiceDetailDto = {
+  ...INVOICE_DETAIL_FIXTURE,
+  id: OPEN_INVOICE_ROW_FIXTURE.id,
+  number: OPEN_INVOICE_ROW_FIXTURE.number,
+  status: "Open",
+  issuedAt: OPEN_INVOICE_ROW_FIXTURE.issuedAt,
+  dueAt: OPEN_INVOICE_ROW_FIXTURE.dueAt,
+  paidAt: null,
+  canPay: true,
 };
 
 export const DOWNGRADE_FIXTURE: BillingDowngradeDto = {

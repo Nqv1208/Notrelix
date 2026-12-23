@@ -5,10 +5,6 @@
  *
  *   billing.overview          — GET    /workspaces/:workspaceId/billing
  *   billing.plans             — GET    /workspaces/:workspaceId/billing/plans
- *   billing.invoices          — GET    /workspaces/:workspaceId/billing/invoices
- *   billing.invoice           — GET    /workspaces/:workspaceId/billing/invoices/:invoiceId
- *   billing.invoicePdf        — GET    /workspaces/:workspaceId/billing/invoices/:invoiceId/pdf
- *   billing.invoicePay        — POST   /workspaces/:workspaceId/billing/invoices/:invoiceId/pay
  *   billing.downgradePreview  — GET    /workspaces/:workspaceId/billing/downgrade-preview
  *   billing.downgradeConfirm  — POST   /workspaces/:workspaceId/billing/downgrade
  *   billing.downgradeCancel   — DELETE /workspaces/:workspaceId/billing/downgrade
@@ -17,7 +13,7 @@
  *   billing.seatPurchaseCheck — POST   /workspaces/:workspaceId/billing/seat-purchases/:purchaseId/check
  *   billing.seatSummary       — GET    /workspaces/:workspaceId/seat-summary
  *
- * and the one read the producer serves (a real contract, not a gap):
+ * and what the producer serves (real contracts, not gaps):
  *
  *   Billing.Capabilities.List — GET    /workspaces/:workspaceId/billing/capabilities
  *   Billing.Subscription.Get  — GET    /workspaces/:workspaceId/billing/subscription
@@ -27,6 +23,10 @@
  *   Billing.Checkout.Start    — POST   /workspaces/:workspaceId/billing/checkout
  *   Billing.Portal.Open       — POST   /workspaces/:workspaceId/billing/portal
  *   Billing.Operation.Get     — GET    /workspaces/:workspaceId/billing/operations/:operationId
+ *   Billing.Invoice.List      — GET    /workspaces/:workspaceId/billing/invoices
+ *   Billing.Invoice.Get       — GET    /workspaces/:workspaceId/billing/invoices/:invoiceId
+ *   Billing.Invoice.Pay       — POST   /workspaces/:workspaceId/billing/invoices/:invoiceId/payments
+ *   Billing.Invoice.RequestDocument — POST /workspaces/:workspaceId/billing/invoices/:invoiceId/document
  */
 import { defineMockOperation } from "../../operations/types";
 import {
@@ -52,7 +52,33 @@ import { mockIds } from "../../state/mock-ids";
 import { personOf } from "../../state/mock-reports";
 import type { MockStore } from "../../state/mock-store";
 
-/** The operation as the API shows it: pending until it is read once more, then succeeded with the provider's hosted page. */
+/**
+ * What a succeeded operation links to. A payment links to nothing: the provider took it. The document is a data URL, so the
+ * mock hands out a file without the network.
+ */
+function hostedUrlOf(
+  operation: StoredBillingOperation,
+  store: MockStore,
+): string | null {
+  switch (operation.kind) {
+    case "Checkout":
+      return "https://checkout.stripe.com/c/pay/cs_test_mock";
+    case "Portal":
+      return "https://billing.stripe.com/p/session/test_mock";
+    case "InvoicePayment":
+      return null;
+    case "InvoiceDocument": {
+      const invoice = store.billing
+        .invoiceList(store)
+        .find((entry) => entry.id === operation.invoiceId);
+      return invoice
+        ? `data:application/pdf;charset=utf-8,${encodeURIComponent(pdfOf(invoice))}`
+        : null;
+    }
+  }
+}
+
+/** The operation as the API shows it: pending until it is read once more, then succeeded with what it links to. */
 function operationOf(
   operation: StoredBillingOperation,
   store: MockStore,
@@ -62,11 +88,7 @@ function operationOf(
     id: operation.id,
     kind: operation.kind,
     status: settled ? "Succeeded" : "Pending",
-    url: settled
-      ? operation.kind === "Checkout"
-        ? "https://checkout.stripe.com/c/pay/cs_test_mock"
-        : "https://billing.stripe.com/p/session/test_mock"
-      : null,
+    url: settled ? hostedUrlOf(operation, store) : null,
     expiresAt: settled ? store.getClock().offsetDays(1) : null,
     errorCode: null,
   };
@@ -296,19 +318,63 @@ function overviewOf(store: MockStore) {
   };
 }
 
-function detailOf(invoice: StoredInvoice) {
+const moment = (day: string | null) => (day ? `${day}T02:00:00Z` : null);
+const lineText = (line: StoredInvoice["line"]) =>
+  line.kind === "plan-year"
+    ? `Gói Business ${line.quantity} chỗ × 12 tháng`
+    : `Thêm ${line.quantity} chỗ gói Business`;
+
+/** The facts the list row and the detail of an invoice share, in the producer's shape. */
+function invoiceFacts(store: MockStore, invoice: StoredInvoice) {
+  const pending = store.billing.pendingPayment(invoice.id) !== undefined;
+  const paid = invoice.status === "paid";
   return {
-    ...invoiceSummary(invoice),
-    paidAt: invoice.paidAt,
-    method: invoice.paidAt ? { brand: CARD.brand, last4: CARD.last4 } : null,
-    buyer: PROFILE,
-    line: invoice.line,
-    subtotal: invoice.subtotal,
-    vat: invoice.vat,
-    vatPercent: BILLING_VAT_PERCENT,
+    id: invoice.id,
+    number: invoice.number,
+    status: paid ? "Paid" : "Open",
+    overdue: !paid,
+    issuedAt: moment(invoice.issuedAt),
+    dueAt: moment(invoice.dueAt),
+    paidAt: moment(invoice.paidAt),
+    lastPaymentFailedAt: null,
+    paymentPending: pending,
+    canPay: !paid && !pending,
     total: invoice.total,
-    emailedTo: PROFILE.email,
-    emailedAt: invoice.issuedAt,
+    currency: "VND",
+  };
+}
+
+function invoiceRow(store: MockStore, invoice: StoredInvoice) {
+  return {
+    ...invoiceFacts(store, invoice),
+    description: lineText(invoice.line),
+    quantity: invoice.line.quantity,
+    periodStart: moment(invoice.line.from),
+    periodEnd: moment(invoice.line.to),
+    lineCount: 1,
+  };
+}
+
+function detailOf(store: MockStore, invoice: StoredInvoice) {
+  return {
+    ...invoiceFacts(store, invoice),
+    amountDue: invoice.total,
+    subtotal: invoice.subtotal,
+    discount: null,
+    tax: invoice.vat,
+    buyerName: PROFILE.company,
+    buyerTaxId: PROFILE.taxId,
+    lines: [
+      {
+        description: lineText(invoice.line),
+        quantity: invoice.line.quantity,
+        unitAmount: Math.round(invoice.line.amount / invoice.line.quantity),
+        amount: invoice.line.amount,
+        periodStart: moment(invoice.line.from),
+        periodEnd: moment(invoice.line.to),
+      },
+    ],
+    linesTruncated: false,
   };
 }
 
@@ -317,6 +383,46 @@ const pdfOf = (invoice: StoredInvoice): string =>
 
 type Ws = { workspaceId: string };
 type WithInvoice = { workspaceId: string; invoiceId: string };
+const INVOICE_PAGE = 50;
+
+/** Stores a payment or document operation of an invoice; one pending payment answers a second click. */
+function startInvoiceOperation(
+  store: MockStore,
+  kind: "InvoicePayment" | "InvoiceDocument",
+  invoiceId: string,
+  id: string | undefined,
+) {
+  if (!id)
+    return validationError({ operationId: ["An operation id is required."] });
+  const known = store.billing.operations.get(id);
+  if (known) return ok(operationOf(known, store, false));
+  const invoice = store.billing
+    .invoiceList(store)
+    .find((entry) => entry.id === invoiceId);
+  if (!invoice) return notFound("The invoice was not found.");
+  if (kind === "InvoicePayment") {
+    const pending = store.billing.pendingPayment(invoiceId);
+    if (pending) return ok(operationOf(pending, store, false));
+    if (invoice.status === "paid")
+      return {
+        status: 409,
+        body: {
+          message: "The invoice cannot be paid.",
+          errorCode: "CONFLICT",
+          ruleCode: "billing.invoice.not-payable",
+        },
+      };
+  }
+  const stored: StoredBillingOperation = {
+    id,
+    kind,
+    planCode: null,
+    invoiceId,
+    reads: 0,
+  };
+  store.billing.operations.set(id, stored);
+  return ok(operationOf(stored, store, false));
+}
 
 const planOf = (code: BillingPlanCode) =>
   BILLING_PLAN_CATALOG.find((p) => p.code === code) ?? BILLING_PLAN_CATALOG[0];
@@ -564,22 +670,31 @@ export const billingOperations = [
   }),
 
   defineMockOperation<Ws, never, unknown>({
-    id: "billing.invoices",
-    contract: gap,
+    id: "billing.invoiceList",
+    contract: { kind: "openapi", operationId: "Billing.Invoice.List" },
     method: "GET",
     route: "/workspaces/:workspaceId/billing/invoices",
-    async handle({ store }) {
+    async handle({ params, request, store }) {
+      if (!store.getWorkspace(params.workspaceId))
+        return notFound("Workspace not found");
       if (!isManager(store)) return forbidden();
+      const invoices = store.billing.invoiceList(store);
+      const start = Number(request.searchParams.get("cursor") ?? 0);
+      if (!Number.isInteger(start) || start < 0)
+        return validationError({ cursor: ["The cursor is not valid."] });
+      const end = start + INVOICE_PAGE;
       return ok({
-        email: PROFILE.email,
-        invoices: store.billing.invoiceList(store).map(invoiceSummary),
+        items: invoices
+          .slice(start, end)
+          .map((invoice) => invoiceRow(store, invoice)),
+        nextCursor: end < invoices.length ? String(end) : null,
       });
     },
   }),
 
   defineMockOperation<WithInvoice, never, unknown>({
-    id: "billing.invoice",
-    contract: gap,
+    id: "billing.invoiceGet",
+    contract: { kind: "openapi", operationId: "Billing.Invoice.Get" },
     method: "GET",
     route: "/workspaces/:workspaceId/billing/invoices/:invoiceId",
     async handle({ params, store }) {
@@ -587,39 +702,42 @@ export const billingOperations = [
       const invoice = store.billing
         .invoiceList(store)
         .find((entry) => entry.id === params.invoiceId);
-      return invoice ? ok(detailOf(invoice)) : notFound();
+      return invoice ? ok(detailOf(store, invoice)) : notFound();
     },
   }),
 
-  defineMockOperation<WithInvoice, never, unknown>({
-    id: "billing.invoicePdf",
-    contract: gap,
-    method: "GET",
-    route: "/workspaces/:workspaceId/billing/invoices/:invoiceId/pdf",
-    async handle({ params, store }) {
-      if (!isManager(store)) return forbidden();
-      const invoice = store.billing
-        .invoiceList(store)
-        .find((entry) => entry.id === params.invoiceId);
-      if (!invoice) return notFound();
-      return ok({
-        filename: `${invoice.number}.pdf`,
-        downloadUrl: `data:application/pdf;charset=utf-8,${encodeURIComponent(pdfOf(invoice))}`,
-      });
-    },
-  }),
-
-  defineMockOperation<WithInvoice, never, unknown>({
-    id: "billing.invoicePay",
-    contract: gap,
+  defineMockOperation<WithInvoice, { operationId?: string }, unknown>({
+    id: "billing.invoicePayStart",
+    contract: { kind: "openapi", operationId: "Billing.Invoice.Pay" },
     method: "POST",
-    route: "/workspaces/:workspaceId/billing/invoices/:invoiceId/pay",
-    async handle({ params, store }) {
+    route: "/workspaces/:workspaceId/billing/invoices/:invoiceId/payments",
+    async handle({ params, body, store }) {
       if (!isManager(store)) return forbidden();
-      const due = store.billing.pastDueInvoice(store);
-      if (!due || due.id !== params.invoiceId) return notFound();
-      store.billing.payOverdue(store);
-      return ok(overviewOf(store));
+      return startInvoiceOperation(
+        store,
+        "InvoicePayment",
+        params.invoiceId,
+        body?.operationId,
+      );
+    },
+  }),
+
+  defineMockOperation<WithInvoice, { operationId?: string }, unknown>({
+    id: "billing.invoiceDocumentRequest",
+    contract: {
+      kind: "openapi",
+      operationId: "Billing.Invoice.RequestDocument",
+    },
+    method: "POST",
+    route: "/workspaces/:workspaceId/billing/invoices/:invoiceId/document",
+    async handle({ params, body, store }) {
+      if (!isManager(store)) return forbidden();
+      return startInvoiceOperation(
+        store,
+        "InvoiceDocument",
+        params.invoiceId,
+        body?.operationId,
+      );
     },
   }),
 
@@ -857,11 +975,16 @@ export const billingOperations = [
     async handle({ params, store }) {
       if (!store.getWorkspace(params.workspaceId))
         return notFound("Workspace not found");
-      if (store.getCurrentMemberRole(params.workspaceId) !== "owner")
-        return forbidden();
+      if (!isManager(store)) return forbidden();
       const known = store.billing.operations.get(params.operationId);
       if (!known) return notFound("The operation was not found.");
       known.reads += 1;
+      if (
+        known.kind === "InvoicePayment" &&
+        known.reads === 2 &&
+        known.invoiceId
+      )
+        store.billing.settleInvoice(store, known.invoiceId);
       return ok(operationOf(known, store, known.reads > 1));
     },
   }),
