@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   BillingCapabilitiesSurface,
   BillingCatalogSurface,
+  BillingPaymentMethodsSurface,
   BillingSubscriptionSurface,
   WorkspaceSetupFrame,
   useBillingCopy,
@@ -22,6 +23,7 @@ import type { BillingSearch } from "../../../../router/schemas/billing-search-sc
 import { BillingInvoicesPage } from "./billing-invoices-page";
 import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
 import { useBillingOperation } from "./use-billing-operation";
+import { usePaymentMethods } from "./use-payment-methods";
 
 const ROUTE = "/workspaces/$workspaceId/billing";
 const CHECKOUT_POLL_MS = 3000;
@@ -133,6 +135,19 @@ export function BillingCapabilitiesPage() {
   });
   const checkout = useBillingOperation(api, workspaceId, "checkout");
   const portal = useBillingOperation(api, workspaceId, "portal");
+  const navigate = useNavigate();
+  const paymentMethods = usePaymentMethods(
+    api,
+    workspaceId,
+    { outcome: search["payment-method"], setupId: search.setup },
+    () =>
+      void navigate({
+        to: ROUTE,
+        params: { workspaceId },
+        search: {},
+        replace: true,
+      } as never),
+  );
   const contact = useMutation({
     mutationFn: () => api.contactSales(workspaceId),
     onSuccess: () =>
@@ -174,42 +189,50 @@ export function BillingCapabilitiesPage() {
           onRetry={() => void plan.refetch()}
         />
       ) : (
-        <BillingCapabilitiesSurface
-          copy={copy}
-          state={state}
-          onRetry={() => void capabilities.refetch()}
-          formatters={formatters}
-          compare={links.compare}
-          invoices={links.invoices}
-          portal={{ state: portal.state, onOpen: () => portal.start() }}
-          subscription={
-            <BillingSubscriptionSurface
-              copy={billingCopy.subscription}
-              formatters={formatters}
-              state={
-                subscription.data
-                  ? { status: "ready", data: subscription.data }
-                  : subscription.isError
-                    ? { status: "error" }
-                    : { status: "loading" }
-              }
-              trial={trial}
-              checkout={search.checkout}
-              onStartTrial={(planCode) => startTrial.mutate(planCode)}
-              onRetry={() => void subscription.refetch()}
-            />
-          }
-          plan={
-            plan.data
-              ? {
-                  currentCode: plan.data.currentCode,
-                  currentName: plan.data.currentName,
-                  priceAmount: plan.data.currentPriceAmount,
-                  contractPriced: plan.data.currentContractPriced,
+        <>
+          <BillingCapabilitiesSurface
+            copy={copy}
+            state={state}
+            onRetry={() => void capabilities.refetch()}
+            formatters={formatters}
+            compare={links.compare}
+            invoices={links.invoices}
+            portal={{ state: portal.state, onOpen: () => portal.start() }}
+            subscription={
+              <BillingSubscriptionSurface
+                copy={billingCopy.subscription}
+                formatters={formatters}
+                state={
+                  subscription.data
+                    ? { status: "ready", data: subscription.data }
+                    : subscription.isError
+                      ? { status: "error" }
+                      : { status: "loading" }
                 }
-              : undefined
-          }
-        />
+                trial={trial}
+                checkout={search.checkout}
+                onStartTrial={(planCode) => startTrial.mutate(planCode)}
+                onRetry={() => void subscription.refetch()}
+              />
+            }
+            plan={
+              plan.data
+                ? {
+                    currentCode: plan.data.currentCode,
+                    currentName: plan.data.currentName,
+                    priceAmount: plan.data.currentPriceAmount,
+                    contractPriced: plan.data.currentContractPriced,
+                  }
+                : undefined
+            }
+          />
+          {state.status === "ready" ? (
+            <BillingPaymentMethodsSurface
+              copy={billingCopy.paymentMethods}
+              {...paymentMethods}
+            />
+          ) : null}
+        </>
       )}
     </WorkspaceSetupFrame>
   );

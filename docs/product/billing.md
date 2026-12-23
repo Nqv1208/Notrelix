@@ -819,6 +819,16 @@ PaymentProvider
 
 Payment Method stores safe provider reference and display metadata.
 
+Rules:
+
+- A method belongs to the Account. It is entered only on the provider's page.
+- An Account with methods has at most one default, and it is the one the provider charges. A change the provider refuses is not kept.
+- The first method becomes the default. When the default is removed here, the newest remaining method takes over.
+- The only method of an active paid plan cannot be removed. A removed method stays as history and is never reused.
+- A method added, changed or removed on the provider's own pages is mirrored; the provider's current state wins.
+- Reading the methods and changing them are separate permissions. Only the Account's billing managers (today the workspace Owner) change them.
+- The Owners are warned once per period when the default method expires (from the first day of the month before) and once per failed payment. The next paid invoice clears the declined state.
+
 ---
 
 # 64. BIL-023 — Billing Domain does not store raw card secrets

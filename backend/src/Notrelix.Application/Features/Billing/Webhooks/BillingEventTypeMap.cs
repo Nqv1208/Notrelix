@@ -15,6 +15,8 @@ public static class BillingEventTypeMap
         "invoice.finalized" => BillingEventType.InvoiceFinalized,
         "invoice.voided" => BillingEventType.InvoiceVoided,
         "invoice.marked_uncollectible" => BillingEventType.InvoiceUncollectible,
+        "payment_method.attached" or "payment_method.detached" or "payment_method.updated"
+            or "payment_method.automatically_updated" or "customer.updated" => BillingEventType.PaymentMethodsChanged,
         _ => null,
     };
 }

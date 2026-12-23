@@ -48,7 +48,7 @@ BEGIN
     END IF;
     IF p_type IS NULL OR p_type NOT IN
         ('SubscriptionCreated', 'SubscriptionUpdated', 'SubscriptionDeleted', 'InvoicePaid', 'InvoicePaymentFailed',
-         'InvoiceFinalized', 'InvoiceVoided', 'InvoiceUncollectible', 'Unmapped') THEN
+         'PaymentMethodsChanged', 'InvoiceFinalized', 'InvoiceVoided', 'InvoiceUncollectible', 'Unmapped') THEN
         RAISE EXCEPTION 'Unknown billing event type' USING ERRCODE = '22023';
     END IF;
     IF p_status IS NULL OR p_status NOT IN ('Received', 'Ignored') OR (p_status = 'Ignored') <> (p_type = 'Unmapped') THEN

@@ -55,6 +55,12 @@ public static class BackgroundJobsRegistration
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<BillingLifecycleOptions>, BillingLifecycleOptionsValidator>();
         AddWorker<BillingLifecycleService>();
+        // Billing: the Owners are told once per period when the default card is about to expire, has expired or was declined.
+        services.AddOptions<PaymentMethodNoticeOptions>()
+            .Bind(configuration.GetSection(PaymentMethodNoticeOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<PaymentMethodNoticeOptions>, PaymentMethodNoticeOptionsValidator>();
+        AddWorker<PaymentMethodNoticeService>();
         AddWorker<EmailDispatcher>();
 
         // Attachment object lifecycle: purge after retention + orphan reconciliation.

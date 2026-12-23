@@ -74,4 +74,26 @@ public class ProviderEventFactsTests
     {
         ProviderEventFacts.MapStatus(providerStatus).Should().Be(expected);
     }
+
+    [Theory]
+    [InlineData("""{"data":{"object":{"object":"payment_method","id":"pm_1","customer":"cus_1"}}}""")]
+    [InlineData("""{"data":{"object":{"object":"payment_method","id":"pm_1","customer":null},"previous_attributes":{"customer":"cus_1"}}}""")]
+    [InlineData("""{"data":{"object":{"object":"customer","id":"cus_1"}}}""")]
+    public void Parse_CardAndCustomerEvents_NameTheCustomer_AlsoAfterACardWasDetached(string json)
+    {
+        var facts = ProviderEventFacts.Parse(json);
+
+        facts.CustomerId.Should().Be("cus_1");
+        facts.SubscriptionId.Should().BeNull();
+    }
+
+    [Fact]
+    public void Parse_SubscriptionEvent_ReadsItsOwnCard_AndOtherObjectsHaveNone()
+    {
+        ProviderEventFacts.Parse("""{"data":{"object":{"object":"subscription","id":"sub_1","default_payment_method":"pm_1"}}}""")
+            .DefaultMethodId.Should().Be("pm_1");
+        ProviderEventFacts.Parse(SubscriptionJson).DefaultMethodId.Should().BeNull();
+        ProviderEventFacts.Parse("""{"data":{"object":{"object":"invoice","id":"in_1","default_payment_method":"pm_1"}}}""")
+            .DefaultMethodId.Should().BeNull();
+    }
 }

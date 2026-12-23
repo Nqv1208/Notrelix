@@ -23,6 +23,7 @@ internal sealed class BillingEventStore(
     ICurrentTenantContext tenant,
     IRlsSessionContext rls,
     IOptionsMonitor<StripeBillingOptions> stripe,
+    ProviderCardSync cards,
     IDateTimeProvider clock,
     ILogger<BillingEventStore> logger) : IBillingEventStore
 {
@@ -80,12 +81,15 @@ internal sealed class BillingEventStore(
         var snapshot = target is null
             ? null
             : new SubscriptionSnapshot(target.Status, target.LastAppliedProviderCreatedAt, target.LastAppliedProviderEventId);
-        var concernsSubscription = BillingEventDecider.ConcernsSubscription(receipt.Type, facts);
+        var aboutCards = receipt.Type == BillingEventType.PaymentMethodsChanged;
+        var concernsSubscription = !aboutCards && BillingEventDecider.ConcernsSubscription(receipt.Type, facts);
         var invoiceChange = await ApplyInvoiceAsync(
             receipt, facts, accountId, linked?.Id ?? (concernsSubscription ? linkTarget?.Id : null), now, cancellationToken);
-        var decision = concernsSubscription
-            ? BillingEventDecider.Decide(receipt.Type, facts, snapshot, receipt.ProviderCreatedAt, receipt.ProviderEventId)
-            : BillingEventDecider.DecideInvoice(receipt.Type, facts, accountId is not null, invoiceChange);
+        var decision = aboutCards
+            ? await cards.ApplyAsync(facts, now, cancellationToken)
+            : concernsSubscription
+                ? BillingEventDecider.Decide(receipt.Type, facts, snapshot, receipt.ProviderCreatedAt, receipt.ProviderEventId)
+                : BillingEventDecider.DecideInvoice(receipt.Type, facts, accountId is not null, invoiceChange);
 
         // The outcome reported to the runner is the one the receipt ends in: a park that reaches the cap is a failure.
         var outcome = decision.Kind;
@@ -93,6 +97,7 @@ internal sealed class BillingEventStore(
         {
             case BillingEventOutcomeKind.Applied when !concernsSubscription:
                 receipt.MarkProcessed(null, now);
+                if (accountId is { } invoiced) await cards.TrackDeclineAsync(receipt.Type, invoiced, now, cancellationToken);
                 break;
 
             case BillingEventOutcomeKind.Applied:
@@ -107,6 +112,8 @@ internal sealed class BillingEventStore(
                     row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now);
                     var planChanged = await ApplyPlanFromPriceAsync(row, facts, now, cancellationToken);
                     receipt.MarkProcessed(null, now);
+                    await cards.TrackDeclineAsync(receipt.Type, row.AccountId, now, cancellationToken);
+                    await cards.FollowSubscriptionAsync(row, facts, now, cancellationToken);
 
                     if (planChanged)
                     {
@@ -133,7 +140,9 @@ internal sealed class BillingEventStore(
 
             case BillingEventOutcomeKind.Superseded when invoiceChange is not (null or InvoiceChange.Superseded):
                 // Too old for the subscription, new for the invoice: a settlement often arrives after a later subscription update.
+                // The card follows the invoice, so a late settlement still clears its declined state.
                 receipt.MarkProcessed(null, now);
+                if (accountId is { } settled) await cards.TrackDeclineAsync(receipt.Type, settled, now, cancellationToken);
                 outcome = BillingEventOutcomeKind.Applied;
                 break;
 
@@ -145,9 +154,11 @@ internal sealed class BillingEventStore(
                 if (receipt.ParkAttempts + 1 >= BillingEventRunner.MaxParkAttempts)
                 {
                     receipt.MarkFailed(
-                        concernsSubscription
-                            ? "Parked too long: the subscription was never found."
-                            : "Parked too long: the billing customer was never found.",
+                        aboutCards
+                            ? "Parked too long: the cards could not be read from the provider."
+                            : concernsSubscription
+                                ? "Parked too long: the subscription was never found."
+                                : "Parked too long: the billing customer was never found.",
                         null, now);
                     outcome = BillingEventOutcomeKind.Failed;
                 }

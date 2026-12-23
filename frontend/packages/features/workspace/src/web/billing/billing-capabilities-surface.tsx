@@ -218,8 +218,8 @@ function PlanCard({
 
 /**
  * What the workspace's billing grants, with each capability's limit and use.
- * Buying seats and payment methods are said to be not available yet instead of
- * being drawn from invented data.
+ * Buying seats is said to be not available yet instead of being drawn from
+ * invented data.
  */
 export function BillingCapabilitiesSurface({
   copy,

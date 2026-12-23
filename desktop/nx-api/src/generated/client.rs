@@ -11277,6 +11277,104 @@ pub mod types {
             Default::default()
         }
     }
+    ///`NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody {
+        #[serde(
+            rename = "setupId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub setup_id: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody {
+        #[serde(
+            rename = "expectedVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expected_version: ::std::option::Option<i64>,
+    }
+    impl NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub brand: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "expiryMonth",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expiry_month: ::std::option::Option<i32>,
+        #[serde(
+            rename = "expiryYear",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub expiry_year: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub id: ::std::option::Option<::uuid::Uuid>,
+        #[serde(
+            rename = "isDefault",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub is_default: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub last4: ::std::option::Option<::std::string::String>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<i64>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub warning: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub url: ::std::option::Option<::std::string::String>,
+    }
+    impl NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto {
+            Default::default()
+        }
+    }
+    ///`NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
+    #[serde(deny_unknown_fields)]
+    pub struct NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+        #[serde(
+            rename = "canManage",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub can_manage: ::std::option::Option<bool>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub items: ::std::option::Option<
+            ::std::vec::Vec<
+                NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto,
+            >,
+        >,
+    }
+    impl NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+        pub fn builder() -> builder::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+            Default::default()
+        }
+    }
     ///`NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default)]
     #[serde(deny_unknown_fields)]
@@ -67276,6 +67374,427 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody {
+            setup_id: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody {
+            fn default() -> Self {
+                Self {
+                    setup_id: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody {
+            pub fn setup_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.setup_id = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for setup_id: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody,
+        >
+        for super::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { setup_id: value.setup_id? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody,
+        >
+        for NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody,
+            ) -> Self {
+                Self {
+                    setup_id: Ok(value.setup_id),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody {
+            expected_version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody {
+            fn default() -> Self {
+                Self {
+                    expected_version: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody {
+            pub fn expected_version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!(
+                            "error converting supplied value for expected_version: {e}"
+                        )
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody,
+        >
+        for super::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_version: value.expected_version?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody,
+        >
+        for NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody,
+            ) -> Self {
+                Self {
+                    expected_version: Ok(value.expected_version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto {
+            brand: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            expiry_month: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            expiry_year: ::std::result::Result<
+                ::std::option::Option<i32>,
+                ::std::string::String,
+            >,
+            id: ::std::result::Result<
+                ::std::option::Option<::uuid::Uuid>,
+                ::std::string::String,
+            >,
+            is_default: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            last4: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<i64>,
+                ::std::string::String,
+            >,
+            warning: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto {
+            fn default() -> Self {
+                Self {
+                    brand: Ok(Default::default()),
+                    expiry_month: Ok(Default::default()),
+                    expiry_year: Ok(Default::default()),
+                    id: Ok(Default::default()),
+                    is_default: Ok(Default::default()),
+                    last4: Ok(Default::default()),
+                    version: Ok(Default::default()),
+                    warning: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto {
+            pub fn brand<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.brand = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for brand: {e}")
+                    });
+                self
+            }
+            pub fn expiry_month<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expiry_month = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for expiry_month: {e}")
+                    });
+                self
+            }
+            pub fn expiry_year<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expiry_year = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for expiry_year: {e}")
+                    });
+                self
+            }
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn is_default<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.is_default = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for is_default: {e}")
+                    });
+                self
+            }
+            pub fn last4<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.last4 = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for last4: {e}")
+                    });
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for version: {e}")
+                    });
+                self
+            }
+            pub fn warning<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.warning = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for warning: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto,
+        > for super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    brand: value.brand?,
+                    expiry_month: value.expiry_month?,
+                    expiry_year: value.expiry_year?,
+                    id: value.id?,
+                    is_default: value.is_default?,
+                    last4: value.last4?,
+                    version: value.version?,
+                    warning: value.warning?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto,
+        > for NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto,
+            ) -> Self {
+                Self {
+                    brand: Ok(value.brand),
+                    expiry_month: Ok(value.expiry_month),
+                    expiry_year: Ok(value.expiry_year),
+                    id: Ok(value.id),
+                    is_default: Ok(value.is_default),
+                    last4: Ok(value.last4),
+                    version: Ok(value.version),
+                    warning: Ok(value.warning),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto {
+            url: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto {
+            fn default() -> Self {
+                Self {
+                    url: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto {
+            pub fn url<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.url = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for url: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto,
+        >
+        for super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { url: value.url? })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto,
+        > for NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto,
+            ) -> Self {
+                Self { url: Ok(value.url) }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+            can_manage: ::std::result::Result<
+                ::std::option::Option<bool>,
+                ::std::string::String,
+            >,
+            items: ::std::result::Result<
+                ::std::option::Option<
+                    ::std::vec::Vec<
+                        super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto,
+                    >,
+                >,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default
+        for NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+            fn default() -> Self {
+                Self {
+                    can_manage: Ok(Default::default()),
+                    items: Ok(Default::default()),
+                }
+            }
+        }
+        impl NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+            pub fn can_manage<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.can_manage = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for can_manage: {e}")
+                    });
+                self
+            }
+            pub fn items<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                    ::std::option::Option<
+                        ::std::vec::Vec<
+                            super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodDto,
+                        >,
+                    >,
+                >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.items = value
+                    .try_into()
+                    .map_err(|e| {
+                        format!("error converting supplied value for items: {e}")
+                    });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<
+            NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto,
+        > for super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    can_manage: value.can_manage?,
+                    items: value.items?,
+                })
+            }
+        }
+        impl ::std::convert::From<
+            super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto,
+        > for NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto {
+            fn from(
+                value: super::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto,
+            ) -> Self {
+                Self {
+                    can_manage: Ok(value.can_manage),
+                    items: Ok(value.items),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct NotrelixApplicationFeaturesBillingPlansQueriesGetAccountPlanLabelAccountPlanLabelDto {
             code: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -122687,6 +123206,85 @@ let response = client.billing_operation_get()
     pub fn billing_operation_get(&self) -> builder::BillingOperationGet<'_> {
         builder::BillingOperationGet::new(self)
     }
+    /**List the cards the account has on file, default first, with any warning about them
+
+Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods`
+
+```ignore
+let response = client.billing_payment_methods_list()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn billing_payment_methods_list(
+        &self,
+    ) -> builder::BillingPaymentMethodsList<'_> {
+        builder::BillingPaymentMethodsList::new(self)
+    }
+    /**Get the provider's hosted page where a card is entered; the address goes to the caller only and is not stored
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/setups`
+
+```ignore
+let response = client.billing_payment_methods_start_setup()
+    .workspace_id(workspace_id)
+    .send()
+    .await;
+```*/
+    pub fn billing_payment_methods_start_setup(
+        &self,
+    ) -> builder::BillingPaymentMethodsStartSetup<'_> {
+        builder::BillingPaymentMethodsStartSetup::new(self)
+    }
+    /**Record the card of a finished hosted setup; only the brand, last four digits and expiry are kept
+
+Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/setups/confirm`
+
+```ignore
+let response = client.billing_payment_methods_confirm_setup()
+    .workspace_id(workspace_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn billing_payment_methods_confirm_setup(
+        &self,
+    ) -> builder::BillingPaymentMethodsConfirmSetup<'_> {
+        builder::BillingPaymentMethodsConfirmSetup::new(self)
+    }
+    /**Remove a card; the only card of an account on a paid plan is refused
+
+Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/{methodId}`
+
+```ignore
+let response = client.billing_payment_methods_remove()
+    .workspace_id(workspace_id)
+    .method_id(method_id)
+    .send()
+    .await;
+```*/
+    pub fn billing_payment_methods_remove(
+        &self,
+    ) -> builder::BillingPaymentMethodsRemove<'_> {
+        builder::BillingPaymentMethodsRemove::new(self)
+    }
+    /**Make one card the account's default; the same default again changes nothing
+
+Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/{methodId}/default`
+
+```ignore
+let response = client.billing_payment_methods_set_default()
+    .workspace_id(workspace_id)
+    .method_id(method_id)
+    .body(body)
+    .send()
+    .await;
+```*/
+    pub fn billing_payment_methods_set_default(
+        &self,
+    ) -> builder::BillingPaymentMethodsSetDefault<'_> {
+        builder::BillingPaymentMethodsSetDefault::new(self)
+    }
     /**Get the plan the workspace's account is on, the plan catalog and whether the caller may change the plan
 
 Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/plan`
@@ -168437,6 +169035,456 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_payment_methods_list`]
+
+[`Client::billing_payment_methods_list`]: super::Client::billing_payment_methods_list*/
+    #[derive(Debug, Clone)]
+    pub struct BillingPaymentMethodsList<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> BillingPaymentMethodsList<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `GET` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/payment-methods", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_payment_methods_list",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_payment_methods_start_setup`]
+
+[`Client::billing_payment_methods_start_setup`]: super::Client::billing_payment_methods_start_setup*/
+    #[derive(Debug, Clone)]
+    pub struct BillingPaymentMethodsStartSetup<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> BillingPaymentMethodsStartSetup<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/setups`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodSetupDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/payment-methods/setups", client.baseurl,
+                encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_payment_methods_start_setup",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_payment_methods_confirm_setup`]
+
+[`Client::billing_payment_methods_confirm_setup`]: super::Client::billing_payment_methods_confirm_setup*/
+    #[derive(Debug, Clone)]
+    pub struct BillingPaymentMethodsConfirmSetup<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody,
+            String,
+        >,
+    }
+    impl<'a> BillingPaymentMethodsConfirmSetup<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody,
+            ) -> types::builder::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `POST` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/setups/confirm`
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<
+                types::NotrelixApplicationFeaturesBillingPaymentMethodsPaymentMethodsDto,
+            >,
+            Error<()>,
+        > {
+            let Self { client, workspace_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsConfirmPaymentMethodSetupConfirmPaymentMethodSetupBody::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/payment-methods/setups/confirm", client
+                .baseurl, encode_path(& workspace_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_payment_methods_confirm_setup",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => ResponseValue::from_response(response).await,
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_payment_methods_remove`]
+
+[`Client::billing_payment_methods_remove`]: super::Client::billing_payment_methods_remove*/
+    #[derive(Debug, Clone)]
+    pub struct BillingPaymentMethodsRemove<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        method_id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> BillingPaymentMethodsRemove<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                method_id: Err("method_id was not initialized".to_string()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn method_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.method_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for method_id failed".to_string()
+                });
+            self
+        }
+        ///Sends a `DELETE` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/{methodId}`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, workspace_id, method_id } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let method_id = method_id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/payment-methods/{}", client.baseurl,
+                encode_path(& workspace_id.to_string()), encode_path(& method_id
+                .to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client.client.delete(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "billing_payment_methods_remove",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                204u16 => Ok(ResponseValue::empty(response)),
+                _ => Err(Error::UnexpectedResponse(response)),
+            }
+        }
+    }
+    /**Builder for [`Client::billing_payment_methods_set_default`]
+
+[`Client::billing_payment_methods_set_default`]: super::Client::billing_payment_methods_set_default*/
+    #[derive(Debug, Clone)]
+    pub struct BillingPaymentMethodsSetDefault<'a> {
+        client: &'a super::Client,
+        workspace_id: Result<::uuid::Uuid, String>,
+        method_id: Result<::uuid::Uuid, String>,
+        body: Result<
+            types::builder::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody,
+            String,
+        >,
+    }
+    impl<'a> BillingPaymentMethodsSetDefault<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                workspace_id: Err("workspace_id was not initialized".to_string()),
+                method_id: Err("method_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn workspace_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.workspace_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for workspace_id failed".to_string()
+                });
+            self
+        }
+        pub fn method_id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.method_id = value
+                .try_into()
+                .map_err(|_| {
+                    "conversion to `:: uuid :: Uuid` for method_id failed".to_string()
+                });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody,
+            >,
+            <V as std::convert::TryInto<
+                types::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody,
+            >>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| {
+                    format!(
+                        "conversion to `NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody` for body failed: {}",
+                        s
+                    )
+                });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                types::builder::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody,
+            ) -> types::builder::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        ///Sends a `PUT` request to `/api/v1/workspaces/{workspaceId}/billing/payment-methods/{methodId}/default`
+        pub async fn send(self) -> Result<ResponseValue<()>, Error<()>> {
+            let Self { client, workspace_id, method_id, body } = self;
+            let workspace_id = workspace_id.map_err(Error::InvalidRequest)?;
+            let method_id = method_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::NotrelixApplicationFeaturesBillingPaymentMethodsCommandsSetDefaultPaymentMethodSetDefaultPaymentMethodBody::try_from(
+                            v,
+                        )
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/workspaces/{}/billing/payment-methods/{}/default", client
+                .baseurl, encode_path(& workspace_id.to_string()), encode_path(&
+                method_id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map
+                .append(
+                    ::reqwest::header::HeaderName::from_static("api-version"),
+                    ::reqwest::header::HeaderValue::from_static(
+                        super::Client::api_version(),
+                    ),
+                );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "billing_payment_methods_set_default",
+            };
+            client.pre(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                204u16 => Ok(ResponseValue::empty(response)),
                 _ => Err(Error::UnexpectedResponse(response)),
             }
         }

@@ -217,6 +217,33 @@ export interface StoredBillingOperation {
   reads: number;
 }
 
+/** A card on file: the safe facts only, like the producer keeps them. */
+export interface StoredPaymentMethod {
+  readonly id: string;
+  readonly brand: string;
+  readonly last4: string;
+  readonly expiryMonth: number;
+  readonly expiryYear: number;
+  isDefault: boolean;
+  declined: boolean;
+  version: number;
+  removed: boolean;
+}
+
+const seedPaymentMethods = (): StoredPaymentMethod[] => [
+  {
+    id: "mock-payment-method-1",
+    brand: "visa",
+    last4: "4821",
+    expiryMonth: 8,
+    expiryYear: 2028,
+    isDefault: true,
+    declined: false,
+    version: 1,
+    removed: false,
+  },
+];
+
 export class MockBilling {
   /** The plan the development account is on: Pro, like the seeded stack. */
   planCode: BillingPlanCode = "pro";
@@ -226,6 +253,10 @@ export class MockBilling {
   proTrialUsed = false;
   /** When the account asked sales about the contract-priced plan; one open request answers a repeat. */
   salesRequestedAt: string | null = null;
+  /** The cards on file (the artboard's Visa 4821), the setups already confirmed, and the id counter. */
+  paymentMethods: StoredPaymentMethod[] = seedPaymentMethods();
+  readonly confirmedSetups = new Set<string>();
+  paymentMethodSequence = 1;
   /** The checkout and portal operations, by id. A read settles one: the first read is pending, the next has the hosted link. */
   readonly operations = new Map<string, StoredBillingOperation>();
   private invoices: StoredInvoice[] | null = null;
@@ -240,6 +271,9 @@ export class MockBilling {
     this.trialEndsAt = null;
     this.proTrialUsed = false;
     this.salesRequestedAt = null;
+    this.paymentMethods = seedPaymentMethods();
+    this.confirmedSetups.clear();
+    this.paymentMethodSequence = 1;
     this.operations.clear();
     this.invoices = null;
     this.purchases.clear();

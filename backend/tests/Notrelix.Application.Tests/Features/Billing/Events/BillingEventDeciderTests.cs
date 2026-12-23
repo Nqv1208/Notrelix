@@ -165,7 +165,7 @@ public class BillingEventDeciderTests
     }
 
     private static ProviderEventFacts OfInvoice(string? subscriptionId, InvoiceStatus? status) =>
-        new("cus_1", subscriptionId, null, null, null, null, new ProviderInvoiceFacts(
+        new("cus_1", subscriptionId, null, null, null, Invoice: new ProviderInvoiceFacts(
             new IssuedInvoiceFacts("in_1", "NTX-1", Money.Create(1m, "VND"), 1m, 1m, null, null, Created, null, null, null, [], false), status, 0, null));
 
     [Theory]

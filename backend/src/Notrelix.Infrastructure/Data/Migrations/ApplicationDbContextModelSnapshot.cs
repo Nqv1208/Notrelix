@@ -2463,6 +2463,18 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<DateTimeOffset?>("DeclinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("declined_at");
+
+                    b.Property<int>("ExpiryMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("expiry_month");
+
+                    b.Property<int>("ExpiryYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("expiry_year");
+
                     b.Property<bool>("IsDefault")
                         .HasColumnType("boolean")
                         .HasColumnName("is_default");
@@ -2472,6 +2484,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
                         .HasMaxLength(4)
                         .HasColumnType("character varying(4)")
                         .HasColumnName("last4");
+
+                    b.Property<string>("NoticeKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("notice_key");
 
                     b.Property<string>("Provider")
                         .IsRequired()
@@ -2513,8 +2530,17 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_payment_methods");
 
+                    b.HasIndex("AccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_payment_methods_account_default")
+                        .HasFilter("is_default AND status = 'Active'");
+
                     b.HasIndex("WorkspaceId")
                         .HasDatabaseName("idx_payment_methods_workspace_id");
+
+                    b.HasIndex("Provider", "ProviderMethodId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_payment_methods_provider_method");
 
                     b.ToTable("payment_methods", "billing");
                 });

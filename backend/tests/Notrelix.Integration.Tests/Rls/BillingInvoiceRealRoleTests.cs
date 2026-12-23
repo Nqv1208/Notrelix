@@ -325,6 +325,31 @@ public sealed class BillingInvoiceRealRoleTests : IAsyncLifetime
             .Should().Be("evt_later", "the subscription keeps its own order");
     }
 
+    [Theory]
+    [InlineData("sub_inv_card")] // the subscription already applied a later event
+    [InlineData(null)] // an invoice of no subscription
+    public async Task ThePaymentsOfAnInvoice_MarkAndClearTheDeclinedCard_WhateverTheSubscriptionApplied(string? subscription)
+    {
+        await SeedSubscriptionAsync(_a, "sub_inv_card");
+        await OwnerScalarAsync<long>("""
+            WITH moved AS (UPDATE billing.subscriptions SET last_applied_provider_created_at = @t, last_applied_provider_event_id = 'evt_later'
+                            WHERE account_id = @a RETURNING 1),
+                 card AS (INSERT INTO billing.payment_methods (id, account_id, workspace_id, provider, provider_method_id, last4, brand,
+                                 expiry_month, expiry_year, status, is_default, created_at, version)
+                          VALUES (gen_random_uuid(), @a, @w, 'Stripe', 'pm_declined', '4821', 'visa', 8, 2032, 'Active', true, @t, 1) RETURNING 1)
+            SELECT (SELECT count(*) FROM moved) + (SELECT count(*) FROM card)
+            """, ("a", _a.AccountId), ("w", _a.WorkspaceId), ("t", T0.AddMinutes(30)));
+        const string declined = "SELECT count(*) FROM billing.payment_methods WHERE provider_method_id = 'pm_declined' AND declined_at IS NOT NULL";
+
+        await ReceiveAsync("invoice.payment_failed", "evt_card_1", "in_card", "open", T0.AddMinutes(1), 1, subscription: subscription);
+        (await ApplyEventsAsync()).Applied.Should().Be(1);
+        (await OwnerScalarAsync<long>(declined)).Should().Be(1);
+
+        await ReceiveAsync("invoice.paid", "evt_card_2", "in_card", "paid", T0.AddMinutes(2), 2, subscription: subscription);
+        (await ApplyEventsAsync()).Applied.Should().Be(1);
+        (await OwnerScalarAsync<long>(declined)).Should().Be(0);
+    }
+
     [Fact]
     public async Task ConcurrentPasses_OverEventsOfOneNewInvoice_StoreItOnce_AndLoseNoEvent()
     {
