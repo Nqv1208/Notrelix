@@ -20,6 +20,7 @@ internal sealed class BillingEventStore(
     ICurrentTenantContext tenant,
     IRlsSessionContext rls,
     IOptionsMonitor<StripeBillingOptions> stripe,
+    ProviderCardSync cards,
     IDateTimeProvider clock,
     ILogger<BillingEventStore> logger) : IBillingEventStore
 {
@@ -76,12 +77,19 @@ internal sealed class BillingEventStore(
         var snapshot = target is null
             ? null
             : new SubscriptionSnapshot(target.Status, target.LastAppliedProviderCreatedAt, target.LastAppliedProviderEventId);
-        var decision = BillingEventDecider.Decide(receipt.Type, facts, snapshot, receipt.ProviderCreatedAt, receipt.ProviderEventId);
+        var aboutCards = receipt.Type == BillingEventType.PaymentMethodsChanged;
+        var decision = aboutCards
+            ? await cards.ApplyAsync(facts, now, cancellationToken)
+            : BillingEventDecider.Decide(receipt.Type, facts, snapshot, receipt.ProviderCreatedAt, receipt.ProviderEventId);
 
         // The outcome reported to the runner is the one the receipt ends in: a park that reaches the cap is a failure.
         var outcome = decision.Kind;
         switch (decision.Kind)
         {
+            case BillingEventOutcomeKind.Applied when aboutCards:
+                receipt.MarkProcessed(null, now);
+                break;
+
             case BillingEventOutcomeKind.Applied:
                 {
                     var row = target!;
@@ -94,6 +102,8 @@ internal sealed class BillingEventStore(
                     row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now);
                     var planChanged = await ApplyPlanFromPriceAsync(row, facts, now, cancellationToken);
                     receipt.MarkProcessed(null, now);
+                    await cards.TrackDeclineAsync(receipt.Type, row.AccountId, now, cancellationToken);
+                    await cards.FollowSubscriptionAsync(row, facts, now, cancellationToken);
 
                     if (planChanged)
                     {
@@ -125,7 +135,11 @@ internal sealed class BillingEventStore(
             case BillingEventOutcomeKind.Parked:
                 if (receipt.ParkAttempts + 1 >= BillingEventRunner.MaxParkAttempts)
                 {
-                    receipt.MarkFailed("Parked too long: the subscription was never found.", null, now);
+                    receipt.MarkFailed(
+                        aboutCards
+                            ? "Parked too long: the cards could not be read from the provider."
+                            : "Parked too long: the subscription was never found.",
+                        null, now);
                     outcome = BillingEventOutcomeKind.Failed;
                 }
                 else

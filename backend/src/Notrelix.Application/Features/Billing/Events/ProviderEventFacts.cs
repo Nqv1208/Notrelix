@@ -13,7 +13,8 @@ public sealed record ProviderEventFacts(
     string? ProviderStatus,
     (DateTimeOffset Start, DateTimeOffset End)? Period,
     bool? CancelAtPeriodEnd,
-    string? PriceId = null)
+    string? PriceId = null,
+    string? DefaultMethodId = null)
 {
     /// <summary>
     /// Reads the facts of a delivery. The provider's current layout puts the period on the subscription item and the
@@ -29,7 +30,15 @@ public sealed record ProviderEventFacts(
             return new ProviderEventFacts(null, null, null, null, null);
         }
 
-        var customer = StringAt(obj, "customer");
+        var objectType = StringAt(obj, "object");
+        // A customer is its own subject, and a card that was just detached names its customer only as the previous value.
+        var customer = objectType == "customer"
+            ? StringAt(obj, "id")
+            : StringAt(obj, "customer")
+                ?? (objectType == "payment_method" && data.TryGetProperty("previous_attributes", out var previous)
+                    && previous.ValueKind == JsonValueKind.Object
+                    ? StringAt(previous, "customer")
+                    : null);
         var subscription = StringAt(obj, "subscription")
             ?? (obj.TryGetProperty("parent", out var parent) && parent.ValueKind == JsonValueKind.Object
                 && parent.TryGetProperty("subscription_details", out var details) && details.ValueKind == JsonValueKind.Object
@@ -37,7 +46,6 @@ public sealed record ProviderEventFacts(
                 : null);
 
         // A subscription object carries its own id; an invoice carries the subscription it belongs to.
-        var objectType = StringAt(obj, "object");
         var subscriptionId = objectType == "subscription" ? StringAt(obj, "id") : subscription;
 
         var status = StringAt(obj, "status");
@@ -47,7 +55,8 @@ public sealed record ProviderEventFacts(
             : (bool?)null;
 
         return new ProviderEventFacts(customer, subscriptionId, status, ReadPeriod(obj), cancel,
-            objectType == "subscription" ? ReadPriceId(obj) : null);
+            objectType == "subscription" ? ReadPriceId(obj) : null,
+            objectType == "subscription" ? StringAt(obj, "default_payment_method") : null);
     }
 
     /// <summary>Maps the provider's subscription status to the canonical one. Unknown values map to null.</summary>

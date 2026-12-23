@@ -8,6 +8,8 @@ import type {
   BillingInvoiceDetailDto,
   BillingInvoicesDto,
   BillingOverviewDto,
+  BillingPaymentMethodDto,
+  BillingPaymentMethodsDto,
   BillingPlansDto,
   BillingPurchaseDto,
   BillingSeatQuoteDto,
@@ -26,6 +28,11 @@ export interface BillingApiClient {
     url: string,
     body?: unknown,
     options?: { skipGlobalErrorToast?: boolean; idempotencyKey?: string },
+  ): Promise<T>;
+  put<T>(
+    url: string,
+    body?: unknown,
+    options?: { skipGlobalErrorToast?: boolean },
   ): Promise<T>;
   delete<T>(
     url: string,
@@ -154,6 +161,24 @@ function toOperation(row: OperationRow): BillingOperationResult {
     url: row.url ?? null,
     errorCode: row.errorCode ?? null,
   };
+}
+
+type PaymentMethodsRow = NonNullable<
+  OperationResponse<"Billing.PaymentMethods.List">
+>;
+
+function toPaymentMethods(row: PaymentMethodsRow): BillingPaymentMethodsDto {
+  const items = (row.items ?? []).map((item) => ({
+    id: item.id ?? "",
+    brand: item.brand ?? "",
+    last4: item.last4 ?? "",
+    expiryMonth: item.expiryMonth ?? 0,
+    expiryYear: item.expiryYear ?? 0,
+    isDefault: item.isDefault === true,
+    warning: (item.warning as BillingPaymentMethodDto["warning"]) ?? "None",
+    version: item.version ?? 0,
+  }));
+  return { items, canManage: row.canManage === true };
 }
 
 export function createBillingApi(api: BillingApiClient) {
@@ -300,6 +325,55 @@ export function createBillingApi(api: BillingApiClient) {
         QUIET,
       );
       return toOperation(row);
+    },
+    /** The cards the account has on file, default first. A card is entered only on the provider's hosted page. */
+    async paymentMethods(
+      workspaceId: string,
+    ): Promise<BillingPaymentMethodsDto> {
+      return toPaymentMethods(
+        await api.get<PaymentMethodsRow>(
+          `${billing(workspaceId)}/payment-methods`,
+          QUIET,
+        ),
+      );
+    },
+    /** The address of the provider's hosted page where a card is entered. It is for this person only and is kept nowhere. */
+    startPaymentMethodSetup(workspaceId: string) {
+      return api.post<{ url: string }>(
+        `${billing(workspaceId)}/payment-methods/setups`,
+        {},
+        QUIET,
+      );
+    },
+    /** Records the card of the setup the person returned from; the answer is the new list. The same setup again adds nothing. */
+    async confirmPaymentMethodSetup(
+      workspaceId: string,
+      setupId: string,
+    ): Promise<BillingPaymentMethodsDto> {
+      return toPaymentMethods(
+        await api.post<PaymentMethodsRow>(
+          `${billing(workspaceId)}/payment-methods/setups/confirm`,
+          { setupId },
+          QUIET,
+        ),
+      );
+    },
+    setDefaultPaymentMethod(
+      workspaceId: string,
+      methodId: string,
+      expectedVersion: number,
+    ) {
+      return api.put<void>(
+        `${billing(workspaceId)}/payment-methods/${encodeURIComponent(methodId)}/default`,
+        { expectedVersion },
+        QUIET,
+      );
+    },
+    removePaymentMethod(workspaceId: string, methodId: string) {
+      return api.delete<void>(
+        `${billing(workspaceId)}/payment-methods/${encodeURIComponent(methodId)}`,
+        QUIET,
+      );
     },
     seatSummary(workspaceId: string) {
       return api.get<BillingSeatSummaryDto>(
