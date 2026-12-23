@@ -93,6 +93,10 @@ services:
       Operator__Jwt__SigningKey: ${REAL_E2E_OPERATOR_JWT_SECRET:-real-e2e-operator-signing-key-at-least-32-chars}
       Operator__Seed__Email: ${REAL_E2E_OPERATOR_EMAIL:-operator@notrelix.test}
       Operator__Seed__Password: ${REAL_E2E_OPERATOR_PASSWORD:-real-e2e-operator-password}
+      # The payment provider's messages are signed by the specs with a secret made for the run (real-backend-stack.mjs). There is
+      # no provider key, so a call to the provider fails closed; the price is a name the messages of the specs carry.
+      Billing__Stripe__WebhookSecret: ${REAL_E2E_STRIPE_WEBHOOK_SECRET:-}
+      Billing__Stripe__Prices__pro: price_real_e2e_pro
       Cors__AllowedOrigins__1: http://127.0.0.1:${REAL_E2E_OPERATOR_PORT:-5180}
       Cors__AllowedOrigins__0: http://127.0.0.1:${REAL_E2E_WEB_PORT:-5173}
       Frontend__AppBaseUrl: http://127.0.0.1:${REAL_E2E_WEB_PORT:-5173}
