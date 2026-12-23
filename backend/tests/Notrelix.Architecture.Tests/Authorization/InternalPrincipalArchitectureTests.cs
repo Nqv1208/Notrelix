@@ -138,6 +138,7 @@ public class InternalPrincipalArchitectureTests
         ("ops.record_payment_method", "uuid, uuid, uuid, text, text, text, text, integer, integer, timestamptz", "notrelix_app"),
         ("ops.set_default_payment_method", "uuid, uuid, uuid, uuid, bigint, timestamptz", "notrelix_app"),
         ("ops.remove_payment_method", "uuid, uuid, uuid, uuid, timestamptz", "notrelix_app"),
+        ("ops.request_billing_invoice_operation", "uuid, uuid, uuid, uuid, text, uuid, timestamptz", "notrelix_app"),
     ];
 
     [Fact]

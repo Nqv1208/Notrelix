@@ -799,6 +799,12 @@ or canonical equivalents.
 
 Provider-specific status must be translated deliberately.
 
+An invoice is `paid` only when the provider reports the settlement. A payment attempt that the provider accepted is pending until then, and a
+failed attempt leaves the invoice `open` and payable: the failure is a fact of its own (when it failed), not a status. `paid` and `void` are
+final; a late provider event never moves an invoice back.
+
+Tax on an invoice is what the provider reports. Billing stores and shows it and never computes a rate.
+
 ---
 
 # 63. Payment Method

@@ -1315,6 +1315,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The issued invoices of the account, newest first
+         * @description Default 50 and at most 200 a page. Pass nextCursor back as cursor for the next page.
+         */
+        get: operations["Billing.Invoice.List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/invoices/{invoiceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One invoice of the account as it was issued, with its lines */
+        get: operations["Billing.Invoice.Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/invoices/{invoiceId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept one payment attempt of an open invoice and return the operation to poll; the invoice is paid when the provider reports it */
+        post: operations["Billing.Invoice.Pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspaceId}/billing/invoices/{invoiceId}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for a short-lived link to the document of an invoice and return the operation to poll */
+        post: operations["Billing.Invoice.RequestDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/billing/subscription": {
         parameters: {
             query?: never;
@@ -11872,6 +11943,11 @@ export interface components {
             nextCursor?: string | null;
             readonly hasNextPage?: boolean;
         };
+        "Notrelix.Application.Common.Models.CursorPageOfInvoiceListItemDto": {
+            items?: components["schemas"]["Notrelix.Application.Features.Billing.Invoices.InvoiceListItemDto"][] | null;
+            nextCursor?: string | null;
+            readonly hasNextPage?: boolean;
+        };
         "Notrelix.Application.Common.Models.CursorPageOfMyWorkItemDto": {
             items?: components["schemas"]["Notrelix.Application.Features.WorkManagement.BoardItems.Queries.GetMyBoardItems.MyWorkItemDto"][] | null;
             nextCursor?: string | null;
@@ -12394,6 +12470,88 @@ export interface components {
             used?: number;
             /** Format: int32 */
             remaining?: number | null;
+        };
+        "Notrelix.Application.Features.Billing.Invoices.Commands.PayInvoice.PayInvoiceBody": {
+            /** Format: uuid */
+            operationId?: string;
+        };
+        "Notrelix.Application.Features.Billing.Invoices.Commands.RequestInvoiceDocument.RequestInvoiceDocumentBody": {
+            /** Format: uuid */
+            operationId?: string;
+        };
+        "Notrelix.Application.Features.Billing.Invoices.InvoiceDetailDto": {
+            /** Format: uuid */
+            id?: string;
+            number?: string | null;
+            status?: string | null;
+            overdue?: boolean;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date-time */
+            dueAt?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
+            /** Format: date-time */
+            lastPaymentFailedAt?: string | null;
+            paymentPending?: boolean;
+            canPay?: boolean;
+            currency?: string | null;
+            /** Format: double */
+            total?: number;
+            /** Format: double */
+            amountDue?: number;
+            /** Format: double */
+            subtotal?: number | null;
+            /** Format: double */
+            discount?: number | null;
+            /** Format: double */
+            tax?: number | null;
+            buyerName?: string | null;
+            buyerTaxId?: string | null;
+            lines?: components["schemas"]["Notrelix.Application.Features.Billing.Invoices.InvoiceLineDto"][] | null;
+            linesTruncated?: boolean;
+        };
+        "Notrelix.Application.Features.Billing.Invoices.InvoiceLineDto": {
+            description?: string | null;
+            /** Format: double */
+            quantity?: number | null;
+            /** Format: double */
+            unitAmount?: number | null;
+            /** Format: double */
+            amount?: number;
+            /** Format: date-time */
+            periodStart?: string | null;
+            /** Format: date-time */
+            periodEnd?: string | null;
+        };
+        "Notrelix.Application.Features.Billing.Invoices.InvoiceListItemDto": {
+            /** Format: uuid */
+            id?: string;
+            number?: string | null;
+            status?: string | null;
+            overdue?: boolean;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date-time */
+            dueAt?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
+            /** Format: date-time */
+            lastPaymentFailedAt?: string | null;
+            paymentPending?: boolean;
+            canPay?: boolean;
+            /** Format: double */
+            total?: number;
+            currency?: string | null;
+            description?: string | null;
+            /** Format: double */
+            quantity?: number | null;
+            /** Format: date-time */
+            periodStart?: string | null;
+            /** Format: date-time */
+            periodEnd?: string | null;
+            /** Format: int32 */
+            lineCount?: number;
         };
         "Notrelix.Application.Features.Billing.Operations.BillingOperationDto": {
             /** Format: uuid */
@@ -18531,6 +18689,108 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operations.BillingOperationDto"];
+                };
+            };
+        };
+    };
+    "Billing.Invoice.List": {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Common.Models.CursorPageOfInvoiceListItemDto"];
+                };
+            };
+        };
+    };
+    "Billing.Invoice.Get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Invoices.InvoiceDetailDto"];
+                };
+            };
+        };
+    };
+    "Billing.Invoice.Pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Invoices.Commands.PayInvoice.PayInvoiceBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Operations.BillingOperationDto"];
+                };
+            };
+        };
+    };
+    "Billing.Invoice.RequestDocument": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notrelix.Application.Features.Billing.Invoices.Commands.RequestInvoiceDocument.RequestInvoiceDocumentBody"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

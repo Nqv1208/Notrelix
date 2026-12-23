@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -6,7 +6,6 @@ import {
   BillingBuyDialog,
   BillingCompareSurface,
   BillingDowngradeSurface,
-  BillingInvoicesSurface,
   BillingOverviewSurface,
   WorkspaceSetupFrame,
   useBillingCopy,
@@ -20,6 +19,8 @@ import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import type { BillingSearch } from "../../../router/schemas/billing-search-schema";
 import { BillingCapabilitiesPage } from "./billing/billing-capabilities-page";
+import { BillingInvoicesPage } from "./billing/billing-invoices-page";
+import { useInvoicePayment } from "./billing/use-invoice-actions";
 import {
   billingKeys,
   useBillingApi,
@@ -84,20 +85,6 @@ function BillingPlansPage() {
     enabled: view === "compare",
     retry: false,
   });
-  const invoices = useQuery({
-    queryKey: billingKeys.invoices(workspaceId),
-    queryFn: () => api.invoices(workspaceId),
-    enabled: view === "invoices",
-    retry: false,
-  });
-  const selectedInvoice =
-    search.invoice ?? invoices.data?.invoices[0]?.id ?? null;
-  const invoice = useQuery({
-    queryKey: billingKeys.invoice(workspaceId, selectedInvoice ?? ""),
-    queryFn: () => api.invoice(workspaceId, selectedInvoice ?? ""),
-    enabled: view === "invoices" && selectedInvoice !== null,
-    retry: false,
-  });
   const downgrade = useQuery({
     queryKey: billingKeys.downgrade(workspaceId),
     queryFn: () => api.downgradePreview(workspaceId),
@@ -114,18 +101,13 @@ function BillingPlansPage() {
     onSuccess: () => toast.success(copy.page.contactSent),
     onError: () => toast.error(copy.page.actionFailed),
   });
-  const pay = useMutation({
-    mutationFn: (invoiceId: string) => api.payInvoice(workspaceId, invoiceId),
-    onSuccess: async (_data, invoiceId) => {
-      await refreshAll();
-      const number =
-        overview.data?.pastDue?.invoiceId === invoiceId
-          ? overview.data.pastDue.number
-          : invoiceId;
-      toast.success(copy.page.paid.replace("{{number}}", number));
-    },
-    onError: () => toast.error(copy.page.payFailed),
-  });
+  const payment = useInvoicePayment(api, workspaceId, () => void refreshAll());
+  const paymentState = payment.state;
+  useEffect(() => {
+    if (paymentState === "sent") toast.success(copy.invoices.detail.sent);
+    else if (paymentState !== "idle" && paymentState !== "sending")
+      toast.error(copy.page.payFailed);
+  }, [paymentState, copy.invoices.detail.sent, copy.page.payFailed]);
   const confirmDowngrade = useMutation({
     mutationFn: () => api.confirmDowngrade(workspaceId),
     onSuccess: async () => {
@@ -148,19 +130,6 @@ function BillingPlansPage() {
     },
     onError: () => toast.error(copy.page.actionFailed),
   });
-  const [pdfFailed, setPdfFailed] = useState(false);
-  const pdf = useMutation({
-    mutationFn: (invoiceId: string) => api.invoicePdf(workspaceId, invoiceId),
-    onSuccess: (file) => {
-      setPdfFailed(false);
-      const anchor = document.createElement("a");
-      anchor.href = file.downloadUrl;
-      anchor.download = file.filename;
-      anchor.click();
-    },
-    onError: () => setPdfFailed(true),
-  });
-
   // ── Buy seats ──
   const quantity = search.buy ?? null;
   const buyOpen = quantity !== null && canManage;
@@ -243,21 +212,7 @@ function BillingPlansPage() {
       />
     );
   } else if (view === "invoices") {
-    body = (
-      <BillingInvoicesSurface
-        copy={copy}
-        formatters={formatters}
-        links={links}
-        accountName={accountName}
-        state={stateOf(invoices)}
-        selectedId={selectedInvoice}
-        detail={selectedInvoice ? stateOf(invoice) : null}
-        downloading={pdf.isPending}
-        pdfFailed={pdfFailed}
-        onDownload={(invoiceId) => pdf.mutate(invoiceId)}
-        onRetry={() => void invoices.refetch()}
-      />
-    );
+    body = <BillingInvoicesPage accountName={accountName || undefined} />;
   } else if (view === "downgrade") {
     body = (
       <BillingDowngradeSurface
@@ -279,12 +234,12 @@ function BillingPlansPage() {
         links={links}
         state={overviewState}
         reloading={overview.isFetching}
-        paying={pay.isPending}
+        paying={paymentState === "sending"}
         onReload={() => void overview.refetch()}
         onBuy={openBuy}
         onPayNow={() => {
           const due = overview.data?.pastDue;
-          if (due) pay.mutate(due.invoiceId);
+          if (due) payment.pay(due.invoiceId);
         }}
         onUnavailable={unavailable}
         onContactSales={() => contact.mutate()}

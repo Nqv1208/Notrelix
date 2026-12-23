@@ -59,6 +59,8 @@ export interface BillingCapabilitiesSurfaceProps {
   readonly subscription?: React.ReactNode;
   /** Where "Compare plans" goes; the link is left out when there is none. */
   readonly compare?: BillingLink;
+  /** Where the account's invoices are; the link is left out when there is none. */
+  readonly invoices?: BillingLink;
   readonly formatters?: BillingFormatters;
   /** Opens the provider's billing portal; the button shows only on a paid or contract plan. */
   readonly portal?: {
@@ -136,12 +138,14 @@ function PlanCard({
   copy,
   plan,
   compare,
+  invoices,
   formatters,
   portal,
 }: {
   copy: FeatureAvailabilityCopy["billing"];
   plan: BillingPlanCardState;
   compare?: BillingLink;
+  invoices?: BillingLink;
   formatters?: BillingFormatters;
   portal?: BillingCapabilitiesSurfaceProps["portal"];
 }) {
@@ -174,6 +178,11 @@ function PlanCard({
       {compare ? (
         <NavAnchor link={compare} className={cn(LNKB, "self-start")}>
           {text.compare}
+        </NavAnchor>
+      ) : null}
+      {invoices ? (
+        <NavAnchor link={invoices} className={cn(LNKB, "self-start")}>
+          {text.invoices}
         </NavAnchor>
       ) : null}
       {portal && (plan.contractPriced || (plan.priceAmount ?? 0) > 0) ? (
@@ -209,8 +218,8 @@ function PlanCard({
 
 /**
  * What the workspace's billing grants, with each capability's limit and use.
- * Buying or changing a plan, invoices and payment methods are said to be not
- * available yet instead of being drawn from invented data.
+ * Buying seats is said to be not available yet instead of being drawn from
+ * invented data.
  */
 export function BillingCapabilitiesSurface({
   copy,
@@ -219,6 +228,7 @@ export function BillingCapabilitiesSurface({
   plan,
   subscription,
   compare,
+  invoices,
   formatters,
   portal,
 }: BillingCapabilitiesSurfaceProps) {
@@ -273,6 +283,7 @@ export function BillingCapabilitiesSurface({
           copy={text}
           plan={plan}
           compare={compare}
+          invoices={invoices}
           formatters={formatters}
           portal={portal}
         />

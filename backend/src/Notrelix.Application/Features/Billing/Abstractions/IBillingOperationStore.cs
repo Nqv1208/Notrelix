@@ -20,7 +20,13 @@ public enum BillingOperationRequestOutcome
     NotPurchasable,
 
     /// <summary>The account has no provider customer yet, so there is no portal to open.</summary>
-    NoCustomer
+    NoCustomer,
+
+    /// <summary>The account has no such invoice. An invoice of another account gets the same answer.</summary>
+    InvoiceNotFound,
+
+    /// <summary>The invoice is paid or void, so there is nothing to pay.</summary>
+    InvoiceNotPayable
 }
 
 /// <summary>The stored operation (or the one that answered), with its plan family when it is a checkout.</summary>

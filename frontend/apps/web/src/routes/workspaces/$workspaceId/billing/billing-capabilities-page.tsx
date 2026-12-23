@@ -20,6 +20,7 @@ import { useFormatters } from "@notrelix/i18n";
 import { useWorkspaceContext } from "@/providers/workspace-provider";
 import { useSetupFrame } from "@/shell/workspace/use-setup-frame";
 import type { BillingSearch } from "../../../../router/schemas/billing-search-schema";
+import { BillingInvoicesPage } from "./billing-invoices-page";
 import { billingKeys, useBillingApi, useBillingLinks } from "./use-billing";
 import { useBillingOperation } from "./use-billing-operation";
 import { usePaymentMethods } from "./use-payment-methods";
@@ -41,7 +42,8 @@ function isForbidden(error: unknown): boolean {
  * Plans and billing on a backend that serves what the workspace's billing grants (the capabilities with their limit and
  * use), the plan the account is on and the plan catalog. `?view=compare` shows the plans side by side, with a checkout of a
  * paid plan for an account on Free; the plan card opens the provider's billing portal. Both run as operations the page waits
- * for, then sends the browser to the provider's page. Everything else on the page is said to be not available yet.
+ * for, then sends the browser to the provider's page. `?view=invoices` lists the account's invoices. Everything else on the
+ * page is said to be not available yet.
  */
 export function BillingCapabilitiesPage() {
   const { workspaceId } = useWorkspaceContext();
@@ -170,7 +172,9 @@ export function BillingCapabilitiesPage() {
 
   return (
     <WorkspaceSetupFrame copy={teamsCopy} frame={frame} hideNav={forbidden}>
-      {search.view === "compare" && !forbidden ? (
+      {search.view === "invoices" ? (
+        <BillingInvoicesPage />
+      ) : search.view === "compare" && !forbidden ? (
         <BillingCatalogSurface
           copy={copy}
           formatters={formatters}
@@ -192,6 +196,7 @@ export function BillingCapabilitiesPage() {
             onRetry={() => void capabilities.refetch()}
             formatters={formatters}
             compare={links.compare}
+            invoices={links.invoices}
             portal={{ state: portal.state, onOpen: () => portal.start() }}
             subscription={
               <BillingSubscriptionSurface

@@ -12,5 +12,12 @@ public enum BillingEventType
     Unmapped,
 
     /// <summary>Something about the cards the provider keeps for a customer changed: one was added, updated or removed, or the default moved.</summary>
-    PaymentMethodsChanged
+    PaymentMethodsChanged,
+
+    /// <summary>The provider issued an invoice: it has its number and can be paid.</summary>
+    InvoiceFinalized,
+    InvoiceVoided,
+
+    /// <summary>The provider stopped collecting an invoice.</summary>
+    InvoiceUncollectible
 }

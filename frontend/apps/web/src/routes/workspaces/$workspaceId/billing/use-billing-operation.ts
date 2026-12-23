@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { BillingOperationUi } from "@notrelix/features-workspace/web";
 import { workspaceQueryKey } from "@notrelix/query";
@@ -7,7 +7,14 @@ import type { BillingOperationResult } from "./billing-api";
 /** How often a pending operation is read again. The provider call runs outside the request, so the page waits for it. */
 export const OPERATION_POLL_MS = 1500;
 
-interface OperationApi {
+interface OperationReader {
+  operation(
+    workspaceId: string,
+    operationId: string,
+  ): Promise<BillingOperationResult>;
+}
+
+interface OperationApi extends OperationReader {
   startCheckout(
     workspaceId: string,
     operationId: string,
@@ -17,56 +24,53 @@ interface OperationApi {
     workspaceId: string,
     operationId: string,
   ): Promise<BillingOperationResult>;
-  operation(
-    workspaceId: string,
-    operationId: string,
-  ): Promise<BillingOperationResult>;
 }
 
 export type BillingOperationKind = "checkout" | "portal";
 
-function refusal(failure: unknown): BillingOperationUi {
-  // The specific refusal is the problem's ruleCode; its errorCode is only the category (CONFLICT).
-  const rule = (failure as { ruleCode?: unknown } | null)?.ruleCode;
-  return rule === "billing.operation.already-subscribed"
-    ? "alreadySubscribed"
-    : rule === "billing.operation.no-customer"
-      ? "noCustomer"
-      : "failed";
-}
+/**
+ * Where one stored operation stands. `refused` is the answer to the click itself (nothing was stored, or the answer was lost),
+ * with the rule that refused it; the other ends come from the operation.
+ */
+export type OperationRun =
+  | { readonly phase: "idle" | "running" | "unknown" | "unreadable" }
+  | { readonly phase: "refused"; readonly rule: string | null }
+  | { readonly phase: "failed"; readonly errorCode: string | null }
+  | {
+      readonly phase: "succeeded";
+      readonly id: string;
+      readonly url: string | null;
+    };
 
 /**
- * One billing operation from the page: a checkout of a plan or the provider's portal. A click stores the operation and gets
- * its id; the page reads the operation until it settles, then sends the browser to the provider's hosted page once. One id
- * per click intent, so a second click while it runs reuses it and never starts a second provider session. A failed or unknown
- * operation is final: the next click starts a new one.
+ * Stores an operation on a click and reads it until it settles. One id per click intent, so a click while it runs is the same
+ * operation; a settled one is final and the next click starts a new one.
  */
-export function useBillingOperation(
-  api: OperationApi,
+export function useOperationRun<TArg>(
+  api: OperationReader,
   workspaceId: string,
-  kind: BillingOperationKind,
-  redirect: (url: string) => void = (url) => window.location.assign(url),
+  send: (operationId: string, arg: TArg) => Promise<BillingOperationResult>,
   pollMs: number = OPERATION_POLL_MS,
-): { state: BillingOperationUi; start: (planCode?: string) => void } {
+): { run: OperationRun; start: (arg: TArg) => void; reset: () => void } {
+  // What the server answers may be an operation that was already pending, so the id to read is the answer's.
   const [operationId, setOperationId] = useState<string | null>(null);
-  const [refused, setRefused] = useState<BillingOperationUi | null>(null);
-  const sent = useRef<string | null>(null);
+  const [refused, setRefused] = useState<{ rule: string | null } | null>(null);
   // The id lives in a ref as well, so a click right after a final failure already reads the cleared value.
   const idRef = useRef<string | null>(null);
 
   const accept = useMutation({
-    mutationFn: (planCode?: string) => {
+    mutationFn: (arg: TArg) => {
       const id = idRef.current ?? (idRef.current = crypto.randomUUID());
-      setOperationId(id);
       setRefused(null);
-      return kind === "checkout"
-        ? api.startCheckout(workspaceId, id, planCode ?? "")
-        : api.openPortal(workspaceId, id);
+      return send(id, arg);
     },
+    onSuccess: (accepted) => setOperationId(accepted.id),
     onError: (failure) => {
       idRef.current = null;
       setOperationId(null);
-      setRefused(refusal(failure));
+      // The specific refusal is the problem's ruleCode; its errorCode is only the category (CONFLICT).
+      const rule = (failure as { ruleCode?: unknown } | null)?.ruleCode;
+      setRefused({ rule: typeof rule === "string" ? rule : null });
     },
   });
 
@@ -78,45 +82,99 @@ export function useBillingOperation(
       operationId ?? "none",
     ),
     queryFn: () => api.operation(workspaceId, operationId ?? ""),
-    enabled: operationId !== null && accept.isSuccess,
+    enabled: operationId !== null,
     retry: false,
     refetchInterval: (query) =>
       query.state.data?.status === "Pending" ? pollMs : false,
   });
 
   const settled = read.data;
-  const url =
-    settled?.status === "Succeeded" && settled.url !== null
-      ? settled.url
-      : null;
+  const reset = useCallback(() => {
+    idRef.current = null;
+    setOperationId(null);
+    setRefused(null);
+  }, []);
+
+  let run: OperationRun = { phase: "idle" };
+  if (refused) run = { phase: "refused", rule: refused.rule };
+  else if (accept.isPending) run = { phase: "running" };
+  else if (operationId !== null) {
+    if (read.isError) run = { phase: "unreadable" };
+    else if (settled?.status === "Failed")
+      run = { phase: "failed", errorCode: settled.errorCode };
+    else if (settled?.status === "Unknown") run = { phase: "unknown" };
+    else if (settled?.status === "Succeeded")
+      run = { phase: "succeeded", id: operationId, url: settled.url };
+    else run = { phase: "running" };
+  }
+
+  return {
+    run,
+    start: (arg) => {
+      if (run.phase === "running") return;
+      if (run.phase !== "idle") reset();
+      accept.mutate(arg);
+    },
+    reset,
+  };
+}
+
+function refusal(rule: string | null): BillingOperationUi {
+  return rule === "billing.operation.already-subscribed"
+    ? "alreadySubscribed"
+    : rule === "billing.operation.no-customer"
+      ? "noCustomer"
+      : "failed";
+}
+
+/**
+ * A checkout of a plan or the provider's portal from the page: when the operation has its hosted page the browser is sent
+ * there once. An operation without one, or one that failed, can be started again.
+ */
+export function useBillingOperation(
+  api: OperationApi,
+  workspaceId: string,
+  kind: BillingOperationKind,
+  redirect: (url: string) => void = (url) => window.location.assign(url),
+  pollMs: number = OPERATION_POLL_MS,
+): { state: BillingOperationUi; start: (planCode?: string) => void } {
+  const { run, start } = useOperationRun<string | undefined>(
+    api,
+    workspaceId,
+    (id, planCode) =>
+      kind === "checkout"
+        ? api.startCheckout(workspaceId, id, planCode ?? "")
+        : api.openPortal(workspaceId, id),
+    pollMs,
+  );
+  const sent = useRef<string | null>(null);
+  const id = run.phase === "succeeded" ? run.id : null;
+  const url = run.phase === "succeeded" ? run.url : null;
   useEffect(() => {
-    if (url !== null && sent.current !== operationId) {
-      sent.current = operationId;
+    if (url !== null && sent.current !== id) {
+      sent.current = id;
       redirect(url);
     }
-  }, [url, operationId, redirect]);
+  }, [url, id, redirect]);
 
-  let state: BillingOperationUi = refused ?? "idle";
-  if (operationId !== null) {
-    if (read.isError) state = "failed";
-    else if (settled?.status === "Failed") state = "failed";
-    else if (settled?.status === "Unknown") state = "unknown";
-    else if (settled?.status === "Succeeded")
-      state = url !== null ? "redirecting" : "failed";
-    else state = "pending";
-  }
+  const state: BillingOperationUi =
+    run.phase === "idle"
+      ? "idle"
+      : run.phase === "running"
+        ? "pending"
+        : run.phase === "unknown"
+          ? "unknown"
+          : run.phase === "refused"
+            ? refusal(run.rule)
+            : url !== null
+              ? "redirecting"
+              : "failed";
 
   return {
     state,
     start: (planCode) => {
-      // A settled failure is final: forget it, so this click is a new operation.
-      if (state === "failed" || state === "unknown") {
-        idRef.current = null;
-        setOperationId(null);
-        sent.current = null;
-      }
-      if (state === "pending" || state === "redirecting") return;
-      accept.mutate(planCode);
+      if (state === "redirecting") return;
+      start(planCode);
     },
   };
 }

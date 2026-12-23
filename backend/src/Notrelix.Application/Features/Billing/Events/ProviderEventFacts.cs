@@ -14,7 +14,8 @@ public sealed record ProviderEventFacts(
     (DateTimeOffset Start, DateTimeOffset End)? Period,
     bool? CancelAtPeriodEnd,
     string? PriceId = null,
-    string? DefaultMethodId = null)
+    string? DefaultMethodId = null,
+    ProviderInvoiceFacts? Invoice = null)
 {
     /// <summary>
     /// Reads the facts of a delivery. The provider's current layout puts the period on the subscription item and the
@@ -56,7 +57,8 @@ public sealed record ProviderEventFacts(
 
         return new ProviderEventFacts(customer, subscriptionId, status, ReadPeriod(obj), cancel,
             objectType == "subscription" ? ReadPriceId(obj) : null,
-            objectType == "subscription" ? StringAt(obj, "default_payment_method") : null);
+            objectType == "subscription" ? StringAt(obj, "default_payment_method") : null,
+            objectType == "invoice" ? ProviderInvoiceFacts.Read(obj) : null);
     }
 
     /// <summary>Maps the provider's subscription status to the canonical one. Unknown values map to null.</summary>
@@ -100,13 +102,13 @@ public sealed record ProviderEventFacts(
             : null;
     }
 
-    private static DateTimeOffset? UnixAt(JsonElement element, string name) =>
+    internal static DateTimeOffset? UnixAt(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var seconds)
         && seconds > 0 && seconds < 253402300800
             ? DateTimeOffset.FromUnixTimeSeconds(seconds)
             : null;
 
-    private static string? StringAt(JsonElement element, string name) =>
+    internal static string? StringAt(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString() is { Length: > 0 } text ? text : null
             : null;

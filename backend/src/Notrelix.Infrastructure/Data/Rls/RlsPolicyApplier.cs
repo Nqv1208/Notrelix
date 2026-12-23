@@ -56,6 +56,7 @@ public sealed class RlsPolicyApplier
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.048_account_owner_step_down.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.049_account_create.sql",
         "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.050_billing_payment_methods.sql",
+        "Notrelix.Infrastructure.Data.Rls.RlsSqlScripts.051_billing_invoice_operations.sql",
     ];
 
     public RlsPolicyApplier(ApplicationDbContext context, ILogger<RlsPolicyApplier> logger)

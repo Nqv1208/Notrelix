@@ -222,6 +222,7 @@ billing.invoice-failed|1|Notrelix.Domain.Billing.Payments.Events.InvoiceFailedDo
 billing.invoice-issued|1|Notrelix.Domain.Billing.Payments.Events.InvoiceIssuedDomainEvent|Account|Amount|Notrelix.Domain.SharedKernel.Money|False
 billing.invoice-issued|1|Notrelix.Domain.Billing.Payments.Events.InvoiceIssuedDomainEvent|Account|InvoiceId|System.Guid|False
 billing.invoice-paid|1|Notrelix.Domain.Billing.Payments.Events.InvoicePaidDomainEvent|Account|InvoiceId|System.Guid|False
+billing.invoice-payment-failed|1|Notrelix.Domain.Billing.Payments.Events.InvoicePaymentFailedDomainEvent|Account|InvoiceId|System.Guid|False
 billing.invoice-voided|1|Notrelix.Domain.Billing.Payments.Events.InvoiceVoidedDomainEvent|Account|InvoiceId|System.Guid|False
 billing.payment-method-added|1|Notrelix.Domain.Billing.Payments.Events.PaymentMethodAddedDomainEvent|Workspace|Brand|System.String|False
 billing.payment-method-added|1|Notrelix.Domain.Billing.Payments.Events.PaymentMethodAddedDomainEvent|Workspace|Last4|System.String|False

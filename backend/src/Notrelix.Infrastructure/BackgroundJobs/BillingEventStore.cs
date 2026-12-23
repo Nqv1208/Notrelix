@@ -2,6 +2,7 @@ using Notrelix.Application.Common.SystemOperations;
 using Notrelix.Application.Features.Billing.Events;
 using Notrelix.Domain.Accounts.Audit;
 using Notrelix.Domain.Billing.BillingEvents;
+using Notrelix.Domain.Billing.Payments;
 using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Billing.Subscriptions;
 using Notrelix.Infrastructure.Billing.Stripe;
@@ -10,10 +11,12 @@ using Notrelix.Infrastructure.Data;
 namespace Notrelix.Infrastructure.BackgroundJobs;
 
 /// <summary>
-/// Applies stored provider events to subscription state under the background login. Each event is one unit of work:
+/// Applies stored provider events to subscription and invoice state under the background login. Each event is one unit of work:
 /// the receipt row is locked with FOR UPDATE SKIP LOCKED (a concurrent worker skips it), then the account's subscription
 /// rows are locked, so two events of one account never interleave. An event that links an unlinked subscription does so
-/// only when exactly one open account-level subscription is a candidate; otherwise it is parked.
+/// only when exactly one open account-level subscription is a candidate; otherwise it is parked. An invoice event first creates
+/// or updates the account's invoice, by the invoice's own order, so a settlement is recorded even while the subscription it
+/// belongs to is still waited for.
 /// </summary>
 internal sealed class BillingEventStore(
     ApplicationDbContext context,
@@ -72,22 +75,29 @@ internal sealed class BillingEventStore(
         var now = clock.UtcNow;
         var facts = ProviderEventFacts.Parse(receipt.RawData.Value);
 
-        var (linked, linkTarget) = await ResolveAsync(facts, cancellationToken);
+        var accountId = await ResolveAccountAsync(facts, cancellationToken);
+        var (linked, linkTarget) = await ResolveAsync(facts, accountId, cancellationToken);
         var target = linked ?? linkTarget;
         var snapshot = target is null
             ? null
             : new SubscriptionSnapshot(target.Status, target.LastAppliedProviderCreatedAt, target.LastAppliedProviderEventId);
         var aboutCards = receipt.Type == BillingEventType.PaymentMethodsChanged;
+        var concernsSubscription = !aboutCards && BillingEventDecider.ConcernsSubscription(receipt.Type, facts);
+        var invoiceChange = await ApplyInvoiceAsync(
+            receipt, facts, accountId, linked?.Id ?? (concernsSubscription ? linkTarget?.Id : null), now, cancellationToken);
         var decision = aboutCards
             ? await cards.ApplyAsync(facts, now, cancellationToken)
-            : BillingEventDecider.Decide(receipt.Type, facts, snapshot, receipt.ProviderCreatedAt, receipt.ProviderEventId);
+            : concernsSubscription
+                ? BillingEventDecider.Decide(receipt.Type, facts, snapshot, receipt.ProviderCreatedAt, receipt.ProviderEventId)
+                : BillingEventDecider.DecideInvoice(receipt.Type, facts, accountId is not null, invoiceChange);
 
         // The outcome reported to the runner is the one the receipt ends in: a park that reaches the cap is a failure.
         var outcome = decision.Kind;
         switch (decision.Kind)
         {
-            case BillingEventOutcomeKind.Applied when aboutCards:
+            case BillingEventOutcomeKind.Applied when !concernsSubscription:
                 receipt.MarkProcessed(null, now);
+                if (accountId is { } invoiced) await cards.TrackDeclineAsync(receipt.Type, invoiced, now, cancellationToken);
                 break;
 
             case BillingEventOutcomeKind.Applied:
@@ -128,6 +138,14 @@ internal sealed class BillingEventStore(
                     break;
                 }
 
+            case BillingEventOutcomeKind.Superseded when invoiceChange is not (null or InvoiceChange.Superseded):
+                // Too old for the subscription, new for the invoice: a settlement often arrives after a later subscription update.
+                // The card follows the invoice, so a late settlement still clears its declined state.
+                receipt.MarkProcessed(null, now);
+                if (accountId is { } settled) await cards.TrackDeclineAsync(receipt.Type, settled, now, cancellationToken);
+                outcome = BillingEventOutcomeKind.Applied;
+                break;
+
             case BillingEventOutcomeKind.Superseded:
                 receipt.MarkSuperseded(null, now);
                 break;
@@ -138,7 +156,9 @@ internal sealed class BillingEventStore(
                     receipt.MarkFailed(
                         aboutCards
                             ? "Parked too long: the cards could not be read from the provider."
-                            : "Parked too long: the subscription was never found.",
+                            : concernsSubscription
+                                ? "Parked too long: the subscription was never found."
+                                : "Parked too long: the billing customer was never found.",
                         null, now);
                     outcome = BillingEventOutcomeKind.Failed;
                 }
@@ -154,6 +174,62 @@ internal sealed class BillingEventStore(
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return outcome;
+    }
+
+    /// <summary>
+    /// Creates or updates the account's invoice from an invoice event, once: events of one invoice take one lock, the invoice is
+    /// found by the provider's id, and its own order decides whether the event still says something new. Null when the event is
+    /// not about an invoice, does not carry an issued one, or its account is not known yet. An overdue and recovery policy starts
+    /// from the facts raised here (<c>InvoicePaymentFailed</c>, <c>InvoicePaid</c>).
+    /// </summary>
+    private async Task<InvoiceChange?> ApplyInvoiceAsync(
+        BillingEvent receipt, ProviderEventFacts facts, Guid? accountId, Guid? subscriptionId, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (!BillingEventDecider.IsInvoiceEvent(receipt.Type)) return null;
+        if (facts.Invoice is not { } reported
+            || reported.ProgressFor(receipt.Type, receipt.ProviderCreatedAt, receipt.ProviderEventId) is not { } progress)
+        {
+            logger.LogWarning("Billing event {EventId} does not carry an issued invoice; none was recorded", receipt.Id);
+            return null;
+        }
+        if (accountId is not { } account) return null;
+
+        var providerInvoiceId = reported.Issued.ProviderInvoiceId;
+        var lockKey = "billing-invoice:" + providerInvoiceId;
+        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", cancellationToken);
+
+        var invoice = await context.Invoices.SingleOrDefaultAsync(i => i.ProviderInvoiceId == providerInvoiceId, cancellationToken);
+        if (invoice is null)
+        {
+            invoice = Invoice.RecordIssued(account, subscriptionId, reported.Issued, now);
+            context.Invoices.Add(invoice);
+        }
+        else if (invoice.AccountId != account)
+        {
+            throw new InvalidOperationException("The invoice is recorded for another account.");
+        }
+        else if (subscriptionId is { } known)
+        {
+            invoice.NameSubscription(known, now);
+        }
+
+        var change = invoice.ApplyProgress(progress, now);
+        var summary = change switch
+        {
+            InvoiceChange.Paid => $"Invoice {invoice.Number} was paid.",
+            InvoiceChange.PaymentFailed => $"A payment of invoice {invoice.Number} failed.",
+            InvoiceChange.Voided => $"Invoice {invoice.Number} was voided.",
+            InvoiceChange.Uncollectible => $"Collection of invoice {invoice.Number} stopped.",
+            _ => null,
+        };
+        if (summary is not null)
+        {
+            context.AccountAdminChanges.Add(AccountAdminChange.Record(
+                account, AccountAdminChangeKinds.BillingInvoiceChanged, null, summary, now));
+        }
+
+        return change;
     }
 
     /// <summary>
@@ -200,36 +276,38 @@ internal sealed class BillingEventStore(
         await transaction.CommitAsync(cancellationToken);
     }
 
+    /// <summary>The account an event is about: that of its linked subscription, or else of its provider customer.</summary>
+    private async Task<Guid?> ResolveAccountAsync(ProviderEventFacts facts, CancellationToken cancellationToken)
+    {
+        var accountId = facts.SubscriptionId is null
+            ? null
+            : await context.Database
+                .SqlQuery<Guid?>($"""
+                    SELECT account_id AS "Value" FROM billing.subscriptions
+                     WHERE provider_subscription_id = {facts.SubscriptionId}
+                     LIMIT 1
+                    """)
+                .FirstOrDefaultAsync(cancellationToken);
+        if (accountId is not null || facts.CustomerId is null) return accountId;
+
+        return await context.Database
+            .SqlQuery<Guid?>($"""
+                SELECT account_id AS "Value" FROM billing.billing_customers
+                 WHERE provider_customer_id = {facts.CustomerId}
+                 LIMIT 1
+                """)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Finds the subscription row the event refers to: by its linked provider id, or (once) by linking the one open account
     /// subscription that has no provider id yet. The account's subscription rows are locked first, so concurrent events of
     /// the account resolve one after the other.
     /// </summary>
     private async Task<(Subscription? Linked, Subscription? LinkTarget)> ResolveAsync(
-        ProviderEventFacts facts, CancellationToken cancellationToken)
+        ProviderEventFacts facts, Guid? accountId, CancellationToken cancellationToken)
     {
-        if (facts.SubscriptionId is null) return (null, null);
-
-        var accountId = await context.Database
-            .SqlQuery<Guid?>($"""
-                SELECT account_id AS "Value" FROM billing.subscriptions
-                 WHERE provider_subscription_id = {facts.SubscriptionId}
-                 LIMIT 1
-                """)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (accountId is null && facts.CustomerId is not null)
-        {
-            accountId = await context.Database
-                .SqlQuery<Guid?>($"""
-                    SELECT account_id AS "Value" FROM billing.billing_customers
-                     WHERE provider_customer_id = {facts.CustomerId}
-                     LIMIT 1
-                    """)
-                .FirstOrDefaultAsync(cancellationToken);
-        }
-
-        if (accountId is null) return (null, null);
+        if (facts.SubscriptionId is null || accountId is null) return (null, null);
 
         await context.Database
             .SqlQuery<Guid>($"""

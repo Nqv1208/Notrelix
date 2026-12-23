@@ -2,8 +2,8 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import { CONFIRMATION_LINK, devMails, latestMails } from "./dev-mail";
-import { apiWrite } from "./real-session";
-import { createOwnedWorkspace, uniqueEmail } from "./real-workspace";
+import { apiRead, apiWrite } from "./real-session";
+import { uniqueEmail } from "./real-workspace";
 import { totpCode } from "./totp";
 
 export interface FreshPerson {
@@ -96,13 +96,26 @@ export async function confirmEmailsOf(
 }
 
 /**
+ * The workspace a new person owns. Signing up provisions it in the background,
+ * and the Free plan allows no second one.
+ */
+async function provisionedWorkspace(page: Page) {
+  let own: { id: string } | undefined;
+  await expect(async () => {
+    [own] = await apiRead<readonly { id: string }[]>(page, "/workspaces");
+    expect(own, "the workspace sign-up provisions").toBeDefined();
+  }).toPass({ timeout: 45_000 });
+  return own!;
+}
+
+/**
  * A member nobody else uses: registered, confirmed and owning a workspace, so
  * the account pages open. The page stays signed in as them.
  */
 export async function freshMember(page: Page, label: string) {
   const person = await registerPerson(page, label);
   confirmEmailInDatabase(person.email);
-  const workspace = await createOwnedWorkspace(page, label);
+  const workspace = await provisionedWorkspace(page);
   return { ...person, workspaceId: workspace.id };
 }
 

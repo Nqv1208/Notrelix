@@ -208,11 +208,12 @@ export const BILLING_PLAN_CATALOG = [
 
 export type BillingPlanCode = (typeof BILLING_PLAN_CATALOG)[number]["code"];
 
-/** A checkout or portal operation of the mock account. `reads` counts the reads, so the pending state is seen before the link. */
+/** A billing operation of the mock account. `reads` counts the reads, so the pending state is seen before the result. */
 export interface StoredBillingOperation {
   readonly id: string;
-  readonly kind: "Checkout" | "Portal";
+  readonly kind: "Checkout" | "Portal" | "InvoicePayment" | "InvoiceDocument";
   readonly planCode: string | null;
+  readonly invoiceId?: string;
   reads: number;
 }
 
@@ -393,12 +394,21 @@ export class MockBilling {
     return purchase;
   }
 
-  payOverdue(store: MockStore): boolean {
-    const invoice = this.pastDueInvoice(store);
-    if (!invoice) return false;
+  /** The payment attempt of an invoice that has no result yet. */
+  pendingPayment(invoiceId: string): StoredBillingOperation | undefined {
+    return [...this.operations.values()].find(
+      (operation) =>
+        operation.kind === "InvoicePayment" &&
+        operation.invoiceId === invoiceId &&
+        operation.reads < 2,
+    );
+  }
+
+  /** The provider reports the payment: the invoice is paid and nothing is overdue any more. */
+  settleInvoice(store: MockStore, invoiceId: string): void {
     this.paidOverdue = true;
     this.invoices = this.invoiceList(store).map((entry) =>
-      entry.id === invoice.id
+      entry.id === invoiceId && entry.paidAt === null
         ? {
             ...entry,
             status: "paid" as const,
@@ -407,7 +417,6 @@ export class MockBilling {
           }
         : entry,
     );
-    return true;
   }
 
   pendingDowngrade(): "pro" | null {

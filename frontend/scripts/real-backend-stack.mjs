@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -20,6 +21,10 @@ const operatorPort = process.env.REAL_E2E_OPERATOR_PORT ?? "5180";
 
 const oidcPort = process.env.REAL_E2E_OIDC_PORT ?? "58090";
 
+// Signs the payment provider's messages in this stack only: a new value for every run, so none is stored anywhere.
+const stripeWebhookSecret =
+  process.env.REAL_E2E_STRIPE_WEBHOOK_SECRET ?? randomBytes(32).toString("hex");
+
 export const realBackend = {
   project: "notrelix-fe-real-e2e",
   apiUrl: "http://127.0.0.1:58000/api/v1",
@@ -28,6 +33,7 @@ export const realBackend = {
   mailUrl: "http://127.0.0.1:58025/api/v1/info",
   webPort,
   appUrl: `http://127.0.0.1:${webPort}`,
+  stripeWebhookSecret,
   operatorPort,
   operatorUrl: `http://127.0.0.1:${operatorPort}`,
   operatorApiUrl: "http://127.0.0.1:58000/operator/v1",
@@ -61,6 +67,7 @@ const composeEnv = {
   REAL_E2E_WEB_PORT: webPort,
   FRONTEND_WEB_PORT: webPort,
   REAL_E2E_OPERATOR_PORT: operatorPort,
+  REAL_E2E_STRIPE_WEBHOOK_SECRET: stripeWebhookSecret,
 };
 
 function run(command, args, options = {}) {

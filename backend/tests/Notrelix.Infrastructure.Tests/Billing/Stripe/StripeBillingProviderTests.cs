@@ -252,4 +252,99 @@ public class StripeBillingProviderTests
         public StripeBillingOptions Get(string? name) => value;
         public IDisposable? OnChange(Action<StripeBillingOptions, string?> listener) => null;
     }
+
+    private const string InvoicePage = "https://invoice.stripe.com/i/acct_1/test_abc?s=ap";
+    private const string InvoicePdf = "https://pay.stripe.com/invoice/acct_1/test_abc/pdf?s=ap";
+
+    [Fact]
+    public async Task AnInvoicePayment_IsSentOnceWithItsKey_AndSaysOnlyThatTheProviderTookIt()
+    {
+        var (provider, transport) = Build(_ => Json(HttpStatusCode.OK, "{\"id\":\"in_1\",\"object\":\"invoice\",\"status\":\"paid\"}"));
+
+        var result = await provider.PayInvoiceAsync(new PayProviderInvoice("key-1", "in_1"), CancellationToken.None);
+
+        result.Value.Should().Be(new ProviderInvoicePayment(null));
+        var sent = transport.Requests.Should().ContainSingle().Subject;
+        sent.Method.Should().Be(HttpMethod.Post);
+        sent.RequestUri.Should().Be(new Uri("https://api.stripe.com/v1/invoices/in_1/pay"));
+        sent.Headers.GetValues("Idempotency-Key").Should().Equal("key-1");
+        transport.Bodies.Single().Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("authentication_required")]
+    [InlineData("invoice_payment_intent_requires_action")]
+    [InlineData("payment_intent_action_required")]
+    public async Task APaymentThatNeedsThePerson_ReturnsTheProvidersInvoicePage(string code)
+    {
+        var (provider, transport) = Build(request => request.Method == HttpMethod.Post
+            ? Json(HttpStatusCode.PaymentRequired, $"{{\"error\":{{\"type\":\"card_error\",\"code\":\"{code}\"}}}}")
+            : Json(HttpStatusCode.OK, $"{{\"object\":\"invoice\",\"hosted_invoice_url\":\"{InvoicePage}\"}}"));
+
+        var result = await provider.PayInvoiceAsync(new PayProviderInvoice("key-1", "in_1"), CancellationToken.None);
+
+        result.Value.Should().Be(new ProviderInvoicePayment(InvoicePage));
+        transport.Requests.Select(r => (r.Method, r.RequestUri!.AbsolutePath)).Should().Equal(
+            (HttpMethod.Post, "/v1/invoices/in_1/pay"), (HttpMethod.Get, "/v1/invoices/in_1"));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.PaymentRequired, "{\"error\":{\"code\":\"card_declined\",\"message\":\"Your card 4242 was declined.\"}}", BillingProviderErrors.Declined, false)]
+    [InlineData(HttpStatusCode.PaymentRequired, "not json", BillingProviderErrors.Declined, false)]
+    [InlineData(HttpStatusCode.BadRequest, "{\"error\":{\"message\":\"Invoice is already paid\"}}", BillingProviderErrors.Rejected, false)]
+    [InlineData(HttpStatusCode.Conflict, "{}", BillingProviderErrors.Busy, true)]
+    [InlineData(HttpStatusCode.BadGateway, "{}", BillingProviderErrors.Unavailable, true)]
+    [InlineData(HttpStatusCode.OK, "{\"object\":\"charge\"}", BillingProviderErrors.Malformed, false)]
+    public async Task ARefusedOrUnsettledPayment_MapsToAStableCode(HttpStatusCode status, string body, string code, bool retryable)
+    {
+        var (provider, _) = Build(_ => Json(status, body));
+
+        var result = await provider.PayInvoiceAsync(new PayProviderInvoice("key-1", "in_1"), CancellationToken.None);
+
+        result.ErrorCode.Should().Be(code);
+        result.Retryable.Should().Be(retryable);
+    }
+
+    [Fact]
+    public async Task AnInvoiceDocument_IsReadWithoutAnIdempotencyKey_AndItsLinkIsReturned()
+    {
+        var (provider, transport) = Build(_ => Json(HttpStatusCode.OK, $"{{\"object\":\"invoice\",\"invoice_pdf\":\"{InvoicePdf}\"}}"));
+
+        var result = await provider.GetInvoiceDocumentAsync("in_1", CancellationToken.None);
+
+        result.Value.Should().Be(new ProviderHostedSession(InvoicePdf));
+        var sent = transport.Requests.Should().ContainSingle().Subject;
+        sent.Method.Should().Be(HttpMethod.Get);
+        sent.RequestUri.Should().Be(new Uri("https://api.stripe.com/v1/invoices/in_1"));
+        sent.Headers.Contains("Idempotency-Key").Should().BeFalse();
+        sent.Headers.Authorization.Should().Be(new AuthenticationHeaderValue("Bearer", FakeKey));
+    }
+
+    [Theory]
+    [InlineData("\"https://pay.stripe.com.evil.test/pdf\"")]
+    [InlineData("\"https://evilstripe.com/pdf\"")]
+    [InlineData("\"http://pay.stripe.com/invoice/pdf\"")]
+    [InlineData("null")]
+    public async Task AnInvoiceDocument_OutsideTheProvidersDomain_IsNeverHandedOut(string url)
+    {
+        var (provider, _) = Build(_ => Json(HttpStatusCode.OK, $"{{\"object\":\"invoice\",\"invoice_pdf\":{url}}}"));
+
+        var result = await provider.GetInvoiceDocumentAsync("in_1", CancellationToken.None);
+
+        result.ErrorCode.Should().Be(BillingProviderErrors.Malformed);
+    }
+
+    [Theory]
+    [InlineData("in_")]
+    [InlineData("cus_1")]
+    [InlineData("in_1/../../v1/refunds")]
+    [InlineData("in_1?expand[]=customer")]
+    public async Task AnIdThatIsNotAnInvoiceId_NeverReachesTheRequestPath(string id)
+    {
+        var (provider, transport) = Build(_ => throw new InvalidOperationException("must not be called"));
+
+        (await provider.PayInvoiceAsync(new PayProviderInvoice("key-1", id), CancellationToken.None)).ErrorCode.Should().Be(BillingProviderErrors.Rejected);
+        (await provider.GetInvoiceDocumentAsync(id, CancellationToken.None)).ErrorCode.Should().Be(BillingProviderErrors.Rejected);
+        transport.Requests.Should().BeEmpty();
+    }
 }

@@ -1,10 +1,11 @@
 namespace Notrelix.Domain.Billing.Operations;
 
 /// <summary>
-/// One request to the payment provider for a hosted session (checkout or portal), kept so the provider call can run outside the
-/// request: the request stores the operation, a worker makes the call, and the result is read by the operation id. It is
-/// written at request time only through the owner-defined <c>ops.request_billing_operation</c> function (the application login
-/// has no INSERT); the worker settles it. The operation id doubles as the provider idempotency key, so an attempt repeated after
+/// One request to the payment provider (a hosted checkout or portal session, a payment attempt of an invoice, a link to an
+/// invoice document), kept so the provider call can run outside the request: the request stores the operation, a worker makes the
+/// call, and the result is read by the operation id. It is written at request time only through the owner-defined
+/// <c>ops.request_billing_operation</c> and <c>ops.request_billing_invoice_operation</c> functions (the application login has no
+/// INSERT); the worker settles it. The operation id doubles as the provider idempotency key, so an attempt repeated after
 /// a crash reaches the same provider session.
 /// </summary>
 public sealed class BillingOperation : Entity, IAccountScoped
@@ -18,12 +19,22 @@ public sealed class BillingOperation : Entity, IAccountScoped
     /// <summary>How long a settled hosted link is handed out. The provider's own links are short-lived too.</summary>
     public static readonly TimeSpan LinkLifetime = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// How long a payment attempt with no known result is shown as pending and answers a further request. The provider reports a
+    /// settlement within moments; past this the person may ask again, and the provider still charges an invoice only once.
+    /// </summary>
+    public static readonly TimeSpan SettlementWait = TimeSpan.FromHours(1);
+
     public Guid AccountId { get; private set; }
     public Guid OriginWorkspaceId { get; private set; }
     public Guid RequestedBy { get; private set; }
     public BillingOperationKind Kind { get; private set; }
     public Guid? PlanId { get; private set; }
     public string? PlanFamily { get; private set; }
+
+    /// <summary>The invoice an <see cref="BillingOperationKind.InvoicePayment"/> or <see cref="BillingOperationKind.InvoiceDocument"/> is about.</summary>
+    public Guid? InvoiceId { get; private set; }
+
     public BillingOperationStatus Status { get; private set; }
     public int Attempts { get; private set; }
 
@@ -42,7 +53,7 @@ public sealed class BillingOperation : Entity, IAccountScoped
 
     public static BillingOperation Create(
         Guid id, Guid accountId, Guid workspaceId, Guid requestedBy, BillingOperationKind kind,
-        Guid? planId, string? planFamily, DateTimeOffset requestedAt)
+        Guid? planId, string? planFamily, DateTimeOffset requestedAt, Guid? invoiceId = null)
     {
         Guard.NotEmpty(accountId);
         Guard.NotEmpty(workspaceId);
@@ -52,13 +63,15 @@ public sealed class BillingOperation : Entity, IAccountScoped
             Guard.NotEmpty(planId ?? Guid.Empty);
             Guard.NotNullOrWhiteSpace(planFamily);
         }
+        if (kind is BillingOperationKind.InvoicePayment or BillingOperationKind.InvoiceDocument)
+            Guard.NotEmpty(invoiceId ?? Guid.Empty);
 
-        return new BillingOperation(id, accountId, workspaceId, requestedBy, kind, planId, planFamily, requestedAt);
+        return new BillingOperation(id, accountId, workspaceId, requestedBy, kind, planId, planFamily, requestedAt, invoiceId);
     }
 
     private BillingOperation(
         Guid id, Guid accountId, Guid workspaceId, Guid requestedBy, BillingOperationKind kind,
-        Guid? planId, string? planFamily, DateTimeOffset requestedAt) : base(id)
+        Guid? planId, string? planFamily, DateTimeOffset requestedAt, Guid? invoiceId) : base(id)
     {
         AccountId = accountId;
         OriginWorkspaceId = workspaceId;
@@ -66,6 +79,7 @@ public sealed class BillingOperation : Entity, IAccountScoped
         Kind = kind;
         PlanId = planId;
         PlanFamily = planFamily?.Trim().ToLowerInvariant();
+        InvoiceId = invoiceId;
         Status = BillingOperationStatus.Pending;
         RequestedAt = requestedAt;
     }
@@ -73,6 +87,19 @@ public sealed class BillingOperation : Entity, IAccountScoped
     /// <summary>The hosted link, only while the operation succeeded and the link is still fresh.</summary>
     public string? LinkAt(DateTimeOffset now) =>
         Status == BillingOperationStatus.Succeeded && ExpiresAt is { } expires && now < expires ? ResultUrl : null;
+
+    /// <summary>
+    /// True while a payment attempt of an unpaid invoice has no known result: it was not made yet, the provider took it, or nobody
+    /// knows whether it did. A failure the provider reported after the request ends the wait.
+    /// </summary>
+    public bool AwaitsSettlement(DateTimeOffset? lastPaymentFailedAt, DateTimeOffset now)
+    {
+        if (Kind != BillingOperationKind.InvoicePayment) return false;
+        if (Status == BillingOperationStatus.Pending) return true;
+        return (Status == BillingOperationStatus.Unknown || Status == BillingOperationStatus.Succeeded && ResultUrl is null)
+            && now < RequestedAt + SettlementWait
+            && !(lastPaymentFailedAt >= RequestedAt);
+    }
 
     /// <summary>
     /// Takes the operation for one provider attempt. Returns false when it is settled or leased to another pass. An operation
@@ -106,13 +133,18 @@ public sealed class BillingOperation : Entity, IAccountScoped
         LeaseUntil = now + TimeSpan.FromSeconds(15 * Attempts * Attempts);
     }
 
-    public void MarkSucceeded(string url, DateTimeOffset now)
+    /// <summary>
+    /// The provider settled the request. Every kind ends with a hosted link, except a payment attempt the provider accepted: that
+    /// one has nothing to open, and the invoice is paid only when the provider reports it. A payment attempt with a link means the
+    /// person must finish it on the provider's page.
+    /// </summary>
+    public void MarkSucceeded(string? url, DateTimeOffset now)
     {
         if (Status != BillingOperationStatus.Pending) return;
-        Guard.NotNullOrWhiteSpace(url);
+        if (Kind != BillingOperationKind.InvoicePayment) Guard.NotNullOrWhiteSpace(url);
         Status = BillingOperationStatus.Succeeded;
         ResultUrl = url;
-        ExpiresAt = now + LinkLifetime;
+        ExpiresAt = url is null ? null : now + LinkLifetime;
         ErrorCode = null;
         LeaseUntil = null;
         SettledAt = now;
