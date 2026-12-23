@@ -127,4 +127,63 @@ public class BillingOperationTests
         done.MarkUnknown(T0);
         done.Status.Should().Be(BillingOperationStatus.Succeeded);
     }
+
+    private static BillingOperation OfInvoice(BillingOperationKind kind) => BillingOperation.Create(
+        Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), kind, null, null, T0, Guid.NewGuid());
+
+    [Theory]
+    [InlineData(BillingOperationKind.InvoicePayment)]
+    [InlineData(BillingOperationKind.InvoiceDocument)]
+    public void AnInvoiceOperation_NamesItsInvoice(BillingOperationKind kind)
+    {
+        var without = () => BillingOperation.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), kind, null, null, T0);
+        without.Should().Throw<Exception>();
+        OfInvoice(kind).InvoiceId.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void OnlyAPaymentAttempt_CanSucceedWithoutALink()
+    {
+        var payment = OfInvoice(BillingOperationKind.InvoicePayment);
+        payment.MarkSucceeded(null, T0);
+        payment.Status.Should().Be(BillingOperationStatus.Succeeded);
+        payment.ExpiresAt.Should().BeNull();
+
+        var document = OfInvoice(BillingOperationKind.InvoiceDocument);
+        var act = () => document.MarkSucceeded(null, T0);
+        act.Should().Throw<Exception>();
+        document.Status.Should().Be(BillingOperationStatus.Pending, "a refused settlement changes nothing");
+    }
+
+    [Fact]
+    public void APaymentAttempt_AwaitsItsSettlement_UntilAFailureIsReported_OrTheWaitEnds()
+    {
+        var payment = OfInvoice(BillingOperationKind.InvoicePayment);
+        payment.AwaitsSettlement(null, T0.AddDays(1)).Should().BeTrue("an attempt not made yet is always pending");
+
+        payment.MarkSucceeded(null, T0.AddSeconds(5));
+        payment.AwaitsSettlement(null, T0.AddMinutes(10)).Should().BeTrue("the provider took it and has not reported the result");
+        payment.AwaitsSettlement(T0.AddMinutes(-5), T0.AddMinutes(10)).Should().BeTrue("a failure from before the attempt says nothing about it");
+        payment.AwaitsSettlement(T0.AddMinutes(1), T0.AddMinutes(10)).Should().BeFalse();
+        payment.AwaitsSettlement(null, T0 + BillingOperation.SettlementWait).Should().BeFalse();
+    }
+
+    [Fact]
+    public void AnUnknownAttemptIsStillPending_ARefusedOneOrAPageToOpenIsNot()
+    {
+        var unknown = OfInvoice(BillingOperationKind.InvoicePayment);
+        unknown.MarkUnknown(T0);
+        unknown.AwaitsSettlement(null, T0.AddMinutes(1)).Should().BeTrue();
+
+        var refused = OfInvoice(BillingOperationKind.InvoicePayment);
+        refused.MarkFailed("billing.provider.declined", T0);
+        refused.AwaitsSettlement(null, T0.AddMinutes(1)).Should().BeFalse();
+
+        var page = OfInvoice(BillingOperationKind.InvoicePayment);
+        page.MarkSucceeded("https://invoice.stripe.com/i/acct_1/test_1", T0);
+        page.AwaitsSettlement(null, T0.AddMinutes(1)).Should().BeFalse();
+
+        OfInvoice(BillingOperationKind.InvoiceDocument).AwaitsSettlement(null, T0).Should().BeFalse();
+    }
 }

@@ -43,7 +43,7 @@ public class BillingOperationRunnerTests
             return Task.FromResult(id);
         }
 
-        public Task SucceedAsync(Guid operationId, string url, CancellationToken ct) { Calls.Add("succeed"); SuccessUrl = url; return Task.CompletedTask; }
+        public Task SucceedAsync(Guid operationId, string? url, CancellationToken ct) { Calls.Add("succeed"); SuccessUrl = url; return Task.CompletedTask; }
 
         public Task FailAsync(Guid operationId, string code, CancellationToken ct) { Calls.Add("fail"); FailureCode = code; return Task.CompletedTask; }
 
@@ -78,11 +78,36 @@ public class BillingOperationRunnerTests
         }
     }
 
+    private sealed class FakeInvoices : IBillingInvoiceProvider
+    {
+        public BillingProviderResult<ProviderInvoicePayment> PaymentResult { get; set; } =
+            BillingProviderResult<ProviderInvoicePayment>.Success(new(null));
+        public BillingProviderResult<ProviderHostedSession> DocumentResult { get; set; } =
+            BillingProviderResult<ProviderHostedSession>.Success(new("https://pay.stripe.com/invoice/acct_1/test_1/pdf?s=ap"));
+        public List<PayProviderInvoice> Payments { get; } = [];
+        public List<string> Documents { get; } = [];
+
+        public Task<BillingProviderResult<ProviderInvoicePayment>> PayInvoiceAsync(PayProviderInvoice request, CancellationToken ct)
+        {
+            Payments.Add(request);
+            return Task.FromResult(PaymentResult);
+        }
+
+        public Task<BillingProviderResult<ProviderHostedSession>> GetInvoiceDocumentAsync(string providerInvoiceId, CancellationToken ct)
+        {
+            Documents.Add(providerInvoiceId);
+            return Task.FromResult(DocumentResult);
+        }
+    }
+
+    private static ClaimedBillingOperation OfInvoice(BillingOperationKind kind, string? providerInvoiceId = "in_1") =>
+        Claimed(kind, null) with { ProviderInvoiceId = providerInvoiceId };
+
     private static ClaimedBillingOperation Claimed(BillingOperationKind kind, string? family = "pro") =>
         new(Guid.Parse("11111111-2222-4333-8444-555555555555"), AccountId, WorkspaceId, kind, family, 1);
 
-    private static BillingOperationRunner Runner(FakeStore store, FakeProvider provider) =>
-        new(store, provider, new FixedClock(), NullLogger<BillingOperationRunner>.Instance);
+    private static BillingOperationRunner Runner(FakeStore store, FakeProvider provider, FakeInvoices? invoices = null) =>
+        new(store, provider, invoices ?? new FakeInvoices(), new FixedClock(), NullLogger<BillingOperationRunner>.Instance);
 
     [Fact]
     public async Task ACheckout_ForAnAccountWithACustomer_CallsTheProviderOnceWithTheOperationAsKey_AndStoresTheLink()
@@ -185,7 +210,7 @@ public class BillingOperationRunnerTests
         var store = new FakeStore();
         var id = Guid.NewGuid();
         var provider = new FakeProvider();
-        var runner = new BillingOperationRunner(new ListingStore(store, id), provider, new FixedClock(), NullLogger<BillingOperationRunner>.Instance);
+        var runner = new BillingOperationRunner(new ListingStore(store, id), provider, new FakeInvoices(), new FixedClock(), NullLogger<BillingOperationRunner>.Instance);
 
         var summary = await runner.RunOnceAsync(10, CancellationToken.None);
 
@@ -199,8 +224,79 @@ public class BillingOperationRunnerTests
         public Task<ClaimedBillingOperation?> ClaimAsync(Guid operationId, CancellationToken ct) => inner.ClaimAsync(operationId, ct);
         public Task<string?> FindCustomerAsync(Guid accountId, CancellationToken ct) => inner.FindCustomerAsync(accountId, ct);
         public Task<string> StoreCustomerOnceAsync(Guid accountId, string customerId, DateTimeOffset at, CancellationToken ct) => inner.StoreCustomerOnceAsync(accountId, customerId, at, ct);
-        public Task SucceedAsync(Guid operationId, string url, CancellationToken ct) => inner.SucceedAsync(operationId, url, ct);
+        public Task SucceedAsync(Guid operationId, string? url, CancellationToken ct) => inner.SucceedAsync(operationId, url, ct);
         public Task FailAsync(Guid operationId, string code, CancellationToken ct) => inner.FailAsync(operationId, code, ct);
         public Task RetryLaterAsync(Guid operationId, string code, CancellationToken ct) => inner.RetryLaterAsync(operationId, code, ct);
+    }
+
+    [Fact]
+    public async Task AnInvoicePayment_IsAskedOnceWithTheOperationAsKey_AndSucceedsWithNothingToOpen()
+    {
+        var store = new FakeStore { Claim = OfInvoice(BillingOperationKind.InvoicePayment) };
+        var provider = new FakeProvider();
+        var invoices = new FakeInvoices();
+
+        var summary = await Runner(store, provider, invoices).RunOnceAsync(10, CancellationToken.None);
+
+        summary.Succeeded.Should().Be(1);
+        invoices.Payments.Should().ContainSingle().Which.Should().Be(
+            new PayProviderInvoice("notrelix-billing-operation-11111111-2222-4333-8444-555555555555", "in_1"));
+        store.SuccessUrl.Should().BeNull();
+        provider.CustomerCalls.Should().Be(0, "an issued invoice already belongs to a customer");
+        store.Calls.Should().Equal("claim", "succeed");
+    }
+
+    [Fact]
+    public async Task APaymentTheBankWantsConfirmed_HandsOutTheProvidersPage()
+    {
+        var store = new FakeStore { Claim = OfInvoice(BillingOperationKind.InvoicePayment) };
+        var invoices = new FakeInvoices { PaymentResult = BillingProviderResult<ProviderInvoicePayment>.Success(new("https://invoice.stripe.com/i/acct_1/test_1")) };
+
+        await Runner(store, new FakeProvider(), invoices).RunOnceAsync(10, CancellationToken.None);
+
+        store.SuccessUrl.Should().Be("https://invoice.stripe.com/i/acct_1/test_1");
+    }
+
+    [Theory]
+    [InlineData(BillingProviderErrors.Declined, false)]
+    [InlineData(BillingProviderErrors.Unavailable, true)]
+    public async Task APaymentThatDidNotGoThrough_FailsWhenRefused_AndIsTriedAgainWhenUnsettled(string code, bool retryable)
+    {
+        var store = new FakeStore { Claim = OfInvoice(BillingOperationKind.InvoicePayment) };
+        var invoices = new FakeInvoices { PaymentResult = BillingProviderResult<ProviderInvoicePayment>.Failure(code, retryable) };
+
+        await Runner(store, new FakeProvider(), invoices).RunOnceAsync(10, CancellationToken.None);
+
+        store.FailureCode.Should().Be(retryable ? null : code);
+        store.RetryCode.Should().Be(retryable ? code : null);
+    }
+
+    [Fact]
+    public async Task AnInvoiceDocument_HandsOutTheProvidersLink()
+    {
+        var store = new FakeStore { Claim = OfInvoice(BillingOperationKind.InvoiceDocument) };
+        var invoices = new FakeInvoices();
+
+        await Runner(store, new FakeProvider(), invoices).RunOnceAsync(10, CancellationToken.None);
+
+        invoices.Documents.Should().Equal("in_1");
+        invoices.Payments.Should().BeEmpty();
+        store.SuccessUrl.Should().StartWith("https://pay.stripe.com/invoice/");
+    }
+
+    [Theory]
+    [InlineData(BillingOperationKind.InvoicePayment)]
+    [InlineData(BillingOperationKind.InvoiceDocument)]
+    public async Task AnOperationWhoseInvoiceIsGone_Fails_WithNoProviderCall(BillingOperationKind kind)
+    {
+        var store = new FakeStore { Claim = OfInvoice(kind, null) };
+        var invoices = new FakeInvoices();
+
+        var summary = await Runner(store, new FakeProvider(), invoices).RunOnceAsync(10, CancellationToken.None);
+
+        summary.Failed.Should().Be(1);
+        store.FailureCode.Should().Be(BillingOperationRunner.NoInvoiceCode);
+        invoices.Payments.Should().BeEmpty();
+        invoices.Documents.Should().BeEmpty();
     }
 }

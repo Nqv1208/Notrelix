@@ -134,6 +134,7 @@ public class InternalPrincipalArchitectureTests
         ("ops.store_billing_customer", "uuid, text, timestamptz", "notrelix_app"),
         ("ops.record_sales_request", "uuid, uuid, uuid, text, timestamptz, integer", "notrelix_app"),
         ("ops.request_billing_operation", "uuid, uuid, uuid, uuid, text, text, timestamptz", "notrelix_app"),
+        ("ops.request_billing_invoice_operation", "uuid, uuid, uuid, uuid, text, uuid, timestamptz", "notrelix_app"),
     ];
 
     [Fact]

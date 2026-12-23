@@ -64,6 +64,9 @@ public static class BillingProviderErrors
     public const string Rejected = "billing.provider.rejected";
     public const string Malformed = "billing.provider.malformed";
 
+    /// <summary>The bank or card refused the payment. Another method, or another day, may work.</summary>
+    public const string Declined = "billing.provider.declined";
+
     /// <summary>The plan family has no price at the provider, so it cannot be bought there.</summary>
     public const string PlanNotMapped = "billing.provider.plan-not-mapped";
 }

@@ -12,6 +12,9 @@ public static class BillingEventTypeMap
         "customer.subscription.deleted" => BillingEventType.SubscriptionDeleted,
         "invoice.paid" => BillingEventType.InvoicePaid,
         "invoice.payment_failed" => BillingEventType.InvoicePaymentFailed,
+        "invoice.finalized" => BillingEventType.InvoiceFinalized,
+        "invoice.voided" => BillingEventType.InvoiceVoided,
+        "invoice.marked_uncollectible" => BillingEventType.InvoiceUncollectible,
         _ => null,
     };
 }

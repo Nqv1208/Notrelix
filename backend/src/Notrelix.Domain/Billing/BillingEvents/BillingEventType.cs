@@ -9,5 +9,12 @@ public enum BillingEventType
     InvoicePaymentFailed,
 
     /// <summary>A provider event this system has no mapping for. It is kept as a receipt and ignored.</summary>
-    Unmapped
+    Unmapped,
+
+    /// <summary>The provider issued an invoice: it has its number and can be paid.</summary>
+    InvoiceFinalized,
+    InvoiceVoided,
+
+    /// <summary>The provider stopped collecting an invoice.</summary>
+    InvoiceUncollectible
 }

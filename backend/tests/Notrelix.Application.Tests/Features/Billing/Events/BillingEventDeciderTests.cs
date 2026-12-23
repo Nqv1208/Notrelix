@@ -1,5 +1,6 @@
 using Notrelix.Application.Features.Billing.Events;
 using Notrelix.Domain.Billing.BillingEvents;
+using Notrelix.Domain.Billing.Payments;
 using Notrelix.Domain.Billing.Subscriptions;
 
 namespace Notrelix.Application.Tests.Features.Billing.Events;
@@ -161,5 +162,43 @@ public class BillingEventDeciderTests
 
         decision.Kind.Should().Be(BillingEventOutcomeKind.Superseded);
         decision.TargetStatus.Should().BeNull();
+    }
+
+    private static ProviderEventFacts OfInvoice(string? subscriptionId, InvoiceStatus? status) =>
+        new("cus_1", subscriptionId, null, null, null, null, new ProviderInvoiceFacts(
+            new IssuedInvoiceFacts("in_1", "NTX-1", Money.Create(1m, "VND"), 1m, 1m, null, null, Created, null, null, null, [], false), status, 0, null));
+
+    [Theory]
+    [InlineData(BillingEventType.InvoiceFinalized, "sub_1", false)]
+    [InlineData(BillingEventType.InvoiceVoided, "sub_1", false)]
+    [InlineData(BillingEventType.InvoiceUncollectible, "sub_1", false)]
+    [InlineData(BillingEventType.InvoicePaid, "sub_1", true)]
+    [InlineData(BillingEventType.InvoicePaymentFailed, "sub_1", true)]
+    [InlineData(BillingEventType.InvoicePaid, null, false)]
+    [InlineData(BillingEventType.InvoicePaymentFailed, null, false)]
+    [InlineData(BillingEventType.SubscriptionUpdated, "sub_1", true)]
+    public void OnlyASettledOrFailedPaymentOfASubscriptionInvoice_ConcernsTheSubscription(BillingEventType type, string? subscriptionId, bool expected) =>
+        BillingEventDecider.ConcernsSubscription(type, OfInvoice(subscriptionId, InvoiceStatus.Open)).Should().Be(expected);
+
+    [Fact]
+    public void AnInvoiceEvent_WaitsForItsAccount_ThenFollowsTheInvoice()
+    {
+        var facts = OfInvoice(null, InvoiceStatus.Open);
+
+        BillingEventDecider.DecideInvoice(BillingEventType.InvoiceFinalized, facts, accountKnown: false, null).Kind
+            .Should().Be(BillingEventOutcomeKind.Parked);
+        BillingEventDecider.DecideInvoice(BillingEventType.InvoiceFinalized, facts, accountKnown: true, InvoiceChange.None).Kind
+            .Should().Be(BillingEventOutcomeKind.Applied);
+        BillingEventDecider.DecideInvoice(BillingEventType.InvoiceFinalized, facts, accountKnown: true, InvoiceChange.Superseded).Kind
+            .Should().Be(BillingEventOutcomeKind.Superseded);
+    }
+
+    [Fact]
+    public void AnInvoiceEvent_WithoutAnIssuedInvoice_Fails()
+    {
+        BillingEventDecider.DecideInvoice(BillingEventType.InvoiceFinalized, Invoice(), accountKnown: true, null).Kind
+            .Should().Be(BillingEventOutcomeKind.Failed);
+        BillingEventDecider.DecideInvoice(BillingEventType.InvoiceFinalized, OfInvoice(null, InvoiceStatus.Draft), accountKnown: true, null).Kind
+            .Should().Be(BillingEventOutcomeKind.Failed, "a draft is not issued");
     }
 }

@@ -1,3 +1,4 @@
+using Notrelix.API.Endpoints.Billing.Invoices;
 using Notrelix.API.Endpoints.Billing.Operations;
 using Notrelix.API.Endpoints.Billing.Queries;
 
@@ -16,6 +17,7 @@ public static class BillingEndpointMappings
         group.MapGetWorkspaceBillingPlan();
         group.MapRequestEnterpriseContact();
         group.MapBillingOperations();
+        group.MapBillingInvoices();
         group.MapGetWorkspaceBillingSubscription();
         group.MapStartBillingTrial();
 
