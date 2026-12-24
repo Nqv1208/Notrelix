@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { I18nProvider } from "@notrelix/i18n";
 import {
   kanbanToolbarDefaultScenario,
   kanbanToolbarEdgeDataScenario,
@@ -17,6 +18,14 @@ const callbacks = {
 const meta: Meta = {
   title: "Work Management/Kanban/Toolbar",
   parameters: { layout: "fullscreen" },
+  // The phone layout reads its copy from the locale.
+  decorators: [
+    (Story) => (
+      <I18nProvider catalogs={[]} initialLocale="vi">
+        <Story />
+      </I18nProvider>
+    ),
+  ],
 };
 export default meta;
 type Story = StoryObj;

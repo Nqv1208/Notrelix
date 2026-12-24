@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
+import { I18nProvider } from "@notrelix/i18n";
 import {
   erpTableArchivedProps,
   erpTableDenseProps,
@@ -24,6 +25,14 @@ import {
 const meta = {
   title: "Work Management/Table/Main Table",
   parameters: { layout: "fullscreen" },
+  // The phone layout reads its copy from the locale.
+  decorators: [
+    (Story) => (
+      <I18nProvider catalogs={[]} initialLocale="vi">
+        <Story />
+      </I18nProvider>
+    ),
+  ],
 } satisfies Meta;
 export default meta;
 type Story = StoryObj;

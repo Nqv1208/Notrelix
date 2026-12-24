@@ -12,6 +12,11 @@
         "path": "src/web/components/workspace-ui-surfaces.tsx",
         "category": "nonvisual-composition",
         "reason": "Retained re-export barrel so stories/tests/fixtures keep one import path; individual workspace surfaces are registered separately."
+      },
+      {
+        "path": "src/web/address/workspace-address-gate.tsx",
+        "category": "container",
+        "reason": "Container resolving a workspace address (useQuery) and redirecting to the workspace; it draws only the registered workspace.scope-state surface."
       }
     ]
   },
@@ -1975,7 +1980,12 @@
       "owner": "@notrelix/features-workspace",
       "surfaceKind": "data",
       "pureEntry": "src/web/members/workspace-members-surface.tsx",
-      "coveredSources": ["src/web/members/edit-job-title-dialog.tsx"],
+      "coveredSources": [
+        "src/web/members/edit-job-title-dialog.tsx",
+        "src/web/members/member-custom-role.tsx",
+        "src/web/members/member-custom-role-bulk.tsx",
+        "src/web/members/member-role-profile.tsx"
+      ],
       "stories": [
         {
           "id": "workspace-members--default",
@@ -2181,6 +2191,18 @@
         {
           "id": "job-title",
           "testFile": "src/web/members/__tests__/workspace-members.interaction.component.test.tsx"
+        },
+        {
+          "id": "custom-role",
+          "testFile": "src/web/members/__tests__/workspace-members.custom-roles.component.test.tsx"
+        },
+        {
+          "id": "custom-role-bulk",
+          "testFile": "src/web/members/__tests__/workspace-members.custom-roles.component.test.tsx"
+        },
+        {
+          "id": "role-profile",
+          "testFile": "src/web/members/__tests__/workspace-members.custom-roles.component.test.tsx"
         }
       ]
     },
@@ -2495,7 +2517,8 @@
         "src/web/spaces/space-members-view.tsx",
         "src/web/spaces/space-members-dialogs.tsx",
         "src/web/spaces/space-members-models.ts",
-        "src/web/spaces/space-trash-surface.tsx"
+        "src/web/spaces/space-trash-surface.tsx",
+        "src/web/spaces/space-overview-phone.tsx"
       ],
       "stories": [
         {

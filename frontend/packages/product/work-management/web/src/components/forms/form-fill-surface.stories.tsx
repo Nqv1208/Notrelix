@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
+import { I18nProvider } from "@notrelix/i18n";
 import {
   BOARD_FIELDS,
   Q_DESCRIPTION,
@@ -37,13 +38,15 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-/** The member's page, nothing filled yet. */
+/** The member's page, nothing filled yet. The date question reads its copy from the locale. */
 export const Default: Story = {
   tags: ["fui-surface--wm.forms.fill", "fui-state--Default"],
   render: () => (
-    <div className="flex h-[720px]">
-      <FormFillSurface {...props()} />
-    </div>
+    <I18nProvider catalogs={[]} initialLocale="vi">
+      <div className="flex h-[720px]">
+        <FormFillSurface {...props()} />
+      </div>
+    </I18nProvider>
   ),
 };
 
