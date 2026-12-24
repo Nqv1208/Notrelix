@@ -34,8 +34,8 @@ stateful = true
 
 [images.redis]
 class = "runtime"
-source = "derived from redis:7-bookworm with patched debian packages (infra/redis/Dockerfile)"
-ref = "ghcr.io/nqv1208/notrelix-redis@sha256:211d36552b4f2781db1f60d3483c73452171cc79d444554f9fc640cf3fc20a6f"
+source = "redis:7-bookworm"
+ref = "redis@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669"
 compose_service = "redis"
 deploy_env_var = "NOTRELIX_REDIS_IMAGE"
 stateful = true
@@ -43,7 +43,7 @@ stateful = true
 [images.rabbitmq]
 class = "runtime"
 source = "rabbitmq:4.3-management"
-ref = "rabbitmq@sha256:188a8aa3939d71770319697fc2cdd47f1e5e8f1ad450c7cab802c498ccd01afc"
+ref = "rabbitmq@sha256:4dd5091df47a8845d0f25425ffed8597a19921d60921d262709cead0405167f0"
 compose_service = "rabbitmq"
 deploy_env_var = "NOTRELIX_RABBITMQ_IMAGE"
 stateful = true

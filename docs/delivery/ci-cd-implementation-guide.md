@@ -101,11 +101,11 @@ Do not create another committed lock/env file as a parallel authority.
 
 Rebuild obligation until upstream ships a patched gosu: every time the official postgres digest is bumped, update `POSTGRES_BASE` in the Dockerfile, let the workflow rebuild and publish on `main` (or run it with `workflow_dispatch`), then re-pin `[images.postgres].ref` (and the `FALLBACK_*` copy in `container-ci.yml`) to the new derived digest in a reviewed commit. A stateful image change is never deployed automatically; the target environment needs `DEPLOY_ALLOW_STATEFUL_IMAGE_CHANGE=true` for that release.
 
-Reassessment condition: drop the derived image and pin the official digest again when an official postgres digest ships `gosu` built with Go >= 1.26.10 / 1.27.3 and passes the runtime-image gate without any ignore file.
+Reassessment condition: drop the derived image and pin the official digest again when an official postgres digest ships `gosu` built with Go >= 1.26.12 / 1.27.5 and passes the runtime-image gate without any ignore file.
 
-### Derived redis and nginx runtime images
+### Derived nginx and rabbitmq runtime images
 
-`[images.redis]` and `[images.nginx]` follow the same pattern when the official digest lags OS security fixes: `infra/redis/Dockerfile` (named `apt-get install --only-upgrade` packages) and `infra/nginx/Dockerfile` (`apk upgrade`) are built, scanned without an ignore file and published to `ghcr.io/<owner>/notrelix-redis` / `notrelix-nginx` by `.github/workflows/runtime-patched-images.yml` on `main`. The lock keeps the official digest until the published index digest is pinned in a reviewed commit (also the `FALLBACK_*` copies where they exist). Rebuild obligation and reassessment condition match the postgres image: bump `REDIS_BASE` / `NGINX_BASE` with each new official digest, drop the derived image once an official digest passes the runtime-image gate unaided.
+`[images.nginx]` and `[images.rabbitmq]` follow the same pattern when the official digest lags OS security fixes: `infra/nginx/Dockerfile` (`apk upgrade`) and `infra/rabbitmq/Dockerfile` (named `apt-get install --only-upgrade` packages) are built, scanned without an ignore file and published to `ghcr.io/<owner>/notrelix-nginx` / `notrelix-rabbitmq` by `.github/workflows/runtime-patched-images.yml` on `main`. The lock keeps the official digest until the published index digest is pinned in a reviewed commit (also the `FALLBACK_*` copies where they exist). Rebuild obligation and reassessment condition match the postgres image: bump `NGINX_BASE` / `RABBITMQ_BASE` with each new official digest, drop the derived image once an official digest passes the runtime-image gate unaided. `[images.redis]` met that condition in December 2026 and pins the official digest again.
 
 ## 9. Production operations
 
