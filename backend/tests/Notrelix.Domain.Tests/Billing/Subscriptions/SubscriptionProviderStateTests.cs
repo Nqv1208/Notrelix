@@ -64,6 +64,20 @@ public class SubscriptionProviderStateTests
     }
 
     [Fact]
+    public void ApplyProviderState_PastDue_CountsFromTheFailure_NotFromItsReport_AndNeverFromTheFuture()
+    {
+        var late = Active();
+        late.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, _now, _now.AddDays(-3));
+        late.PastDueSince.Should().Be(_now.AddDays(-3));
+        late.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, _now.AddDays(1), _now.AddDays(-5));
+        late.PastDueSince.Should().Be(_now.AddDays(-3), "one overdue period has one start");
+
+        var skewed = Active();
+        skewed.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, _now, _now.AddMinutes(5));
+        skewed.PastDueSince.Should().Be(_now);
+    }
+
+    [Fact]
     public void ApplyProviderState_FromCanceled_IsRefusedAndChangesNothing()
     {
         var subscription = Active();
@@ -148,5 +162,87 @@ public class SubscriptionProviderStateTests
         Assert.Equal(SubscriptionStatus.Unpaid, subscription.Status);
         Assert.Null(subscription.PastDueSince);
         Assert.Equal(_account, subscription.AccountId);
+    }
+
+    [Fact]
+    public void ASecondThatReportsTheInvoiceAndTheNewPeriod_AppliesTheWholeSubscriptionLast()
+    {
+        var subscription = Active();
+        subscription.RecordAppliedProviderEvent(_now, "evt_90", null, _now, rank: 1);
+
+        subscription.IsSupersededBy(_now, "evt_10", rank: 2).Should().BeFalse("it carries the state the invoice only hints at");
+        subscription.RecordAppliedProviderEvent(_now, "evt_10", null, _now, rank: 2);
+
+        subscription.IsSupersededBy(_now, "evt_99", rank: 1).Should().BeTrue("an invoice of the same second says less");
+        subscription.IsSupersededBy(_now.AddSeconds(1), "evt_01", rank: 0).Should().BeFalse("time always comes first");
+    }
+
+    [Fact]
+    public void AScheduledEnd_ItsWithdrawal_AndTheEndItself_AreSeparateFacts_RaisedOnce()
+    {
+        var subscription = Active();
+        ((IHasDomainEvents)subscription).ClearDomainEvents();
+
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, true, null, _now);
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, true, null, _now.AddMinutes(1));
+        subscription.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<SubscriptionCancellationScheduledDomainEvent>()
+            .Which.UpdatedBy.Should().BeNull();
+        subscription.CancellationChangedAt.Should().Be(_now, "a repeat is not a second request");
+
+        ((IHasDomainEvents)subscription).ClearDomainEvents();
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, false, null, _now.AddMinutes(2));
+        subscription.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<SubscriptionCancellationWithdrawnDomainEvent>();
+
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, true, null, _now.AddMinutes(3));
+        ((IHasDomainEvents)subscription).ClearDomainEvents();
+        subscription.ApplyProviderState(SubscriptionStatus.Canceled, null, false, null, _now.AddDays(29));
+        subscription.DomainEvents.Should().ContainSingle("the end is not also a withdrawal")
+            .Which.Should().BeOfType<SubscriptionCanceledDomainEvent>();
+    }
+
+    [Fact]
+    public void EnteringAndLeavingPastDue_RaiseTheirFactsOnce()
+    {
+        var subscription = Active();
+        ((IHasDomainEvents)subscription).ClearDomainEvents();
+
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, _now);
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, _now.AddDays(1));
+        subscription.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<SubscriptionPastDueDomainEvent>();
+
+        ((IHasDomainEvents)subscription).ClearDomainEvents();
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, false, null, _now.AddDays(2));
+        subscription.ApplyProviderState(SubscriptionStatus.Active, null, false, null, _now.AddDays(3));
+        subscription.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<SubscriptionActivatedDomainEvent>();
+    }
+
+    [Fact]
+    public void TheGrace_CoversWholeDays_AndOnlyThenRefusesNewSeats()
+    {
+        var subscription = Active();
+        subscription.PastDueGraceEnd(14).Should().BeNull("nothing is owed");
+        subscription.RefusesNewSeats(14, _now).Should().BeFalse();
+
+        subscription.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, _now);
+
+        // Failed on 12 December at 09:00: the last day of the grace is 26 December, so new members stop on the 27th.
+        var end = new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero);
+        subscription.PastDueGraceEnd(14).Should().Be(end);
+        subscription.RefusesNewSeats(14, end.AddSeconds(-1)).Should().BeFalse();
+        subscription.RefusesNewSeats(14, end).Should().BeTrue();
+        subscription.PastDueGraceEnd(0).Should().Be(_now, "no days means no grace");
+        subscription.RefusesNewSeats(0, _now).Should().BeTrue();
+    }
+
+    [Fact]
+    public void AnUnpaidSubscription_RefusesNewSeatsAtOnce_AndAnEndedOneDoesNot()
+    {
+        var unpaid = Active();
+        unpaid.ApplyProviderState(SubscriptionStatus.Unpaid, null, false, null, _now);
+        unpaid.RefusesNewSeats(14, _now).Should().BeTrue();
+
+        var ended = Active();
+        ended.ApplyProviderState(SubscriptionStatus.Canceled, null, false, null, _now);
+        ended.RefusesNewSeats(14, _now).Should().BeFalse("an ended subscription leaves the account on Free, which has its own limit");
     }
 }

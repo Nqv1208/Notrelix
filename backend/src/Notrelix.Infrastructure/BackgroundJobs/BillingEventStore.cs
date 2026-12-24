@@ -80,7 +80,9 @@ internal sealed class BillingEventStore(
         var target = linked ?? linkTarget;
         var snapshot = target is null
             ? null
-            : new SubscriptionSnapshot(target.Status, target.LastAppliedProviderCreatedAt, target.LastAppliedProviderEventId);
+            : new SubscriptionSnapshot(
+                target.Status, target.LastAppliedProviderCreatedAt, target.LastAppliedProviderEventId, target.LastAppliedProviderEventRank,
+                receipt.Type == BillingEventType.InvoicePaid && await OwesAnotherInvoiceAsync(target, facts, cancellationToken));
         var aboutCards = receipt.Type == BillingEventType.PaymentMethodsChanged;
         var concernsSubscription = !aboutCards && BillingEventDecider.ConcernsSubscription(receipt.Type, facts);
         var invoiceChange = await ApplyInvoiceAsync(
@@ -106,10 +108,14 @@ internal sealed class BillingEventStore(
                     if (linked is null)
                         row.LinkProviderSubscription(facts.SubscriptionId!, null, now);
 
-                    var before = row.Status;
+                    var before = (row.Status, row.CancelAtPeriodEnd);
                     var cancel = decision.CancelAtPeriodEnd ?? row.CancelAtPeriodEnd;
-                    var changed = row.ApplyProviderState(decision.TargetStatus ?? row.Status, decision.Period, cancel, null, now);
-                    row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now);
+                    var changed = row.ApplyProviderState(
+                        decision.TargetStatus ?? row.Status, decision.Period, cancel, null, now, receipt.ProviderCreatedAt);
+                    var rank = BillingEventDecider.RankOf(receipt.Type);
+                    // An end is applied even when it reads as out of order; the order of the row never goes back for it.
+                    if (!row.IsSupersededBy(receipt.ProviderCreatedAt, receipt.ProviderEventId, rank))
+                        row.RecordAppliedProviderEvent(receipt.ProviderCreatedAt, receipt.ProviderEventId, null, now, rank);
                     var planChanged = await ApplyPlanFromPriceAsync(row, facts, now, cancellationToken);
                     receipt.MarkProcessed(null, now);
                     await cards.TrackDeclineAsync(receipt.Type, row.AccountId, now, cancellationToken);
@@ -130,9 +136,7 @@ internal sealed class BillingEventStore(
                             row.AccountId,
                             AccountAdminChangeKinds.BillingSubscriptionChanged,
                             null,
-                            before == row.Status
-                                ? "A provider update changed the subscription terms."
-                                : $"The subscription status changed to {row.Status}.",
+                            SummaryOf(before, row),
                             now));
                     }
                     break;
@@ -174,6 +178,39 @@ internal sealed class BillingEventStore(
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return outcome;
+    }
+
+    /// <summary>What a provider update did to the subscription, in the words of the account's history.</summary>
+    private static string SummaryOf((SubscriptionStatus Status, bool CancelAtPeriodEnd) before, Subscription row)
+    {
+        if (before.Status != row.Status)
+        {
+            return row.Status switch
+            {
+                SubscriptionStatus.Canceled => "The subscription ended; the account is on Free limits.",
+                SubscriptionStatus.PastDue => "A payment is overdue; the subscription status changed to PastDue.",
+                _ => $"The subscription status changed to {row.Status}.",
+            };
+        }
+
+        if (before.CancelAtPeriodEnd != row.CancelAtPeriodEnd)
+        {
+            return row.CancelAtPeriodEnd
+                ? $"The subscription will end on {row.CurrentPeriodEnd:yyyy-MM-dd} and will not renew."
+                : "The scheduled cancellation was withdrawn; the subscription renews.";
+        }
+
+        return "A provider update changed the subscription terms.";
+    }
+
+    /// <summary>True when another issued invoice of the subscription is open after a failed payment.</summary>
+    private Task<bool> OwesAnotherInvoiceAsync(Subscription subscription, ProviderEventFacts facts, CancellationToken cancellationToken)
+    {
+        var paidId = facts.Invoice?.Issued.ProviderInvoiceId;
+        return context.Invoices.AnyAsync(
+            i => i.AccountId == subscription.AccountId && i.SubscriptionId == subscription.Id
+                && i.Status == InvoiceStatus.Open && i.LastPaymentFailedAt != null && i.ProviderInvoiceId != paidId,
+            cancellationToken);
     }
 
     /// <summary>

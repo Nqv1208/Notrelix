@@ -26,7 +26,19 @@ public enum BillingOperationRequestOutcome
     InvoiceNotFound,
 
     /// <summary>The invoice is paid or void, so there is nothing to pay.</summary>
-    InvoiceNotPayable
+    InvoiceNotPayable,
+
+    /// <summary>The subscription is already as asked. Nothing was stored.</summary>
+    Unchanged,
+
+    /// <summary>The opposite change was asked for and has no known result yet. Nothing was stored.</summary>
+    ChangePending,
+
+    /// <summary>The subscription changed since the person read it. Nothing was stored.</summary>
+    StaleVersion,
+
+    /// <summary>The account has no running subscription that the payment provider bills, so there is nothing to end or keep.</summary>
+    SubscriptionNotManaged
 }
 
 /// <summary>The stored operation (or the one that answered), with its plan family when it is a checkout.</summary>

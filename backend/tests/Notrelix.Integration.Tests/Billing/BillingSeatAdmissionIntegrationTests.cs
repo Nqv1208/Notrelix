@@ -100,7 +100,8 @@ public sealed class BillingSeatAdmissionIntegrationTests : IAsyncLifetime
         var facts = new BillingCapabilityFactsProvider(
             context, clock, new BillingUsageReader(context),
             new BillingPlanResolver(context, clock, new BillingPlanCatalogReader(context)));
-        var gate = new BillingSeatGate(facts, new BillingUsageReader(context));
+        var gate = new BillingSeatGate(
+            facts, new BillingUsageReader(context), new BillingOverdueReader(context, clock, Options.Create(new BillingPlanGraceOptions())));
 
         var admitted = await gate.CanAdmitAsync(stack.AccountId, workspaceId, userId, asGuest: false, CancellationToken.None);
         if (admitted && insertAfterCheck)

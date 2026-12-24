@@ -96,4 +96,22 @@ public class ProviderEventFactsTests
         ProviderEventFacts.Parse("""{"data":{"object":{"object":"invoice","id":"in_1","default_payment_method":"pm_1"}}}""")
             .DefaultMethodId.Should().BeNull();
     }
+
+    [Theory]
+    [InlineData("false", "null", false)]
+    [InlineData("true", "null", true)]
+    [InlineData("false", "1768003200", true)]
+    [InlineData("false", "1770681600", false)]
+    public void Parse_ACancelDateInsideThePeriod_IsAnEndWithThePeriod(string flag, string cancelAt, bool ends)
+    {
+        // The period ends on 10 January 2026; the second date is a month later.
+        var json = $$$"""
+            {"data":{"object":{"object":"subscription","id":"sub_1","customer":"cus_1","status":"active",
+              "cancel_at_period_end":{{{flag}}},"cancel_at":{{{cancelAt}}},
+              "items":{"data":[{"current_period_start":1765324800,"current_period_end":1768003200}]}}
+            }}
+            """;
+
+        ProviderEventFacts.Parse(json).CancelAtPeriodEnd.Should().Be(ends);
+    }
 }

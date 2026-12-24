@@ -44,7 +44,13 @@ export type RoleTarget =
   | { readonly kind: "builtin"; readonly role: WorkspaceRole };
 
 export type CustomRoleFailure =
-  "gone" | "frozen" | "archived" | "no-seat" | "forbidden" | "failed";
+  | "gone"
+  | "frozen"
+  | "archived"
+  | "no-seat"
+  | "seats-on-hold"
+  | "forbidden"
+  | "failed";
 
 /** The plan's member seats; `limit` is null when the plan has no limit. */
 export interface SeatCheck {

@@ -30,6 +30,12 @@ export const ACCOUNT_SUSPENDED_CODE = "account.suspended";
 /** The producer's stable code for a Guest invitation refused because the workspace setting `AllowGuestInvites` is off. */
 export const GUEST_INVITES_OFF_CODE = "workspace.guest_invites_off";
 
+/** The producer's `ruleCode` when the plan has no seat left for a member who would take one. */
+export const SEAT_UNAVAILABLE_RULE = "Workspaces_Member_SeatUnavailable";
+
+/** The producer's `ruleCode` when nobody new may take a seat because a payment of the account is overdue. */
+export const SEATS_ON_HOLD_RULE = "Workspaces_Member_SeatsOnHold";
+
 /** The producer's `ruleCode` for the 51st pin of a member in a workspace (the cap is 50). */
 export const PIN_LIMIT_REACHED_RULE = "Workspaces_Navigation_PinLimitReached";
 

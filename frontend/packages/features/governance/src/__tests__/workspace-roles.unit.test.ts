@@ -97,6 +97,9 @@ describe("workspace custom roles", () => {
       assignFailureOf({ status: 422, ruleCode: "Governance_Role_NoSeat" }),
     ).toBe("no-seat");
     expect(
+      assignFailureOf({ status: 422, ruleCode: "Governance_Role_SeatsOnHold" }),
+    ).toBe("seats-on-hold");
+    expect(
       assignFailureOf({
         status: 422,
         details: { ruleCode: "Governance_Role_Archived" },

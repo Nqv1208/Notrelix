@@ -1,9 +1,15 @@
 using Notrelix.Application.Features.Billing.Abstractions;
+using Notrelix.Application.Features.Billing.Invoices;
 using Notrelix.Application.Features.Billing.Lifecycle;
+using Notrelix.Application.Features.Billing.PaymentMethods;
 using Notrelix.Application.Features.Billing.Plans;
+using Notrelix.Application.Features.Billing.Subscriptions;
+using Notrelix.Application.Features.Billing.Subscriptions.Commands.CancelSubscription;
 using Notrelix.Application.Features.Billing.Subscriptions.Queries.GetWorkspaceBillingSubscription;
 using Notrelix.Application.Features.Billing.Trials;
 using Notrelix.Application.Features.Billing.Trials.Commands.StartBillingTrial;
+using Notrelix.Domain.Billing.Operations;
+using Notrelix.Domain.Billing.Payments;
 using Notrelix.Domain.Billing.Plans;
 using Notrelix.Domain.Billing.Subscriptions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,6 +28,9 @@ public class BillingSubscriptionLifecycleTests
     private readonly Mock<IDateTimeProvider> _clock = new();
     private readonly List<Subscription> _subscriptions = [];
     private readonly List<Plan> _plans = TestBaselinePlans.All();
+    private readonly List<BillingOperation> _operations = [];
+    private readonly List<Invoice> _invoices = [];
+    private readonly Mock<IPaymentMethodStore> _cards = new();
 
     public BillingSubscriptionLifecycleTests()
     {
@@ -30,13 +39,36 @@ public class BillingSubscriptionLifecycleTests
         _requestContext.Setup(c => c.UserId).Returns(UserId);
         _context.Setup(c => c.Subscriptions).Returns(TestBillingDbSet.Create(_subscriptions).Object);
         _context.Setup(c => c.Plans).Returns(TestBillingDbSet.Create(_plans).Object);
+        _context.Setup(c => c.BillingOperations).Returns(TestBillingDbSet.Create(_operations).Object);
+        _context.Setup(c => c.Invoices).Returns(TestBillingDbSet.Create(_invoices).Object);
+        _cards.Setup(c => c.ListAsync(AccountId, WorkspaceId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new StoredPaymentMethod(Guid.NewGuid(), "visa", "4821", 8, 2028, true, Now, 1)]);
     }
 
     private BillingPlanCatalogReader Catalog() => new(_context.Object);
 
     private BillingPlanResolver Resolver() => new(_context.Object, _clock.Object, Catalog());
 
-    private GetWorkspaceBillingSubscriptionQueryHandler Query() => new(Resolver(), Catalog(), _context.Object, _requestContext.Object);
+    private GetWorkspaceBillingSubscriptionQueryHandler Query(bool mayManage = true) =>
+        new(Resolver(), Catalog(), _context.Object, _requestContext.Object, Standing(mayManage));
+
+    // The right is asked for the command itself, so the page offers exactly what the pipeline would let through.
+    private BillingStandingReader Standing(bool mayManage)
+    {
+        var execution = new Mock<IExecutionContextReader>();
+        execution.SetupGet(e => e.Snapshot).Returns(new ExecutionContextSnapshot(
+            UserId, AccountId, WorkspaceId, null, ApplicationPrincipalKind.Authenticated, ApplicationScopeKind.Workspace, "test"));
+        var policy = new Mock<IAccessPolicyEvaluator>();
+        var decision = mayManage ? AccessDecision.Allow() : AccessDecision.Deny(AccessDecisionKind.Forbidden, "no");
+        policy.Setup(p => p.Evaluate(It.IsAny<RequestDescriptor>(), It.IsAny<ExecutionContextSnapshot>(), It.IsAny<AccessFacts>(), It.IsAny<object>()))
+            .Returns(decision);
+        var descriptors = RequestDescriptorRegistry.Create(typeof(CancelSubscriptionCommand).Assembly);
+        var facts = new Mock<IAccessFactsProvider>().Object;
+        var overdue = new BillingOverdueReader(_context.Object, _clock.Object, Microsoft.Extensions.Options.Options.Create(new BillingPlanGraceOptions()));
+        var payments = new InvoicePaymentReader(_context.Object, descriptors, facts, policy.Object, execution.Object);
+        return new BillingStandingReader(
+            _context.Object, overdue, payments, _cards.Object, descriptors, facts, policy.Object, execution.Object, _clock.Object);
+    }
 
     private static Subscription Make(
         SubscriptionStatus status, SubscriptionTier tier, Guid planId, DateTimeOffset start, DateTimeOffset end, string[]? trialed = null)
@@ -80,10 +112,20 @@ public class BillingSubscriptionLifecycleTests
     }
 
     [Fact]
-    public void A_scheduled_cancellation_and_a_workspace_row_are_not_this_policy()
+    public void A_scheduled_cancellation_is_applied_at_the_period_end_before_any_renewal_or_expiry()
     {
-        Assert.Equal(BillingLifecycleAction.None,
-            BillingLifecycleDecider.Decide(Snapshot(SubscriptionStatus.Active, SubscriptionTier.Pro, Now, cancel: true), Now));
+        foreach (var (status, tier) in new[]
+            { (SubscriptionStatus.Active, SubscriptionTier.Pro), (SubscriptionStatus.Active, SubscriptionTier.Free), (SubscriptionStatus.Trialing, SubscriptionTier.Pro) })
+        {
+            Assert.Equal(BillingLifecycleAction.Cancel, BillingLifecycleDecider.Decide(Snapshot(status, tier, Now, cancel: true), Now));
+            Assert.Equal(BillingLifecycleAction.None, BillingLifecycleDecider.Decide(Snapshot(status, tier, Now.AddSeconds(1), cancel: true), Now));
+            Assert.Equal(BillingLifecycleAction.None, BillingLifecycleDecider.Decide(Snapshot(status, tier, Now, cancel: true, provider: true), Now));
+        }
+    }
+
+    [Fact]
+    public void A_workspace_row_is_not_this_policy()
+    {
         Assert.Equal(BillingLifecycleAction.None,
             BillingLifecycleDecider.Decide(Snapshot(SubscriptionStatus.Active, SubscriptionTier.Free, Now, account: false), Now));
     }
@@ -129,19 +171,20 @@ public class BillingSubscriptionLifecycleTests
     [Fact]
     public async Task A_pass_counts_each_outcome_uses_the_clock_and_survives_one_failing_subscription()
     {
-        var ended = Guid.NewGuid(); var renewed = Guid.NewGuid(); var expired = Guid.NewGuid(); var broken = Guid.NewGuid(); var skipped = Guid.NewGuid();
+        var ended = Guid.NewGuid(); var renewed = Guid.NewGuid(); var expired = Guid.NewGuid(); var canceled = Guid.NewGuid(); var broken = Guid.NewGuid(); var skipped = Guid.NewGuid();
         var store = new FakeStore { Created = 2 };
-        store.Due.AddRange([ended, renewed, broken, expired, skipped]);
+        store.Due.AddRange([ended, renewed, broken, expired, canceled, skipped]);
         store.Outcomes[ended] = BillingLifecycleOutcome.TrialEnded;
         store.Outcomes[renewed] = BillingLifecycleOutcome.Renewed;
         store.Outcomes[expired] = BillingLifecycleOutcome.Expired;
+        store.Outcomes[canceled] = BillingLifecycleOutcome.Canceled;
         store.Outcomes[skipped] = null;
         store.Throws.Add(broken);
 
         var summary = await new BillingLifecycleRunner(store, _clock.Object, NullLogger<BillingLifecycleRunner>.Instance)
             .RunOnceAsync(100, CancellationToken.None);
 
-        Assert.Equal(new BillingLifecycleRunSummary(2, 1, 1, 1, 1), summary);
+        Assert.Equal(new BillingLifecycleRunSummary(2, 1, 1, 1, 1, 1), summary);
         Assert.Equal(Now, store.SeenNow);
     }
 
@@ -227,6 +270,136 @@ public class BillingSubscriptionLifecycleTests
         Assert.Equal(("free", "Expired"), (overview.PlanCode, overview.Status));
         Assert.Null(overview.NextChange);
         Assert.Empty(overview.TrialOffers);
+    }
+
+    // ── How the subscription may end, and what is owed ───────────────────────
+
+    private async Task<BillingSubscriptionOverviewDto> ReadAsync(bool mayManage = true) =>
+        (await Query(mayManage).Handle(new GetWorkspaceBillingSubscriptionQuery(WorkspaceId), CancellationToken.None)).Data!;
+
+    private Subscription Billed(DateTimeOffset? end = null)
+    {
+        var sub = Make(SubscriptionStatus.Active, SubscriptionTier.Pro, TestBaselinePlans.ProId, Now.AddDays(-1), end ?? Now.AddDays(29));
+        sub.LinkProviderSubscription("sub_1", null, Now.AddDays(-1));
+        _subscriptions.Add(sub);
+        return sub;
+    }
+
+    private BillingOperation Asked(BillingOperationKind kind, Subscription sub, DateTimeOffset at)
+    {
+        var operation = BillingOperation.Create(Guid.NewGuid(), AccountId, WorkspaceId, UserId, kind, null, null, at, subscriptionId: sub.Id);
+        _operations.Add(operation);
+        return operation;
+    }
+
+    [Fact]
+    public async Task A_subscription_the_provider_bills_may_be_ended_and_then_kept()
+    {
+        var sub = Billed();
+
+        var running = await ReadAsync();
+        Assert.Equal(new BillingCancellationDto(true, true, false, null, null, null), running.Cancellation);
+        Assert.Equal(sub.Version, running.Version);
+        Assert.Null(running.Overdue);
+
+        sub.ApplyProviderState(SubscriptionStatus.Active, null, true, null, Now);
+        var ending = await ReadAsync();
+        Assert.Equal(new BillingCancellationDto(true, false, true, Now, null, null), ending.Cancellation);
+        Assert.Equal(new BillingSubscriptionNextChangeDto("Cancels", sub.CurrentPeriodEnd), ending.NextChange);
+        Assert.Equal("pro", ending.PlanCode);
+    }
+
+    [Fact]
+    public async Task While_the_provider_has_not_reported_a_change_nothing_else_is_offered()
+    {
+        var sub = Billed();
+        var asked = Asked(BillingOperationKind.SubscriptionCancel, sub, Now.AddMinutes(-1));
+        asked.MarkSucceeded(null, Now);
+
+        var waiting = (await ReadAsync()).Cancellation;
+
+        Assert.Equal(new BillingCancellationDto(true, false, false, null, "Cancel", asked.Id), waiting);
+    }
+
+    [Fact]
+    public async Task Who_may_only_read_billing_is_offered_no_change()
+    {
+        Billed();
+
+        Assert.Equal(new BillingCancellationDto(false, false, false, null, null, null), (await ReadAsync(mayManage: false)).Cancellation);
+    }
+
+    [Theory]
+    [InlineData(SubscriptionStatus.Active, SubscriptionTier.Free, false)]
+    [InlineData(SubscriptionStatus.Active, SubscriptionTier.Pro, false)]
+    [InlineData(SubscriptionStatus.Trialing, SubscriptionTier.Pro, false)]
+    [InlineData(SubscriptionStatus.Unpaid, SubscriptionTier.Pro, true)]
+    [InlineData(SubscriptionStatus.Canceled, SubscriptionTier.Pro, true)]
+    public async Task A_subscription_the_provider_does_not_run_cannot_be_ended_here(SubscriptionStatus status, SubscriptionTier tier, bool linked)
+    {
+        var sub = Make(status, tier, TestBaselinePlans.ProId, Now.AddDays(-1), Now.AddDays(29));
+        if (linked) sub.LinkProviderSubscription("sub_1", null, Now);
+        _subscriptions.Add(sub);
+
+        var cancellation = (await ReadAsync()).Cancellation;
+
+        Assert.False(cancellation.CanCancel);
+        Assert.False(cancellation.CanResume);
+    }
+
+    [Fact]
+    public async Task A_scheduled_end_whose_period_is_over_cannot_be_taken_back()
+    {
+        var sub = Billed(Now);
+        sub.ApplyProviderState(SubscriptionStatus.Active, null, true, null, Now.AddDays(-1));
+
+        Assert.False((await ReadAsync()).Cancellation.CanResume);
+    }
+
+    private Invoice Owed(Subscription sub, string id, DateTimeOffset issued, DateTimeOffset? failed)
+    {
+        var invoice = Invoice.RecordIssued(AccountId, sub.Id, new IssuedInvoiceFacts(
+            "in_" + id, $"NTX-{id}", Money.Create(1_068_000, "VND"), 1_068_000, 1_068_000, null, null, issued, null, null, null, [], false), issued);
+        if (failed is { } at)
+            invoice.ApplyProgress(new InvoiceProgress(InvoiceStatus.Open, 1, true, null, at, "evt_" + id), at);
+        _invoices.Add(invoice);
+        return invoice;
+    }
+
+    [Fact]
+    public async Task An_overdue_subscription_names_the_invoice_the_card_and_the_day_new_members_stop()
+    {
+        var sub = Billed();
+        sub.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now);
+        Owed(sub, "old", Now.AddMonths(-1), Now.AddMonths(-1));
+        var newest = Owed(sub, "new", Now.AddDays(-1), Now);
+        Owed(sub, "fine", Now, null);
+
+        var read = await ReadAsync();
+        var overdue = read.Overdue!;
+
+        Assert.Equal((Now, new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero), false), (overdue.Since, overdue.RestrictedFrom, overdue.NewMembersRefused));
+        Assert.Equal((newest.Id, true, false), (overdue.Invoice!.Id, overdue.Invoice.CanPay, overdue.Invoice.PaymentPending));
+        Assert.Equal(new BillingOverdueCardDto("visa", "4821", true), overdue.Card);
+        Assert.Equal("pro", read.PlanCode);
+
+        _clock.Setup(c => c.UtcNow).Returns(overdue.RestrictedFrom!.Value);
+        Assert.True((await ReadAsync()).Overdue!.NewMembersRefused);
+    }
+
+    [Fact]
+    public async Task An_overdue_invoice_with_an_attempt_under_way_cannot_be_paid_twice_and_a_reader_cannot_pay()
+    {
+        var sub = Billed();
+        sub.ApplyProviderState(SubscriptionStatus.PastDue, null, false, null, Now);
+        var invoice = Owed(sub, "new", Now.AddDays(-1), Now.AddHours(-1));
+
+        Assert.False((await ReadAsync(mayManage: false)).Overdue!.Invoice!.CanPay);
+
+        _operations.Add(BillingOperation.Create(
+            Guid.NewGuid(), AccountId, WorkspaceId, UserId, BillingOperationKind.InvoicePayment, null, null, Now, invoice.Id));
+        var pending = (await ReadAsync()).Overdue!.Invoice!;
+        Assert.Equal((true, false), (pending.PaymentPending, pending.CanPay));
     }
 
     // ── Starting a trial ─────────────────────────────────────────────────────

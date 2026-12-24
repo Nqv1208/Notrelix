@@ -406,11 +406,21 @@ This is different from immediate cancellation.
 
 Product access/Entitlement should remain consistent with the effective commercial period policy.
 
+Current policy (who may ask: the holders of `ManageBilling`):
+
+- the payment provider owns a Subscription it bills; a request to cancel or to resume is an operation sent to the provider, and the Subscription changes only when the provider reports the change;
+- until the period ends the plan, its limits and all work stay as they are, and the request can be taken back (resume);
+- at the period end the provider reports the end, the Subscription is Canceled and the Account is on the default Free plan; no data is deleted, and resources above the Free limits stay readable;
+- one request is open at a time; the opposite request waits for its result;
+- Free, a trial and a plan the platform operator set up are not canceled by a tenant.
+
 ---
 
 # 27. BIL-010 — Cancellation request and effective cancellation are distinct facts
 
 A user can request future cancellation while Subscription remains active until the defined boundary.
+
+There are three facts: the cancellation is scheduled, it is withdrawn, and the Subscription is canceled. A fact is published when it becomes true at the provider, not when someone asks for it.
 
 ---
 
@@ -435,6 +445,17 @@ Do not model trial only as one Account status if Billing owns the commercial lif
 Past-due state should have explicit grace/degradation policy.
 
 Do not destroy customer work immediately because payment collection failed once.
+
+Current policy:
+
+```text
+a payment fails                → Past due from that moment; the first failure starts one period
+within the grace (14 whole days) → nothing is restricted
+after the grace                → no new members and no new guests; everything else works
+the last overdue Invoice is paid → Active, the restriction lifts at once
+```
+
+An Account that owes two Invoices recovers when it owes none. An overdue payment never lowers the plan, never hides data, and never stops reads or edits; the plan ends only with the term nobody paid for (see Grace policy).
 
 ---
 
@@ -1116,6 +1137,8 @@ Grace can preserve availability during:
 - entitlement projection lag.
 
 It must be explicit and bounded.
+
+The past-due grace is `Billing:Plans:Grace:PastDueGraceDays` (default 14). It counts whole UTC days after the day of the first failed payment, so the restriction starts at the start of a day the page can name. A past-due Account keeps its paid plan until the later of its period end and its grace end; later provider events cannot extend a period nobody paid for.
 
 ---
 
