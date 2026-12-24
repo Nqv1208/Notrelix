@@ -4448,6 +4448,10 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasIndex("ParentId")
                         .HasDatabaseName("ix_comments_parent_id");
 
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_comments_workspace_created_at")
+                        .HasFilter("deleted_at IS NULL");
+
                     b.ToTable("comments", "collab");
                 });
 
@@ -4488,6 +4492,9 @@ namespace Notrelix.Infrastructure.Data.Migrations
 
                     b.HasIndex("MentionedId")
                         .HasDatabaseName("idx_mentions_mentioned_user_id");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_mentions_workspace_created_at");
 
                     b.ToTable("mentions", "collab", t =>
                         {
@@ -5334,6 +5341,11 @@ namespace Notrelix.Infrastructure.Data.Migrations
                     b.HasIndex("PageId", "VersionNumber")
                         .IsUnique()
                         .HasDatabaseName("idx_document_versions_page_version");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_document_versions_workspace_created_at");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("WorkspaceId", "CreatedAt"), new[] { "PageId" });
 
                     b.ToTable("document_versions", "docs");
                 });
