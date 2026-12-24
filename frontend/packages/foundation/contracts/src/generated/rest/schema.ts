@@ -1654,7 +1654,7 @@ export interface paths {
         put?: never;
         /**
          * Attach a file to your own message (multipart/form-data, streamed)
-         * @description Only the author of the message, as an active member of its space, attaches. Optional small fields before the file part make it a voice message (voice=true, durationMs hint, waveform as comma-separated peaks; UC-CHT-I04): one audio file within the Workspace voice limit, else 413 voice-too-long or 400 voice-invalid. The shared file policy applies: a blocked extension or an executable file is 415 before any byte is stored, a file over the size cap is 413, a message with the maximum number of files is 409 attachment.limit_exceeded; an empty file is 400. A system or deleted message is 409; an archived channel is 409 channel-archived; another person's message is 403; a space the caller is not a member of is 404. An upload is counted per person and per space (chat.upload): over the limit the answer is 429 with Retry-After and ruleCode rate-limited, before any byte is stored.
+         * @description Only the author of the message, as an active member of its space, attaches. Optional small fields before the file part make it a voice message (voice=true, durationMs hint, waveform as comma-separated peaks; UC-CHT-I04): one audio file within the Workspace voice limit, else 413 voice-too-long or 400 voice-invalid. The shared file policy applies: a blocked extension or an executable file is 415 before any byte is stored, a file over the size cap is 413, a message with the maximum number of files is 409 attachment.limit_exceeded; an empty file is 400. A file the storage of the account's plan has no room for is 422 attachment.storage_limit_reached with planReason. A system or deleted message is 409; an archived channel is 409 channel-archived; another person's message is 403; a space the caller is not a member of is 404. An upload is counted per person and per space (chat.upload): over the limit the answer is 429 with Retry-After and ruleCode rate-limited, before any byte is stored.
          */
         post: operations["Chat.Attachments.Upload"];
         delete?: never;
@@ -1694,7 +1694,7 @@ export interface paths {
         put?: never;
         /**
          * Start a two-step upload of a file to your own message (pre-signed PUT)
-         * @description Step one of the direct upload. The same authorization as the streaming upload applies, and the declared name, size and type are checked against the shared file policy. The answer (201) holds a pending upload id, a short-lived pre-signed PUT for the bytes (bound to contentType and contentLength) and the commit path. No file exists until the bytes are uploaded and the commit succeeds. When the storage provider cannot issue pre-signed URLs the answer is 409 with ruleCode storage-direct-upload-unsupported: the client then uses the streaming upload. Voice fields follow the streaming upload. A blocked type is 415, an oversize declaration 413, a message at its file limit 400, and a rate-limited sender 429.
+         * @description Step one of the direct upload. The same authorization as the streaming upload applies, and the declared name, size and type are checked against the shared file policy. The answer (201) holds a pending upload id, a short-lived pre-signed PUT for the bytes (bound to contentType and contentLength) and the commit path. No file exists until the bytes are uploaded and the commit succeeds. When the storage provider cannot issue pre-signed URLs the answer is 409 with ruleCode storage-direct-upload-unsupported: the client then uses the streaming upload. Voice fields follow the streaming upload. A blocked type is 415, an oversize declaration 413, a size the storage of the account's plan has no room for 422 attachment.storage_limit_reached with planReason, a message at its file limit 400, and a rate-limited sender 429.
          */
         post: operations["Chat.Attachments.CreateUpload"];
         delete?: never;
@@ -1714,7 +1714,7 @@ export interface paths {
         put?: never;
         /**
          * Commit a two-step upload: verify the stored bytes and attach the file
-         * @description Step two of the direct upload. Verifies the object the client uploaded, sniffs its type and reads the image size and audio duration from its first bytes, then applies the full file policy and the voice rules, and records the file on the message (201). Idempotent: a repeated commit of the same upload returns the same file and records nothing again. A policy refusal deletes the uploaded object and answers with the streaming upload's code (415, 413, 400). An upload that was never uploaded, a size that does not match its declaration, or an upload of another message is 409 or 404; an expired upload is 409 with ruleCode attachment-upload-expired.
+         * @description Step two of the direct upload. Verifies the object the client uploaded, sniffs its type and reads the image size and audio duration from its first bytes, then applies the full file policy and the voice rules, and records the file on the message (201). Idempotent: a repeated commit of the same upload returns the same file and records nothing again. A policy refusal deletes the uploaded object and answers with the streaming upload's code (415, 413, 400, and 422 when the storage of the account's plan was used up meanwhile). An upload that was never uploaded, a size that does not match its declaration, or an upload of another message is 409 or 404; an expired upload is 409 with ruleCode attachment-upload-expired.
          */
         post: operations["Chat.Attachments.CommitUpload"];
         delete?: never;
@@ -19716,6 +19716,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
             /** @description Too Many Requests */
             429: {
                 headers: {
@@ -19857,6 +19866,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
             /** @description Too Many Requests */
             429: {
                 headers: {
@@ -19937,6 +19955,15 @@ export interface operations {
             };
             /** @description Unsupported Media Type */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24288,6 +24315,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                 };
             };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
             /** @description Operation still being processed; retry after the indicated delay */
             503: {
                 headers: {
@@ -25336,6 +25372,15 @@ export interface operations {
             };
             /** @description Unsupported Media Type */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

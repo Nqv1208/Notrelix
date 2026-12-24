@@ -102,7 +102,23 @@ public sealed class PageAttachmentTests
     private UploadPageAttachmentCommandHandler UploadHandler(AttachmentUploadOptions? options = null) =>
         new(Db(), _request, new Clock(), new MemoryStorage(_objects),
             new RequestRollbackCompensations(NullLogger<RequestRollbackCompensations>.Instance),
-            new InMemoryAttachmentTargetLock(), Options.Create(options ?? new AttachmentUploadOptions()));
+            new InMemoryAttachmentTargetLock(), _storageGate, Options.Create(options ?? new AttachmentUploadOptions()));
+
+    private readonly FakeBillingStorageGate _storageGate = new();
+
+    [Fact]
+    public async Task A_page_file_the_plan_has_no_room_for_is_refused_and_the_files_it_has_stay()
+    {
+        var page = Guid.NewGuid();
+        var kept = await UploadAsync(page);
+        _storageGate.FreeBytes = 0;
+
+        var act = () => UploadHandler().Handle(new UploadPageAttachmentCommand(page, "more.png", new MemoryStream(Png)), default);
+
+        (await act.Should().ThrowAsync<UnprocessableException>()).Which.ErrorCode.Should().Be("attachment.storage_limit_reached");
+        _rows.Should().ContainSingle().Which.Id.Should().Be(kept.Id);
+        _storageGate.Reserved.Should().ContainSingle("only the file that was stored was ever counted");
+    }
 
     private async Task<Attachment> UploadAsync(Guid page, string name = "photo.png")
     {
